@@ -1,0 +1,416 @@
+{
+ "run": 2402,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.gestures",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "111a11a849766ead2dc04bfac00fafa977da64ba",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/routing/src/interactions/dispatcher/trackDispatchers.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/handOff.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/handOff.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts",
+        "packages/routing/src/interactions/dispatcher/dispatchRecord.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
+        "packages/routing/src/interactions/dispatcher/startGesture.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/predict.ts",
+        "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Release after view removal | scour | fixed 1287ca80c1",
+       "sha": "1287ca80c1"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Held pointer routed to a replacement view | scour | fixed 1287ca80c1",
+       "sha": "1287ca80c1"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Saved root route survives dispatcher replacement | scour | fixed 1287ca80c1",
+       "sha": "1287ca80c1"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Held-key release uses another view’s context | scour | fixed 1287ca80c1",
+       "sha": "1287ca80c1"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Wheel gives keys to the wrong dispatcher | scour | fixed 1936f25e94",
+       "sha": "1936f25e94"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Release takes a replacement handle during mapping | scour | fixed ae85f128f2",
+       "sha": "ae85f128f2"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Reused handle receives the wheel that opened its replacement | scour | fixed ae85f128f2",
+       "sha": "ae85f128f2"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Drag watch redirects input to a replacement gesture | scour | fixed ae85f128f2",
+       "sha": "ae85f128f2"
+      },
+      {
+       "id": "D81",
+       "verdict": "not a defect",
+       "line": "[D81] End-only drag loses its measured screen delta | scour | not a defect (no longer applies). The frozen code already caches screen travel on moves when the handle has no `onMove`.",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Unseen release starts a deferred drag | scour | fixed ad2534129f",
+       "sha": "ad2534129f"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Mode exclusion reports an enabled refusal | scour | fixed a6a6d63855",
+       "sha": "a6a6d63855"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Handoff traces report empty handles for skipped actions | scour | fixed a6a6d63855",
+       "sha": "a6a6d63855"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Held-key repeat ignores field reach | scour | fixed 4515438591",
+       "sha": "4515438591"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Multitouch prediction counts a gesture dispatch would cancel | scour | fixed a76665f495",
+       "sha": "a76665f495"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Deferred handle receives reentrant moves out of order | scour | fixed bfa3f46bdc",
+       "sha": "bfa3f46bdc"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Dead-claim warning overlooks a keymap match | scour | fixed a402147d1c",
+       "sha": "a402147d1c"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Pointer channel ignores the hover switch | scour | fixed 22916b5db2",
+       "sha": "22916b5db2"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Channel documentation misstates scope activation | scour | fixed c495d0e4b9",
+       "sha": "c495d0e4b9"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2402-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5082,
+       "total": 5082
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.306000630769231,
+     "minutes": 27.287365384615388
+    }
+   ]
+  },
+  {
+   "area": "routing.tools.reflection",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "111a11a849766ead2dc04bfac00fafa977da64ba",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/placedOptions.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/placedOptions.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/registry.ts",
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/describeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/toolOptionPrefs.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/codeKeys.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/takesUnrepaired.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Option placement rewrites custom renderer data | scour | fixed 1a3c65b286",
+       "sha": "1a3c65b286"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Action highlights keep unplaced condition paths | scour | fixed 1a3c65b286",
+       "sha": "1a3c65b286"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Platform conflict suppression ignores invocation options | scour | fixed dba790afdc",
+       "sha": "dba790afdc"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Same-key tool holds produce a false drag tie | scour | fixed fec6d6f4cb",
+       "sha": "fec6d6f4cb"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Shortcut sheet evaluates pointer-dependent params | scour | fixed 0261260063",
+       "sha": "0261260063"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Shared alias can edit an unrelated host setting | scour | fixed 012126edbf",
+       "sha": "012126edbf"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Conflict detection omits numpad navigation | scour | fixed 67240f377a",
+       "sha": "67240f377a"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Lifted scalar defaults bypass encoded-field validation | scour | fixed cdfed30acd",
+       "sha": "cdfed30acd"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2402-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5082,
+       "total": 5082
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0248891692307693,
+     "minutes": 12.12771794871795
+    }
+   ]
+  }
+ ],
+ "commit": "111a11a849766ead2dc04bfac00fafa977da64ba",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T18:29:44.496Z"
+}

@@ -13,6 +13,7 @@
   "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
   "packages/routing/src/interactions/dispatcher/gestureFacts.ts",
   "packages/routing/src/interactions/dispatcher/gestureIds.ts",
+  "packages/routing/src/interactions/dispatcher/gestureRecord.ts",
   "packages/routing/src/interactions/dispatcher/gestureRun.ts",
   "packages/routing/src/interactions/dispatcher/handOff.ts"
  ],
@@ -183,6 +184,66 @@
    "at": "2026-12-22T22:23:25.240Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6178579000000001,
+   "minutes": 2.612966666666667,
+   "at": "2026-12-27T09:49:10.827Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6206180000000001,
+   "minutes": 2.2030166666666666,
+   "at": "2026-12-27T09:51:41.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.8197788000000001,
+   "minutes": 3.50745,
+   "at": "2026-12-27T09:55:18.723Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6026798,
+   "minutes": 2.9082166666666667,
+   "at": "2026-12-27T09:58:21.432Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.50695,
+   "minutes": 2.1990000000000003,
+   "at": "2026-12-27T10:00:38.198Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -608,11 +669,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    17
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     17
     ]
    }
   },
@@ -1770,6 +1833,413 @@
      14
     ]
    }
+  },
+  {
+   "id": "D67",
+   "claim": "A drag watch can redirect a move or release into a replacement gesture",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:25 (pumpDrag)",
+   "severity": "medium",
+   "scenario": "A drag watch's sampled callback cancels its drag and dispatches a new press for the same pointer. The outer move pumps the new handle without sampling that move onto its trail, or the outer release commits the new handle. The input should stop once its original record leaves the slot.",
+   "size": "function",
+   "cause": "slot identity unchecked after watch callback",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "End-context mapping can cause a release to take a replacement handle",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:70 (endGesture)",
+   "severity": "medium",
+   "scenario": "A host's client-to-local mapper publishes a change that synchronously cancels the dispatcher while it is mapping a release. endGesture then calls take on an empty slot and logs an error from trying to end undefined. If the change also opens a new drag for that pointer, the old release removes and ends the new handle using the old drag's context.",
+   "size": "function",
+   "cause": "slot identity unchecked after mapping callback",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A deferred drag can start on the location of an unseen release",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:32 (pumpDrag)",
+   "severity": "medium",
+   "scenario": "A mouse goes down on a thresholded drag target, releases off-page before crossing the threshold in any observed move, then returns with no buttons pressed. The pointer channel synthesizes an unseen release at the return point. A distant return point crosses the threshold and starts, moves and commits the drag even though it was never observed dragging that far. sampleRelease already excludes that point from the trail because it is not the release location.",
+   "size": "line",
+   "cause": "threshold check ignores unseen release flag",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Removing a view can leave its pointer drag in flight after release",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:280 (createDispatchCore.routeAt)",
+   "severity": "medium",
+   "scenario": "Start a drag in a panel, close that panel while its pointer is held, and release over the canvas. The view resolver now falls back to the root, so the root receives pointerup while the panel's dispatcher still owns the handle. Tracking retains that dispatcher for eventual teardown, but does not end its gesture when the panel is removed. The held handle and its subscription can remain for the rest of the canvas's lifetime.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/trackDispatchers.ts"
+   ],
+   "size": "design",
+   "cause": "pointer pin retains the resolver without retaining the gesture's dispatcher",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A saved root route survives replacement of its dispatcher",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:305 (createDispatchCore.restoreRoute)",
+   "severity": "medium",
+   "scenario": "A touch press arms a long-press timer on the root, then the host replaces the hook's dispatcher prop before the timer fires. The saved route records the old dispatcher, but restoring a null id always succeeds. The old press's long-press binding runs on the new dispatcher even though the new dispatcher never saw the press. The equivalent replacement of a named view invalidates its saved route.",
+   "size": "line",
+   "cause": "saved dispatcher identity checked only for named views",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An explicit dispatch to an old view can report a different view's context",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:321 (createDispatchCore.dispatch)",
+   "severity": "low",
+   "scenario": "Start a held key in a panel, remove the panel, then release the key. The keyboard channel calls dispatch with the original dispatcher and view id. targetOf falls back to the root because that id is no longer live, so the panel action's onEnd receives viewId null. A replacement under the same id can likewise supply the replacement's mapping and dependencies. The release should describe the view that took the key down.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "design",
+   "cause": "explicit dispatcher and invocation context resolved independently",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Handoff traces report empty handles for actions that never ran",
+   "where": "packages/routing/src/interactions/dispatcher/handOff.ts:64 (handOff)",
+   "severity": "low",
+   "scenario": "Start a drag whose onMove returns pass, with tracing on, and inspect the handoff record. If the passing action still matches the press and its gate passes, the handoff callback returns empty-handle for it without invoking start. The trace claims start returned an empty handle, even though it returned the handle that just passed the drag. A reader needs a verdict identifying an action already excluded from this handoff.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "previously passed actions encoded as runtime invocation failures",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Mode filtering can emit an enabled-gate refusal without calling enabled",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:71 (firstRefusal)",
+   "severity": "low",
+   "scenario": "Dispatch a non-repeat key bound to the built-in tool.offhand action with capability tags blocked by the active mode and no other matching action. walk labels the capability filter's rejection declined with reason mode before asking enabled. firstRefusal treats that step as an enabled refusal and calls the host's refused callback, whose contract requires an actual enabled refusal.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts",
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts"
+   ],
+   "size": "design",
+   "cause": "mode filtering and enabled refusals share a walk verdict",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "The hover channel switch is documented as independent but ignored with pointer enabled",
+   "where": "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:311 (UseGestureDispatcherOptions.channels)",
+   "severity": "low",
+   "scenario": "Mount a surface with channels.hover false to keep press and drag bindings while disabling hover bindings and cursor updates. The options contract says a false channel leaves its listeners unattached, but attachInput installs the full pointer and hover pump whenever pointer is true. Hover actions still run. The public options need to express that dependency or honor the independent switch.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "hover switch only gates the hover-only listener set",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A held-key repeat can be claimed inside a text field by a binding excluded there",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:120 (heldAgain)",
+   "severity": "medium",
+   "scenario": "Open a held-key gesture with a Ctrl chord from the canvas on a binding without inFields. Move focus into a canvas text field while keeping the chord down, for example by clicking an input. A repeated keyHeld down with held true and field true is reported handled by the existing gesture, even though that same reach excludes the binding on a fresh press. This can suppress the field's default handling of the chord. The original keyup still needs to end the gesture.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts",
+    "packages/routing/src/interactions/dispatcher/startGesture.ts"
+   ],
+   "size": "design",
+   "cause": "held gesture reach retains over scope but ignores field admission",
+   "confidence": "sure",
+   "recurs": "D64",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A deferred handle can receive a reentrant move before the move that started it",
+   "where": "packages/routing/src/interactions/dispatcher/deferredStart.ts:73 (deferredStart.onMove)",
+   "severity": "medium",
+   "scenario": "A thresholded action crosses on a move at A. Its returned handle's subscribe calls the listener synchronously. A dispatcher subscriber drives another move at B, as a host can do with the held-pointer feed after scrolling. inner has already been assigned and starting has been cleared, so the nested move reaches the handle at B before the outer move reaches it at A. A preview that tracks the last move jumps backward, although the accumulated trail puts A before B.",
+   "size": "function",
+   "cause": "moves can reach the inner handle during subscription setup",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Reusing a panel id can route a held pointer into its replacement panel",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:281 (createDispatchCore)",
+   "severity": "medium",
+   "scenario": "Press in a panel, then replace it with a new panel using the same view id before the next pointer event. The resolver has only the id and still returns it, and targetOf picks the new panel's dispatcher and coordinate mapping. For a press still buffered when the panel changed, the old press can open a drag on the new dispatcher and then pump it in the replacement panel's coordinates. The removed view's pointer should follow the documented root fallback. That ruling covers unmounts, and the id reuse here prevents the unmount from being recognized.",
+   "size": "design",
+   "cause": "pointer pins preserve the resolver but omit the dispatcher's identity",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Channel switches promise to remove listeners that still activate keyboard scope",
+   "where": "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:311 (UseGestureDispatcherOptions.channels)",
+   "severity": "low",
+   "scenario": "Mount a dispatcher with pointer, hover, wheel, pinch, contextMenu, ingest and carry all false and leave keyboard enabled. Clicking the canvas still gives it the keys because attachInput installs scope-activation pointerdown and pointer-over listeners independently of the gesture channel switches. A caller relying on the channels documentation expects those listeners to be unattached and the previous canvas to keep the keys. The options should describe scope activation and pointer tracking independently of gesture dispatch.",
+   "size": "line",
+   "cause": "channel documentation conflates gesture listeners with scope tracking",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A wheel can give the keys to the wrong dispatcher on a shared surface",
+   "where": "packages/routing/src/interactions/dispatcher/dispatchCore.ts:351 (activateHandled)",
+   "severity": "medium",
+   "scenario": "Attach two keyboard-enabled dispatchers to one element with different action scopes. Disable the wheel channel on the first, then let the second handle a wheel. Its initial activate call records the element in KEYED and gives its own scope the keys. activateHandled sees the same element and returns before calling the first attached keyboard-enabled dispatcher's key taker, so the next keystroke goes to the second scope even though the wheel ownership rule gives it to the first.",
+   "size": "function",
+   "cause": "key recipient tracked by element alone",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "An end-only drag loses its last measured screen delta when the surface flattens",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:108 (feedMove)",
+   "severity": "medium",
+   "scenario": "An ongoing action uses onEnd to commit a viewport change and has no onMove preview. Move it on a surface where clientToLocal supplies a scale, then let the surface flatten before release so the mapping returns null. Each move was sampled but feedMove returned before measuring it. The ending has no cached screenDelta to use, although DispatcherContext.toLocal documents that the delta stays as it last was when the mapping returns null.",
+   "size": "function",
+   "cause": "measuring screen travel is conditional on the handle having a move callback",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A three-finger gesture is predicted with the two-finger gesture still engaged",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:180 (pumpGesture)",
+   "severity": "medium",
+   "scenario": "A two-finger action is in flight and a three-finger binding requires the initial phase of the channel that owns it. When the third finger lands, explain and resolveOnly rank the input with the two-finger handle still engaged. Dispatch cancels that handle before ranking the same input, so the three-finger action fires. Prediction should account for the handle that dispatch drops before matching.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "design",
+   "cause": "pre-ranking multitouch cancellation is omitted from the predicted routing state",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A replacement handle can hear a wheel it was opened during",
+   "where": "packages/routing/src/interactions/dispatcher/gestureRun.ts:189 (claimWheel)",
+   "severity": "low",
+   "scenario": "A drag action returns the same handle object each time it starts, for example when its callbacks read and update state owned by the action. A newer held-key handle sees a wheel, replaces the drag by dispatching another press in the same pointer slot, and returns false. The wheel walk finds the original object at the original id and calls its hook with the replacement record, even though that gesture was absent when the wheel arrived. The replacement should first hear the next wheel.",
+   "size": "function",
+   "cause": "the wheel snapshot identifies a gesture by handle object instead of its record",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "An exclusive claim that matched a keymap binding can be reported as matching nothing",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcher.ts:87 (tellUnhandled)",
+   "severity": "low",
+   "scenario": "With a keymap open, an affordance's exclusive drag claim matches a binding in the keymap. Its action's enabled gate refuses. The outside pass has bindings but none that match the claim, so it sets `deadClaim`. The dispatcher emits and deduplicates the warning that the claim matched no binding, even though the first pass matched one. The diagnostic should account for every pass that matched the input.",
+   "size": "function",
+   "cause": "input-wide diagnostic reads only the final pass's matching result",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -2159,7 +2629,7 @@
  },
  "lines": 1997,
  "firstArea": "routing.interactions.dispatcher_2",
- "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "reviewAt": "a5b9bda74c9a006c661d1fd11bde7f449e2bc80c",
  "fixMoves": [
   {
    "run": 313,
@@ -2243,6 +2713,13 @@
    "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
    "to": "4e7edae0a3c7501bc79dabe9ec3b4f68539edf57",
    "kept": 0.964,
+   "gained": 1
+  },
+  {
+   "after": 15,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "a5b9bda74c9a006c661d1fd11bde7f449e2bc80c",
+   "kept": 0.976,
    "gained": 1
   }
  ]

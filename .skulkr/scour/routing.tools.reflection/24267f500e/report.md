@@ -1,11 +1,11 @@
 # routing.tools.reflection: saturation
 
-Repeated blind reviews of the area `routing.tools.reflection` (14 files, 1303 lines) at the frozen commit
+Repeated blind reviews of the area `routing.tools.reflection` (18 files, 1303 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report routing.tools.reflection` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.13. `skulkr ledger report routing.tools.reflection` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        9 |   4 |       47 |  17 |  12 |       57.7 |   10.7 |    13.3% | $0.57 |    $0.07 |     2.7 |
 |  10 | codex  |        9 |   2 |       49 |  17 |  12 |       59.8 |   10.8 |    12.5% | $0.38 |    $0.07 |     1.4 |
 |  11 | codex  |       10 |   4 |       53 |  20 |  12 |       68.2 |   15.2 |    14.0% | $0.48 |    $0.08 |     2.1 |
+|  12 | codex  |       11 |   9 |       63 |  30 |  12 |       97.4 |   34.4 |    20.1% | $0.79 |    $0.08 |     3.7 |
 
 ## Estimates
 
@@ -34,7 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        42 |       64 |       11.0 |   20.3 |    13.5% |       – |
+| codex       | Chao2     |         1 |       11 |          – |      – |        – |       – |
+| all sources | Chao2     |        43 |       73 |       12.0 |   37.6 |    17.4% |       – |
 
 ## Defects
 
@@ -76,7 +78,7 @@ Each source's column counts the occasions that found the defect.
 | D32 | describeShortcuts merges an action group named `other` into the ungrouped "Other" group                                                                        | packages/routing/src/tools/describeShortcuts.ts:150 (describeShortcuts)                            |     – |     0 | low      |
 | D33 | describeShortcuts lists a tool's declared bindings without applying binding overrides, so a rebound tool key shows its old shortcut                            | packages/routing/src/tools/describeShortcuts.ts:120 (toolBindingsByAction / describeShortcuts)     |     – |     0 | medium   |
 | D34 | findScopedConflicts looks up an entry's eligible rule by ownerId, so a tool that shares an id with a gated action inherits that action's rule                  | packages/routing/src/tools/routing/reflection/conflicts.ts:91 (findConflictsKeyed, ruleOf)         |     – |     0 | low      |
-| D35 | A conflict's ownerIds can include two bindings that never tie with each other, because tie components are merged transitively                                  | packages/routing/src/tools/routing/reflection/conflicts.ts:94 (findConflictsKeyed / tieComponents) |     – |     0 | low      |
+| D35 | A conflict's ownerIds can include two bindings that never tie with each other, because tie components are merged transitively                                  | packages/routing/src/tools/routing/reflection/conflicts.ts:94 (findConflictsKeyed / tieComponents) |    12 |     1 | low      |
 | D36 | A hotkey-tier action that shadows an ambient tool's binding is never reported as a conflict, though the same shadow over a registry tool is                    | packages/routing/src/tools/routing/reflection/conflicts.ts:302 (findScopedConflicts)               |     – |     0 | low      |
 | D37 | The shadow pass misses a hotkey-tier action that outranks a tool's binding at a different specificity or target                                                | packages/routing/src/tools/routing/reflection/conflicts.ts:302 (findScopedConflicts, shadow loop)  |     – |     0 | low      |
 | D38 | foldPlatformCopies folds away a binding duplicated with `mod` so it is never reported as a conflict, though the same duplicate spelled with `ctrl` is reported | packages/routing/src/tools/routing/reflection/conflicts.ts:186 (foldPlatformCopies)                |     – |     0 | low      |
@@ -88,7 +90,7 @@ Each source's column counts the occasions that found the defect.
 | D44 | Hotkey affordance bindings fail to report shadows over body bindings                                                                                           | packages/routing/src/tools/routing/reflection/conflictKeys.ts:179 (targetsMeet)                    |     7 |     5 | medium   |
 | D45 | The route inspector drops shortcuts authored with supported key aliases                                                                                        | packages/routing/src/tools/routing/reflection/registry.ts:139 (readsBack)                          |     7 |     5 | medium   |
 | D46 | Reflected wildcard drag routes read back as primary-only                                                                                                       | packages/routing/src/tools/routing/reflection/registry.ts:134 (routesForSpec)                      |     7 |     1 | medium   |
-| D47 | Unbinding an offhand shortcut leaves its held-tier conflicts in the report                                                                                     | packages/routing/src/tools/routing/reflection/conflicts.ts:202 (findScopedConflicts)               |     7 |     4 | medium   |
+| D47 | Unbinding an offhand shortcut leaves its held-tier conflicts in the report                                                                                     | packages/routing/src/tools/routing/reflection/conflicts.ts:202 (findScopedConflicts)               |     7 |     5 | medium   |
 | D48 | A held-tier tie hides an active-tier shadow on a different press                                                                                               | packages/routing/src/tools/routing/reflection/conflicts.ts:213 (findScopedConflicts)               |     7 |     1 | low      |
 | D49 | An explicit catch-all ingest filter misses ties with an omitted filter                                                                                         | packages/routing/src/tools/routing/reflection/conflictKeys.ts:68 (argKeysOf)                       |     7 |     2 | medium   |
 | D50 | A conflict on a physical key can name an unrelated key in its report                                                                                           | packages/routing/src/tools/routing/reflection/conflictTies.ts:182 (addConflict)                    |     7 |     2 | low      |
@@ -107,3 +109,12 @@ Each source's column counts the occasions that found the defect.
 | D63 | A held ambient contribution is omitted from hotkey-tier conflict detection                                                                                     | packages/routing/src/tools/routing/reflection/conflicts.ts:202 (findScopedConflicts)               |    11 |     1 | medium   |
 | D64 | Context-free dispatch ties are suppressed by eligibility rules                                                                                                 | packages/routing/src/tools/routing/reflection/conflictTies.ts:89 (findConflictsKeyed)              |    11 |     1 | medium   |
 | D65 | Offhand shortcut conflicts ignore capability restrictions on each target tool                                                                                  | packages/routing/src/tools/routing/reflection/conflicts.ts:128 (scopeGroups)                       |    11 |     1 | medium   |
+| D66 | A view-scoped hotkey action can shadow a tool only while that tool is held, and the scoped conflict check gets this case wrong                                 | packages/routing/src/tools/routing/reflection/conflicts.ts:312 (findScopedConflicts)               |    12 |     1 | medium   |
+| D67 | Two tools held by the same Space key are reported as a drag tie                                                                                                | packages/routing/src/tools/routing/reflection/conflicts.ts:300 (findScopedConflicts)               |    12 |     1 | medium   |
+| D68 | A numpad navigation key can hit a conflict the detector misses                                                                                                 | packages/routing/src/tools/routing/reflection/presses.ts:77 (candidatesOf)                         |    12 |     1 | medium   |
+| D69 | Platform-copy suppression can hide a collision between bindings with different invocation options                                                              | packages/routing/src/tools/routing/reflection/conflictKeys.ts:65 (sameOutcome)                     |    12 |     1 | medium   |
+| D70 | Tool option action highlights keep their unplaced condition paths                                                                                              | packages/routing/src/tools/placedOptions.ts:70 (withConditions)                                    |    12 |     1 | medium   |
+| D71 | A shared alias in tool options can point at an unrelated host setting                                                                                          | packages/routing/src/tools/placedOptions.ts:39 (placedParts)                                       |    12 |     1 | medium   |
+| D72 | Scalar defaults bypass validation for encoded fields in the lifted object                                                                                      | packages/routing/src/tools/takesUnrepaired.ts:43 (fieldsAsWritten)                                 |    12 |     1 | medium   |
+| D73 | Opening the shortcut sheet can evaluate a pointer-only params thunk                                                                                            | packages/routing/src/tools/describeShortcuts.ts:107 (rowsOf)                                       |    12 |     1 | medium   |
+| D74 | Tool-option placement rewrites custom renderer data as schema nodes                                                                                            | packages/routing/src/tools/placedOptions.ts:46 (placedParts)                                       |    12 |     1 | medium   |
