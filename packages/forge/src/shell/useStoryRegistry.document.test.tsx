@@ -235,6 +235,36 @@ describe('useStoryRegistry in the document', () => {
     expect(imports['/x2.stories.tsx']).toHaveBeenCalledTimes(2);
   });
 
+  it('imports a failed file again as a sibling or the story itself is opened, once per opening', async () => {
+    let failures = 2;
+    const importer = vi.fn(() => failures-- > 0 ? Promise.reject(new Error('fetch failed')) : Promise.resolve(xModule as unknown as Record<string, unknown>));
+    const { result } = renderHook(() => useStoryRegistry([a, b], { frameUrl: '/frame.html', importers: { '/x.stories.tsx': importer } }));
+    const face = (n: number) => <>{result.current.instruments[n]!.render(ctx)}</>;
+    const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+    const first = renderWithIcons(face(0));
+    await settle();
+    first.rerender(face(0));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('fetch failed');
+    expect(importer).toHaveBeenCalledTimes(1);
+
+    const sibling = renderWithIcons(face(1));
+    await settle();
+    sibling.rerender(face(1));
+    first.rerender(face(0));
+    await settle();
+    expect(importer).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
+
+    first.unmount();
+    renderWithIcons(face(0));
+    await settle();
+    expect(importer).toHaveBeenCalledTimes(3);
+    expect(result.current.isReady('x--a')).toBe(true);
+    expect(result.current.isReady('x--b')).toBe(true);
+  });
+
   it('calls an isolated story ready only once its frame reports, though its file loaded for an inline sibling', async () => {
     const solo: IndexEntry = { ...b, isolate: 'uses 100vh' };
     const { result } = renderHook(() => useStoryRegistry([a, solo], { frameUrl: '/frame.html', importers: importers() }));

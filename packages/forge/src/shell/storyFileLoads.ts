@@ -42,6 +42,8 @@ export function trackedImports(
 ) {
   const read: Imports = new Map();
   return {
+    /** Each file asked for so far, with the import handed out. */
+    read: read as ReadonlyMap<string, Promise<Record<string, unknown>>>,
     importOf: (file: string) => {
       const loading = importOf(file, by);
       read.set(file, loading);

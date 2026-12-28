@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IndexEntry } from '../../story/types';
 import { librariesFrom } from '../../story/library';
 import { buildComponents, componentNodes } from './buildComponents';
-import { buildTree } from './buildTree';
-import { revealedRowIn, useRowScroll } from './folderReveal';
+import { buildTree, titleFacts } from './buildTree';
+import { foldKeysToward, revealedRowIn, useRowScroll } from './folderReveal';
+import { foldKeyOf } from './treeRows';
 
 const entry = (title: string, name: string): IndexEntry => ({
   id: `${title.toLowerCase().replaceAll('/', '-')}--${name.toLowerCase()}`,
@@ -51,10 +52,56 @@ describe('revealedRowIn', () => {
     }
   });
 
+  it('reveals the row the story sits in though an earlier view has another at the path', () => {
+    const button = [entry('Kit/Button', 'Primary'), { ...entry('Kit/Button', 'Permutations'), tags: ['gallery'] }];
+    const lists = { components: buildTree([button[0]!]), gallery: buildTree([button[1]!]) };
+    const views = ['components', 'gallery'] as const;
+    expect(revealedRowIn('Kit/Button', views, (view) => lists[view], button[1]!.id)?.view).toBe('gallery');
+    expect(revealedRowIn('Kit/Button', views, (view) => lists[view])?.view).toBe('components');
+  });
+
+  it('reveals the component whose index page the crumb is of', () => {
+    const at = (title: string, name: string): IndexEntry => ({ ...entry(title, name), metaId: 'shared' });
+    const nodes = buildTree([at('a/X', 'One'), at('a/X', 'Two'), at('b/X', 'Three'), at('b/X', 'Four')]);
+    const page = nodes.flatMap((node) => (node.kind === 'folder' ? node.children : [])).find((node) => node.kind === 'folder' && node.index);
+    const id = page?.kind === 'folder' ? page.index!.id : '';
+    for (const path of ['a/X', 'b/X']) expect(revealedRowIn(path, ['tree'], () => nodes, id)?.node).toMatchObject({ kind: 'folder', path });
+  });
+
   it('reveals a folder by its folder row', () => {
     const tree = buildTree([entry('ui/Button', 'Primary'), entry('ui/Button', 'Ghost')]);
     const found = revealedRowIn('ui/Button', ['tree'], () => tree);
     expect(found?.node).toMatchObject({ kind: 'folder', path: 'ui/Button' });
+  });
+});
+
+describe('foldKeysToward', () => {
+  const kinds = (story: IndexEntry, ...rest: IndexEntry[]) => [story, { ...story, id: `${story.id}-2`, name: 'Second' }, ...rest];
+
+  it('opens the folder a component is listed in, not one of the package its story file is in', () => {
+    const libraries = librariesFrom([
+      { path: '/packages/ui/', label: 'ui' },
+      { path: '/packages/labkit/', label: 'labkit' },
+    ]);
+    const extra = { ...entry('ui/Bar', 'Extra'), file: '/packages/labkit/extra.stories.tsx' };
+    const nodes = componentNodes(buildComponents([
+      { ...entry('ui/Bar', 'Default'), file: '/packages/ui/Bar.stories.tsx' }, extra,
+      { ...entry('other/Bar', 'Default'), file: '/packages/ui/other.stories.tsx' },
+    ], libraries));
+    const keys = foldKeysToward(extra.id, nodes);
+    const folder = nodes.find((node) => node.kind === 'folder' && node.path === 'ui');
+    expect(folder?.kind === 'folder' && keys?.has(foldKeyOf(folder))).toBe(true);
+  });
+
+  it('opens every component that shares the index page, and what each sits in', () => {
+    const shared = (title: string) => kinds({ ...entry(title, 'One'), metaId: 'shared' });
+    const stories = [...shared('Kit/Button'), ...shared('Other/Buttons')];
+    const page = titleFacts(stories).get('Other/Buttons')!.page.id;
+    expect([...foldKeysToward(page, buildTree(stories))!].sort()).toEqual(['Kit', 'Kit/Button', 'Other', 'Other/Buttons']);
+  });
+
+  it('has nothing to say of a story no row shows', () => {
+    expect(foldKeysToward('gone--default', buildTree([entry('ui/Button', 'Primary')]))).toBeUndefined();
   });
 });
 

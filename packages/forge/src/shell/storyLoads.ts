@@ -54,17 +54,28 @@ interface Asking {
   states: Pick<LoadStates, 'settle' | 'fail'>;
 }
 
-function requestIndex(entry: IndexEntry, asking: Asking, indexLoads: Map<string, object>): void {
+/** An index page's load in flight: each file it reads, with the import it read. */
+type IndexLoad = ReturnType<typeof trackedImports>['read'];
+
+function requestIndex(entry: IndexEntry, asking: Asking, indexLoads: Map<string, IndexLoad>): void {
   const { source, reads, states } = asking;
   const { index, load, setup, libraries } = source;
-  // The newest request for a page answers it: an older one landing late, its stories since changed, must not.
-  const token = {};
-  indexLoads.set(entry.id, token);
-  const latest = () => reads.latest() && indexLoads.get(entry.id) === token;
+  const flying = indexLoads.get(entry.id);
+  // A load in flight from the same imports settles the page for every face of it. One whose import has failed or been
+  // dropped is handed another here, and the newest load answers: an older one landing late must not.
+  if (flying && [...flying].every(([file, module]) => reads.importOf(file) === module)) return;
+  indexLoads.set(entry.id, reads.read);
+  const land = (publish: () => void) => {
+    if (indexLoads.get(entry.id) !== reads.read || !reads.latest()) return;
+    indexLoads.delete(entry.id);
+    publish();
+  };
   const from = { index, importOf: reads.importOf, load, parameters: setup.parameters, prepare: setup.prepare, libraries };
   void loadIndexBundle(entry.id, from)
-    .then((bundle) => { if (latest()) states.settle(new Map<string, Loaded>([[entry.id, { kind: 'index', bundle }]])); })
-    .catch((error: unknown) => { if (latest()) states.fail([entry.id], error); });
+    .then(
+      (bundle) => land(() => states.settle(new Map<string, Loaded>([[entry.id, { kind: 'index', bundle }]]))),
+      (error: unknown) => land(() => states.fail([entry.id], error)),
+    );
 }
 
 function requestFile(entry: IndexEntry, asking: Asking, fileLoads: Map<string, FileLoad>): void {
@@ -115,8 +126,8 @@ export function useStoryLoads(source: StoryLoadSource): StoryLoads {
   const missing = useRef(new Set<string>());
   // Per file, its latest load: entries asking for a file its import still answers join it rather than load again.
   const fileLoads = useRef(new Map<string, FileLoad>());
-  // Per index page, its latest request.
-  const indexLoads = useRef(new Map<string, object>());
+  // Per index page, its load in flight.
+  const indexLoads = useRef(new Map<string, IndexLoad>());
   // Every entry asked for: a mounted face waits on each, so dropping one's load sends it back to ask again.
   const asked = useRef(new Set<string>());
 

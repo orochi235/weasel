@@ -9,12 +9,12 @@ export function restatePseudos(el: Element, baselines: Baselines, rule: (selecto
   const live = baselines.sample(el);
   for (const { name, bare, needs = [], on, paints } of FLAT_PSEUDOS) {
     if (!on(el, live)) continue;
-    const shown = baselines.sample(el, name);
-    if (paints && !paints(shown)) {
+    if (paints && !paints(getComputedStyle(el, name))) {
       // The user agent's quotation marks would come back.
       if (el.localName === 'q') rule(`[${FLAT}]${mark()}${name}`, 'content:none !important');
       continue;
     }
+    const shown = baselines.sample(el, name);
     const answer = (unset: ReadonlyMap<string, string>) => {
       const body = differing(shown, unset, BOX.localName).map(([property, value]) => `${property}:${value} !important;`).join('');
       if (body) rule(`[${FLAT}]${mark()}${name}`, body);

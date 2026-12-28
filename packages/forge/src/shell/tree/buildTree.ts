@@ -113,11 +113,12 @@ export function hoistLoneStories(nodes: TreeNode[]): TreeNode[] {
 /**
  * Story titles as nested folders, split on `/`; the last segment is the component, which carries its index page and
  * holds its subfolders, then its stories. `facts` says each title's page, read from the whole index when `index` is
- * only part of it.
+ * only part of it; a folder whose own title `index` lists no story of carries none.
  */
 export function buildTree(index: readonly IndexEntry[], facts: ReadonlyMap<string, TitleFacts> = titleFacts(index)): TreeNode[] {
   const root: TreeNode[] = [];
   const folders = new Map<string, Folder>();
+  const listed = new Set(index.map((entry) => entry.title));
   for (const entry of index) {
     let siblings = root;
     let path: string | null = null;
@@ -126,7 +127,7 @@ export function buildTree(index: readonly IndexEntry[], facts: ReadonlyMap<strin
       path = path === null ? label : `${path}/${label}`;
       let folder = folders.get(path);
       if (!folder) {
-        const page = facts.get(path)?.page;
+        const page = listed.has(path) ? facts.get(path)?.page : undefined;
         folder = { kind: 'folder', label, path, children: [], ...(page ? { index: page } : {}) };
         folders.set(path, folder);
         siblings.push(folder);

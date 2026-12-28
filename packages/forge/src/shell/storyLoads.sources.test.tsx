@@ -219,6 +219,23 @@ describe('useStoryLoads, as loads are joined and retried', () => {
     expect(calls).toBe(2);
   });
 
+  it('prepares an index page once for every face asking while it loads, and afresh once one of its files is reloaded', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const prepare = vi.fn(() => held);
+    const index = [entry('A'), page];
+    const live = { ...source(index, { '/x.stories.tsx': () => Promise.resolve({ A: {} }) }), setup: { prepare } };
+    const { result } = renderHook(() => useStoryLoads(live));
+    await act(async () => { result.current.request(page); await tick(); });
+    await act(async () => { result.current.request(page); await tick(); });
+    expect(prepare).toHaveBeenCalledTimes(1);
+    act(() => result.current.reload('/x.stories.tsx'));
+    await act(async () => { result.current.request(page); await tick(); });
+    expect(prepare).toHaveBeenCalledTimes(2);
+    await act(async () => { release(); await tick(); });
+    expect(result.current.loaded.get(page.id)?.kind).toBe('index');
+  });
+
   it('imports a file that always fails a bounded number of times with its page and a story both open', async () => {
     const importer = vi.fn(() => Promise.reject(new Error('fetch failed')));
     const index = [entry('A'), page];

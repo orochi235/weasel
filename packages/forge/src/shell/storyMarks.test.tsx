@@ -5,7 +5,7 @@ import { meta, story } from '../story/define';
 import { loadNativeModule } from '../story/native';
 import { documentInstrument } from './documentInstrument';
 import { createStoryHosts, StoryHostsContext } from './storyHosts';
-import { captureHost, storyMarks } from './storyMarks';
+import { captureHost, storyBox, storyMarks } from './storyMarks';
 import { storyInstrument } from './storyInstrument';
 import { createAnswerBook } from './answers';
 import { TrialHost } from './TrialHost';
@@ -100,47 +100,43 @@ describe('storyMarks', () => {
 });
 
 describe('captureHost', () => {
-  it('wraps the host in a foreignObject that parses as XML', () => {
+  it('wraps the host in a foreignObject that parses as XML', async () => {
     const host = document.createElement('div');
     host.innerHTML = '<p>first<br>second</p>';
     document.body.append(host);
     cleanups.push(() => host.remove());
-    const doc = parse(captureHost(host).markup);
+    const doc = parse((await captureHost(host)).markup);
     // An unclosed `<br>` is what an HTML serialization would have left behind.
     expect(doc.getElementsByTagName('parsererror')).toHaveLength(0);
     expect(doc.documentElement.localName).toBe('svg');
     expect(doc.getElementsByTagName('foreignObject')).toHaveLength(1);
   });
 
-  it("pictures the whole scrolled content, spilling from a copy of the host at the host's own size", () => {
+  it("pictures the whole scrolled content, spilling from a copy of the host at the host's own size", async () => {
     const host = scrolled(320, 200, { width: 320, height: 900, top: 150 });
     document.body.append(host);
     cleanups.push(() => host.remove());
-    const captured = captureHost(host);
+    const captured = await captureHost(host);
     // The content box as measured on the mounted host, which an out-of-view target measured empty.
     expect(captured.content).toEqual({ width: 320, height: 900 });
     const doc = parse(captured.markup);
     expect(doc.documentElement.getAttribute('height')).toBe('900');
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 320 900');
     // The host is the size container a story's `100cqb` reads, so its copy keeps the host's size for cells to lay out as live.
-    const css = Array.from(doc.getElementsByTagName('style'), (sheet) => sheet.textContent).join('\n');
-    // Laid where the host's window was, its scroller moved back by the scroll so the content starts at the picture's origin.
-    expect(css).toContain('[data-fg-capture] > .fg-story{width:320px;height:200px;contain:none;overflow:visible;translate:0px 150px;background:none}');
-    expect(css).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible;width:320px;height:200px;translate:0px -150px}');
+    const [copy, scroller] = ['.fg-story', '.fg-story__scroll'].map((name) => doc.querySelector(name)?.getAttribute('style'));
+    for (const style of [copy, scroller]) expect(style).toMatch(/width: 320px !important; height: 200px !important;.*overflow: visible !important;/);
   });
 
-  it('pictures a host still pending its first paint, which would otherwise draw at opacity 0', () => {
+  it('pictures a host still pending its first paint, which would otherwise draw at opacity 0', async () => {
     const host = scrolled(320, 200, { width: 320, height: 200, top: 0 });
     host.setAttribute('data-pending', '');
     document.body.append(host);
     cleanups.push(() => host.remove());
-    const copy = parse(captureHost(host).markup).querySelector('.fg-story');
-    expect(copy).not.toBeNull();
-    expect(copy?.hasAttribute('data-pending')).toBe(false);
-    expect(host.hasAttribute('data-pending')).toBe(true);
+    const copy = parse((await captureHost(host)).markup).querySelector('.fg-story');
+    expect(copy?.getAttribute('style')).toContain('opacity: 1 !important');
   });
 
-  it('pictures form controls as the user left them, not at their defaults', () => {
+  it('pictures form controls as the user left them, not at their defaults', async () => {
     const host = document.createElement('div');
     host.innerHTML =
       '<input type="text" value="default"><input type="checkbox" checked><input type="password">' +
@@ -153,7 +149,7 @@ describe('captureHost', () => {
     password!.value = 'secret';
     host.querySelector('textarea')!.value = 'written';
     host.querySelector('select')!.value = 'b';
-    const markup = captureHost(host).markup;
+    const markup = (await captureHost(host)).markup;
     const doc = parse(markup);
     const inputs = doc.getElementsByTagName('input');
     expect(inputs[0]?.getAttribute('value')).toBe('typed');
@@ -165,7 +161,7 @@ describe('captureHost', () => {
     expect(text!.getAttribute('value')).toBe('default');
   });
 
-  it('flattens shadow hosts after a select whose live selection is empty', () => {
+  it('flattens shadow hosts after a select whose live selection is empty', async () => {
     const host = document.createElement('div');
     host.innerHTML = '<select><option>One</option></select><div class="component"></div><p>Following</p>';
     host.querySelector('select')!.selectedIndex = -1;
@@ -174,24 +170,13 @@ describe('captureHost', () => {
     document.body.append(host);
     cleanups.push(() => host.remove());
 
-    const copy = parse(captureHost(host).markup);
+    const copy = parse((await captureHost(host)).markup);
     expect(copy.querySelector('select option[disabled]')?.textContent).toBe('');
     expect(copy.querySelector('.component span')?.textContent).toBe('Shadow content');
     expect(copy.querySelector('p')?.textContent).toBe('Following');
   });
 
-  it('copies mixed checkbox selectors without changing quoted CSS text', () => {
-    const sheet = document.createElement('style');
-    sheet.textContent = 'input:indeterminate::before { content: ":indeterminate"; }';
-    document.head.append(sheet);
-    cleanups.push(() => sheet.remove());
-
-    const markup = captureHost(document.createElement('div')).markup;
-    expect(markup).toContain('input:is(:indeterminate, [data-fg-indeterminate])::before');
-    expect(markup).toContain('content: ":indeterminate"');
-  });
-
-  it("pictures each canvas by its pixels, keeping the canvas so its rules and box hold", () => {
+  it("pictures each canvas by its pixels, keeping the canvas so its rules and box hold", async () => {
     const host = document.createElement('div');
     host.innerHTML =
       '<canvas class="art" width="40" height="20" style="width: 200px; border: 2px solid"></canvas><canvas class="foreign"></canvas>';
@@ -203,7 +188,7 @@ describe('captureHost', () => {
     vi.spyOn(foreign!, 'toDataURL').mockImplementation(() => {
       throw new DOMException('tainted', 'SecurityError');
     });
-    const doc = parse(captureHost(host).markup);
+    const doc = parse((await captureHost(host)).markup);
     expect(doc.getElementsByTagName('img')).toHaveLength(0);
     const [copy, blank] = Array.from(doc.getElementsByTagName('canvas'));
     const style = copy?.getAttribute('style') ?? '';
@@ -215,66 +200,30 @@ describe('captureHost', () => {
     expect(art!.getAttribute('style')).not.toContain('data:');
   });
 
-  it("restates the custom properties as they resolve on the host, which no :root rule reaches", () => {
-    const sheet = document.createElement('style');
-    sheet.textContent = ':root{--fg-probe:#123456}.probe{color:var(--fg-probe)}';
-    document.head.append(sheet);
-    const host = document.createElement('div');
-    host.innerHTML = '<span class="probe">x</span>';
-    document.body.append(host);
-    cleanups.push(() => {
-      host.remove();
-      sheet.remove();
-    });
-    const markup = captureHost(host).markup;
-    expect(markup).toMatch(/\[data-fg-capture\]\{[^}]*--fg-probe: #123456;/);
-  });
-
-  it('restates only what the host inherits, not a custom property one element inside it declares', () => {
-    const sheet = document.createElement('style');
-    sheet.textContent = '.card{--pad-bg:red}.other{background:var(--pad-bg, blue)}';
-    document.head.append(sheet);
-    const host = document.createElement('div');
-    host.innerHTML = '<div class="card">a</div><div class="other">b</div>';
-    document.body.append(host);
-    cleanups.push(() => {
-      host.remove();
-      sheet.remove();
-    });
-    const markup = captureHost(host).markup;
-    expect(markup).not.toMatch(/\[data-fg-capture\]\{[^}]*--pad-bg/);
-  });
-
-  it('lays a scroller with a classic scrollbar out at its client size, the host at its own', () => {
+  it('lays a scroller with a classic scrollbar out at its client size, the host at its own', async () => {
     const host = scrolled(400, 300, { width: 400, height: 1200, top: 450 });
     const scroller = host.querySelector<HTMLElement>('.fg-story__scroll')!;
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 385 });
     Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 300 });
     document.body.append(host);
     cleanups.push(() => host.remove());
-    const markup = captureHost(host).markup.replaceAll('&gt;', '>');
-    expect(markup).toContain('[data-fg-capture] > .fg-story{width:400px;height:300px;');
-    expect(markup).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible;width:385px;height:300px;translate:0px -450px}');
+    const doc = parse((await captureHost(host)).markup);
+    expect(doc.querySelector('.fg-story')?.getAttribute('style')).toContain('width: 400px !important; height: 300px !important;');
+    expect(doc.querySelector('.fg-story__scroll')?.getAttribute('style')).toContain('width: 385px !important; height: 300px !important;');
   });
 
-  it("wraps the copy in stand-ins for the host's ancestors, with their tags and attributes, laid out as if absent", () => {
-    const root = document.createElement('section');
-    root.className = 'lk-root';
-    root.setAttribute('lang', 'he');
-    root.setAttribute('dir', 'rtl');
-    const host = document.createElement('div');
-    host.className = 'fg-story';
-    root.append(host);
-    document.body.append(root);
-    cleanups.push(() => root.remove());
-    const doc = parse(captureHost(host).markup);
-    const stand = doc.querySelector('section.lk-root');
-    expect(stand?.getAttribute('lang')).toBe('he');
-    expect(stand?.getAttribute('dir')).toBe('rtl');
-    expect(stand?.getAttribute('style')).toContain('display: contents !important');
-    expect(stand?.hasAttribute('data-fg-capture')).toBe(true);
-    expect(doc.querySelector('[data-fg-capture] > .fg-story')).not.toBeNull();
-    expect(doc.querySelector('body > section.lk-root')).not.toBeNull();
+  it('lays content beside a scrollbar on the left where it was measured', async () => {
+    const host = scrolled(400, 300, { width: 385, height: 1200, top: 450 });
+    const scroller = host.querySelector<HTMLElement>('.fg-story__scroll')!;
+    host.style.direction = 'rtl';
+    for (const [name, value] of [['clientWidth', 385], ['clientHeight', 300], ['clientLeft', 15]] as const) {
+      Object.defineProperty(scroller, name, { configurable: true, value });
+    }
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+    expect(storyBox(host).shown.x).toBe(-15);
+    const style = parse((await captureHost(host)).markup).querySelector('.fg-story__scroll')?.getAttribute('style');
+    expect(style).toContain('margin: -450px 0px 450px 15px !important');
   });
 });
 

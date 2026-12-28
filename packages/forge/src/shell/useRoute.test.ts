@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { slotOf, swapFollowing, swapsCrossed, type TrialSwapper } from './routeSwaps';
 import {
   crossesInPlace,
   flushRouteParams,
@@ -9,12 +10,10 @@ import {
   replaceRouteParams,
   type RouteEntry,
   setRoute,
-  slotOf,
-  swapFollowing,
   swapInPlace,
-  swapsCrossed,
-  type TrialSwapper,
+  swapToRoute,
   useRoute,
+  useRouteRewrite,
 } from './useRoute';
 
 afterEach(() => {
@@ -185,6 +184,60 @@ describe('route writes', () => {
     expect(readRouteParams()).toEqual({});
   });
 
+  it('keeps params the browser left an entry with, and writes them once it is back at that entry', () => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', '/#/a');
+    setRoute('b');
+    const b = readRouteEntry();
+    const at = (step: number, hash: string) => {
+      history.replaceState({ forgeRoute: { ...b, step } }, '', hash);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    };
+    const leaveB = () => {
+      at(b.step, '#/b');
+      replaceRouteParams(() => ({ knob: '1' }));
+      at(b.step - 1, '#/b');
+    };
+    leaveB();
+    vi.advanceTimersByTime(250);
+    expect(location.hash).toBe('#/b');
+    expect(readRouteParams()).toEqual({});
+    at(b.step, '#/b');
+    readRouteEntry();
+    expect(location.hash).toBe('#/b?knob=1');
+
+    // An entry whose hash is no longer the one they were made over keeps its own.
+    leaveB();
+    at(b.step, '#/b?knob=2');
+    readRouteEntry();
+    expect(location.hash).toBe('#/b?knob=2');
+
+    // A new entry made after leaving replaces the one they were for.
+    leaveB();
+    setRoute('c');
+    at(b.step, '#/b');
+    readRouteEntry();
+    expect(location.hash).toBe('#/b');
+  });
+
+  it('keeps one entry through every read while the browser refuses to stamp it', () => {
+    vi.useFakeTimers();
+    history.replaceState({ forgeRoute: { step: 4, inPlace: false } }, '', '/#/a');
+    readRouteEntry();
+    history.pushState(null, '', '#/b');
+    const refuse = vi.spyOn(history, 'replaceState').mockImplementation(() => {
+      throw new DOMException('too many calls', 'SecurityError');
+    });
+    replaceRouteParams(() => ({ knob: '1' }));
+    replaceRouteParams((params) => ({ ...params, t: '2' }));
+    expect(readRouteEntry().step).toBe(5);
+    expect(readRouteParams()).toEqual({ knob: '1', t: '2' });
+    refuse.mockRestore();
+    vi.advanceTimersByTime(250);
+    expect(location.hash).toBe('#/b?knob=1&t=2');
+    expect(readRouteEntry().step).toBe(5);
+  });
+
   it('keeps the page’s own address under a <base> element', () => {
     history.replaceState(null, '', '/page?x=1#/a');
     const base = document.createElement('base');
@@ -220,7 +273,7 @@ describe('history steps', () => {
     };
   }
 
-  it('numbers an entry forge did not write after the last one seen, so Back over it replays nothing', () => {
+  it('numbers an entry forge did not write after the last one seen, and records the swap that opens it', () => {
     history.replaceState(null, '', '/#/a');
     const lab = fakeLab({ t1: 'a', t2: 'z' });
     const a = readRouteEntry();
@@ -231,15 +284,39 @@ describe('history steps', () => {
     expect(c.step).toBe(b.step + 1);
     expect(c.swaps).toBe(b.swaps);
     // The typed link opens C in T1, as RouteOpener does.
-    swapFollowing(lab, lab.idOf('b'), 'c');
+    swapToRoute(lab, { id: lab.idOf('b'), story: 'b' }, 'c');
+    expect(readRouteEntry()).toMatchObject({ step: c.step, inPlace: true, swaps: b.swaps! + 1 });
     swapInPlace(lab, lab.idOf('c'), 'd');
     const d = readRouteEntry();
     expect(d.step).toBe(c.step + 1);
     expect(swapsCrossed(d, c)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['c', 'd', true]]);
-    // Back from C to B crosses no swap: the one between them was C's own arrival, which no record holds.
-    expect(swapsCrossed(c, b)).toBeNull();
-    expect(crossesInPlace(c, b)).toBe(false);
+    expect(swapsCrossed(c, b)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['b', 'c', true]]);
+    // Opened again on the way back, for an entry the browser already had, it records nothing.
+    history.replaceState({ forgeRoute: b }, '', formatHash('b'));
+    readRouteEntry();
+    swapToRoute(lab, { id: lab.idOf('d'), story: 'd' }, 'b');
+    expect(readRouteEntry()).toEqual(b);
     expect(swapsCrossed(b, a)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['a', 'b', true]]);
+  });
+
+  it('leaves the current entry and the recorded swaps alone when the browser refuses a new entry for the same story', () => {
+    history.replaceState(null, '', '/#/a');
+    const lab = fakeLab({ t1: 'a', t2: 'x' });
+    const a = readRouteEntry();
+    swapInPlace(lab, 't1', 'b');
+    const b = readRouteEntry();
+    const push = vi.spyOn(history, 'pushState').mockImplementation(() => {
+      throw new DOMException('too many calls', 'SecurityError');
+    });
+    const heard = vi.fn();
+    renderHook(() => useRouteRewrite(heard));
+    swapInPlace(lab, 't2', 'b');
+    push.mockRestore();
+    expect(lab.trials.map((trial) => trial.instrumentName)).toEqual(['b', 'b']);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(readRouteEntry()).toEqual(b);
+    expect(slotOf(lab.trials[1]!.id)).toBeUndefined();
+    expect(swapsCrossed(a, { step: b.step + 1 })?.map(({ swap }) => [swap.from, swap.to])).toEqual([['a', 'b']]);
   });
 
   it('drops the records of entries a typed link replaced, and the slots only they held', () => {

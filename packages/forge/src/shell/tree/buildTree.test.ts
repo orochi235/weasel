@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IndexEntry } from '../../story/types';
-import { buildTree, filterTree, type TreeNode } from './buildTree';
+import { buildTree, filterTree, titleFacts, type TreeNode } from './buildTree';
 
 const entry = (title: string, name: string, tags?: string[]): IndexEntry => {
   const id = `${title.toLowerCase().replaceAll('/', '-')}--${name.toLowerCase()}`;
@@ -35,6 +35,16 @@ describe('buildTree', () => {
     const button = kit?.kind === 'folder' ? kit.children[0] : undefined;
     expect(button?.kind === 'folder' && button.index).toMatchObject({ id: 'kit-button:index', name: 'Index' });
     expect(button?.kind === 'folder' && button.children.map((n) => n.kind === 'story' && n.entry.name)).toEqual(['Primary']);
+  });
+
+  it('gives a folder no page when none of its own stories are listed, only those of a component below it', () => {
+    const own = [entry('Kit/Button', 'Primary'), entry('Kit/Button', 'Ghost')];
+    const below = [entry('Kit/Button/Examples', 'One'), entry('Kit/Button/Examples', 'Two')];
+    const [kit] = buildTree(below, titleFacts([...own, ...below]));
+    const button = (kit as Extract<TreeNode, { kind: 'folder' }>).children[0] as Extract<TreeNode, { kind: 'folder' }>;
+    expect(button.path).toBe('Kit/Button');
+    expect(button.index).toBeUndefined();
+    expect((button.children[0] as Extract<TreeNode, { kind: 'folder' }>).index).toBeDefined();
   });
 
   it('sorts folders before stories and folders alphabetically, keeping stories in index order', () => {

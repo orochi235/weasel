@@ -222,6 +222,90 @@
    "at": "2026-12-25T18:46:05.104Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.520386,
+   "minutes": 2.635816666666667,
+   "at": "2026-12-27T12:15:47.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6076155000000001,
+   "minutes": 3.20195,
+   "at": "2026-12-27T12:19:10.869Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.47861010000000004,
+   "minutes": 2.3025166666666665,
+   "at": "2026-12-27T12:21:46.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.6543251,
+   "minutes": 3.838016666666667,
+   "at": "2026-12-27T12:25:47.621Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5664555,
+   "minutes": 3.3297333333333334,
+   "at": "2026-12-27T12:29:09.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.59219,
+   "minutes": 3.1054999999999997,
+   "at": "2026-12-27T12:32:21.077Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.6402672,
+   "minutes": 3.37025,
+   "at": "2026-12-27T12:35:48.770Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -2090,6 +2174,611 @@
    "fix": [
     "packages/forge/src/shell/storyMarks.ts"
    ]
+  },
+  {
+   "id": "D77",
+   "claim": "Capture loses styles that target the document root",
+   "where": "packages/forge/src/shell/storyMarks.ts:155 (captureHost)",
+   "severity": "medium",
+   "scenario": "A story stylesheet uses `:root[data-theme=\"dark\"] .sample { color: white }`. The live HTML root has the theme attribute and the sample is white. In the export the HTML stand-in is nested in the SVG foreignObject, so the copied selector no longer matches. Restating inherited properties on the host's parent cannot restore a rule targeting the sample itself.",
+   "size": "design",
+   "cause": "document-root selectors retain their original meaning inside an SVG document",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Changing the importer for an already loaded file leaves the old story in use",
+   "where": "packages/forge/src/shell/storyLoads.ts:200 (useStoryLoads)",
+   "severity": "medium",
+   "scenario": "A mounted Workshop receives a new importers prop that maps its still-indexed story file to a replacement module. With the same index and setup, the accepted story and the cached fulfilled import survive the change. The effect only reloads missing files, and a later request for another entry from that file still reads the old import.",
+   "fix": [
+    "packages/forge/src/shell/storyImports.ts"
+   ],
+   "size": "design",
+   "cause": "fulfilled imports keyed by file without importer identity",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Revealing a shared parent can select the wrong package's row",
+   "where": "packages/forge/src/shell/tree/folderReveal.ts:50 (revealedRowIn)",
+   "severity": "medium",
+   "scenario": "In Components, package A has `ui/X` and `X`, so the first row sits under an `ui` group. Package B has `ui/Gallery` and `Gallery`, both tagged as galleries, so Gallery has a separate row standing for `ui`. Leave Components selected and click the `ui` breadcrumb in an open package B gallery trial. The first-view fallback to package A's row wins even though the next view contains the row on the originating story's chain.",
+   "size": "function",
+   "cause": "view priority applied before matching the originating story",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/tree/sidebarViews.ts",
+    "packages/forge/src/shell/tree/folderReveal.ts"
+   ]
+  },
+  {
+   "id": "D80",
+   "claim": "Breadcrumb reveal can leave the originating package hidden",
+   "where": "packages/forge/src/shell/tree/StoryTree.tsx:144 (StoryTree reveal)",
+   "severity": "medium",
+   "scenario": "Two packages have rows under `ui`. Open a story from package B and then hide B with the package chips. Click `ui` in B's still-open trial. Because A still has visible stories under that path, unhiddenFor returns nothing. The reveal cannot see the originating story and shows A's row.",
+   "fix": [
+    "packages/forge/src/shell/tree/sidebarViews.ts",
+    "packages/forge/src/shell/tree/StoryTree.tsx"
+   ],
+   "size": "function",
+   "cause": "hidden package recovery ignores the originating story",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Shared index pages leave the clicked alias folder closed",
+   "where": "packages/forge/src/shell/tree/StoryTree.tsx:126 (StoryTree openIndex)",
+   "severity": "medium",
+   "scenario": "Give `Kit/Button` and `Kit/Buttons` the same meta id and distinct story exports. Each folder has its own children but carries the same index page. With default folds, click the noncanonical folder's label. openIndex removes the fold toggle and relies on route ancestors, which come from the shared page's canonical title. The clicked folder stays closed even though its page opened.",
+   "size": "design",
+   "cause": "title-based route expansion loses the activated alias",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Capture shifts story content left when an RTL scrollbar occupies space",
+   "where": "packages/forge/src/shell/storyMarks.ts:164 (captureHost)",
+   "severity": "medium",
+   "scenario": "Capture an RTL story with horizontal overflow and a classic 15 px vertical scrollbar on the left. The host's picture translation subtracts the scrollbar width through clientLeft. The copied scroller also removes the scrollbar by changing overflow to visible, but compensates only for raw scrollLeft. The captured content is 15 px left of its measured position and can be clipped, while marks placed using storyBox stay at the measured position.",
+   "size": "function",
+   "cause": "scroller translation omits the gutter removed from the copy",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/storyMarks.ts"
+   ]
+  },
+  {
+   "id": "D83",
+   "claim": "A refused same-story history push overwrites the entry it meant to preserve",
+   "where": "packages/forge/src/shell/useRoute.ts:187 (setRoute)",
+   "severity": "low",
+   "scenario": "The URL names B while the focused trial shows A. Click B to swap that trial in place when the browser refuses pushState, for example during Safari's history rate limit. writeHistory catches the refusal, then setRoute still stamps and truncates history records as if the push succeeded. If the subsequent stamp succeeds it overwrites the current entry, and even if it fails the swap is recorded under a step the browser never created. Back cannot reliably undo that trial swap.",
+   "size": "design",
+   "cause": "writeHistory hides whether a history push succeeded",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/useRoute.ts"
+   ]
+  },
+  {
+   "id": "D84",
+   "claim": "Tree view offers an index page whose entire component was hidden",
+   "where": "packages/forge/src/shell/tree/buildTree.ts:129 (buildTree)",
+   "severity": "medium",
+   "scenario": "Package A owns `Kit/Button` and package B owns `Kit/Button/Examples`. Hide A. Tree must still show the Button folder as an ancestor of B's Examples, but attaches A's index page from the full-index facts and clicking it opens A's hidden component. Components constructs its rows from the retained entries and has no A component row.",
+   "size": "function",
+   "cause": "establishing a structural folder also attaches the page of a filtered-out title",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     23
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/tree/buildTree.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "A trial returning from document rendering can be declared frame-ready before the replacement frame reports",
+   "where": "packages/forge/src/shell/useStoryRegistry.ts:78 (useStoryRegistry)",
+   "severity": "medium",
+   "scenario": "A mounted Workshop has no importers and a story's frame reports its schema. Supply importers so the story renders in the document, then remove them so it renders in a frame again at the same frame URL. The original frame's readiness survives both switches. RouteKnobs can apply link values using that old schema while the newly mounted frame has yet to report.",
+   "size": "function",
+   "cause": "frame readiness invalidation omits changes in rendering mode",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22,
+     25
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/instrumentCache.ts",
+    "packages/forge/src/shell/storyFileLoads.ts"
+   ]
+  },
+  {
+   "id": "D86",
+   "claim": "Captured fixed overlays acquire the scroller as their containing block, so they are placed differently from the live story",
+   "where": "packages/forge/src/shell/storyMarks.ts:164 (captureHost)",
+   "severity": "medium",
+   "scenario": "Open a fixed dialog rendered within a story's scroller and export marks. Live, the shell CSS makes the full story host the dialog's containing block. In the export, the scroller's translate establishes a closer containing block even at zero scroll, so a full-size fixed backdrop uses the scroller's client dimensions. With scrollbars or a nonzero scroll offset the dialog and its backdrop can shift or shrink relative to the marks placed on them.",
+   "size": "design",
+   "cause": "scroll compensation transforms the containing block",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A cross-package story can stay inside a closed folder on direct navigation",
+   "where": "packages/forge/src/shell/tree/StoryTree.tsx:75 (useRouted)",
+   "severity": "medium",
+   "scenario": "Put the primary story file for `ui/Bar` in the UI package, add another story with the same title in Labkit, and add a UI component titled `other/Bar`. In Components, disambiguation puts `ui/Bar` under a UI-scoped `ui` folder. Open the Labkit story's URL with no saved folds. The route derives Labkit from the story file, so the UI-scoped folder stays closed and hides the current story.",
+   "size": "function",
+   "cause": "route scope follows the story file instead of its component row",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/tree/StoryTree.tsx",
+    "packages/forge/src/shell/tree/buildComponents.ts"
+   ]
+  },
+  {
+   "id": "D88",
+   "claim": "A nested resource can make a scroller overflow without updating its keyboard affordance",
+   "where": "packages/forge/src/shell/useOverflowing.ts:17 (useOverflowing)",
+   "severity": "medium",
+   "scenario": "Render an image with intrinsic dimensions inside a fixed-size wrapper in a story. When the image loads and extends beyond the wrapper and scroller, the scroller and direct child's sizes can both stay fixed. No DOM mutation occurs on image load, so the hook keeps its previous answer and StoryScroller omits the intended tab stop and named region.",
+   "fix": [
+    "packages/forge/src/watchContent.ts",
+    "packages/forge/src/shell/useOverflowing.ts"
+   ],
+   "size": "function",
+   "cause": "observes direct box sizes and DOM mutations but misses nested layout changes",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A history jump across a reload boundary can stop one story short",
+   "where": "packages/forge/src/shell/useRoute.ts:279 (swapsCrossed)",
+   "severity": "medium",
+   "scenario": "Open A, swap its trial to B and then C, reload on C, and swap that trial to D. Use the browser's history menu to jump from D back to B. The swap count spans two swaps, but only C-to-D is recorded in memory. RouteOpener replays D-to-C, then tries its stamp-based fallback using the pre-replay trial id, which the replay already replaced. With one trial the URL ends on B while the trial shows C.",
+   "fix": [
+    "packages/forge/src/shell/Workshop.tsx"
+   ],
+   "size": "design",
+   "cause": "partial replay and stamp fallback use different trial state",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Browser Back discards a knob change made within the debounce window",
+   "where": "packages/forge/src/shell/useRoute.ts:113 (replaceRouteParams)",
+   "severity": "medium",
+   "scenario": "Navigate to a second story, adjust a knob, and press browser Back before the 250 ms write. The popstate listener cancels the pending write after leaving the edited entry. Forward returns to the entry with its previous knob value, even though the edited value was already shown in the trial. Navigating via the sidebar instead flushes the same pending edit before leaving.",
+   "size": "design",
+   "cause": "browser history traversal drops the outgoing parameter write",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Exported marks miss the sticky API column after scrolling",
+   "where": "packages/forge/src/shell/storyMarks.ts:164 (captureHost)",
+   "severity": "medium",
+   "scenario": "Open a wide component index showing its API column, scroll the story body down several hundred pixels, and mark an API property while the column is pinned at the top of the story scroller. The mark is saved at the scrolled content offset. The export makes that scroller overflow visible, so the sticky column sticks relative to a different scrollport and no longer occupies the location the mark records.",
+   "size": "function",
+   "cause": "full-content capture removes the sticky element's scrollport",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ]
+  },
+  {
+   "id": "D92",
+   "claim": "Routed nested components can stay hidden behind the wrong fold",
+   "where": "packages/forge/src/shell/tree/StoryTree.tsx:79 (useRouted)",
+   "severity": "medium",
+   "scenario": "Give two components distinct titles and stories but a shared index ID, as indexEntries explicitly supports. In the Components view place the second component beneath a parent component and click its index row. Routing resolves the shared ID to the first title, so its ancestors open while the activated second component stays folded after openIndex removes its manual close.",
+   "fix": [
+    "packages/forge/src/shell/tree/buildComponents.ts"
+   ],
+   "size": "design",
+   "cause": "shared page ID loses the activating title",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Captures lose CSS background images that load from ordinary URLs",
+   "where": "packages/forge/src/shell/storyMarks.ts:153 (captureHost)",
+   "severity": "medium",
+   "scenario": "Render a swatch backed by a same-origin CSS background image such as url(./texture.png) and export it with annotations. The capture copies the rule text with its external URL, which the SVG image cannot load, so the texture disappears even though it was fully loaded in the live story. The image path only inlines pixels for img elements.",
+   "fix": [
+    "packages/forge/src/shell/captureLive.ts"
+   ],
+   "size": "design",
+   "cause": "copied CSS leaves external image references",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Capture ancestor stand-ins lose sibling position, so ancestor selectors that depend on it stop matching",
+   "where": "packages/forge/src/shell/storyMarks.ts:87 (ancestorStandIns)",
+   "severity": "low",
+   "scenario": "Show two trials and style a swatch under the second one with a selector such as .trial:nth-child(even) .swatch. The export rebuilds the ancestor chain with each member its parent's only child. The live match is lost in the picture, changing the swatch color behind the marks.",
+   "size": "design",
+   "cause": "stand-ins omit the sibling context that selectors read",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Removing the API panel keeps its detached DOM in state",
+   "where": "packages/forge/src/shell/useOverflowing.ts:11 (useOverflowing)",
+   "severity": "low",
+   "scenario": "A mounted IndexApi receives env.api as undefined after it had rendered a table, so it returns null and its element ref clears. The hook cleans up its observers but leaves the old aside and its table reachable through measured.el until another aside is measured or IndexApi unmounts.",
+   "size": "line",
+   "cause": "null element bypasses measurement state reset",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Jumping back over a typed route can undo a swap in the wrong trial",
+   "where": "packages/forge/src/shell/useRoute.ts:271 (swapsCrossed)",
+   "severity": "medium",
+   "scenario": "In one trial open A, click B to swap it in place, type the hash for C so RouteOpener swaps the same trial to C, then click D. Focus a second trial showing Z and jump directly back to A using the browser history menu. The replay changes D to C but has no C-to-B transition, so it skips B-to-A. RouteOpener then looks for the trial still showing D, fails to find it after replay, and opens A in the focused Z trial. The first trial should return to A and Z should stay open.",
+   "fix": [
+    "packages/forge/src/shell/Workshop.tsx"
+   ],
+   "size": "design",
+   "cause": "history replay silently skips same-slot transitions made on typed routes",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A scrolled story's export drops URL-backed images",
+   "where": "packages/forge/src/shell/storyMarks.ts:146 (captureHost)",
+   "severity": "medium",
+   "scenario": "Add a normal same-origin image to a story with an imported asset URL used as an img src, then export the marked story as PNG. The cloned image still references the external asset. Labkit rasterizes the serialized SVG as an image, where the browser blocks external subresources, leaving the visible story image blank in the export.",
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ],
+   "size": "design",
+   "cause": "document capture serializes asset references without embedding their bytes",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Opening a second copy of an index page that is still loading restarts preparation for both copies",
+   "where": "packages/forge/src/shell/storyLoads.ts:61 (requestIndex)",
+   "severity": "low",
+   "scenario": "Open a component index with multiple stories and a slow async prepare hook, then Shift-click its row before preparation finishes. Each mounted pending face requests the same page. The second request shares the imports but starts a second bundle preparation under the same sources and invalidates the first token. When the first preparation completes, neither face can use its result and both still wait for the redundant preparation.",
+   "size": "function",
+   "cause": "the index load cache tracks supersession tokens without sharing the in-flight bundle",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "The same story title can send a gallery breadcrumb to the Components view's row",
+   "where": "packages/forge/src/shell/tree/folderReveal.ts:48 (revealedRowIn)",
+   "severity": "low",
+   "scenario": "Use the mixed Kit/Button fixture with Primary in Components and Permutations in Gallery. With Components selected, click the Button breadcrumb from a trial showing Permutations. The Components row matches Button by path even though its descendants lack Permutations, so the search ends before Gallery can supply the row that contains the source. The source row should win when the two views represent the same path.",
+   "size": "function",
+   "cause": "per-view path fallback precedes source matching in other views",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "PNG annotation exports lose externally loaded story fonts",
+   "where": "packages/forge/src/shell/storyMarks.ts:154 (captureHost)",
+   "severity": "medium",
+   "scenario": "Export a marked story using the kit's Oswald font from a stylesheet with an external WOFF2 URL. captureHost copies the font rule verbatim, so labkit rasterizes an SVG image with a font dependency it cannot load in image mode. Text uses a fallback with different glyphs and metrics, and marks can land beside the wrong text. The PNG should preserve the font used by the live story.",
+   "fix": [
+    "packages/forge/src/shell/captureLive.ts"
+   ],
+   "size": "design",
+   "cause": "serialized font rules retain external resource URLs",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A failed story import prevents retrying by reopening a story from that file",
+   "where": "packages/forge/src/shell/storyLoads.ts:96 (requestFile)",
+   "severity": "medium",
+   "scenario": "Open a story from a file with two stories and an importer that rejects once before recovering. The rejection is cached as a fault against both siblings, even if the other has never been opened. Opening that other story, or closing and reopening the original, mounts StoryLoad with a fault and it never calls request. The retry-on-request behavior in useRetriedImports cannot be reached from either story's pending face, so a transient failure keeps both broken until the file is explicitly reloaded or an index page happens to retry it.",
+   "fix": [
+    "packages/forge/src/shell/documentInstrument.tsx"
+   ],
+   "size": "function",
+   "cause": "cached import faults suppress future load requests",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -2139,9 +2828,27 @@
    "from": "af682529623f297042eb61cc5615ced83b3e480e",
    "to": "af437a7294de1737c3340d348a26b85cc23d8303",
    "changed": true
+  },
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "564d8bb0e444f914465a0f9f8c3b6c919ed82274",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D53",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
   }
  ],
- "reviewAt": "564d8bb0e444f914465a0f9f8c3b6c919ed82274",
+ "reviewAt": "e8293425a02be1f0abc49e8a3ce0d77a36645e68",
  "firstArea": "forge.shell.part2_2",
  "fixMoves": [
   {
@@ -2158,6 +2865,12 @@
    "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
    "to": "564d8bb0e444f914465a0f9f8c3b6c919ed82274",
    "kept": 0.921
+  },
+  {
+   "after": 18,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "e8293425a02be1f0abc49e8a3ce0d77a36645e68",
+   "kept": 1
   }
  ]
 }

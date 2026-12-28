@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { captureHost, storyBox } from '@weasel-js/forge/testing/shell';
 import { TrialHost } from '@weasel-js/forge/shell';
+import { pictureOf } from './capturePicture.fixture';
 
 afterEach(cleanup);
 
@@ -26,7 +27,7 @@ test("a story host's box follows its scroller through the content, and a capture
   scroller.scrollTop = 450;
   expect(storyBox(host).shown).toMatchObject({ y: 450, height: 300 });
 
-  const svg = new DOMParser().parseFromString(captureHost(host).markup, 'image/svg+xml').documentElement;
+  const svg = new DOMParser().parseFromString((await captureHost(host)).markup, 'image/svg+xml').documentElement;
   expect(svg.getAttribute('height')).toBe('1200');
 });
 
@@ -82,7 +83,7 @@ function inPicture(el: Element, svg: SVGSVGElement) {
   return { x: Math.round(r.left - s.left), y: Math.round(r.top - s.top) };
 }
 
-test('a right-to-left host scrolled part way measures and pictures its content from the left edge', () => {
+test('a right-to-left host scrolled part way measures and pictures its content from the left edge', async () => {
   const { host, scroller } = bareHost(
     '<div style="width:1000px;height:100px;position:relative"><i class="dot" style="position:absolute;left:700px;top:10px;width:10px;height:10px"></i></div>',
     { dir: 'rtl' },
@@ -91,7 +92,7 @@ test('a right-to-left host scrolled part way measures and pictures its content f
   const dot = host.querySelector('.dot')!;
   expect(storyBox(host).content.width).toBe(1000);
   expect(liveInContent(dot, host)).toEqual({ x: 700, y: 10 });
-  const svg = rendered(captureHost(host).markup);
+  const svg = rendered((await captureHost(host)).markup);
   expect(inPicture(svg.querySelector('.dot')!, svg)).toEqual({ x: 700, y: 10 });
 });
 
@@ -105,7 +106,7 @@ const classicScrollbars = (() => {
   return taken > 0;
 })();
 
-test.runIf(classicScrollbars)('a scroller with a classic scrollbar lays its copy out at the width it showed live', () => {
+test.runIf(classicScrollbars)('a scroller with a classic scrollbar lays its copy out at the width it showed live', async () => {
   sheet('.fg-classic .fg-story__scroll::-webkit-scrollbar{width:15px;height:15px}.fg-classic .fg-story__scroll::-webkit-scrollbar-thumb{background:gray}');
   const { host, scroller } = bareHost(
     '<div style="height:1200px;display:flex;justify-content:center"><i class="dot" style="width:10px;height:10px"></i></div>',
@@ -115,22 +116,57 @@ test.runIf(classicScrollbars)('a scroller with a classic scrollbar lays its copy
   expect(scroller.clientWidth).toBe(385);
   const dot = host.querySelector('.dot')!;
   const live = liveInContent(dot, host);
-  const svg = rendered(captureHost(host).markup);
+  const svg = rendered((await captureHost(host)).markup);
   expect(inPicture(svg.querySelector('.dot')!, svg)).toEqual(live);
 });
 
-test('an overlay open over a scrolled story is pictured where it covered the content', () => {
+test('an overlay open over a scrolled story is pictured where it covered the content', async () => {
   const { host, scroller } = bareHost('<div style="height:1200px"></div>', {
     beside: '<div class="overlay" style="position:absolute;left:20px;top:30px;width:50px;height:50px"></div>',
   });
   scroller.scrollTop = 450;
   const overlay = host.querySelector('.overlay')!;
   expect(liveInContent(overlay, host)).toEqual({ x: 20, y: 480 });
-  const svg = rendered(captureHost(host).markup);
+  const svg = rendered((await captureHost(host)).markup);
   expect(inPicture(svg.querySelector('.overlay')!, svg)).toEqual({ x: 20, y: 480 });
 });
 
-test('an element scrolled inside the story is pictured at its scrolled place', () => {
+const STUCK = '<div class="stuck" style="position:sticky;top:10px;height:20px"><i class="fixed-in" style="position:fixed;right:5px;top:5px;width:10px;height:10px"></i></div>';
+
+test.each([0, 450])('boxes that stood still over a story scrolled by %i are pictured where they stood', async (top) => {
+  const box = (name: string, style: string) => `<i class="${name}" style="width:30px;height:30px;${style}"></i>`;
+  const { host, scroller } = bareHost(
+    `<div style="height:700px">${box('fixed', 'position:fixed;right:20px;bottom:10px')}${box('cover', 'position:fixed;inset:0;width:auto;height:auto')}` +
+      `${box('absolute', 'position:absolute;left:25%;top:40px')}${box('flowed', 'display:block')}</div>` +
+      `<div style="display:flex;align-items:start"><div style="width:100px;height:900px"></div>${STUCK.replace('height:20px', 'height:20px;width:80px')}</div>` +
+      '<div class="foot" style="position:sticky;bottom:0;height:15px"></div>',
+  );
+  host.style.contain = 'paint';
+  scroller.scrollTop = top * 2;
+  const names = ['.fixed', '.cover', '.absolute', '.flowed', '.stuck', '.fixed-in', '.foot'];
+  const live = names.map((name) => {
+    const el = host.querySelector<HTMLElement>(name)!;
+    return { name, ...liveInContent(el, host), width: el.offsetWidth, height: el.offsetHeight };
+  });
+  const svg = rendered((await captureHost(host)).markup);
+  const pictured = names.map((name) => {
+    const el = svg.querySelector<HTMLElement>(name)!;
+    return { name, ...inPicture(el, svg), width: el.offsetWidth, height: el.offsetHeight };
+  });
+  expect(pictured).toEqual(live);
+});
+
+test('a dialog open in a scrolled story is pictured over the content after it', async () => {
+  const { host, scroller } = bareHost(
+    '<div style="height:200px"><div class="over" style="position:fixed;left:0;top:0;width:100px;height:100px;background:red;z-index:9"></div></div>' +
+      '<div style="height:900px;background:blue"></div>',
+  );
+  host.style.contain = 'paint';
+  scroller.scrollTop = 250;
+  expect((await pictureOf(host)).at(host.querySelector('.over')!, 50, 50)).toBe('255,0,0');
+});
+
+test('an element scrolled inside the story is pictured at its scrolled place', async () => {
   const { host } = bareHost(
     '<div class="list" style="height:100px;overflow:auto"><div style="height:500px;padding-top:300px"><i class="dot" style="display:block;width:10px;height:10px"></i></div></div>',
   );
@@ -138,11 +174,11 @@ test('an element scrolled inside the story is pictured at its scrolled place', (
   const dot = host.querySelector('.dot')!;
   const live = liveInContent(dot, host);
   expect(live.y).toBe(50);
-  const svg = rendered(captureHost(host).markup);
+  const svg = rendered((await captureHost(host)).markup);
   expect(inPicture(svg.querySelector('.dot')!, svg)).toEqual(live);
 });
 
-test("a story pictured under the lab's root keeps the font, line height and box sizing it inherits, and no stray custom property", () => {
+test("a story pictured under the lab's root keeps the font, line height and box sizing it inherits, and no stray custom property", async () => {
   sheet(
     '.fg-lab{font-family:monospace;font-size:13px;line-height:1.4}.fg-lab *,.fg-lab *::before,.fg-lab *::after{box-sizing:border-box}' +
       '.card{--pad-bg:red}.other{background:var(--pad-bg, blue)}',
@@ -154,7 +190,7 @@ test("a story pictured under the lab's root keeps the font, line height and box 
   const { host } = bareHost('<div class="padded" style="width:200px;padding:20px">text</div><div class="card">c</div><div class="other">o</div>', { parent: lab });
   const padded = host.querySelector<HTMLElement>('.padded')!;
   expect(padded.offsetWidth).toBe(200);
-  const svg = rendered(captureHost(host).markup);
+  const svg = rendered((await captureHost(host)).markup);
   const copy = svg.querySelector<HTMLElement>('.padded')!;
   expect(copy.getBoundingClientRect().width).toBe(200);
   expect(getComputedStyle(copy).fontFamily).toBe(getComputedStyle(padded).fontFamily);
@@ -162,58 +198,26 @@ test("a story pictured under the lab's root keeps the font, line height and box 
   expect(getComputedStyle(svg.querySelector('.other')!).backgroundColor).toBe('rgb(0, 0, 255)');
 });
 
-test('a capture keeps only the rules whose media hold in the live window, and follows imports', async () => {
-  sheet('.fg-media-print{color:red}').media = 'print';
-  sheet('.fg-media-never{color:red}').media = '(max-width: 1px)';
-  sheet('@media (min-width: 1px){.fg-media-wide{color:rgb(1, 2, 3)}}@media (min-width: 100000px){.fg-media-huge{color:red}}');
-  const imports = sheet(
-    '@import url("data:text/css,.fg-imported{color:rgb(4,5,6)}");' +
-      '@import url("data:text/css,.fg-imported-print{color:red}") print;' +
-      '@import url("data:text/css,.fg-layered{color:rgb(7,8,9)}") layer(fg-test);',
-  );
-  // Added in this task, so its load, which waits for the imports, has not fired yet.
-  await new Promise((resolve) => imports.addEventListener('load', resolve, { once: true }));
-  const { host } = bareHost('<p>x</p>', { width: 200 });
-  const markup = captureHost(host).markup;
-  expect(markup).not.toContain('fg-media-print');
-  expect(markup).not.toContain('fg-media-never');
-  expect(markup).toContain('fg-media-wide');
-  expect(markup).not.toContain('fg-media-huge');
-  expect(markup).not.toContain('min-width: 1px');
-  expect(markup).toContain('fg-imported');
-  expect(markup).not.toContain('fg-imported-print');
-  expect(markup).toMatch(/@layer fg-test\s*\{\s*\.fg-layered/);
-  expect(markup).not.toContain('@import');
-});
-
-test('a capture applies only the rules the live document applies, for a sheet inside the story and one it imports', async () => {
+test('a capture shows each element as the live document styles it, whatever its sheets and imports ask of the window', async () => {
   const css = (rule: string) => `url("data:text/css,${encodeURIComponent(rule)}")`;
-  const { host } = bareHost(
-    '<style class="own">@media (max-width: 1px){.own-narrow{color:red}}.own-plain{color:rgb(1, 2, 3)}</style>' +
-      '<style class="off">.p{color:red}</style><p class="p own-narrow">narrow</p><p class="own-plain">plain</p>' +
-      '<b class="on-grid">grid</b><b class="off-grid">no</b><b class="off-import">off</b>',
-  );
-  host.querySelector<HTMLStyleElement>('.off')!.sheet!.disabled = true;
+  sheet('.print{color:red}').media = 'print';
+  sheet('@media (min-width: 1px){.wide{color:rgb(1, 2, 3)}}@media (min-width: 100000px){.huge{color:red}}');
   const imports = sheet(
-    `@import ${css('.on-grid{color:rgb(4, 5, 6)}')} supports(display: grid);` +
-      `@import ${css('.off-grid{color:red}')} supports(display: nonsense);` +
-      `@import ${css('.off-import{color:red}')};`,
+    `@import ${css('.imported{color:rgb(4, 5, 6)}')} supports(display: grid);` +
+      `@import ${css('.imported-print{color:red}')} print;` +
+      `@import ${css('.layered{color:rgb(7, 8, 9)}')} layer(fg-test);`,
   );
   await new Promise((resolve) => imports.addEventListener('load', resolve, { once: true }));
-  (Array.from(imports.sheet!.cssRules).at(-1) as CSSImportRule).styleSheet!.disabled = true;
-  const { markup } = captureHost(host);
-  expect(markup).not.toContain('@supports display');
+  const names = ['print', 'wide', 'huge', 'imported', 'imported-print', 'layered', 'own', 'own-narrow', 'off'];
+  const { host } = bareHost(
+    '<style>@media (max-width: 1px){.own-narrow{color:red}}.own{color:rgb(1, 1, 1)}</style><style class="off-sheet">.off{color:red}</style>' +
+      names.map((name) => `<p class="${name}">x</p>`).join(''),
+  );
+  host.querySelector<HTMLStyleElement>('.off-sheet')!.sheet!.disabled = true;
+  const colorsIn = (root: ParentNode) => names.map((name) => getComputedStyle(root.querySelector(`.${name}`)!).color);
+  const live = colorsIn(host);
+  expect(live.filter((color) => color !== 'rgb(0, 0, 0)')).toHaveLength(4);
+  const { markup } = await captureHost(host);
   for (const el of added.splice(0)) el.remove();
-
-  const svg = rendered(markup);
-  const colorOf = (selector: string) => getComputedStyle(svg.querySelector(selector)!).color;
-  expect(['.own-narrow', '.own-plain', '.on-grid', '.off-grid', '.off-import'].map(colorOf)).toEqual([
-    'rgb(0, 0, 0)',
-    'rgb(1, 2, 3)',
-    'rgb(4, 5, 6)',
-    'rgb(0, 0, 0)',
-    'rgb(0, 0, 0)',
-  ]);
-  // The emptied elements stay for `:nth-child` and sibling rules.
-  expect(Array.from(svg.querySelectorAll('.fg-story__scroll > style'), (style) => style.textContent)).toEqual(['', '']);
+  expect(colorsIn(rendered(markup))).toEqual(live);
 });

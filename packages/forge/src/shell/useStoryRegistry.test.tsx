@@ -77,6 +77,29 @@ describe('useStoryRegistry', () => {
     expect(result.current.instruments[0]?.config?.defaults()).toEqual({});
   });
 
+  it('forgets what a frame reported once its story has rendered in the document since', () => {
+    const importers = { '/x.stories.tsx': () => new Promise<Record<string, unknown>>(() => {}) };
+    const isolated = index.map((entry) => ({ ...entry, isolate: 'uses 100vh' }));
+    type Props = { entries: IndexEntry[]; inDocument: boolean };
+    const { result, rerender } = renderHook(
+      ({ entries, inDocument }: Props) => useStoryRegistry(entries, { ...options, ...(inDocument ? { importers } : {}) }),
+      { initialProps: { entries: index, inDocument: false } as Props },
+    );
+    const report = () => act(() => result.current.onReady(a, readyWith('hi')));
+    report();
+    rerender({ entries: index, inDocument: true });
+    rerender({ entries: index, inDocument: false });
+    expect(result.current.isReady('x--a')).toBe(false);
+    expect(result.current.instruments[0]?.config?.defaults()).toEqual({});
+
+    rerender({ entries: isolated, inDocument: true });
+    report();
+    expect(result.current.isReady('x--a')).toBe(true);
+    rerender({ entries: index, inDocument: true });
+    rerender({ entries: isolated, inDocument: true });
+    expect(result.current.isReady('x--a')).toBe(false);
+  });
+
   it('forgets a story that leaves the index, so its return starts provisional', () => {
     const { result, rerender } = mount();
     act(() => result.current.onReady(a, readyWith('hi')));

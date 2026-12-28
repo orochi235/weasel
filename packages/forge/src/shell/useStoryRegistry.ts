@@ -7,7 +7,7 @@ import { stableStringify } from '../protocol/messages';
 import { loadStories, type StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { GlobalDeclarations } from './globals';
-import { buildInstruments, EMPTY_CACHE, type InstrumentCache, rendersInDocument } from './instrumentCache';
+import { buildInstruments, EMPTY_CACHE, framesOf, type InstrumentCache, rendersInDocument, sameFrame } from './instrumentCache';
 import { type FrameReady, readyKey } from './readyKey';
 import type { StoryHosts } from './storyHosts';
 import { pruned, useStoryLoads } from './storyLoads';
@@ -74,12 +74,13 @@ export function useStoryRegistry(index: readonly IndexEntry[], options: StoryReg
     prune(index);
   }
 
-  // What a frame reported holds only for that frame: a new frame URL replaces every one, and a reload the entry's.
-  const [framedBy, setFramedBy] = useState({ frameUrl, generations });
-  if (framedBy.frameUrl !== frameUrl || framedBy.generations !== generations) {
-    setFramedBy({ frameUrl, generations });
-    const kept = (id: string) => framedBy.frameUrl === frameUrl && framedBy.generations.get(id) === generations.get(id);
-    setReadies((prev) => pruned(prev, new Set([...prev.keys()].filter(kept))));
+  // What a frame reported holds only for that frame, which rendering the entry in the document ends.
+  const inDocument = importers !== undefined;
+  const frames = useMemo(() => framesOf(index, { frameUrl, inDocument, generations }), [index, frameUrl, inDocument, generations]);
+  const [framedBy, setFramedBy] = useState(frames);
+  if (framedBy.size !== frames.size || ![...frames.keys()].every((id) => sameFrame(framedBy, frames, id))) {
+    setFramedBy(frames);
+    setReadies((prev) => pruned(prev, new Set([...prev.keys()].filter((id) => sameFrame(framedBy, frames, id)))));
   }
 
   const committed = useRef<InstrumentCache>(EMPTY_CACHE);
