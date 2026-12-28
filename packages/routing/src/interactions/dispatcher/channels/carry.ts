@@ -49,11 +49,13 @@ export function carryInput(core: DispatchCore): () => void {
         const ending = stage === 'drop' || stage === 'leave';
         if (ending) pinned.delete(pointerId);
         // Ended where it maps to nothing, it ends where it last was.
-        const now = (): (InputEvent & { kind: 'carry' }) | null => event(stage) ?? (ending ? { ...pin.last, stage } : null);
+        const fallback = (): InputEvent & { kind: 'carry' } => ({
+          ...pin.last, stage, altKey: at.altKey, ctrlKey: at.ctrlKey, metaKey: at.metaKey, shiftKey: at.shiftKey,
+        });
         if (closed) {
           // A handle its dispatcher still holds is told there; a leave nothing holds has no view left to hear it.
           if (pin.route.dispatcher.inFlight().has(carryGestureId(pointerId))) {
-            const ev = now();
+            const ev = event(stage) ?? (ending ? fallback() : null);
             return ev ? core.dispatch(ev, pin.route.dispatcher) : 'unhandled';
           }
           if (stage === 'leave') return 'unhandled';
@@ -67,7 +69,7 @@ export function carryInput(core: DispatchCore): () => void {
         if (ev && stage === 'move') pinned.set(pointerId, { route: core.saveRoute(), last: ev });
         if (!ev && ending) core.restoreRoute(pin.route);
         else if (!ev) return 'unhandled';
-        return core.dispatch(ev ?? { ...pin.last, stage });
+        return core.dispatch(ev ?? fallback());
       } finally {
         core.setRoutedView(routedNow);
       }
