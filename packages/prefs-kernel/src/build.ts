@@ -15,9 +15,17 @@ export type PrefPlainRest<L> = Omit<PrefLeafRest<L>, 'auto' | 'encoding' | 'clea
 /** {@link PrefLeafRest} for a leaf that is never `clearable`, since a builder is given its default. */
 export type PrefPinnedRest<L> = PrefLeafRest<L> & { clearable?: never };
 
-/** A builder's leaf with the declared storage options preserved. */
-export type PrefBuiltLeaf<L, R> =
-  Omit<L, keyof R & ('auto' | 'encoding')> & Pick<R, keyof R & ('auto' | 'encoding')>;
+type StorageOption<R, K extends 'auto' | 'encoding'> =
+  K extends keyof R
+    ? undefined extends R[K]
+      ? { [P in K]?: never } | { [P in K]-?: Exclude<R[K], undefined> }
+      : Pick<R, K>
+    : object;
+
+/** A builder's leaf with the declared storage options preserved, including each possibility for an optional option. */
+export type PrefBuiltLeaf<L, R> = R extends object
+  ? Omit<L, keyof R & ('auto' | 'encoding')> & StorageOption<R, 'auto'> & StorageOption<R, 'encoding'>
+  : L;
 
 /** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
  *  whatever a wider `rest` holds. Nor is it `clearable`, which would leave that default unread. */

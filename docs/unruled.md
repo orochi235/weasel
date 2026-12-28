@@ -11513,3 +11513,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer’s call): The registered preference action builder rejects a callback and drops one from untyped options.
   A literal action leaf may still carry both a registered action and a callback, with registered dispatch taking precedence.
+
+- 2026-12-28 (the fixer’s call): Preference builders preserve both storage possibilities for optional `encoding` and `auto` options.
+  Refusing optional options would prevent callers from sharing options across declarations.
