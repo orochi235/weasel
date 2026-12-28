@@ -113,7 +113,7 @@ export interface ContributionRouting {
  * dispatcher.
  */
 export interface ContributionChrome<TOverlay = KernelOverlay> {
-  /** One layer, or several composed in the given order.
+  /** One layer, or several composed in the given order. Array-valued layers must be wrapped in a list.
    *
    *  Routing never reads a layer — it collects the live ones and hands them
    *  back in scope order. `TOverlay` is what the consuming kernel draws;
