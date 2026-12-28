@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, worldPoseOf, type NodeId, type RectPose,
+  asNodeId, createScene, ownClipOf, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, worldPoseOf, type NodeId, type RectPose,
 } from '@weasel-js/core';
-import { rectPath } from '@weasel-js/geom';
+import { boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';
 import { symmetryGroupSpec } from './group';
@@ -93,7 +93,7 @@ describe('bakeSymmetry, on a clipped group', () => {
     return { scene, group };
   };
 
-  it('bakes the originals and each copy into a group of its own, each carrying the clip factory', () => {
+  it('bakes the originals and each copy into a group of its own, with the copy clipped through its reflection', () => {
     const { scene, group } = clipped({ clipFromPose: clipLeft });
     const baked = bakeSymmetry(scene as never, group)!.group;
     const plain = scene.get(baked)!;
@@ -101,12 +101,28 @@ describe('bakeSymmetry, on a clipped group', () => {
     const [home, copy] = scene.childrenOf(baked).map((c) => scene.get(c)!);
     expect(scene.childrenOf(baked)).toHaveLength(2);
     expect(home!.clipFromPose).toBe(clipLeft);
-    expect(copy!.clipFromPose).toBe(clipLeft);
+    expect(copy!.clipFromPose).toBeUndefined();
+    expect(copy!.clip).toBe('outline');
+    expect(boundsOfPath(ownClipOf(copy!, copy!.pose)!)).toEqual(rectPath(0, -100, 100, 200));
     expect(scene.childrenOf(home!.id)).toEqual(['sq']);
     expect(scene.childrenOf(copy!.id)).toHaveLength(1);
     expect(home!.pose).toMatchObject({ x: 0, y: 0, width: 0, height: 0 });
-    expect(copy!.pose).toMatchObject({ x: 0, y: 0, transform: [-1, 0, 0, 1] });
+
     expect(home!.dependsOn).toBeUndefined();
+  });
+
+  it('preserves an empty clip and omits an absent copy clip', () => {
+    const empty = pathFromD('');
+    const emptyCase = clipped({ clipFromPose: () => empty });
+    const emptyGroup = bakeSymmetry(emptyCase.scene as never, emptyCase.group)!.group;
+    const emptyCopy = emptyCase.scene.get(emptyCase.scene.childrenOf(emptyGroup)[1]!)!;
+    expect(ownClipOf(emptyCopy, emptyCopy.pose)).toMatchObject({ kind: 'polygon', commands: [] });
+
+    const noClip = clipped({ clip: 'outline', clipFromPose: () => null });
+    const plain = bakeSymmetry(noClip.scene as never, noClip.group)!.group;
+    const copy = noClip.scene.get(noClip.scene.childrenOf(plain)[1]!)!;
+    expect(copy.kind).toBe('mark');
+    expect(copy.clip).toBeUndefined();
   });
 
   it('puts an outline clip on each instance rather than on the whole', () => {

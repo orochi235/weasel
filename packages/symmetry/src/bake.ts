@@ -1,6 +1,6 @@
 import { UNION_OF_CHILDREN, heldInFrame, nodeAsShown, ownCopiesOf, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene, type SceneNode } from '@weasel-js/core';
-import { addInstance, clipFieldsOf, copyAll, keepShown, shownShift, unshown } from './bakeCopies';
-import { carryPose, isBox } from './carry';
+import { addInstance, copiedInstance, hasClip, originalInstance } from './bakeClips';
+import { copyAll, keepShown, shownShift } from './bakeCopies';
 import { isSymmetryGroup } from './group';
 import { keepContentsPut } from './frames';
 
@@ -50,8 +50,8 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
   const shownAt = worldPoseOf(scene, id, 'shown');
   const copies = ownCopiesOf(nodeAsShown(scene.overrides, group), shownAt);
   const plain = replaceCopier(scene, group);
-  const clipped = Object.keys(clipFieldsOf(group)).length > 0;
-  const home = clipped ? addInstance(scene, group, plain, worldPoseOf(scene, id, 'document')) : plain;
+  const clipped = hasClip(group);
+  const home = clipped ? addInstance(scene, plain, originalInstance(scene, group, shownAt, worldPoseOf(scene, id, 'document'))) : plain;
   const children = [...scene.childrenOf(id)];
   // The plain group derives its pose from its children, so it is no frame and scrolls nothing: a scrolled group's
   // children are stored where they showed.
@@ -67,7 +67,7 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
   const shift = shownShift(scene, held);
   if (shownBefore !== null) keepShown(scene, shownBefore, shift);
   for (const m of copies) {
-    const at = clipped && isBox(shownAt) ? addInstance(scene, group, plain, unshown(carryPose(shownAt, m), shift)) : plain;
+    const at = clipped ? addInstance(scene, plain, copiedInstance(scene, group, shownAt, m, shift)) : plain;
     copyAll(scene, children, at, { m, shift, layer: group.layer, skipped });
   }
   retarget(scene, id, plain);

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { createScene, RIGID_POSE_COMPOSITION, unionOfChildren, worldPoseOf, type RectPose } from '@weasel-js/core';
-import { rectPath } from '@weasel-js/geom';
+import { createScene, ownClipOf, RIGID_POSE_COMPOSITION, unionOfChildren, worldPoseOf, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { symmetryGroupSpec, symmetryRegistry } from './group';
 import { VERTICAL_AXIS, type SymmetrySpec } from './kinds';
@@ -113,4 +113,19 @@ it('stores a derived path when its source is outside the bake', () => {
   expect(copy.dependsOn).toBeUndefined();
   expect(shown(copy.id)).toMatchObject({ x: -24, width: 4 });
   expect(copy.data).toMatchObject({ path: rectPath(0, 0, 4, 10) });
+});
+
+it('stores a nested clip factory’s reflected clip', () => {
+  const { scene, group, bake, shown } = setup();
+  const parent = scene.add({
+    kind: 'mark', layer: 'main', parent: group, pose: box(20), data: { path: rectPath(0, 0, 10, 10) },
+    clipFromPose: (pose) => rectPath(pose.x, pose.y, 5, 10),
+  });
+  const mark = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(0), data: {} });
+  bake();
+  const copy = [...scene.nodes.values()].find((n) => n.kind === 'mark' && n.id !== mark && n.id !== parent && scene.childrenOf(n.id).length > 0)!;
+  const clip = scene.get(scene.childrenOf(copy.id)[0]!)!;
+  expect(clip.clip).toBe('outline');
+  expect(boundsOfPath(ownClipOf(clip, shown(clip.id))!).x).toBe(-25);
+  expect(copy.data).toEqual({ path: rectPath(0, 0, 10, 10) });
 });
