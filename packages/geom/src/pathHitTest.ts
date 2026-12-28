@@ -170,15 +170,15 @@ function anyEdge(runs: Runs, closed: boolean, visit: SegmentVisit): boolean {
   return false;
 }
 
-const rectRing = (r: Rect): Runs => [rectRegion(r).ring];
+const rectRing = (r: Rect): Runs => rectRegion(r).boundaries;
 
 function regionContains(outer: HitRegion, inner: HitRegion): boolean {
-  const innerEdges = inner.boundaries ?? [inner.ring];
+  const innerEdges = inner.boundaries;
   if (anyEdge(innerEdges, true, (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by))) return false;
   const probe = inner.interiorPoint();
   if (!probe) return true;
   return outer.inside(probe.x, probe.y) &&
-    !anyEdge(outer.boundaries ?? [outer.ring], true, (ax, ay, bx, by) => segmentEnters(inner, ax, ay, bx, by));
+    !anyEdge(outer.boundaries, true, (ax, ay, bx, by) => segmentEnters(inner, ax, ay, bx, by));
 }
 
 /** Whether the query lies wholly in the resolved fill, boundary included. */
@@ -186,7 +186,7 @@ function fillContains(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions)
   const rings = fillRings(path, opts);
   if (rings.length === 0) return false;
   const outer = compoundRegion(rings);
-  const pieces = q.ring.length >= 6 ? resolveFlatFill([q.ring], 'evenodd') : [];
+  const pieces = q.boundaries[0].length >= 6 ? resolveFlatFill([q.boundaries[0]], 'evenodd') : [];
   return pieces.length
     ? pieces.every((piece) => regionContains(outer, compoundRegion(piece)))
     : regionContains(outer, q);
@@ -198,7 +198,7 @@ function fillMeets(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): b
   const meets: SegmentVisit = (ax, ay, bx, by) => segmentMeets(q, ax, ay, bx, by);
   if (anyEdge(open, false, meets)) return true;
   if (closed.length === 0) return false;
-  const ring = q.ring;
+  const ring = q.boundaries[0];
   for (let i = 0; i < ring.length; i += 2) {
     if (pathContainsPoint(path, ring[i], ring[i + 1], opts)) return true;
   }
@@ -210,7 +210,7 @@ function fillMeets(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): b
 
 /** Whether the region `q` shares any point with the rect, edges included. */
 function rectMeets(rect: Rect, q: HitRegion): boolean {
-  const ring = q.ring;
+  const ring = q.boundaries[0];
   for (let i = 0; i < ring.length; i += 2) {
     if (rectContainsPoint(rect, ring[i], ring[i + 1])) return true;
   }
@@ -283,7 +283,7 @@ export function polygonContainsPath(
   const { closed, open } = drawnRuns(path, opts.filled !== false, opts);
   if (closed.length === 0 && open.length === 0) return false;
   const q = polygonRegion(polygon);
-  const pieces = resolveFlatFill([q.ring], 'evenodd');
+  const pieces = resolveFlatFill([q.boundaries[0]], 'evenodd');
   const outer = pieces.length ? compoundRegion(pieces.flat()) : q;
   const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by);
   if (anyEdge(open, false, leaves)) return false;

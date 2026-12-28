@@ -9,10 +9,9 @@ import type { Rect } from './box';
 import type { Point } from './paths/cubicMath';
 import { pointOnSegment, polygonContainsPoint, segmentsCross } from './polyline';
 
-/** A closed region: the ring of its boundary, interleaved, the closing edge implicit. */
+/** A closed region: its boundary rings, interleaved, the closing edge implicit. */
 export interface HitRegion {
-  readonly ring: readonly number[];
-  readonly boundaries?: readonly (readonly number[])[];
+  readonly boundaries: readonly (readonly number[])[];
   readonly minX: number;
   readonly minY: number;
   readonly maxX: number;
@@ -30,7 +29,7 @@ export function rectRegion(r: Rect): HitRegion {
   const minX = Math.min(r.x, r.x + r.width), maxX = Math.max(r.x, r.x + r.width);
   const minY = Math.min(r.y, r.y + r.height), maxY = Math.max(r.y, r.y + r.height);
   return {
-    ring: [minX, minY, maxX, minY, maxX, maxY, minX, maxY],
+    boundaries: [[minX, minY, maxX, minY, maxX, maxY, minX, maxY]],
     minX, minY, maxX, maxY,
     covers: (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY,
     inside: (x, y) => x > minX && x < maxX && y > minY && y < maxY,
@@ -51,7 +50,7 @@ export function polygonRegion(polygon: readonly Point[]): HitRegion {
     if (p.y > maxY) maxY = p.y;
   });
   return {
-    ring, minX, minY, maxX, maxY,
+    boundaries: [ring], minX, minY, maxX, maxY,
     covers: (x, y) => polygonContainsPoint(ring, x, y) || onRing(ring, x, y),
     inside: (x, y) => polygonContainsPoint(ring, x, y) && !onRing(ring, x, y),
     interiorPoint: () => ringInteriorPoint([ring], (x, y) => polygonContainsPoint(ring, x, y) && !onRing(ring, x, y)),
@@ -67,7 +66,7 @@ export function compoundRegion(boundaries: readonly (readonly number[])[]): HitR
     return filled;
   };
   return {
-    ring: [], boundaries,
+    boundaries,
     minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity,
     covers: (x, y) => parity(x, y) || onBoundary(x, y),
     inside: (x, y) => parity(x, y) && !onBoundary(x, y),
@@ -128,11 +127,12 @@ export function segmentMeets(q: HitRegion, ax: number, ay: number, bx: number, b
     return false;
   }
   if (q.covers(ax, ay) || q.covers(bx, by)) return true;
-  const r = q.ring, n = r.length;
-  for (let i = 0; i < n; i += 2) {
-    const j = (i + 2) % n;
-    if (pointOnSegment(r[i], r[i + 1], ax, ay, bx, by)) return true;
-    if (segmentsCross(ax, ay, bx, by, r[i], r[i + 1], r[j], r[j + 1])) return true;
+  for (const r of q.boundaries) {
+    for (let i = 0; i < r.length; i += 2) {
+      const j = (i + 2) % r.length;
+      if (pointOnSegment(r[i], r[i + 1], ax, ay, bx, by)) return true;
+      if (segmentsCross(ax, ay, bx, by, r[i], r[i + 1], r[j], r[j + 1])) return true;
+    }
   }
   return false;
 }
@@ -167,7 +167,7 @@ function somePiece(
     const t = ((x - ax) * ux + (y - ay) * uy) / len2;
     if (t > 0 && t < 1) cuts.push(t);
   };
-  for (const r of q.boundaries ?? [q.ring]) {
+  for (const r of q.boundaries) {
     const n = r.length;
     for (let i = 0; i < n; i += 2) {
       const j = (i + 2) % n;
