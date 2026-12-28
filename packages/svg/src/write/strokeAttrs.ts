@@ -167,6 +167,7 @@ function markerAttrs(stroke: Stroke, registry: PaintServerRegistry, warn: Warn, 
   // A marker's drawing is given the stroke it belongs to, its width resolved as the canvas resolves it.
   const width = stroke.width ?? 1;
   const resolved = { ...stroke, width: typeof width === 'object' ? width.px : width };
+  if (resolved.width === 0) return [];
   const attrs: string[] = [];
   for (const [field, attr] of [
     ['markerStart', 'marker-start'],
