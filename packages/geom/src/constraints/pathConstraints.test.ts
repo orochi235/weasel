@@ -225,6 +225,15 @@ describe('solvePathConstraints on segments', () => {
     expect(r.path).toBe(path);
   });
 
+  it('converges with an undrawn onPath skipped by a one-shot iterable', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(0, 10).lineTo(10, 10).build();
+    const skip = (function* () { yield 0; })();
+    const result = solvePathConstraints(path, [{ kind: 'onPath', anchor: 1, segment: [0, 2] }], { skip });
+    expect(result.converged).toBe(true);
+    expect(result.unsatisfied).toEqual([0]);
+    expect(result.path).toBe(path);
+  });
+
   it('solves an onPath named against the run on the curve drawn', () => {
     const path = new PathBuilder().moveTo(0, 0).curveTo(10, -60, 70, -20, 100, 0).moveTo(42.5, -20).lineTo(42.5, -50).build() as PolygonPath;
     const r = solvePathConstraints(path, [{ kind: 'onPath', anchor: 2, segment: [1, 0] }]);
