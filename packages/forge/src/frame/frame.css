@@ -9,8 +9,8 @@ body {
 
 .fg-frame--centered {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   min-height: 100vh;
 }
 

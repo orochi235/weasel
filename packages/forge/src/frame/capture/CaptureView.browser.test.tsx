@@ -1,3 +1,4 @@
+import '../frame.css';
 import '../../shell/shell.css';
 import './CaptureView.browser.test.css';
 import { cleanup, render } from '@testing-library/react';
@@ -97,6 +98,23 @@ it("renders an isolated story at the patch its frame's document stood at", async
   const toolbar = container.querySelector('.fg-capture-test-toolbar')!.getBoundingClientRect();
   expect(toolbar.top - box.top).toBe(0);
   expect(toolbar.left - box.left).toBe(0);
+});
+
+it('keeps the leading edge of an oversized centered isolated story in reach', async () => {
+  let rendered = false;
+  const wide = { ...story, render: () => <div className="fg-capture-test-wide" style={{ width: 700, flex: 'none' }} /> };
+  const { container } = render(
+    <CaptureView
+      subject={{ kind: 'story', story: wide }}
+      payload={{ ...payload, isolate: true, layout: 'centered', scroll: { left: 0, top: 0 } }}
+      setup={{}}
+      onRendered={() => { rendered = true; }}
+    />,
+  );
+  await expect.poll(() => rendered).toBe(true);
+  const box = container.querySelector('[data-fg-capture]')!.getBoundingClientRect();
+  const panel = container.querySelector('.fg-capture-test-wide')!.getBoundingClientRect();
+  expect(panel.left).toBe(box.left);
 });
 
 function LateGrowingStory() {
