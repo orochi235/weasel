@@ -9,7 +9,8 @@ import { editedScales, type UnsavedScale } from './themeScales';
 import { chainOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
 import type { VarsHistory } from './varsHistory';
 import type { VarsState } from './varsState';
-import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
+import { dropSave, isSameTheme, type Notice, reportSave, type SaveAttempt, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
+import { shownThemeOf, useNoteShownTheme } from './shownThemes';
 
 
 /** How far a save got: reading the file, applying the edits to it, writing it, or clearing what it wrote. */
@@ -62,7 +63,7 @@ export interface ThemeSave {
   readonly unsavable: boolean;
   /** Whether a save of the trial is in flight, from this panel or an earlier one of the trial. */
   readonly saving: boolean;
-  /** What the trial's last save said, while the theme and the committed edits are still the ones it was about. */
+  /** What the trial's last save said, while the theme, its axis values, and the committed edits are the ones it was about. */
   readonly notice: Notice | null;
   save(): Promise<void>;
 }
@@ -206,8 +207,11 @@ export function useThemeSave({ theme, themeApi, history, trialId = null }: Theme
   const record = useSyncExternalStore(subscribeSaveRecords, read, read);
   // A panel outside any trial keeps its record only while it is mounted.
   useEffect(() => (trialId === null ? () => dropSave(key) : undefined), [trialId, key]);
-  const current = record !== undefined && !record.saving && isCurrent(record, theme.name, committed);
-  const stale = record !== undefined && !record.saving && !current;
+  useNoteShownTheme(key, theme);
+  // A notice about another theme waits for the trial to show it again; one about other edits is over.
+  const here = record !== undefined && !record.saving && isSameTheme(record.about, theme);
+  const current = here && deepEqual(record.about.committed, committed);
+  const stale = here && !current;
   useEffect(() => {
     if (stale) dropSave(key);
   }, [stale, key]);
@@ -217,29 +221,37 @@ export function useThemeSave({ theme, themeApi, history, trialId = null }: Theme
     const title = called(theme.name);
     const before = history.committed();
     if (isEmpty(editsIn(before, theme))) return;
-    startSave(key, theme.name);
-    const report = (notice: Notice) => reportSave(key, notice, history.committed());
+    const attempt: SaveAttempt = { theme: theme.name, selection: theme.selection, committed: before };
+    startSave(key, attempt);
+    const failed = (text: string) => reportSave(key, { outcome: 'error', text }, attempt);
     let stage: Stage = 'read';
     try {
       const written = await writeEdits(themeApi ?? httpThemeApi(), theme, before, (next) => {
         stage = next;
       });
       if ('refused' in written) {
-        report({ outcome: 'error', text: written.refused });
+        failed(written.refused);
         return;
       }
       const { edits, regenerated } = written;
-      const text = edits.leftOut.length > 0 ? `Saved to ${title}, except the edits listed.` : `Saved to ${title}.`;
-      if (!regenerated) {
-        // The trial still has the old tokens, so its overrides are all that shows the edits.
-        report({ outcome: 'saved', text: `${text} The edits stay in the trial, since this theme’s tokens are not generated.` });
-        return;
+      const now = shownThemeOf(key);
+      // Where the trial does not show what was generated, its overrides are all that shows the edits.
+      const kept = !regenerated
+        ? 'this theme’s tokens are not generated'
+        : now && isSameTheme(attempt, now)
+          ? null
+          : 'it changed theme or globals before the save landed';
+      if (kept === null) {
+        stage = 'clear';
+        history.settle(before, withoutSaved(edits, before));
       }
-      stage = 'clear';
-      history.settle(before, withoutSaved(edits, before));
-      report({ outcome: 'saved', text });
+      const notice: Notice = {
+        outcome: 'saved',
+        text: `Saved to ${title}${edits.leftOut.length > 0 ? ', except the edits listed' : ''}.${kept === null ? '' : ` The edits stay in the trial, since ${kept}.`}`,
+      };
+      reportSave(key, notice, { ...attempt, committed: history.committed() });
     } catch (e) {
-      report({ outcome: 'error', text: failure(stage, e, title) });
+      failed(failure(stage, e, title));
     }
   };
 

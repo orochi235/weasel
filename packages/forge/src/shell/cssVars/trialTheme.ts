@@ -121,17 +121,23 @@ export interface TrialTheme extends ShownTheme {
   readonly name: string;
 }
 
-/**
- * The theme `name` as a trial rendering under `globals` shows it. A theme the page was built without is looked for in
- * the theme store, `themeApi` or the dev server's, and has no definition until the store lists it.
- */
-export function useTrialTheme(name: string, globals: StoryGlobals, themeApi?: ThemeApi): TrialTheme {
+/** The theme `name` as a trial rendering under `globals` shows it, with no definition where the page has none for it yet. */
+export function useShownTheme(name: string, globals: StoryGlobals): TrialTheme {
   const read = useCallback(() => shownChain(name), [name]);
   const chain = useSyncExternalStore(shownChanged.subscribe, read, read);
-  const unknown = chain === undefined;
+  const selection = useTrialSelection(chain?.merged.axes ?? NO_AXES, globals);
+  return useMemo(() => ({ name, chain, selection }), [name, chain, selection]);
+}
+
+/**
+ * {@link useShownTheme}, looking for a theme the page was built without in the theme store, `themeApi` or the dev
+ * server's.
+ */
+export function useTrialTheme(name: string, globals: StoryGlobals, themeApi?: ThemeApi): TrialTheme {
+  const theme = useShownTheme(name, globals);
+  const unknown = theme.chain === undefined;
   useEffect(() => {
     if (unknown) listThemes(themeApi ?? httpThemeApi());
   }, [unknown, name, themeApi]);
-  const selection = useTrialSelection(chain?.merged.axes ?? NO_AXES, globals);
-  return useMemo(() => ({ name, chain, selection }), [name, chain, selection]);
+  return theme;
 }

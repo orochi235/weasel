@@ -21,6 +21,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the fixer's call, scour fix 2364): a step a theme adds to a scale is listed in the panel's Theme tab,
   though weasel's manifest lacks it, so its scale can be edited whole (`forge.shell.cssVars_2~b1` D49).
 
+- 2026-12-27 (the ruling's direction, scour fix 2364): a CSS Vars save that lands after its trial moved to another theme, or
+  to other axis values, keeps the saved edits in the trial and says so once it shows the saved theme again, since what it
+  shows now does not carry them. Clearing them, as a save landing on an unchanged trial does, was the alternative
+  (`forge.shell.cssVars_2~b2` D53).
+- 2026-12-27 (the fixer's call, scour fix 2364): that save keeps the edits too where neither its trial nor the panel is
+  mounted to say what it shows (`forge.shell.cssVars_2~b2` D53).
+
 ## Audit scour fix 2347 (2026-12-27): SVG gradients and markers
 
 - 2026-12-27 (the ruling's direction, scour fix 2347): an imported radial gradient with a negative `r` reads it as SVG's default 50%,

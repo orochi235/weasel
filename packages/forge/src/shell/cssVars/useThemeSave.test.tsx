@@ -262,9 +262,9 @@ describe('a save notice', () => {
 
   function mountMovable(api: ThemeApi, overrides: CssOverrides) {
     const { history, move } = movable(overrides);
-    const hook = renderHook(({ theme }: { theme: string }) =>
-      useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, history, trialId: 'n1' }),
-      { initialProps: { theme: DEFAULT_THEME } },
+    const hook = renderHook(({ theme, density = 'comfortable' }: { theme: string; density?: string }) =>
+      useThemeSave({ theme: useTrialTheme(theme, { density }), themeApi: api, history, trialId: 'n1' }),
+      { initialProps: { theme: DEFAULT_THEME } as { theme: string; density?: string } },
     );
     return { ...hook, move, save: () => act(() => hook.result.current.save()) };
   }
@@ -298,5 +298,39 @@ describe('a save notice', () => {
     expect(result.current.notice?.outcome).toBe('saved');
     rerender({ theme: 'unfiled' });
     expect(result.current.notice).toBeNull();
+  });
+
+  it('of a failed save goes while the trial shows other axis values, and comes back with the ones it was about', async () => {
+    const { api } = store(() => ({ status: 'conflict', hash: 'h9' }));
+    const { result, rerender, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    rerender({ theme: DEFAULT_THEME, density: 'compact' });
+    expect(result.current.notice).toBeNull();
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice?.outcome).toBe('error');
+  });
+
+  it('of a failed save is not about an edit made while it was in flight', async () => {
+    const { api } = store(() => ({ status: 'conflict', hash: 'h9' }));
+    let release = () => {};
+    const held: ThemeApi = {
+      ...api,
+      put: async (...args) => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return api.put(...args);
+      },
+    };
+    const { result, rerender, move } = mountMovable(held, { '--wzl-gray-50': '#123456' });
+    let saving = Promise.resolve();
+    await act(async () => {
+      saving = result.current.save();
+    });
+    move({ '--wzl-gray-50': '#654321' });
+    rerender({ theme: DEFAULT_THEME });
+    await act(async () => {
+      release();
+      await saving;
+    });
+    expect(result.current).toMatchObject({ saving: false, notice: null, pending: true });
   });
 });
