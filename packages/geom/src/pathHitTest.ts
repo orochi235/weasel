@@ -189,7 +189,7 @@ function fillContains(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions)
   const pieces = q.boundaries[0].length >= 6 ? resolveFlatFill([q.boundaries[0]], 'evenodd') : [];
   return pieces.length
     ? pieces.every((piece) => regionContains(outer, compoundRegion(piece)))
-    : regionContains(outer, q);
+    : !anyEdge(q.boundaries, true, (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by));
 }
 
 /** Whether the region `q` shares any point with `path`'s fill or with an open subpath's line, which encloses nothing. */

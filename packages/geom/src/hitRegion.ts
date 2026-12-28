@@ -84,17 +84,39 @@ function onRing(ring: readonly number[], x: number, y: number): boolean {
   return false;
 }
 
+type RisingEdge = readonly [x: number, y: number, dx: number, dy: number, high: number];
+
+const crossingX = ([x, ay, dx, dy]: RisingEdge, y: number): number => x + dx * (y - ay) / dy;
+
+function sameLine([ax, ay, dx, dy]: RisingEdge, [bx, by, ux, uy]: RisingEdge): boolean {
+  return dx * uy === dy * ux && (bx - ax) * dy === (by - ay) * dx;
+}
+
 /** Search between vertex heights, where the set of crossing edges is constant. */
 function ringInteriorPoint(rings: readonly (readonly number[])[], inside: (x: number, y: number) => boolean): Point | null {
-  const heights = [...new Set(rings.flatMap((ring) => ring.filter((_, i) => i % 2 === 1)))].sort((a, b) => a - b);
-  for (let i = 1; i < heights.length; i++) {
-    const low = heights[i - 1], high = heights[i];
-    const middle = interiorAtHeight(rings, low + (high - low) / 2, inside);
+  const heights = new Set<number>();
+  const edges: RisingEdge[] = [];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i += 2) {
+      const j = (i + 2) % ring.length;
+      const ax = ring[i], ay = ring[i + 1], bx = ring[j], by = ring[j + 1];
+      heights.add(ay);
+      if (ay < by) edges.push([ax, ay, bx - ax, by - ay, by]);
+      if (by < ay) edges.push([bx, by, ax - bx, ay - by, ay]);
+    }
+  }
+  const ys = [...heights].sort((a, b) => a - b);
+  for (let i = 1; i < ys.length; i++) {
+    const low = ys[i - 1], high = ys[i];
+    const band = edges.filter(([, y, , , top]) => y < high && top > low);
+    const mid = low + (high - low) / 2;
+    const middle = interiorAtHeight(band, mid, inside);
     if (middle) return middle;
+    band.sort((a, b) => crossingX(a, mid) - crossingX(b, mid));
+    if (band.every((edge, j) => band[j ^ 1] !== undefined && sameLine(edge, band[j ^ 1]))) continue;
     // A non-retraced edge can coincide with each other edge at most once in this band.
-    const probes = rings.reduce((n, ring) => n + ring.length / 2, 0);
-    for (let j = 0; j < probes; j++) {
-      const point = interiorAtHeight(rings, low + (high - low) * (j + 1) / (probes + 1), inside);
+    for (let j = 0; j < band.length; j++) {
+      const point = interiorAtHeight(band, low + (high - low) * (j + 1) / (band.length + 1), inside);
       if (point) return point;
     }
   }
@@ -102,17 +124,9 @@ function ringInteriorPoint(rings: readonly (readonly number[])[], inside: (x: nu
 }
 
 function interiorAtHeight(
-  rings: readonly (readonly number[])[], y: number, inside: (x: number, y: number) => boolean,
+  edges: readonly RisingEdge[], y: number, inside: (x: number, y: number) => boolean,
 ): Point | null {
-  const xs: number[] = [];
-  for (const ring of rings) {
-    for (let i = 0; i < ring.length; i += 2) {
-      const j = (i + 2) % ring.length;
-      const ay = ring[i + 1], by = ring[j + 1];
-      if ((ay > y) === (by > y)) continue;
-      xs.push(ring[i] + ((ring[j] - ring[i]) * (y - ay)) / (by - ay));
-    }
-  }
+  const xs = edges.map((edge) => crossingX(edge, y));
   xs.sort((a, b) => a - b);
   for (let i = 0; i + 1 < xs.length; i += 2) {
     const x = xs[i] + (xs[i + 1] - xs[i]) / 2;

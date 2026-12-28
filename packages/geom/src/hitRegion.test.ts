@@ -45,3 +45,16 @@ it('classifies coincident spans as boundary even when the midpoint rounds off th
     expect(segmentEnters(q, -1, 0, 11, 0)).toBe(false);
   }
 });
+
+it('reads the coordinates of a straight trace only once when looking for its interior', () => {
+  const coords = Array.from({ length: 350 }, (_, i) => [i, i]).flat();
+  let reads = 0;
+  const traced = new Proxy(coords, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  expect(compoundRegion([traced]).interiorPoint()).toBeNull();
+  expect(reads).toBe(2 * coords.length);
+});
