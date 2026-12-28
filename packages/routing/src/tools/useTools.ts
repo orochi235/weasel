@@ -1,4 +1,3 @@
-import { routedEntries } from '../contributions/routedEntries';
 // src/tools/useTools.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReadonlyModeRegistry } from '@weasel-js/modes';
@@ -7,6 +6,7 @@ import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
 import type { HotkeyTrigger } from '../contributions/types';
 import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
+import { routedEntries, sameEligibility } from '../contributions/routedEntries';
 import { useContributions } from '../contributions/useContributions';
 import type { Contribution, Eligibility, OverlayPosition } from '../contributions/types';
 import type { KernelOverlay } from '../index';
@@ -135,13 +135,6 @@ function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
   const bk = Object.keys(b);
   if (ak.length !== bk.length) return false;
   return ak.every((k, i) => bk[i] === k && getOwn(a, k) === getOwn(b, k));
-}
-
-function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
-  if (!a) return false;
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Eligibility>;
-  for (const key of keys) if (getOwn<unknown>(a, key) !== getOwn<unknown>(b, key)) return false;
-  return true;
 }
 
 /** `sources` with each tool's slot declared, and the one contribution per id the registry routes by.
