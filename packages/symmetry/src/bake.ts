@@ -4,7 +4,7 @@ import { copyAll, keepShown, shownShift } from './bakeCopies';
 import { isSymmetryGroup } from './group';
 import { keepContentsPut } from './frames';
 
-export { carryPose, type BoxPose } from './carry';
+export { carryPose, type BoxPose, type CarriedPose } from './carry';
 
 /** What {@link bakeSymmetry} did. */
 export interface BakeResult {

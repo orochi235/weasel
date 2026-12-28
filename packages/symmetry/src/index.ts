@@ -11,7 +11,7 @@ export {
   symmetrySpecOf, symmetryCopies, symmetryGroupOf, symmetryGroupSpec, symmetryRegistry,
   type SymmetryGroupData, type SymmetryGroupOptions, type SymmetryPose, type SymmetryReading,
 } from './group';
-export { bakeSymmetry, carryPose, type BakeResult, type BoxPose } from './bake';
+export { bakeSymmetry, carryPose, type BakeResult, type BoxPose, type CarriedPose } from './bake';
 export {
   SYMMETRY_COLORS, SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, guideHandles, createSymmetryGuideLayer,
   type SymmetryGuideSource, type SymmetryGuideStyle, type SymmetryHandle, type SymmetryHandlePress,

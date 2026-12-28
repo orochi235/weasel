@@ -34,7 +34,9 @@ function cleanColumn(x: number, y: number): [number, number] {
 
 const cleanLinear = (a: number, b: number, c: number, d: number): PoseLinear => [...cleanColumn(a, b), ...cleanColumn(c, d)];
 
-type CarriedPose<P extends BoxPose> = Omit<P, 'x' | 'y' | 'rotation' | 'transform'> &
+/** The pose {@link carryPose} returns for a `P`: its own fields, with the position and frame typed as {@link BoxPose}'s,
+ *  since those are computed rather than carried over. */
+export type CarriedPose<P extends BoxPose> = Omit<P, 'x' | 'y' | 'rotation' | 'transform'> &
   Pick<BoxPose, 'x' | 'y' | 'rotation' | 'transform'>;
 
 /**
