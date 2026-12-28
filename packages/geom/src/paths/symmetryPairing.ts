@@ -5,8 +5,8 @@
 import { transformPoint, type Affine } from '../affine';
 import type { AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
+import { paramAtLength, pointAt, segLength, type Seg } from './cornerSegments';
 import { cornerShapeK } from './cornerShape';
-import type { CornerSpec } from './cornerSpec';
 import type { Point } from './cubicMath';
 
 function near(a: Point | undefined, b: Point | undefined, tol: number): boolean {
@@ -37,22 +37,37 @@ export function nextFlat(set: AnchorSet, flat: number): number {
   return -1;
 }
 
-/** Whether the corner cut at `a` lands on the one cut at `b` under `m`: the
- *  same shape, its setback scaled as `m` scales lengths. A zero radius cuts nothing. */
-function cornerLands(m: Affine, a: CornerSpec | undefined, b: CornerSpec | undefined, tol: number): boolean {
-  const ca = a && a.radius > 0 ? a : undefined;
-  const cb = b && b.radius > 0 ? b : undefined;
-  if (!ca || !cb) return ca === cb;
-  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
-  return cornerShapeK(ca.shape) === cornerShapeK(cb.shape) && Math.abs(ca.radius * scale - cb.radius) <= tol;
+/** The setback points before and after an anchor, or no cut at an open end. */
+function cornerCuts(sub: Subpath, i: number, radius: number): [Point, Point] | undefined {
+  const n = sub.anchors.length;
+  if (n < 2 || (!sub.closed && (i === 0 || i === n - 1))) return undefined;
+  const at = sub.anchors[i], prev = sub.anchors[(i + n - 1) % n], next = sub.anchors[(i + 1) % n];
+  const incoming = edge(prev, at), outgoing = edge(at, next);
+  return [
+    pointAt(incoming, paramAtLength(incoming, segLength(incoming) - radius)),
+    pointAt(outgoing, paramAtLength(outgoing, radius)),
+  ];
 }
 
-/** An anchor as `m` lands it, with the corner it has before: `cornerLands` scales that itself. */
+function edge(a: PenAnchor, b: PenAnchor): Seg {
+  return { p0: a, c1: a.outHandle ?? a, c2: b.inHandle ?? b, p3: b, line: !a.outHandle && !b.inHandle };
+}
+
+function cornerLands(m: Affine, a: Subpath, i: number, b: Subpath, j: number, flip: boolean, tol: number): boolean {
+  const ca = a.anchors[i].corner, cb = b.anchors[j].corner;
+  const ac = ca && ca.radius > 0 ? cornerCuts(a, i, ca.radius) : undefined;
+  const bc = cb && cb.radius > 0 ? cornerCuts(b, j, cb.radius) : undefined;
+  if (!ac || !bc) return ac === bc;
+  return cornerShapeK(ca!.shape) === cornerShapeK(cb!.shape)
+    && near(image(m, ac[0]), bc[flip ? 1 : 0], tol)
+    && near(image(m, ac[1]), bc[flip ? 0 : 1], tol);
+}
+
+/** An anchor and its handles as `m` lands them. */
 interface Landed {
   at: Point;
   inHandle: Point | undefined;
   outHandle: Point | undefined;
-  corner: CornerSpec | undefined;
 }
 
 /** One subpath, `first` the flat index of its first anchor. */
@@ -80,7 +95,7 @@ function subpathsOf(set: AnchorSet, m: Affine): Subpath[] {
   let first = 0;
   set.anchors.forEach((anchors, sub) => {
     if (anchors.length > 0) {
-      const landed = anchors.map((a) => ({ at: image(m, a), inHandle: image(m, a.inHandle), outHandle: image(m, a.outHandle), corner: a.corner }));
+      const landed = anchors.map((a) => ({ at: image(m, a), inHandle: image(m, a.inHandle), outHandle: image(m, a.outHandle) }));
       out.push({ first, closed: set.closed[sub], anchors, landed });
     }
     first += anchors.length;
@@ -93,8 +108,9 @@ function subpathsOf(set: AnchorSet, m: Affine): Subpath[] {
 function lands(m: Affine, a: Subpath, b: Subpath, how: Alignment, tol: number): boolean {
   const n = a.anchors.length;
   for (let i = 0; i < n; i++) {
-    const from = a.landed[i], to = b.anchors[partnerOf(how, i, n)];
-    if (!near(from.at, to, tol) || !cornerLands(m, from.corner, to.corner, tol)) return false;
+    const j = partnerOf(how, i, n);
+    const from = a.landed[i], to = b.anchors[j];
+    if (!near(from.at, to, tol) || !cornerLands(m, a, i, b, j, how.flip, tol)) return false;
     if (!near(from.inHandle, how.flip ? to.outHandle : to.inHandle, tol)) return false;
     if (!near(from.outHandle, how.flip ? to.inHandle : to.outHandle, tol)) return false;
   }
