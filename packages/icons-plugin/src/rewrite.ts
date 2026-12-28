@@ -3,7 +3,7 @@ import type { Program } from 'oxc-parser';
 // Relative, and so bundled in, as in catalog.ts: `refFor` is not exported from @weasel-js/icons.
 import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
-import { literalArg, nameOf, readGens, type Node } from './gens.ts';
+import { literalArg, nameOf, readGens, takesIcon, type Node } from './gens.ts';
 import { jsString } from './literal.ts';
 import { unshadowedUses, unwrapped } from './scope.ts';
 import { walk } from './walk.ts';
@@ -49,6 +49,7 @@ export function rewriteIconCalls(
     warn?.(`${id}: a ${form} of icon from an icons.gen module is not followed, so its calls are not rewritten and their glyphs can miss a trimmed build`);
   // The form decides whether calls are reached, whatever the namespace: one that takes `icon` out of reach warns either way.
   for (const use of uses) {
+    if (use.probe) continue;
     if (!use.node) {
       if (use.unfollowed) unfollowed(use.unfollowed);
       continue;
@@ -58,7 +59,7 @@ export function rewriteIconCalls(
     for (const spec of use.node.specifiers) {
       if (spec.type === 'ImportNamespaceSpecifier') unfollowed('namespace import');
       if (spec.type === 'ImportDefaultSpecifier') unfollowed('default import');
-      if (spec.type !== 'ImportSpecifier' || spec.importKind === 'type' || nameOf(spec.imported) !== 'icon') continue;
+      if (!takesIcon(spec)) continue;
       if (namespace) locals.set(spec.local.name, namespace);
       else lost = true;
     }

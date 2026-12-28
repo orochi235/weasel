@@ -154,6 +154,20 @@ describe('weaselIcons under esbuild', () => {
     }
   });
 
+  it('knows an icons.gen by the file an import resolves to, whatever its specifier, and passes over any other icon', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'icons.gen.js'), gen('fx'));
+    writeFileSync(join(d, 'other.js'), `export const icon = (n) => 'other-' + n;\n`);
+    writeFileSync(join(d, 'again.js'), `export { icon } from '#icons';\n`);
+    writeFileSync(join(d, 'main.js'), `import { icon } from '#icons';\nimport { icon as other } from './other.js';\nexport const names = [icon('a'), other('b')];\n`);
+    const alias = { '#icons': join(d, 'icons.gen.js') };
+    const { code, warnings } = await bundled(d, { alias });
+    expect(code).toMatch(/@icon \*\/\s*"fx:a"/);
+    expect(code).toContain('icon2("b")');
+    expect(warnings).toBe('');
+    expect((await bundled(d, { alias, entryPoints: [join(d, 'again.js')] })).warnings).toMatch(/re-export of icon from an icons\.gen module/);
+  });
+
   it('leaves the calls of an external icons.gen to run time, and says so', async () => {
     const d = dir();
     writeFileSync(join(d, 'icons.gen.js'), gen('local'));

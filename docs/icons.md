@@ -306,7 +306,8 @@ A component that lists glyphs rather than naming them asks for a variant by name
 `oxc-parser`, which is why it is a package of its own: `@weasel-js/icons`, which every kit package
 depends on, installs no parser.
 
-It rewrites every call to an `icon` imported by name from a module named `icons.gen.*` into an
+It rewrites every call to an `icon` imported by name from a module named `icons.gen.*`, the file the import
+resolves to whatever its specifier (`#icons`, `@/icons`), into an
 annotated, qualified literal, `icon('undo')` becoming `/* @icon */ 'core:undo'`, reading the
 namespace from that module's `scopedIcon<…>('ns')` call. A call whose argument is not a literal is
 left alone and the build warns; its glyph resolves only from a loaded variant.

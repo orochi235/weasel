@@ -149,8 +149,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     // esbuild's loaders, else the module type the bundler gives, else the extension, as the bundler reads the module.
     const lang = meta.framework === 'esbuild' ? loaders.langOf(id) ?? false : langOfModuleType(moduleTypeIn(hookMeta));
     if (lang === false) return null;
-    const source = readGens(code, file, lang);
-    const found = await genFiles(this, source, file, id);
+    const found = await genFiles(this, readGens(code, file, lang), file, id);
     const namespaces = new Map<string, string | undefined>();
     const byFile = new Map<string, string | undefined>();
     for (const gen of found.files) {
@@ -160,7 +159,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       for (const f of from) this.addWatchFile(f);
     }
     for (const [spec, gen] of found.imported) namespaces.set(spec, byFile.get(gen));
-    const out = rewriteIconCalls(code, file, (spec) => namespaces.get(spec), (message) => this.warn(message), source);
+    const out = rewriteIconCalls(code, file, (spec) => namespaces.get(spec), (message) => this.warn(message), found.source);
     if (out && out.dynamic > 0) {
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);
     }

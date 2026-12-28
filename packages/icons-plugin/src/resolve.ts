@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import { dirname, isAbsolute } from 'node:path';
+import { basename, dirname, isAbsolute } from 'node:path';
 import type { UnpluginBuildContext } from 'unplugin';
 import { SOURCE, type GenSource, type LoadKind } from './gens.ts';
-import { genFile } from './tables.ts';
+import { genFile, isGenFileName } from './tables.ts';
 
 /** What a bundler says an import loads: a file it reads, one it leaves to run time, or nothing it can find. */
 type Answer = { readonly at: 'file' | 'external'; readonly path: string } | { readonly at: 'unresolved' };
@@ -38,20 +38,25 @@ export interface FoundGens {
   readonly imported: ReadonlyMap<string, string>;
   /** Every file, however it is loaded. */
   readonly files: readonly string[];
+  /** The module's source, its uses less those that turned out to load something else. */
+  readonly source: GenSource | undefined;
 }
 
 /** The icons.gen file each use in `source` loads, as the bundler resolves it, since that is the module whose `icon()` runs. */
 export async function genFiles(ctx: object, source: GenSource | undefined, file: string, id: string): Promise<FoundGens> {
   const imported = new Map<string, string>();
   const files = new Set<string>();
-  if (!source || 'error' in source) return { imported, files: [] };
+  if (!source || 'error' in source) return { imported, files: [], source };
   // A package's conditions can send an import and a require of one specifier to different files.
   const loads = new Map(source.uses.map((u) => [`${u.kind}\0${u.spec}`, u]));
-  for (const { spec, kind } of loads.values()) {
+  const confirmed = new Set<string>();
+  for (const { spec, kind, probe } of loads.values()) {
     const gen = fileOf(await ask(ctx, spec, kind, file, id), spec, file);
-    if (!gen || !SOURCE.test(gen) || !existsSync(gen)) continue;
+    if (!gen || !SOURCE.test(gen) || !existsSync(gen) || (probe && !isGenFileName(basename(gen)))) continue;
+    if (probe) confirmed.add(spec);
     files.add(gen);
     if (kind === 'import-statement') imported.set(spec, gen);
   }
-  return { imported, files: [...files] };
+  const uses = source.uses.flatMap((u) => (!u.probe ? u : confirmed.has(u.spec) ? { ...u, probe: false } : []));
+  return { imported, files: [...files], source: { ...source, uses } };
 }
