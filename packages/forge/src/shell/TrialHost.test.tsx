@@ -551,3 +551,22 @@ describe('TrialHost', () => {
     }
   });
 });
+
+it('retires a globals target on replacement and unmount', () => {
+  const targets: Parameters<NonNullable<FrameSetup['applyGlobals']>>[1][] = [];
+  const setup: FrameSetup = { applyGlobals: (_globals, target) => { targets.push(target); } };
+  const at = (setup: FrameSetup) => <TrialHost layout="padded" setup={setup} config={{}}>{seen}</TrialHost>;
+  const { rerender, unmount } = render(at(setup));
+  rerender(at({ ...setup }));
+  const [old, current] = targets;
+  const undo = vi.fn();
+  old!.onDispose(undo);
+  old!.style('/* obsolete */');
+  expect(undo).toHaveBeenCalledOnce();
+  expect(document.head.querySelector('style[data-fg-globals]')).toBeNull();
+  current!.style('/* current */');
+  expect(document.head.querySelector('style[data-fg-globals]')?.textContent).toBe('/* current */');
+  unmount();
+  current!.style('/* obsolete */');
+  expect(document.head.querySelector('style[data-fg-globals]')).toBeNull();
+});
