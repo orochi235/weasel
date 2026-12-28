@@ -125,12 +125,12 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return this.lastOperation.wrap(tuned, this.opHost ??= this.lastOperationHost());
   }
 
-  /** How the last operation reads and reruns what ran here: from the active scope, as `trigger` does. */
+  /** Rerun the descriptor from this node with the active scope's deps. */
   private lastOperationHost(): LastOperationHost {
     return createScopeOperationHost({
       deps: () => this.start().deps(),
-      resolve: (id) => this.start().resolve(id),
-      registrant: (id) => this.start().registrant(id),
+      resolve: (id) => this.resolve(id),
+      registrant: (id) => this.registrant(id),
       tuningsOf: (id) => this.tuningsOf(id),
     });
   }
