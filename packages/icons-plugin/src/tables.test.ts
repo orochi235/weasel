@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -348,7 +348,7 @@ it('stops its upward walk at the root of the repository holding a project with n
 });
 
 it('discovers package-root icons alongside src and leaves excluded nested packages out', () => {
-  const root = temp();
+  const root = realpathSync(temp());
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', workspaces: ['packages/*', '!packages/archive'] }));
   for (const name of ['current', 'archive']) {
     const pkg = join(root, 'packages', name);

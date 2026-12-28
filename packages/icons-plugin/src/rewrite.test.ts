@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectIconRefs } from './collect';
+import { parseModule } from './parse';
 import { rewriteIconCalls } from './rewrite';
 
 const ns = (spec: string) => (spec.endsWith('icons.gen') ? 'core' : undefined);
@@ -400,7 +401,8 @@ it('keeps a rewritten parenthesized statement separate from its preceding keywor
   const prefix = `import { icon } from './icons.gen';\n`;
   const code = prefix + `if (enabled) show(); else(icon)('undo'); do(icon)('undo'); while (false);`;
   const rewritten = rewriteIconCalls(code, 'a.js', ns)!.code;
-  expect(collectIconRefs(rewritten, 'a.js')).toEqual(['core:undo']);
+  expect('error' in parseModule(rewritten, 'a.js')).toBe(false);
+  expect(collectIconRefs(rewritten, 'a.js')).toEqual(['core:undo', 'core:undo']);
   expect(rewritten).toContain('else void');
   expect(rewritten).toContain('do void');
 });
