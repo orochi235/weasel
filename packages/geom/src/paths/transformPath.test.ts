@@ -120,7 +120,7 @@ it('keeps later corner specs indexed to their own anchors after a closing endpoi
   for (const output of [
     translatePath(path, 1000, 0),
     transformPath(path, [1, 0, 0, 1, 1000, 0]),
-    transformPath({ ...path, origin: { x: 10000, y: 0 } }, [0, 0, 0, 1, 0, 0]),
+    transformPath({ ...path, origin: { x: 10000, y: 0 } }, [0, 0, 0, 1, 10000, 0]),
   ] as PolygonPath[]) {
     const [first, second] = pathToAnchors(output).anchors;
     expect(first).toHaveLength(2);

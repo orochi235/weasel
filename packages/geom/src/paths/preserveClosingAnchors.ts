@@ -1,19 +1,22 @@
 import { forEachSegment, pathCommandCoordCount, PATH_C, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
+import type { Point } from './cubicMath';
 
 /** Keep a distinct closing-curve endpoint from folding onto the opening anchor after mapping. */
-export function preserveClosingAnchors(source: PolygonPath, coords: Float32Array): Float32Array {
+export function preserveClosingAnchors(source: PolygonPath, coords: Float32Array, origin?: Point): Float32Array {
+  const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
   let first = -1, end = -1;
   forEachSegment(source.commands, source.coords, (cmd, ci, _x, _y, _i, opens) => {
     if (cmd === PATH_Z) {
       if (end < 0) return;
       const x = first < 0 ? 0 : coords[first], y = first < 0 ? 0 : coords[first + 1];
-      if (coords[end] !== x || coords[end + 1] !== y) return;
-      const dx = source.coords[end] - (first < 0 ? 0 : source.coords[first]);
-      const dy = source.coords[end + 1] - (first < 0 ? 0 : source.coords[first + 1]);
-      if (dx !== 0) stepFloat(coords, end, dx > 0);
-      else if (dy !== 0) stepFloat(coords, end + 1, dy > 0);
+      const closing = end;
       end = -1;
+      if (coords[closing] + ox !== x + ox || coords[closing + 1] + oy !== y + oy) return;
+      const dx = source.coords[closing] - (first < 0 ? 0 : source.coords[first]);
+      const dy = source.coords[closing + 1] - (first < 0 ? 0 : source.coords[first + 1]);
+      if (dx !== 0) stepFloat(coords, closing, dx > 0, ox);
+      else if (dy !== 0) stepFloat(coords, closing + 1, dy > 0, oy);
       return;
     }
     if (cmd === PATH_M) first = ci;
@@ -24,9 +27,14 @@ export function preserveClosingAnchors(source: PolygonPath, coords: Float32Array
   return coords;
 }
 
-function stepFloat(coords: Float32Array, i: number, up: boolean): void {
+function stepFloat(coords: Float32Array, i: number, up: boolean, origin: number): void {
   const bits = new Uint32Array(coords.buffer, coords.byteOffset, coords.length);
   const value = coords[i];
   if (value === 0) bits[i] = up ? 1 : 0x80000001;
   else bits[i] += (value > 0) === up ? 1 : -1;
+  const world = value + origin;
+  if (coords[i] + origin === world) {
+    // Near local zero, a float32 step can disappear when the origin is added back.
+    coords[i] = value + (up ? 1 : -1) * Number.EPSILON * Math.abs(world);
+  }
 }

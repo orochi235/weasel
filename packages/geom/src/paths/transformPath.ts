@@ -107,15 +107,13 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
       ? (m[4] !== 0 || m[5] !== 0 ? { x: m[4], y: m[5] } : undefined)
       : (opts.autoOrigin !== false ? originFor(mapped) : undefined);
     return picked
-      ? { ...scaled, coords: preserveClosingAnchors(source, coordsFrom(picked, mapped)), origin: picked }
+      ? { ...scaled, coords: preserveClosingAnchors(source, coordsFrom(picked, mapped), picked), origin: picked }
       : { ...scaled, coords: preserveClosingAnchors(source, Float32Array.from(mapped)) };
   }
   // The translation moves the origin, in doubles; the coords take only the
   // linear part, so they stay offsets from it.
   const [a, b, c, d, e, f] = m;
-  return {
-    ...scaled,
-    coords: preserveClosingAnchors(source, Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords))),
-    origin: { x: a * o.x + c * o.y + e, y: b * o.x + d * o.y + f },
-  };
+  const origin = { x: a * o.x + c * o.y + e, y: b * o.x + d * o.y + f };
+  const coords = Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords));
+  return { ...scaled, coords: preserveClosingAnchors(source, coords, origin), origin };
 }
