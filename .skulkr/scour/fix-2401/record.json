@@ -1,0 +1,335 @@
+{
+ "run": 2401,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels_2",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ede9c5cada8a0cca48137945763742af27a34199",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+        "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts",
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+        "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keystroke.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/inView.ts",
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/routing/src/interactions/dispatcher/channels/touchView.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.nested.test.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Meta release ends unrelated holds on Linux (scour) | fixed af93529e8a",
+       "sha": "af93529e8a"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Command release ends a modifier hold early (scour) | fixed af93529e8a",
+       "sha": "af93529e8a"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A repeat strands the original view’s key hold (scour) | fixed aecaf059fb",
+       "sha": "aecaf059fb"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Rebinding listeners exposes a duplicate native double-click (scour) | fixed 9324dd200e",
+       "sha": "9324dd200e"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Key release uses a replacement view’s context (scour) | fixed 182c31d353",
+       "sha": "182c31d353"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Removing a view strands its drag (scour) | fixed 182c31d353",
+       "sha": "182c31d353"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A closed view’s multitouch receives another view’s context (scour) | fixed 182c31d353",
+       "sha": "182c31d353"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] A closed view can start another multitouch action (scour) | fixed 182c31d353",
+       "sha": "182c31d353"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] A paste relay uses the wrong view (scour) | fixed 3e0fa6b1a3",
+       "sha": "3e0fa6b1a3"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Held-move replay changes the paste destination (scour) | fixed 3e0fa6b1a3",
+       "sha": "3e0fa6b1a3"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Pointer release leaves an over key in the old view (scour) | fixed cab5f2b0e9",
+       "sha": "cab5f2b0e9"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] A throwing click observer skips hover cleanup (scour) | fixed 35adb0258b",
+       "sha": "35adb0258b"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A claimed WebKit gesture end escapes default prevention (scour) | fixed e59d7fa767",
+       "sha": "e59d7fa767"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] An inner pinch binding that passes blocks the outer surface (scour) | fixed 91e100fb44",
+       "sha": "91e100fb44"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] An outer pinch binding preempts an inner directional binding (scour) | fixed 91e100fb44",
+       "sha": "91e100fb44"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A halted pinch owner blocks its replacement (scour) | fixed 91e100fb44",
+       "sha": "91e100fb44"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2401-routing.interactions.dispatcher.channels_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 828,
+       "total": 828
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3173692000000001,
+     "minutes": 13.398566666666667
+    },
+    {
+     "n": 2,
+     "on": "3f13e2db23177abb45f605ea87352af9bbd9d652",
+     "defects": [
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/click.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pressClaims.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Paste peer considers the same event twice (scour) | fixed 786788fd68",
+       "sha": "786788fd68"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Double-click binding dispatches after canvas unmount (scour) | fixed b1c29417b1",
+       "sha": "b1c29417b1"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Replayed moves bypass pointer ownership (scour) | fixed 0a348dfa2a",
+       "sha": "0a348dfa2a"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Safari pinch wheel copy transfers keyboard ownership (scour) | fixed 59ca1708cd",
+       "sha": "59ca1708cd"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2401-routing.interactions.dispatcher.channels_2-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 828,
+       "total": 828
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.3449521,
+     "minutes": 5.472883333333334
+    }
+   ]
+  }
+ ],
+ "commit": "ede9c5cada8a0cca48137945763742af27a34199",
+ "on": "main",
+ "started": "2026-12-28T18:11:24.689Z"
+}

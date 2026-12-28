@@ -4,8 +4,8 @@ Repeated blind reviews of the area `routing.interactions.dispatcher.channels_2` 
 `6190c203fe`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.23. `skulkr scour report routing.interactions.dispatcher.channels_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D72 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report routing.interactions.dispatcher.channels_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,12 +21,18 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        4 |   4 |       14 |   7 |   5 |       17.7 |    3.7 |    20.6% | $0.37 |    $0.13 |     1.7 |
 |   5 | codex  |        4 |   4 |       18 |  11 |   5 |       27.7 |    9.7 |    33.2% | $0.41 |    $0.12 |     2.4 |
 |   6 | codex  |        5 |   4 |       22 |  14 |   6 |       35.6 |   13.6 |    37.3% | $0.34 |    $0.11 |     1.6 |
-|   7 | codex  |        4 |   4 |       26 |  18 |   6 |       49.1 |   23.1 |    45.0% | $0.41 |    $0.11 |     2.1 |
-|   8 | codex  |        4 |   2 |       28 |  18 |   8 |       45.7 |   17.7 |    39.9% | $0.43 |    $0.12 |     2.3 |
-|   9 | codex  |        7 |   4 |       32 |  20 |   9 |       51.8 |   19.8 |    38.3% | $0.43 |    $0.12 |     2.0 |
-|  10 | codex  |        6 |   3 |       35 |  22 |   8 |       62.2 |   27.2 |    38.4% | $0.38 |    $0.12 |     1.6 |
-|  11 | codex  |        3 |   1 |       36 |  22 |   9 |       60.4 |   24.4 |    36.3% | $0.40 |    $0.13 |     1.9 |
-|  12 | codex  |        5 |   1 |       37 |  21 |  11 |       55.4 |   18.4 |    31.4% | $0.44 |    $0.14 |     2.5 |
+|   7 | codex  |        4 |   4 |       25 |  17 |   6 |       45.6 |   20.6 |    43.5% | $0.41 |    $0.12 |     2.1 |
+|   8 | codex  |        4 |   2 |       27 |  18 |   7 |       47.3 |   20.3 |    42.6% | $0.43 |    $0.12 |     2.3 |
+|   9 | codex  |        7 |   4 |       31 |  20 |   8 |       53.2 |   22.2 |    40.4% | $0.43 |    $0.12 |     2.0 |
+|  10 | codex  |        6 |   3 |       34 |  22 |   8 |       61.2 |   27.2 |    40.7% | $0.38 |    $0.12 |     1.6 |
+|  11 | codex  |        3 |   1 |       35 |  22 |   9 |       59.4 |   24.4 |    39.1% | $0.40 |    $0.13 |     1.9 |
+|  12 | codex  |        5 |   1 |       36 |  21 |  11 |       54.4 |   18.4 |    34.2% | $0.44 |    $0.14 |     2.5 |
+|  13 | codex  |        6 |   5 |       41 |  26 |  11 |       69.4 |   28.4 |    39.8% | $0.72 |    $0.14 |     3.9 |
+|  14 | codex  |        6 |   5 |       46 |  30 |  12 |       80.8 |   34.8 |    42.2% | $0.68 |    $0.14 |     3.5 |
+|  15 | codex  |        5 |   2 |       48 |  29 |  15 |       74.2 |   26.2 |    37.5% | $0.68 |    $0.15 |     3.7 |
+|  16 | codex  |        6 |   3 |       51 |  31 |  14 |       83.2 |   32.2 |    37.5% | $0.57 |    $0.15 |     2.8 |
+|  17 | codex  |        8 |   5 |       56 |  35 |  14 |       97.2 |   41.2 |    38.8% | $0.78 |    $0.15 |     4.5 |
+|  18 | codex  |        5 |   1 |       57 |  33 |  17 |       87.3 |   30.3 |    34.2% | $0.59 |    $0.16 |     3.5 |
 
 ## Estimates
 
@@ -35,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         9 |       27 |       51.0 |   24.0 |    39.6% |       – |
-| all sources | Chao2     |        22 |       51 |       12.0 |   21.7 |    29.0% |       – |
+| codex       | Chao2     |         6 |       21 |       31.0 |   10.0 |    28.6% |       – |
+| all sources | Chao2     |        65 |       81 |       18.0 |   45.3 |    32.1% |       – |
 
 ## Defects
 
@@ -91,7 +97,7 @@ Each source's column counts the occasions that found the defect.
 | D45 | Changing modifiers can restore a canceled pointer to the held samples                                                                                   | packages/routing/src/interactions/dispatcher/channels/pointer.ts:164 (heldMoves.modifiersChanged)                         |     6 |     2 | medium   |
 | D46 | An active WebKit pinch suppresses Ctrl-wheel on unrelated surfaces                                                                                      | packages/routing/src/interactions/dispatcher/channels/wheel.ts:31 (wheelInput.onWheel)                                    |     6 |     1 | low      |
 | D47 | A pinch action that unmounts its surface can leave the document's pinch owned by a detached listener                                                    | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:139 (onGestureChange)                                |     6 |     4 | medium   |
-| D48 | A held over key stays in the drag's original view when the pointer crosses a view boundary mid-drag                                                     | packages/routing/src/interactions/dispatcher/channels/overKeys.ts:69 (followPointer)                                      |     7 |     5 | medium   |
+| D48 | A held over key stays in the drag's original view when the pointer crosses a view boundary mid-drag                                                     | packages/routing/src/interactions/dispatcher/channels/overKeys.ts:69 (followPointer)                                      |     7 |     6 | medium   |
 | D49 | A native modal dialog in an XHTML document is not recognized as modal, so background canvas shortcuts stay active                                       | packages/routing/src/interactions/dispatcher/channels/modal.ts:59 (inModalOver)                                           |     7 |     1 | low      |
 | D50 | A direction-only WebKit pinch binding does not claim the pinch at its start, leaving native page zoom enabled                                           | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:112 (onGestureStart)                                 |     7 |     1 | medium   |
 | D51 | An interactive live region can make a nonmodal dialog look modal to the page dispatcher                                                                 | packages/routing/src/interactions/dispatcher/channels/modal.ts:39 (hiddenOutside)                                         |     7 |     1 | low      |
@@ -106,3 +112,25 @@ Each source's column counts the occasions that found the defect.
 | D60 | A WebKit pinch whose gesture end never arrives can suppress later Ctrl-wheel input indefinitely                                                         | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:96 (webkitPinchInput)                                |    10 |     1 | medium   |
 | D61 | A pending hold switches the route to its press view even when the native context menu names a different pointer, so the hold is not the one being taken | packages/routing/src/interactions/dispatcher/channels/pointer.ts:377 (takeNativeHold)                                     |    11 |     1 | low      |
 | D62 | A canvas that is itself accessibility-hidden loses its shortcuts to a modeless dialog, which is wrongly treated as modal                                | packages/routing/src/interactions/dispatcher/channels/modal.ts:27 (hiddenBy)                                              |    12 |     1 | medium   |
+| D63 | With both Meta keys held, releasing one releases the chord while Meta is still down.                                                                    | packages/routing/src/interactions/dispatcher/channels/keysDown.ts:59 (up)                                                 |     – |     0 | low      |
+| D64 | The macOS Command release workaround also runs on Linux, where releasing Meta ends unrelated key holds                                                  | packages/routing/src/interactions/dispatcher/channels/keysDown.ts:61 (keysDown)                                           |    13 |     1 | medium   |
+| D65 | When a view closes mid-multitouch, its gesture handle is given another view's context                                                                   | packages/routing/src/interactions/dispatcher/channels/touchView.ts:35 (touchView)                                         |    13 |     3 | medium   |
+| D66 | A halted WebKit pinch owner can block the surface that took over the pinch                                                                              | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:198 (webkitPinchInput)                               |    13 |     3 | medium   |
+| D67 | A discarded Safari ctrl-wheel copy of a pinch can still transfer keyboard ownership to the surface it lands on                                          | packages/routing/src/interactions/dispatcher/channels/wheel.ts:28 (wheelInput)                                            |    13 |     1 | medium   |
+| D68 | Removing a view during a pointer drag can strand the drag so it never ends                                                                              | packages/routing/src/interactions/dispatcher/channels/pointer.ts:274 (pointerEnding)                                      |    13 |     1 | medium   |
+| D69 | A claimed WebKit gestureend can escape default prevention                                                                                               | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:214 (onPageEnd)                                      |    14 |     1 | low      |
+| D70 | A closed multitouch view can start a new finger-count action                                                                                            | packages/routing/src/interactions/dispatcher/channels/touchView.ts:35 (dispatch)                                          |    14 |     2 | medium   |
+| D71 | A key repeat can leave an earlier view's held action stuck                                                                                              | packages/routing/src/interactions/dispatcher/channels/keystroke.ts:41 (pressKeystroke)                                    |    14 |     2 | medium   |
+| D72 | Reattaching listeners after a handled double click can expose its native duplicate                                                                      | packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts:4 (nativeDoubleClicks)                        |    14 |     5 | medium   |
+| D73 | An inner pinch binding that passes can starve the surrounding surface of the pinch                                                                      | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:183 (onGestureStart)                                 |    14 |     1 | medium   |
+| D74 | A key-held release can combine an old dispatcher with a replacement view                                                                                | packages/routing/src/interactions/dispatcher/channels/overKeys.ts:34 (releaseIn)                                          |    15 |     2 | medium   |
+| D75 | A double-click observer can unmount its canvas before the old input dispatches the binding, so the binding still runs on the unmounted canvas           | packages/routing/src/interactions/dispatcher/channels/pointer.ts:185 (createRecognizer)                                   |    15 |     1 | medium   |
+| D76 | A same-surface paste relay can send clipboard data to the wrong view                                                                                    | packages/routing/src/interactions/dispatcher/channels/paste.ts:37 (pasteInput.take)                                       |    16 |     1 | medium   |
+| D77 | An outer unrestricted pinch binding starves an inner directional binding of the pinch                                                                   | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:183 (onGestureStart)                                 |    16 |     2 | medium   |
+| D78 | Replaying a held move changes which view the next paste is routed to                                                                                    | packages/routing/src/interactions/dispatcher/channels/pointer.ts:405 (pointerInput)                                       |    16 |     1 | medium   |
+| D79 | Releasing Command ends a modifier gesture while that gesture's own key is still held down                                                               | packages/routing/src/interactions/dispatcher/channels/keysDown.ts:62 (up)                                                 |    17 |     2 | medium   |
+| D80 | A paste peer can consider the same clipboard event twice                                                                                                | packages/routing/src/interactions/dispatcher/channels/paste.ts:38 (take)                                                  |    17 |     1 | low      |
+| D81 | A key or camera refresh replays a held move and still moves a drag after a descendant has taken its pointer                                             | packages/routing/src/interactions/dispatcher/channels/pointer.ts:405 (pointerInput)                                       |    17 |     1 | medium   |
+| D82 | A claimed WebKit pinch can start running on a replacement root dispatcher mid-gesture                                                                   | packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:80 (eventOf)                                         |    17 |     2 | medium   |
+| D83 | A click observer that throws during release skips the release cleanup for hover                                                                         | packages/routing/src/interactions/dispatcher/channels/pointer.ts:282 (onUp)                                               |    17 |     1 | low      |
+| D84 | Releasing a captured pointer leaves a held over key in the drag's old view until the pointer moves again                                                | packages/routing/src/interactions/dispatcher/channels/pointer.ts:280 (pointerEnding.onUp)                                 |    18 |     1 | medium   |

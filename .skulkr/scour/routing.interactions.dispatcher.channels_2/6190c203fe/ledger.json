@@ -2,10 +2,10 @@
  "area": "routing.interactions.dispatcher.channels_2",
  "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
  "files": [
+  "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+  "packages/routing/src/interactions/dispatcher/channels/keystroke.ts",
   "packages/routing/src/interactions/dispatcher/channels/listeners.ts",
-  "packages/routing/src/interactions/dispatcher/channels/modal.ts",
   "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts",
-  "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts",
   "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
   "packages/routing/src/interactions/dispatcher/channels/paste.ts",
   "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
@@ -144,6 +144,78 @@
    "costUsd": 0.44496290000000005,
    "minutes": 2.54595,
    "at": "2026-12-22T22:07:20.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.7245727,
+   "minutes": 3.942683333333333,
+   "at": "2026-12-27T09:45:27.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6803612,
+   "minutes": 3.4695,
+   "at": "2026-12-27T09:49:01.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6776409,
+   "minutes": 3.6722333333333332,
+   "at": "2026-12-27T09:52:47.124Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5696656,
+   "minutes": 2.79855,
+   "at": "2026-12-27T09:55:37.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.78203,
+   "minutes": 4.54755,
+   "at": "2026-12-27T10:00:14.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5864725000000001,
+   "minutes": 3.52365,
+   "at": "2026-12-27T10:03:56.202Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
   }
@@ -401,7 +473,11 @@
      9
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D14"
+   }
   },
   {
    "id": "D11",
@@ -447,6 +523,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D15"
    }
   },
   {
@@ -598,6 +678,10 @@
       29
      ]
     }
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D16"
    }
   },
   {
@@ -654,6 +738,10 @@
       30
      ]
     }
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D17"
    }
   },
   {
@@ -833,6 +921,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D18"
    }
   },
   {
@@ -956,6 +1048,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D19"
    }
   },
   {
@@ -1203,6 +1299,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D20"
    }
   },
   {
@@ -1225,6 +1325,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D21"
    }
   },
   {
@@ -1317,7 +1421,8 @@
     8,
     10,
     11,
-    12
+    12,
+    13
    ],
    "sources": {
     "codex": [
@@ -1325,7 +1430,8 @@
      8,
      10,
      11,
-     12
+     12,
+     13
     ]
    },
    "fix": [
@@ -1349,6 +1455,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D22"
    }
   },
   {
@@ -1387,6 +1497,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D23"
    }
   },
   {
@@ -1413,7 +1527,11 @@
    },
    "fix": [
     "packages/routing/src/interactions/dispatcher/channels/modal.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D24"
+   }
   },
   {
    "id": "D53",
@@ -1434,6 +1552,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D25"
    }
   },
   {
@@ -1480,6 +1602,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D26"
    }
   },
   {
@@ -1626,6 +1752,526 @@
     "codex": [
      12
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_2",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "With both Meta keys held, releasing one releases the chord while Meta is still down.",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keysDown.ts:59 (up)",
+   "severity": "low",
+   "scenario": "Hold both Command keys and engage a Command-modified key-held binding. Release just one Command key. The keyup still reports metaKey true, but up releases all marked keys immediately. A held keymap leader is released by the same test in keymapKeys.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ],
+   "size": "line",
+   "cause": "Meta release recovery ignores the remaining Meta key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels_1",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "routing.interactions.dispatcher.channels",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D49",
+     "sightings": [
+      7,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The macOS Command release workaround also runs on Linux, where releasing Meta ends unrelated key holds",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keysDown.ts:61 (keysDown)",
+   "severity": "medium",
+   "scenario": "On a Linux desktop that delivers the Super key to the page as Meta, hold Space for an ongoing offhand tool, press and release Super, and keep Space physically down. The final Meta keyup commits the Space hold and drops its down record. Space should remain engaged until its own keyup, which the platform delivers.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ],
+   "size": "function",
+   "cause": "platform-specific keyup recovery is unconditional",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "When a view closes mid-multitouch, its gesture handle is given another view's context",
+   "where": "packages/routing/src/interactions/dispatcher/channels/touchView.ts:35 (touchView)",
+   "severity": "medium",
+   "scenario": "Open a two-finger gesture in a panel whose dispatcher still holds the handle after the panel closes, then move or lift a finger that was pinned to the root. The channel correctly picks the old dispatcher, but the context reports the root's view id. If a replacement panel reused the id and a finger routes there, the centroid is also converted through the replacement panel. The surviving handle should receive facts for its own gesture until it ends.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/inView.ts",
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/channels/touchView.ts"
+   ],
+   "size": "design",
+   "cause": "closed-route fallback changes the dispatcher alone",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A halted WebKit pinch owner can block the surface that took over the pinch",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:198 (webkitPinchInput)",
+   "severity": "medium",
+   "scenario": "An inner surface claims a pinch and halts on blur. Enable the outer surface's pinch channel after blur, then let the halt expire and send changes directly to the outer surface until it claims the gesture. When a subsequent change lands inside the inner surface again, that surface still has its local own record, refreshes it, and marks the event taken before the current owner sees it. The new owner should keep stepping the pinch through that change.",
+   "size": "function",
+   "cause": "stale local owner consumes events ahead of the current owner",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A discarded Safari ctrl-wheel copy of a pinch can still transfer keyboard ownership to the surface it lands on",
+   "where": "packages/routing/src/interactions/dispatcher/channels/wheel.ts:28 (wheelInput)",
+   "severity": "medium",
+   "scenario": "A keyboard-enabled outer workspace wraps a keyboard-enabled inner view with pinch on and wheel off, and the inner view currently holds the keys. Safari sends the ctrl-wheel copy of a pinch claimed by the inner view. Because the outer workspace is the innermost wheel-enabled surface, core.activate gives it the keys before copiesPinch identifies and suppresses the duplicate. The duplicate should leave keyboard ownership where it was.",
+   "size": "line",
+   "cause": "wheel activation precedes duplicate suppression",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Removing a view during a pointer drag can strand the drag so it never ends",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:274 (pointerEnding)",
+   "severity": "medium",
+   "scenario": "Start a drag in a removable panel with its own dispatcher, close the panel while leaving the canvas mounted, then release the mouse. The resolver falls back to the root as documented, so the release goes to the root dispatcher, which has no matching handle. The pointer session and pin are dropped, but the panel's old dispatcher still holds the drag. trackDispatchers deliberately retains that dispatcher while the handle lives, so the drag's onEnd and cleanup wait until the whole surface tears down. The original handle needs an ending even when fresh input falls back to the root. A pointer cancel takes the same wrong route.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "design",
+   "cause": "ending routes use the current hit dispatcher instead of the handle owner",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A claimed WebKit gestureend can escape default prevention",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:214 (onPageEnd)",
+   "severity": "low",
+   "scenario": "Start a pinch the canvas claims on a widget that stops propagation of gestureend, as in the WebKit channel test. Document capture sees the end and clears the claim, but the canvas bubble handler that would prevent the default never runs. The claimed end should be prevented when capture sees it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "default prevention deferred to optional bubble delivery",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A closed multitouch view can start a new finger-count action",
+   "where": "packages/routing/src/interactions/dispatcher/channels/touchView.ts:35 (dispatch)",
+   "severity": "medium",
+   "scenario": "Open a two-finger action in a panel, close the panel while its dispatcher still holds that action, then put a third finger down. If the centroid maps, the closed-view path forwards the three-finger opening because the old dispatcher holds a two-finger handle. The dispatcher cancels that handle and can start a matching three-finger action using the currently routed view's context. The closed dispatcher should only receive input needed to service or finish its existing handle.",
+   "size": "function",
+   "cause": "closed-view forwarding checks for any touch handle",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ]
+  },
+  {
+   "id": "D71",
+   "claim": "A key repeat can leave an earlier view's held action stuck",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keystroke.ts:41 (pressKeystroke)",
+   "severity": "medium",
+   "scenario": "Hold a repeating key that starts a focus-scoped action in one view. While holding it, click a different canvas to transfer the keys, then move the pointer over a second view of the first canvas. Give that view an over binding for the same key. The original handle survives leaving because it is focus-scoped. Its repeat falls outside that handle's reach, so the second view can start its over action and overwrite the key's release record. Keyup ends only the second action, leaving the first engaged.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "design",
+   "cause": "one release record per physical key across multiple dispatchers",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Reattaching listeners after a handled double click can expose its native duplicate",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts:4 (nativeDoubleClicks)",
+   "severity": "medium",
+   "scenario": "A double-click handler opens an overlay and synchronously changes the canvas's enabled input channels during the second pointerup, with the same canvas still mounted. The hook reattaches its listeners. When the browser sends dblclick after pointerup, the new listener set has no claim and a containing double-click handler that honors defaultPrevented can act again.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+    "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts"
+   ],
+   "size": "design",
+   "cause": "native double-click claim scoped to listener attachment",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "An inner pinch binding that passes can starve the surrounding surface of the pinch",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:183 (onGestureStart)",
+   "severity": "medium",
+   "scenario": "A nested surface has a direction-independent pinch binding whose immediate action returns 'pass' for the current sample, for example when it cannot zoom farther. The start probe resolves the binding and claims the stream before the action runs. Each change then remains taken even when dispatch reports unhandled, so the surrounding surface's pinch binding never gets the sample the inner action declined. The channel can suppress page zoom while still offering unhandled changes to the surrounding surface.",
+   "size": "function",
+   "cause": "predictive match treated as a handled gesture",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A key-held release can combine an old dispatcher with a replacement view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/overKeys.ts:34 (releaseIn)",
+   "severity": "medium",
+   "scenario": "Start a key-held action in a panel, then replace the panel's dispatcher under the same view ID before keyup. The old dispatcher remains tracked while its handle is live. Keyup calls that old handle with the new panel's live view context, which can supply a different coordinate mapping. The release should keep the originating context or end the old handle without using a replacement panel's mapping.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keystroke.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "design",
+   "cause": "saved dispatcher paired with a view resolved by ID at release",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A double-click observer can unmount its canvas before the old input dispatches the binding, so the binding still runs on the unmounted canvas",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:185 (createRecognizer)",
+   "severity": "medium",
+   "scenario": "Mount a canvas with a double-click binding and an onDoubleClick observer that synchronously closes the panel with flushSync. The recognizer calls the observer before dispatching the double-click binding. Teardown disposes the input and cancels its handles, then the recognizer resumes and sends the double-click through the old core anyway. A binding can mutate the scene after its input surface has closed.",
+   "fix": [
+    "packages/gestures/src/recognizer/click.ts"
+   ],
+   "size": "function",
+   "cause": "recognizer continues dispatching after a callback disposes its input",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A same-surface paste relay can send clipboard data to the wrong view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/paste.ts:37 (pasteInput.take)",
+   "severity": "medium",
+   "scenario": "Mount a wheel-and-keyboard dispatcher and an ingest-only peer on the same element with root and panel view records. Move over the root, wheel over the panel (which only the first dispatcher listens to), and paste. The keyboard holder last resolved the panel, but its relay supplies only the clipboard event, so the ingest peer dispatches using its own last route, the root. The peer should receive the paste in the view selected by the input surface handing it off.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "paste handoff omits the routed view",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "An outer unrestricted pinch binding starves an inner directional binding of the pinch",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:183 (onGestureStart)",
+   "severity": "medium",
+   "scenario": "Nest a surface with an outward pinch binding inside one with an unrestricted pinch binding. Start inside and pinch outward. The inner surface holds the start from the page without claiming it. The outer surface claims the unit-scale start, then the inner surface rejects the first outward change in elsewhere(). The inner binding should get first refusal on the outward change, as it does when the outer binding is also directional.",
+   "size": "function",
+   "cause": "outer surface claims a directionless probe before inner dispatch",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.nested.test.tsx"
+   ]
+  },
+  {
+   "id": "D78",
+   "claim": "Replaying a held move changes which view the next paste is routed to",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:405 (pointerInput)",
+   "severity": "medium",
+   "scenario": "Hold a pen drag in the panel, then move a mouse over the root. Press Shift without moving either pointer, then paste. modifiersChanged replays the pen move and leaves the shared core routed to the panel, so paste runs there even though the last coordinate-bearing input was the mouse move in the root. A heldPointer.repeat() after scrolling has the same effect.",
+   "size": "function",
+   "cause": "temporary replay route is left installed",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Releasing Command ends a modifier gesture while that gesture's own key is still held down",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keysDown.ts:62 (up)",
+   "severity": "medium",
+   "scenario": "Configure the offhand hand tool on Shift, as supported by heldKeySpec. Hold Shift, press Cmd, then release Cmd while keeping Shift down. cmdDown tagged Shift and the Cmd keyup sweeps it even though that same event reports shiftKey true. The hand tool ends and the next drag uses the regular tool while Shift is physically still down.",
+   "size": "function",
+   "cause": "missing-keyup recovery includes modifiers still reported down",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
+   ]
+  },
+  {
+   "id": "D80",
+   "claim": "A paste peer can consider the same clipboard event twice",
+   "where": "packages/routing/src/interactions/dispatcher/channels/paste.ts:38 (take)",
+   "severity": "low",
+   "scenario": "Attach two dispatchers to one element with the same active actions registry, one with ingestion and one with keyboard but no ingestion. With the ingest listener registered first, a paste that it declines is considered there, then handed back to it by the second listener's relay. The second consideration repeats any paste action that returned pass and can observe state changed by the first attempt. The per-channel seen set guards only one entrance and records only peer offers.",
+   "size": "function",
+   "cause": "duplicate suppression covers only one delivery path",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A key or camera refresh replays a held move and still moves a drag after a descendant has taken its pointer",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:405 (pointerInput)",
+   "severity": "medium",
+   "scenario": "A surface drag is live when an item inside the surface opens its own pointer session for that press, as in the pointer channel's yield tests. Before the next physical move, press Shift or call the held-pointer feed's repeat after camera motion. The fallback sends a move to the old drag directly through the recognizer. The physical-move path would detect the item's session first, cancel the old drag, and skip the move.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pressClaims.ts"
+   ],
+   "size": "function",
+   "cause": "synthetic moves bypass the pointer ownership check",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A claimed WebKit pinch can start running on a replacement root dispatcher mid-gesture",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:80 (eventOf)",
+   "severity": "medium",
+   "scenario": "Claim a pinch on the root and replace the useGestureDispatcher dispatcher option during the gesture. The hook cancels handles on the previous dispatcher but keeps its listener set. restoreRoute checks dispatcher identity for named views only. The next gesturechange restores the null route and invokes the replacement's pinch binding even though the saved dispatcher has gone away. The closed-route check should apply to the saved root dispatcher too.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "line",
+   "cause": "saved root route skips dispatcher identity validation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A click observer that throws during release skips the release cleanup for hover",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:282 (onUp)",
+   "severity": "low",
+   "scenario": "A hover binding on a canvas hears an uncrossed, held mouse move near the edge. The pointer then comes up just outside under capture, with no intervening move outside, and onClick throws. The capture and view pin are released, but hover.released is skipped, so the explicit outside release never withdraws the hover record. A subsequent pointerleave can repair it, but the release path that owns that cleanup never runs.",
+   "size": "line",
+   "cause": "hover cleanup is outside the release finally",
+   "confidence": "likely",
+   "recurs": "D35",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Releasing a captured pointer leaves a held over key in the drag's old view until the pointer moves again",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:280 (pointerEnding.onUp)",
+   "severity": "medium",
+   "scenario": "On a single element with two views, hold an over key in view A, drag the pointer into view B, and release the pointer there while keeping the key held and the pointer still. The key correctly stays in A during capture. The release removes the pointer pin, but it never triggers the held-key cross check. A newly pressed key now routes to B at that same point, while the already held over gesture remains active in A until another move or keyup.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "pointer release drops the view pin without refreshing over-key routing",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
    }
   }
  ],
@@ -1750,9 +2396,395 @@
    }
   ],
   "after": 10,
-  "lines": 2064
+  "lines": 2064,
+  "earlier": [
+   {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/01-claude.md",
+      "costUsd": 2.0519906000000003,
+      "minutes": 6.20375,
+      "at": "2026-11-26T00:34:03.699Z",
+      "findings": 4
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 1.8377422,
+      "minutes": 5.041449999999999,
+      "at": "2026-11-26T00:39:06.397Z",
+      "findings": 2
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 0.8423498,
+      "minutes": 3.5938833333333333,
+      "at": "2026-11-26T00:42:42.235Z",
+      "findings": 4
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 1.7993058,
+      "minutes": 5.5132666666666665,
+      "at": "2026-11-26T00:48:13.205Z",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 1.2887392000000002,
+      "minutes": 5.390766666666667,
+      "at": "2026-11-26T00:53:36.771Z",
+      "findings": 3
+     },
+     {
+      "n": 6,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/06-claude.md",
+      "costUsd": 0.9617378,
+      "minutes": 3.8246666666666664,
+      "at": "2026-11-26T00:57:26.587Z",
+      "findings": 3
+     },
+     {
+      "n": 7,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/07-claude.md",
+      "costUsd": 1.31763,
+      "minutes": 5.2643,
+      "at": "2026-11-26T01:02:42.623Z",
+      "findings": 2
+     },
+     {
+      "n": 8,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/08-claude.md",
+      "costUsd": 1.3285396,
+      "minutes": 5.314116666666666,
+      "at": "2026-11-26T01:08:01.607Z",
+      "findings": 4
+     },
+     {
+      "n": 9,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/09-claude.md",
+      "costUsd": 1.0347033999999997,
+      "minutes": 4.299166666666667,
+      "at": "2026-11-26T01:12:19.669Z",
+      "findings": 4
+     },
+     {
+      "n": 10,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/10-claude.md",
+      "costUsd": 1.1241404000000002,
+      "minutes": 5.093016666666667,
+      "at": "2026-11-26T01:17:25.412Z",
+      "findings": 4
+     },
+     {
+      "n": 11,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/11-claude.md",
+      "costUsd": 1.0306704,
+      "minutes": 4.18645,
+      "at": "2026-11-26T01:21:36.715Z",
+      "findings": 4
+     },
+     {
+      "n": 12,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/12-claude.md",
+      "costUsd": 1.1177286,
+      "minutes": 4.599733333333333,
+      "at": "2026-11-26T01:26:12.825Z",
+      "findings": 3
+     },
+     {
+      "n": 13,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/13-claude.md",
+      "costUsd": 1.3818472000000002,
+      "minutes": 3.3525,
+      "at": "2026-11-26T01:29:34.095Z",
+      "findings": 6
+     },
+     {
+      "n": 14,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/14-claude.md",
+      "costUsd": 1.1026886,
+      "minutes": 5.0416,
+      "at": "2026-11-26T01:34:36.712Z",
+      "findings": 2
+     },
+     {
+      "n": 15,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/15-claude.md",
+      "costUsd": 0.8957114,
+      "minutes": 3.88935,
+      "at": "2026-11-26T01:38:30.186Z",
+      "findings": 4
+     },
+     {
+      "n": 16,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/16-claude.md",
+      "costUsd": 1.2064808,
+      "minutes": 4.687333333333334,
+      "at": "2026-11-26T01:43:11.596Z",
+      "findings": 3
+     },
+     {
+      "n": 17,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/17-claude.md",
+      "costUsd": 1.0214712,
+      "minutes": 3.93435,
+      "at": "2026-11-26T01:47:07.762Z",
+      "findings": 2
+     },
+     {
+      "n": 18,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/18-claude.md",
+      "costUsd": 1.6122322000000004,
+      "minutes": 3.859866666666667,
+      "at": "2026-11-26T01:50:59.449Z",
+      "findings": 4
+     },
+     {
+      "n": 19,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/19-claude.md",
+      "costUsd": 0.9832934000000001,
+      "minutes": 4.0737,
+      "at": "2026-11-26T01:55:03.966Z",
+      "findings": 2
+     },
+     {
+      "n": 20,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/20-claude.md",
+      "costUsd": 1.0383616,
+      "minutes": 4.60025,
+      "at": "2026-11-26T01:59:40.069Z",
+      "findings": 3
+     },
+     {
+      "n": 21,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/21-claude.md",
+      "costUsd": 0.8490786000000001,
+      "minutes": 3.4294666666666664,
+      "at": "2026-11-26T02:03:05.927Z",
+      "findings": 4
+     },
+     {
+      "n": 22,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/22-claude.md",
+      "costUsd": 1.1304816,
+      "minutes": 4.4943333333333335,
+      "at": "2026-11-26T02:07:35.678Z",
+      "findings": 3
+     },
+     {
+      "n": 23,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/23-claude.md",
+      "costUsd": 0.8770286,
+      "minutes": 3.7895333333333334,
+      "at": "2026-11-26T02:11:23.144Z",
+      "findings": 5
+     },
+     {
+      "n": 24,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/24-claude.md",
+      "costUsd": 1.2536348,
+      "minutes": 5.715716666666666,
+      "at": "2026-11-26T02:17:06.183Z",
+      "findings": 3
+     },
+     {
+      "n": 25,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/25-claude.md",
+      "costUsd": 0.714043,
+      "minutes": 3.0111833333333333,
+      "at": "2026-11-26T02:20:07.112Z",
+      "findings": 2
+     },
+     {
+      "n": 26,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/26-claude.md",
+      "costUsd": 1.1255726,
+      "minutes": 4.69915,
+      "at": "2026-11-26T02:24:49.333Z",
+      "findings": 3
+     },
+     {
+      "n": 27,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/27-claude.md",
+      "costUsd": 1.0472025999999999,
+      "minutes": 4.580583333333333,
+      "at": "2026-11-26T02:29:24.362Z",
+      "findings": 5
+     },
+     {
+      "n": 28,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/28-claude.md",
+      "costUsd": 1.0271058000000002,
+      "minutes": 4.8411333333333335,
+      "at": "2026-11-26T02:34:14.976Z",
+      "findings": 3
+     },
+     {
+      "n": 29,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/29-claude.md",
+      "costUsd": 1.1911518,
+      "minutes": 5.1942,
+      "at": "2026-11-26T02:39:26.822Z",
+      "findings": 3
+     },
+     {
+      "n": 30,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/30-claude.md",
+      "costUsd": 1.066426,
+      "minutes": 4.726383333333334,
+      "at": "2026-11-26T02:44:10.735Z",
+      "findings": 6
+     },
+     {
+      "n": 31,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/31-codex.md",
+      "costUsd": 0.3092396,
+      "minutes": 0.41441666666666666,
+      "at": "2026-11-26T23:20:12.140Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 7
+     },
+     {
+      "n": 32,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/32-claude.md",
+      "costUsd": 2.3979897999999995,
+      "minutes": 5.2290833333333335,
+      "at": "2026-11-28T00:55:28.500Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 33,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/33-claude.md",
+      "costUsd": 1.6051192,
+      "minutes": 5.68475,
+      "at": "2026-11-28T01:01:09.812Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 34,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/34-claude.md",
+      "costUsd": 1.3628048,
+      "minutes": 4.969216666666667,
+      "at": "2026-11-28T01:06:08.266Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 35,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/35-claude.md",
+      "costUsd": 1.2086810000000001,
+      "minutes": 4.478866666666667,
+      "at": "2026-11-28T01:10:37.822Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 36,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/36-claude.md",
+      "costUsd": 1.2277259999999999,
+      "minutes": 4.7378,
+      "at": "2026-11-28T01:15:22.276Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 37,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/37-claude.md",
+      "costUsd": 2.8952784000000005,
+      "minutes": 8.190533333333333,
+      "at": "2026-12-01T03:04:39.987Z",
+      "findings": 0
+     }
+    ],
+    "after": 37,
+    "lines": 5606
+   }
+  ]
  },
- "reviewAt": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+ "reviewAt": "f242faeb512110975cb8f4933e7267e445110c15",
  "drifts": [
   {
    "after": 0,
@@ -1774,6 +2806,13 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "a5ead42c4363d58f4db651eddd2f529f66ce58c6",
+   "changed": true
+  },
+  {
+   "run": 1144,
+   "after": 12,
+   "from": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+   "to": "f242faeb512110975cb8f4933e7267e445110c15",
    "changed": true
   }
  ],
