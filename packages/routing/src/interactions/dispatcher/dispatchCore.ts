@@ -3,18 +3,17 @@
  * view an event belongs to, that view's dispatcher and context, and the one
  * `dispatch` every channel sends through.
  */
-import type { DepName, DepSchema } from '../../index';
-import { createKeyedEmitter, getOwn } from '@weasel-js/registry';
+import { createKeyedEmitter } from '@weasel-js/registry';
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { containsComposed, flatParentOf } from '../elementAt';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
-import type { DepRegistry } from '../actions/depRegistry';
 import type { ActionsRegistry } from '../actions/registry';
 import type { Dispatcher, DispatcherContext, KeyReach } from './dispatcherApi';
 import type { DispatcherViewTarget, UseGestureDispatcherOptions, ViewIdResolver } from './gestureDispatcherOptions';
 import type { InputEvent } from './matcher';
 import { isMultiTouchGestureId, isPointerGestureId } from './gestureIds';
 import type { KeymapStack } from '../../keymaps/keymapStack';
+import { contextForView } from './viewContext';
 
 /** A view to route to later, and the dispatcher it ran: a view that closes can leave its id to another. */
 export interface SavedRoute {
@@ -117,7 +116,7 @@ export interface DispatchCoreSources {
   keys?: boolean;
   /** Told of the dispatcher each event is about to run on. A view's appears
    *  with no render of the hook, so this is where one is first seen. */
-  uses(dispatcher: Dispatcher): void;
+  uses(dispatcher?: Dispatcher): boolean | void;
   disposed(): boolean;
 }
 
@@ -245,6 +244,10 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   };
   const target = (): DispatcherViewTarget => targetOf(routedId);
   const dispatcherNow = (): Dispatcher => target().dispatcher;
+  const routeTarget = (route: SavedRoute): DispatcherViewTarget | undefined => {
+    const live = targetOf(route.id);
+    return sameRoute(live, route) ? live : undefined;
+  };
   const toCanvasLocal = (cx: number, cy: number): { x: number; y: number } | null => {
     const own = src.clientToLocal();
     if (own) return own(cx, cy);
@@ -260,8 +263,8 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   // The view is the one routed now, so a dispatch an action makes into another view leaves this one's deps and rules.
   const ctxNow = (): DispatcherContext => {
     const toLocal = src.clientToLocal();
-    const id = routedId;
-    return contextForView(src.context, () => targetOf(id), canvas, toLocal);
+    const origin = target();
+    return contextForView(src.context, () => routeTarget(origin) ?? origin, canvas, toLocal);
   };
 
   return {
@@ -292,7 +295,10 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       return { id, dispatcher };
     },
     restoreRoute: (route) => {
-      if (route.id !== null && !src.views()?.targets().some((t) => sameRoute(t, route))) return false;
+      if (!routeTarget(route)) {
+        src.uses();
+        return false;
+      }
       routedId = route.id;
       return true;
     },
@@ -308,8 +314,9 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       return fn ? fn(cx, cy) : toCanvasLocal(cx, cy);
     },
     dispatch: (ev, on, reach, refused) => batch(() => {
+      if (src.disposed()) return 'unhandled';
       const d = on ?? dispatcherNow();
-      src.uses(d);
+      if (src.uses(d) === false) return 'unhandled';
       return d.handleInput(ev, { ...ctxNow(), ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
     }),
     batch,
@@ -354,41 +361,6 @@ function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activa
         src.actions().activate({ keys: false });
       }
       CLAIMED.set(event, canvas);
-    },
-  };
-}
-
-/** The dispatch context for a surface, with its live view-specific deps and rules. */
-export function contextForView(
-  base: () => DispatcherContext,
-  target: () => DispatcherViewTarget,
-  canvas: HTMLElement | null,
-  toLocal: DispatcherContext['toLocal'],
-): DispatcherContext {
-  return {
-    ...base(),
-    depRegistry: withViewDeps(() => base().depRegistry, () => target().deps?.(), canvas),
-    getRuleCtx: () => target().getRuleCtx?.(),
-    viewId: target().id,
-    ...(toLocal ? { toLocal } : {}),
-  };
-}
-
-/**
- * The dispatch surface and the routed view's live deps, over the shared registry.
- */
-export function withViewDeps(
-  base: () => DepRegistry,
-  overlay: () => Partial<DepSchema> | undefined,
-  canvas: HTMLElement | null = null,
-): DepRegistry {
-  return {
-    register: (name, source, options) => base().register(name, source, options),
-    get: <K extends DepName>(name: K): DepSchema[K] | undefined => {
-      if (name === 'inputSurface' && canvas) return canvas as DepSchema[K];
-      const own = getOwn(overlay(), name);
-      if (own !== undefined) return own as DepSchema[K];
-      return base().get(name);
     },
   };
 }

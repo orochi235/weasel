@@ -25,7 +25,6 @@ export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => b
 
   const onWheel = (e: WheelEvent) => {
     if (e.defaultPrevented) return;
-    core.activate(e);
     // Safari can report one trackpad pinch as both a gesture stream and
     // ctrl+wheel. While a claimed gesture is live it is the only driver.
     if (copiesPinch(e)) {
@@ -33,6 +32,7 @@ export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => b
       e.stopImmediatePropagation();
       return;
     }
+    core.activate(e);
     routeAt(null, e.clientX, e.clientY);
     core.routeToHeld();
     // View-local, not client: an anchored wheel zoom would otherwise drift

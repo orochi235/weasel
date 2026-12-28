@@ -1,4 +1,5 @@
 /** The keys down on a page, those holding a gesture, and their release when their keyup comes or cannot. */
+import { cmdWithholdsKeyup } from './cmdKeyup';
 import { foldKey } from '@weasel-js/gestures';
 import type { DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
@@ -9,7 +10,7 @@ type Mods = Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;
 const NO_MODS: Mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 
 /** The `keyHeld` up event releasing `down`, with the modifiers of `mods`. */
-function releaseOf(down: HeldKey, mods: Mods): InputEvent {
+export function releaseOf(down: HeldKey, mods: Mods): InputEvent {
   return {
     kind: 'keyHeld', key: down.key, ...(down.code !== undefined ? { code: down.code } : {}), phase: 'up',
     altKey: mods.altKey, ctrlKey: mods.ctrlKey, metaKey: mods.metaKey, shiftKey: mods.shiftKey,
@@ -32,7 +33,7 @@ export interface KeysDown {
   releaseAll(): void;
 }
 
-export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView'>, keymaps: KeymapKeys): KeysDown {
+export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView' | 'restoreRoute'>, keymaps: KeymapKeys, apple: boolean): KeysDown {
   const held = new Map<string, HeldKey>();
   const down = new Map<string, DownKey>();
 
@@ -49,8 +50,12 @@ export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'routedView' | 's
     held,
     // macOS sends no keyup for a key released while Cmd is down.
     cmdDown: () => {
-      for (const [k, key] of down) down.set(k, { ...key, withCmd: true });
-      for (const [k, key] of held) held.set(k, { ...key, withCmd: true });
+      for (const [k, key] of down) {
+        if (cmdWithholdsKeyup(apple, key.key)) down.set(k, { ...key, withCmd: true });
+      }
+      for (const [k, key] of held) {
+        if (cmdWithholdsKeyup(apple, key.key)) held.set(k, { ...key, withCmd: true });
+      }
       keymaps.cmdDown();
     },
     up: (e) => {

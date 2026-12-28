@@ -74,15 +74,16 @@ it('forgets a yielded pointer released outside the surface', () => {
   }
 });
 
-it('releases the view pin when a click observer throws', () => {
+it('releases hover and the view pin when a click observer throws', () => {
   const failure = new Error('click failed');
-  const { input, down, routeRelease } = pressInput(() => { throw failure; });
+  const { input, down, routeRelease, released } = pressInput(() => { throw failure; });
   const listeners = vi.spyOn(document, 'addEventListener');
   try {
     input.onPointerDown(down);
     const up = listeners.mock.calls.find(([type]) => type === 'pointerup')?.[1] as EventListener;
     expect(() => up(ended('pointerup'))).toThrow(failure);
     expect(routeRelease).toHaveBeenCalledWith(7);
+    expect(released).toHaveBeenCalledOnce();
   } finally {
     listeners.mockRestore();
     input.dispose();
@@ -109,4 +110,22 @@ describe('held pointers canceled by an action one of their repeated moves runs',
     expect(input.heldAt()).toBeNull();
     input.dispose();
   });
+});
+
+it.each(['modifiersChanged', 'repeatHeld'] as const)('yields to a descendant before %s replays a move', (how) => {
+  const dispatch = vi.fn();
+  const { input, item, down } = pressInput(undefined, dispatch);
+  input.onPointerDown(down);
+  document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, buttons: 1, pointerType: 'mouse', clientX: 40 }));
+  const session = openPointerSession(item, down, { onMove: () => {}, onEnd: () => {}, onCancel: () => {} }, { capture: false });
+  dispatch.mockClear();
+  try {
+    if (how === 'repeatHeld') input.repeatHeld();
+    else input.modifiersChanged(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
+    expect(dispatch.mock.calls.map(([event]) => event.kind)).toEqual(['pointercancel']);
+    expect(input.heldAt()).toBeNull();
+  } finally {
+    session.cancel();
+    input.dispose();
+  }
 });

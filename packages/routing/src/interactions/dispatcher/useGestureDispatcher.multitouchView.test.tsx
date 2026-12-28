@@ -51,13 +51,15 @@ function mount() {
     id: 'panel', dispatcher: panel,
     affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
   };
+  const live = { targets: [target] };
+  const cancel = vi.spyOn(panel, 'cancelAll').mockImplementation(() => { pinches.clear(); });
   const resolver = pinningResolver();
   function Mount(): ReactNode {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const registry = useActionsRegistry();
     useGestureDispatcher({
       canvasRef, actions: registry!, entriesById: new Map(), dispatcher: root,
-      views: { targets: () => [target], resolver },
+      views: { targets: () => live.targets, resolver },
     });
     return <canvas ref={canvasRef} data-testid="c" />;
   }
@@ -78,7 +80,11 @@ function mount() {
   };
   const pinchEvents = () => seen.filter((s) => s.ev.kind === 'multitouch')
     .map((s) => ({ on: s.on, viewId: s.ctx.viewId, end: 'end' in s.ev ? s.ev.end : undefined }));
-  return { fire, pinchEvents };
+  return {
+    fire, pinchEvents, cancel,
+    remove: () => { live.targets = []; },
+    replace: () => { live.targets = [{ ...target, dispatcher: createDispatcher() }]; },
+  };
 }
 
 describe('a pinch whose fingers land in different views', () => {
@@ -101,4 +107,17 @@ describe('a pinch whose fingers land in different views', () => {
     fire('pointerup', 1, 50);
     expect(pinchEvents().at(-1)).toEqual({ on: 'panel', viewId: 'panel', end: 'commit' });
   });
+});
+
+it.each(['remove', 'replace'] as const)('cancels a pinch after %s before another finger can change it', (change) => {
+  const { fire, pinchEvents, cancel, remove, replace } = mount();
+  fire('pointerdown', 1, 50);
+  fire('pointerdown', 2, 150);
+  expect(pinchEvents()).toHaveLength(1);
+  (change === 'remove' ? remove : replace)();
+  fire('pointerdown', 3, 160);
+  fire('pointermove', 1, 40);
+  fire('pointerup', 1, 40);
+  expect(cancel).toHaveBeenCalledWith('cancel', { keepUi: true });
+  expect(pinchEvents()).toHaveLength(1);
 });

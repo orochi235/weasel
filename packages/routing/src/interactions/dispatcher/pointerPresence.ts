@@ -73,6 +73,7 @@ export function pointerPresence(canvas: HTMLElement) {
     canvas,
     document,
     record,
+    refresh: publish,
     follow(through: boolean, changed: (sample: PointerReach | undefined) => void): () => void {
       notify = () => {
         let latest: Point | undefined;

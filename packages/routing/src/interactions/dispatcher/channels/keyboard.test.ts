@@ -27,8 +27,8 @@ function channel(opts: {
     return 'handled';
   };
   const core = {
-    dispatch, dispatcherNow: () => on, holdsKeys: () => opts.held ?? true, pointerOver: () => opts.over ?? false,
-    canvas: null, batch: <T>(fn: () => T) => fn(), keymaps: () => undefined,
+    dispatch, dispatcherNow: () => on, saveRoute: () => ({ id: null, dispatcher: on }), holdsKeys: () => opts.held ?? true, pointerOver: () => opts.over ?? false,
+    canvas: null, batch: <T>(fn: () => T) => fn(), keymaps: () => undefined, ctxNow: () => ({ apple: true }), restoreRoute: () => true,
     routedView: () => null, setRoutedView: () => {}, routeAt: () => {}, ...opts.core,
   } as unknown as DispatchCore;
   return { input: keyboardInput(core, { page: opts.page ?? false }), calls, inFlight };
@@ -261,4 +261,37 @@ describe('keyboardInput routing an `over` key', () => {
       if (!first) input.take(e);
       expect(heldIn).toEqual(['right', 'right']);
     });
+});
+
+it.each([true, false])('preserves or releases the live hold in the first view (repeat: %s)', (repeat) => {
+  const id = keyHeldGestureId(' ', 'Space');
+  const first = { inFlight: () => firstHeld, explain: () => ({ outcome: 'unhandled' }) };
+  const second = { inFlight: () => secondHeld };
+  const firstHeld = new Map<string, unknown>();
+  const secondHeld = new Map<string, unknown>();
+  let view = 'first';
+  const { input } = channel({
+    over: true,
+    core: {
+      saveRoute: () => ({ id: view, dispatcher: view === 'first' ? first : second }),
+      dispatcherNow: () => view === 'first' ? first : second,
+      routedView: () => view,
+      setRoutedView: (next: string) => { view = next; },
+      restoreRoute: (route: { id: string }) => { view = route.id; return true; },
+      dispatch: (ev: InputEvent, on: unknown) => {
+        if (ev.kind !== 'keyHeld') return 'unhandled';
+        const active = on === first ? firstHeld : secondHeld;
+        if (ev.phase === 'up') active.delete(id);
+        else active.set(id, {});
+        return 'handled';
+      },
+    } as unknown as Partial<DispatchCore>,
+  });
+  input.onKeyDown(keydown(SPACE));
+  expect(firstHeld.has(id)).toBe(true);
+  view = 'second';
+  input.onKeyDown(keydown({ ...SPACE, repeat }));
+  expect([firstHeld.has(id), secondHeld.has(id)]).toEqual([repeat, !repeat]);
+  input.onKeyUp(new KeyboardEvent('keyup', SPACE));
+  expect(firstHeld.size + secondHeld.size).toBe(0);
 });

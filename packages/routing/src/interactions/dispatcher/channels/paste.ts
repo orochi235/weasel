@@ -22,25 +22,29 @@ export function pasteRelay(core: Pick<DispatchCore, 'canvas' | 'holdsKeys'>): (e
   };
 }
 
-export function pasteInput(core: DispatchCore): { onPaste: (e: ClipboardEvent) => void; take: TakePaste } {
-  // Pastes already offered here by a peer on the surface, which this channel's own listener leaves.
-  const taken = new WeakSet<Event>();
+export function pasteInput(core: DispatchCore, atLastPoint: <T>(run: () => T) => T): { onPaste: (e: ClipboardEvent) => void; take: TakePaste } {
+  const considered = new WeakSet<Event>();
 
   const onPaste = (e: ClipboardEvent): void => {
-    if (taken.has(e) || !pageOffers(core, e)) return;
+    if (!pageOffers(core, e)) return;
     // Every dispatcher hears paste on window; only the one holding the keys acts.
     if (!core.holdsKeys()) return;
-    consider(e);
-    if (core.canvas) passOn(core.canvas, 'paste', take, e);
+    if (consider(e) && core.canvas) passOn(core.canvas, 'paste', take, e);
   };
 
   const take: TakePaste = (e) => {
-    taken.add(e);
     consider(e);
     return 'had';
   };
 
-  const consider = (e: ClipboardEvent): void => {
+  const consider = (e: ClipboardEvent): boolean => {
+    if (considered.has(e)) return false;
+    considered.add(e);
+    atLastPoint(() => { dispatchPaste(e); });
+    return true;
+  };
+
+  const dispatchPaste = (e: ClipboardEvent): void => {
     const cd = e.clipboardData;
     if (!cd) return;
     const items = itemsFromClipboardData(cd);

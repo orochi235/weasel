@@ -18,7 +18,8 @@ import { useToolLifecycle } from '../../tools/useToolLifecycle';
 import {
   createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext, type DispatchTrace,
 } from './dispatcher';
-import { contextForView } from './dispatchCore';
+import { contextForView } from './viewContext';
+import { nativeDoubleClicks } from './channels/nativeDoubleClicks';
 import { attachInput } from './attachInput';
 import { pointerPresence, type PointerPresence } from './pointerPresence';
 import { useKeyLease } from './useKeyLease';
@@ -156,7 +157,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       kitSettings: () => kitSettingsRef.current,
       onClick: () => onClickRef.current,
       onDoubleClick: () => onDoubleClickRef.current,
-      clicks: takeClicks(surface),
+      ...takeClicks(surface),
       controls: () => controlsRef.current,
       presses: () => pressesRef.current,
       wheelFirst: () => wheelFirstRef.current?.() === true,
@@ -263,13 +264,16 @@ function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, 
   return [swaps, take];
 }
 
-/** The click memory for listeners on `surface`: kept across a re-bind to the same element, which would otherwise
- *  drop a double click between its two clicks, and started over on another element. */
-function useClickMemory(): (surface: HTMLElement | null) => ClickMemory {
-  const heldRef = useRef<{ surface: HTMLElement | null; clicks: ClickMemory } | null>(null);
+interface SurfaceClicks {
+  clicks: ClickMemory;
+  doubles: ReturnType<typeof nativeDoubleClicks>;
+}
+
+function useClickMemory(): (surface: HTMLElement | null) => SurfaceClicks {
+  const heldRef = useRef<(SurfaceClicks & { surface: HTMLElement | null }) | null>(null);
   return useCallback((surface) => {
-    if (heldRef.current?.surface !== surface) heldRef.current = { surface, clicks: { last: null } };
-    return heldRef.current.clicks;
+    if (heldRef.current?.surface !== surface) heldRef.current = { surface, clicks: { last: null }, doubles: nativeDoubleClicks() };
+    return heldRef.current;
   }, []);
 }
 

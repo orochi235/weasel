@@ -11,11 +11,14 @@ function fakeDispatcher() {
       return () => { listeners.delete(fn); };
     },
     inFlight: () => ({ size: held }),
+    cancelAll: vi.fn(() => {
+      held = 0;
+      for (const fn of [...listeners]) fn();
+    }),
   } as unknown as Dispatcher;
   return {
     dispatcher,
     hold: (n: number) => { held = n; },
-    notify: () => { for (const fn of [...listeners]) fn(); },
   };
 }
 
@@ -34,8 +37,9 @@ describe('a dispatcher that leaves the live list with a gesture held', () => {
     a.hold(1);
     live = [];
     changed();
-    a.hold(0);
-    a.notify();
+    expect(a.dispatcher.cancelAll).not.toHaveBeenCalled();
+    expect(tracked.uses(a.dispatcher)).toBe(false);
+    expect(a.dispatcher.cancelAll).toHaveBeenCalledWith('cancel', { keepUi: true });
     expect(requestRedraw).toHaveBeenCalledOnce();
   });
 });

@@ -1,5 +1,5 @@
 /** A keymap and its leader, end to end through the dispatcher hook and window keys. */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useEffect, useRef } from 'react';
@@ -66,6 +66,8 @@ function mount(overrides?: BindingOverrides) {
   const trigger = (params?: { hold?: boolean }) => { act(() => { registry!.trigger('keymap.loupe', params); }); };
   return { inside, outside, send, tap, trigger };
 }
+
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe('a leader mid-gesture', () => {
   it('opens its keymap without ending the drag in flight', () => {
@@ -196,6 +198,7 @@ describe('createKeymapContribution', () => {
   });
 
   it('releases a Cmd leader when Cmd comes up, since macOS sends no keyup for the key', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
     const { inside, outside, send, tap } = mount();
     send('keydown', 'Meta', { metaKey: true, code: 'MetaLeft' });
     send('keydown', 'j', { metaKey: true });

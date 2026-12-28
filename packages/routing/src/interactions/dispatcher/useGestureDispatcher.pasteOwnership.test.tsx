@@ -6,7 +6,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { useGestureDispatcher } from './useGestureDispatcher';
+import { createDispatcher } from './dispatcher';
+import { useGestureDispatcher, type UseGestureDispatcherOptions } from './useGestureDispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
@@ -16,15 +17,21 @@ import type { Action } from '../actions/action';
 const NO_ENTRIES = new Map();
 const NO_ELEMENT = { current: null };
 
-function Bound({ run, surface = NO_ELEMENT }: { run: () => void; surface?: RefObject<HTMLDivElement | null> }): ReactNode {
+function Bound({ run, surface = NO_ELEMENT, views, only, wheel = true }: {
+  run: () => void | 'pass';
+  surface?: RefObject<HTMLDivElement | null>;
+  views?: UseGestureDispatcherOptions['views'];
+  only?: string | null;
+  wheel?: boolean;
+}): ReactNode {
   const registry = useActionsRegistry()!;
   useEffect(() => registry.register({
     id: 'test.paste',
     label: 'Paste',
-    defaultBinding: { kind: 'paste' },
+    defaultBinding: only === undefined ? { kind: 'paste' } : [{ spec: { kind: 'paste' }, opts: { views: [only] } }],
     invoker: { timing: 'immediate', run: () => run() },
-  } satisfies Action), [registry, run]);
-  useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES });
+  } satisfies Action), [registry, run, only]);
+  useGestureDispatcher({ canvasRef: surface, actions: registry, entriesById: NO_ENTRIES, views, channels: { wheel } });
   return null;
 }
 
@@ -126,4 +133,93 @@ describe('a paste several dispatchers bind', () => {
     expect(paste().defaultPrevented).toBe(true);
     expect(run).toHaveBeenCalledOnce();
   });
+});
+
+function splitViews() {
+  const at = (_id: number | null, x: number) => ({ id: x >= 100 ? 'panel' : null });
+  const pinned = new Map<number, string | null>();
+  const target = {
+    id: 'panel', dispatcher: createDispatcher(), affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
+  };
+  return {
+    targets: () => [target],
+    resolver: {
+      at: (id: number | null, x: number) => ({ id: id !== null && pinned.has(id) ? pinned.get(id)! : at(id, x).id }),
+      begin: (id: number, x: number) => {
+        const route = at(id, x);
+        pinned.set(id, route.id);
+        return route;
+      },
+      end: (id: number) => { pinned.delete(id); },
+    },
+  };
+}
+
+function pointer(pane: Element, type: string, clientX: number, pointerId = 1, pointerType = 'mouse'): void {
+  act(() => {
+    pane.dispatchEvent(new PointerEvent(type, {
+      clientX, pointerId, pointerType, button: 0, buttons: type === 'pointerdown' ? 1 : 0, bubbles: true,
+    }));
+  });
+}
+
+it('resolves a relayed paste at a wheel point the ingest peer did not route', () => {
+  const run = vi.fn();
+  function Keys({ surface }: { surface: RefObject<HTMLDivElement | null> }): null {
+    useGestureDispatcher({
+      canvasRef: surface, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, channels: { ingest: false },
+    });
+    return null;
+  }
+  const views = splitViews();
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane">
+      <Root><Keys surface={surface} /></Root>
+      <Bound run={run} surface={surface} views={views} only="panel" wheel={false} />
+    </div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 10);
+  pointer(pane, 'pointerup', 10);
+  pointer(pane, 'pointermove', 10);
+  act(() => { pane.dispatchEvent(new WheelEvent('wheel', { clientX: 150, deltaY: 1, bubbles: true })); });
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('keeps the paste point when a modifier repeats a pen move in another view', () => {
+  const views = splitViews();
+  const run = vi.fn();
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} views={views} only={null} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  const pane = getByTestId('pane');
+  pointer(pane, 'pointerdown', 150, 1, 'pen');
+  pointer(pane, 'pointermove', 10, 2);
+  act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })); });
+  expect(paste().defaultPrevented).toBe(true);
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it('offers a declined paste only once to a dispatcher sharing the keys', () => {
+  const run = vi.fn(() => 'pass' as const);
+  function Relay({ surface }: { surface: RefObject<HTMLDivElement | null> }): null {
+    useGestureDispatcher({
+      canvasRef: surface, actions: useActionsRegistry()!, entriesById: NO_ENTRIES, channels: { ingest: false },
+    });
+    return null;
+  }
+  function Pane(): ReactNode {
+    const surface = useRef<HTMLDivElement | null>(null);
+    return <div ref={surface} data-testid="pane"><Bound run={run} surface={surface} /><Relay surface={surface} /></div>;
+  }
+  const { getByTestId } = render(<Root><Pane /></Root>);
+  pointer(getByTestId('pane'), 'pointerdown', 10);
+  pointer(getByTestId('pane'), 'pointerup', 10);
+  expect(paste().defaultPrevented).toBe(false);
+  expect(run).toHaveBeenCalledOnce();
 });

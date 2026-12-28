@@ -14,11 +14,12 @@ import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 
-function Mount({ onDoubleClick }: { onDoubleClick?: () => void }): ReactNode {
+function Mount({ onDoubleClick, dispatcher }: { onDoubleClick?: () => void; dispatcher?: ReturnType<typeof createDispatcher> }): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const actions = useActionsRegistry();
   useGestureDispatcher({
     canvasRef,
+    dispatcher,
     actions: actions!,
     entriesById: new Map(),
     clientToWorld: (x, y) => ({ x, y }),
@@ -88,7 +89,7 @@ describe('the native dblclick when the observer comes or goes during the double 
         flushSync(() => { set(false); });
       };
       useGestureDispatcher({
-        canvasRef, actions: useActionsRegistry()!, entriesById: new Map(), dispatcher, ...(on ? { onDoubleClick } : {}),
+        canvasRef, actions: useActionsRegistry()!, entriesById: new Map(), dispatcher, channels: { wheel: !on }, ...(on ? { onDoubleClick } : {}),
       });
       return <canvas ref={canvasRef} data-testid="c" />;
     }
@@ -109,4 +110,18 @@ describe('the native dblclick when the observer comes or goes during the double 
     expect(doubleClick(canvas).defaultPrevented).toBe(false);
     expect(observer).not.toHaveBeenCalled();
   });
+});
+
+it('stops dispatching when the double-click observer unmounts the canvas', () => {
+  const dispatcher = createDispatcher();
+  const handleInput = vi.spyOn(dispatcher, 'handleInput');
+  const observer = vi.fn(() => { flushSync(unmount); });
+  const { getByTestId, unmount } = render(
+    <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider>
+      <Mount dispatcher={dispatcher} onDoubleClick={observer} />
+    </ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
+  );
+  doubleClick(getByTestId('c'));
+  expect(observer).toHaveBeenCalledOnce();
+  expect(handleInput.mock.calls.some(([event]) => event.kind === 'doubleclick')).toBe(false);
 });

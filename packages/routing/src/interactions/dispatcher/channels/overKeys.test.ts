@@ -8,10 +8,10 @@ function setup(inFlight: ReadonlyMap<string, OngoingHandle>) {
   const on = { inFlight: () => inFlight } as unknown as Dispatcher;
   const dispatch = vi.fn((): 'handled' | 'unhandled' => 'handled');
   const core = {
-    dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {},
+    dispatch, saveRoute: () => ({ id: null, dispatcher: on }), routeAt: () => {}, routedView: () => null, setRoutedView: () => {}, restoreRoute: () => true,
   };
   const down = new Map([['Space', { key: ' ', code: 'Space', withCmd: false }]]);
-  const held = new Map<string, HeldKey>([['Space', { key: ' ', code: 'Space', withCmd: false, on, view: null }]]);
+  const held = new Map<string, HeldKey>([['Space', { key: ' ', code: 'Space', withCmd: false, dispatcher: on, id: null }]]);
   const { arrive } = followPointer(core, down, held);
   arrive(new PointerEvent('pointerenter'));
   return dispatch;
@@ -29,8 +29,8 @@ describe('followPointer', () => {
   it('drops a held key whose gesture something else ended when the pointer leaves', () => {
     const on = { inFlight: () => new Map() } as unknown as Dispatcher;
     const dispatch = vi.fn((): 'handled' | 'unhandled' => 'unhandled');
-    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
-    const held = new Map<string, HeldKey>([['Space', { key: ' ', code: 'Space', withCmd: false, on, view: null }]]);
+    const core = { dispatch, saveRoute: () => ({ id: null, dispatcher: on }), routeAt: () => {}, routedView: () => null, setRoutedView: () => {}, restoreRoute: () => true };
+    const held = new Map<string, HeldKey>([['Space', { key: ' ', code: 'Space', withCmd: false, dispatcher: on, id: null }]]);
     followPointer(core, new Map(), held).leave();
     expect(held.size).toBe(0);
     expect(dispatch).not.toHaveBeenCalled();
@@ -41,7 +41,7 @@ describe('followPointer.arrive', () => {
   it('presses a key that went down in a text field with field reach, for bindings declaring inFields alone', () => {
     const on = { inFlight: () => new Map() } as unknown as Dispatcher;
     const dispatch = vi.fn((): 'handled' | 'unhandled' => 'unhandled');
-    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
+    const core = { dispatch, saveRoute: () => ({ id: null, dispatcher: on }), routeAt: () => {}, routedView: () => null, setRoutedView: () => {}, restoreRoute: () => true };
     const down = new Map([['F2', { key: 'F2', code: 'F2', withCmd: false, field: true }]]);
     followPointer(core, down, new Map()).arrive(new PointerEvent('pointerenter'));
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ key: 'F2' }), on, { held: false, over: true, field: true });
@@ -52,7 +52,7 @@ describe('followPointer.arrive for a key AltGr typed', () => {
   it('tries the character with no Ctrl or Alt once the chord as reported finds no binding', () => {
     const on = { inFlight: () => new Map() } as unknown as Dispatcher;
     const dispatch = vi.fn((ev: { ctrlKey: boolean }): 'handled' | 'unhandled' => (ev.ctrlKey ? 'unhandled' : 'handled'));
-    const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
+    const core = { dispatch, saveRoute: () => ({ id: null, dispatcher: on }), routeAt: () => {}, routedView: () => null, setRoutedView: () => {}, restoreRoute: () => true };
     const down = new Map([['KeyQ', { key: '@', code: 'KeyQ', withCmd: false, altGr: true }]]);
     const held = new Map<string, HeldKey>();
     followPointer(core, down, held).arrive(new PointerEvent('pointerenter', { ctrlKey: true, altKey: true }));
@@ -66,9 +66,9 @@ it('tries an unclaimed down key when entering a different view', () => {
   let view: string | null = null;
   const dispatch = vi.fn((): 'handled' | 'unhandled' => view === 'right' ? 'handled' : 'unhandled');
   const core = {
-    dispatch, dispatcherNow: () => on,
+    dispatch, saveRoute: () => ({ id: view, dispatcher: on }),
     routeAt: (_id: null, x: number) => { view = x > 0 ? 'right' : 'left'; },
-    routedView: () => view, setRoutedView: (next: string | null) => { view = next; },
+    routedView: () => view, setRoutedView: (next: string | null) => { view = next; }, restoreRoute: (route: { id: string | null }) => { view = route.id; return true; },
   };
   const down = new Map([['Space', { key: ' ', code: 'Space', withCmd: false }]]);
   const held = new Map<string, HeldKey>();
@@ -77,7 +77,7 @@ it('tries an unclaimed down key when entering a different view', () => {
   pointer.cross(new PointerEvent('pointermove'));
   expect(dispatch).toHaveBeenCalledOnce();
   pointer.cross(new PointerEvent('pointermove', { clientX: 10 }));
-  expect(held.get('Space')?.view).toBe('right');
+  expect(held.get('Space')?.id).toBe('right');
 });
 
 it('tries a declined key once per view entered, though a key-owned gesture from another view stays held', () => {
@@ -89,13 +89,13 @@ it('tries a declined key once per view entered, though a key-owned gesture from 
       if (ev.kind === 'keyHeld' && ev.phase === 'down') presses(ev.key);
       return 'unhandled';
     },
-    dispatcherNow: () => on,
+    saveRoute: () => ({ id: view, dispatcher: on }),
     routeAt: (_id: number | null, x: number) => { view = x > 0 ? 'right' : 'left'; },
-    routedView: () => view, setRoutedView: (next: string | null) => { view = next; },
+    routedView: () => view, setRoutedView: (next: string | null) => { view = next; }, restoreRoute: (route: { id: string | null }) => { view = route.id; return true; },
   };
   const a = { key: 'a', code: 'KeyA', withCmd: false };
   const down = new Map([['KeyA', a], ['KeyB', { key: 'b', code: 'KeyB', withCmd: false }]]);
-  const held = new Map<string, HeldKey>([['KeyA', { ...a, on, view: 'left' }]]);
+  const held = new Map<string, HeldKey>([['KeyA', { ...a, dispatcher: on, id: 'left' }]]);
   const pointer = followPointer(core, down, held);
   for (const clientX of [10, 11, 12]) pointer.cross(new PointerEvent('pointermove', { clientX }));
   expect(presses.mock.calls).toEqual([['b']]);

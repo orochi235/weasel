@@ -35,6 +35,8 @@ export interface PointerInputOptions {
   onDoubleClick(): WorldObserver;
   /** Outlives this listener set: a re-bind between two clicks must not drop the double click. */
   clicks: ClickMemory;
+  released?: (() => void) | undefined;
+  doubles?: ReturnType<typeof nativeDoubleClicks>;
   hover: Pick<HoverCursorInput, 'moved' | 'released' | 'canceled' | 'onLeave'>;
   /** See `UseGestureDispatcherOptions.controls`. */
   controls(): 'leave' | 'take';
@@ -225,6 +227,7 @@ function pointerEnding(
   state: {
     hover: PointerInputOptions['hover'];
     endsBy: PointerInputOptions['endsBy'];
+    released: PointerInputOptions['released'];
     claims: ReturnType<typeof pressClaims>;
     drop: (id: number) => void;
     menus: NativeMenus;
@@ -233,21 +236,24 @@ function pointerEnding(
   },
 ) {
   const { routeAt, routeRelease } = core;
-  const { hover, endsBy, claims, drop, menus, doubles, recognizer } = state;
+  const { hover, endsBy, claims, drop, menus, doubles, recognizer, released } = state;
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
-    // Released before it moved, and the item's own session took the press: it clicks, not this surface.
-    if (claims.yielded(e, session)) { onCancel(e.pointerId); hover.released(e); return; }
-    const unseen = e.type !== 'pointerup';
-    if (unseen) endsBy?.(e.pointerId, 'missed');
-    routeAt(e.pointerId, e.clientX, e.clientY);
-    drop(e.pointerId);
-    menus.ended(e.pointerId, e);
     try {
-      doubles.released(recognizer.release(unseen ? { ...sampleOf(e), unseen } : sampleOf(e)));
+      // Released before it moved, and the item's own session took the press: it clicks, not this surface.
+      if (claims.yielded(e.pointerId, session)) { onCancel(e.pointerId); return; }
+      const unseen = e.type !== 'pointerup';
+      if (unseen) endsBy?.(e.pointerId, 'missed');
+      routeAt(e.pointerId, e.clientX, e.clientY);
+      drop(e.pointerId);
+      menus.ended(e.pointerId, e);
+      try {
+        doubles.released(recognizer.release(unseen ? { ...sampleOf(e), unseen } : sampleOf(e)));
+      } finally {
+        routeRelease(e.pointerId);
+      }
     } finally {
-      routeRelease(e.pointerId);
+      try { hover.released(e); } finally { released?.(); }
     }
-    hover.released(e);
   };
 
   // Every way a gesture ends without a release.
@@ -276,7 +282,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const lastSample = new Map<number, PointerSample>();
   const claims = pressClaims(canvas, () => opts.kitSettings().get('gestures.dragPx'), opts.firm);
   const drop = (id: number): void => { sessions.delete(id); lastSample.delete(id); claims.drop(id); };
-  const doubles = nativeDoubleClicks();
+  const doubles = opts.doubles ?? nativeDoubleClicks();
   const hold = holdClock(core);
   const menus = nativeMenus(lastSample, () => opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
 
@@ -284,8 +290,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const recognizer = createRecognizer(core, opts, hold, touch, doubles.observed);
 
   const onMove = (e: PointerEvent): void => {
-    const session = sessions.get(e.pointerId);
-    if (claims.yielded(e, session)) { session!.cancel(); claims.tookOnMove(e.pointerId); return; }
+    if (claims.yieldMove(e.pointerId, sessions.get(e.pointerId))) return;
     routeAt(e.pointerId, e.clientX, e.clientY);
     const sample = sampleOf(e);
     if (sessions.has(e.pointerId)) lastSample.set(e.pointerId, sample);
@@ -295,7 +300,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     opts.hover.moved(e);
   };
 
-  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, claims, drop, menus, doubles, recognizer });
+  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, released: opts.released, claims, drop, menus, doubles, recognizer });
 
   return {
     onPointerDown(e) {
@@ -371,7 +376,16 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       sessions.get(id)?.capture();
     },
     neverCapture: claims.captured,
-    ...heldMoves(lastSample, (s) => { routeAt(s.pointerId, s.clientX, s.clientY); recognizer.move(s); }),
+    ...heldMoves(lastSample, (s) => {
+      const route = core.routedView();
+      try {
+        if (claims.yieldMove(s.pointerId, sessions.get(s.pointerId))) return;
+        routeAt(s.pointerId, s.clientX, s.clientY);
+        recognizer.move(s);
+      } finally {
+        core.setRoutedView(route);
+      }
+    }),
     dispose() {
       claims.clearTaken();
       recognizer.reset();
