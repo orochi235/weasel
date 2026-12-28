@@ -24,13 +24,13 @@ export interface VarsEdits {
   cancelPreview(): void;
 }
 
-/** Overrides each of `changes`' variables, or drops its override for `null`. */
+/** Overrides each of `changes`' variables, or drops its override for `null`, the last change to a variable winning. */
 function written(changes: readonly TokenChange[]): VarsChange {
-  const changed = new Set(changes.map((change) => change.name));
-  const set = changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]));
+  const last = new Map(changes.map(({ name, value }) => [name, value]));
+  const set = [...last].flatMap(([name, value]) => (value === null ? [] : [[name, value] as const]));
   return {
-    tokens: [...changed],
-    apply: (now) => ({ ...now, overrides: Object.fromEntries([...Object.entries(now.overrides).filter(([name]) => !changed.has(name)), ...set]) }),
+    tokens: [...last.keys()],
+    apply: (now) => ({ ...now, overrides: Object.fromEntries([...Object.entries(now.overrides).filter(([name]) => !last.has(name)), ...set]) }),
   };
 }
 

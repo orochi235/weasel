@@ -93,6 +93,14 @@ describe('useVarsEdits', () => {
     expect(edits[0]!.overrides).toEqual({});
   });
 
+  it('ends a batch that changes one variable twice at its last change, a reset too', async () => {
+    const edits = await mount(1);
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '8px' }, { name: '--wzl-a', value: null }]));
+    expect(edits[0]!.overrides).toEqual({});
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: null }, { name: '--wzl-a', value: '8px' }]));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '8px' });
+  });
+
   it('drops a scale edit once none of its steps is overridden', async () => {
     const edits = await mount(1);
     expect(fontSteps.length).toBeGreaterThan(1);
