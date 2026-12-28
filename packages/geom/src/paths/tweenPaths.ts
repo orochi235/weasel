@@ -53,8 +53,8 @@ export function tweenPaths(a: Path, b: Path, t: number, opts: TweenPathsOptions 
 
 /** Match `a` to `b` for interpolation. */
 export function prepareTween(a: Path, b: Path, opts: TweenPathsOptions = {}): PathTween {
-  const ca = pathToCubicContours(a);
-  const cb = pathToCubicContours(b);
+  const ca = pathToCubicContours(a, { keepDots: true });
+  const cb = pathToCubicContours(b, { keepDots: true });
   const n = Math.max(ca.length, cb.length);
   const sources: [CubicContour, CubicContour][] = [];
   for (let i = 0; i < n; i++) sources.push([ca[i] ?? collapsed(cb[i]!), cb[i] ?? collapsed(ca[i]!)]);

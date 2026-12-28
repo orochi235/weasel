@@ -63,7 +63,14 @@ export function isSpiroKind(kind: unknown): kind is SpiroKind {
   return SPIRO_KINDS.includes(kind as SpiroKind);
 }
 
+interface Join {
+  into: number;
+  outOf: number;
+  kind: SpiroKind;
+}
+
 interface System {
+  joins: Join[];
   points: readonly SpiroPoint[];
   /** Segment `i` runs from point `i` to point `ends[i]`. */
   ends: number[];
@@ -76,9 +83,37 @@ interface System {
   unknowns: number;
 }
 
+function joinsOf(points: readonly SpiroPoint[], closed: boolean): Join[] {
+  const n = points.length;
+  const next = (i: number) => (i + 1) % n;
+  const linked = points.map((point, i) => (closed || i < n - 1) && distance(point, points[next(i)]) < 1e-9);
+  const start = closed ? next(linked.indexOf(false)) : 0;
+  const joins: Join[] = new Array(n);
+  for (let count = 0, first = start; count < n;) {
+    let last = first;
+    let kind = points[first].kind;
+    count++;
+    while (count < n && linked[last]) {
+      last = next(last);
+      const k = points[last].kind;
+      kind = kind === 'corner' || k === 'corner' ? 'corner' : kind === 'g4' && k === 'g4' ? 'g4' : 'smooth';
+      count++;
+    }
+    const into = first > 0 ? first - 1 : closed ? n - 1 : -1;
+    const join = { into, outOf: last, kind };
+    for (let i = first;; i = next(i)) {
+      joins[i] = join;
+      if (i === last) break;
+    }
+    first = next(last);
+  }
+  return joins;
+}
+
 function buildSystem(points: readonly SpiroPoint[], closed: boolean): System {
   const n = points.length;
   const count = closed ? n : n - 1;
+  const joins = joinsOf(points, closed);
   const ends: number[] = [];
   const straight: boolean[] = [];
   const slot: number[] = [];
@@ -91,15 +126,14 @@ function buildSystem(points: readonly SpiroPoint[], closed: boolean): System {
       || distance(points[i], points[j]) < 1e-9;
     straight.push(line);
     slot.push(line ? -1 : unknowns);
-    const higher = !line && (points[i].kind === 'g4' || points[j].kind === 'g4');
+    const higher = !line && (joins[i].kind === 'g4' || joins[j].kind === 'g4');
     cubic.push(higher);
     if (!line) unknowns += higher ? 4 : 2;
   }
-  return { points, ends, straight, slot, cubic, unknowns };
+  return { points, ends, straight, slot, cubic, unknowns, joins };
 }
 
-function sides(sys: System, closed: boolean, i: number): [Side, Side] {
-  const n = sys.points.length;
+function sides(sys: System, { into, outOf }: Join): [Side, Side] {
   const count = sys.ends.length;
   const side = (seg: number): Side => {
     if (seg < 0 || seg >= count) return { kind: 'none' };
@@ -110,8 +144,6 @@ function sides(sys: System, closed: boolean, i: number): [Side, Side] {
     }
     return { kind: 'curve', seg };
   };
-  const into = i > 0 ? i - 1 : closed ? n - 1 : -1;
-  const outOf = closed || i < n - 1 ? i : -1;
   return [side(into), side(outOf)];
 }
 
@@ -150,12 +182,12 @@ function g4Join(fa: Fitted, fb: Fitted): number[] {
   ];
 }
 
-function residuals(sys: System, closed: boolean, fits: readonly Fitted[]): number[] {
+function residuals(sys: System, fits: readonly Fitted[]): number[] {
   const out: number[] = [];
   const fitOf = (side: Side): Fitted => fits[(side as { seg: number }).seg];
-  for (let i = 0; i < sys.points.length; i++) {
-    const [a, b] = sides(sys, closed, i);
-    const kind = sys.points[i].kind;
+  for (const join of new Set(sys.joins)) {
+    const [a, b] = sides(sys, join);
+    const { kind } = join;
     const ac = a.kind === 'curve';
     const bc = b.kind === 'curve';
     if (!ac && !bc) continue;
@@ -184,19 +216,17 @@ function residuals(sys: System, closed: boolean, fits: readonly Fitted[]): numbe
 }
 
 /** A starting tangent at each point: along the bisector of its two chords. */
-function initialGuess(sys: System, closed: boolean): number[] {
+function initialGuess(sys: System): number[] {
   const x = new Array<number>(sys.unknowns).fill(0);
-  const n = sys.points.length;
   const tangentAt = (i: number, seg: number): number => {
     const chord = angleOf(sys.points[seg], sys.points[sys.ends[seg]]);
-    const [a, b] = sides(sys, closed, i);
-    if (sys.points[i].kind === 'corner' || a.kind === 'none' || b.kind === 'none') return chord;
+    const join = sys.joins[i];
+    const [a, b] = sides(sys, join);
+    if (join.kind === 'corner' || a.kind === 'none' || b.kind === 'none') return chord;
     if (a.kind === 'line') return a.angle;
     if (b.kind === 'line') return b.angle;
-    const prev = sys.points[(i - 1 + n) % n];
-    const next = sys.points[(i + 1) % n];
-    const pin = angleOf(prev, sys.points[i]);
-    const pout = angleOf(sys.points[i], next);
+    const pin = angleOf(sys.points[a.seg], sys.points[sys.ends[a.seg]]);
+    const pout = angleOf(sys.points[b.seg], sys.points[sys.ends[b.seg]]);
     return pin + wrap(pout - pin) / 2;
   };
   for (let s = 0; s < sys.ends.length; s++) {
@@ -242,11 +272,11 @@ const norm = (v: readonly number[]): number => Math.sqrt(v.reduce((s, e) => s + 
 export function solveSpiro(points: readonly SpiroPoint[], closed: boolean): SpiroSegment[] {
   if (points.length < 2) return [];
   const sys = buildSystem(points, closed);
-  let x = initialGuess(sys, closed);
+  let x = initialGuess(sys);
   const fitAll = (v: readonly number[]): Fitted[] =>
     sys.ends.map((_, s) => (sys.slot[s] < 0 ? (null as unknown as Fitted) : fitSegment(sys, s, v)));
   let fits = fitAll(x);
-  let r = residuals(sys, closed, fits);
+  let r = residuals(sys, fits);
   for (let iter = 0; iter < 40 && sys.unknowns > 0; iter++) {
     const err = norm(r);
     if (err < 1e-10) break;
@@ -261,7 +291,7 @@ export function solveSpiro(points: readonly SpiroPoint[], closed: boolean): Spir
         xs[u] += h;
         const moved = fits.slice();
         moved[s] = fitSegment(sys, s, xs);
-        const rs = residuals(sys, closed, moved);
+        const rs = residuals(sys, moved);
         for (let e = 0; e < r.length; e++) jac[e][u] = (rs[e] - r[e]) / h;
       }
     }
@@ -273,7 +303,7 @@ export function solveSpiro(points: readonly SpiroPoint[], closed: boolean): Spir
     for (let tries = 0; tries < 12; tries++, t /= 2) {
       const xt = x.map((v, i) => v + t * step[i]);
       const ft = fitAll(xt);
-      const rt = residuals(sys, closed, ft);
+      const rt = residuals(sys, ft);
       if (norm(rt) < err) {
         x = xt; fits = ft; r = rt; accepted = true;
         break;

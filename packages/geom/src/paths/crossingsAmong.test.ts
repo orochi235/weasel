@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { cubicEvalAt } from '../curve';
 import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, type CubicSegment } from './cubicContours';
+import { pathToCubicContours } from './cubicContours';
+import { overlapCuts, type Cut } from './straightOverlaps';
+import { pathFromD } from './pathFromD';
+import { straightRun } from './straightCubic';
+
 
 /** The parabola `y = f(x)` from `x0` to `x1`, `x` linear in t, as the cubic its quadratic elevates to. */
 function parabola(x0: number, x1: number, f: (x: number) => number, df: (x: number) => number): CubicSegment {
@@ -126,4 +131,50 @@ describe('crossingsAmong on two bent cubics', () => {
       expect(crossings[0]!.t).toBeCloseTo(0.3, 9);
     }
   });
+});
+
+it('classifies rounded line–cubic crossings and tangencies in either direction', () => {
+  const cases: { line: [number, number, number, number]; c: CubicSegment['c']; hit: number[] }[] = [
+    { line: [0, 0, 6, 8], c: [3, 1, 4, 1, 4, 2, 3, 4], hit: [0.5, 1] },
+    { line: [0, 0, 2, 10], c: [1, 5, 1, 6, 2, 14, 4, 23], hit: [0.5, 0] },
+    { line: [0, 0, 1, 6], c: [0, 3, 0, 5, 2, 7, 2, 9], hit: [1, 0.5] },
+    { line: [0, 0, 3, 0], c: [0, 12, 1, -24, 2, 21, 3, 147], hit: [] },
+  ];
+  for (const { line: [ax, ay, bx, by], c, hit } of cases) {
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = c;
+    const reversed: CubicSegment['c'] = [x3, y3, x2, y2, x1, y1, x0, y0];
+    for (const flipLine of [false, true]) {
+      for (const flipCurve of [false, true]) {
+        const line = flipLine ? lineSegment(bx, by, ax, ay) : lineSegment(ax, ay, bx, by);
+        const found = crossingsAmong([line, { c: flipCurve ? reversed : c, line: false }]);
+        expect(found).toHaveLength(hit.length / 2);
+        if (hit.length > 0) {
+          expect(found[0].s).toBeCloseTo(flipLine ? 1 - hit[0] : hit[0], 12);
+          expect(found[0].t).toBeCloseTo(flipCurve ? 1 - hit[1] : hit[1], 12);
+        }
+      }
+    }
+  }
+});
+
+it('recognizes straight decimal controls within their storage frame', () => {
+  const path = pathFromD('M0 0 C0.1 0.3 0.2 0.6 1 3');
+  const segment = pathToCubicContours(path)[0].segs[0];
+  expect(straightRun(segment, { x: 0, y: 0 })).not.toBeNull();
+  const translated: CubicSegment = {
+    ...segment, c: [1e6, 0, 1e6 + 0.1, 0.31, 1e6 + 0.2, 0.6, 1e6 + 1, 3],
+  };
+  expect(straightRun(translated, { x: 1e6, y: 0 })).toBeNull();
+});
+
+it('cuts both passes of a straight cubic at the ends of an overlapping edge', () => {
+  const cuts: Cut[][] = [[], []];
+  const shared = overlapCuts([
+    { line: false, c: [0, 0, 120, 0, 120, 0, 0, 0] },
+    lineSegment(20, 0, 40, 0),
+  ], cuts, 1e-9);
+  expect(shared(0, 1)).toBe(true);
+  expect(cuts[0].filter(({ p }) => p[0] === 20)).toHaveLength(2);
+  expect(cuts[0].filter(({ p }) => p[0] === 40)).toHaveLength(2);
+  expect(cuts[0].some(({ t }) => t === 0.5)).toBe(true);
 });

@@ -13,6 +13,8 @@ import { filledSide, windingOf } from './mergeRegionSides';
 import { welder } from './pointWelder';
 import { nearestOnSeg } from '../booleans/contourSegments';
 import { asSeg, overlapCuts, type Cut } from './straightOverlaps';
+import { frameOf } from '../booleans/rounding';
+import { straightRun } from './straightCubic';
 import { closedSignedArea } from './winding';
 
 /** Options for {@link mergeRegion}. */
@@ -49,8 +51,9 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   const cuts: Cut[][] = segs.map(() => []);
   // Edges crossing at one point get a point per pair, a few ulps apart: every cut there takes the first.
   const shared = welder(snap);
-  const overlapping = overlapCuts(segs, cuts, snap);
-  for (const x of crossingsAmong(segs, overlapping)) {
+  const frame = frameOf(path);
+  const overlapping = overlapCuts(segs, cuts, snap, frame);
+  for (const x of crossingsAmong(segs, overlapping, frame)) {
     const p = shared(crossingPoint(segs[x.a]!, x.s, segs[x.b]!, x.t, snap));
     cuts[x.a]!.push({ t: x.s, p });
     cuts[x.b]!.push({ t: x.t, p });
@@ -61,7 +64,10 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
   segs.forEach((seg, i) => {
     const parts = cutSegment(seg, cuts[i]!, snap);
     if (parts.length > 1) changed = true;
-    for (const { part, t } of parts) {
+    const run = straightRun(seg, frame);
+    for (const { part: piece, t } of parts) {
+      const c = piece.c;
+      const part = run ? lineSegment(c[0], c[1], c[6], c[7]) : piece;
       // Probed on the source curve rather than the piece, whose ends were moved onto shared points.
       const side = filledSide(seg, t, winding, tol);
       if (side === null) changed = true;

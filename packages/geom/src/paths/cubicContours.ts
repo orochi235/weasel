@@ -7,6 +7,7 @@
 import { elevateQuadraticToCubic, splitCubicAt } from '../curve';
 import { forEachSegment, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Path, PolygonPath, RectPath } from '../path';
+import { isSpelledClosingEdge } from './anchors';
 import { PathBuilder } from './builder';
 import { resolveCorners } from './corners';
 import { originOf, worldCoords } from './pathOrigin';
@@ -76,11 +77,17 @@ export function readCubicContours(path: Path, opts: CubicContoursOptions & { kee
   const drawn = resolveCorners(path);
   const { commands } = drawn;
   const coords = worldCoords(drawn);
-  forEachSegment(commands, coords, (cmd, ci, px, py, _i, opens) => {
+  forEachSegment(commands, coords, (cmd, ci, px, py, i, opens) => {
     if (opens) {
       current = { segs: [], closed: false };
       sx = px;
       sy = py;
+    }
+    if (keepEmpty && drew && (cmd === PATH_C || cmd === PATH_Q) && commands[i + 1] === PATH_Z) {
+      const at = (offset: number) => ({ x: coords[ci + offset]!, y: coords[ci + offset + 1]! });
+      const end = at(cmd === PATH_C ? 4 : 2);
+      if (end.x === sx && end.y === sy
+        && isSpelledClosingEdge({ x: px, y: py }, end, at(0), at(cmd === PATH_C ? 2 : 0))) return;
     }
     switch (cmd) {
       case PATH_M:

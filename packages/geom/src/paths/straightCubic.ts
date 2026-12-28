@@ -1,7 +1,9 @@
 /** Cubics that draw a straight run: a line, or one whose controls all lie on one line, which may stop, run past its
  *  chord, or turn back along the way. */
+import { roundingOf } from '../booleans/rounding';
 import { cubicAxisExtremaTs, cubicEvalAt } from '../curve';
-import { lerp } from '../scalar';
+import { clamp01, lerp } from '../scalar';
+import type { Point } from './cubicMath';
 import type { CubicSegment } from './cubicContours';
 
 type Pt = [number, number];
@@ -12,31 +14,35 @@ type C = CubicSegment['c'];
 export interface StraightRun {
   a: Pt;
   b: Pt;
+  stops: readonly { t: number; p: Pt }[];
   at(fraction: number): number[];
 }
 
 /** The run `seg` draws, or null when its controls stray from one line by more than their coordinates' rounding. */
-export function straightRun(seg: CubicSegment): StraightRun | null {
+export function straightRun(seg: CubicSegment, frame?: Point): StraightRun | null {
   const c = seg.c;
-  if (seg.line) return { a: [c[0], c[1]], b: [c[6], c[7]], at: (fraction) => [fraction] };
+  if (seg.line) return { a: [c[0], c[1]], b: [c[6], c[7]], stops: [], at: (fraction) => [fraction] };
   let axis: Pt = [0, 0], length = 0;
   for (const k of [6, 4, 2]) {
     const x = c[k] - c[0], y = c[k + 1] - c[1], l = Math.hypot(x, y);
     if (l > length) { axis = [x / l, y / l]; length = l; }
   }
-  const tolerance = 4 * Number.EPSILON * Math.max(...c.map(Math.abs));
+  const control = (i: number) => ({ x: c[i], y: c[i + 1] });
+  const { stored: rounding } = roundingOf([control(0), control(2), control(4), control(6)], frame);
+  const tolerance = Math.abs(axis[1]) * rounding.x + Math.abs(axis[0]) * rounding.y;
   const off = (k: number) => Math.abs((c[k] - c[0]) * axis[1] - (c[k + 1] - c[1]) * axis[0]);
   if (length === 0 || off(2) > tolerance || off(4) > tolerance || off(6) > tolerance) return null;
 
   const [v1, v2, v3] = [2, 4, 6].map((k) => (c[k] - c[0]) * axis[0] + (c[k + 1] - c[1]) * axis[1]);
   const along = (t: number) => (t === 1 ? v3 : cubicEvalAt(0, 0, v1, 0, v2, 0, v3, 0, t)[0]);
-  const ts = [0, ...turns(along, cubicAxisExtremaTs(0, v1, v2, v3), tolerance), 1];
+  const ts = [0, ...turns(along, cubicAxisExtremaTs(0, v1, v2, v3), Math.abs(axis[0]) * rounding.x + Math.abs(axis[1]) * rounding.y), 1];
   const vs = ts.map(along);
   const low = vs.indexOf(Math.min(...vs)), high = vs.indexOf(Math.max(...vs));
   const pointAt = (t: number): Pt => (t === 0 ? [c[0], c[1]] : t === 1 ? [c[6], c[7]] : cubicEvalAt(...c, t));
   return {
     a: pointAt(ts[low]),
     b: pointAt(ts[high]),
+    stops: ts.map((t) => ({ t, p: pointAt(t) })),
     at: (fraction) => {
       const v = fraction === 1 ? vs[high] : lerp(vs[low], vs[high], fraction);
       const out: number[] = [];
@@ -82,7 +88,11 @@ export function lineCurveCrossings({ a, b }: StraightRun, c: C): Pt[] {
   const ds: [number, number, number, number] = [off(c[0], c[1]), off(c[2], c[3]), off(c[4], c[5]), off(c[6], c[7])];
   const bounds = [...new Set([0, ...cubicAxisExtremaTs(...ds), 1])].sort((p, q) => p - q);
   const distance = (t: number) => cubicEvalAt(ds[0], 0, ds[1], 0, ds[2], 0, ds[3], 0, t)[0];
-  const signs = bounds.map((t) => Math.sign(distance(t)));
+  const rounding = 16 * Number.EPSILON * Math.max(...a.map(Math.abs), ...b.map(Math.abs), ...c.map(Math.abs));
+  const signs = bounds.map((t) => {
+    const d = distance(t);
+    return Math.abs(d) <= rounding ? 0 : Math.sign(d);
+  });
   const roots: number[] = [];
   for (let i = 0; i < bounds.length; i++) {
     if (signs[i] !== 0) continue;
@@ -97,7 +107,10 @@ export function lineCurveCrossings({ a, b }: StraightRun, c: C): Pt[] {
   for (const t of roots) {
     const [x, y] = cubicEvalAt(...c, t);
     const s = ((x - a[0]) * ux + (y - a[1]) * uy) / length;
-    if (s >= 0 && s <= 1) found.push([s, t]);
+    const slack = rounding / length;
+    if (s < -slack || s > 1 + slack) continue;
+    const fraction = Math.abs(s) <= slack ? 0 : Math.abs(s - 1) <= slack ? 1 : clamp01(s);
+    found.push([fraction, t]);
   }
   return found;
 }

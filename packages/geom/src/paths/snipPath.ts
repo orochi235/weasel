@@ -32,8 +32,6 @@ export interface SnipResult {
   removed: PolygonPath;
 }
 
-const EDGE = 1e-7;
-
 /** The stretch of `segs` between run positions `a` and `b`, where position
  *  `k + t` is parameter `t` on segment `k`. On a closed run `b` may pass the
  *  end and wrap round. */
@@ -43,7 +41,7 @@ function stretch(segs: readonly Seg[], a: number, b: number): Seg[] {
   for (let k = Math.floor(a); k < b; k++) {
     const s = segs[wrapPositive(k, n)];
     const t0 = Math.max(0, a - k), t1 = Math.min(1, b - k);
-    if (t1 - t0 <= EDGE) continue;
+    if (t1 <= t0) continue;
     const piece = subSeg(s, t0, t1, evalSeg(s, t0), evalSeg(s, t1));
     if (piece) out.push(piece);
   }
@@ -89,8 +87,8 @@ export function snipPathAt(
     .map((s) => s.index + s.t);
   if (touches.length === 0) return null;
   const stops = touches
-    .map((s) => (closed && s > n - EDGE ? 0 : s))
-    .filter((s) => closed || (s > EDGE && s < n - EDGE))
+    .map((s) => (closed && s === n ? 0 : s))
+    .filter((s) => closed || (s > 0 && s < n))
     .sort((p, q) => p - q);
 
   const below = stops.filter((s) => s <= found.at);
@@ -102,13 +100,13 @@ export function snipPathAt(
     const lo = below.length > 0 ? below[below.length - 1] : stops[stops.length - 1] - n;
     const hi = above.length > 0 ? above[0] : stops[0] + n;
     removed = stretch(segs, lo, hi);
-    if (hi < lo + n - EDGE) keep.push({ segs: stretch(segs, hi, lo + n), closed: false });
+    if (hi < lo + n) keep.push({ segs: stretch(segs, hi, lo + n), closed: false });
   } else {
     const lo = below.length > 0 ? below[below.length - 1] : 0;
     const hi = above.length > 0 ? above[0] : n;
     removed = stretch(segs, lo, hi);
-    if (lo > EDGE) keep.push({ segs: stretch(segs, 0, lo), closed: false });
-    if (hi < n - EDGE) keep.push({ segs: stretch(segs, hi, n), closed: false });
+    if (lo > 0) keep.push({ segs: stretch(segs, 0, lo), closed: false });
+    if (hi < n) keep.push({ segs: stretch(segs, hi, n), closed: false });
   }
 
   const snipped = keepCorners([path], writeSubpaths(keep, path));

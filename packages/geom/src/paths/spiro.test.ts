@@ -118,3 +118,18 @@ describe('solveSpiro', () => {
   });
 });
 
+
+it('continues through coincident smooth points in open contours and across a closed seam', () => {
+  for (const [points, closed, into, zero, out] of [
+    [pts('smooth', [0, 0], [100, 0], [100, 0], [100, 100]), false, 0, 1, 2],
+    [pts('smooth', [0, 0], [100, 0], [0, 100], [0, 0]), true, 2, 3, 0],
+  ] as const) {
+    const segments = solveSpiro(points, closed);
+    const a = segments[into].spiral!, b = segments[out].spiral!;
+    expect(segments[zero].spiral).toBeNull();
+    expect(angleGap(eulerAngleAt(a, 1), eulerAngleAt(b, 0))).toBeLessThan(1e-6);
+    expect(eulerCurvatureAt(a, 1)).toBeCloseTo(eulerCurvatureAt(b, 0), 6);
+  }
+  expect(solveSpiro(pts('smooth', [1, 2], [1, 2], [1, 2]), true).map(({ spiral }) => spiral))
+    .toEqual([null, null, null]);
+});

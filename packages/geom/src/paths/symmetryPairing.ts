@@ -2,12 +2,13 @@
  * Which anchor of a path each anchor lands on under a transform, and whether the
  * path runs the other way through it there: the search behind `anchorSymmetry`.
  */
-import { transformPoint, type Affine } from '../affine';
+import { multiply, transformPoint, type Affine } from '../affine';
 import type { AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
+import { paramAtLength, pointAt, segLength, type Seg } from './cornerSegments';
 import { cornerShapeK } from './cornerShape';
-import type { CornerSpec } from './cornerSpec';
 import type { Point } from './cubicMath';
+import { reciprocalMatching } from './reciprocalMatching';
 
 function near(a: Point | undefined, b: Point | undefined, tol: number): boolean {
   if (!a || !b) return a === b;
@@ -37,22 +38,37 @@ export function nextFlat(set: AnchorSet, flat: number): number {
   return -1;
 }
 
-/** Whether the corner cut at `a` lands on the one cut at `b` under `m`: the
- *  same shape, its setback scaled as `m` scales lengths. A zero radius cuts nothing. */
-function cornerLands(m: Affine, a: CornerSpec | undefined, b: CornerSpec | undefined, tol: number): boolean {
-  const ca = a && a.radius > 0 ? a : undefined;
-  const cb = b && b.radius > 0 ? b : undefined;
-  if (!ca || !cb) return ca === cb;
-  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
-  return cornerShapeK(ca.shape) === cornerShapeK(cb.shape) && Math.abs(ca.radius * scale - cb.radius) <= tol;
+/** The setback points before and after an anchor, or no cut at an open end. */
+function cornerCuts(sub: Subpath, i: number, radius: number): [Point, Point] | undefined {
+  const n = sub.anchors.length;
+  if (n < 2 || (!sub.closed && (i === 0 || i === n - 1))) return undefined;
+  const at = sub.anchors[i], prev = sub.anchors[(i + n - 1) % n], next = sub.anchors[(i + 1) % n];
+  const incoming = edge(prev, at), outgoing = edge(at, next);
+  return [
+    pointAt(incoming, paramAtLength(incoming, segLength(incoming) - radius)),
+    pointAt(outgoing, paramAtLength(outgoing, radius)),
+  ];
 }
 
-/** An anchor as `m` lands it, with the corner it has before: `cornerLands` scales that itself. */
+function edge(a: PenAnchor, b: PenAnchor): Seg {
+  return { p0: a, c1: a.outHandle ?? a, c2: b.inHandle ?? b, p3: b, line: !a.outHandle && !b.inHandle };
+}
+
+function cornerLands(m: Affine, a: Subpath, i: number, b: Subpath, j: number, flip: boolean, tol: number): boolean {
+  const ca = a.anchors[i].corner, cb = b.anchors[j].corner;
+  const ac = ca && ca.radius > 0 ? cornerCuts(a, i, ca.radius) : undefined;
+  const bc = cb && cb.radius > 0 ? cornerCuts(b, j, cb.radius) : undefined;
+  if (!ac || !bc) return ac === bc;
+  return cornerShapeK(ca!.shape) === cornerShapeK(cb!.shape)
+    && near(image(m, ac[0]), bc[flip ? 1 : 0], tol)
+    && near(image(m, ac[1]), bc[flip ? 0 : 1], tol);
+}
+
+/** An anchor and its handles as `m` lands them. */
 interface Landed {
   at: Point;
   inHandle: Point | undefined;
   outHandle: Point | undefined;
-  corner: CornerSpec | undefined;
 }
 
 /** One subpath, `first` the flat index of its first anchor. */
@@ -80,7 +96,7 @@ function subpathsOf(set: AnchorSet, m: Affine): Subpath[] {
   let first = 0;
   set.anchors.forEach((anchors, sub) => {
     if (anchors.length > 0) {
-      const landed = anchors.map((a) => ({ at: image(m, a), inHandle: image(m, a.inHandle), outHandle: image(m, a.outHandle), corner: a.corner }));
+      const landed = anchors.map((a) => ({ at: image(m, a), inHandle: image(m, a.inHandle), outHandle: image(m, a.outHandle) }));
       out.push({ first, closed: set.closed[sub], anchors, landed });
     }
     first += anchors.length;
@@ -93,8 +109,9 @@ function subpathsOf(set: AnchorSet, m: Affine): Subpath[] {
 function lands(m: Affine, a: Subpath, b: Subpath, how: Alignment, tol: number): boolean {
   const n = a.anchors.length;
   for (let i = 0; i < n; i++) {
-    const from = a.landed[i], to = b.anchors[partnerOf(how, i, n)];
-    if (!near(from.at, to, tol) || !cornerLands(m, from.corner, to.corner, tol)) return false;
+    const j = partnerOf(how, i, n);
+    const from = a.landed[i], to = b.anchors[j];
+    if (!near(from.at, to, tol) || !cornerLands(m, a, i, b, j, how.flip, tol)) return false;
     if (!near(from.inHandle, how.flip ? to.outHandle : to.inHandle, tol)) return false;
     if (!near(from.outHandle, how.flip ? to.inHandle : to.outHandle, tol)) return false;
   }
@@ -102,7 +119,9 @@ function lands(m: Affine, a: Subpath, b: Subpath, how: Alignment, tol: number): 
 }
 
 /** The way `a` lands on `b` that gives its anchors the lowest partners in turn, the same direction where the two tie, or null. */
-function alignmentOf(m: Affine, a: Subpath, b: Subpath, tol: number): Alignment | null {
+function alignmentOf(
+  m: Affine, a: Subpath, b: Subpath, tol: number, accepts: (how: Alignment) => boolean = () => true,
+): Alignment | null {
   const n = a.anchors.length;
   if (b.anchors.length !== n || a.closed !== b.closed) return null;
   // An open subpath lands end on end.
@@ -111,7 +130,7 @@ function alignmentOf(m: Affine, a: Subpath, b: Subpath, tol: number): Alignment 
     const backwardLower = partnerOf({ offset: k, flip: true }, 1, n) < partnerOf({ offset: k, flip: false }, 1, n);
     for (const flip of a.closed && backwardLower ? [true, false] : [false, true]) {
       const how = { offset: !a.closed && flip ? n - 1 : k, flip };
-      if (lands(m, a, b, how, tol)) return how;
+      if (accepts(how) && lands(m, a, b, how, tol)) return how;
     }
   }
   return null;
@@ -150,6 +169,45 @@ function assignDistinct(options: readonly (readonly number[])[]): number[] | nul
   return targetOf;
 }
 
+function inverse(how: Alignment, n: number): Alignment {
+  return how.flip ? how : { offset: (n - how.offset) % n, flip: false };
+}
+
+function involution(m: Affine): boolean {
+  const square = multiply(m, m);
+  const [a, b, c, d, x, y] = m;
+  const linear = 16 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d)) ** 2;
+  const translation = 16 * Number.EPSILON * Math.max(1, Math.abs(a * x), Math.abs(c * y), Math.abs(b * x), Math.abs(d * y), Math.abs(x), Math.abs(y));
+  return Math.abs(square[0] - 1) <= linear && Math.abs(square[1]) <= linear
+    && Math.abs(square[2]) <= linear && Math.abs(square[3] - 1) <= linear
+    && Math.abs(square[4]) <= translation && Math.abs(square[5]) <= translation;
+}
+
+function reciprocalWays(
+  m: Affine, subpaths: readonly Subpath[], ways: readonly Map<number, Alignment>[], tol: number,
+): { targets: number[]; ways: Map<number, Alignment>[] } | null {
+  const paired = ways.map(() => new Map<number, Alignment>());
+  for (let i = 0; i < subpaths.length; i++) {
+    const a = subpaths[i], n = a.anchors.length;
+    for (const j of ways[i].keys()) {
+      if (j < i || !ways[j].has(i)) continue;
+      const b = subpaths[j];
+      const how = alignmentOf(m, a, b, tol, (candidate) => {
+        const back = inverse(candidate, n);
+        return i === j ? back.offset === candidate.offset : lands(m, b, a, back, tol);
+      });
+      if (!how) continue;
+      paired[i].set(j, how);
+      paired[j].set(i, inverse(how, n));
+    }
+  }
+  const targets = reciprocalMatching(
+    paired.map((row, i) => [...row.keys()].filter((j) => j !== i)),
+    paired.map((row, i) => row.has(i)),
+  );
+  return targets ? { targets, ways: paired } : null;
+}
+
 /**
  * A pairing that makes `set` its own image under `m`, or null when there is none: each
  * anchor lands on a distinct anchor, and every segment on a segment. Neighbors land on
@@ -167,12 +225,13 @@ export function pairAnchors(set: AnchorSet, m: Affine, tol: number): { partners:
     if (onto.size === 0) return null;
     ways.push(onto);
   }
-  const targets = assignDistinct(ways.map((onto) => [...onto.keys()]));
+  const reciprocal = involution(m) ? reciprocalWays(m, subpaths, ways, tol) : null;
+  const targets = reciprocal?.targets ?? assignDistinct(ways.map((onto) => [...onto.keys()]));
   if (!targets) return null;
   const partners: number[] = [];
   const flips: boolean[] = [];
   subpaths.forEach((a, k) => {
-    const how = ways[k].get(targets[k])!;
+    const how = (reciprocal?.ways ?? ways)[k].get(targets[k])!;
     const n = a.anchors.length;
     for (let i = 0; i < n; i++) {
       partners.push(subpaths[targets[k]].first + partnerOf(how, i, n));

@@ -98,6 +98,23 @@ describe('reversePath', () => {
     expect(back.corners).toEqual(p.corners);
   });
 
+  it.each([
+    'L0 0',
+    'Q0 0 0 0',
+    'C0 0 0 0 0 0',
+    'L0 0 L0 0',
+  ])('keeps a corner dormant beside a repeated starting anchor (%s)', (repeat) => {
+    const p: PolygonPath = {
+      ...pathFromD(`M0 0 ${repeat} L20 0 L20 20 L0 20 Z`),
+      corners: [{ shape: 'round', radius: 4 }],
+    };
+    expect(pathSignedArea(p)).toBeCloseTo(400);
+    const reversed = reversePath(p);
+    expect(pathSignedArea(reversed)).toBeCloseTo(-400);
+    expect(countPathAnchors(reversed)).toBe(countPathAnchors(p));
+    expect(reversed.corners).toContainEqual(p.corners![0]);
+  });
+
   it('is its own inverse on the region it describes', () => {
     const p = square();
     const rr = reversePath(reversePath(p));

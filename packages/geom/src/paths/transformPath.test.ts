@@ -3,6 +3,10 @@ import { rectToRect, rotateAboutPoint } from '../affine';
 import { polygonFromPoints, rectPath, PathBuilder } from './builder';
 import { boundsOfPath } from './bounds';
 import { transformPath } from './transformPath';
+import { pathFromD } from './pathFromD';
+import { pathToAnchors } from './anchors';
+import { translatePath } from './transform';
+
 import type { PolygonPath } from '../path';
 
 describe('transformPath: corners', () => {
@@ -106,4 +110,21 @@ describe('transformPath', () => {
     expect(Array.from(out.commands)).toEqual(Array.from(p.commands));
     expect(out.coords[2]).toBeCloseTo(20, 5); // (10,0) -> (20,0)
   });
+});
+
+it('keeps later corner specs indexed to their own anchors after a closing endpoint rounds', () => {
+  const path = {
+    ...pathFromD('M1000 0 C1000 1 1001 1 1000.00006103515625 0 Z M0 0 L10 0 L0 10 Z'),
+    corners: [null, null, { shape: 'round' as const, radius: 3 }],
+  };
+  for (const output of [
+    translatePath(path, 1000, 0),
+    transformPath(path, [1, 0, 0, 1, 1000, 0]),
+    transformPath({ ...path, origin: { x: 10000, y: 0 } }, [0, 0, 0, 1, 10000, 0]),
+  ] as PolygonPath[]) {
+    const [first, second] = pathToAnchors(output).anchors;
+    expect(first).toHaveLength(2);
+    if (!output.origin) expect(second[0].corner?.shape).toBe('round');
+    expect(output.commands).toEqual(path.commands);
+  }
 });

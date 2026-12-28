@@ -103,3 +103,13 @@ it('keeps an authored line back to the start on an untouched closed subpath', ()
   const result = snipPathAt(path, walls, { x: 15, y: 0 })!;
   expect(cmds(result.path).slice(-5)).toEqual([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]);
 });
+
+it('keeps a crossing just before the seam distinct from the seam itself', () => {
+  const outline = pathFromD('M0 0 V100 H1000000 V0 Z');
+  const cutters = [pathFromD('M-1 -1 L1 1'), pathFromD('M0.05 -1 V1')];
+  const result = snipPathAt(outline, cutters, { x: 0.025, y: 0 })!;
+  expect(result.path.commands.length).toBeGreaterThan(2);
+  expect(cmds(result.removed)).toEqual([PATH_M, PATH_L]);
+  expect(coords(result.removed)[0]).toBeCloseTo(0.05);
+  expect(coords(result.removed)[2]).toBe(0);
+});

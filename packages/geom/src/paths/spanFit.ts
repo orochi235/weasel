@@ -1,6 +1,6 @@
 import type { PenAnchor } from './anchors';
 import { cubicPointAt, type Point } from './cubicMath';
-import { fitCubicWithTangents } from './schneiderFit';
+import { fitCubicAtParameters } from './schneiderFit';
 import { lerp } from '../scalar';
 
 const SAMPLES_PER_SEGMENT = 16;
@@ -28,6 +28,12 @@ export function fitCubicThroughDeletion(
   const ends = leavingDirections(reversed(second));
   const implied = impliedSplits(first, second);
   let best: { c1: Point; c2: Point; error: number } | null = null;
+  for (const s of implied) {
+    const c1 = recoverControl(prev, first[1], s);
+    const c2 = recoverControl(next, second[2], 1 - s);
+    const error = squaredError(samples, splitParams(s), prev, c1, c2, next);
+    if (!best || error < best.error) best = { c1, c2, error };
+  }
   for (const tStart of starts) {
     for (const tEnd of ends) {
       const fit = fitSpan(samples, implied, prev, next, tStart, tEnd);
@@ -45,10 +51,9 @@ function fitSpan(
   // Each half is sampled evenly in its own parameter, so on the merged curve
   // the samples sit at a piecewise-linear parameter that breaks at the
   // removed anchor's `s`. Search for the `s` the samples fit best.
-  const fitAt = (s: number) => {
-    const params = splitParams(s);
-    const fit = fitCubicWithTangents(samples, tStart, tEnd, { params, passes: 0 });
-    return { fit, error: squaredError(samples, params, prev, fit.cp1, fit.cp2, next) };
+  const fitAt = (s: number, passes: number = 0) => {
+    const { cp1: c1, cp2: c2, ts } = fitCubicAtParameters(samples, tStart, tEnd, { params: splitParams(s), passes });
+    return { c1, c2, error: squaredError(samples, ts, prev, c1, c2, next) };
   };
   let lo = 0.02;
   let hi = 0.98;
@@ -68,14 +73,20 @@ function fitSpan(
   }
   // An `s` near either end is outside the search's bracket, and one the segments imply is exact.
   let s = (lo + hi) / 2;
-  let error = fitAt(s).error;
+  let best = fitAt(s);
   for (const candidate of implied) {
-    const e = fitAt(candidate).error;
-    if (e < error) { s = candidate; error = e; }
+    const fit = fitAt(candidate);
+    if (fit.error < best.error) { s = candidate; best = fit; }
   }
-  const params = splitParams(s);
-  const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, tEnd, { params });
-  return { c1: cp1, c2: cp2, error: squaredError(samples, params, prev, cp1, cp2, next) };
+  const refined = fitAt(s, 4);
+  return refined.error < best.error ? refined : best;
+}
+
+function recoverControl(anchor: Point, splitControl: Point, fraction: number): Point {
+  return {
+    x: anchor.x + (splitControl.x - anchor.x) / fraction,
+    y: anchor.y + (splitControl.y - anchor.y) / fraction,
+  };
 }
 
 type Cubic = [Point, Point, Point, Point];
@@ -92,7 +103,10 @@ function impliedSplits(first: Cubic, second: Cubic): number[] {
     const ix = sign * into[0].x, iy = sign * into[0].y;
     const ox = from[0].x, oy = from[0].y;
     const li = Math.hypot(ix, iy), lo = Math.hypot(ox, oy);
-    if (ix * ox + iy * oy > 0 && Math.abs(ix * oy - iy * ox) <= 1e-3 * li * lo) out.push(1 / (1 + (lo / li) ** (1 / k)));
+    if (ix * ox + iy * oy > 0 && Math.abs(ix * oy - iy * ox) <= 1e-3 * li * lo) {
+      const s = 1 / (1 + (lo / li) ** (1 / k));
+      if (s > 0 && s < 1) out.push(s);
+    }
     into = steps(into);
     from = steps(from);
   }

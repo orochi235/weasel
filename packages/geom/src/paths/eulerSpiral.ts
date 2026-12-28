@@ -11,7 +11,7 @@
  * first two derivatives continuous as well.
  */
 import type { Point } from './cubicMath';
-import { clamp } from '../scalar';
+import { clamp, lerp } from '../scalar';
 
 /** The shape of a fitted segment, in its normalized frame. */
 export interface EulerFit {
@@ -265,19 +265,43 @@ export function subEulerSegment(seg: EulerSegment, s0: number, s1: number): Eule
   };
 }
 
-/** How far the cubic `(seg.p0, c1, c2, seg.p1)` strays from `seg`, measured
- *  at a few points along the spiral. */
-export function eulerCubicError(seg: EulerSegment, c1: Point, c2: Point): number {
-  const ctrl = [seg.p0, c1, c2, seg.p1];
-  let worst = 0;
-  for (const s of [0.2, 0.4, 0.5, 0.6, 0.8]) {
+/** Peak distance from the spiral to the fitted cubic, with optional stored endpoints. */
+export function eulerCubicError(seg: EulerSegment, c1: Point, c2: Point, p0 = seg.p0, p1 = seg.p1): number {
+  const ctrl = [p0, c1, c2, p1];
+  const error = (s: number): number => {
     const q = eulerPointAt(seg, s);
     let t = s;
     for (let i = 0; i < 4; i++) t = nearerT(ctrl, q, t);
     const mt = 1 - t;
-    const x = mt * mt * mt * seg.p0.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * seg.p1.x;
-    const y = mt * mt * mt * seg.p0.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * seg.p1.y;
-    worst = Math.max(worst, Math.hypot(x - q.x, y - q.y));
+    const x = mt ** 3 * p0.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t ** 3 * p1.x;
+    const y = mt ** 3 * p0.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t ** 3 * p1.y;
+    return Math.hypot(x - q.x, y - q.y);
+  };
+  const count = 24;
+  const samples = Array.from({ length: count + 1 }, (_, i) => error(i / count));
+  let worst = Math.max(
+    ...samples, Math.hypot(p0.x - seg.p0.x, p0.y - seg.p0.y), Math.hypot(p1.x - seg.p1.x, p1.y - seg.p1.y),
+  );
+  for (let i = 1; i < count; i++) {
+    if (samples[i] < samples[i - 1] || samples[i] < samples[i + 1]) continue;
+    if (samples[i] === samples[i - 1] && samples[i] === samples[i + 1]) continue;
+    worst = Math.max(worst, peak(error, (i - 1) / count, (i + 1) / count));
   }
   return worst;
+}
+
+function peak(error: (s: number) => number, lo: number, hi: number): number {
+  const ratio = (Math.sqrt(5) - 1) / 2;
+  let a = lerp(lo, hi, 1 - ratio), b = lerp(lo, hi, ratio);
+  let ea = error(a), eb = error(b);
+  for (let i = 0; i < 18; i++) {
+    if (ea < eb) {
+      lo = a; a = b; ea = eb;
+      b = lerp(lo, hi, ratio); eb = error(b);
+    } else {
+      hi = b; b = a; eb = ea;
+      a = lerp(lo, hi, 1 - ratio); ea = error(a);
+    }
+  }
+  return Math.max(ea, eb);
 }
