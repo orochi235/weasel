@@ -190,7 +190,8 @@ such as `SelectionPanel` over scene nodes, resets to `default` (`prefStoredReset
 the leaf's control if the button had it. A leaf whose default is `undefined` goes back to it by hand: text by being
 emptied, a checkbox by stepping past off, which stays a value of its own, and a clearable number or enum as it always
 does. The heading of a group or section that says `resettable` offers one for
-everything under it (`prefResets`). A prefs store, `PrefsForm`, `PrefsDialog`, `SelectionPanel`, labkit's
+everything under it (`prefResets`), which stays, disabled, while nothing there differs, and then leaves focus on the
+heading's control or the group's first. A prefs store, `PrefsForm`, `PrefsDialog`, `SelectionPanel`, labkit's
 `ControlPanel` and the theme editor all go through these: each surface reads its leaves through a `PrefsSource`
 (`@weasel-js/prefs`, handed to React leaves by ui's `<PrefsSource>`), and a reset is the `resetPlan` over it, which leaves out readouts and
 leaves an `enableIf` disables. A surface never writes its own reading of either word, and never draws a second reset

@@ -1,5 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
@@ -46,5 +47,41 @@ describe('<ControlPanel> the reset of a control in a heading', () => {
       'aria-disabled',
       'true',
     );
+  });
+});
+
+describe("<ControlPanel> a group's reset that goes disabled holding focus", () => {
+  const plain = resolveConfigSchema(
+    f.schema({
+      ahead: f.number(1).label('Ahead'),
+      edge: f
+        .group({ width: f.number(4).label('Width') })
+        .label('Edge')
+        .resettable(),
+    }),
+    [],
+  );
+
+  function Owned({ of, start }: { of: typeof schema; start: Record<string, unknown> }) {
+    const [config, setConfig] = useState(start);
+    return (
+      <ControlPanel
+        schema={of}
+        config={config}
+        setConfig={(path: string, value: unknown) => setConfig((c) => ({ ...c, [path]: value }))}
+      />
+    );
+  }
+
+  it.each([
+    ['Glow', 'checkbox', 'Glow', schema, { live: true, glow: { on: false, size: 9 } }],
+    ['Edge', 'spinbutton', 'Width', plain, { ahead: 1, edge: { width: 9 } }],
+  ] as const)('leaves focus in %s, on its %s', async (group, role, name, of, start) => {
+    renderWithIcons(<Owned of={of} start={start} />);
+    const reset = screen.getByRole('button', { name: `Reset ${group}` });
+    act(() => reset.focus());
+    fireEvent.keyDown(reset, { key: 'Enter' });
+    expect(reset).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(screen.getByRole(role, { name })).toHaveFocus());
   });
 });

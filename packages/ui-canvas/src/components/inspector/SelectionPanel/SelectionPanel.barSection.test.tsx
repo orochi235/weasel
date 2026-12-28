@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefLeaf, PrefSection } from '@weasel-js/prefs';
@@ -31,6 +31,15 @@ describe('SelectionPanel bar sections', () => {
     const { data } = setup({ tools: { name: 'Tools', as: 'bar', lead: 'label', resettable: true, members: { 'data.size': num('Size') } } }, { size: 5 });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Tools' }));
     expect(data().size).toBe(0);
+  });
+
+  it('leaves focus on the bar’s control when its reset goes disabled holding it', async () => {
+    setup({ 'data.before': num('Before'), tools: { name: 'Tools', as: 'bar', lead: 'label', resettable: true, members: { 'data.size': num('Size') } } }, { before: 0, size: 5 });
+    const reset = screen.getByRole('button', { name: 'Reset Tools' });
+    act(() => reset.focus());
+    fireEvent.keyDown(reset, { key: 'Enter' });
+    expect(reset).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveFocus());
   });
 
   it('leaves a cell of paired flags undimmed where only its first flag is hidden', () => {

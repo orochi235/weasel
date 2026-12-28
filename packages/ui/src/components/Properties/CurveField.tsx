@@ -84,7 +84,7 @@ function counterparts(next: readonly ControlPoint[], start: readonly ControlPoin
 /** The field's Reset, which leaves focus on the plot when it goes. */
 function CurveReset({ field, ...button }: { field: RefObject<HTMLElement | null>; className: string; onClick: () => void; disabled: boolean }) {
   const own = useRef<HTMLButtonElement>(null);
-  useResetFocus(own, field);
+  useResetFocus(own, { field });
   return <button ref={own} type="button" {...button}>Reset</button>;
 }
 
