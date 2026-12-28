@@ -13,6 +13,7 @@
   "packages/routing/src/interactions/dispatcher/predict.ts",
   "packages/routing/src/interactions/dispatcher/pressOpens.ts",
   "packages/routing/src/interactions/dispatcher/ranking.ts",
+  "packages/routing/src/interactions/dispatcher/startGesture.ts",
   "packages/routing/src/interactions/dispatcher/testing/dispatcherStubs.ts",
   "packages/routing/src/interactions/dispatcher/trackDispatchers.ts",
   "packages/routing/src/interactions/dispatcher/uiOngoing.ts",
@@ -20,6 +21,7 @@
   "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
   "packages/routing/src/interactions/dispatcher/useKeyLease.ts",
   "packages/routing/src/interactions/dispatcher/usePageActions.ts",
+  "packages/routing/src/interactions/dispatcher/verdicts.ts",
   "packages/routing/src/interactions/dispatcher/walk.ts"
  ],
  "occasions": [
@@ -167,6 +169,66 @@
    "at": "2026-12-22T21:34:35.555Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7687503,
+   "minutes": 4.002283333333334,
+   "at": "2026-12-27T10:29:45.415Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.729784,
+   "minutes": 3.6144333333333334,
+   "at": "2026-12-27T10:33:35.049Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.9236460000000001,
+   "minutes": 4.495316666666667,
+   "at": "2026-12-27T10:38:09.017Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.9235154,
+   "minutes": 4.598166666666667,
+   "at": "2026-12-27T10:43:07.557Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.6858619,
+   "minutes": 3.1275666666666666,
+   "at": "2026-12-27T10:46:18.833Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1834,6 +1896,491 @@
      13
     ]
    }
+  },
+  {
+   "id": "D69",
+   "claim": "A drag watch that cancels the dispatcher while the gesture is starting still leaves a drag running",
+   "where": "packages/routing/src/interactions/dispatcher/startGesture.ts:99 (startGesture)",
+   "severity": "medium",
+   "scenario": "A custom drag watch calls cancelAll from watch or its initial sampled callback, for example when the initial sample invalidates an active editing mode. The dispatcher captures the cancellation counter after that callback and subsequently starts and stores the drag. The callback's cancellation should spend the pending press, as cancellation from start does.",
+   "fix": [
+    "startGesture.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation counter captured after user callbacks",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A surface with no element can claim the keyboard and retain it",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:142 (useDispatcherIn)",
+   "severity": "medium",
+   "scenario": "With two registries, press canvas A, then mount an enabled SceneCanvas host with claimKeys on registry B while its element is absent. B activates and takes the keys even though it has no surface. The lease's initial swap count is zero, so its empty-surface effect leaves B holding keys and A loses its shortcuts until another activation.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useKeyLease.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional initial key claim",
+   "confidence": "sure",
+   "recurs": "D58",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A click that opens a keymap can leave the old tapped keymap open underneath it",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:171 (routeThroughKeymap)",
+   "severity": "low",
+   "scenario": "A tapped keymap does not bind a click. An outside click action opens a different keymap that binds double-click at that location. The double-click reservation runs after this action and checks the newly opened keymap. It skips settling the old tapped keymap, which remains under the new one instead of closing as it does when the new keymap lacks that binding.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+   ],
+   "size": "function",
+   "cause": "double-click reservation reads the changed keymap stack",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "UI controls that have ended keep every end listener registered on them",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:129 (createUiOngoing)",
+   "severity": "low",
+   "scenario": "Keep a scrub control to inspect its active flag after ending it and register callbacks that close over UI state through onEnded. The control still retains its emitter and every callback after they have fired. The callbacks have no unsubscribe and will never be called again, so keeping the inactive control keeps their captured state alive.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "size": "function",
+   "cause": "one-shot notification uses a persistent listener table",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A handle whose preview only removes nodes is treated as empty and discarded",
+   "where": "packages/routing/src/interactions/dispatcher/inFlightGestures.ts:177 (isEmptyOngoingHandle)",
+   "severity": "medium",
+   "scenario": "An ongoing action returns only previewRemoves, using the documented OngoingHandle hook to hide a node while the input is held. The dispatcher treats the handle as a runtime decline and never exposes it to publishPreviews, which already reads previewRemoves from live handles.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+   ],
+   "size": "line",
+   "cause": "missing preview callback in the engagement list",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Lifting a finger resets the ending geometry a multitouch action receives",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:110 (multiTouchOf)",
+   "severity": "medium",
+   "scenario": "Pinch around a point away from the view origin and release a finger. The pointer recognizer sends an end marker with no centroid or spread. An action that commits its final pinch in onEnd gets centroid (0, 0), spread 1, and no pinch object, even though its latest move had measured geometry. The end should preserve the last measured geometry.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureFacts.ts",
+    "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+   ],
+   "size": "function",
+   "cause": "geometry-free end marker uses initialization defaults",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A UI begin can return a control that was already superseded",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:141 (createUiOngoing.begin)",
+   "severity": "low",
+   "scenario": "A dispatcher subscriber observes the first UI handle opening and synchronously begins the same action again with new params. The nested begin commits the first handle and installs its replacement. The outer begin then returns the ended control despite the API promising null when a later begin supplants it during startup.",
+   "size": "line",
+   "cause": "ownership checked before the final synchronous notification",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Replacing the view set can leave dispatcher subscriptions stale",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:280 (useDispatchersChanged)",
+   "severity": "medium",
+   "scenario": "A host supplies views with fixed targets and omits the optional subscribe callback. On rerender it replaces views with a new set containing another dispatcher while the root dispatcher stays the same. The hook announces no change, so trackDispatchers watches the old list until a surface event. An ongoing preview started by a UI control on the newly installed view can change without requesting a redraw.",
+   "size": "function",
+   "cause": "change notification keyed on the subscription function and root dispatcher alone",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Switching tools leaves a removed view's drag in flight",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:136 (useDispatcherIn)",
+   "severity": "medium",
+   "scenario": "Start a drag in a subview, remove its target record while the pointer is held, then switch tools. Input tracking still knows which dispatcher holds the outgoing gesture, but the tool switch cancels only the current target list. The removed view's handle survives the switch, and a release routed with that view missing falls back to the root dispatcher.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/trackDispatchers.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "tool switch bypasses the tracked set of in-flight dispatchers",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A trackpad pinch leaves a tapped keymap open",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:41 (routeThroughKeymap)",
+   "severity": "low",
+   "scenario": "Tap a keymap leader, then zoom with Safari's trackpad pinch and the default viewport pinch binding. The zoom runs outside the keymap, but pinch is absent from the strokes that consume a tap, so the following input still lands in the keymap. The documented exception is for wheel, while an unbound pointer gesture consumes the tap.",
+   "size": "line",
+   "cause": "settled stroke list omits the pinch event",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A keymap click binding also suppresses eager press bindings",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:163 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "Open a keymap that binds a click over a surface with an immediate pointerDown binding. The recognizer dispatches stage 'press' as soon as the button goes down, but the keymap returns early because it could match the future click. The immediate press binding never runs, even if the user moves too far to click. The reservation is documented to keep the buffered drag from starting.",
+   "size": "function",
+   "cause": "click reservation ignores the eager versus buffered press stage",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Ongoing bindings that differ in their passed options can be skipped after a decline",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:201 (invocationOf)",
+   "severity": "low",
+   "scenario": "Two matching bindings target the same ongoing action with the same params and different documented binding IDs. The action's start examines opts.id and returns an empty handle for the first ID. The second binding arrives with different options the action can read, but the memo treats it as a repeat and skips the start that would take the drag.",
+   "size": "function",
+   "cause": "memo compares only an allowlist of the options passed to start",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A shadowed offhand binding can report disabled solely because its params are static",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:246 (walk)",
+   "severity": "low",
+   "scenario": "A view-specific Space keyHeld action wins ahead of a matching Space offhand binding for a tool barred by the current mode. Default resolveAll reports the lower binding disabled with reason mode when capabilities are in a static params object, as buildToolOffhandBindings produces. The same params returned by a thunk yield shadowed. The default verdict for the unasked lower candidate should be shadowed in both cases.",
+   "size": "function",
+   "cause": "mode rejection precedes the shadowed check for static params",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/verdicts.ts"
+   ]
+  },
+  {
+   "id": "D82",
+   "claim": "A surface replaced by a child commit keeps listeners on the discarded element",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:230 (useElementSwaps)",
+   "severity": "medium",
+   "scenario": "A parent calls useGestureDispatcher and passes its stable canvasRef to a child that conditionally replaces or removes its surface using local state. React updates the ref without rendering the parent. The parent's effect never sees the swap, so the new surface gets no pointer listeners and the old listener set and key lease survive until a parent update or teardown.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
+    "packages/routing/src/interactions/dispatcher/useKeyLease.ts"
+   ],
+   "size": "design",
+   "cause": "ref changes are observed only on dispatcher host renders",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Escape closes an open keymap if cancellation leaves another gesture in flight",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:128 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "With a tapped keymap open, a canvas has both a drag and an independent UI scrub. Its outside Escape binding calls cancelAll with keepUi true, ending the drag while leaving the scrub. The router sees that the dispatcher is still busy and closes the keymap on the same keystroke. The Escape that canceled the drag should be spent, leaving the keymap for a later Escape.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "design",
+   "cause": "tests whether all gestures disappeared instead of whether Escape ended a gesture",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A keymap's declining held binding can swallow an otherwise usable chord",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:146 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "Bind Tab as a held key inside a keymap and as a single key outside it. Let the held action's gate pass and its start return an empty handle, the documented runtime pass. The probe withholds the single-key Tab because it predicts the held action will fire. The actual held action declines and only the held event reaches the outside bindings, so the regular Tab action never receives its input. The same happens to Ctrl or Cmd chords meant to pass through when the keymap declines.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keystroke.ts"
+   ],
+   "size": "design",
+   "cause": "held-key prediction irrevocably withholds the single-key dispatch",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A canvas that returns under the same host fails to reclaim its shortcuts",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:142 (useDispatcherIn)",
+   "severity": "medium",
+   "scenario": "An enabled host with claimKeys renders a canvas, temporarily removes it, then renders one again using the same ref and registry. useKeyLease drops its registry from the key order on removal. The effect that activates claimKeys has no surface dependency, so the new canvas stays without keys until pressed or scrolled.",
+   "size": "function",
+   "cause": "key claim effect tracks props but misses surface replacement",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Pointer cancellation drops a drag's last measured screen delta",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:95 (cancelDrag)",
+   "severity": "low",
+   "scenario": "A pointer drag on a scaled surface receives moves with client coordinates, then loses pointer capture. Its onEnd sees the last world point and trail, but cannot read the last surface-space displacement even though feedMove recorded it and the context describes screenDelta as absent when client coordinates were missing. A viewport action that uses the final displacement during cancel cleanup would have to keep a separate copy.",
+   "size": "line",
+   "cause": "cancel context copies world facts and omits the cached screen delta",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Prediction reports a passing immediate action as the winner",
+   "where": "packages/routing/src/interactions/dispatcher/predict.ts:96 (resolveOnly)",
+   "severity": "low",
+   "scenario": "In the pen tool, start a new subpath immediately after closing one, then Mod-click with one anchor. pen.finishOpen's gate passes because the draft follows a close, but its immediate run returns pass because the draft cannot finish. Actual dispatch goes on to the plain pen click action, while resolveOnly and explain name pen.finishOpen. The API documents runtime fallthrough for ongoing starts and wheel handlers, and this immediate action uses the same kind of runtime decision.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts",
+    "packages/path-tools/src/pen/penActions.ts"
+   ],
+   "size": "design",
+   "cause": "prediction has no pure admission check for immediate runtime passes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Page-action documentation overstates its priority over window dispatchers",
+   "where": "packages/routing/src/interactions/dispatcher/usePageActions.ts:15 (usePageActions)",
+   "severity": "low",
+   "scenario": "A page uses usePageActions alongside a dispatcher with keyboard: 'first' bound to the same shortcut. The window capture listener runs before the document bubble listener and can prevent the page action from running. The hook's documentation promises it runs ahead of every window dispatcher.",
+   "size": "line",
+   "cause": "documented precedence omits the window capture phase",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Removing a canvas drops the shared registry's keys from a canvasless dispatcher",
+   "where": "packages/routing/src/interactions/dispatcher/useKeyLease.ts:8 (dropUnlessSurfaced)",
+   "severity": "medium",
+   "scenario": "Mount a keyboard-only dispatcher with `canvasRef.current` null and `claimKeys: true` on the same registry as a canvas. Remove the canvas while leaving the keyboard-only dispatcher mounted. The last canvas lease drops keyboard ownership, and the canvasless dispatcher's unchanged claim effect does not reacquire it. Its claimed shortcuts stop working.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+   ],
+   "size": "function",
+   "cause": "a surface is required to keep any keyboard lease even when a dispatcher claims keys without one",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -2223,7 +2770,7 @@
  },
  "lines": 2067,
  "firstArea": "routing.interactions.dispatcher_3",
- "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "reviewAt": "9d24fe1ab05240d01dee46220d2631d4ee706862",
  "fixMoves": [
   {
    "run": 341,
@@ -2244,6 +2791,13 @@
    "after": 8,
    "from": "b34f82710059c3c4001b7e2845f2551182099f09",
    "to": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "changed": true
+  },
+  {
+   "run": 1841,
+   "after": 13,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "9d24fe1ab05240d01dee46220d2631d4ee706862",
    "changed": true
   }
  ],

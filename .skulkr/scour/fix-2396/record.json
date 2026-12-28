@@ -1,0 +1,289 @@
+{
+ "run": 2396,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.matching",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5a0079d5f0ecfbfe8eb10255979e2ad6a78dfc9c",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useKeyLease.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts",
+        "packages/routing/src/interactions/dispatcher/useKeyLease.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureFacts.ts",
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+        "packages/routing/src/interactions/dispatcher/predict.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/predict.ts",
+        "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/inFlightGestures.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keystroke.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/startGesture.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/trackDispatchers.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/usePageActions.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Absent surfaces claiming keyboard ownership (scour) fixed `c180f686f8`",
+       "sha": null
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Restored canvases failing to reclaim shortcuts (scour) fixed `c180f686f8`",
+       "sha": null
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Descendant surface swaps leaving listeners on discarded elements (scour) fixed `fede2a454e`",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Replaced views leaving redraw subscriptions stale (scour) fixed `16e8a8ba46`",
+       "sha": null
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Pointer cancellation dropping the last screen delta (scour) fixed `c9ee3b510b`",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Multitouch endings losing the last pinch geometry (scour) fixed `c9ee3b510b`",
+       "sha": null
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Escape closing a keymap after canceling one of several gestures (scour) fixed `7000e800b6`",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A click opening a keymap without settling the previous one (scour) fixed `c1c9a96e12`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Ended UI controls retaining their listeners (scour) fixed `da9adbd115`. Verified with a throwaway garbage-collection test.",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] UI startup returning a superseded control (scour) fixed `9de7cfa6d5`",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Removal-only previews being treated as empty (scour) fixed `2c650e6d84`",
+       "sha": null
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] A declining held binding swallowing the key half (scour) fixed `298fdb470a`. Recorded the fallback rule in the taxonomy and `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Drag startup ignoring cancellation from its watch (scour) fixed `211b5120b2`",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Tool switches leaving removed-view drags in flight (scour) fixed `e88bff48e7`",
+       "sha": null
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Page-action documentation overstating shortcut precedence (scour) fixed `17a3edbded`",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Distinct ongoing binding options being treated as duplicates (scour) fixed `a7f18a1f52`",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2396-routing.interactions.dispatcher.matching-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5012,
+       "total": 5012
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.347451,
+     "minutes": 13.353366666666666
+    },
+    {
+     "n": 2,
+     "on": "13ef9f6f65ac9b32aa319aa9c54412cf29d71be8",
+     "defects": [
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/verdicts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Static offhand params misreport shadowed bindings (scour) — fixed 41407568da",
+       "sha": "41407568da"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2396-routing.interactions.dispatcher.matching-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5012,
+       "total": 5012
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.4802834,
+     "minutes": 4.05395
+    }
+   ]
+  }
+ ],
+ "commit": "5a0079d5f0ecfbfe8eb10255979e2ad6a78dfc9c",
+ "on": "main",
+ "started": "2026-12-28T16:25:56.642Z"
+}

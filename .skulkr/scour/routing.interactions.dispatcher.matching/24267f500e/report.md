@@ -1,11 +1,11 @@
 # routing.interactions.dispatcher.matching: saturation
 
-Repeated blind reviews of the area `routing.interactions.dispatcher.matching` (19 files, 2067 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.dispatcher.matching` (21 files, 2067 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.35. `skulkr scour report routing.interactions.dispatcher.matching` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D69 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr ledger report routing.interactions.dispatcher.matching` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        5 |   2 |       53 |  25 |  13 |       74.9 |   21.9 |    21.6% | $0.42 |    $0.09 |     1.6 |
 |  12 | codex  |        5 |   0 |       53 |  23 |  14 |       70.3 |   17.3 |    18.8% | $0.42 |    $0.09 |     1.6 |
 |  13 | codex  |        5 |   1 |       54 |  23 |  15 |       70.3 |   16.3 |    18.0% | $0.44 |    $0.10 |     1.8 |
+|  14 | codex  |        6 |   6 |       60 |  29 |  15 |       86.0 |   26.0 |    22.2% | $0.77 |    $0.10 |     4.0 |
+|  15 | codex  |        8 |   5 |       65 |  31 |  18 |       89.9 |   24.9 |    22.2% | $0.73 |    $0.11 |     3.6 |
+|  16 | codex  |        7 |   4 |       69 |  34 |  17 |      100.9 |   31.9 |    23.4% | $0.92 |    $0.11 |     4.5 |
+|  17 | codex  |       10 |   5 |       74 |  37 |  18 |      109.8 |   35.8 |    23.9% | $0.92 |    $0.12 |     4.6 |
+|  18 | codex  |        7 |   1 |       75 |  35 |  20 |      103.9 |   28.9 |    21.4% | $0.69 |    $0.13 |     3.1 |
 
 ## Estimates
 
@@ -36,7 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        50 |       68 |       13.0 |   25.9 |    18.8% |       – |
+| codex       | Chao2     |         5 |       21 |       32.5 |   11.5 |    26.1% |       – |
+| all sources | Chao2     |        55 |       89 |       18.0 |   39.4 |    21.2% |       – |
 
 ## Defects
 
@@ -112,3 +118,24 @@ Each source's column counts the occasions that found the defect.
 | D66 | Prediction names container scrolling at an edge where dispatch pans the viewport                                                                     | packages/routing/src/interactions/dispatcher/walk.ts:254 (walk)                                                                    |    11 |     1 | medium   |
 | D67 | Carry prediction ignores the handle that already owns the release                                                                                    | packages/routing/src/interactions/dispatcher/predict.ts:47 (routed)                                                                |    11 |     1 | medium   |
 | D68 | A keymap's long-press binding steals mouse drags                                                                                                     | packages/routing/src/interactions/dispatcher/keymapRoute.ts:52 (settlesInto)                                                       |    13 |     1 | medium   |
+| D69 | A drag watch that cancels the dispatcher while the gesture is starting still leaves a drag running                                                   | packages/routing/src/interactions/dispatcher/startGesture.ts:99 (startGesture)                                                     |    14 |     5 | medium   |
+| D70 | A surface with no element can claim the keyboard and retain it                                                                                       | packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:142 (useDispatcherIn)                                        |    14 |     2 | medium   |
+| D71 | A click that opens a keymap can leave the old tapped keymap open underneath it                                                                       | packages/routing/src/interactions/dispatcher/keymapRoute.ts:171 (routeThroughKeymap)                                               |    14 |     1 | low      |
+| D72 | UI controls that have ended keep every end listener registered on them                                                                               | packages/routing/src/interactions/dispatcher/uiOngoing.ts:129 (createUiOngoing)                                                    |    14 |     2 | low      |
+| D73 | A handle whose preview only removes nodes is treated as empty and discarded                                                                          | packages/routing/src/interactions/dispatcher/inFlightGestures.ts:177 (isEmptyOngoingHandle)                                        |    14 |     5 | medium   |
+| D74 | Lifting a finger resets the ending geometry a multitouch action receives                                                                             | packages/routing/src/interactions/dispatcher/invocationCtx.ts:110 (multiTouchOf)                                                   |    14 |     1 | medium   |
+| D75 | A UI begin can return a control that was already superseded                                                                                          | packages/routing/src/interactions/dispatcher/uiOngoing.ts:141 (createUiOngoing.begin)                                              |    15 |     3 | low      |
+| D76 | Replacing the view set can leave dispatcher subscriptions stale                                                                                      | packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:280 (useDispatchersChanged)                                  |    15 |     1 | medium   |
+| D77 | Switching tools leaves a removed view's drag in flight                                                                                               | packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:136 (useDispatcherIn)                                        |    15 |     3 | medium   |
+| D78 | A trackpad pinch leaves a tapped keymap open                                                                                                         | packages/routing/src/interactions/dispatcher/keymapRoute.ts:41 (routeThroughKeymap)                                                |    15 |     1 | low      |
+| D79 | A keymap click binding also suppresses eager press bindings                                                                                          | packages/routing/src/interactions/dispatcher/keymapRoute.ts:163 (routeThroughKeymap)                                               |    15 |     1 | medium   |
+| D80 | Ongoing bindings that differ in their passed options can be skipped after a decline                                                                  | packages/routing/src/interactions/dispatcher/walk.ts:201 (invocationOf)                                                            |    16 |     1 | low      |
+| D81 | A shadowed offhand binding can report disabled solely because its params are static                                                                  | packages/routing/src/interactions/dispatcher/walk.ts:246 (walk)                                                                    |    16 |     2 | low      |
+| D82 | A surface replaced by a child commit keeps listeners on the discarded element                                                                        | packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:230 (useElementSwaps)                                        |    16 |     2 | medium   |
+| D83 | Escape closes an open keymap if cancellation leaves another gesture in flight                                                                        | packages/routing/src/interactions/dispatcher/keymapRoute.ts:128 (routeThroughKeymap)                                               |    16 |     1 | medium   |
+| D84 | A keymap's declining held binding can swallow an otherwise usable chord                                                                              | packages/routing/src/interactions/dispatcher/keymapRoute.ts:146 (routeThroughKeymap)                                               |    17 |     2 | medium   |
+| D85 | A canvas that returns under the same host fails to reclaim its shortcuts                                                                             | packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:142 (useDispatcherIn)                                        |    17 |     1 | medium   |
+| D86 | Pointer cancellation drops a drag's last measured screen delta                                                                                       | packages/routing/src/interactions/dispatcher/invocationCtx.ts:95 (cancelDrag)                                                      |    17 |     1 | low      |
+| D87 | Prediction reports a passing immediate action as the winner                                                                                          | packages/routing/src/interactions/dispatcher/predict.ts:96 (resolveOnly)                                                           |    17 |     1 | low      |
+| D88 | Page-action documentation overstates its priority over window dispatchers                                                                            | packages/routing/src/interactions/dispatcher/usePageActions.ts:15 (usePageActions)                                                 |    17 |     1 | low      |
+| D89 | Removing a canvas drops the shared registry's keys from a canvasless dispatcher                                                                      | packages/routing/src/interactions/dispatcher/useKeyLease.ts:8 (dropUnlessSurfaced)                                                 |    18 |     1 | medium   |
