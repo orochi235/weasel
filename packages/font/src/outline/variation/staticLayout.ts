@@ -1,10 +1,9 @@
-/**
- * `GPOS` and `GDEF` made static at an instance: each value's delta added to it where it lies, and the reference to the
- * variation store cleared. Nothing moves, so every offset in the tables holds.
- */
+/** Variation deltas applied to static GPOS positions, anchors, and GDEF carets. */
 
+import { sharedPairSets, subtableKey, withPositionReplacements } from './gposExtensions';
 import { inRange } from './inRange';
 import type { DeltaOf } from './itemVariationStore';
+import { LayoutOverflow, settlePosition } from './staticPosition';
 
 const VARIATION_INDEX = 0x8000;
 
@@ -35,7 +34,7 @@ function patchOf(table: Uint8Array, deltaOf: DeltaOf): Patch {
 }
 
 /** Is this the first time `kind` is asked for at `at`? */
-function first(p: Patch, kind: string, at: number): boolean {
+function first(p: Patch, kind: string, at: number | string): boolean {
   const key = kind + at;
   if (p.done.has(key) || p.pending?.done.has(key)) return false;
   (p.pending?.done ?? p.done).add(key);
@@ -79,56 +78,6 @@ function settle(p: Patch, valueAt: number, deviceAt: number, parent: number): vo
   writeWord(p, deviceAt, 0);
 }
 
-const bitCount = (format: number): number => {
-  let n = 0;
-  for (let f = format; f; f >>= 1) n += f & 1;
-  return n;
-};
-
-/** Device-only columns keep their offsets unless a VariationIndex needs the slot. In a mixed column the delta
- *  takes precedence and the ppem adjustment is dropped. */
-function settledFormat(v: DataView, format: number, records: ValueRecords): number {
-  const alone = (format >> 4) & ~format & 0xf;
-  let converted = 0;
-  if (alone) records((at, parent) => {
-    let slot = at;
-    for (let bit = 0; bit < 8; bit++) {
-      if (!(format & (1 << bit))) continue;
-      if (bit >= 4 && (alone & (1 << (bit - 4)))) {
-        const offset = v.getUint16(slot);
-        const target = parent + offset + 4;
-        if (offset && target + 2 <= v.byteLength && v.getUint16(target) === VARIATION_INDEX) {
-          converted |= 1 << (bit - 4);
-        }
-      }
-      slot += 2;
-    }
-  });
-  return (format & ~(converted << 4)) | converted;
-}
-
-type ValueRecords = (visit: (at: number, parent: number) => void) => void;
-
-/** Rewrites a ValueRecord, keeping its size and the base of its device offsets. */
-function settleValue(p: Patch, at: number, format: number, out: number, parent: number): void {
-  if (!(format & 0xf0) || !first(p, 'value', at)) return;
-  const { v } = p;
-  const slots = new Map<number, number>();
-  let slot = at;
-  for (let bit = 0; bit < 8; bit++) {
-    if (!(format & (1 << bit))) continue;
-    slots.set(bit, bit < 4 ? v.getInt16(slot) : v.getUint16(slot));
-    slot += 2;
-  }
-  slot = at;
-  for (let bit = 0; bit < 8; bit++) {
-    if (!(out & (1 << bit))) continue;
-    if (bit < 4) writeWord(p, slot, clamp16((slots.get(bit) ?? 0) + (deltaAt(p, parent, slots.get(bit + 4) ?? 0) ?? 0)));
-    else writeWord(p, slot, deltaAt(p, parent, slots.get(bit)!) === null ? slots.get(bit)! : 0);
-    slot += 2;
-  }
-}
-
 function settleAnchor(p: Patch, at: number): void {
   if (!first(p, 'anchor', at) || p.v.getUint16(at) !== 3) return;
   settle(p, at + 2, at + 6, at);
@@ -142,61 +91,6 @@ function settleAnchors(p: Patch, at: number, count: number, parent: number): voi
     const offset = p.v.getUint16(at + i * 2);
     if (offset !== 0) settleAnchor(p, parent + offset);
   }
-}
-
-function settleSingle(p: Patch, sub: number): void {
-  const format = p.v.getUint16(sub + 4);
-  const count = p.v.getUint16(sub) === 1 ? 1 : p.v.getUint16(sub + 6);
-  const start = p.v.getUint16(sub) === 1 ? sub + 6 : sub + 8;
-  p.spend(count);
-  const stride = bitCount(format) * 2;
-  const records: ValueRecords = (visit) => {
-    for (let i = 0; i < count; i++) visit(start + i * stride, sub);
-  };
-  const out = settledFormat(p.v, format, records);
-  records((at, parent) => settleValue(p, at, format, out, parent));
-  writeWord(p, sub + 4, out);
-}
-
-function settlePair(p: Patch, sub: number): void {
-  const { v } = p;
-  const [one, two] = [v.getUint16(sub + 4), v.getUint16(sub + 6)];
-  if (!((one | two) & 0xf0)) return;
-  const [size1, size2] = [bitCount(one) * 2, bitCount(two) * 2];
-  const ranges = pairRanges(p, sub, size1 + size2);
-  const pairs: ValueRecords = (visit) => {
-    for (const { start, count, stride, parent } of ranges) {
-      for (let i = 0; i < count; i++) visit(start + i * stride, parent);
-    }
-  };
-  const out1 = settledFormat(v, one, pairs);
-  const out2 = settledFormat(v, two, (visit) => pairs((at, parent) => visit(at + size1, parent)));
-  pairs((at, parent) => {
-    settleValue(p, at, one, out1, parent);
-    settleValue(p, at + size1, two, out2, parent);
-  });
-  writeWord(p, sub + 4, out1);
-  writeWord(p, sub + 6, out2);
-}
-
-function pairRanges(p: Patch, sub: number, size: number) {
-  const { v } = p;
-  if (v.getUint16(sub) !== 1) {
-    const count = v.getUint16(sub + 12) * v.getUint16(sub + 14);
-    p.spend(count);
-    return [{ start: sub + 16, count, stride: size, parent: sub }];
-  }
-  const ranges: { start: number; count: number; stride: number; parent: number }[] = [];
-  const sets = v.getUint16(sub + 8);
-  p.spend(sets);
-  for (let s = 0; s < sets; s++) {
-    const set = sub + v.getUint16(sub + 10 + s * 2);
-    if (!first(p, 'set', set)) continue;
-    const count = v.getUint16(set);
-    p.spend(count);
-    ranges.push({ start: set + 4, count, stride: 2 + size, parent: set });
-  }
-  return ranges;
 }
 
 /** A cursive, mark-to-base, mark-to-ligature or mark-to-mark subtable: all anchors. */
@@ -233,20 +127,32 @@ function settleTable(table: Uint8Array, deltaOf: DeltaOf, edit: (p: Patch) => vo
 }
 
 /** Adds each GPOS value's and anchor's delta. An unreadable subtable stays at its default. */
-export function settleGpos(gpos: Uint8Array, deltaOf: DeltaOf): void {
-  settleTable(gpos, deltaOf, (p) => {
-    const { v } = p;
-    const list = v.getUint16(8);
-    const lookups = v.getUint16(list);
-    p.spend(lookups);
-    for (let i = 0; i < lookups; i++) {
-      const lookup = list + v.getUint16(list + 2 + i * 2);
-      if (first(p, 'lookup', lookup)) inRange(() => settleLookup(p, lookup));
-    }
-  });
+export function settleGpos(gpos: Uint8Array, deltaOf: DeltaOf): Uint8Array {
+  const copy = gpos.slice();
+  const p = patchOf(copy, deltaOf);
+  const replacements = new Map<string, Uint8Array>();
+  try {
+    const sharedSets = sharedPairSets(p.v, p.spend);
+    inRange(() => {
+      const list = p.v.getUint16(8);
+      const lookups = p.v.getUint16(list);
+      p.spend(lookups);
+      for (let i = 0; i < lookups; i++) {
+        const lookup = list + p.v.getUint16(list + 2 + i * 2);
+        if (first(p, 'lookup', lookup)) inRange(() => settleLookup(p, lookup, replacements, sharedSets));
+      }
+    });
+    if (!replacements.size) return copy;
+    return inRange(() => withPositionReplacements(copy, p.v, replacements, p.spend)) ?? gpos;
+  } catch (err) {
+    if (err instanceof OverBudget || err instanceof LayoutOverflow) return gpos;
+    throw err;
+  }
 }
 
-function settleLookup(p: Patch, lookup: number): void {
+function settleLookup(
+  p: Patch, lookup: number, replacements: Map<string, Uint8Array>, sharedSets: ReadonlySet<number> | null,
+): void {
   const { v } = p;
   const count = v.getUint16(lookup + 4);
   p.spend(count);
@@ -258,10 +164,14 @@ function settleLookup(p: Patch, lookup: number): void {
         type = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }
-      if (!first(p, 'subtable', sub)) return;
-      if (type === 1) settleSingle(p, sub);
-      else if (type === 2) settlePair(p, sub);
-      else if (type >= 3 && type <= 6) settleAttachment(p, sub, type);
+      const key = subtableKey({ at: sub, type });
+      if (!first(p, 'subtable', key)) return;
+      if (type === 1 || type === 2) {
+        const replacement = settlePosition(
+          v, sub, type, p.deltaOf, p.spend, (at, value) => writeWord(p, at, value), sharedSets,
+        );
+        if (replacement) replacements.set(key, replacement);
+      } else if (type >= 3 && type <= 6) settleAttachment(p, sub, type);
     });
   }
 }

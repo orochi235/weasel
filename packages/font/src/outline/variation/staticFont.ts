@@ -89,7 +89,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const controlDeltas = controls && cvarDeltas(sfnt, instance.normalized, controls.byteLength >> 1);
   controlDeltas?.forEach((delta, i) => addTo(viewOf(controls!), i * 2, Math.round(delta)));
   const gpos = tables.get('GPOS');
-  if (gpos && instance.valueDelta) settleGpos(gpos, instance.valueDelta);
+  if (gpos && instance.valueDelta) tables.set('GPOS', settleGpos(gpos, instance.valueDelta));
   for (const tag of ['GSUB', 'GPOS']) {
     const layout = tables.get(tag);
     if (layout) tables.set(tag, withFeaturesAt(layout, instance.normalized));

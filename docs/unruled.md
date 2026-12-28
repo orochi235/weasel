@@ -11455,3 +11455,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): required substitutions use the same script selection and GDEF lookup flags
   as pair positioning. A glyph takes the first default LangSys that substitutes it, with Latin and then DFLT
   preferred. Required feature indexes count, and language-specific lookups apply only in the shaper (D23, D24).
+- 2026-12-28 (the ruling's direction): static positioning preserves both design-unit variation deltas and ppem
+  Device adjustments. Rebuilt subtables have private records and extension wrappers. If the required offsets cannot
+  be represented, GPOS keeps its default values throughout (D25, D35).
