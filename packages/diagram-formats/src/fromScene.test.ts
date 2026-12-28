@@ -402,3 +402,16 @@ describe('documentFromScene leaving out a plot or sequence', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+it('reports standalone text omitted from a diagram document', () => {
+  const scene = pagedDocScene(diagramScene({
+    nodes: [{ id: 'a', at: { x: 100, y: 100 }, width: 80, height: 40, label: 'Process' }], edges: [],
+  }, { layout: 'none', measure: MEASURE }));
+  scene.add({
+    kind: 'mark', layer: 'main', pose: { x: 120, y: 60, width: 80, height: 20 },
+    data: { text: 'Heading' },
+  } as never);
+  const warnings: [string, string][] = [];
+  documentFromScene(scene, { warn: (message, page) => warnings.push([message, page]) });
+  expect(warnings).toEqual([[expect.stringContaining('"Heading"'), expect.any(String)]]);
+});

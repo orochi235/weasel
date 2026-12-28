@@ -5,6 +5,7 @@ import type { DrawnFace } from './markReaders';
 /** A scene node as the readers see it. The formats are 2D documents, so its pose is a rect. */
 export interface ReadNode {
   id: string;
+  kind?: string;
   parent: string | null;
   pose: RectPose;
   data: unknown;
@@ -20,7 +21,7 @@ export interface ReadScene {
 
 export type Paint = { paint?: { color?: unknown }; width?: unknown; dash?: unknown; trim?: unknown; markerStart?: unknown; markerEnd?: unknown };
 export type Data = {
-  diagram?: Record<string, unknown>; image?: unknown; fill?: Paint; stroke?: Paint; headerFill?: Paint; text?: unknown; bodyRow?: unknown; bodyField?: unknown; bodyAside?: unknown; style?: DrawnFace;
+  diagram?: Record<string, unknown>; image?: unknown; fill?: Paint; stroke?: Paint; headerFill?: Paint; text?: unknown; bodyRow?: unknown; bodyPort?: unknown; bodyField?: unknown; bodyAside?: unknown; style?: DrawnFace;
 };
 
 export const dataOf = (node: ReadNode | undefined): Data => ((node?.data ?? {}) as Data);
