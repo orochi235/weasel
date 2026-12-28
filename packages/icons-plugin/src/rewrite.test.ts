@@ -406,3 +406,18 @@ it('keeps a rewritten parenthesized statement separate from its preceding keywor
   expect(rewritten).toContain('else void');
   expect(rewritten).toContain('do void');
 });
+
+it('resolves parameter decorators outside the function and defaults inside it', () => {
+  const source = `
+    import { icon } from './icons.gen';
+    class Example {
+      constructor(@inject(icon('constructor')) public icon: string) {}
+      method(@inject(icon('method')) value = icon('default'), icon = local) {}
+      destructure(@inject(icon('pattern')) { icon }: Options) {}
+      rest(@inject(icon('rest')) ...icon: string[]) {}
+    }
+  `;
+  expect(collectIconRefs(rewriteIconCalls(source, 'decorators.ts', ns)!.code, 'decorators.ts')).toEqual([
+    'core:constructor', 'core:method', 'core:pattern', 'core:rest',
+  ]);
+});

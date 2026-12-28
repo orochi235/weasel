@@ -218,7 +218,11 @@ export function unshadowedUses(
     if (FUNCTIONS.has(node.type)) {
       const self = node.type === 'FunctionExpression' && isNode(node.id) ? [node.id.name as string] : [];
       const params = scope(hidden, [...self, ...(node.params as Node[]).flatMap((p) => bindingNames(p))]);
-      visit(node.params, params);
+      for (const param of node.params as Node[]) {
+        visit(param.decorators, hidden);
+        if (param.type === 'Identifier') continue;
+        children(param, params, one('decorators'));
+      }
       const body = node.body as Node | null;
       if (body?.type === 'BlockStatement') {
         visit(body.body, scope(params, [...varNames(body.body, isLoader), ...lexicalNames(body.body as Node[], isLoader)]));
