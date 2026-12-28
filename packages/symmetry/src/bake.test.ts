@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { asNodeId, createScene, unionOfChildren, type RectPose } from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
 import { bakeSymmetry, carryPose, type BoxPose } from './bake';
@@ -46,6 +46,14 @@ describe('bakeSymmetry', () => {
 });
 
 describe('carryPose', () => {
+  it('keeps extra fields and makes the outgoing frame optional', () => {
+    const pose = { x: 0, y: 0, width: 10, height: 10, rotation: 0, name: 'square' as const };
+    const carried = carryPose(pose, [1, 0, 0, 1, 5, 0]);
+    expectTypeOf(carried.rotation).toEqualTypeOf<number | undefined>();
+    expectTypeOf(carried.name).toEqualTypeOf<'square'>();
+    expect(carried).toEqual({ x: 5, y: 0, width: 10, height: 10, name: 'square' });
+  });
+
   it('keeps an authored scale below 1e-12 rather than rounding the baked frame to a singular one', () => {
     const pose: BoxPose = { x: 0, y: 0, width: 10, height: 10, transform: [1e-13, 0, 0, 1e-13] };
     expect(carryPose(pose, [1, 0, 0, 1, 5, 0]).transform).toEqual([1e-13, 0, 0, 1e-13]);

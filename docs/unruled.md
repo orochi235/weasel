@@ -11438,3 +11438,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   overrides. Passing null releases it. Cancellation leaves document edits made during the drag in place, and
   a release commits only fields whose stored values still match the last preview’s baseline (symmetry~b1 D46, D47,
   D51, D58, D60, and D61).
+
+## Baked symmetry pose types
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): `carryPose` returns optional frame fields even when
+  its input requires them. A carried pose with an identity frame omits them in storage (symmetry~b2 D54).
