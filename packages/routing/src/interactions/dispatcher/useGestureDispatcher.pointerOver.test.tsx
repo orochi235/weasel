@@ -111,6 +111,18 @@ describe.each([
     expect(outer.style.cursor).toBe('');
   });
 
+  it('does not restore the outer cursor on a nested release', async () => {
+    const { container } = render(<Root><Nested outerPeek={() => {}} outerHover={() => {}} /></Root>);
+    const outer = container.firstElementChild as HTMLElement;
+    const inner = document.querySelector('canvas')!;
+    pointer(outer, 'pointermove', 1);
+    pointer(inner, 'pointermove', 1);
+    pointer(inner, 'pointerdown', 1, true);
+    pointer(inner, 'pointerup', 1, true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(outer.style.cursor).toBe('');
+  });
+
   it('releases the outer surface once the pointer moves on from it into the nested one', () => {
     const peek = vi.fn();
     const hovered = vi.fn();
@@ -145,9 +157,12 @@ describe("a hover-only surface with hover: 'through'", () => {
         </div>
       );
     }
-    render(<Root><Nested /></Root>);
-    pointer(document.querySelector('canvas')!, 'pointermove', 1);
+    const { container } = render(<Root><Nested /></Root>);
+    const inner = document.querySelector('canvas')!;
+    pointer(inner, 'pointermove', 1);
     expect(hovered).toHaveBeenCalled();
+    pointer(inner, 'pointerup', 1, true);
+    expect((container.firstElementChild as HTMLElement).style.cursor).toBe('grab');
   });
 });
 

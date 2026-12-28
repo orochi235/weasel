@@ -13,13 +13,15 @@ import { ActionDisabledReason, type Action } from '../actions/action';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import type { BodyClassification } from '@weasel-js/gestures';
-import type { DispatcherChannels } from './gestureDispatcherOptions';
+import { createDispatcher } from './dispatcher';
+import type { DispatcherChannels, GestureDispatcherOptions } from './gestureDispatcherOptions';
 import { startCarry } from '../carry';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
-function Probe({ actions, channels, classifyTarget }: {
+function Probe({ actions, channels, classifyTarget, views }: {
   actions: Action[];
   channels?: DispatcherChannels;
+  views?: GestureDispatcherOptions['views'];
   classifyTarget?: (w: { x: number; y: number }) => BodyClassification;
 }) {
   const registry = useActionsRegistry();
@@ -32,6 +34,7 @@ function Probe({ actions, channels, classifyTarget }: {
     clientToWorld: (x, y) => ({ x: x - 100, y: y - 100 }),
     channels,
     classifyTarget,
+    ...(views ? { views } : {}),
   });
   return <canvas ref={canvasRef} />;
 }
@@ -67,9 +70,9 @@ function source(): HTMLElement {
   return el;
 }
 
-function move(type: string, x: number, y: number): void {
+function move(type: string, x: number, y: number, shiftKey = false): void {
   act(() => {
-    document.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, buttons: 1, clientX: x, clientY: y }));
+    document.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, buttons: 1, clientX: x, clientY: y, shiftKey }));
   });
 }
 
@@ -78,6 +81,28 @@ function carryFrom(el: HTMLElement, cb?: Parameters<typeof startCarry>[3]) {
 }
 
 describe('useGestureDispatcher — carry channel', () => {
+  it.each([false, true])('keeps the carry route and position from the same mapped move, inset maps: %s', (maps) => {
+    const run = vi.fn();
+    const action: Action = { id: 'place', label: 'Place', defaultBinding: { kind: 'carry' }, invoker: { timing: 'immediate', run } };
+    const inset = createDispatcher();
+    const handled = vi.spyOn(inset, 'handleInput');
+    const viewAt = (x: number) => x >= 200 ? 'inset' : null;
+    const target = {
+      id: 'inset', dispatcher: inset, affordanceAt: undefined, classifyTarget: undefined,
+      clientToWorld: (x: number, y: number) => maps ? { x: x - 200, y } : null,
+    };
+    render(<Harness><Probe actions={[action]} views={{ targets: () => [target], resolver: { at: viewAt, begin: viewAt, end: () => {} } }} /></Harness>);
+    carryFrom(source());
+    move('pointermove', 150, 160);
+    move('pointermove', 230, 160);
+    move('pointerup', 230, 160, true);
+    expect(run).toHaveBeenCalledOnce();
+    expect(run.mock.calls[0]?.[1]).toMatchObject({
+      world: maps ? { x: 30, y: 160 } : { x: 50, y: 60 }, mods: { shift: true },
+    });
+    expect(handled.mock.calls.some(([event]) => event.kind === 'carry' && event.stage === 'drop')).toBe(maps);
+  });
+
   it('a release over the canvas fires its carry binding at the world point', () => {
     const run = vi.fn();
     render(<Harness><Probe actions={[{ id: 'place', label: 'Place', defaultBinding: { kind: 'carry' }, invoker: { timing: 'immediate', run } }]} /></Harness>);
