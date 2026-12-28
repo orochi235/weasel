@@ -18,13 +18,14 @@ export interface FrameServices {
  * Applies CSS variable overrides under `cssVarsScope` and reports the vars, outlines a11y findings, and reports and
  * follows the document's scroll. Call after sending `ready`.
  */
-export function startFrameServices(doc: Document, send: (msg: FromFrame) => void, cssVarsScope?: string): FrameServices {
+export function startFrameServices(auditRoot: HTMLElement, send: (msg: FromFrame) => void, cssVarsScope?: string): FrameServices {
+  const doc = auditRoot.ownerDocument;
   const overrides = createOverrides(doc, cssVarsScope);
   const vars = watchCssVars(doc, overrides, (report) => send({ type: 'vars', vars: report }), {
     under: doc.documentElement,
     tokens: THEME_TOKENS,
   });
-  const highlighter = createA11yHighlighter(doc);
+  const highlighter = createA11yHighlighter(doc, auditRoot);
   const scroll = followDocumentScroll(doc, send);
   return {
     vars,

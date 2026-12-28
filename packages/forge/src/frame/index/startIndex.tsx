@@ -60,7 +60,8 @@ export function startIndex(options: StartIndexOptions): () => void {
   container.append(wrapper);
   const root = createKitRoot(wrapper, setup.icons);
   const globalsTarget = createGlobalsTarget(doc.documentElement, ':root');
-  const services = startFrameServices(doc, send, setup.cssVarsScope);
+  const auditRoot = doc.documentElement;
+  const services = startFrameServices(auditRoot, send, setup.cssVarsScope);
   let globals: StoryGlobals | null = null;
   let cancelAnnounce: (() => void) | undefined;
   /** `init` and `inputs` messages received, as the shell counts them for a fault's `seq`. */
@@ -120,7 +121,7 @@ export function startIndex(options: StartIndexOptions): () => void {
         }
         break;
       case 'a11y.run':
-        void auditElement(wrapper).then((outcome) => send({ type: 'a11y', id: msg.id, ...outcome }));
+        void auditElement(auditRoot).then((outcome) => send({ type: 'a11y', id: msg.id, ...outcome }));
         break;
       default:
         break;

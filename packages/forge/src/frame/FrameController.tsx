@@ -64,7 +64,8 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
   const root = createKitRoot(wrapper, setup.icons);
 
   const globalsTarget = createGlobalsTarget(doc.documentElement, ':root');
-  const services = startFrameServices(doc, send, setup.cssVarsScope);
+  const auditRoot = doc.documentElement;
+  const services = startFrameServices(auditRoot, send, setup.cssVarsScope);
   const session = createStorySession({
     story,
     root,
@@ -74,7 +75,7 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
     onCommit: () => services.vars.scan(),
   });
 
-  const audit = async (id: string) => send({ type: 'a11y', id, ...(await auditElement(wrapper)) });
+  const audit = async (id: string) => send({ type: 'a11y', id, ...(await auditElement(auditRoot)) });
 
   const off = channel.on((msg) => {
     if (services.handle(msg)) return;
