@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { basename, dirname, sep } from 'node:path';
+import { basename, dirname, isAbsolute, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
 import { staleBeside, tablesFrom, type iconCatalog } from './catalog.ts';
@@ -108,7 +108,7 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
      */
     take(ctx: { warn: (message: string) => void }, gens: readonly string[], file: string) {
       // Found afresh each time, since a package.json can be added or removed while serving.
-      const pkg = packageDirFinder(() => {})(file);
+      const pkg = isAbsolute(file) ? packageDirFinder(() => {})(file) : undefined;
       const fresh = pkg !== undefined && !seenPackages.has(pkg) ? pkg : undefined;
       // A file caught mid-rewrite is skipped: the watcher brings a finished table, and its package is read again.
       let unread = false;

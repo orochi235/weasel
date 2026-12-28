@@ -60,6 +60,19 @@ describe('a rollup build given another build\'s cache', () => {
     expect((await lib(first.cache)).code).toMatch(/\/\* @icon \*\/ ['"]fx:undo['"]/);
   });
 
+  it('brings back a glyph a later plugin wrote into a cached module', async () => {
+    const { root, write } = app();
+    write('a.js', `import './icons.gen.js';\nexport const a = RING;\nexport const b = /* @icon */ 'fx:undo';\n`);
+    const macro: Plugin = { name: 'macro', transform: (code, id) => (id.endsWith('a.js') ? { code: code.replace('RING', "/* @icon */ 'fx:ring'"), map: null } : null) };
+    const plugins = () => [weaselIcons.rollup({ mode: 'app' }), macro].flat();
+    const first = await build(root, plugins());
+    const second = await build(root, plugins(), first.cache);
+    for (const { code } of [first, second]) {
+      expect(code).toContain('ring-body');
+      expect(code).toContain('undo-body');
+    }
+  });
+
   it('keeps the refs of a module that left the graph in a build that failed, once it returns from the cache', async () => {
     const { root, write } = app();
     const plugin = weaselIcons.rollup({ mode: 'app' });

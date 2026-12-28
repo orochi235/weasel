@@ -28,7 +28,7 @@ async function ask(ctx: Partial<UnpluginBuildContext>, spec: string, kind: LoadK
 
 /** The file on disk a bundler's answer names, if any. Only a specifier the bundler could not resolve is looked for by its spelling. */
 function fileOf(answer: Answer, spec: string, file: string): string | undefined {
-  if (answer.at === 'unresolved') return /^\.\.?\//.test(spec) || isAbsolute(spec) ? genFile(spec, file) : undefined;
+  if (answer.at === 'unresolved') return isAbsolute(spec) || (isAbsolute(file) && /^\.\.?\//.test(spec)) ? genFile(spec, file) : undefined;
   return answer.at === 'file' || isAbsolute(answer.path) ? answer.path : undefined;
 }
 

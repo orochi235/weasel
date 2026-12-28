@@ -84,7 +84,7 @@ const spellsGen = (text: string) => text.includes('icons.gen');
 const listsIcon = (text: string) => /\bicon["']?\s*(?:[,}/]|as\b)/.test(text) && text.includes('from');
 
 /** `code` parsed, with its uses of icons.gen modules, or `undefined` when its text has no import that could be one. */
-export function readGens(code: string, id: string, lang?: Lang): GenSource | undefined {
+export function readGens(code: string, id: string, lang?: Lang | readonly Lang[]): GenSource | undefined {
   // A specifier or a name can be spelled with escapes.
   const escaped = code.includes('\\') ? unescape(code) : code;
   const spelled = spellsGen(code) || spellsGen(escaped);

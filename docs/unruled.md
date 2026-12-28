@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2365 (2026-12-27): icons-plugin
+
+- 2026-12-27 (the fixer's call, scour fix 2365): a virtual module (an id starting with NUL) that re-exports `icon`, or takes
+  it by a namespace or default import, raises no "not followed" warning, since bundler helpers such as the commonjs plugin's
+  proxies do so for every module. A computed name in one still warns (`icons-plugin` D45).
+
 ## Audit scour fix 2347 (2026-12-27): SVG gradients and markers
 
 - 2026-12-27 (the ruling's direction, scour fix 2347): an imported radial gradient with a negative `r` reads it as SVG's default 50%,

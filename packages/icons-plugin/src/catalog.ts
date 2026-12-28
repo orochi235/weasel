@@ -1,12 +1,13 @@
 import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { declaredTables, packageDirFinder, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
 export interface ModuleUse {
+  /** Its path, or for a virtual module its id, which lies in no package. */
   readonly file: string;
   /** The icons.gen modules it imports. */
   readonly gens: readonly string[];
@@ -129,7 +130,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       // By module id, not transform order, which a bundler does not fix: the same modules write the same bundle.
       const all = [...uses].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, use]) => use);
       const packageDir = packageDirFinder();
-      const pkgs = new Set(all.flatMap((u) => packageDir(u.file) ?? []));
+      const pkgs = new Set(all.flatMap((u) => (isAbsolute(u.file) ? packageDir(u.file) ?? [] : [])));
       const gens = new Set(all.flatMap((u) => u.gens));
       // With its package, or its own directory outside one, so a table not generated yet is waited for by a directory.
       for (const g of gens) watch(tableFileBeside(g), packageDir(g) ?? dirname(g));

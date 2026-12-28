@@ -45,8 +45,11 @@ export function rewriteIconCalls(
   }
   const { parsed, uses } = source;
   const locals = new Map<string, string>();
-  const unfollowed = (form: string) =>
+  const unfollowed = (form: string) => {
+    // A virtual module is some plugin's, such as the commonjs plugin's proxies, which re-export every module they stand for.
+    if (id.startsWith('\0')) return;
     warn?.(`${id}: a ${form} of icon from an icons.gen module is not followed, so its calls are not rewritten and their glyphs can miss a trimmed build`);
+  };
   // The form decides whether calls are reached, whatever the namespace: one that takes `icon` out of reach warns either way.
   for (const use of uses) {
     if (use.probe) continue;
