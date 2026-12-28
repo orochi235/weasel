@@ -11406,3 +11406,22 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): A prepared curvature source reads the anchors when it is made. At an
   interior join, its point, tangent, and curvature come from the later piece, so a comb tooth takes that
   piece's side. At the endpoint the last piece answers (geom.curves D33 and D40).
+## Audit scour fix 2399 (2026-12-28): straight slider track sizing
+
+- 2026-12-28 (the ruling's direction): A straight track sizes its content box from its configured height.
+  Its two borders count toward the 64px default minimum track width, regardless of the host's box-sizing reset
+  (ui.components.Slider.readouts D67).
+- 2026-12-28 (the ruling's direction): A readout value may wrap within itself if it is wider than the slider.
+  Unbreakable content stays over as much of the track as possible. This revises the earlier rule against
+  breaking inside an inline value (ui.components.Slider.readouts D74 and D75).
+## Audit scour fix 2398 (2026-12-28): routing and last operations
+
+- 2026-12-28 (the ruling’s direction): A drop gate sees the readable files and text during the drop event, in file then string item order.
+  Drag previews still receive pending items because browsers withhold the contents until release
+  (routing.interactions.dispatcher.channels_1 D87).
+- 2026-12-28 (the ruling’s direction): A last-operation replacement settles the kept-branch limit after retiring the replaced entry on success.
+  The optional `History.deferBranchLimit` release settles the limit on failure too, and eviction still
+  reports through `onEvict` (routing.interactions.actions.invoke D52).
+- 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
+  The optional `observeJournal` subscription reports journal changes separately from stack changes
+  (routing.interactions.actions.invoke D58).

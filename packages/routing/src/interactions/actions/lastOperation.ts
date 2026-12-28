@@ -10,7 +10,8 @@ import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createEmitter, getOwn, setOwn } from '@weasel-js/registry';
 import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
-import { runsInvoker, tunedParams, type ActionTuning } from './tuning';
+import { actionTunings, invokedParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
+import { immediateOrigin, originOf, type InvocationOrigin, type PressScope } from './pressScope';
 import { handleWith } from './handleWith';
 import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
 import { formValues, leavesOf, withValues } from './lastOperationValues';
@@ -54,17 +55,19 @@ export interface GestureWhere {
   at: { x: number; y: number } | undefined;
   carried: Carried | undefined;
   viewId: string | null | undefined;
+  /** The scope of the view it was offered in, asked again when the operation reruns. */
+  scope?: PressScope | undefined;
 }
 
 /** What the store reads from the scope an operation ran in. */
 export interface LastOperationHost {
-  history(): History | null;
-  takeSelection(): (() => void) | null;
+  history(origin?: InvocationOrigin): History | null;
+  takeSelection(origin?: InvocationOrigin): (() => void) | null;
   /** The params a run of `id` handed `given` starts with: every tuning's, `given` laid over them. */
   paramsOf(id: string, given: Record<string, unknown> | undefined): Record<string, unknown>;
   /** Run the action live for `id` here with `params`, as `trigger` would, and say whether it ran: false when none
    *  is registered, its `eligible` rule or `enabled` refuses, or it passes. */
-  rerun(id: string, params: Record<string, unknown>): boolean;
+  rerun(id: string, params: Record<string, unknown>, origin?: InvocationOrigin): boolean;
   /** Whether the action live for `id` here would run with `params`: one is registered, and neither its `eligible`
    *  rule nor `enabled` refuses, asked at `where` a gesture was offered, else at the point `params` carry. */
   admits(id: string, params: Record<string, unknown>, where?: GestureWhere): boolean;
@@ -73,19 +76,19 @@ export interface LastOperationHost {
   registered(id: string): Action | undefined;
   /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them unbound
    *  to a run, and say whether any did. */
-  keep(id: string, params: Readonly<Record<string, unknown>>): boolean;
+  keep(id: string, params: Readonly<Record<string, unknown>>, tunings?: readonly ActionTuning[]): boolean;
   /** The keeps `id`'s tunings bind for the run being held now (`ActionTuning.bindKeep`), as one call; `null` where
    *  none binds. */
-  bindKeep(id: string): ((params: Readonly<Record<string, unknown>>) => void) | null;
+  bindKeep(id: string, tunings?: readonly ActionTuning[]): ((params: Readonly<Record<string, unknown>>) => void) | null;
 }
 
-/** How a held run of `id` keeps its panel changes: the keeps bound as it was held, then every unbound one live at the
- *  change. Says whether any tuning keeps them. */
-function keepOf(host: LastOperationHost, id: string): (values: Readonly<Record<string, unknown>>) => boolean {
-  const bound = host.bindKeep(id);
+/** Keep panel changes through the tunings that supplied the held operation. */
+function keepOf(host: LastOperationHost, action: Action): (values: Readonly<Record<string, unknown>>) => boolean {
+  const tunings = actionTunings(action);
+  const bound = host.bindKeep(action.id, tunings);
   return (values) => {
     bound?.(values);
-    return host.keep(id, values) || bound !== null;
+    return host.keep(action.id, values, tunings) || bound !== null;
   };
 }
 
@@ -108,6 +111,7 @@ interface Held {
   keep: (values: Readonly<Record<string, unknown>>) => boolean;
   /** The scope it ran in, whose leaving ends it. */
   host: LastOperationHost;
+  origin?: InvocationOrigin | undefined;
   unobserve: () => void;
 }
 
@@ -156,7 +160,7 @@ export class LastOperationKeeper implements LastOperationStore {
     if (!held || this.busy) return false;
     const { stack } = held;
     // The scope may have been handed another history since, whose entries the held one's undo would not reach.
-    const moved = held.host.history() !== held.history || editStackOf(held.history) !== stack;
+    const moved = held.host.history(held.origin) !== held.history || editStackOf(held.history) !== stack;
     if (moved || (held.entry !== null && stack.entries().undo.at(-1)?.id !== held.entry)) {
       this.dismiss();
       return false;
@@ -166,8 +170,10 @@ export class LastOperationKeeper implements LastOperationStore {
     this.busy = true;
     let clean = true;
     let ran = true;
+    let releaseBranches: (() => void) | undefined;
     try {
       const undid = held.entry !== null;
+      if (undid && stack === held.history) releaseBranches = held.history.deferBranchLimit?.();
       const back = held.restore ? held.takeSelection() : null;
       if (undid) stack.undo();
       held.restore?.();
@@ -192,7 +198,7 @@ export class LastOperationKeeper implements LastOperationStore {
         if (replaced !== null) retireReplaced(stack, held.history, replaced, watched);
       }
     } finally {
-      this.busy = false;
+      try { releaseBranches?.(); } finally { this.busy = false; }
     }
     if (!ran) {
       this.dismiss();
@@ -226,24 +232,25 @@ export class LastOperationKeeper implements LastOperationStore {
     if (!form || !invoker) return action;
     const schemaOf = typeof form === 'function' ? form : () => form;
     if (invoker.timing === 'ongoing') {
-      return { ...action, invoker: runsInvoker(this.ongoing(action.id, action.label, schemaOf, invoker, host), invoker) };
+      return { ...action, invoker: runsInvoker(this.ongoing(action, schemaOf, invoker, host), invoker) };
     }
     const run: ImmediateInvoker['run'] = (deps, given) => {
-      const history = this.busy ? null : host.history();
+      const origin = immediateOrigin(deps);
+      const history = this.busy ? null : host.history(origin);
       if (!history) return invoker.run(deps, given);
-      const resolved = host.paramsOf(action.id, given);
+      const resolved = invokedParams(action, given);
       const schema = schemaOf(resolved);
-      if (!schema) return invoker.run(deps, given);
-      const restore = host.takeSelection();
+      if (!schema) return withResolvedParams(action, resolved, (params) => invoker.run(deps, params));
+      const restore = host.takeSelection(origin);
       const values = formValues(schema, leavesOf(resolved));
       // Bound as the form is read, before the run can change what the tunings answer.
-      const keep = keepOf(host, action.id);
+      const keep = keepOf(host, action);
       const stack = editStackOf(history);
-      const { out, entry } = soleEntry(stack, () => invoker.run(deps, given));
+      const { out, entry } = soleEntry(stack, () => withResolvedParams(action, resolved, (params) => invoker.run(deps, params)));
       if (entry !== null && out !== 'pass') {
         const op = { id: action.id, label: schema.name || action.label, schema, values };
-        const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v));
-        this.hold({ op, gesture: false, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
+        const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v), origin);
+        this.hold({ op, gesture: false, entry, stack, history, restore, takeSelection: () => host.takeSelection(origin), keep, rerun, host, origin });
       }
       return out;
     };
@@ -252,21 +259,23 @@ export class LastOperationKeeper implements LastOperationStore {
 
   /** The params a gesture's commit is about to read, and the keep bound for them: read ahead of it, since a commit may
    *  move what the thunks answer on to the next run's. `null` where a thunk throws, so the gesture still ends. */
-  private atRelease(id: string, host: LastOperationHost, given: () => Record<string, unknown> | undefined): { params: Record<string, unknown>; keep: Held['keep'] } | null {
+  private atRelease(host: LastOperationHost, action: Action, given: () => Record<string, unknown> | undefined): { params: Record<string, unknown>; keep: Held['keep'] } | null {
     try {
-      return { params: host.paramsOf(id, given()), keep: keepOf(host, id) };
+      return { params: given() ?? {}, keep: keepOf(host, action) };
     } catch (err) {
-      console.error(`weasel last operation: reading the params of "${id}" threw`, err);
+      console.error(`weasel last operation: reading the params of "${action.id}" threw`, err);
       return null;
     }
   }
 
   /** `invoker` with each gesture whose handle can `replay` kept as the last operation when its commit leaves
    *  one entry. The selection is taken at the press and the params at the release, as the commit read them. */
-  private ongoing(id: string, label: string, schemaOf: (params: Readonly<Record<string, unknown>>) => PrefGroup | null, invoker: OngoingInvoker, host: LastOperationHost): OngoingInvoker {
+  private ongoing(action: Action, schemaOf: (params: Readonly<Record<string, unknown>>) => PrefGroup | null, invoker: OngoingInvoker, host: LastOperationHost): OngoingInvoker {
+    const { id, label } = action;
     const start: OngoingInvoker['start'] = (ctx, opts) => {
-      const history = this.busy ? null : host.history();
-      const restore = history ? host.takeSelection() : null;
+      const origin = originOf(ctx);
+      const history = this.busy ? null : host.history(origin);
+      const restore = history ? host.takeSelection(origin) : null;
       const registered = history ? host.registered(id) : undefined;
       // Read before `start`, which may open a journal of its own that lands on this stack as one entry.
       const stack = history ? editStackOf(history) : null;
@@ -282,9 +291,13 @@ export class LastOperationKeeper implements LastOperationStore {
       };
       // Sealed before `start`, as a command is before its run, so an edit `start` makes is the gesture's own entry.
       const watch = stack ? watchEntry(stack, () => inside > 0) : null;
+      const uiDriven = ctx.params !== undefined;
+      let driven = uiDriven ? invokedParams(action, ctx.params) : undefined;
       let handle: OngoingHandle;
       try {
-        handle = within(() => invoker.start(ctx, opts));
+        handle = within(() => driven
+          ? withResolvedParams(action, driven, (params) => invoker.start({ ...ctx, params }, opts))
+          : invoker.start(ctx, opts));
       } catch (err) {
         watch?.stop();
         throw err;
@@ -294,20 +307,18 @@ export class LastOperationKeeper implements LastOperationStore {
         watch?.stop();
         return handle;
       }
-      // A UI-driven edit's params arrive on the ctx, the start's and then each update's in place of the last.
-      const uiDriven = ctx.params !== undefined;
-      let driven = ctx.params;
       // A control's edit was offered with no point; its rerun is asked at the point its params carry, as `begin` asks.
-      const where: GestureWhere | undefined = uiDriven ? undefined : {
+      const where: GestureWhere | undefined = uiDriven ? undefined : origin ?? {
         at: ctx.gatePoint, viewId: ctx.viewId, carried: ctx.carry ? { items: [], carry: ctx.carry } : undefined,
       };
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
-        if (moveCtx.params) driven = moveCtx.params;
-        return within(() => onMove?.call(handle, moveCtx));
+        if (!uiDriven) return within(() => onMove?.call(handle, moveCtx));
+        driven = invokedParams(action, moveCtx.params);
+        return within(() => withResolvedParams(action, driven!, (params) => onMove?.call(handle, { ...moveCtx, params })));
       };
       const ended: OngoingHandle['onEnd'] = (endCtx, reason) => {
         // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.
-        const read = reason === 'commit' ? this.atRelease(id, host, () => (uiDriven ? driven : resolveParams(opts?.params))) : null;
+        const read = reason === 'commit' ? this.atRelease(host, action, () => uiDriven ? driven : invokedParams(action, resolveParams(opts?.params))) : null;
         let entry: number | null = null;
         try {
           within(() => onEnd.call(handle, endCtx, reason));
@@ -328,7 +339,7 @@ export class LastOperationKeeper implements LastOperationStore {
           // A replay that committed nothing leaves the operation as it was, as a refusing action does.
           return replay.call(handle, again) !== false;
         };
-        this.hold({ op, gesture: !uiDriven, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
+        this.hold({ op, gesture: !uiDriven, entry, stack, history, restore, takeSelection: () => host.takeSelection(origin), keep, rerun, host, origin });
       };
       const wheeled: OngoingHandle['onWheel'] = (wheelCtx) => within(() => onWheel?.call(handle, wheelCtx));
       return handleWith(handle, { onMove: moved, onWheel: wheeled, onEnd: ended });
@@ -342,10 +353,15 @@ export class LastOperationKeeper implements LastOperationStore {
       if (!this.busy) this.dismiss();
     };
     const offs = [held.stack.observe(ended)];
+    const journalChanged = () => { if (editStackOf(held.history) !== held.stack) ended(); };
+    const offHistoryJournal = held.history.observeJournal?.(journalChanged);
+    if (offHistoryJournal) offs.push(offHistoryJournal);
     if (held.stack !== held.history) {
       offs.push(held.history.observe(ended));
       // A journal suspended, committed, or canceled reports no step, only that it changed.
-      offs.push(held.stack.subscribe(() => { if (editStackOf(held.history) !== held.stack) ended(); }));
+      offs.push(held.stack.subscribe(journalChanged));
+      const offNestedJournal = held.stack.observeJournal?.(journalChanged);
+      if (offNestedJournal) offs.push(offNestedJournal);
     }
     const unobserve = () => { for (const off of offs) off(); };
     this.held = { ...held, unobserve };

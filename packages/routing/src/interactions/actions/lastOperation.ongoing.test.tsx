@@ -196,6 +196,47 @@ describe('a gesture as the last operation', () => {
     expect(doc.width).toBe(10 + 4 * 3 + 5);
   });
 
+  it('holds the tuning captured at the start when it is replaced before release', () => {
+    const { doc, registry, store } = setup({ replays: true });
+    const release = registry.tune('stretch', { params: { factor: 2 } });
+    const invoker = registry.list().find((a) => a.id === 'stretch')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    const handle = invoker.start(ctxAt(0));
+    handle.onMove?.(ctxAt(4));
+    act(() => { release(); registry.tune('stretch', { params: { factor: 3 } }); });
+    handle.onEnd?.(ctxAt(4), 'commit');
+    expect(doc.width).toBe(18);
+    expect(store.get()?.values).toEqual({ factor: 2 });
+  });
+
+  it.each([true, false])('keeps what the final UI update received when the tuning changes before commit, clearing params: %s', (cleared) => {
+    const { doc, history, registry, store } = setup({ replays: true });
+    let factor = 3;
+    registry.register({
+      id: 'preview-width', label: 'Preview width', params: STRETCH_PARAMS,
+      invoker: {
+        timing: 'ongoing',
+        start: (ctx) => {
+          let preview = ctx.params?.factor as number;
+          return {
+            onMove: (move) => { preview = move.params?.factor as number; },
+            onEnd: () => { push(history, [setWidth(doc, preview)]); },
+            replay: () => {},
+          };
+        },
+      },
+    });
+    registry.tune('preview-width', { params: () => ({ factor }) });
+    const invoker = registry.list().find((a) => a.id === 'preview-width')!.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('timing');
+    const handle = invoker.start({ ...ctxAt(0), params: { factor: 8 } });
+    handle.onMove?.(cleared ? ctxAt(4) : { ...ctxAt(4), params: {} });
+    factor = 5;
+    handle.onEnd?.(ctxAt(4), 'commit');
+    expect(doc.width).toBe(3);
+    expect(store.get()?.values).toEqual({ factor: 3 });
+  });
+
   it("holds a UI-driven edit at the params its last update handed it", () => {
     const { registry, store } = setup({ replays: true });
     const invoker = registry.list().find((a) => a.id === 'stretch')!.invoker;

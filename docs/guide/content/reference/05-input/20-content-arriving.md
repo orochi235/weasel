@@ -105,7 +105,7 @@ flight, so they read `CarriedItem`s: check `kind` before reading `file` or `text
 
 | Name | Signature | Rule |
 |---|---|---|
-| `itemsFromDataTransfer(dt)` | `(DataTransfer) => Promise<IngestItem[]>` | A drop's items. Call it synchronously inside the `drop` handler: it starts every `getAsString` at once. Files come first, in source order, then strings. Reads `dt.files` when `items` lists no file. |
+| `itemsFromDataTransfer(dt)` | `(DataTransfer) => Promise<IngestItem[]>` | A drop's items. Call it synchronously inside the `drop` handler: it reads string flavors with `getData` while the transfer is live. Files come first, in source order, then strings. Reads `dt.files` when `items` lists no file. |
 | `itemsFromClipboardData(cd)` | `(DataTransfer) => IngestItem[]` | A paste's items, synchronously: files, then string flavors in `INGEST_STRING_MIMES` order, then admitted ones in admission order. A listed flavor is kept even when its text is empty. |
 | `itemsFromFiles(files)` | `(File[]) => IngestItem[]` | `File`s as items, with MIMEs normalized as above. |
 | `itemTypesFromDataTransfer(dt)` | `(DataTransfer) => readonly PendingIngestItem[]` | A drag still in flight: one item per flavor, with a MIME and whether it is a file or a string. |

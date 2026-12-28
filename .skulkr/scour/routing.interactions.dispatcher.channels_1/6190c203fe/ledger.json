@@ -5,15 +5,15 @@
   "packages/routing/src/interactions/dispatcher/channels/carry.ts",
   "packages/routing/src/interactions/dispatcher/channels/contextMenu.ts",
   "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts",
+  "packages/routing/src/interactions/dispatcher/channels/holdClock.ts",
   "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
   "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts",
+  "packages/routing/src/interactions/dispatcher/channels/inView.ts",
   "packages/routing/src/interactions/dispatcher/channels/ingest.ts",
   "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts",
   "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
   "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts",
-  "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts",
-  "packages/routing/src/interactions/dispatcher/channels/keysDown.ts",
-  "packages/routing/src/interactions/dispatcher/channels/keystroke.ts"
+  "packages/routing/src/interactions/dispatcher/channels/keymapKeys.ts"
  ],
  "occasions": [
   {
@@ -114,6 +114,66 @@
    "at": "2026-12-22T21:46:24.053Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.45333460000000003,
+   "minutes": 2.2206333333333332,
+   "at": "2026-12-27T10:27:07.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5479020000000001,
+   "minutes": 3.0864,
+   "at": "2026-12-27T10:30:22.989Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.41082430000000003,
+   "minutes": 1.9057666666666666,
+   "at": "2026-12-27T10:32:33.070Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5137811999999999,
+   "minutes": 2.492466666666667,
+   "at": "2026-12-27T10:35:16.058Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6149676,
+   "minutes": 3.3017166666666666,
+   "at": "2026-12-27T10:38:47.560Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -706,6 +766,10 @@
      7,
      10
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.channels_2",
+    "id": "D63"
    }
   },
   {
@@ -1312,11 +1376,15 @@
    "cause": "pinned carry stores only a view id",
    "confidence": "sure",
    "sightings": [
-    6
+    6,
+    11,
+    13
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     11,
+     13
     ]
    },
    "carried": {
@@ -1817,11 +1885,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    10
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     10
     ]
    }
   },
@@ -1836,11 +1906,15 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    10,
+    11
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     10,
+     11
     ]
    }
   },
@@ -1855,11 +1929,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    10
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     10
     ]
    }
   },
@@ -2100,6 +2176,340 @@
      9
     ]
    }
+  },
+  {
+   "id": "D82",
+   "claim": "Starting a replacement drop preview can orphan another preview's cleanup",
+   "where": "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:65 (dropPreview.show)",
+   "severity": "low",
+   "scenario": "Drag from A to B, with A's cleanup synchronously dispatching a dragover that starts preview C. After the cleanup returns, the outer show assigns B and overwrites C's stop callback with B's. Leaving then removes B while C's preview remains.",
+   "size": "function",
+   "cause": "replacement continues after reentrant cleanup",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+   ]
+  },
+  {
+   "id": "D83",
+   "claim": "An unmappable carry move can pair one view's coordinates with another view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/carry.ts:65 (carryInput.receive)",
+   "severity": "medium",
+   "scenario": "Enter view A without starting a carry handle, then move into view B where the current point maps to null. The move stores B as its route but retains A's last event. Release there and the drop fallback restores B and dispatches the event with A's world coordinates and hit classification.",
+   "size": "function",
+   "cause": "saved route updated before a successful sample",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/carry.ts"
+   ]
+  },
+  {
+   "id": "D84",
+   "claim": "A stopped keydown leaves a deferred peer listener on the document",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts:57 (onBubble)",
+   "severity": "medium",
+   "scenario": "A capture-phase keyboard channel declines a key and hands it to a same-surface page channel. A focused widget stops propagation before the document bubble phase. Each repeat stopped by that widget adds another listener retaining its event and peers. They survive dispatcher teardown and accumulate until an event of that type reaches the document.",
+   "size": "function",
+   "cause": "once-listener cleanup depends on bubbling",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "The hover cursor and live prediction stay in place after the pointer moves to a point that cannot be mapped",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:173 (hoverPainting.refresh)",
+   "severity": "medium",
+   "scenario": "Hover a resize affordance in a view whose clientToWorld returns null in its letterbox, then move into the letterbox without leaving the canvas. idleCursor returns undefined before updating the trace, and refresh keeps the resize override and the old press prediction where there is no routable press.",
+   "size": "function",
+   "cause": "unmappable point leaves previous prediction installed",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ]
+  },
+  {
+   "id": "D86",
+   "claim": "Hover-off for the previous view is deferred when the pointer enters an unmappable part of another view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:69 (hoverReports.hover)",
+   "severity": "medium",
+   "scenario": "Hover a node in view A, then move into view B where its clientToWorld returns null, such as in a letterbox. The early return precedes the cross-view check, so A gets no hover-off until a sample maps again or the pointer leaves the surface. A hover highlight can remain indefinitely while the pointer rests in B.",
+   "size": "function",
+   "cause": "cross-view settlement depends on successful world mapping",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ]
+  },
+  {
+   "id": "D87",
+   "claim": "A drop can be refused before its readable text is materialized",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:122 (ingestInput.onDrop)",
+   "severity": "low",
+   "scenario": "A host accepts a dragged image with an accompanying text URL. Its Action.enabled allows pending drag previews while the image is withheld, then requires a supported URL once the image is readable. Dragover accepts the payload while the image is pending. At drop, captureDrop supplies the actual file but still represents the URL as pending. onDrop gets no winner and returns before drop.read can obtain the URL that would make dispatch succeed.",
+   "size": "design",
+   "cause": "definitive acceptance uses pending string data",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A hover-off on pointerleave is dispatched with the modifiers from the last move instead of those on the pointerleave event",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:307 (onLeave)",
+   "severity": "medium",
+   "scenario": "Move over the canvas without Shift, then hold Shift while moving directly onto a sibling, with no intervening key notification to this dispatcher. The pointerleave carries Shift, but only its pointer ID reaches leave(), which passes the last on-canvas sample to hoverReports.leave(). A Shift hover-off binding misses this exit even though Shift is in the exit event.",
+   "size": "function",
+   "cause": "exit event modifiers discarded",
+   "confidence": "sure",
+   "recurs": "D62",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A drag accepted before its file type is known can go unclaimed on release, so the browser navigates to the dropped file",
+   "where": "packages/routing/src/interactions/dispatcher/channels/ingest.ts:122 (onDrop)",
+   "severity": "medium",
+   "scenario": "Drag a local PDF onto a canvas with only an image drop binding in a browser that withholds the file MIME during dragover. The unknown MIME can match the image binding, so the canvas shows a copy target and cancels dragover. When the actual PDF type is revealed at drop, leaveAll has already discarded the acceptance state, and the handler returns before preventDefault. The browser can open the PDF in the tab after the canvas advertised that it would take the drop.",
+   "size": "function",
+   "cause": "drop forgets provisional ownership",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A wheel routed elsewhere makes hover-off report the pre-drag hit",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:94 (hoverReports.leave)",
+   "severity": "medium",
+   "scenario": "Hover a mark in the root, press and drag to empty space in the root with no held hover binding, then wheel over an inset while still held and leave the canvas. The stale sample needs refreshing at the last drag point. Instead factsAt uses the inset's route left by the wheel, and settle rejects that sample as belonging to another view. The root gets a hover-off reporting the old mark and coordinates instead of the last root hit and coordinates.",
+   "size": "function",
+   "cause": "stale hit sampled in ambient route instead of the pointer's route",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A nested surface's release can restore its hover-only ancestor's cursor",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:288 (released)",
+   "severity": "medium",
+   "scenario": "Mount an outer dispatcher with pointer off and hover true, and a nested dispatcher on a child. Move onto the child, where the outer channel treats the pointer as having left, then click without moving. The outer document-level pointerup listener reaches releasedOver, which accepts the ancestor in the composed path. released repopulates last and queues an outer cursor prediction, even though the pointer is still on the nested surface. The ordinary hover option should keep the ancestor's prediction withdrawn there.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "hover-only release listener lacks the move listener's nested-surface ownership check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A synchronous hover action can invalidate the hit that cursor prediction then reuses",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:241 (reportMove)",
+   "severity": "medium",
+   "scenario": "A hover action switches which affordances are active under the pointer, for example by opening handles around the hovered node through a synchronous overlay update. reports.hover samples before dispatching the action, and paint.refresh(true) uses that sample when the point and view are unchanged. The next real press hit-tests the updated overlay. The cursor can show the previous affordance or skip the new one until another refresh.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "function",
+   "cause": "hit cache survives synchronous hover dispatch",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A nested keystroke can consume the bubble listener that is waiting for an earlier keystroke",
+   "where": "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts:57 (onBubble)",
+   "severity": "low",
+   "scenario": "A keyboard-first holder declines a key and queues a page peer. The focused widget forwards a different key synchronously with dispatchEvent and lets the original continue. The forwarded key hits the one-shot listener and removes it even though the identity check fails. When the original key reaches document bubble, its page peer and every peer after it miss their turn.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+   ],
+   "size": "function",
+   "cause": "listener expires before checking event identity",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A carry ending at an unmappable point reports the previous move's modifiers instead of the current ones",
+   "where": "packages/routing/src/interactions/dispatcher/channels/carry.ts:52 (receive)",
+   "severity": "medium",
+   "scenario": "Carry over a mapped point with Shift up, move into an unmappable margin of the same surface, then hold Shift and release. The move cannot update pin.last. The terminal fallback spreads pin.last into the drop, so the receiving action sees Shift up and can commit the wrong modifier-dependent operation. The last mapped point is a valid fallback for the geometry, while modifiers should come from the terminal input.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/carry.ts"
+   ],
+   "size": "function",
+   "cause": "cached event reused for terminal modifiers",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Pointer release can leave hover history in the view where the pointer last moved",
+   "where": "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:83 (released)",
+   "severity": "low",
+   "scenario": "Move over view A, then press and release with the final pointerup in adjacent view B before a pointermove at the final position is delivered. The release channel routes to B and supplies its coordinates. With no unheard move, stale is false and released exits. A keeps its hover until the next move, and the next hover in B has no from hit for the release point. The release should settle the changed view and sample its own point.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+   ],
+   "size": "function",
+   "cause": "release sampling gated on unheard moves",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -2223,9 +2633,395 @@
    }
   ],
   "after": 10,
-  "lines": 2064
+  "lines": 2064,
+  "earlier": [
+   {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/01-claude.md",
+      "costUsd": 2.0519906000000003,
+      "minutes": 6.20375,
+      "at": "2026-11-26T00:34:03.699Z",
+      "findings": 4
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 1.8377422,
+      "minutes": 5.041449999999999,
+      "at": "2026-11-26T00:39:06.397Z",
+      "findings": 2
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 0.8423498,
+      "minutes": 3.5938833333333333,
+      "at": "2026-11-26T00:42:42.235Z",
+      "findings": 4
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 1.7993058,
+      "minutes": 5.5132666666666665,
+      "at": "2026-11-26T00:48:13.205Z",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 1.2887392000000002,
+      "minutes": 5.390766666666667,
+      "at": "2026-11-26T00:53:36.771Z",
+      "findings": 3
+     },
+     {
+      "n": 6,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/06-claude.md",
+      "costUsd": 0.9617378,
+      "minutes": 3.8246666666666664,
+      "at": "2026-11-26T00:57:26.587Z",
+      "findings": 3
+     },
+     {
+      "n": 7,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/07-claude.md",
+      "costUsd": 1.31763,
+      "minutes": 5.2643,
+      "at": "2026-11-26T01:02:42.623Z",
+      "findings": 2
+     },
+     {
+      "n": 8,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/08-claude.md",
+      "costUsd": 1.3285396,
+      "minutes": 5.314116666666666,
+      "at": "2026-11-26T01:08:01.607Z",
+      "findings": 4
+     },
+     {
+      "n": 9,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/09-claude.md",
+      "costUsd": 1.0347033999999997,
+      "minutes": 4.299166666666667,
+      "at": "2026-11-26T01:12:19.669Z",
+      "findings": 4
+     },
+     {
+      "n": 10,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/10-claude.md",
+      "costUsd": 1.1241404000000002,
+      "minutes": 5.093016666666667,
+      "at": "2026-11-26T01:17:25.412Z",
+      "findings": 4
+     },
+     {
+      "n": 11,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/11-claude.md",
+      "costUsd": 1.0306704,
+      "minutes": 4.18645,
+      "at": "2026-11-26T01:21:36.715Z",
+      "findings": 4
+     },
+     {
+      "n": 12,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/12-claude.md",
+      "costUsd": 1.1177286,
+      "minutes": 4.599733333333333,
+      "at": "2026-11-26T01:26:12.825Z",
+      "findings": 3
+     },
+     {
+      "n": 13,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/13-claude.md",
+      "costUsd": 1.3818472000000002,
+      "minutes": 3.3525,
+      "at": "2026-11-26T01:29:34.095Z",
+      "findings": 6
+     },
+     {
+      "n": 14,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/14-claude.md",
+      "costUsd": 1.1026886,
+      "minutes": 5.0416,
+      "at": "2026-11-26T01:34:36.712Z",
+      "findings": 2
+     },
+     {
+      "n": 15,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/15-claude.md",
+      "costUsd": 0.8957114,
+      "minutes": 3.88935,
+      "at": "2026-11-26T01:38:30.186Z",
+      "findings": 4
+     },
+     {
+      "n": 16,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/16-claude.md",
+      "costUsd": 1.2064808,
+      "minutes": 4.687333333333334,
+      "at": "2026-11-26T01:43:11.596Z",
+      "findings": 3
+     },
+     {
+      "n": 17,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/17-claude.md",
+      "costUsd": 1.0214712,
+      "minutes": 3.93435,
+      "at": "2026-11-26T01:47:07.762Z",
+      "findings": 2
+     },
+     {
+      "n": 18,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/18-claude.md",
+      "costUsd": 1.6122322000000004,
+      "minutes": 3.859866666666667,
+      "at": "2026-11-26T01:50:59.449Z",
+      "findings": 4
+     },
+     {
+      "n": 19,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/19-claude.md",
+      "costUsd": 0.9832934000000001,
+      "minutes": 4.0737,
+      "at": "2026-11-26T01:55:03.966Z",
+      "findings": 2
+     },
+     {
+      "n": 20,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/20-claude.md",
+      "costUsd": 1.0383616,
+      "minutes": 4.60025,
+      "at": "2026-11-26T01:59:40.069Z",
+      "findings": 3
+     },
+     {
+      "n": 21,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/21-claude.md",
+      "costUsd": 0.8490786000000001,
+      "minutes": 3.4294666666666664,
+      "at": "2026-11-26T02:03:05.927Z",
+      "findings": 4
+     },
+     {
+      "n": 22,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/22-claude.md",
+      "costUsd": 1.1304816,
+      "minutes": 4.4943333333333335,
+      "at": "2026-11-26T02:07:35.678Z",
+      "findings": 3
+     },
+     {
+      "n": 23,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/23-claude.md",
+      "costUsd": 0.8770286,
+      "minutes": 3.7895333333333334,
+      "at": "2026-11-26T02:11:23.144Z",
+      "findings": 5
+     },
+     {
+      "n": 24,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/24-claude.md",
+      "costUsd": 1.2536348,
+      "minutes": 5.715716666666666,
+      "at": "2026-11-26T02:17:06.183Z",
+      "findings": 3
+     },
+     {
+      "n": 25,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/25-claude.md",
+      "costUsd": 0.714043,
+      "minutes": 3.0111833333333333,
+      "at": "2026-11-26T02:20:07.112Z",
+      "findings": 2
+     },
+     {
+      "n": 26,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/26-claude.md",
+      "costUsd": 1.1255726,
+      "minutes": 4.69915,
+      "at": "2026-11-26T02:24:49.333Z",
+      "findings": 3
+     },
+     {
+      "n": 27,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/27-claude.md",
+      "costUsd": 1.0472025999999999,
+      "minutes": 4.580583333333333,
+      "at": "2026-11-26T02:29:24.362Z",
+      "findings": 5
+     },
+     {
+      "n": 28,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/28-claude.md",
+      "costUsd": 1.0271058000000002,
+      "minutes": 4.8411333333333335,
+      "at": "2026-11-26T02:34:14.976Z",
+      "findings": 3
+     },
+     {
+      "n": 29,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/29-claude.md",
+      "costUsd": 1.1911518,
+      "minutes": 5.1942,
+      "at": "2026-11-26T02:39:26.822Z",
+      "findings": 3
+     },
+     {
+      "n": 30,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/30-claude.md",
+      "costUsd": 1.066426,
+      "minutes": 4.726383333333334,
+      "at": "2026-11-26T02:44:10.735Z",
+      "findings": 6
+     },
+     {
+      "n": 31,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/31-codex.md",
+      "costUsd": 0.3092396,
+      "minutes": 0.41441666666666666,
+      "at": "2026-11-26T23:20:12.140Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 7
+     },
+     {
+      "n": 32,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/32-claude.md",
+      "costUsd": 2.3979897999999995,
+      "minutes": 5.2290833333333335,
+      "at": "2026-11-28T00:55:28.500Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 33,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/33-claude.md",
+      "costUsd": 1.6051192,
+      "minutes": 5.68475,
+      "at": "2026-11-28T01:01:09.812Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 34,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/34-claude.md",
+      "costUsd": 1.3628048,
+      "minutes": 4.969216666666667,
+      "at": "2026-11-28T01:06:08.266Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 35,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/35-claude.md",
+      "costUsd": 1.2086810000000001,
+      "minutes": 4.478866666666667,
+      "at": "2026-11-28T01:10:37.822Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 36,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/36-claude.md",
+      "costUsd": 1.2277259999999999,
+      "minutes": 4.7378,
+      "at": "2026-11-28T01:15:22.276Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 37,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/37-claude.md",
+      "costUsd": 2.8952784000000005,
+      "minutes": 8.190533333333333,
+      "at": "2026-12-01T03:04:39.987Z",
+      "findings": 0
+     }
+    ],
+    "after": 37,
+    "lines": 5606
+   }
+  ]
  },
- "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "reviewAt": "9d24fe1ab05240d01dee46220d2631d4ee706862",
  "drifts": [
   {
    "after": 0,
@@ -2239,6 +3035,14 @@
    "to": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
    "kept": 0.998,
    "gained": 1
+  },
+  {
+   "after": 9,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+   "kept": 0.937,
+   "gained": 2,
+   "lost": 2
   }
  ],
  "lines": 1025,

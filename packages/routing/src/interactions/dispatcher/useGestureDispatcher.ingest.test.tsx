@@ -331,7 +331,7 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     const { container } = render(<Harness><Probe actionDef={makeProbeAction([{ kind: 'drop', types: ['image/*'] }], spy)} /></Harness>);
     const canvas = container.querySelector('canvas')!;
     const ev = makeDropEvent({
-      dataTransfer: { items: [{ kind: 'string', type: 'text/plain', getAsString: (cb: (s: string) => void) => cb('hi') }], files: [], types: ['text/plain'] },
+      dataTransfer: { items: [{ kind: 'string', type: 'text/plain' }], getData: () => 'hi', files: [], types: ['text/plain'] },
       clientX: 5, clientY: 5,
       altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
     });
@@ -350,14 +350,47 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     expect(dragOver(canvas, [], ['Files']).defaultPrevented).toBe(true);
   });
 
-  it('logs a drop whose items fail to read, rather than leaving the rejection unhandled', async () => {
+  it.each(['https://example.com/art', 'invalid'])('checks readable drop text against the gate: %s', (text) => {
+    const run = vi.fn();
+    const action: Action = {
+      ...makeProbeAction({ kind: 'drop' }, run),
+      enabled: (_deps, _point, carried) => carried?.items.some((item) =>
+        item.kind === 'string' ? item.text.startsWith('https://') : item.kind === undefined && item.pending === 'string')
+        ? true : 'not-applicable',
+    };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const dataTransfer = { items: [{ kind: 'string', type: 'text/plain' }], getData: () => text, files: [], types: ['text/plain'] };
+    const over = makeDropEvent({ dataTransfer, clientX: 0, clientY: 0 }, 'dragover');
+    const drop = makeDropEvent({ dataTransfer, clientX: 0, clientY: 0 });
+    act(() => { canvas.dispatchEvent(over); canvas.dispatchEvent(drop); });
+    expect(over.defaultPrevented).toBe(true);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(run).toHaveBeenCalledTimes(text.startsWith('https://') ? 1 : 0);
+  });
+
+  it('keeps a provisionally accepted file drop from navigating when its MIME is refused', () => {
+    const run = vi.fn();
+    const action = makeProbeAction({ kind: 'drop', types: ['image/*'] }, run);
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const over = makeDropEvent({ dataTransfer: { items: [], files: [], types: ['Files'] }, clientX: 0, clientY: 0 }, 'dragover');
+    const file = new File(['x'], 'x.pdf', { type: 'application/pdf' });
+    const drop = makeDropEvent({ dataTransfer: { items: [], files: [file], types: ['Files'] }, clientX: 0, clientY: 0 });
+    act(() => { canvas.dispatchEvent(over); canvas.dispatchEvent(drop); });
+    expect(over.defaultPrevented).toBe(true);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('logs a drop whose items fail to read, without propagating the read error', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const action = makeProbeAction([{ kind: 'drop' }], vi.fn());
       const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
       const canvas = container.querySelector('canvas')!;
-      const denied = { kind: 'string', type: 'text/plain', getAsString: () => { throw new Error('denied'); } };
-      act(() => { canvas.dispatchEvent(makeDropEvent({ dataTransfer: { items: [denied], files: [], types: ['text/plain'] } })); });
+      const denied = { kind: 'string', type: 'text/plain' };
+      act(() => { canvas.dispatchEvent(makeDropEvent({ dataTransfer: { items: [denied], getData: () => { throw new Error('denied'); }, files: [], types: ['text/plain'] } })); });
       await waitFor(() => {
         expect(error.mock.calls.some(([m]) => String(m).startsWith('weasel dispatcher'))).toBe(true);
       });

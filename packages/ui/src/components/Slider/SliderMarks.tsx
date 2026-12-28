@@ -4,6 +4,8 @@ import { useLatest } from '@weasel-js/react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
 import { alongBoxOf, crowdedBoxes } from './alongBox';
+import { fitTrack } from './fitTrack';
+import { hasLayout } from './hasLayout';
 import { GAP } from './staggerRows';
 import { useResizeWatch } from './useResizeWatch';
 import type { SliderGeometry } from './sliderGeometry';
@@ -40,10 +42,17 @@ export function labeledStopsOf(stopList: readonly SliderStop[], mode: NonNullabl
     .filter(({ stop, i }) => stop.label !== undefined && (mode === 'all' || i === 0 || i === last));
 }
 
-/** Which edge of a straight track a stop at fraction `f` stands at, if either. */
-function edgeOf(f: number, direction: 'ltr' | 'rtl'): 'left' | 'right' | undefined {
-  if (f !== 0 && f !== 1) return undefined;
-  return (f === 0) === (direction === 'ltr') ? 'left' : 'right';
+function fitStraightLabels(layer: HTMLElement, labels: readonly HTMLElement[]): void {
+  const rail = layer.parentElement!;
+  const track = rail.parentElement!;
+  const left = -rail.offsetLeft - track.clientLeft;
+  const edges = { left, right: left + track.offsetWidth };
+  for (const label of labels) label.style.marginLeft = '0px';
+  for (const label of labels) {
+    const width = label.offsetWidth;
+    const start = label.offsetLeft - width / 2;
+    label.style.marginLeft = `${fitTrack(start, width, edges) - start}px`;
+  }
 }
 
 /** The labels under their stops. Inside the track so it shares the track's width, not the row's: an inline
@@ -62,12 +71,15 @@ export function SliderStopLabels({ labeled, selected, valueToFraction, geometry,
 }): ReactElement {
   const latestReserve = useLatest(reserve);
   const measure = () => {
-    const labels = [...(layer.current?.querySelectorAll<HTMLElement>(':scope > [data-slider-stop-label]') ?? [])];
+    const el = layer.current;
+    if (!el) return;
+    const labels = [...el.querySelectorAll<HTMLElement>(':scope > [data-slider-stop-label]')];
+    if (!geometry.curved && hasLayout(el)) fitStraightLabels(el, labels);
     const crowded = crowdedBoxes(labels.map(alongBoxOf), GAP);
     labels.forEach((el, i) => el.toggleAttribute('data-crowded', crowded[i]));
     // A crowded label is only hidden, so it still measures and can return when the track widens; it reserves nothing.
     const tallest = maxOf(labels.filter((_, i) => !crowded[i]), (el) => el.offsetHeight);
-    latestReserve.current(tallest > 0 ? tallest : null);
+    latestReserve.current(tallest > 0 || hasLayout(el) ? tallest : null);
   };
   useLayoutEffect(measure);
   // The track's width moves every label without resizing one, and on a curve so do its metrics, which the probe resizes with.
@@ -82,7 +94,6 @@ export function SliderStopLabels({ labeled, selected, valueToFraction, geometry,
           className={geometry.curved ? `${s.stopLabel} ${on.onRun}` : s.stopLabel}
           data-slider-stop-label
           data-selected={selected.includes(stop.value) ? 'true' : undefined}
-          data-edge={geometry.curved ? undefined : edgeOf(valueToFraction(stop.value), geometry.direction)}
           style={geometry.place(valueToFraction(stop.value))}
         >
           {stop.label}

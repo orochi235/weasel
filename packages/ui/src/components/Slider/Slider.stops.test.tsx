@@ -221,12 +221,11 @@ describe('Slider stop labels', () => {
     expect(labelsOf(container)).toHaveLength(3);
   });
 
-  it('marks the labels a thumb rests on and the two ends', () => {
+  it('marks the labels a thumb rests on', () => {
     const { container } = render(
       <Slider min={0} max={100} stops={STOPS} thumbs={[{ value: 25 }, { value: 100 }]} onInput={() => {}} />,
     );
     expect(labelsOf(container).map(l => l.dataset.selected)).toEqual([undefined, 'true', 'true']);
-    expect(labelsOf(container).map(l => l.dataset.edge)).toEqual(['left', undefined, 'right']);
   });
 
   // jsdom has no layout, so this asserts the proxy: inside the track, the row
@@ -387,14 +386,4 @@ describe('Slider strict snapping', () => {
     expect(last(onInput)).toBe(35);
   });
 
-  it('holds a stop label to the track edge only where its stop sits at that edge', () => {
-    const edges = (stops: { value: number; label: string }[]) => {
-      const { container, unmount } = render(<Slider min={0} max={100} stops={stops} thumbs={[{ value: 50 }]} onInput={() => {}} />);
-      const out = [...container.querySelectorAll('[data-slider-stop-label]')].map(el => el.getAttribute('data-edge'));
-      unmount();
-      return out;
-    };
-    expect(edges([{ value: 40, label: 'Forty' }, { value: 60, label: 'Sixty' }])).toEqual([null, null]);
-    expect(edges([{ value: 0, label: 'Low' }, { value: 50, label: 'Mid' }, { value: 100, label: 'High' }])).toEqual(['left', null, 'right']);
-  });
 });

@@ -13,13 +13,16 @@ import { ActionDisabledReason, type Action } from '../actions/action';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import type { BodyClassification } from '@weasel-js/gestures';
-import type { DispatcherChannels } from './gestureDispatcherOptions';
+import { createDispatcher } from './dispatcher';
+import type { DispatcherChannels, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 import { startCarry } from '../carry';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
-function Probe({ actions, channels, classifyTarget }: {
+function Probe({ actions, channels, classifyTarget, views, project }: {
   actions: Action[];
   channels?: DispatcherChannels;
+  views?: UseGestureDispatcherOptions['views'];
+  project?: UseGestureDispatcherOptions['clientToWorld'];
   classifyTarget?: (w: { x: number; y: number }) => BodyClassification;
 }) {
   const registry = useActionsRegistry();
@@ -29,9 +32,10 @@ function Probe({ actions, channels, classifyTarget }: {
     canvasRef,
     actions: registry!,
     entriesById: new Map(),
-    clientToWorld: (x, y) => ({ x: x - 100, y: y - 100 }),
+    clientToWorld: project ?? ((x, y) => ({ x: x - 100, y: y - 100 })),
     channels,
     classifyTarget,
+    ...(views ? { views } : {}),
   });
   return <canvas ref={canvasRef} />;
 }
@@ -67,9 +71,9 @@ function source(): HTMLElement {
   return el;
 }
 
-function move(type: string, x: number, y: number): void {
+function move(type: string, x: number, y: number, shiftKey = false): void {
   act(() => {
-    document.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, buttons: 1, clientX: x, clientY: y }));
+    document.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, buttons: 1, clientX: x, clientY: y, shiftKey }));
   });
 }
 
@@ -78,6 +82,44 @@ function carryFrom(el: HTMLElement, cb?: Parameters<typeof startCarry>[3]) {
 }
 
 describe('useGestureDispatcher — carry channel', () => {
+  it.each([false, true])('keeps the carry route and position from the same mapped move, inset maps: %s', (maps) => {
+    const run = vi.fn();
+    const action: Action = { id: 'place', label: 'Place', defaultBinding: { kind: 'carry', mods: { shift: 'optional' } }, invoker: { timing: 'immediate', run } };
+    const inset = createDispatcher();
+    const handled = vi.spyOn(inset, 'handleInput');
+    const viewAt = (_pointer: number | null, x: number) => ({ id: x >= 200 ? 'inset' : null });
+    const target = {
+      id: 'inset', dispatcher: inset, affordanceAt: undefined, classifyTarget: undefined,
+      clientToWorld: (x: number, y: number) => maps ? { x: x - 200, y } : null,
+    };
+    render(<Harness><Probe actions={[action]} views={{ targets: () => [target], resolver: { at: viewAt, begin: viewAt, end: () => {} } }} /></Harness>);
+    carryFrom(source());
+    move('pointermove', 150, 160);
+    move('pointermove', 230, 160);
+    move('pointerup', 230, 160, true);
+    expect(run).toHaveBeenCalledOnce();
+    expect(run.mock.calls[0]?.[1]).toMatchObject({
+      world: maps ? { x: 30, y: 160 } : { x: 50, y: 60 }, mods: { shift: true },
+    });
+    expect(handled.mock.calls.some(([event]) => event.kind === 'carry' && event.stage === 'drop')).toBe(maps);
+  });
+
+  it('uses the exit modifier and last mapped point when a carry leaves at an unmappable point', () => {
+    const onEnd = vi.fn();
+    const action: Action = {
+      id: 'place', label: 'Place', defaultBinding: { kind: 'carry' },
+      invoker: { timing: 'ongoing', start: () => ({ onEnd }) },
+    };
+    render(<Harness><Probe actions={[action]} project={(x, y) => x >= 100 ? { x, y } : null} /></Harness>);
+    const carry = carryFrom(source());
+    move('pointermove', 150, 160);
+    move('pointermove', 20, 20, true);
+    act(() => { carry.cancel(); });
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({
+      world: { x: 150, y: 160 }, modifiers: expect.objectContaining({ shift: true }),
+    }), 'cancel');
+  });
+
   it('a release over the canvas fires its carry binding at the world point', () => {
     const run = vi.fn();
     render(<Harness><Probe actions={[{ id: 'place', label: 'Place', defaultBinding: { kind: 'carry' }, invoker: { timing: 'immediate', run } }]} /></Harness>);

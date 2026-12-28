@@ -24,6 +24,15 @@ const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttr
 const drawn = (story: typeof Single, controls: Record<string, unknown> = {}) => <>{story.render!({ ...meta.args, ...story.args, ...controls } as never, {} as never)}</>;
 
 describe('Slider stories, their controls edited', () => {
+  it('keeps both ends reachable when Min crosses Max', () => {
+    render(drawn(Single, { min: 2, max: 1 }));
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'End' });
+    const end = values()[0]!;
+    fireEvent.keyDown(thumb, { key: 'Home' });
+    expect(values()[0]).toBeLessThan(end);
+  });
+
   it('keeps a thumb inside a range shrunk under it', () => {
     const { rerender } = render(drawn(Single));
     rerender(drawn(Single, { max: 0.2 }));
@@ -208,6 +217,22 @@ describe('Slider RegionsOnALogScale story', () => {
 describe('Slider stories, the controls each shows', () => {
   const hidden = (story: { argTypes?: unknown }, name: string) =>
     (story.argTypes as Record<string, { table?: { disable?: boolean } }> | undefined)?.[name]?.table?.disable === true;
+
+  it('shows range controls that can represent each story’s default', () => {
+    type Control = { control?: { type?: string; min?: number; max?: number }; table?: { disable?: boolean } };
+    for (const [name, story] of Object.entries(stories)) {
+      if (name === 'default') continue;
+      const args = new Map(Object.entries({ ...meta.args, ...story.args }));
+      const controls = { ...meta.argTypes, ...story.argTypes } as Record<string, Control>;
+      for (const [key, { control, table }] of Object.entries(controls)) {
+        if (table?.disable || control?.type !== 'range') continue;
+        const value = args.get(key);
+        expect(typeof value, `${name}.${key}`).toBe('number');
+        expect(value, `${name}.${key}`).toBeGreaterThanOrEqual(control.min!);
+        expect(value, `${name}.${key}`).toBeLessThanOrEqual(control.max!);
+      }
+    }
+  });
 
   it('gives the Thumb count control and its arg to the Playground alone', () => {
     expect(meta.args).not.toHaveProperty('thumbCount');

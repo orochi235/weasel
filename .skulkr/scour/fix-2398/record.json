@@ -1,0 +1,473 @@
+{
+ "run": 2398,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "899f966947ca6c000b5e3e8dfe62d434752db666",
+     "defects": [
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts",
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/carry.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/carry.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Stale cursor and prediction at unmappable points | scour | fixed a672cb30ec",
+       "sha": "a672cb30ec"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Stale hit after a handled hover | scour | fixed cf1886bddd",
+       "sha": "cf1886bddd"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Stale modifiers on hover exit | scour | fixed 64b36d05ec",
+       "sha": "64b36d05ec"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Missing hover-off when crossing into an unmappable view | scour | fixed c471a4affc",
+       "sha": "c471a4affc"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Hover history stays in the previous view on release | scour | fixed c471a4affc",
+       "sha": "c471a4affc"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] A wheel changes the route used to sample hover-off | scour | fixed c471a4affc",
+       "sha": "c471a4affc"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Unmappable carry endings use stale modifiers | scour | fixed 56e78de561",
+       "sha": "56e78de561"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] An unmappable carry move separates the route from its sample | scour | fixed 197a5e76b0",
+       "sha": "197a5e76b0"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Drop gates see pending text despite readable contents, ruling recorded in `docs/unruled.md` | scour | fixed 95ffb9937a",
+       "sha": "95ffb9937a"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] A refused drop loses provisional browser ownership | scour | fixed f5d78acbc2",
+       "sha": "f5d78acbc2"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] A stopped key event leaves a peer listener attached | scour | fixed 1ffda51616",
+       "sha": "1ffda51616"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] A nested key event consumes another event’s peer listener | scour | fixed 1ffda51616",
+       "sha": "1ffda51616"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Reentrant cleanup orphans a drop preview | scour | fixed a0640e37dd",
+       "sha": "a0640e37dd"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] A nested release restores the ancestor’s hover cursor | scour | fixed 50ea789dea",
+       "sha": "50ea789dea"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2398-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 72,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5192,
+       "total": 5192
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.83351518,
+     "minutes": 17.43539777777778
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.actions.invoke",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "899f966947ca6c000b5e3e8dfe62d434752db666",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+        "packages/routing/src/interactions/dispatcher/startGesture.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+        "packages/routing/src/interactions/actions/pressScope.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/dispatcher/startGesture.ts",
+        "packages/routing/src/interactions/actions/runGates.ts",
+        "packages/routing/src/interactions/dispatcher/inputFacts.ts",
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/actions/tuning.ts",
+        "packages/routing/src/interactions/actions/runGates.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/runGates.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/runGates.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperationStack.ts",
+        "packages/history/src/history.ts",
+        "packages/history/src/recording.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/history/src/journalSlot.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/useOngoingAction.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/useOngoingAction.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Double-click replay gates at the release point | scour | fixed 16afe66f3b",
+       "sha": "16afe66f3b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] A view’s own history is missed by the last-operation panel | scour | fixed 16afe66f3b",
+       "sha": "16afe66f3b"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Imported gesture replay loses its items | scour | fixed 16afe66f3b",
+       "sha": "16afe66f3b"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Gesture replay gates against canvas dependencies | scour | fixed 16afe66f3b",
+       "sha": "16afe66f3b"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Immediate drop replay loses its payload at the gate | scour | fixed 16afe66f3b",
+       "sha": "16afe66f3b"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] A UI edit’s panel rereads tuning after the final update | scour | fixed 815ca391d8",
+       "sha": "815ca391d8"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A parameterless UI update leaves stale panel values | scour | fixed 815ca391d8",
+       "sha": "815ca391d8"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Replacing a tuning mid-drag changes the panel values | scour | fixed 815ca391d8",
+       "sha": "815ca391d8"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Immediate replay picks up newer tuning defaults | scour | fixed 815ca391d8",
+       "sha": "815ca391d8"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Preview-only actions lose tuned view eligibility | scour | fixed f17b9ac7fd",
+       "sha": "f17b9ac7fd"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] An overriding gate loses earlier tuning parameters | scour | fixed f17b9ac7fd",
+       "sha": "f17b9ac7fd"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Adjustment evicts an unrelated undo branch, API ruling recorded in `docs/unruled.md` | scour | fixed 10d6df0414",
+       "sha": "10d6df0414"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Opening a journal leaves an unavailable adjustment visible, API ruling recorded in `docs/unruled.md` | scour | fixed 291e8d7364",
+       "sha": "291e8d7364"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Reentrant input loses the live edit’s control | scour | fixed d23ad2bd72",
+       "sha": "d23ad2bd72"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Commit ends a replacement edit opened during update | scour | fixed d23ad2bd72",
+       "sha": "d23ad2bd72"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] The action-binding error suggests a rejected phase | scour | fixed 76a46b34d3",
+       "sha": "76a46b34d3"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2398-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 72,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5192,
+       "total": 5192
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.0954459200000004,
+     "minutes": 19.926168888888892
+    }
+   ]
+  }
+ ],
+ "commit": "899f966947ca6c000b5e3e8dfe62d434752db666",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T17:01:19.575Z"
+}

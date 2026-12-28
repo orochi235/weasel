@@ -259,8 +259,9 @@ function listenHover(
 ): void {
   listenModifiers(listeners, win, hover.onKey);
   listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
+  const yieldsToNested = (e: PointerEvent) => !through && landedNestedIn(canvas, e);
   listeners.on(canvas, 'pointermove', (e: PointerEvent) => {
-    if (!through && landedNestedIn(canvas, e)) {
+    if (yieldsToNested(e)) {
       hover.onLeave(e);
       return;
     }
@@ -268,7 +269,10 @@ function listenHover(
     hover.moved(e);
   });
   // The pointer channel does this when it is on.
-  listeners.on(canvas?.ownerDocument, 'pointerup', hover.released, true);
+  listeners.on(canvas?.ownerDocument, 'pointerup', (e: PointerEvent) => {
+    if (yieldsToNested(e)) hover.onLeave(e);
+    else hover.released(e);
+  }, true);
   listeners.on(canvas?.ownerDocument, 'pointercancel', (e: PointerEvent) => { hover.canceled(e.pointerId); }, true);
 }
 

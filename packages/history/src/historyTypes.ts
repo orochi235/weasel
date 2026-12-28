@@ -191,6 +191,9 @@ export interface History {
    *  superseded version as an alternate future. The id a branch goes by is its first entry's, so that evicts it whole.
    *  Neither stack changes, and the redo stack is not a kept branch; no-op when no kept branch holds `id`. Optional, so a history that never branches need not answer. */
   dropBranch?(id: number): void;
+  /** Delay the kept-branch limit until the returned release is called, so a synchronous replacement can retire
+   *  its old branch before older branches are counted for eviction. Always release when the replacement settles. */
+  deferBranchLimit?(): () => void;
   /** The id of every entry the history holds: on the undo stack, on the redo stack, and in each kept branch, one
    *  forking from another included. An entry `serialize` leaves out is among them. For a caller keeping something
    *  beside each entry, which may let go of an id once it is not here. Optional, so a history that never branches
@@ -277,6 +280,8 @@ export interface History {
   /** The journal open on this history now, which applies and undoes in its place, or null: the innermost
    *  one when a journal is open inside another. Optional, so a history that never journals need not answer. */
   activeJournal?(): Journal | null;
+  /** Listen for a change to the journal directly open on this history. Returns an unsubscribe. */
+  observeJournal?(listener: () => void): () => void;
 }
 
 /** Read/write access to whatever holds the caller's selection. The engine

@@ -1,11 +1,11 @@
 # routing.interactions.actions.invoke: saturation
 
-Repeated blind reviews of the area `routing.interactions.actions.invoke` (19 files, 2052 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.actions.invoke` (23 files, 2052 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.23. `skulkr scour report routing.interactions.actions.invoke` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D47 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report routing.interactions.actions.invoke` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        8 |   3 |       33 |  14 |   5 |       50.4 |   17.4 |    17.6% | $0.47 |    $0.09 |     2.2 |
 |  10 | codex  |        5 |   0 |       33 |  14 |   2 |       77.1 |   44.1 |    17.4% | $0.46 |    $0.10 |     2.2 |
 |  11 | codex  |        5 |   3 |       36 |  17 |   2 |      101.7 |   65.7 |    20.0% | $0.46 |    $0.11 |     2.2 |
+|  12 | codex  |        8 |   8 |       44 |  25 |   2 |      187.2 |  143.2 |    27.1% | $0.67 |    $0.10 |     3.4 |
+|  13 | codex  |        7 |   2 |       46 |  22 |   7 |       77.9 |   31.9 |    21.3% | $0.50 |    $0.11 |     2.4 |
+|  14 | codex  |        7 |   3 |       49 |  25 |   3 |      145.7 |   96.7 |    23.4% | $0.59 |    $0.11 |     2.6 |
+|  15 | codex  |        9 |   3 |       52 |  27 |   3 |      165.4 |  113.4 |    23.3% | $0.61 |    $0.12 |     2.9 |
+|  16 | codex  |        7 |   3 |       55 |  29 |   4 |      153.6 |   98.6 |    23.5% | $0.62 |    $0.12 |     2.8 |
 
 ## Estimates
 
@@ -34,7 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        26 |       46 |       11.0 |  108.3 |    27.4% |       – |
+| codex       | Chao2     |         5 |       19 |       47.8 |   28.8 |    29.1% |       – |
+| all sources | Chao2     |        31 |       65 |       16.0 |  139.7 |    28.5% |       – |
 
 ## Defects
 
@@ -88,3 +94,22 @@ Each source's column counts the occasions that found the defect.
 | D44 | When the rerun during an adjustment fails, the original edit is left undone                                                                                   | packages/routing/src/interactions/actions/lastOperation.ts:171 (LastOperationKeeper.adjust)            |    11 |     1 | medium   |
 | D45 | Activating an outer canvas leaves root commands pointed at its nested canvas                                                                                  | packages/routing/src/interactions/actions/scopeNode.ts:54 (ScopeNode.activate)                         |    11 |     1 | medium   |
 | D46 | The ongoing action context docs state the wrong dependency contract for controls                                                                              | packages/routing/src/interactions/actions/invoker.ts:115 (InvocationCtx.deps)                          |    11 |     1 | low      |
+| D47 | An enabled override drops params supplied by earlier tunings                                                                                                  | packages/routing/src/interactions/actions/tuning.ts:165 (tuneOnce)                                     |    12 |     5 | medium   |
+| D48 | A preview-only action's tuned view disappears from its eligibility check                                                                                      | packages/routing/src/interactions/actions/tuning.ts:128 (invokedParams)                                |    12 |     5 | medium   |
+| D49 | Adjusting an imported edit loses the items its gate needs                                                                                                     | packages/routing/src/interactions/actions/lastOperation.ts:302 (LastOperationKeeper.ongoing)           |    12 |     3 | medium   |
+| D50 | The last-operation panel remembers UI params after an update clears them                                                                                      | packages/routing/src/interactions/actions/lastOperation.ts:305 (LastOperationKeeper.ongoing)           |    12 |     2 | medium   |
+| D51 | A reentrant input can leave a live UI edit without its controller                                                                                             | packages/routing/src/interactions/actions/useOngoingAction.ts:85 (useOngoingAction)                    |    12 |     1 | medium   |
+| D52 | Adjusting an edit can evict an unrelated undo branch                                                                                                          | packages/routing/src/interactions/actions/lastOperation.ts:192 (LastOperationKeeper.adjust)            |    12 |     1 | medium   |
+| D53 | Replacing a tuning during a drag makes the panel describe the wrong commit                                                                                    | packages/routing/src/interactions/actions/lastOperation.ts:310 (LastOperationKeeper.ongoing)           |    12 |     4 | medium   |
+| D54 | An immediate drop replay is gated as a point-only trigger                                                                                                     | packages/routing/src/interactions/actions/scopeOperationHost.ts:48 (createScopeOperationHost)          |    12 |     5 | medium   |
+| D55 | Adjusting an immediate last operation can execute a replacement action instead of the one that originally ran                                                 | packages/routing/src/interactions/actions/lastOperation.ts:245 (LastOperationKeeper.wrap)              |    13 |     1 | medium   |
+| D56 | Last-operation tracking gives a move callback to ongoing handles that only define an end                                                                      | packages/routing/src/interactions/actions/lastOperation.ts:334 (LastOperationKeeper.ongoing)           |    13 |     1 | medium   |
+| D57 | The action-binding validation error recommends another phase that validation also rejects                                                                     | packages/routing/src/interactions/actions/registry.ts:174 (validateActionBindings)                     |    14 |     1 | low      |
+| D58 | Starting a journal leaves the previous history operation advertised as adjustable                                                                             | packages/routing/src/interactions/actions/lastOperation.ts:344 (hold)                                  |    14 |     1 | low      |
+| D59 | Immediate replay lets newer tuning defaults fill fields absent from the captured run                                                                          | packages/routing/src/interactions/actions/scopeOperationHost.ts:49 (createScopeOperationHost)          |    14 |     2 | medium   |
+| D60 | Gesture adjustment checks the canvas deps instead of the originating view's deps                                                                              | packages/routing/src/interactions/actions/scopeOperationHost.ts:35 (createScopeOperationHost)          |    15 |     1 | medium   |
+| D61 | A UI edit's panel can show a tuning value that changed after its final update                                                                                 | packages/routing/src/interactions/actions/lastOperation.ts:304 (LastOperationKeeper.ongoing)           |    15 |     1 | medium   |
+| D62 | An edit in a view with its own history never opens the last-operation panel                                                                                   | packages/routing/src/interactions/actions/lastOperation.ts:268 (LastOperationKeeper.ongoing)           |    15 |     1 | medium   |
+| D63 | Adjusting an immediate double-click edit checks eligibility at the release point instead of the press point                                                   | packages/routing/src/interactions/actions/lastOperation.ts:245 (LastOperationKeeper.wrap)              |    16 |     1 | medium   |
+| D64 | An under tuning also changes the precedence of its enabled override                                                                                           | packages/routing/src/interactions/actions/tuning.ts:194 (underFirst)                                   |    16 |     1 | medium   |
+| D65 | A reentrant UI update can make commit end the replacement edit instead of the one it was called for                                                           | packages/routing/src/interactions/actions/useOngoingAction.ts:97 (useOngoingAction)                    |    16 |     1 | low      |

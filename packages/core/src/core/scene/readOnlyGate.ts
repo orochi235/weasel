@@ -42,6 +42,8 @@ export const HISTORY_WRITES = [
 
 const HISTORY_ANSWERS = {
   undo: undefined, redo: undefined, seal: undefined, canUndo: false, canRedo: false, activeJournal: null, openJournals: [],
+  // Which branches the shared history keeps is the document's, so nothing is deferred and there is nothing to release.
+  deferBranchLimit: () => {},
 } as const satisfies Partial<Record<keyof SceneHistory, unknown>>;
 
 /** Methods of a journal the session handed out that edit through it. Closing one is not among them, since its edits are

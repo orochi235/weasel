@@ -394,15 +394,16 @@ describe('the last operation', () => {
     const seen: unknown[] = [];
     const base = widen(doc, history);
     const run = base.invoker!.timing === 'immediate' ? base.invoker!.run : () => undefined;
-    let axis = 'x';
+    let style: { color: string; opacity?: number } = { color: 'red' };
     act(() => {
       registry.register({ ...base, id: 'widenAlong', invoker: { timing: 'immediate', run: (d, p) => { seen.push(p); return run(d, p); } } });
-      registry.tune(dynamicActionId('widenAlong'), { params: () => ({ axis }) });
+      registry.tune(dynamicActionId('widenAlong'), { params: () => ({ style }) });
     });
     act(() => { registry.trigger(dynamicActionId('widenAlong'), { by: 2 }); });
-    axis = 'y';
+    style = { color: 'blue', opacity: 0.5 };
     act(() => { store.adjust({ by: 4 }); });
-    expect(seen.at(-1)).toMatchObject({ axis: 'x', by: 4 });
+    expect(seen.at(-1)).toMatchObject({ by: 4 });
+    expect(seen.at(-1)).toHaveProperty('style', { color: 'red' });
   });
 
   it('stores no session params for an action a tuning keeps them for, so none surface once it is gone', () => {

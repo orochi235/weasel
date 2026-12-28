@@ -96,9 +96,18 @@ function useThumbs(initial: () => Thumb[], controls: SliderControls) {
   return [next, setThumbs] as const;
 }
 
+function linearDomainOf(min: number, max: number): { min: number; max: number } {
+  const low = Number.isFinite(min) ? min : 0;
+  const high = Number.isFinite(max) ? max : 1;
+  if (low !== high) return { min: Math.min(low, high), max: Math.max(low, high) };
+  const span = Math.max(1, Math.abs(low) * Number.EPSILON);
+  return low >= 0 ? { min: low - span, max: low } : { min: low, max: low + span };
+}
+
 function Wrapper({ initial, ...rest }: { initial: Thumb[] } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
-  const [thumbs, setThumbs] = useThumbs(() => initial, rest);
-  return <Slider {...rest} thumbs={thumbs} onInput={setThumbs} />;
+  const args = { ...rest, ...linearDomainOf(rest.min, rest.max) };
+  const [thumbs, setThumbs] = useThumbs(() => initial, args);
+  return <Slider {...args} thumbs={thumbs} onInput={setThumbs} />;
 }
 
 export const Single: Story = {
@@ -134,6 +143,7 @@ export const SnapsToStops: Story = {
  *  the text's height whatever the thumb's size, so a small thumb leaves no gap under it. */
 export const DotWithReadoutsBelow: Story = {
   args: { thumbShape: 'dot', trackHeight: 'var(--wzl-slider-track-h)', thumbSize: 'var(--wzl-slider-thumb-size)', readoutPlacement: 'below-thumb', step: 0.01 },
+  argTypes: { trackHeight: { table: { disable: true } } } as never,
   render: (args) => <Wrapper {...args} initial={[{ value: 0.32 }, { value: 0.75 }]} />,
 };
 
@@ -141,6 +151,7 @@ export const DotWithReadoutsBelow: Story = {
  *  the readout shows the display's word for it. */
 export const EndlessEnd: Story = {
   args: { min: 0, max: 5000, step: 50, endless: 'max', display: withInfinity(unit('ms'), 'never') },
+  argTypes: { step: { control: { type: 'range', min: 1, max: 500, step: 1 } } } as never,
   render: (args) => <Wrapper {...args} initial={[{ value: Infinity }]} />,
 };
 
@@ -258,14 +269,15 @@ export const ThumbFit: Story = {
     const ends: Thumb[] = [{ value: 0 }, { value: 0.5 }, { value: 1 }];
     return (
       <div className={st.stack}>
-        <Wrapper {...args} thumbFit="inside" initial={ends} renderTrack={hue} />
-        <Wrapper {...args} thumbFit="overhang" initial={ends} renderTrack={hue} />
+        <Wrapper {...args} aria-label={`${args['aria-label']} (inside)`} thumbFit="inside" initial={ends} renderTrack={hue} />
+        <Wrapper {...args} aria-label={`${args['aria-label']} (overhang)`} thumbFit="overhang" initial={ends} renderTrack={hue} />
       </div>
     );
   },
 };
 
-function ActiveRangeHatchStory({ args }: { args: Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' | 'renderTrack'> }) {
+function ActiveRangeHatchStory({ args: controls }: { args: Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' | 'renderTrack'> }) {
+  const args = { ...controls, ...linearDomainOf(controls.min, controls.max) };
   const [thumbs, setThumbs] = useThumbs(() => [
     { value: 0.3, shape: 'notched' },
     { value: 0.75, shape: 'notched' },
@@ -307,7 +319,7 @@ function regionEdge(value: number, span: number): string {
 export const RegionsOnALogScale: Story = {
   args: { min: 1, max: 1000, step: 0, constraint: 'ordered', trackHeight: 28, regionDrag: true, readoutPlacement: 'below-thumb' } as never,
   // Regions run between neighbors in list order, so thumbs free to cross would turn the middle one inside out.
-  argTypes: { constraint: { table: { disable: true } } } as never,
+  argTypes: { constraint: { table: { disable: true } }, step: { control: { type: 'range', min: 0, max: 100, step: 1 } } } as never,
   render: (args) => {
     const domain = logDomainOf(args.min, args.max);
     // A third and two thirds of the way along the track (10 and 100 on 1–1000), placed again when the domain changes.
@@ -343,7 +355,7 @@ const ZOOM_STOPS = [2, 4, 8, 16].map((v) => ({ value: v, label: `${v}×` }));
 type CurvedStoryArgs = Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' | 'renderTrack'>;
 
 /** What each curved story draws fixes its min and max, so their controls are hidden there. */
-const FIXED_DOMAIN = { min: { table: { disable: true } }, max: { table: { disable: true } } } as never;
+const FIXED_DOMAIN = { min: { table: { disable: true } }, max: { table: { disable: true } } };
 
 function ZoomAlongALensRimStory({ args }: { args: CurvedStoryArgs }) {
   const [thumbs, setThumbs] = useThumbs(() => [{ value: 4 }], args);
@@ -359,7 +371,7 @@ function ZoomAlongALensRimStory({ args }: { args: CurvedStoryArgs }) {
 /** A lens's zoom along its bottom rim: detents at 2×, 4×, 8× and 16×, the labels hanging outside the circle. */
 export const ZoomAlongALensRim: Story = {
   args: { min: 2, max: 16, stops: ZOOM_STOPS, spacing: 'even', snap: 'strict', readoutPlacement: 'below-thumb', trackHeight: undefined },
-  argTypes: FIXED_DOMAIN,
+  argTypes: { ...FIXED_DOMAIN, trackHeight: { table: { disable: true } } } as never,
   render: (args) => <ZoomAlongALensRimStory args={args} />,
 };
 
@@ -385,11 +397,11 @@ export const HueAlongADial: Story = {
 /** In a right-to-left locale the values run from the right end, straight or curved, and ArrowRight steps down. */
 export const RightToLeft: Story = {
   args: { min: 2, max: 16, stops: ZOOM_STOPS, spacing: 'even', snap: 'strict', readoutPlacement: 'below-thumb', trackHeight: undefined },
-  argTypes: FIXED_DOMAIN,
+  argTypes: { ...FIXED_DOMAIN, trackHeight: { table: { disable: true } } } as never,
   render: (args) => (
     <div dir="rtl">
-      <Wrapper {...args} renderReadout={(t) => `${t.value}×`} initial={[{ value: 4 }]} />
-      <ZoomAlongALensRimStory args={args} />
+      <Wrapper {...args} aria-label={`${args['aria-label']} (straight)`} renderReadout={(t) => `${t.value}×`} initial={[{ value: 4 }]} />
+      <ZoomAlongALensRimStory args={{ ...args, 'aria-label': `${args['aria-label']} (curved)` }} />
     </div>
   ),
 };
@@ -423,11 +435,12 @@ function countedTo(thumbs: Thumb[], count: number, min: number, max: number): Th
 function PlaygroundView({
   thumbCount,
   setCount,
-  ...sliderArgs
+  ...controls
 }: {
   thumbCount: number;
   setCount: (n: number) => void;
 } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
+  const sliderArgs = { ...controls, ...linearDomainOf(controls.min, controls.max) };
   const { min, max } = sliderArgs;
   const [kept, setThumbs] = useThumbs(() => evenlySpacedThumbs(thumbCount, min, max), sliderArgs);
   const thumbs = countedTo(kept, thumbCount, min, max);

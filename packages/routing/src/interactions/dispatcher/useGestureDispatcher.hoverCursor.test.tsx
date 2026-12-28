@@ -296,7 +296,7 @@ describe('hover-cursor pump', () => {
     act(() => { fire(canvas, 'pointermove', { pointerId: 1, clientX: 10, altKey: true }); });
     act(() => { fire(canvas, 'pointermove', { pointerId: 2, clientX: 40, altKey: true }); });
     expect(canvas.style.cursor).toBe('');
-    act(() => { fire(canvas, 'pointerleave', { pointerId: 2 }); });
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 2, altKey: true }); });
     expect(canvas.style.cursor).toBe('copy');
   });
 

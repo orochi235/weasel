@@ -1,0 +1,286 @@
+{
+ "run": 2399,
+ "areas": [
+  {
+   "area": "ui.components.Slider.readouts",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a81792d105eea9590dff1c2d39a63590b8be7cc4",
+     "defects": [
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/ReadoutsInline.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/stackAlong.ts",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderMarks.tsx",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderMarks.tsx"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/ReadoutsBelow.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/ReadoutsBelow.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Oversized below-thumb readout spills past the track (scour) — fixed dab971d65f",
+       "sha": "dab971d65f"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] A long inline value overflows its own row (scour) — fixed dab971d65f",
+       "sha": "dab971d65f"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Shifting a wrapping readout changes its measured size (scour) — fixed 79e7efe58c",
+       "sha": "79e7efe58c"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Block readouts lose their separators (scour) — fixed 33b260f63d",
+       "sha": "33b260f63d"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Empty inline values add height (scour) — fixed 33b260f63d, with follow-up 00219558ef",
+       "sha": "33b260f63d"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A revealed slider reserves space for an empty readout (scour) — fixed 33b260f63d",
+       "sha": "33b260f63d"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] A border-box reset shrinks the track floor (scour) — fixed bf3d534be9. The content-box ruling is recorded in `docs/unruled.md`.",
+       "sha": "bf3d534be9"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Crossed story bounds make the thumb immovable (scour) — fixed 3d69b44601",
+       "sha": "3d69b44601"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] The dot story exposes a numeric control for a CSS token (scour) — fixed 4c1a19a107",
+       "sha": "4c1a19a107"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] The endless story cannot restore its default step (scour) — fixed 4c1a19a107",
+       "sha": "4c1a19a107"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Paired sliders share accessible names (scour) — fixed 471b84f52c",
+       "sha": "471b84f52c"
+      },
+      {
+       "id": "D62",
+       "verdict": "question",
+       "line": "[D62] Inward readouts can cover the far side of the ring (scour) — question (Moving a readout outside requires the curved stack to check the band at the final row positions and repack after a side change. This remains open.)",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Empty stop labels reserve a gap (scour) — fixed 14e0d82ed8",
+       "sha": "14e0d82ed8"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Near-end stop labels spill past the track (scour) — fixed ea918c3e9b",
+       "sha": "ea918c3e9b"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] A track as narrow as its thumb reserves empty readout space (scour) — fixed 8658a3428b",
+       "sha": "8658a3428b"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] One tall readout sets every row’s height (scour) — fixed de322c0d18",
+       "sha": "de322c0d18"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2399-ui.components.Slider.readouts-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 561,
+       "total": 561
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7403407,
+     "minutes": 7.454
+    },
+    {
+     "n": 2,
+     "on": "67e1b12e97bfa3c1fb69dd56e0c61a68abd93f62",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Curved Slider stories overflow narrow previews (scour) | fixed df9bcd0c01",
+       "sha": "df9bcd0c01"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2399-ui.components.Slider.readouts-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 561,
+       "total": 561
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.43751339999999994,
+     "minutes": 1.1123666666666667
+    }
+   ]
+  }
+ ],
+ "commit": "a81792d105eea9590dff1c2d39a63590b8be7cc4",
+ "on": "main",
+ "started": "2026-12-28T17:14:26.561Z"
+}

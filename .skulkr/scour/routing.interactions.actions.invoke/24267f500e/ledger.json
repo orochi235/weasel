@@ -9,9 +9,13 @@
   "packages/routing/src/interactions/actions/lastOperationValues.ts",
   "packages/routing/src/interactions/actions/modifierRoles.ts",
   "packages/routing/src/interactions/actions/overlay.ts",
+  "packages/routing/src/interactions/actions/pressScope.ts",
+  "packages/routing/src/interactions/actions/previewItems.typetest.ts",
   "packages/routing/src/interactions/actions/proposedNode.ts",
   "packages/routing/src/interactions/actions/refusal.ts",
   "packages/routing/src/interactions/actions/registry.ts",
+  "packages/routing/src/interactions/actions/runGates.ts",
+  "packages/routing/src/interactions/actions/runParams.ts",
   "packages/routing/src/interactions/actions/scopeNode.ts",
   "packages/routing/src/interactions/actions/scopeOperationHost.ts",
   "packages/routing/src/interactions/actions/showPreview.ts",
@@ -145,6 +149,66 @@
    "at": "2026-12-22T22:17:25.017Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6688270000000001,
+   "minutes": 3.40015,
+   "at": "2026-12-27T09:33:25.839Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4997825,
+   "minutes": 2.37605,
+   "at": "2026-12-27T09:36:02.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5926127,
+   "minutes": 2.6487333333333334,
+   "at": "2026-12-27T09:38:46.591Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6110198,
+   "minutes": 2.9374333333333333,
+   "at": "2026-12-27T09:41:50.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6168009000000001,
+   "minutes": 2.7670166666666667,
+   "at": "2026-12-27T09:44:43.358Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1209,6 +1273,459 @@
      11
     ]
    }
+  },
+  {
+   "id": "D47",
+   "claim": "An enabled override drops params supplied by earlier tunings",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:165 (tuneOnce)",
+   "severity": "medium",
+   "scenario": "Tune an immediate command with `{ params: { axis: 'x' } }`, then use a separate tuning to override its gate with one that requires `params.axis === 'x'`. Trigger it without explicit params. Its invoker would receive the tuned axis, but the override replaces the wrapper carrying that axis and refuses the command.",
+   "size": "function",
+   "cause": "replacing the gate discards its parameter layers",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/runGates.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "A preview-only action's tuned view disappears from its eligibility check",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:128 (invokedParams)",
+   "severity": "medium",
+   "scenario": "Register an action with a preview and a rule restricting it to the minimap, then tune it with `{ params: { viewId: 'minimap' } }`. Calling `registry.preview` with no explicit params refuses the preview because an action with neither an invoker nor an enabled callback has no recorded params for eligibility, even though its preview callback is wrapped with those params.",
+   "size": "design",
+   "cause": "invocation params are inferred solely from invoker and enabled wrappers",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/runGates.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Adjusting an imported edit loses the items its gate needs",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:302 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "Bind an ongoing import action to a file drop, with an enabled predicate that accepts only images in `carried.items` and a replayable placement commit. The dispatcher gives the predicate the dropped image and commits the handle. Changing the placement in the last-operation panel undoes it, then asks the predicate with no carried items, restores the old edit and dismisses the panel. The same loss happens for a paste with a content-dependent gate.",
+   "size": "function",
+   "cause": "the replay gate captures carry payloads but omits drop and paste arrivals",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "The last-operation panel remembers UI params after an update clears them",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:305 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "Begin a replayable width edit with width 8, call the public `control.update()` to preview the action's default width, then commit. The action's move receives no params and can commit the default, but the panel initializes its width field to 8. A subsequent adjustment to a different field replays with that stale width.",
+   "size": "line",
+   "cause": "the keeper only records updates that contain a params object",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A reentrant input can leave a live UI edit without its controller",
+   "where": "packages/routing/src/interactions/actions/useOngoingAction.ts:85 (useOngoingAction)",
+   "severity": "medium",
+   "scenario": "Two controls drive the same action. When B starts, A's `onEnded` synchronously calls B's `input` to restore a linked control value. The inner start wins and B stores its live handle. The outer start then returns null because the dispatcher detects the newer start, and overwrites B's handle with null. B's subsequent cancel or unmount cannot end the edit still in flight.",
+   "size": "function",
+   "cause": "the outer start publishes its result after a newer reentrant start",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Adjusting an edit can evict an unrelated undo branch",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:192 (LastOperationKeeper.adjust)",
+   "severity": "medium",
+   "scenario": "Use branching history with a limit of one. Make edit A, undo it, then make adjustable edit B so A remains as an alternate branch. Adjust B. The replacement pushes while B is on the redo stack, so history briefly adds B as a branch and evicts A to enforce the limit. The keeper then drops old B, leaving no alternate branch.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperationStack.ts",
+    "packages/history/src/history.ts",
+    "packages/history/src/recording.ts"
+   ],
+   "size": "design",
+   "cause": "branch eviction runs before the superseded entry is removed",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Replacing a tuning during a drag makes the panel describe the wrong commit",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:310 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "Start a replayable drag under a tuning with a static factor of 2. Release that tuning and register one with a factor of 3 before pointerup. An action reading its captured binding options on commit, as the stretch action in lastOperation.ongoing.test.tsx does, commits with factor 2. The keeper reads the live registration at release and shows 3. Adjusting another field can then replay with factor 3 even though the user left the factor untouched.",
+   "fix": [
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ],
+   "size": "design",
+   "cause": "the keeper samples the live tuning list instead of the layers captured by the running invoker",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An immediate drop replay is gated as a point-only trigger",
+   "where": "packages/routing/src/interactions/actions/scopeOperationHost.ts:48 (createScopeOperationHost)",
+   "severity": "medium",
+   "scenario": "A synchronous drop action accepts images only when its gate sees an image in `carried.items` and makes one undoable edit with adjustable placement params. The first drop commits. During adjustment the actual image is still in the saved run params, but rerun calls the ordinary trigger gate with no carried argument. The gate refuses and the keeper restores the original placement and dismisses the panel.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/dispatcher/startGesture.ts",
+    "packages/routing/src/interactions/actions/runGates.ts",
+    "packages/routing/src/interactions/dispatcher/inputFacts.ts",
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+    "packages/routing/src/interactions/dispatcher"
+   ],
+   "size": "design",
+   "cause": "immediate replays keep invocation params without their input gate context",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Adjusting an immediate last operation can execute a replacement action instead of the one that originally ran",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:245 (LastOperationKeeper.wrap)",
+   "severity": "medium",
+   "scenario": "Run a parameterized immediate action that pushes one history entry, then register a different immediate action under the same id. Adjusting the old panel undoes the original edit and executes the replacement with the original action's parameters and selection. The old operation should decline adjustment when its registration has changed.",
+   "size": "function",
+   "cause": "immediate replay resolves by id without checking the original registration",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Last-operation tracking gives a move callback to ongoing handles that only define an end",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:334 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "A replayable drag commits from the release position in onEnd and has no onMove. Adding a params form makes feedMove and settledInFlight report its pointer moves as handled, since they check callback presence. The same end-only action driven by a UI control also appears to consume updates: a control started with amount 2 and updated to 4 commits the captured 2, while the panel records 4. A tracking wrapper should preserve the absence of onMove and keep the params the handle actually received.",
+   "size": "function",
+   "cause": "unconditional move wrapper records updates even when the inner handle cannot receive them",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The action-binding validation error recommends another phase that validation also rejects",
+   "where": "packages/routing/src/interactions/actions/registry.ts:174 (validateActionBindings)",
+   "severity": "low",
+   "scenario": "Register an action default binding with `phase: 'engaged'`. The error recommends using `'*'`. Replacing the phase with that bare wildcard throws the same error, since the shorthand still uses the owner channel. The wildcard atom list `[{ channel: '*', phase: '*' }]` is accepted, as is omitting the phase for an unconditional binding.",
+   "size": "line",
+   "cause": "the error conflates a bare phase with a wildcard channel",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Starting a journal leaves the previous history operation advertised as adjustable",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:344 (hold)",
+   "severity": "low",
+   "scenario": "Run a parameterized command on the main history, then start a journal and make an edit inside it. The held operation observes only main-history steps, and opening or editing the journal produces none there. The panel still exposes the previous command, but its next adjustment fails the stack check and dismisses the operation. The panel should stop offering an adjustment as soon as the active stack makes it unavailable.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/journalSlot.ts"
+   ],
+   "size": "design",
+   "cause": "the keeper has no notification for a journal opening over its stack",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Immediate replay lets newer tuning defaults fill fields absent from the captured run",
+   "where": "packages/routing/src/interactions/actions/scopeOperationHost.ts:49 (createScopeOperationHost)",
+   "severity": "medium",
+   "scenario": "Run a command with a tuned `style: { color: 'red' }` and a form for an unrelated dimension. Expand the style tuning to also supply an opacity while the operation remains held. Adjust the dimension. The keeper supplies the captured style, but the tuned invoker merges it over the current defaults by leaf, so the replacement unexpectedly acquires the new opacity. The rerun should preserve the params the first invocation resolved apart from the edited form values.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/tuning.ts",
+    "packages/routing/src/interactions/actions/runGates.ts"
+   ],
+   "size": "design",
+   "cause": "captured resolved params go back through the current tuning merge as an ordinary override",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Gesture adjustment checks the canvas deps instead of the originating view's deps",
+   "where": "packages/routing/src/interactions/actions/scopeOperationHost.ts:35 (createScopeOperationHost)",
+   "severity": "medium",
+   "scenario": "Start a replayable action in a CanvasView that overrides a required dep used by enabled. If the view permits the edit and the canvas-level dep refuses it, the panel undoes the edit, refuses its replay, restores the original and dismisses. If the answers are reversed after the edit, the panel can replay an edit the view would now refuse. The dispatcher exposes the view's live deps and rule context through the press scope, but the keeper saves only the view ID.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts"
+   ],
+   "size": "function",
+   "cause": "replay gate discards the routed press scope",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A UI edit's panel can show a tuning value that changed after its final update",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:304 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "A replayable slider action caches the tuned values it receives on each update and commits that cached preview. A tuning thunk returns a different value after the final update and before commit. The panel resolves the thunk at commit against the last raw update and shows the newer value, then feeds it to replay when the user edits another field.",
+   "fix": [
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ],
+   "size": "function",
+   "cause": "the keeper saves raw UI updates and re-resolves them after they ran",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An edit in a view with its own history never opens the last-operation panel",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:268 (LastOperationKeeper.ongoing)",
+   "severity": "medium",
+   "scenario": "A routed CanvasView supplies its own history dep and a replayable action declares and uses it on commit. The view's history receives the entry, while the keeper watches the canvas history from the registry scope, so no operation is held for adjustment.",
+   "fix": [
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+    "packages/routing/src/interactions/actions/pressScope.ts"
+   ],
+   "size": "design",
+   "cause": "history tracking ignores the originating view",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Adjusting an immediate double-click edit checks eligibility at the release point instead of the press point",
+   "where": "packages/routing/src/interactions/actions/lastOperation.ts:245 (LastOperationKeeper.wrap)",
+   "severity": "medium",
+   "scenario": "Bind a parameterized immediate edit to double-click and require a hit on a small target in enabled. The dispatcher gates against the press, so slight pointer drift off the target still allows the edit. Adjusting the resulting operation reruns via trigger-style admission at params.world, the release, so the same gate refuses and the panel closes.",
+   "fix": [
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+    "packages/routing/src/interactions/dispatcher/startGesture.ts"
+   ],
+   "size": "design",
+   "cause": "immediate replay discards the original gate point",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An under tuning also changes the precedence of its enabled override",
+   "where": "packages/routing/src/interactions/actions/tuning.ts:194 (underFirst)",
+   "severity": "medium",
+   "scenario": "A root tuning allows an action, and a descendant adds an enabled predicate requiring a selection. The descendant also marks its params as under to provide fallback settings. Ordering the whole descendant tuning before the root tuning makes the root's enabled predicate win, permitting the action with no selection. The under flag declares precedence for params.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "parameter precedence also reorders predicate replacement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A reentrant UI update can make commit end the replacement edit instead of the one it was called for",
+   "where": "packages/routing/src/interactions/actions/useOngoingAction.ts:97 (useOngoingAction)",
+   "severity": "low",
+   "scenario": "A control commits its final slider value through commit(params). Updating that value cancels the current edit synchronously, and the documented onEnded callback reopens the control with a fresh edit. When the outer commit resumes, it ends the new control through ctrlRef, committing an edit that the callback only opened for preview.",
+   "size": "function",
+   "cause": "commit ends whichever control is current after update callbacks run",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1382,7 +1899,7 @@
  },
  "lines": 2052,
  "firstArea": "routing.interactions.actions_2",
- "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "reviewAt": "9cbae1a704c8ac72e11d5f5406713d4beac67c26",
  "fixMoves": [
   {
    "run": 339,
@@ -1398,6 +1915,13 @@
    "from": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
    "to": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
    "kept": 0.942,
+   "gained": 4
+  },
+  {
+   "after": 11,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "9cbae1a704c8ac72e11d5f5406713d4beac67c26",
+   "kept": 0.905,
    "gained": 4
   }
  ],

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import { isShown, useResizeWatchLater, type Readout } from './ReadoutsBelow';
+import { hasLayout } from './hasLayout';
 import s from './Slider.module.css';
 
 const itemsIn = (line: HTMLElement | null) => [...(line?.querySelectorAll<HTMLElement>(':scope > [data-readout-item]') ?? [])];
@@ -7,13 +8,14 @@ const itemsIn = (line: HTMLElement | null) => [...(line?.querySelectorAll<HTMLEl
 /** Shows each separator that stands between two shown values, and marks the readout empty when none is shown. With no
  *  layout to measure (jsdom, a hidden panel) every value counts as shown. */
 function markShown(line: HTMLElement): void {
-  const laidOut = line.offsetParent !== null;
+  const laidOut = hasLayout(line);
   const items = itemsIn(line);
   const shown = items.map((item) => {
     const value = item.querySelector<HTMLElement>(':scope > [data-readout-value]');
     return !laidOut || (value !== null && isShown(value));
   });
   items.forEach((item, i) => {
+    item.toggleAttribute('data-empty', !shown[i]);
     item.querySelector(':scope > [data-readout-sep]')?.toggleAttribute('data-hidden', !(shown[i] && shown.slice(i + 1).includes(true)));
   });
   line.toggleAttribute('data-empty', !shown.includes(true));
@@ -30,7 +32,7 @@ export function ReadoutsInline({ readouts }: { readouts: readonly Readout[] }): 
   useLayoutEffect(mark);
   // A value can fill or empty without a render: a custom readout's own state. Each sits in a box that resizes with it.
   // Marked a frame later: a separator shown or hidden resizes the box it sits in.
-  useResizeWatchLater(() => itemsIn(ref.current), mark);
+  useResizeWatchLater(() => [ref.current?.parentElement ?? null, ...itemsIn(ref.current)], mark);
   return (
     <span ref={ref} data-readout="inline" className={s.readoutInline}>
       {readouts.map((r, i) => (

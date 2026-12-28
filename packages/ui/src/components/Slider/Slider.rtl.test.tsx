@@ -48,14 +48,14 @@ describe('a straight Slider in a right-to-left locale', () => {
     expect(last(onInput)).toEqual([26]);
   });
 
-  it('puts the readouts under their thumbs and the first stop label at the right edge', () => {
+  it('puts the readouts under their thumbs and the stop labels under their stops, the first at the right end', () => {
     const { container } = mount({
       readoutPlacement: 'below-thumb',
       stops: [{ value: 0, label: 'lo' }, { value: 50, label: 'mid' }, { value: 100, label: 'hi' }],
     });
     expect(container.querySelector<HTMLElement>('[data-readout="below"]')!.style.left).toBe('75%');
-    const edges = [...container.querySelectorAll<HTMLElement>('[data-slider-stop-label]')].map((el) => [el.textContent, el.dataset.edge]);
-    expect(edges).toEqual([['lo', 'right'], ['mid', undefined], ['hi', 'left']]);
+    const places = [...container.querySelectorAll<HTMLElement>('[data-slider-stop-label]')].map((el) => [el.textContent, el.style.left]);
+    expect(places).toEqual([['lo', '100%'], ['mid', '50%'], ['hi', '0%']]);
   });
 
   it('hands a track painter a span running from the right end', () => {

@@ -43,10 +43,10 @@ test('a readout that would overlap its neighbor steps down a row instead', async
   expect(rects[3]!.top).toBe(rects[0]!.top);
 });
 
-test('a row of empty readouts takes no room below the track', async () => {
+test.each([32, 300])('an empty readout takes no room below a %spx track', async (width) => {
   const { container } = render(
-    <div style={{ width: 300 }}>
-      <Slider min={0} max={100} thumbs={[{ value: 50 }]} readoutPlacement="below-thumb" renderReadout={() => null} onInput={() => {}} />
+    <div style={{ width }}>
+      <Slider thumbShape="dot" thumbSize={32} min={0} max={100} thumbs={[{ value: 50 }]} readoutPlacement="below-thumb" renderReadout={() => null} onInput={() => {}} />
     </div>,
   );
   await new Promise((r) => requestAnimationFrame(r));
@@ -97,16 +97,32 @@ test.each([{}, { dir: 'rtl' }, { thumbFit: 'overhang' }] as const)('a readout at
   }
 });
 
-test('a readout with room, or wider than the track, stays centered on its thumb', async () => {
+test('a readout stays centered with room and limits unavoidable overflow at an end', async () => {
   const fits = await boxed([50], () => 60);
   expect(middle(fits.rects[0]!)).toBeCloseTo(middle(fits.thumbs[0]!), 0);
   cleanup();
   const wide = await boxed([0], () => 160);
-  expect(middle(wide.rects[0]!)).toBeCloseTo(middle(wide.thumbs[0]!), 0);
+  expect(wide.rects[0]!.right).toBeCloseTo(wide.track.right, 0);
+  expect(wide.track.left - wide.rects[0]!.left).toBeCloseTo(40, 0);
 });
 
 test('two readouts that moving in from an end brings together step apart', async () => {
   const { rects } = await boxed([0, 50], () => 50);
   expect(overlap(rects[0]!, rects[1]!)).toBe(false);
   expect(rects[1]!.top).toBeGreaterThan(rects[0]!.top);
+});
+
+test.each(['ltr', 'rtl'])('a wrapping readout near the end keeps its measured height in %s', (dir) => {
+  const { container } = render(
+    <div dir={dir} style={{ width: 120, marginInline: 100 }}>
+      <Slider min={0} max={100} thumbs={[{ value: dir === 'ltr' ? 98 : 2 }]} readoutPlacement="below-thumb"
+        renderReadout={() => <span style={{ whiteSpace: 'normal' }}>Automatic based on document settings</span>} onInput={() => {}} />
+    </div>,
+  );
+  const track = container.querySelector('[data-slider-track]')!.getBoundingClientRect();
+  const item = container.querySelector<HTMLElement>('[data-readout="below"]')!;
+  const box = item.getBoundingClientRect();
+  expect(box.left).toBeGreaterThanOrEqual(track.left - 0.5);
+  expect(box.right).toBeLessThanOrEqual(track.right + 0.5);
+  expect(item.parentElement!.offsetHeight).toBe(item.offsetHeight);
 });
