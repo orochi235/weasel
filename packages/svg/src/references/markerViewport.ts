@@ -7,6 +7,7 @@ import { markerPaint } from './markerAttrs';
 import { ownOf } from '../cascade/own';
 import type { GradientTable } from '../paint/readGradients';
 import type { Matrix } from '../types';
+import type { BoxOf } from '../geometry/paintThroughMatrix';
 
 /** How much a marker scales its content, and its viewport's rect in the content's coordinates. */
 export interface MarkerFit {
@@ -49,6 +50,8 @@ export interface MarkerPart {
   style: StyleContext;
   m: Matrix;
   alpha: number;
+  /** Its box in its own coordinates, before `m`. */
+  box: BoxOf;
 }
 
 /** The outline a marker part is drawn with, in marker units: its own transforms scale it as they do its shape. */

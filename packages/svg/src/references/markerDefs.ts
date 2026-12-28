@@ -9,11 +9,12 @@
  * cannot cut, and for a mid marker, it references the unseated def.
  */
 
-import { markerKeyOf, markerOf, resolveMarkerSize, transformPath } from '@weasel-js/core';
-import type { MarkerEntry, MarkerPaint, MarkerRef, Path, ScreenLength, Stroke } from '@weasel-js/core';
+import { isSolidPaint, markerKeyOf, markerOf, resolveMarkerSize, transformPath } from '@weasel-js/core';
+import type { MarkerEntry, MarkerPaint, MarkerRef, Paint, Path, ScreenLength, Stroke } from '@weasel-js/core';
 import { RAD_TO_DEG, fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { trimNumber } from '../geometry/transform';
 import { paintSeeThrough } from '../stroke/outlinedStroke';
+import { isPlacedPaint, paintInDef } from './markerPaints';
 import { escapeAttr } from '@weasel-js/registry';
 
 /** The private namespace prefix; `gradients.ts` owns the namespace itself. */
@@ -43,10 +44,27 @@ export function markerDrawing(def: MarkerDef): Path {
   const { key, entry, size } = def;
   const stroke = def.stroke ?? NO_STROKE;
   if (size !== undefined) return entry.path({ size: resolveMarkerSize({ key, size }, 1), stroke });
-  const w = typeof stroke.width === 'number' ? stroke.width : stroke.width?.px ?? 1;
-  const at = w > 0 && Number.isFinite(w) ? w : 1;
+  const at = drawnAt(def);
   const drawn = entry.path({ size: at, stroke });
   return at === 1 ? drawn : transformPath(drawn, [1 / at, 0, 0, 1 / at, 0, 0]);
+}
+
+/** The length of one unit of `def`'s drawing as the canvas draws it: its stroke's width where it is unsized. */
+function drawnAt({ size, stroke }: MarkerDef): number {
+  if (size !== undefined) return 1;
+  const width = (stroke ?? NO_STROKE).width;
+  const w = typeof width === 'number' ? width : width?.px ?? 1;
+  return w > 0 && Number.isFinite(w) ? w : 1;
+}
+
+/** What tells `def`'s drawing from another of the same id: `''` where every stroke draws it alike. */
+export function markerDrawingKey(def: MarkerDef): string {
+  const { entry } = def;
+  if (entry.toSvg) return '';
+  const paints = [entry.fill, entry.outline ? entry.outline.paint : undefined];
+  // A paint in coordinates keeps its place as the head grows with the line, so each width draws it differently.
+  const at = paints.some(isPlacedPaint) ? `@${drawnAt(def)}` : '';
+  return (drawsPerStroke(entry) ? pathToD(markerDrawing(def)) : '') + at;
 }
 
 /** Whether `entry`'s def carries `wzl:inset`: SVG has no way to say how far
@@ -109,18 +127,18 @@ function idOfKey(key: string): string {
  *  records its key and size in the private namespace for the parser, as an
  *  unseated def of a seating entry records its key. The inset goes there too,
  *  in marker units either way, and a seated def says it is seated, so the
- *  parser can move its reference point back to the tip. */
-export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) => void): string {
+ *  parser can move its reference point back to the tip. `shapes` are the def's
+ *  {@link headShapes}, and `serverOf` the value naming the def of a paint server among their paints. */
+export function markerDefXml(id: string, def: MarkerDef, shapes: readonly HeadShape[], serverOf: (paint: Paint) => string): string {
   const { key, entry, size, seated } = def;
   const unit = size === undefined ? 1 : resolveMarkerSize({ key, size }, 1);
-  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn);
-  const outline = entry.outline
-    ? ` ${markerPaintAttrs('stroke', entry.outline.paint, id, onWarn)} stroke-width="${trimNumber(entry.outline.width * unit)}"`
-      + ' stroke-linecap="round" stroke-linejoin="round"'
-    : '';
-  const shapes = headShapes(markerDrawing(def), entry).map(({ path, filled, outlined }) => {
+  const elements = shapes.map(({ path, fill, outline }) => {
     const rule = path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
-    return `<path d="${pathToD(path)}" ${filled ? fill : 'fill="none"'}${rule}${outlined ? outline : ''}/>`;
+    const ring = outline !== undefined && entry.outline
+      ? ` ${markerPaintAttrs('stroke', outline, serverOf)} stroke-width="${trimNumber(entry.outline.width * unit)}"`
+        + ' stroke-linecap="round" stroke-linejoin="round"'
+      : '';
+    return `<path d="${pathToD(path)}" ${markerPaintAttrs('fill', fill, serverOf)}${rule}${ring}/>`;
   });
   // The kit turns every start marker around, which is what SVG 2 spells
   // `auto-start-reverse`; plain `auto` would point a start head into the line.
@@ -140,43 +158,40 @@ export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) =>
   return (
     `<marker id="${id}" ${units}${keyed}${inset}${seat}` +
     ` refX="${refX}" refY="0" orient="${orient}" overflow="visible">` +
-    `${shapes.join('')}</marker>`
+    `${elements.join('')}</marker>`
   );
 }
 
-/** One element of a head's def: a path, and whether it takes the head's fill and its outline. */
-interface HeadShape { path: Path; filled: boolean; outlined: boolean }
+/** One element of a head's def: a path, and its fill and outline paints, in the def's coordinates; no `outline`, none. */
+export interface HeadShape { path: Path; fill: MarkerPaint; outline?: MarkerPaint }
 
-/** `path`, a head `entry` draws, as the elements SVG draws it with. SVG closes an open subpath to fill it, so where
- *  the kit leaves those unfilled they go apart from the closed ones the fill covers. */
-function headShapes(path: Path, entry: MarkerEntry): HeadShape[] {
-  const outlined = !!entry.outline;
-  if (path.kind === 'rect' || entry.fill === 'none' || fillsOpenSubpaths(path)) return [{ path, filled: true, outlined }];
+/** The elements SVG draws `def`'s head with. SVG closes an open subpath to fill it, so where the kit leaves those
+ *  unfilled they go apart from the closed ones the fill covers. */
+export function headShapes(def: MarkerDef): HeadShape[] {
+  const { entry } = def;
+  const path = markerDrawing(def);
+  const at = drawnAt(def);
+  const fill = (on: Path): HeadShape => ({ path: on, fill: paintInDef(entry.fill ?? 'line', path, on, at) });
+  const bare = (on: Path): HeadShape => ({ path: on, fill: 'none' });
+  const ring = entry.outline ? entry.outline.paint ?? 'line' : undefined;
+  const outlined = (shape: HeadShape): HeadShape =>
+    (ring === undefined ? shape : { ...shape, outline: paintInDef(ring, path, shape.path, at) });
+  if (path.kind === 'rect' || entry.fill === 'none' || fillsOpenSubpaths(path)) return [outlined(fill(path))];
   const { closed, open } = splitByClosure(path);
-  if (!closed || !open) return [{ path, filled: open === null, outlined }];
-  if (!outlined) return [{ path: closed, filled: true, outlined }];
+  if (!closed || !open) return [outlined(open ? bare(path) : fill(path))];
+  if (ring === undefined) return [fill(closed)];
   // A see-through outline stays whole, as two would darken where they meet.
-  const ring = entry.outline && entry.outline.paint;
-  if (typeof ring === 'object' && paintSeeThrough(ring)) return [{ path: closed, filled: true, outlined: false }, { path, filled: false, outlined }];
-  return [{ path: closed, filled: true, outlined }, { path: open, filled: false, outlined }];
+  if (typeof ring === 'object' && paintSeeThrough(ring)) return [fill(closed), outlined(bare(path))];
+  const outline = paintInDef(ring, path, closed, at);
+  return [{ ...fill(closed), outline }, { ...bare(open), outline }];
 }
 
-/** A marker paint as `fill` / `stroke` attributes. `'line'` is SVG 2's
- *  `context-stroke`; a paint server has no `<defs>` slot from here, so it
- *  falls back to the line's paint and says so. */
-function markerPaintAttrs(
-  attr: 'fill' | 'stroke',
-  paint: MarkerPaint | undefined,
-  id: string,
-  onWarn?: (m: string) => void,
-): string {
+/** A marker paint as `fill` / `stroke` attributes. `'line'` is SVG 2's `context-stroke`. */
+function markerPaintAttrs(attr: 'fill' | 'stroke', paint: MarkerPaint, serverOf: (paint: Paint) => string): string {
   if (paint === 'none') return `${attr}="none"`;
-  if (paint === undefined || paint === 'line') return `${attr}="context-stroke"`;
-  if ('color' in paint && (paint.kind === undefined || paint.kind === 'solid')) {
-    return paint.opacity != null && paint.opacity !== 1
-      ? `${attr}="${escapeAttr(paint.color)}" ${attr}-opacity="${trimNumber(paint.opacity)}"`
-      : `${attr}="${escapeAttr(paint.color)}"`;
-  }
-  onWarn?.(`marker "${id}" ${attr} is a paint server, which a <marker> def cannot reference here; written as the line's paint`);
-  return `${attr}="context-stroke"`;
+  if (paint === 'line') return `${attr}="context-stroke"`;
+  const value = isSolidPaint(paint) ? paint.color : serverOf(paint);
+  return paint.opacity != null && paint.opacity !== 1
+    ? `${attr}="${escapeAttr(value)}" ${attr}-opacity="${trimNumber(paint.opacity)}"`
+    : `${attr}="${escapeAttr(value)}"`;
 }

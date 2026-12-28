@@ -1,5 +1,6 @@
 import {
-  isPaintKindKnown, warmFonts, warmPaintKinds, type FontRequest, type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds,
+  isPaintKindKnown, isSolidPaint, markerOf, warmFonts, warmPaintKinds,
+  type FontRequest, type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds, type Stroke,
 } from '@weasel-js/core';
 import { isGenericFamily, outlineStatus } from '@weasel-js/font';
 import { loadTextOutlines, numericWeight, resolveTextStyle } from '@weasel-js/text';
@@ -26,15 +27,19 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
   const registry = new PaintServerRegistry();
   registerPaintServers(strokesAsWritten(nodes), registry);
   const fonts = new Map<string, FontRequest>();
+  const kinds = new Set(registry.paintKinds());
+  const addHeads = (stroke: Heads | null | undefined) => markerPaintKinds(stroke).forEach((kind) => kinds.add(kind));
   const add = (face: Required<FontRequest>) => fonts.set(`${face.family}|${face.weight}|${face.style}`, face);
   const walk = (list: readonly SvgNode[]) => {
     for (const n of list) {
+      if (n.kind !== 'image') addHeads(n.stroke);
       if (n.kind === 'group') walk(n.children);
       else if (n.kind === 'text') {
         const base = baseFaceOf(n);
         if (!isGenericFamily(base.family)) add(base);
         if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n, true).forEach(add);
         for (const run of n.runs ?? []) {
+          addHeads(run.stroke);
           const face = scriptSizeFace(run, n.style);
           if (face) add(face);
         }
@@ -42,7 +47,19 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
     }
   };
   walk(nodes);
-  return { fonts: [...fonts.values()], paintKinds: registry.paintKinds() };
+  return { fonts: [...fonts.values()], paintKinds: [...kinds] };
+}
+
+type Heads = Partial<Pick<Stroke, 'markerStart' | 'markerMid' | 'markerEnd'>>;
+
+/** The kinds of the paint servers `stroke`'s heads are written with: their own, where the marker's def is written here. */
+function markerPaintKinds(stroke: Heads | null | undefined): string[] {
+  return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].flatMap((ref) => {
+    const entry = markerOf(ref);
+    if (!entry || entry.toSvg) return [];
+    return [entry.fill, entry.outline ? entry.outline.paint : undefined]
+      .flatMap((paint) => (typeof paint === 'object' && !isSolidPaint(paint) ? [paint.kind] : []));
+  });
 }
 
 /** The face `n`'s style names, which the writer reads the half leading off where no layout places its lines. */

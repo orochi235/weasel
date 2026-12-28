@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { getMarker, pathFromD, registerMarker, type MarkerEntry, type PolygonPath } from '@weasel-js/core';
+import { getMarker, pathFromD, registerMarker, type MarkerDrawing, type MarkerEntry, type Paint, type PolygonPath } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
+import { svgNeeds } from '../write/warm';
 import { parseSvg } from '../read/parse';
 import type { SvgNode, SvgPathNode } from '../types';
 
@@ -296,5 +297,50 @@ describe('a marker that leaves its open contours unfilled', () => {
     const [fill, ring] = shapesOf('M-4 -2L0 0L-4 2ZM-6 -2L-6 2', { outline: { width: 1, paint: { kind: 'solid', color: '#000000', opacity: 0.5 } } });
     expect(fill).toMatch(/d="M-4 -2L0 0L-4 2Z" fill="#ff0000"\/>/);
     expect(ring).toMatch(/d="M-4 -2L0 0L-4 2ZM-6 -2L-6 2" fill="none" stroke="#000000" stroke-opacity="0.5"/);
+  });
+});
+
+describe('a marker painted with a gradient of its own', () => {
+  const STOPS = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+  const BOUNDS = { kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: STOPS };
+  const WORLD = { ...BOUNDS, units: 'world' as const, from: { x: -8, y: 0 }, to: { x: 0, y: 0 } };
+  const D = 'M0 0L-4 2L-4 -2Z';
+  const endOf = (svg: string) => (parseSvg(svg).nodes[0] as SvgPathNode).stroke!.markerEnd as { size?: number; drawing: MarkerDrawing };
+
+  it.each([
+    ['a fill', { fill: BOUNDS }, undefined], ['an outline', { fill: 'none' as const, outline: { width: 1, paint: BOUNDS } }, undefined],
+    ['a fill in coordinates', { fill: WORLD }, undefined], ['a fill in coordinates, sized', { fill: WORLD }, 3],
+  ])('comes back as it went out: %s', (_, paints, size) => {
+    const warnings: string[] = [];
+    const drawing: MarkerDrawing = { d: D, ...paints };
+    const svg = serializeSvg(line({ markerEnd: { key: 'app-ramp', drawing, ...(size ? { size } : {}) } }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
+    expect(svg).not.toContain('context-stroke');
+    const back = endOf(svg);
+    expect(back.size).toBe(size);
+    expect(back.drawing).toMatchObject(paints);
+  });
+
+  it('writes a gradient in coordinates at the size the head is drawn, a def per stroke width', () => {
+    const markerEnd = { key: 'app-ramp', drawing: { d: D, fill: WORLD } };
+    const svg = serializeSvg([...line({ markerEnd }), ...line({ markerEnd, width: 4 })]);
+    // One unit is the line's width, so 8 long is 4 units at a width of 2, and 2 at 4.
+    expect([...svg.matchAll(/<linearGradient [^>]*x1="([^"]+)"/g)].map((m) => m[1])).toEqual(['-4', '-2']);
+    expect(svg.match(/<marker /g)).toHaveLength(2);
+  });
+
+  it('is read in the marker\'s units and turned with a start head', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><defs>'
+      + '<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="10" y2="0"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>'
+      + '<marker id="m" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="url(#g)"/></marker>'
+      + '</defs><path d="M0 0H50" stroke="#000" stroke-width="2" marker-start="url(#m)" marker-end="url(#m)"/></svg>');
+    const { markerStart, markerEnd } = (nodes[0] as SvgPathNode).stroke as unknown as Record<string, { drawing: MarkerDrawing }>;
+    expect(markerEnd!.drawing.fill).toMatchObject({ units: 'world', from: { x: -10, y: -5 }, to: { x: 0, y: -5 } });
+    expect(markerStart!.drawing.fill).toMatchObject({ units: 'world', from: { x: 10, y: 5 }, to: { x: 0, y: 5 } });
+  });
+
+  it('names the kinds its paints need loaded', () => {
+    const paint = { kind: 'app-lazy' } as unknown as Paint;
+    expect(svgNeeds(line({ markerEnd: { key: 'app-ramp', drawing: { d: D, fill: paint } } })).paintKinds).toContain('app-lazy');
   });
 });

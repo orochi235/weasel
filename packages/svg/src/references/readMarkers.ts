@@ -24,7 +24,8 @@ import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { markerSide } from '../properties/lengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
 import { clippedAxes, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
-import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from '../read/lowerLeaf';
+import { paintOfPart } from './markerPaints';
+import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, writtenBoxOf } from '../read/lowerLeaf';
 import { parseViewBoxAttr } from '../read/viewBox';
 import { shortHash } from './markerDefs';
 import { isHiddenElement, isPassedOver } from '../read/hiddenElement';
@@ -236,7 +237,7 @@ function drawnMarkerFrom(
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca });
+        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca, box: () => writtenBoxOf(child, tag) });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }
@@ -258,8 +259,11 @@ function drawnMarkerFrom(
   if (parts.length === 0) return null;
 
   const { style: first, alpha } = parts[0];
-  const fill = markerPaint(first, 'fill', gradients, onWarn, alpha);
-  const outline = partOutline(parts[0], gradients, onWarn);
+  // An outline's cut path is not kept, so a part `drawn` holds is one the viewport left whole.
+  const place = { ...parts[0], whole: parts.length === 1 && drawn.includes(parts[0]), unit: strokeWidth > 0 ? strokeWidth : 1 };
+  const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place, onWarn);
+  const ring = partOutline(parts[0], gradients, onWarn);
+  const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place, onWarn) };
   if (parts.some((p) => !deepEqual(p.style, first) || p.alpha !== alpha)) {
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }
@@ -272,10 +276,8 @@ function drawnMarkerFrom(
   const inset = markerInsetAttr(el);
   const round = (v: number): number => Math.round(v * 1e4) / 1e4 + 0;
   const hash = shortHash(JSON.stringify([
-    Array.from(commands), Array.from(coords, round), fillRule, fill, outline,
-    typeof orient === 'number' ? round(orient) : orient,
-    ...(inset !== 0 ? [round(inset)] : []),
-  ]));
+    Array.from(commands), Array.from(coords, round), fillRule, fill, outline, orient, ...(inset !== 0 ? [inset] : []),
+  ], (_, v: unknown) => (typeof v === 'number' ? round(v) : v)));
   const key = id.endsWith(`-${hash}`) ? id : `${id}-${hash}`;
 
   return {
