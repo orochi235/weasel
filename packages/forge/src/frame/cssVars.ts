@@ -1,4 +1,5 @@
 import type { CssVarReport } from '../protocol/messages';
+import { openRootsIn } from '../styles/openRoots';
 import { cssRulesOf, sheetsOf } from '../styles/styleSheets';
 import { usedCssVars } from './cssVarUse';
 import { varRefs } from './cssVarSyntax';
@@ -28,11 +29,12 @@ export function scanCssVars(
   root: Element = doc.documentElement,
   tokens: readonly string[] = [],
   target = root,
+  shadows = openRootsIn(root),
 ): CssVarReport[] {
-  const names = cssVarNames(doc);
+  const names = cssVarNames(doc, shadows);
 
-  const values = resolveValues(doc, names, root, target);
-  const used = usedCssVars(doc, root);
+  const values = resolveValues(doc, names, root, target, shadows);
+  const used = usedCssVars(doc, root, shadows);
   const referenced = [...names].map((name) => ({ name, value: values.get(name) ?? '', overridden: overridden(name), used: used.has(name) }));
   return [...referenced, ...unreferencedTokens(doc, tokens, names, overridden, root, target)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
@@ -60,14 +62,16 @@ export function unreferencedTokens(
 }
 
 /** Every custom property the document references with `var()`, from inline styles and stylesheet rules, imports followed. */
-export function cssVarNames(doc: Document): Set<string> {
+export function cssVarNames(doc: Document, shadows = openRootsIn(doc.documentElement)): Set<string> {
   const names = new Set<string>();
-  for (const el of Array.from(doc.querySelectorAll('[style]'))) collect(el.getAttribute('style') ?? '', names);
-  for (const sheet of sheetsOf(doc)) walkRules(sheet, names);
+  for (const tree of [doc, ...shadows]) {
+    for (const el of tree.querySelectorAll('[style]')) collect(el.getAttribute('style') ?? '', names);
+    for (const sheet of sheetsOf(tree)) walkRules(sheet, names);
+  }
   return names;
 }
 
-function resolveValues(doc: Document, names: Iterable<string>, root: Element, target: Element): Map<string, string> {
+function resolveValues(doc: Document, names: Iterable<string>, root: Element, target: Element, shadows: readonly ShadowRoot[]): Map<string, string> {
   const view = doc.defaultView;
   const values = new Map<string, string>();
   if (!view) return values;
@@ -80,7 +84,7 @@ function resolveValues(doc: Document, names: Iterable<string>, root: Element, ta
     else missing.push(name);
   }
   const under = root === doc.documentElement ? (doc.body ?? root) : root;
-  for (const el of missing.length > 0 ? [...(under === root ? [] : [under]), ...under.querySelectorAll('*')] : []) {
+  for (const el of missing.length > 0 ? valueCandidates(under, root, shadows) : []) {
     const style = view.getComputedStyle(el);
     for (let i = missing.length - 1; i >= 0; i--) {
       const value = style.getPropertyValue(missing[i]!).trim();
@@ -93,9 +97,15 @@ function resolveValues(doc: Document, names: Iterable<string>, root: Element, ta
   return values;
 }
 
+function* valueCandidates(under: Element, root: Element, shadows: readonly ShadowRoot[]): Iterable<Element> {
+  if (under !== root) yield under;
+  yield* under.querySelectorAll('*');
+  for (const shadow of shadows) yield* shadow.querySelectorAll('*');
+}
+
 /** Custom properties' values, resolved the way `scanCssVars` resolves each; a name that resolves to nothing is absent. */
-export function resolveCssVars(doc: Document, names: Iterable<string>, root: Element = doc.documentElement, target = root): Map<string, string> {
-  return resolveValues(doc, names, root, target);
+export function resolveCssVars(doc: Document, names: Iterable<string>, root: Element = doc.documentElement, target = root, shadows = openRootsIn(root)): Map<string, string> {
+  return resolveValues(doc, names, root, target, shadows);
 }
 
 export interface Overrides {

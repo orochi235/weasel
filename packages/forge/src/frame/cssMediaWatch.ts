@@ -18,11 +18,13 @@ function collectSheet(sheet: CSSStyleSheet, conditions: Set<string>): void {
 
 export function watchCssMedia(doc: Document, change: () => void) {
   const listened = new Map<string, MediaQueryList>();
-  const sync = () => {
+  const sync = (shadows: readonly ShadowRoot[]) => {
     const view = doc.defaultView;
     if (!view?.matchMedia) return;
     const conditions = new Set<string>();
-    for (const sheet of sheetsOf(doc)) collectSheet(sheet, conditions);
+    for (const tree of [doc, ...shadows]) {
+      for (const sheet of sheetsOf(tree)) collectSheet(sheet, conditions);
+    }
     for (const [condition, query] of listened) {
       if (conditions.has(condition)) continue;
       query.removeEventListener('change', change);

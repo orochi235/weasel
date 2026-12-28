@@ -109,3 +109,35 @@ describe('watchCssVars', () => {
     });
   });
 });
+
+it('discovers an added open shadow root and watches its stylesheet', async () => {
+  vi.useFakeTimers();
+  const story = document.createElement('div');
+  story.style.setProperty('--fg-t-base', 'red');
+  document.body.append(story);
+  const overrides = createOverrides(document);
+  const reports: CssVarReport[][] = [];
+  const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: story, root: story });
+  try {
+    watch.scan();
+    const component = document.createElement('div');
+    const shadow = component.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<style>:host { --fg-t-accent: var(--fg-t-base); } span { color: var(--fg-t-accent); }</style><span></span>';
+    story.append(component);
+    await Promise.resolve();
+    vi.advanceTimersByTime(100);
+    expect(reports.at(-1)).toEqual([
+      { name: '--fg-t-accent', value: 'red', overridden: false, used: true },
+      { name: '--fg-t-base', value: 'red', overridden: false, used: true },
+    ]);
+    shadow.querySelector('style')!.textContent = 'span { color: var(--fg-t-shadow); }';
+    shadow.querySelector('span')!.style.setProperty('--fg-t-shadow', 'blue');
+    await Promise.resolve();
+    vi.advanceTimersByTime(100);
+    expect(reports.at(-1)).toEqual([{ name: '--fg-t-shadow', value: 'blue', overridden: false, used: true }]);
+  } finally {
+    watch.dispose();
+    overrides.dispose();
+    story.remove();
+  }
+});

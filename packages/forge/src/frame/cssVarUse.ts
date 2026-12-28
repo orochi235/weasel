@@ -1,5 +1,6 @@
+import { openRootsIn } from '../styles/openRoots';
 import { matching } from '../styles/styleMatch';
-import { styleRulesOf, targetOf, type Target } from '../styles/styleRules';
+import { styleRulesOf, targetOf, type StyleScope, type Target } from '../styles/styleRules';
 import { possibleSelector, readBlock } from './cssVarSyntax';
 
 interface Usage {
@@ -22,13 +23,13 @@ function readUsage(block: string, usage: Usage, within: boolean): void {
 function readReached(
   block: string,
   target: Target,
-  doc: Document,
-  root: Element,
+  tree: StyleScope,
+  root: Element | ShadowRoot,
   elements: readonly Element[],
   usage: Usage,
 ): void {
   const selector = possibleSelector(target.selector);
-  if (target.scopes.length === 0) {
+  if (target.scopes.length === 0 && 'documentElement' in tree && 'matches' in root) {
     try {
       const within = root.matches(selector) || root.querySelector(selector) !== null;
       if (within || root.parentElement?.closest(selector)) readUsage(block, usage, within);
@@ -43,10 +44,10 @@ function readReached(
     end: scope.end !== null && possibleSelector(scope.end) === scope.end ? scope.end : null,
   }));
   const relaxed = { selector, scopes };
-  const reach = { tree: doc, slot: null, keepUnknown: true };
+  const reach = { tree, slot: null, keepUnknown: true };
   const within = elements.some((el) => matching(el, relaxed, reach) !== null);
   if (within) readUsage(block, usage, true);
-  else {
+  else if ('matches' in root) {
     for (let el = root.parentElement; el; el = el.parentElement) {
       if (matching(el, relaxed, reach)) {
         readUsage(block, usage, false);
@@ -56,14 +57,8 @@ function readReached(
   }
 }
 
-/**
- * The custom properties the story under `root` uses: those read by a declaration of a rule matching an element in
- * it, or by its inline styles, and every property one of those reads in turn through a definition that reaches it.
- * A definition on an ancestor reaches it by inheritance; an ancestor's other declarations do not count as use.
- */
-export function usedCssVars(doc: Document, root: Element): Set<string> {
-  const defs = new Map<string, Set<string>>();
-  const seeds = new Set<string>();
+function readTree(tree: StyleScope, root: Element | ShadowRoot, defs: Usage['defs'], seeds: Usage['seeds']): void {
+  const doc = 'documentElement' in tree ? tree : tree.ownerDocument;
   const usage: Usage = {
     defs,
     seeds,
@@ -71,8 +66,8 @@ export function usedCssVars(doc: Document, root: Element): Set<string> {
     animations: new Set(),
     style: doc.createElement('div').style,
   };
-  const elements = [root, ...root.querySelectorAll('*')];
-  const rules = styleRulesOf(doc, {
+  const elements = ['host' in root ? root.host : root, ...root.querySelectorAll('*')];
+  const rules = styleRulesOf(tree, {
     allConditions: true,
     keyframes(rule) {
       const blocks = usage.keyframes.get(rule.name) ?? [];
@@ -80,14 +75,15 @@ export function usedCssVars(doc: Document, root: Element): Set<string> {
       usage.keyframes.set(rule.name, blocks);
     },
   });
-  for (const rule of rules) readReached(rule.style.cssText, targetOf(rule), doc, root, elements, usage);
-  for (const el of Array.from(doc.querySelectorAll('[style]'))) {
+  for (const rule of rules) readReached(rule.style.cssText, targetOf(rule), tree, root, elements, usage);
+  for (const el of Array.from(tree.querySelectorAll('[style]'))) {
     const within = root.contains(el);
-    if (within || el.contains(root)) readUsage(el.getAttribute('style') ?? '', usage, within);
+    if (within || ('matches' in root && el.contains(root))) readUsage(el.getAttribute('style') ?? '', usage, within);
   }
 
   if (usage.keyframes.size > 0) {
-    for (const animation of root.getAnimations?.({ subtree: true }) ?? []) {
+    const animations = 'matches' in root ? root.getAnimations?.({ subtree: true }) : elements.flatMap((el) => el.getAnimations?.() ?? []);
+    for (const animation of animations ?? []) {
       if ('animationName' in animation && typeof animation.animationName === 'string') {
         usage.animations.add(animation.animationName);
       }
@@ -98,6 +94,17 @@ export function usedCssVars(doc: Document, root: Element): Set<string> {
       }
     }
   }
+}
+
+/**
+ * The custom properties read by a story's rules and inline styles, including open shadow roots, and all dependencies
+ * of those reads. Ancestor declarations contribute definitions by inheritance. Closed shadow roots are inaccessible.
+ */
+export function usedCssVars(doc: Document, root: Element, shadows = openRootsIn(root)): Set<string> {
+  const defs = new Map<string, Set<string>>();
+  const seeds = new Set<string>();
+  readTree(doc, root, defs, seeds);
+  for (const shadow of shadows) readTree(shadow, shadow, defs, seeds);
 
   const used = new Set<string>();
   const queue = [...seeds];
