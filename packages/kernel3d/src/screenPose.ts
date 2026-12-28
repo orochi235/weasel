@@ -13,7 +13,7 @@ import { aabbOfPose, type Pose3 } from './pose3';
 import { projectAabbToScreen, type ScreenRect } from './screen';
 import { castOntoPlane, rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { rootNear } from './rootNear';
-import type { Point } from '@weasel-js/geom';
+import { clamp, type Point } from '@weasel-js/geom';
 
 /**
  * The plane through `p` that faces the camera.
@@ -121,19 +121,18 @@ export function remappedPose(
   const center = Number.isFinite(mid.x + mid.y + mid.z) ? mid : pose.position;
   const alreadyClipped = nearestDepth(world, projection) < 0;
   const { eye, forward, right, up } = cameraBasis(vp.camera, vp.up);
-  const { near, far } = vp.camera;
-  const depth = dot(forward, sub(center, eye));
-  const castDepth = Math.min(far, Math.max(near + (far - near) * Number.EPSILON, depth));
-  const plane = { normal: forward, offset: dot(forward, eye) + castDepth };
-  const before = onPlane(vp, plane, from);
-  const after = onPlane(vp, plane, to);
-  if (!before || !after) return pose;
+  const { near, far, fov } = vp.camera;
+  const depth = clamp(dot(forward, sub(center, eye)), near, far);
+  const unitsPerPixel = 2 * depth * Math.tan(fov / 2) / vp.height;
 
   const onlyMoves = src.width === dst.width && src.height === dst.height;
   const k = onlyMoves ? 1 : uniformFactor(src, kx, ky);
-  // Scaling about the position carries the center's offset from it by k; take the excess back off.
-  const moved = sub(sub(after, before), scaleBy(sub(center, pose.position), k - 1));
-  const start = { across: dot(moved, right), down: -dot(moved, up) };
+  // Scaling about the position also scales its offset to the box center.
+  const centerShift = scaleBy(sub(center, pose.position), k - 1);
+  const start = {
+    across: (to.x - from.x) * unitsPerPixel - dot(centerShift, right),
+    down: (to.y - from.y) * unitsPerPixel + dot(centerShift, up),
+  };
   const poseAt: PoseAt = (across, down, [size]) => ({
     ...pose,
     position: add(pose.position, sub(scaleBy(right, across), scaleBy(up, down))),

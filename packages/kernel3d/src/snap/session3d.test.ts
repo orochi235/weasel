@@ -755,7 +755,7 @@ it('keeps an axis-held drag on its axis as it reaches the near plane', () => {
   const vp = viewport(createCamera({ distance: 5, pitch: 0.4, yaw: Math.PI / 4, near: 1, far: 20 }));
   const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
   const move = moveOf(world, ids[0]!);
-  const pointer = move.pointerFor({ x: -3, y: 0, z: 7 });
+  const pointer = move.pointerFor({ x: -2.5, y: 0, z: 8 });
   const out = createSnap3dDep(world).begin({ gesture: 'move', ids, press: move.press, constrain: 'axis' })
     .at(pointer, { suspend: false, constrain: true });
   const landing = landing3dOf(out.landing)!;

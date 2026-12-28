@@ -138,7 +138,7 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
     },
     pannedIn(space, from, to) {
       let delta: Vec3 | null;
-      if (space.kind === '3d' && AIM_VIEWPORT in space) {
+      if (space.kind === '3d' && Object.hasOwn(space, AIM_VIEWPORT)) {
         delta = cast ? panIn3d(viewport, (space as AimSpace3d)[AIM_VIEWPORT], extent.far[0], up, from, to) : null;
       } else {
         const a = space.unproject(from);
@@ -160,7 +160,7 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
 export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3dOptions = {}): AimSpace {
   const { viewport, up, axes } = groundedView(given, opts);
   const { x: ox, y: oy } = rectOf(viewport);
-  return {
+  const space: AimSpace3d = {
     viewId,
     kind: '3d',
     [AIM_VIEWPORT]: viewport,
@@ -174,7 +174,8 @@ export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3d
       // On the ground by construction: rounding left in a near-axis `up` is no height.
       return hit && { ...toAimPoint(hit, axes), z: 0 };
     },
-  } satisfies AimSpace3d;
+  };
+  return space;
 }
 
 /** The camera an aim was read from, which is what a by-value source's writer sets. */

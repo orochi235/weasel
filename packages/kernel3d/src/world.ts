@@ -209,4 +209,3 @@ export function finiteUnion(boxes: readonly Aabb[], at: Vec3): Aabb {
 function finiteEnds(boxes: readonly Aabb[], axis: 'x' | 'y' | 'z'): number[] {
   return boxes.flatMap((b) => [b.min[axis], b.max[axis]]).filter(Number.isFinite);
 }
-

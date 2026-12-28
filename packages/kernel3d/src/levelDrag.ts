@@ -40,8 +40,8 @@ export interface LevelDrag {
  * The screen point a drag across the level plane through `position` is cast from: where the middle of `box`, the
  * node's world box, draws once moved along `up` onto that plane, so the drag is measured at the node's own depth.
  * Where that does not cast, as for a box with no middle, it is where `position` draws, and failing that the middle of
- * the box on screen, then a point in its visible level section. `null` when none casts or the camera draws none of the box. A snap session measures its moves
- * from here too.
+ * the box on screen, then a point in its visible level section. `null` when none casts or the camera draws none of
+ * the box. A snap session measures its moves from here too.
  */
 export function levelAnchor(vp: Viewport3d, box: Aabb, position: Vec3, up: Vec3): Point | null {
   const screen = projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp));
@@ -163,4 +163,3 @@ export function draggedOnLevel(
   const drag = from && dragOnLevel(vp, from, d, up, dot(up, pose.position));
   return drag ? movedOnLevel(pose, sub(drag.to, drag.from), up, upAxis) : pose;
 }
-
