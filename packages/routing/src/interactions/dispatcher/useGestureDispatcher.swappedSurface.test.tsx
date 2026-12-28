@@ -94,8 +94,8 @@ describe('a canvas element swapped under one ref', () => {
       <DepRegistryProvider>
         <ActionsProvider>
           <ActiveToolContextProvider>
-            <canvas ref={(el) => { held.current = el; }} />
             <Dispatch />
+            <canvas ref={(el) => { held.current = el; }} />
           </ActiveToolContextProvider>
         </ActionsProvider>
       </DepRegistryProvider>
