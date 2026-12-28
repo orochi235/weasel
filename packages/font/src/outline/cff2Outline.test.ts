@@ -114,6 +114,14 @@ describe('a CFF2 face', () => {
     expect((await open(bytes.slice(0))).glyphD(A)).toBe('M0 0L0.10000 0L0.10000-0.10000Z');
   });
 
+  it('rejects region data that extends beyond the declared variation store', () => {
+    const store = itemStore([[[0, 1, 1], [0, 0, 0]]], [[0]]);
+    const bytes = cff2([[]], store);
+    const table = new DataView(bytes.buffer);
+    table.setUint16(bytes.length - store.length - 2, 16);
+    expect(() => cff2Outlines(table, [0, 0])).toThrow(/variation store cannot be read/);
+  });
+
   it('starts from the variation data its Private DICT names', async () => {
     const store = itemStore([[[0, 1, 1], [0, 0, 0]], [[-1, -1, 0], [0, 0, 0]]], [[0], [1]]);
     const a = [...short(0), ...short(0), 21, ...short(0), ...short(100), ...short(20), ...short(1), 16, 5];
