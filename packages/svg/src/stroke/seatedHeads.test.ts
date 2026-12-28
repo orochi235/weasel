@@ -227,3 +227,12 @@ it('uses the authored line gradient for a rounded mid-marker carrier', () => {
   const [line, carrier] = elements(svg);
   expect(attr(carrier, 'stroke')).toBe(attr(line, 'stroke'));
 });
+
+it('keeps node opacity when a rounded mid marker is missing', () => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const svg = serializeSvg([{
+    kind: 'path', path, fill: { kind: 'none' }, opacity: 0.4,
+    stroke: { paint: INK, width: 2, markerMid: 'missing' },
+  }]);
+  expect(attr(elements(svg)[0], 'opacity')).toBe('0.4');
+});

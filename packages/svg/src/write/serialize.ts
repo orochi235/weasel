@@ -351,14 +351,8 @@ function pathXml(
     attrs.push('stroke="none"');
   }
   const opacity = node.opacity != null && node.opacity !== 1 ? `opacity="${trimNumber(node.opacity)}"` : null;
-  if (opacity && !outlined && !midApart) attrs.push(opacity);
   const transform = rotationAttr(node.rotation, node.seat?.authored ?? node.path);
   if (transform) attrs.push(transform);
-  const metaAttrs = metaAttrsXml(node.meta, namespaces);
-  const metaEls = metaElementsXml(node.meta, namespaces);
-  const xml = metaEls
-    ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
-    : `<path ${attrs.join(' ')}${metaAttrs}/>`;
   const headPaint = (p: SvgPaint, name: 'fill' | 'stroke'): string[] => paintAttrs(p, name, registry);
   const copied = outlined && drawsAlignedCopy(node.stroke);
   if (copied && node.stroke?.dash?.length) {
@@ -375,6 +369,12 @@ function pathXml(
     : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint)
     : midApart ? midMarksXml(node.seat?.authored ?? node.path, stroke!, strokeAttrsFor(withoutEndMarkers(stroke!), registry, () => {}), transform)
     : '';
+  if (!after && opacity) attrs.push(opacity);
+  const metaAttrs = metaAttrsXml(node.meta, namespaces);
+  const metaEls = metaElementsXml(node.meta, namespaces);
+  const xml = metaEls
+    ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
+    : `<path ${attrs.join(' ')}${metaAttrs}/>`;
   if (!after) return xml;
   return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
 }
