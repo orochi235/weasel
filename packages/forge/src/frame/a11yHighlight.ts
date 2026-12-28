@@ -83,47 +83,50 @@ function rectIn(doc: Document, el: Element): OutlineRect | null {
   return { left, top, width, height };
 }
 
+interface Outline {
+  el: Element;
+  box: HTMLElement;
+  rect?: OutlineRect | null;
+}
+
+function placeOutline(doc: Document, outline: Outline): void {
+  const { el, box, rect: previous } = outline;
+  const rect = rectIn(doc, el);
+  if (previous === rect || (previous && rect && previous.left === rect.left && previous.top === rect.top &&
+    previous.width === rect.width && previous.height === rect.height)) return;
+  outline.rect = rect;
+  box.style.display = rect ? '' : 'none';
+  if (!rect) return;
+  box.style.left = `${rect.left}px`;
+  box.style.top = `${rect.top}px`;
+  box.style.width = `${rect.width}px`;
+  box.style.height = `${rect.height}px`;
+}
+
 /** Outlines in `doc`, finding each target within `root`, the element or document the audit ran on. */
 export function createA11yHighlighter(doc: Document, root: Document | Element = doc): A11yHighlighter {
   let style: HTMLStyleElement | null = null;
-  let boxes: { el: Element; box: HTMLElement }[] = [];
-  /** `doc`'s window and every frame's a box's element sits in: a scroll in any of them moves the element. */
-  let views: Window[] = [];
-  const observers: (ResizeObserver | MutationObserver)[] = [];
+  let boxes: Outline[] = [];
   const view = doc.defaultView;
   let frame: number | null = null;
 
   const place = () => {
-    for (const { el, box } of boxes) {
-      const rect = rectIn(doc, el);
-      box.style.display = rect ? '' : 'none';
-      if (!rect) continue;
-      box.style.left = `${rect.left}px`;
-      box.style.top = `${rect.top}px`;
-      box.style.width = `${rect.width}px`;
-      box.style.height = `${rect.height}px`;
+    for (let i = boxes.length - 1; i >= 0; i -= 1) {
+      const outline = boxes[i]!;
+      if (outline.el.isConnected) placeOutline(doc, outline);
+      else {
+        outline.box.remove();
+        boxes.splice(i, 1);
+      }
     }
-  };
-
-  const schedule = () => {
-    if (!view || frame !== null) return;
-    frame = view.requestAnimationFrame(() => {
-      frame = null;
-      place();
-    });
+    frame = boxes.length > 0 && view ? view.requestAnimationFrame(place) : null;
   };
 
   const clear = () => {
-    for (const observer of observers.splice(0)) observer.disconnect();
     if (frame !== null) view?.cancelAnimationFrame(frame);
     frame = null;
     for (const { box } of boxes) box.remove();
     boxes = [];
-    for (const view of views) {
-      view.removeEventListener('scroll', place, true);
-      view.removeEventListener('resize', place);
-    }
-    views = [];
   };
 
   return {
@@ -145,34 +148,6 @@ export function createA11yHighlighter(doc: Document, root: Document | Element = 
         return { el, box };
       });
       place();
-      const docs = new Set<Document>([doc]);
-      for (const el of elements) {
-        docs.add(el.ownerDocument);
-        for (const frame of framesBetween(doc, el)) docs.add(frame.ownerDocument);
-      }
-      for (const owner of docs) {
-        if (typeof ResizeObserver !== 'undefined') {
-          const resize = new ResizeObserver(schedule);
-          if (owner.body) resize.observe(owner.body);
-          for (const el of elements) {
-            if (el.ownerDocument === owner) resize.observe(el);
-            for (const frame of framesBetween(doc, el)) {
-              if (frame.ownerDocument === owner) resize.observe(frame);
-            }
-          }
-          observers.push(resize);
-        }
-        const mutations = new MutationObserver((records) => {
-          if (records.some(({ target }) => !boxes.some(({ box }) => box === target))) schedule();
-        });
-        mutations.observe(owner, { subtree: true, attributes: true, childList: true, characterData: true });
-        observers.push(mutations);
-      }
-      views = [...docs].map((d) => d.defaultView).filter((v) => v !== null);
-      for (const view of views) {
-        view.addEventListener('scroll', place, true);
-        view.addEventListener('resize', place);
-      }
     },
     dispose() {
       clear();

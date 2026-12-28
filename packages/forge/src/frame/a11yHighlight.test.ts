@@ -78,7 +78,7 @@ describe('createA11yHighlighter', () => {
     expect(document.querySelector('[data-fg-a11y-highlight-style]')).toBeNull();
   });
 
-  it('places the box for an element inside a frame by the frame\'s offset, and follows the frame\'s scroll', () => {
+  it('places and clips an iframe outline as the target moves', async () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     const inner = frame.contentDocument!;
@@ -94,12 +94,38 @@ describe('createA11yHighlighter', () => {
     const box = boxes()[0] as HTMLElement;
     expect([box.style.left, box.style.top, box.style.width, box.style.height]).toEqual(['105px', '60px', '20px', '8px']);
     buttonTop = -4;
-    frame.contentWindow!.dispatchEvent(new Event('scroll'));
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     expect([box.style.top, box.style.height]).toEqual(['50px', '4px']);
     buttonTop = -30;
-    frame.contentWindow!.dispatchEvent(new Event('scroll'));
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     expect(box.style.display).toBe('none');
     highlighter.dispose();
     vi.restoreAllMocks();
   });
+
+  it('follows a moving shadow target without a document event and removes its outline when detached', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const target = document.createElement('button');
+    shadow.append(target);
+    let left = 5;
+    vi.spyOn(target, 'getBoundingClientRect').mockImplementation(() => new DOMRect(left, 4, 20, 8));
+    const highlighter = createA11yHighlighter(document);
+    try {
+      highlighter.show([['div', 'button']]);
+      const box = boxes()[0] as HTMLElement;
+      expect(box.style.left).toBe('5px');
+      left = 20;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(box.style.left).toBe('20px');
+      target.remove();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(boxes()).toHaveLength(0);
+    } finally {
+      highlighter.dispose();
+      vi.restoreAllMocks();
+    }
+  });
+
 });
