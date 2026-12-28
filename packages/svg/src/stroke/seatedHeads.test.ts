@@ -306,3 +306,16 @@ it.each([
     expect(svg).not.toContain('wzl:role="stroke-marks"');
   }
 });
+
+it.each(['markerEnd', 'markerMid'] as const)('states the leaf stroke when it changes inherited %s', (field) => {
+  const ref = field === 'markerEnd' ? 'arrow' : 'dot';
+  const stroke = { paint: INK, width: 2, [field]: ref };
+  const svg = serializeSvg([{
+    kind: 'group', stroke, children: [{ ...elbow(stroke), inherits: { stroke: true } }],
+  }]);
+  const [shaft] = elements(svg);
+  if (field === 'markerEnd') expect(attr(shaft, 'marker-end')).toBe('url(#arrow)');
+  else expect(attr(shaft, 'marker-mid')).toBe('none');
+  const [group] = parseSvg(svg).nodes;
+  expect(group.kind === 'group' && (group.children[0] as SvgPathNode).stroke?.[field]).toBe(ref);
+});

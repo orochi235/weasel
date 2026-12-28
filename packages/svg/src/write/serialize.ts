@@ -22,9 +22,10 @@ import { holdsStill } from '../geometry/paintThroughMatrix';
 import { svgBoundsOf } from './serializeBounds';
 import type { Warn } from './strokeAttrs';
 import { pathXml } from './pathXml';
-import { drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
+import { drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
 import { frameGroupXml, isFrameGroup, type FramedLeaf } from '../geometry/framedWrite';
 import { withoutInherited } from '../stroke/resolvedDashes';
+import type { SeatedPathNode } from '../stroke/seatedHeads';
 import { writesOutlines } from '../stroke/outlinedStroke';
 import { textXml } from '../text/serializeText';
 import { fontFacesXml, withTextMode } from '../text/textModes';
@@ -201,9 +202,9 @@ function hiddenXml(xml: string): string {
 /** What a leaf takes from its group. A stroke drawn otherwise than the group's
  *  never is: an outlined one states a zero width, and a path drawn in pieces or
  *  without its end markers would pick up what it left out. */
-function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgGroupNode | null): SvgInherits | undefined {
+function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SeatedPathNode | SvgGroupNode | null): SvgInherits | undefined {
   const redrawn = node.kind === 'path'
-    ? drawsOutline(node) || (drawn?.kind === 'path' && drawn.stroke !== node.stroke)
+    ? drawn?.kind === 'path' && (drawn.seat !== undefined || drawsStrokeApart(drawn) || drawn.stroke !== node.stroke)
     : hasAlignedTextStroke(node);
   // A drawn path that restates a paint inherits it no longer (`pathAsSvgDraws`).
   const inherits = drawn?.kind === 'path' ? drawn.inherits : node.inherits;
