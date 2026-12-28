@@ -191,9 +191,9 @@ describe('applyScaleEdits', () => {
   }, timeoutFor(RUNS, 40));
 });
 
-it('keeps other densities when saving scales with different step counts', () => {
+it('keeps other densities when saving scales with different step counts', async () => {
   const steps = fc.uniqueArray(fc.constantFrom('1', '2', '3', '4'), { minLength: 2 });
-  fc.assert(fc.property(steps, num, num, (roomy, base, step) => {
+  await fc.assert(fc.property(steps, num, num, (roomy, base, step) => {
     const density = { default: 'roomy', values: { roomy: {}, compact: {} } };
     const compact = roomy.slice(1);
     const definition: ThemeDefinition = {
