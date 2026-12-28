@@ -3,7 +3,7 @@
 // options, the order, which options keep their own value, and how a value
 // is repaired and blended.
 
-import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** The key of a scope's shared value: what every option without a value of its own reads and writes. */
 export const PREF_ELSE = '$else';
@@ -112,11 +112,13 @@ export function prefScopeMember(scope: PrefScope, option: string | undefined, ov
   return own === PREF_NO_MEMBER ? restOr(scope, PREF_NO_MEMBER) : own;
 }
 
-/** The option's own value, else the one a closed list proposes for it, else {@link PREF_NO_MEMBER}: never the shared value. */
+function proposedMember(by: string, option: string, overridesOf: PrefOverridesLookup | undefined): unknown {
+  const overrides = overridesOf?.(by);
+  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? getOwn(overrides, option) : PREF_NO_MEMBER;
+}
+
 function ownOrProposed(scope: PrefScope, option: string, overridesOf: PrefOverridesLookup | undefined): unknown {
-  if (Object.hasOwn(scope.$in, option)) return scope.$in[option];
-  const overrides = overridesOf?.(scope.$by);
-  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : PREF_NO_MEMBER;
+  return Object.hasOwn(scope.$in, option) ? getOwn(scope.$in, option) : proposedMember(scope.$by, option, overridesOf);
 }
 
 /**
@@ -241,8 +243,31 @@ export function writeDeclared(
     return !hasShared && shared === undefined ? scope : withRest(scope, shared);
   }
   const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
-  const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf) : next;
-  return { ...scope, $in: { ...scope.$in, [option]: kept } };
+  if (!isPrefScope(own) || own.$by !== inner[0]) return { ...scope, $in: { ...scope.$in, [option]: next } };
+  const proposed = next === undefined ? proposedMember(by, option, overridesOf) : PREF_NO_MEMBER;
+  const kept = isPrefScope(proposed) && proposed.$by === own.$by
+    ? restoreProposed(own, proposed, under, overridesOf)
+    : writeDeclared(own, inner, under, now, next, absent, overridesOf);
+  return { ...scope, $in: { ...scope.$in, [option]: deepEqual(kept, proposed) ? undefined : kept } };
+}
+
+/** Restores one selection of a copied proposal, retaining edits to its other selections. */
+function restoreProposed(held: PrefScope, proposed: PrefScope, under: PrefSelection, overridesOf?: PrefOverridesLookup): PrefScope {
+  const option = getOwn(under, held.$by);
+  const supplied = prefScopeMember(proposed, option, overridesOf);
+  const own = prefScopeMember(held, option, overridesOf);
+  const restored = isPrefScope(own) && isPrefScope(supplied) && own.$by === supplied.$by
+    ? restoreProposed(own, supplied, under, overridesOf)
+    : supplied;
+  if (option === undefined || shares(held, option, overridesOf)) {
+    if (restored !== PREF_NO_MEMBER) return withRest(held, restored);
+    return { $by: held.$by, $in: held.$in };
+  }
+  const $in = { ...held.$in };
+  if (restored === PREF_NO_MEMBER || (!Object.hasOwn(proposed.$in, option) && deepEqual(restored, supplied)
+    && deepEqual(prefScopeMember({ ...held, $in: {} }, option, overridesOf), supplied))) Reflect.deleteProperty($in, option);
+  else setOwn($in, option, restored);
+  return { ...held, $in };
 }
 
 /** An own value of `shared` for each option a closed list proposes a value for, which read `shared` before the scope

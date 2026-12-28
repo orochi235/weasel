@@ -75,6 +75,8 @@ describe('a closed selector in a store', () => {
     store.set('size', 3);
     expect(store.get('size')).toBe(3);
     expect(store.get('size', { at: { density: 'roomy' } })).toBe(8);
+    store.set('size', undefined);
+    expect([store.get('size'), store.get('size', { at: { density: 'roomy' } })]).toEqual([2, 8]);
   });
 
   it('ignores a stored member of an option no longer named, and drops it on the next write', () => {
