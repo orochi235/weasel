@@ -8,7 +8,7 @@
  * last-writer-wins, and when that publisher unmounts the slot falls back to the
  * live publisher that published before it. `<SceneCanvas>` publishes automatically.
  */
-import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useClaim, useStableByContent } from '@weasel-js/react';
 import { createClaims, type Claim, type Claims } from '@weasel-js/registry';
 import type { NodeId } from '../vocabulary';
@@ -137,5 +137,10 @@ export function usePublishSelection(
   const mine = useStableByContent(publishedOf(ids, kinds), sameContent);
   useClaim(slot?.claims ?? null, mine, { raise: true });
   // After the claim, so what was set by hand is already covered when it goes.
-  useLayoutEffect(() => { slot?.dropByHand(); }, [slot, mine]);
+  const published = useRef<{ slot: typeof slot; mine: typeof mine } | null>(null);
+  useLayoutEffect(() => {
+    if (published.current?.slot === slot && published.current.mine === mine) return;
+    published.current = { slot, mine };
+    slot?.dropByHand();
+  }, [slot, mine]);
 }
