@@ -110,6 +110,10 @@ function viewOf(el: Element, lists: Lists, text: string, first: boolean): Elemen
   });
 }
 
+/** `at`, the view placing a stretch, as it places the glyphs of that stretch from glyph `from` on, `text`. */
+export const tailOf = (at: Element, from: number, text: string): Element =>
+  viewOf(at, sliced(listsOf(at, null, from + glyphCount(text), () => {}), from, glyphCount(text)), text, false);
+
 /**
  * `sp`'s text as stretches, in order: `sp` itself whole when it holds only
  * text, otherwise each text child, and each tspan inside it read the same

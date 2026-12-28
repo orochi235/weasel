@@ -9,12 +9,13 @@
  * where the glyphs after one sit to its left, it narrows the gap before the
  * glyph instead of widening it.
  */
-import { resolveScreenLength } from '@weasel-js/core';
-import { holdsRtl, layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
+import { holdsRtl, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from '../properties/lengths';
 import { tagOf } from '../read/svgTag';
 import { appendAll, replaceFrom } from '../text/appendAll';
-import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
+import { measuredPens, readsAllOneWay, spacingOf, wayOf } from './measuredLine';
+import type { PlannedPiece } from './linePlan';
+import { anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
 
 /** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */
 export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m: string) => void, fontSize?: number): number[] {
@@ -33,55 +34,6 @@ interface Lists {
   raw: { dx: string | null; x: string | null };
 }
 
-type Line = ReturnType<typeof layoutRuns>['lines'][number];
-type Cells = Line['cells'];
-
-/** Each glyph's pen, by cell: its left edge, or in right-to-left text the
- *  right edge of the glyph itself. A cell's advance would carry the kerning
- *  before the glyph to its left past that edge. */
-function pensOf(line: Line, rtl: boolean): number[] {
-  const pens = line.cells.map((c) => c.x);
-  if (rtl) for (const g of line.glyphs) pens[g.cell] = g.x + g.advance;
-  return pens;
-}
-
-/** `run`'s cells on a line of its own, or `null` where the layout does not
- *  give one per glyph. */
-function cellsOf(run: StyledRun, style: TextStyle, rtl: boolean): { cells: Cells; line: Line; width: number } | null {
-  const resolved = resolveTextStyle(style);
-  const { lines } = layoutRuns(resolveRuns([run], resolved), {
-    maxWidth: Infinity, lineHeight: resolved.lineHeight, align: rtl ? 'right' : 'left',
-    direction: rtl ? 'rtl' : 'ltr', tabSize: resolved.tabSize,
-  });
-  const line = lines[0];
-  if (lines.length !== 1 || !line || line.cells.length !== Array.from(run.text).length) return null;
-  return { cells: line.cells, line, width: line.x1 - line.x0 };
-}
-
-/** Whether a bidi engine lays every glyph of `run` the paragraph's way, measured or not. */
-function readsAllOneWay(run: StyledRun, style: TextStyle, rtl: boolean): boolean {
-  const laid = cellsOf(run, style, rtl);
-  return !!laid && allRead(laid.cells, rtl);
-}
-
-/** The paragraph's way, for messages. */
-const wayOf = (rtl: boolean): string => (rtl ? 'right to left' : 'left to right');
-
-/** Whether every cell reads the paragraph's way: a shift that moves the
- *  glyphs after one moves only those on one side of it. */
-const allRead = (cells: Cells, rtl: boolean): boolean => cells.every((c) => c.level % 2 === (rtl ? 1 : 0));
-
-/** Where each glyph's pen sits on a line of its own, from the first glyph's:
- *  its left edge, or in right-to-left text its right; and how far each glyph
- *  carries the pen. `null` where no loaded face measures them all or a glyph
- *  reads against the paragraph. */
-function measuredPens(run: StyledRun, style: TextStyle, rtl: boolean): { pens: number[]; adv: number[] } | null {
-  const laid = cellsOf(run, style, rtl);
-  if (!laid || !(laid.width > 0) || !allRead(laid.cells, rtl)) return null;
-  const pens = pensOf(laid.line, rtl);
-  return { pens: pens.map((p) => p - pens[0]!), adv: advancesOf(laid.line, pens, rtl) };
-}
-
 /**
  * The `dx` list with the `x` list folded in: how far toward +x glyph `i` moves
  * from where the one before it leaves it, `dx[0]` moving the first. `null`
@@ -93,7 +45,8 @@ function foldPositions(
   lists: Lists, run: StyledRun, style: TextStyle, rtl: boolean, onWarn: (m: string) => void,
 ): number[] | null {
   const { dx, x } = lists;
-  const measured = x.length > 1 ? measuredPens(run, style, rtl) : null;
+  const fit = x.length > 1 ? measuredPens([run], Array.from(run.text).length, style, rtl) : null;
+  const measured = typeof fit === 'string' ? null : fit;
   if (x.length > 1 && !measured) {
     onWarn(`<${lists.tag} x="${lists.raw.x?.trim()}"> positions each glyph; only the first value is read`);
   }
@@ -115,9 +68,6 @@ function foldPositions(
   });
   return out.some((v) => v !== 0) ? out : null;
 }
-
-const spacingOf = (run: StyledRun, inherited: TextStyle['letterSpacing']): number =>
-  resolveScreenLength(run.letterSpacing ?? inherited ?? 0, 1);
 
 /** `run` as one run per stretch of glyphs spaced alike, glyph `i` taking
  *  `extra[i]` on top of the spacing it had. */
@@ -181,15 +131,13 @@ function placeRun(
 
 /**
  * Add `tspan`'s run to the last of `lines`, spaced as its `dx` and `x` lists
- * say, in `style`, the text's own. `tspan` may be a `<text>` holding only
- * text, whose lists read the same way. `inherited` is the stretch of the
+ * say, in `style`, the text's own. `inherited` is the stretch of the
  * enclosing `<text>`'s `dx` list over this run's glyphs, which the tspan's own
  * values replace where it has them.
  * Glyph `i` takes `dx[i + 1]` as extra advance, and `dx[0]` goes on the glyph
  * before the tspan. With no glyph before it, `dx[0]` moves where the line
  * starts: returned for the first line, whose start is the text's own `x`, and
  * reported for a later one, which the model starts at the box edge.
- * `fontSize` is what an `em` in its lists is of, where not its ancestors' size.
  */
 export function placeTspanRun(
   tspan: Element,
@@ -198,17 +146,16 @@ export function placeTspanRun(
   style: TextStyle,
   onWarn: (m: string) => void,
   inherited: Inherited = { dx: [], raw: null },
-  fontSize?: number,
 ): number {
   // A list the text's `x` list was merged with is already in `inherited`.
-  const own = inherited.merged ? [] : readList(tspan, 'dx', onWarn, fontSize);
+  const own = inherited.merged ? [] : readList(tspan, 'dx', onWarn);
   const borrows = own.length < inherited.dx.length;
   // Name the text in a message about a list that is all the text's.
   const theirs = borrows && own.length === 0;
   return placeRun({
     tag: theirs ? 'text' : tagOf(tspan),
     dx: borrows ? [...own, ...inherited.dx.slice(own.length)] : own,
-    x: inherited.merged ? [] : readList(tspan, 'x', onWarn, fontSize),
+    x: inherited.merged ? [] : readList(tspan, 'x', onWarn),
     raw: { dx: theirs ? inherited.raw : tspan.getAttribute('dx'), x: tspan.getAttribute('x') },
   }, run, lines, style, onWarn);
 }
@@ -217,43 +164,33 @@ export function placeTspanRun(
  *  says the stretch already holds the tspan's own `x` and `dx` lists. */
 export interface Inherited { dx: readonly number[]; raw: string | null; merged?: boolean }
 
-/** One of a `<text>`'s runs, and the `<tspan>` it came from, or `null` for bare text. */
-export interface Piece { tspan: Element | null; run: StyledRun }
-
 /** The last of `pieces` whose `<tspan>` places a glyph with an `x` of its own
- *  on the line a glyph before it is on, or -1 for none. `opens` says which
- *  pieces open a line. */
-function lastPlacedOnLine(pieces: readonly Piece[], opens: readonly boolean[], onWarn: (m: string) => void): number {
+ *  on the line a glyph before it is on, or -1 for none. */
+function lastPlacedOnLine(pieces: readonly PlannedPiece[], onWarn: (m: string) => void): number {
   let last = -1;
   for (let k = 0, glyphs = 0; k < pieces.length; k++) {
-    const { tspan, run } = pieces[k]!;
-    if (tspan && glyphs > 0 && run.text !== '' && !opens[k] && readList(tspan, 'x', onWarn).length > 0) last = k;
+    const { tspan, run, opens } = pieces[k]!;
+    if (tspan && glyphs > 0 && run.text !== '' && !opens && readList(tspan, 'x', onWarn).length > 0) last = k;
     glyphs += Array.from(run.text).length;
   }
   return last;
 }
 
-/** `runs`, `glyphs` glyphs, laid out on a line of their own in `style`, or
- *  why they cannot be measured. */
-function measureLine(runs: readonly StyledRun[], glyphs: number, style: TextStyle, rtl: boolean): Line | string {
-  const resolved = resolveTextStyle(style);
-  const { lines } = layoutRuns(resolveRuns(runs, resolved), {
-    maxWidth: Infinity, lineHeight: resolved.lineHeight, align: rtl ? 'right' : 'left',
-    direction: rtl ? 'rtl' : 'ltr', tabSize: resolved.tabSize,
+/** Whether an `x` list of `placed` values on the text places a glyph of `pieces` that no line opens at. */
+function placesInsideLine(pieces: readonly PlannedPiece[], placed: number): boolean {
+  let at = 0;
+  return pieces.some(({ run, opens }) => {
+    const first = opens || at === 0 ? at + 1 : at;
+    at += Array.from(run.text).length;
+    return first < Math.min(at, placed);
   });
-  const line = lines.length === 1 ? lines[0]! : null;
-  if (!line || line.cells.length !== glyphs || !(line.x1 > line.x0)) return 'no loaded face measures its glyphs';
-  if (!allRead(line.cells, rtl)) {
-    return `in ${rtl ? 'right-to-left' : 'left-to-right'} text it is read only where a bidi engine says every glyph reads ${wayOf(rtl)}`;
-  }
-  return line;
 }
 
 /**
  * A `<text>`'s `x` list folded into its `dx` list, as `foldPositions` folds a
  * run's, or the reason it cannot be. The glyphs it places are measured
  * together, through every run they fall in, in `style`, the text's own, one
- * line at a time, a new one wherever `opens` says a piece starts one. The
+ * line at a time, a new one wherever a piece opens one. The
  * glyphs are read through piece `through` at least, past the end of `x`.
  * Each glyph takes its
  * `x` and `dx` from its own `<tspan>` where that has a value for it, and
@@ -261,7 +198,7 @@ function measureLine(runs: readonly StyledRun[], glyphs: number, style: TextStyl
  * lists were merged over.
  */
 function foldTextPositions(
-  x: readonly number[], dx: readonly number[], pieces: readonly Piece[], opens: readonly boolean[], through: number,
+  x: readonly number[], dx: readonly number[], pieces: readonly PlannedPiece[], through: number,
   style: TextStyle, onWarn: (m: string) => void,
 ): { dx: number[]; reached: number } | string {
   const rtl = style.direction === 'rtl';
@@ -269,15 +206,15 @@ function foldTextPositions(
   let end = 0;
   for (let at = 0; end < pieces.length && (at < x.length || end <= through); end++) at += Array.from(pieces[end]!.run.text).length;
   // An anchored chunk runs on to its line's end, so the line is measured whole.
-  if (!anchorsAtStart(share, rtl)) while (end < pieces.length && !opens[end]) end++;
+  if (!anchorsAtStart(share, rtl)) while (end < pieces.length && !pieces[end]!.opens) end++;
   const segments: { runs: StyledRun[]; start: number }[] = [];
   const xs: (number | undefined)[] = [];
   const dxs: number[] = [];
   for (let at = 0, k = 0; k < end; k++) {
-    const { tspan, run } = pieces[k]!;
+    const { tspan, run, opens } = pieces[k]!;
     const ownX = tspan ? readList(tspan, 'x', onWarn) : [];
     const ownDx = tspan ? readList(tspan, 'dx', onWarn) : [];
-    if (segments.length === 0 || opens[k]) segments.push({ runs: [], start: xs.length });
+    if (segments.length === 0 || opens) segments.push({ runs: [], start: xs.length });
     const n = Array.from(run.text).length;
     for (let i = 0; i < n; i++) {
       xs.push(i < ownX.length ? ownX[i] : x[at + i]);
@@ -290,11 +227,10 @@ function foldTextPositions(
   const pens: number[] = [];
   const adv: number[] = [];
   for (const [s, { runs, start }] of segments.entries()) {
-    const line = measureLine(runs, (segments[s + 1]?.start ?? glyphs) - start, style, rtl);
-    if (typeof line === 'string') return line;
-    const own = pensOf(line, rtl);
-    appendAll(pens, own);
-    appendAll(adv, advancesOf(line, own, rtl));
+    const measured = measuredPens(runs, (segments[s + 1]?.start ?? glyphs) - start, style, rtl);
+    if (typeof measured === 'string') return measured;
+    appendAll(pens, measured.pens);
+    appendAll(adv, measured.adv);
   }
   const starts = new Set(segments.map((s) => s.start));
   // Where each glyph's pen lands: placed by its `x`, or carried on from the one before.
@@ -334,19 +270,20 @@ export class TextShifts {
 
   constructor(
     text: Element, private readonly onWarn: (m: string) => void,
-    pieces: readonly Piece[], style: TextStyle, opens: readonly boolean[], fontSize: number,
+    pieces: readonly PlannedPiece[], style: TextStyle, fontSize: number,
   ) {
     this.raw = text.getAttribute('dx');
     this.dx = readList(text, 'dx', onWarn, fontSize);
     const x = readList(text, 'x', onWarn, fontSize);
-    const placedThrough = lastPlacedOnLine(pieces, opens, onWarn);
+    const placedThrough = lastPlacedOnLine(pieces, onWarn);
     // An anchored chunk a tspan's own list starts runs on past the tspan, so its list is read with the text's.
     const rtl = style.direction === 'rtl';
     const through = anchorsAtStart(anchorShare(style, rtl), rtl) ? placedThrough : Math.max(placedThrough, lastListed(pieces));
-    if (x.length < 2 && through < 0) return;
-    const folded = foldTextPositions(x.length > 0 ? x : [0], this.dx, pieces, opens, through, style, onWarn);
+    const listed = placesInsideLine(pieces, x.length);
+    if (!listed && through < 0) return;
+    const folded = foldTextPositions(x.length > 0 ? x : [0], this.dx, pieces, through, style, onWarn);
     if (typeof folded === 'string') {
-      if (x.length >= 2) onWarn(`<text x="${text.getAttribute('x')?.trim()}"> positions each glyph; only the first value is read: ${folded}`);
+      if (listed) onWarn(`<text x="${text.getAttribute('x')?.trim()}"> positions each glyph; only the first value is read: ${folded}`);
       else if (placedThrough >= 0) {
         onWarn(`<tspan x="${pieces[placedThrough]!.tspan!.getAttribute('x')?.trim()}"> places a glyph on the line before it; it is not read: ${folded}`);
       }

@@ -2,73 +2,11 @@
  * Vertical glyph moves read as baseline shift. A `dy`, or a `y` that opens no
  * new line, moves a glyph and every glyph after it off the line; the runs
  * carry that as `baselineShift`, one run per stretch of glyphs at one height,
- * until a new line or another move puts the pen somewhere else.
+ * until a new line or another move puts the pen somewhere else (`linePlan.ts`
+ * says where).
  */
 import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
-import { readList } from './glyphShifts';
-import { type LineTracker, writtenByWeasel } from '../text/tspanLines';
 import { replaceFrom } from '../text/appendAll';
-
-/** The `y` and `dy` values over a stretch of glyphs: glyph `i` goes to
- *  `y[i]` where it has one, and then down by `dy[i]`. */
-export interface Moves { y: readonly (number | undefined)[]; dy: readonly number[] }
-
-export const NO_MOVES: Moves = { y: [], dy: [] };
-
-/** `el`'s own `y` and `dy` lists. */
-export const movesOf = (el: Element, onWarn: (m: string) => void, fontSize?: number): Moves =>
-  ({ y: readList(el, 'y', onWarn, fontSize), dy: readList(el, 'dy', onWarn, fontSize) });
-
-/**
- * A `<text>`'s `y` and `dy` lists, handed out to the runs of its children in
- * order: each value moves one glyph, counting through the text and every
- * `<tspan>`. The first `y` places the text. The first `dy` moves the first
- * glyph, except in text weasel wrote, which puts the half leading there.
- */
-export class TextMoves {
-  private readonly moves: Moves;
-  private at = 0;
-  /** How many glyphs, from the first, the text's own `x` list places. */
-  private readonly placed: number;
-
-  /** `fontSize` is the text's, which its `em` values are of. */
-  constructor(text: Element, onWarn: (m: string) => void, fontSize?: number) {
-    const { y, dy } = movesOf(text, onWarn, fontSize);
-    this.moves = { y: [undefined, ...y.slice(1)], dy: [writtenByWeasel(text) ? 0 : dy[0] ?? 0, ...dy.slice(1)] };
-    const xs = text.getAttribute('x')?.trim();
-    this.placed = xs ? xs.split(/[\s,]+/).length : 0;
-  }
-
-  /** Whether the text's `x` list places the next glyph, as a tspan's own `x` would. */
-  get placesNext(): boolean { return this.at < this.placed; }
-
-  /** The values over the next `n` glyphs. */
-  take(n: number): Moves {
-    const out = { y: this.moves.y.slice(this.at, this.at + n), dy: this.moves.dy.slice(this.at, this.at + n) };
-    this.at += n;
-    return out;
-  }
-}
-
-/**
- * How far above the line each of `glyphs` glyphs sits, in user units, moving the
- * pen glyph by glyph: by `own` values where it has them, and otherwise by the
- * text's, `inherited`. `placed` says the first glyph's move was already made,
- * as `LineTracker.startsLine` makes a tspan's.
- */
-export function risesOver(
-  glyphs: number, own: Moves, inherited: Moves, tracker: LineTracker, placed: boolean,
-): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < glyphs; i++) {
-    if (i > 0 || !placed) {
-      tracker.move(i < own.y.length ? own.y[i] : inherited.y[i], (i < own.dy.length ? own.dy[i] : inherited.dy[i]) ?? 0);
-    }
-    tracker.land();
-    out.push(tracker.rise);
-  }
-  return out;
-}
 
 /** The rise a run already has, in ems: its own, or its script's. */
 function ownShift(run: StyledRun, style: TextStyle): number {

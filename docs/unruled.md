@@ -11137,3 +11137,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2344): the collapsed space a line ends in, before a `<tspan>` that opens the
   next, is still left out of the node's text, though a positioning list counts it. It draws nothing, and keeping it
   would end each line of an indented file in a space (`svg.textRead~b1` D46).
+
+## Audit scour fix 2344 (2026-12-27): lines an SVG text's own lists open
+
+- 2026-12-27 (the ruling's direction, scour fix 2344): in `parseSvg`, a glyph the `<text>`'s own `x` and `y` or `dy` lists
+  place opens a line where it steps down to a new baseline and is drawn, its `dx` counted, where its line started. One
+  placed anywhere else, or moved up, stays on its line as a displaced glyph, in a `<tspan>` or not, since a later line
+  starts at the box edge and would lose its `x`. A `<tspan>`'s own `x` still opens a line wherever it is
+  (`svg.textRead~b2` D62).

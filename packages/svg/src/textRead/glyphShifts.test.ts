@@ -224,6 +224,16 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(spacing(node)).toEqual([['B', 37], ['A', undefined]]);
   });
 
+  it('measures each line alone where one opens at a stated count and no step down', () => {
+    const line = (attrs: string) => text('<text font-family="inter" font-size="32" x="20" y="40" text-anchor="middle">'
+      + `BAB<tspan x="200" ${attrs}>A</tspan></text>`);
+    const flat = line('dy="0" data-weasel-lines="1"');
+    expect(flat.warnings).toEqual([]);
+    expect(flat.node.text).toBe('BAB\nA');
+    expect(flat.node.x).toBeCloseTo(line('dy="40"').node.x);
+    expect(perGlyph(flat.node)?.every((v) => v === undefined) ?? true).toBe(true);
+  });
+
   it('leaves a start anchor where it was', () => {
     const { node } = text('<text font-family="inter" font-size="32" x="40 100" y="40">BA</text>');
     expect(node.x).toBeCloseTo(40);
