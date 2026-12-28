@@ -1,7 +1,8 @@
 import type { ImportDeclaration, ImportSpecifier, ParseResult } from 'oxc-parser';
 import { unescape } from './literal.ts';
 import { parseModule, type Lang } from './parse.ts';
-import { unshadowedUses, unwrapped } from './scope.ts';
+import { requireCalls } from './scope.ts';
+import { unwrapped } from './scopeNodes.ts';
 import { walk } from './walk.ts';
 
 export const SOURCE = /\.[cm]?[jt]sx?$/;
@@ -72,7 +73,7 @@ function genUses(parsed: ParseResult): GenUse[] {
       if (node.importKind !== 'type' && ref.type === 'TSExternalModuleReference') add('require-call', ref.expression.value, 'require');
     },
   });
-  unshadowedUses(parsed.program, new Set(['require']), (node) => add('require-call', literalArg(node.arguments as Node[]), 'require'), () => {}, true);
+  requireCalls(parsed.program, (node) => add('require-call', literalArg(node.arguments as Node[]), 'require'));
   return uses;
 }
 

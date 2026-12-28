@@ -1,76 +1,66 @@
+import { namespacePath } from './namespaceValue.ts';
+import { scope, type Binding, type Scope } from './scopeBindings.ts';
 import { declarationOf, isNode, type Node } from './scopeNodes.ts';
 
-function pathOf(id: unknown): string[] {
-  if (!isNode(id)) return [];
-  if (id.type === 'Identifier') return [id.name as string];
-  if (id.type === 'TSQualifiedName') return [...pathOf(id.left), ...pathOf(id.right)];
-  return [];
-}
-
-export function namespaceName(node: Node): string | undefined {
-  const body = node.body as Node | undefined;
-  if (!body || node.global) return undefined;
-  const statements = body.body as Node[];
-  return statements.some(namespaceValue) ? pathOf(node.id)[0] : undefined;
-}
-
-function namespaceValue(statement: Node): boolean {
-  const node = declarationOf(statement);
-  switch (node.type) {
-    case 'TSInterfaceDeclaration':
-    case 'TSTypeAliasDeclaration':
-      return false;
-    case 'TSImportEqualsDeclaration':
-      return statement !== node && node.importKind !== 'type';
-    case 'TSModuleDeclaration':
-      return namespaceName(node) !== undefined;
-    default:
-      return statement.exportKind !== 'type';
-  }
+interface Block {
+  readonly node: Node;
+  readonly parent: Scope;
+  readonly implicit: readonly Group[];
 }
 
 interface Group {
-  readonly blocks: Node[];
+  readonly blocks: Block[];
   readonly children: Map<string, Group>;
+  exported: Binding[];
 }
 
-function add(groups: Map<string, Group>, node: Node): void {
-  let group: Group | undefined;
-  for (const segment of pathOf(node.id)) {
-    group = groups.get(segment);
+function add(groups: Map<string, Group>, node: Node, parent: Scope): void {
+  const path = namespacePath(node.id);
+  if (!path.length || !isNode(node.body)) return;
+  const chain: Group[] = [];
+  for (const segment of path) {
+    let group = groups.get(segment);
     if (!group) {
-      group = { blocks: [], children: new Map() };
+      group = { blocks: [], children: new Map(), exported: [] };
       groups.set(segment, group);
     }
+    chain.push(group);
     groups = group.children;
   }
-  if (group && isNode(node.body)) group.blocks.push(node.body);
+  chain.pop()!.blocks.push({ node: node.body, parent, implicit: chain });
 }
 
-export function namespaceScopes(names: (statements: Node[]) => string[]) {
-  const scopes = new WeakMap<Node, readonly string[]>();
-  const exportsOf = (block: Node) => (block.body as Node[]).filter((s) => s.type === 'ExportNamedDeclaration' && s.exportKind !== 'type');
-  const index = (groups: Map<string, Group>, outer: readonly string[]) => {
-    for (const { blocks, children } of groups.values()) {
-      const exported = blocks.flatMap(exportsOf);
-      const visible = [...outer, ...names(exported)];
-      for (const block of blocks) scopes.set(block, visible);
-      for (const statement of exported) {
-        const node = declarationOf(statement);
-        if (node.type === 'TSModuleDeclaration') add(children, node);
+const statementsOf = (block: Node) => block.body as Node[];
+const exportsOf = (block: Node) => statementsOf(block).filter((s) => s.type === 'ExportNamedDeclaration' && s.exportKind !== 'type');
+
+export function namespaceScopes(bindings: (statements: Node[]) => Binding[]) {
+  const scopes = new WeakMap<Node, Scope>();
+  const index = (groups: Map<string, Group>) => {
+    for (const group of groups.values()) {
+      group.exported = group.blocks.flatMap(({ node }) =>
+        bindings(exportsOf(node)).map(({ name }) => ({ name, origin: () => scopes.get(node)! })),
+      );
+      for (const { node, parent, implicit } of group.blocks) {
+        const visible = scope(parent, [...implicit.flatMap((group) => group.exported), ...group.exported]);
+        const local = scope(visible, bindings(statementsOf(node)));
+        scopes.set(node, local);
+        for (const statement of exportsOf(node)) {
+          const nested = declarationOf(statement);
+          if (nested.type === 'TSModuleDeclaration') add(group.children, nested, local);
+        }
       }
-      index(children, visible);
+      index(group.children);
     }
   };
   return {
-    enter(statements: readonly Node[]) {
+    enter(statements: readonly Node[], parent: Scope) {
       const groups = new Map<string, Group>();
       for (const statement of statements) {
         const node = declarationOf(statement);
-        if (node.type === 'TSModuleDeclaration' && isNode(node.body) && !scopes.has(node.body)) add(groups, node);
+        if (node.type === 'TSModuleDeclaration' && isNode(node.body) && !scopes.has(node.body)) add(groups, node, parent);
       }
-      index(groups, []);
+      index(groups);
     },
-    visible: (block: Node) => scopes.get(block) ?? [],
+    get: (block: Node) => scopes.get(block),
   };
 }

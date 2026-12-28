@@ -110,6 +110,52 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     expect(warned(nested)).toMatch(/w\.ts.*require/);
   });
 
+  it('follows renamed loaders to the Node module binding that creates them', () => {
+    for (const setup of [
+      `import { createRequire as make } from 'node:module'; const load = make(import.meta.url);`,
+      `import * as node from 'module'; const alias = node; const { createRequire: make } = alias; const load = make(import.meta.url);`,
+      `import module from 'node:module'; const make = module['createRequire']; const alias = make; const load = alias(import.meta.url);`,
+    ]) expect(warned(`${setup} load('./icons.gen.cjs');`), setup).toMatch(/w\.ts.*require/);
+
+    for (const source of [
+      `const require = assets.createRequire(); require('./icons.gen');`,
+      `function createRequire() { return assets.load; } const require = createRequire(); require('./icons.gen');`,
+      `import { createRequire } from 'node:module'; function f(createRequire) { const require = createRequire(); require('./icons.gen'); }`,
+      `import * as node from 'module'; function f(node) { const { createRequire } = node; const require = createRequire(); require('./icons.gen'); }`,
+      `import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); function f(load) { load('./icons.gen'); }`,
+      `import { type createRequire } from 'node:module'; const require = createRequire(); require('./icons.gen');`,
+    ]) expect(warned(source), source).toBe('');
+
+    const merged = `
+      import { createRequire } from 'node:module';
+      namespace N { const make = createRequire; export const require = make(import.meta.url); }
+      namespace N { require('./icons.gen.cjs'); }
+    `;
+    expect(warned(merged)).toMatch(/w\.ts.*require/);
+
+    const alias = `
+      import { createRequire } from 'node:module';
+      const make = createRequire;
+      function f(createRequire) { const load = make(import.meta.url); load('./icons.gen'); }
+    `;
+    expect(warned(alias)).toMatch(/w\.ts.*require/);
+  });
+
+  it('lets a Node loader shadow an imported icon helper', () => {
+    const source = `
+      import { icon } from './icons.gen';
+      import { createRequire } from 'node:module';
+      function f() {
+        const icon = createRequire(import.meta.url);
+        return icon('node:fs');
+      }
+      export const undo = icon('undo');
+    `;
+    const code = rewriteIconCalls(source, 'loader.ts', ns)!.code;
+    expect(code).toContain("return icon('node:fs')");
+    expect(collectIconRefs(code, 'loader.ts')).toEqual(['core:undo']);
+  });
+
   it('warns on a re-export of icon, from the module or through a local', () => {
     expect(warned(`export { icon } from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);
     expect(warned(`export * from './icons.gen';\n`)).toMatch(/w\.ts.*re-export/);

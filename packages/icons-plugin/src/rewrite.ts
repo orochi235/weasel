@@ -5,7 +5,8 @@ import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
 import { literalArg, nameOf, readGens, takesIcon, type Node } from './gens.ts';
 import { jsString } from './literal.ts';
-import { unshadowedUses, unwrapped } from './scope.ts';
+import { unshadowedUses } from './scope.ts';
+import { unwrapped } from './scopeNodes.ts';
 import { walk } from './walk.ts';
 
 export interface RewriteResult {
