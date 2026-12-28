@@ -95,7 +95,7 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
     const kept = withoutInherited(inherits, 'stroke');
     return { ...rest, stroke: closedStroke(stroke), ...(kept ? { inherits: kept } : {}) };
   }
-  if (path.commands.length === 0) return node;
+  if (path.commands.length === 0 || (!marked(stroke) && (fill.kind === 'none' || fillsOpenSubpaths(path)))) return node;
   const split = partsOf(path);
   const filled = fill.kind === 'none' ? null : fillsOpenSubpaths(path) ? path : split.closed;
   // With no stroke to trace them, open subpaths the fill leaves empty draw nothing.

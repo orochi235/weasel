@@ -178,7 +178,7 @@ function strokeRegions(path: Path, stroke: Stroke, local: Matrix): Path[] {
   if (shell && shell.commands.length > 0) regions.push(transformPath(shell, local));
   for (const part of headParts(path, stroke)) {
     if (part.paint === 'line') {
-      regions.push(transformPath(part.path, local));
+      if (stroke.paint) regions.push(transformPath(part.path, local));
     } else {
       const shape = part.ring === undefined ? part.path : headRing(part.path, part.ring);
       regions.push(transformPath(shape, multiply(local, part.map), { expandCorners: true }));

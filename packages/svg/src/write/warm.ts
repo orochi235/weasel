@@ -57,6 +57,9 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
         const drawn = pathDrawn(n);
         if (drawn.kind === 'group') walkHeads(drawn.children);
         else addHeads(drawn.stroke, drawsOutline(drawn) && !drawsAlignedCopy(drawn.stroke));
+      } else if (n.kind === 'text') {
+        addHeads(n.stroke);
+        for (const run of n.runs ?? []) addHeads(run.stroke);
       }
     }
   };
