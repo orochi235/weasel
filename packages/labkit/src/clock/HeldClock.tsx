@@ -55,6 +55,13 @@ function warnOnce(spec: ClockCapability, kind: string, message: string): void {
 const openHeld = (spec: ClockCapability, at?: ClockPosition): TrialClockHandle =>
   createTrialClock({ ...spec, rate: 0, speed: declaredSpeed(spec) }, at);
 
+/** `spec`, keeping its whole run where its clock plays to a time with a mix: what is read there, by whatever wraps the
+ *  mix, steps through the frames of the run, which its history holds. */
+const steppedWhole = (spec: ClockCapability): ClockCapability =>
+  spec.mix && spec.seekable === false && spec.step
+    ? { ...spec, keep: Number.POSITIVE_INFINITY }
+    : spec;
+
 /** A held clock opened from `spec` and placed at `at`. With no mix, or one read off `run`, a clock's run builds up
  *  nothing but its position, and nothing hears one that is only opening, so it opens there instead of playing up to
  *  it. */
@@ -68,7 +75,7 @@ function openPlaced(
     const placed = openPlaced(spec, null, at, line);
     return { ...placed, mix: run.view(placed.clock) };
   }
-  const handle = openHeld(spec);
+  const handle = openHeld(steppedWhole(spec));
   // A `start` can open a seekable clock with a mix past what its history reaches back to.
   const straight = handle.clock.seekable
     ? !reaches(handle, at)

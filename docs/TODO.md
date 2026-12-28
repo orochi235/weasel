@@ -1237,13 +1237,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   longhand whose text is empty; pick one with a browser test in hand. Closes when a browser test of
   `.btn { padding: var(--wzl-space-3); padding-left: 0; }` lists `space-3`.
 
-- **(P2) [agent] A mix clock whose run grows keeps only its opening length of history (scour clock D42).** `keepFor`
-  (packages/clock/src/clock.ts) is read only when the transport is made. Ruled 2026-12-25: fix it at the source. blits
-  transports get a history length that can be raised while running, and `@weasel-js/clock` raises it whenever the span
-  grows and `keep` was not given (duration, loop, declare, override). The `grew` cases in clockMix.test.ts then need an
-  explicit `keep`. Closes when a mix clock opened at 3 s, grown to 10 s and played to its end seeks back to 0 with its
-  cues intact.
-
 - **(P2) [agent] Hit a container by what it paints over its children, tested by its commands and boxed in the pick index
   (scour core.canvas.viewHooks D61, D62).** Ruled 2026-12-25 (what is drawn is what is hit): `pickWalk` asks about
   over-children paint only for a container already hit (D61), and `overPathOf` tests it as one union box (D62). Test
@@ -1412,12 +1405,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   it has nothing to do with; `onPointer` may then answer `'pass'`, and `hud.wheel` returns it. Closes when a
   horizontal wheel over an overflowing HUD list pans the canvas, a vertical one still scrolls the list, and an active
   tool's wheel binding still does not outrank the list.
-
-- **(P3) [agent] A held clock whose mix wraps a blits mix loses state a patch steps by the frame (scour
-  labkit.clock.transport D51).** `heldMixRun` cannot see the subjects behind a wrapper, so `openPlaced` plays to `at`
-  with nothing read on the way. Fix it in blits: a transport reports, or can be told to follow, the subjects read with
-  stepped state, so a held clock replays with them followed whatever wraps the mix. Closes when a `HeldClock` over
-  such a wrapper reads what a live run read at every frame.
 
 - **(P2) [agent] A width point added between anchors adds a middle marker (scour path-tools.girth D57).** A Girth
   press between two anchors inserts a real vertex, and `markerMid` draws on every interior authored vertex, as SVG's
