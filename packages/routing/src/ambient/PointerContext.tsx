@@ -12,7 +12,7 @@
  */
 import { createEmitter } from '@weasel-js/registry';
 import {
-  createContext, useContext, useState, useSyncExternalStore, type ReactNode,
+  createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode,
 } from 'react';
 import type { WorldPoint } from '../interactions/actions/invoker';
 
@@ -98,9 +98,9 @@ const noPointer = (): PointerWorldPos => null;
  *  `null` outside a provider. */
 export function usePointerPosition(): PointerWorldPos {
   const store = usePointerContext();
-  return useSyncExternalStore(
-    store ? store.subscribe : noSubscribe,
-    store ? store.get : noPointer,
-    store ? store.get : noPointer,
-  );
+  const { subscribe, get } = useMemo(() => store ? {
+    subscribe: (listener: () => void) => store.subscribe(listener),
+    get: () => store.get(),
+  } : { subscribe: noSubscribe, get: noPointer }, [store]);
+  return useSyncExternalStore(subscribe, get, get);
 }
