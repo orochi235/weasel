@@ -126,9 +126,10 @@ export function useBoundShortcuts(header: LabContribution[]): LabContribution[] 
   return useMemo(() => withBoundShortcuts(header, actions), [header, actions]);
 }
 
-type SectionRegion = 'sidebar' | 'aside';
+/** A lab region laid out as foldable sections. */
+export type LabSectionRegion = 'sidebar' | 'aside';
 
-function useLabSectionFolds(region: SectionRegion) {
+function useLabSectionFolds(region: LabSectionRegion) {
   const [collapsedSections, setFolds] = usePersistedState<Record<string, boolean>>(
     `lk-lab-${region}-folds`,
     {},
@@ -143,12 +144,12 @@ function useLabSectionFolds(region: SectionRegion) {
 
 /** Sets the persisted fold of a section by its contribution ID in the current lab. */
 export function useSetLabSectionCollapsed(
-  region: SectionRegion,
+  region: LabSectionRegion,
 ): (key: string, collapsed: boolean) => void {
   return useLabSectionFolds(region).setSectionCollapsed;
 }
 
-function LabSections({ contributions, region }: LabRegionProps & { region: SectionRegion }) {
+function LabSections({ contributions, region }: LabRegionProps & { region: LabSectionRegion }) {
   const lab = useLabChromeContext();
   const { collapsedSections, setSectionCollapsed } = useLabSectionFolds(region);
   const ctx = useMemo(
