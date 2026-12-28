@@ -193,12 +193,13 @@ describe('extractPolylines — anchor parameterization', () => {
   });
 });
 
-describe('extractPolylines at an offset, where nothing with length joins a curve', () => {
+describe('extractPolylines at an offset, where a curve meets nothing, a smooth join, or a corner', () => {
   const wide = { offset: 100, flattenTolerance: 0.25 };
   const pointsOf = (b: PathBuilder) => extractPolylines(b.build(), wide)[0].points;
   /** The points of `line` with repeats dropped, as `x,y`. */
   const distinct = (line: number[]) => [...new Set(line.flatMap((x, i) => (i % 2 ? [] : [`${x},${line[i + 1]}`])))];
-  const lead = () => new PathBuilder().moveTo(-10, 0).lineTo(0, 0).quadTo(50, 0.2, 100, 0);
+  /** A line running smoothly into a curve that leaves (100, 0) along (50, -0.2). */
+  const lead = () => new PathBuilder().moveTo(-50, -0.2).lineTo(0, 0).quadTo(50, 0.2, 100, 0);
 
   it('flattens a curve before a line of no length as at a free end', () => {
     const free = distinct(pointsOf(lead()));
@@ -214,10 +215,18 @@ describe('extractPolylines at an offset, where nothing with length joins a curve
     expect(distinct(pointsOf(tail(new PathBuilder().moveTo(0, 0).lineTo(0, 0))))).toEqual(free);
   });
 
-  it('counts a segment with length, or a close, as joined', () => {
-    expect(distinct(pointsOf(lead().lineTo(110, 0)))).toHaveLength(4);
-    expect(distinct(pointsOf(lead().lineTo(100, 0).lineTo(110, 0)))).toHaveLength(4);
-    expect(distinct(pointsOf(lead().lineTo(100, 0).close()))).toHaveLength(3);
+  it('keeps a curve to its chord where a segment with length, or a close, continues it smoothly', () => {
+    expect(distinct(pointsOf(lead().lineTo(200, -0.4)))).toHaveLength(4);
+    expect(distinct(pointsOf(lead().lineTo(100, 0).lineTo(200, -0.4)))).toHaveLength(4);
+    const loop = new PathBuilder().moveTo(0, 0).quadTo(50, 0.2, 100, 0).lineTo(200, -0.4).lineTo(-50, -0.2).close();
+    expect(distinct(pointsOf(loop))).toHaveLength(4);
+  });
+
+  it('flattens a curve at a corner, or a close that turns back, as at a free end', () => {
+    const free = distinct(pointsOf(lead()));
+    expect(distinct(pointsOf(lead().lineTo(100, 50)))).toEqual([...free, '100,50']);
+    expect(distinct(pointsOf(lead().lineTo(100, 0).lineTo(100, 50)))).toEqual([...free, '100,50']);
+    expect(distinct(pointsOf(lead().lineTo(100, 0).close()))).toEqual(free);
   });
 });
 

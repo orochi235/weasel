@@ -191,7 +191,7 @@ describe('cameraFrame', () => {
   const R = 6.4e6;
   const cam = createCamera({ distance: 10, yaw: 0.3, pitch: 0.2, target: { x: R, y: 0.5 * R, z: -R } });
   const aspect = RECT.width / RECT.height;
-  const clip = (m: readonly number[], p: Vec3) => transformPoint4(m, p);
+  const clip = (m: Parameters<typeof transformPoint4>[0], p: Vec3) => transformPoint4(m, p);
 
   it('takes a point less the eye where cameraViewProjection takes the point', () => {
     const frame = cameraFrame(cam, aspect);

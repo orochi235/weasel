@@ -82,7 +82,7 @@ describe('rayThroughScreenPoint', () => {
     expect(
       rayThroughScreenPoint({ x: 350, y: 150 }, RECT, flat),
     ).toBeNull();
-    const zero = new Array(16).fill(0) as Mat4;
+    const zero: Mat4 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     expect(rayThroughScreenPoint({ x: 350, y: 150 }, RECT, zero)).toBeNull();
   });
 

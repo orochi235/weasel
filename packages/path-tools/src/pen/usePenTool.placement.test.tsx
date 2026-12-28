@@ -112,7 +112,7 @@ describe('usePenTool', () => {
       const out: string[] = [];
       let ci = 0;
       for (const c of path.commands) {
-        const n = PATH_CMD_LENGTHS[c];
+        const n = PATH_CMD_LENGTHS[c] ?? NaN;
         out.push([names[c], ...Array.from(path.coords.slice(ci, ci + n))].join(' '));
         ci += n;
       }

@@ -1,3 +1,4 @@
+import type { CurvatureSource } from '../paths/curvature';
 import type { PolygonPath } from '../path';
 import type { SpiroKind } from '../paths/spiro';
 
@@ -35,6 +36,8 @@ export type Discriminator =
 export interface CurveRepresentation {
   kind: CurveRepKind;
   label: string;
+  /** Prepare a sampling source from the current anchors, taking the later piece at an interior join. */
+  prepare(anchors: SharedAnchor[]): CurvatureSource;
   /** Evaluate the curve at parameter `t ∈ [0, 1]`. */
   evaluate(anchors: SharedAnchor[], t: number): { x: number; y: number };
   /** Convert anchors to a kit PolygonPath for the renderer. */

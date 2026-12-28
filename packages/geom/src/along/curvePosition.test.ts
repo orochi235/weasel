@@ -144,3 +144,28 @@ describe('a path that opens with a curve and no M', () => {
     expect(Math.hypot(place.x - x, place.y - y)).toBeLessThan(1e-9);
   });
 });
+
+it('answers the direction on each side of a reversal', () => {
+  for (const lead of [0, 1e6]) {
+    const t = lengthTable([{ points: [0, 0, lead, 0], closed: false }, {
+      points: [0, 0, 0, 0], closed: false, controls: [[100, 0]],
+    }], 2);
+    const station = lengthAtCurve(t, { run: 1, segment: 0, t: 0.5 });
+    expect(pointAtLength(t, station - 1e-8).tangent).toEqual([1, 0, 0]);
+    expect(pointAtLength(t, station).tangent).toEqual([1, 0, 0]);
+    expect(pointAtLength(t, station + 1e-8).tangent).toEqual([-1, 0, 0]);
+  }
+});
+
+it('answers a smooth hairpin at the dip with its actual derivative', () => {
+  const t = lengthTable([{ points: [0, 0, 0, 1e-7], closed: false, controls: [[100, 0]] }], 2);
+  const station = lengthAtCurve(t, { run: 0, segment: 0, t: 0.5 });
+  expect(pointAtLength(t, station).point[0]).toBe(50);
+  expect(pointAtLength(t, station).tangent).toEqual([0, 1, 0]);
+});
+
+it('keeps the heading at a stationary point with no second derivative', () => {
+  const t = lengthTable([{ points: [-1, 0, 1, 0], closed: false, controls: [[1, 0, -1, 0]] }], 2);
+  const station = lengthAtCurve(t, { run: 0, segment: 0, t: 0.5 });
+  expect(pointAtLength(t, station).tangent).toEqual([1, 0, 0]);
+});

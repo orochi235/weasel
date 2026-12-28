@@ -1,28 +1,33 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
-import { segmentAt, segmentsThroughAnchors } from './anchorHandles';
-import { eulerCurvatureAt, eulerPointAt } from '../paths/eulerSpiral';
-import { SPIRO_KINDS, solveSpiro, type SpiroPoint, type SpiroSegment } from '../paths/spiro';
+import { segmentsThroughAnchors } from './anchorHandles';
+import { eulerAngleAt, eulerCurvatureAt, eulerPointAt } from '../paths/eulerSpiral';
+import { SPIRO_KINDS, solveSpiro, type SpiroPoint } from '../paths/spiro';
 import { spiroToPath } from '../paths/spiroPath';
 import { lerp } from '../scalar';
+import { piecewiseSource } from './curvatureSource';
 
 const pointsOf = (anchors: SharedAnchor[]): SpiroPoint[] =>
   anchors.map((a) => ({ x: a.x, y: a.y, kind: a.spiroType ?? 'smooth' }));
-
-/** The solved segment `t` falls in, and how far along it. */
-function locate(anchors: SharedAnchor[], t: number): { seg: SpiroSegment; s: number } {
-  const { segIdx, localT } = segmentAt(anchors, t);
-  return { seg: solveSpiro(pointsOf(anchors), false)[segIdx], s: localT };
-}
 
 /** Spiro (κ-curves): curvature-continuous through each smooth anchor, so joins stay visually smooth without hand-tuned handles. Solved with `solveSpiro`, and written as cubics by `spiroToPath`. */
 export const spiro: CurveRepresentation = {
   kind: 'spiro',
   label: 'Spiro (κ-curves)',
+  prepare(anchors) {
+    const solved = anchors.length < 2 ? [] : solveSpiro(pointsOf(anchors), false);
+    const pieces = solved.map(({ from, to, spiral }) => ({
+      pointAt: (t: number) => spiral ? eulerPointAt(spiral, t) : { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t) },
+      tangentAt: (t: number) => {
+        if (!spiral) return { x: to.x - from.x, y: to.y - from.y };
+        const angle = eulerAngleAt(spiral, t);
+        return { x: Math.cos(angle), y: Math.sin(angle) };
+      },
+      curvatureAt: (t: number) => spiral ? eulerCurvatureAt(spiral, t) : 0,
+    }));
+    return piecewiseSource(anchors, pieces);
+  },
   evaluate(anchors, t) {
-    if (anchors.length < 2) return { x: anchors[0]?.x ?? 0, y: anchors[0]?.y ?? 0 };
-    const { seg, s } = locate(anchors, t);
-    if (seg.spiral) return eulerPointAt(seg.spiral, s);
-    return { x: lerp(seg.from.x, seg.to.x, s), y: lerp(seg.from.y, seg.to.y, s) };
+    return spiro.prepare(anchors).pointAt(t);
   },
   segmentCount: segmentsThroughAnchors,
   toPath(anchors) {
@@ -32,9 +37,7 @@ export const spiro: CurveRepresentation = {
     return spiroToPath([{ points: pointsOf(anchors), closed: false }]).path;
   },
   curvatureAt(anchors, t) {
-    if (anchors.length < 2) return 0;
-    const { seg, s } = locate(anchors, t);
-    return seg.spiral ? eulerCurvatureAt(seg.spiral, s) : 0;
+    return spiro.prepare(anchors).curvatureAt(t);
   },
   discriminators(anchors) {
     const out: Discriminator[] = [];

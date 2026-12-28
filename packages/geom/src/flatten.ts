@@ -51,59 +51,48 @@ export interface SymmetricMap2 {
   readonly r: number;
 }
 
-/** Whether edges `offset` out from a curve stay within `tolerance` of the line
- *  `offset` out from its chord, where the curve itself strays `off` from the
- *  chord. The derivative is a positive blend of the nonzero legs, so none of
- *  its normals leans farther from the chord's than the farthest leg does. A lean
- *  of `t` strays `offset * (1 - cos t)` across the chord and `offset * sin t`
- *  along it. The part along it is covered by the next chord's edge, except at
- *  an `openEnd` of the whole line, where there is no next chord. With `space`,
- *  `offset` is a distance there and each normal is taken there, so the lean is
- *  measured between directions mapped into it and the edges' gap mapped back out
- *  before it is held to the tolerance. */
+const IDENTITY_SPACE: SymmetricMap2 = { p: 1, q: 0, r: 1 };
+
+/** Maximum of |a sin(t) + b (cos(t) - 1)| on the tangent's angular range. */
+function normalGap(a: number, b: number, lo: number, hi: number): number {
+  const gap = (t: number): number => Math.abs(a * Math.sin(t) - 2 * b * Math.sin(t / 2) ** 2);
+  let max = Math.max(gap(lo), gap(hi));
+  const peak = Math.atan2(a, b), trough = Math.atan2(-a, -b);
+  if (lo < peak && peak < hi) max = Math.max(max, gap(peak));
+  if (lo < trough && trough < hi) max = Math.max(max, gap(trough));
+  return max;
+}
+
+/** Bound the offset error over every tangent between the extreme control legs.
+ *  At an exposed end, the along-chord error also contributes to the bound. */
 function edgesWithin(
   x0: number, y0: number, x1: number, y1: number,
   x2: number, y2: number, x3: number, y3: number,
-  offset: number, off: number, tolerance: number, openEnd: boolean, space?: SymmetricMap2,
+  offset: number, off: number, tolerance: number, exposed: boolean, space = IDENTITY_SPACE,
 ): boolean {
   const dx = x3 - x0, dy = y3 - y0;
   const length = Math.hypot(dx, dy);
   if (length === 0) return x0 === x1 && y0 === y1 && x0 === x2 && y0 === y2;
   const ux = dx / length, uy = dy / length;
-  const reach = Math.abs(offset);
-  const within = space ? edgeWithinIn(space, ux, uy, reach, off, tolerance, openEnd) : (x: number, y: number): boolean => {
-    const leg = Math.hypot(x, y);
-    if (leg === 0) return true;
-    const cos = (x * ux + y * uy) / leg;
-    if (!(cos > 0)) return false;
-    const across = off + reach * (1 - cos);
-    return (openEnd ? Math.hypot(across, (reach * (x * uy - y * ux)) / leg) : across) <= tolerance;
-  };
-  return within(x1 - x0, y1 - y0) && within(x2 - x1, y2 - y1) && within(x3 - x2, y3 - y2);
-}
-
-/** {@link edgesWithin}'s test of one leg, for a chord along the unit `(ux, uy)` whose edges are `reach` out in
- *  `space`. */
-function edgeWithinIn(
-  space: SymmetricMap2, ux: number, uy: number, reach: number, off: number, tolerance: number, openEnd: boolean,
-): (x: number, y: number) => boolean {
   const { p, q, r } = space;
-  const det = p * r - q * q;
-  const cx0 = p * ux + q * uy, cy0 = q * ux + r * uy;
-  const cl = Math.hypot(cx0, cy0);
-  const cx = cx0 / cl, cy = cy0 / cl;
-  return (x: number, y: number): boolean => {
-    const lx0 = p * x + q * y, ly0 = q * x + r * y;
-    const ll = Math.hypot(lx0, ly0);
-    if (ll === 0) return true;
-    const lx = lx0 / ll, ly = ly0 / ll;
-    if (!(lx * cx + ly * cy > 0)) return false;
-    // The leg's edge less the chord's, both `reach` out along their normals there, mapped back out.
-    const ex = reach * (cy - ly), ey = reach * (lx - cx);
-    const wx = (r * ex - q * ey) / det, wy = (p * ey - q * ex) / det;
-    const across = off + Math.abs(wy * ux - wx * uy);
-    return (openEnd ? Math.hypot(across, wx * ux + wy * uy) : across) <= tolerance;
+  const mx = p * ux + q * uy, my = q * ux + r * uy;
+  const m = Math.hypot(mx, my), cx = mx / m, cy = my / m;
+  const legAngle = (x: number, y: number): number => {
+    if (x === 0 && y === 0) return 0;
+    const lx = p * x + q * y, ly = q * x + r * y;
+    return Math.atan2(cx * ly - cy * lx, cx * lx + cy * ly);
   };
+  const a = legAngle(x1 - x0, y1 - y0), b = legAngle(x2 - x1, y2 - y1), c = legAngle(x3 - x2, y3 - y2);
+  const lo = Math.min(0, a, b, c), hi = Math.max(0, a, b, c);
+  if (!(lo > -Math.PI / 2 && hi < Math.PI / 2)) return false;
+  // The offset difference in stroke space is -sin(t)·c + (cos(t) - 1)·normal(c).
+  const scale = Math.abs(offset) / Math.abs(p * r - q * q);
+  const sx = -r * cx + q * cy, sy = q * cx - p * cy;
+  const nx = -r * cy - q * cx, ny = q * cy + p * cx;
+  const across = off + scale * normalGap(sy * ux - sx * uy, ny * ux - nx * uy, lo, hi);
+  if (!exposed) return across <= tolerance;
+  const along = scale * normalGap(sx * ux + sy * uy, nx * ux + ny * uy, lo, hi);
+  return Math.hypot(across, along) <= tolerance;
 }
 
 /**
@@ -193,8 +182,8 @@ function flattenQuadraticRec(
  * fraction. The caller divides each by the segment's total flattened arc
  * length to yield t ∈ (0, 1]. With `offset`, each piece is also fine enough
  * that edges that far out from it stay within the tolerance. `startOpen` and
- * `endOpen` say whether the curve's ends are open; at one joined to another
- * segment, that segment's edge covers what this one's falls short by. With
+ * `endOpen` say whether the curve's ends are exposed at a cap or corner.
+ * Only a smooth join can cover error extending along the chord. With
  * `offsetSpace`, `offset` is a distance in that space and each edge's normal is
  * taken there, as a stroke built in a stretched space draws its edges.
  */

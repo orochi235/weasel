@@ -9,7 +9,9 @@ function draws(path: Path): boolean {
   let drawn = false;
   forEachSegment(commands, coords, (cmd, at, penX, penY) => {
     if (cmd === PATH_M) return true;
-    for (let i = at; i < at + pathCommandCoordCount(cmd); i += 2) {
+    const count = pathCommandCoordCount(cmd);
+    if (count === undefined) return;
+    for (let i = at; i < at + count; i += 2) {
       if (coords[i] !== penX || coords[i + 1] !== penY) drawn = true;
     }
     return !drawn;

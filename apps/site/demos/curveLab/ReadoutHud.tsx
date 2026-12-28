@@ -23,16 +23,17 @@ function computeStats(rep: CurveRepresentation, anchors: SharedAnchor[]): CurveS
   let maxAbs = 0;
   let sumSq = 0;
   let arc = 0;
-  let prev = rep.evaluate(anchors, 0);
+  const source = rep.prepare(anchors);
+  let prev = source.pointAt(0);
   // The same SAMPLES + 1 points, ends included, that the inflections overlay reads.
   for (let i = 0; i <= SAMPLES; i++) {
     const t = i / SAMPLES;
     if (i > 0) {
-      const p = rep.evaluate(anchors, t);
+      const p = source.pointAt(t);
       arc += Math.hypot(p.x - prev.x, p.y - prev.y);
       prev = p;
     }
-    const k = Math.abs(rep.curvatureAt(anchors, t));
+    const k = Math.abs(source.curvatureAt(t));
     if (k > maxAbs) maxAbs = k;
     sumSq += k * k;
   }

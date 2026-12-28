@@ -8,7 +8,8 @@ const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /** A rep whose curvature runs `k(t)` along a horizontal line from x 0 to 128. */
 function rep(k: (t: number) => number): CurveRepresentation {
-  return { kind: 'test', curvatureAt: (_a: unknown, t: number) => k(t), evaluate: (_a: unknown, t: number) => ({ x: t * 128, y: 0 }) } as unknown as CurveRepresentation;
+  const source = { pointAt: (t: number) => ({ x: t * 128, y: 0 }), tangentAt: () => ({ x: 128, y: 0 }), curvatureAt: k };
+  return { kind: 'test', prepare: () => source } as unknown as CurveRepresentation;
 }
 
 const markers = (k: (t: number) => number): DrawCommand[] =>

@@ -11400,3 +11400,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   while it tries to start. When it declines, the key half follows the keymap's unbound-input rule, including
   the normal reach of Ctrl and Cmd chords, bare modifiers, and Tab. The alternative was spending the key half
   as soon as the held binding passed its gate (routing.interactions.dispatcher.matching~b1 D84).
+
+## Audit scour fix 2400: prepared curve sampling
+
+- 2026-12-28 (the ruling's direction): A prepared curvature source reads the anchors when it is made. At an
+  interior join, its point, tangent, and curvature come from the later piece, so a comb tooth takes that
+  piece's side. At the endpoint the last piece answers (geom.curves D33 and D40).

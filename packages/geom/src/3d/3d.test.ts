@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { identity as affineIdentity } from '../affine';
 import {
   aabbOfPoints,
   add,
@@ -128,13 +129,13 @@ describe('matrix arithmetic', () => {
   });
 
   it('returns null for a singular matrix', () => {
-    const singular = new Array(16).fill(0) as unknown as Mat4;
+    const singular: Mat4 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     expect(invert(singular)).toBeNull();
   });
 
   it('inverts a uniformly tiny scale', () => {
     // Determinant 1e-16: an absolute floor calls this singular.
-    const tiny = [1e-4, 0, 0, 0, 0, 1e-4, 0, 0, 0, 0, 1e-4, 0, 0, 0, 0, 1e-4];
+    const tiny: Mat4 = [1e-4, 0, 0, 0, 0, 1e-4, 0, 0, 0, 0, 1e-4, 0, 0, 0, 0, 1e-4];
     const inv = invert(tiny);
     expect(inv).not.toBeNull();
     expect(inv![0]).toBeCloseTo(1e4, 6);
@@ -157,14 +158,14 @@ describe('matrix arithmetic', () => {
   });
 
   it('inverts a far translation, which never costs an inverse its precision', () => {
-    const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1e9, -1e9, 1e9, 1];
+    const m: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1e9, -1e9, 1e9, 1];
     const inv = invert(m);
     expect(inv).not.toBeNull();
     expect(inv![12]).toBeCloseTo(-1e9, 0);
   });
 
   it('rejects a large matrix whose determinant is cancellation', () => {
-    const m = [
+    const m: Mat4 = [
       1e6, 1e6, 0, 0,
       1e6, 1e6 + 1e-7, 0, 0,
       0, 0, 1e6, 0,
@@ -174,13 +175,13 @@ describe('matrix arithmetic', () => {
   });
 
   it('rejects a genuinely singular matrix at any magnitude', () => {
-    const m = [1e6, 2e6, 0, 0, 2e6, 4e6, 0, 0, 0, 0, 1e6, 0, 0, 0, 0, 1e6];
+    const m: Mat4 = [1e6, 2e6, 0, 0, 2e6, 4e6, 0, 0, 0, 0, 1e6, 0, 0, 0, 0, 1e6];
     expect(invert(m)).toBeNull();
   });
 
   it('divides through a tiny w instead of dropping it', () => {
     // A far plane at 1e10 unprojects to w = 1e-10.
-    const m = [...identity()];
+    const m = [...identity()] satisfies Mat4;
     m[15] = 1e-10;
     const p = transformPoint(m, { x: 1, y: 2, z: 3 });
     expectVecClose({ x: p.x / 1e10, y: p.y / 1e10, z: p.z / 1e10 }, { x: 1, y: 2, z: 3 });
@@ -402,4 +403,16 @@ describe('quaternions', () => {
   it('undoes a rotation with its conjugate', () => {
     expectVecClose(quatRotate(quatConjugate(qa), quatRotate(qa, v)), v, 12);
   });
+});
+
+it('requires a fixed-size 3D matrix at the type boundary', () => {
+  const accept = (matrix: Mat4) => matrix;
+  const rejects = () => {
+    // @ts-expect-error A 2D affine matrix has six components.
+    accept(affineIdentity());
+    // @ts-expect-error A general array does not guarantee sixteen components.
+    accept(Array.from(identity()));
+  };
+  expect(rejects).toBeTypeOf('function');
+  expect(accept(identity())).toHaveLength(16);
 });

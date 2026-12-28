@@ -9,10 +9,9 @@ import type { Rect } from './box';
 import type { Point } from './paths/cubicMath';
 import { pointOnSegment, polygonContainsPoint, segmentsCross } from './polyline';
 
-/** A closed region: the ring of its boundary, interleaved, the closing edge implicit. */
+/** A closed region: its boundary rings, interleaved, the closing edge implicit. */
 export interface HitRegion {
-  readonly ring: readonly number[];
-  readonly boundaries?: readonly (readonly number[])[];
+  readonly boundaries: readonly (readonly number[])[];
   readonly minX: number;
   readonly minY: number;
   readonly maxX: number;
@@ -30,7 +29,7 @@ export function rectRegion(r: Rect): HitRegion {
   const minX = Math.min(r.x, r.x + r.width), maxX = Math.max(r.x, r.x + r.width);
   const minY = Math.min(r.y, r.y + r.height), maxY = Math.max(r.y, r.y + r.height);
   return {
-    ring: [minX, minY, maxX, minY, maxX, maxY, minX, maxY],
+    boundaries: [[minX, minY, maxX, minY, maxX, maxY, minX, maxY]],
     minX, minY, maxX, maxY,
     covers: (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY,
     inside: (x, y) => x > minX && x < maxX && y > minY && y < maxY,
@@ -51,7 +50,7 @@ export function polygonRegion(polygon: readonly Point[]): HitRegion {
     if (p.y > maxY) maxY = p.y;
   });
   return {
-    ring, minX, minY, maxX, maxY,
+    boundaries: [ring], minX, minY, maxX, maxY,
     covers: (x, y) => polygonContainsPoint(ring, x, y) || onRing(ring, x, y),
     inside: (x, y) => polygonContainsPoint(ring, x, y) && !onRing(ring, x, y),
     interiorPoint: () => ringInteriorPoint([ring], (x, y) => polygonContainsPoint(ring, x, y) && !onRing(ring, x, y)),
@@ -67,7 +66,7 @@ export function compoundRegion(boundaries: readonly (readonly number[])[]): HitR
     return filled;
   };
   return {
-    ring: [], boundaries,
+    boundaries,
     minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity,
     covers: (x, y) => parity(x, y) || onBoundary(x, y),
     inside: (x, y) => parity(x, y) && !onBoundary(x, y),
@@ -85,17 +84,39 @@ function onRing(ring: readonly number[], x: number, y: number): boolean {
   return false;
 }
 
+type RisingEdge = readonly [x: number, y: number, dx: number, dy: number, high: number];
+
+const crossingX = ([x, ay, dx, dy]: RisingEdge, y: number): number => x + dx * (y - ay) / dy;
+
+function sameLine([ax, ay, dx, dy]: RisingEdge, [bx, by, ux, uy]: RisingEdge): boolean {
+  return dx * uy === dy * ux && (bx - ax) * dy === (by - ay) * dx;
+}
+
 /** Search between vertex heights, where the set of crossing edges is constant. */
 function ringInteriorPoint(rings: readonly (readonly number[])[], inside: (x: number, y: number) => boolean): Point | null {
-  const heights = [...new Set(rings.flatMap((ring) => ring.filter((_, i) => i % 2 === 1)))].sort((a, b) => a - b);
-  for (let i = 1; i < heights.length; i++) {
-    const low = heights[i - 1], high = heights[i];
-    const middle = interiorAtHeight(rings, low + (high - low) / 2, inside);
+  const heights = new Set<number>();
+  const edges: RisingEdge[] = [];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i += 2) {
+      const j = (i + 2) % ring.length;
+      const ax = ring[i], ay = ring[i + 1], bx = ring[j], by = ring[j + 1];
+      heights.add(ay);
+      if (ay < by) edges.push([ax, ay, bx - ax, by - ay, by]);
+      if (by < ay) edges.push([bx, by, ax - bx, ay - by, ay]);
+    }
+  }
+  const ys = [...heights].sort((a, b) => a - b);
+  for (let i = 1; i < ys.length; i++) {
+    const low = ys[i - 1], high = ys[i];
+    const band = edges.filter(([, y, , , top]) => y < high && top > low);
+    const mid = low + (high - low) / 2;
+    const middle = interiorAtHeight(band, mid, inside);
     if (middle) return middle;
+    band.sort((a, b) => crossingX(a, mid) - crossingX(b, mid));
+    if (band.every((edge, j) => band[j ^ 1] !== undefined && sameLine(edge, band[j ^ 1]))) continue;
     // A non-retraced edge can coincide with each other edge at most once in this band.
-    const probes = rings.reduce((n, ring) => n + ring.length / 2, 0);
-    for (let j = 0; j < probes; j++) {
-      const point = interiorAtHeight(rings, low + (high - low) * (j + 1) / (probes + 1), inside);
+    for (let j = 0; j < band.length; j++) {
+      const point = interiorAtHeight(band, low + (high - low) * (j + 1) / (band.length + 1), inside);
       if (point) return point;
     }
   }
@@ -103,17 +124,9 @@ function ringInteriorPoint(rings: readonly (readonly number[])[], inside: (x: nu
 }
 
 function interiorAtHeight(
-  rings: readonly (readonly number[])[], y: number, inside: (x: number, y: number) => boolean,
+  edges: readonly RisingEdge[], y: number, inside: (x: number, y: number) => boolean,
 ): Point | null {
-  const xs: number[] = [];
-  for (const ring of rings) {
-    for (let i = 0; i < ring.length; i += 2) {
-      const j = (i + 2) % ring.length;
-      const ay = ring[i + 1], by = ring[j + 1];
-      if ((ay > y) === (by > y)) continue;
-      xs.push(ring[i] + ((ring[j] - ring[i]) * (y - ay)) / (by - ay));
-    }
-  }
+  const xs = edges.map((edge) => crossingX(edge, y));
   xs.sort((a, b) => a - b);
   for (let i = 0; i + 1 < xs.length; i += 2) {
     const x = xs[i] + (xs[i + 1] - xs[i]) / 2;
@@ -128,11 +141,12 @@ export function segmentMeets(q: HitRegion, ax: number, ay: number, bx: number, b
     return false;
   }
   if (q.covers(ax, ay) || q.covers(bx, by)) return true;
-  const r = q.ring, n = r.length;
-  for (let i = 0; i < n; i += 2) {
-    const j = (i + 2) % n;
-    if (pointOnSegment(r[i], r[i + 1], ax, ay, bx, by)) return true;
-    if (segmentsCross(ax, ay, bx, by, r[i], r[i + 1], r[j], r[j + 1])) return true;
+  for (const r of q.boundaries) {
+    for (let i = 0; i < r.length; i += 2) {
+      const j = (i + 2) % r.length;
+      if (pointOnSegment(r[i], r[i + 1], ax, ay, bx, by)) return true;
+      if (segmentsCross(ax, ay, bx, by, r[i], r[i + 1], r[j], r[j + 1])) return true;
+    }
   }
   return false;
 }
@@ -163,11 +177,9 @@ function somePiece(
   const len2 = ux * ux + uy * uy;
   if (len2 === 0) return test(ax, ay);
   const cuts = [0, 1];
-  const along = (x: number, y: number): void => {
-    const t = ((x - ax) * ux + (y - ay) * uy) / len2;
-    if (t > 0 && t < 1) cuts.push(t);
-  };
-  for (const r of q.boundaries ?? [q.ring]) {
+  const spans: [number, number][] = [];
+  const along = (x: number, y: number): number => ((x - ax) * ux + (y - ay) * uy) / len2;
+  for (const r of q.boundaries) {
     const n = r.length;
     for (let i = 0; i < n; i += 2) {
       const j = (i + 2) % n;
@@ -178,15 +190,26 @@ function somePiece(
         const t = (wx * vy - wy * vx) / den, s = (wx * uy - wy * ux) / den;
         if (t > 0 && t < 1 && s >= 0 && s <= 1) cuts.push(t);
       } else if (wx * uy - wy * ux === 0) {
-        along(cx, cy);
-        along(r[j], r[j + 1]);
+        const a = along(cx, cy), b = along(r[j], r[j + 1]);
+        const low = Math.max(0, Math.min(a, b)), high = Math.min(1, Math.max(a, b));
+        if (low < high) {
+          spans.push([low, high]);
+          cuts.push(low, high);
+        }
       }
     }
   }
   cuts.sort((a, b) => a - b);
+  spans.sort((a, b) => a[0] - b[0]);
+  let span = 0, coveredUntil = 0;
   for (let k = 1; k < cuts.length; k++) {
     if (cuts[k] === cuts[k - 1]) continue;
-    const m = (cuts[k - 1] + cuts[k]) / 2;
+    const low = cuts[k - 1], high = cuts[k];
+    while (span < spans.length && spans[span][0] <= low) {
+      coveredUntil = Math.max(coveredUntil, spans[span++][1]);
+    }
+    if (high <= coveredUntil) continue;
+    const m = (low + high) / 2;
     if (test(ax + ux * m, ay + uy * m)) return true;
   }
   return false;

@@ -2,6 +2,7 @@
  * The line pass's GL state handling, against a fake context that records calls: what it sets, what it puts back,
  * and what it frees when building a program fails. Pixels are pass.browser.test.ts's.
  */
+import { identity } from '@weasel-js/geom/3d';
 import { describe, expect, it } from 'vitest';
 import { LINE_FLOATS } from './pack';
 import { createLinePass } from './pass';
@@ -55,7 +56,7 @@ function fakeGl(opts: { fails?: (source: string) => boolean } = {}) {
 }
 
 const ONE_VERTEX = new Float32Array(LINE_FLOATS);
-const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const IDENTITY = identity();
 
 describe('createLinePass', () => {
   it('draws with additive blending and puts back the blend equation it found', () => {

@@ -7,9 +7,6 @@
  */
 import type { Ring } from './adapter';
 
-/** How near an edge a vertex counts as on it, in float32 ulps of the edge's largest coordinate: its two ends and
- *  the vertex each round by half an ulp. A mesh held in doubles takes a fraction of the edge's coordinates. */
-const ON_EDGE_ULPS = 1.5;
 const ON_EDGE_64 = 2 ** -40;
 
 /** The spacing of float32 values at magnitude `m`. */
@@ -67,11 +64,17 @@ export function vertexTree(vertices: ArrayLike<number>, ids: number[]): VertexTr
   return build(vertices, ids, minX, minY, maxX, maxY, 0);
 }
 
-/** How near the segment from `(px, py)` along `(dx, dy)` a vertex counts as on it. */
+/** Slanted gaps within projected float32 rounding are indistinguishable from rounded shared edges.
+ *  On a horizontal or vertical edge the common coordinate rounds identically along its entire length. */
 export function onEdgeWithin(px: number, py: number, dx: number, dy: number, f32: boolean): number {
-  const m = Math.max(Math.abs(px), Math.abs(py), Math.abs(px + dx), Math.abs(py + dy));
-  return f32 ? ON_EDGE_ULPS * ulp32(m) : m * ON_EDGE_64;
+  const mx = Math.max(Math.abs(px), Math.abs(px + dx));
+  const my = Math.max(Math.abs(py), Math.abs(py + dy));
+  if (!f32) return Math.max(mx, my) * ON_EDGE_64;
+  if (dx === 0 || dy === 0) return 0;
+  return (ulp32(mx) * Math.abs(dy) + ulp32(my) * Math.abs(dx)) / Math.hypot(dx, dy);
 }
+
+const withinEdge = (gap: number, eps: number): boolean => gap === 0 || gap < eps;
 
 /** Calls `hit` for each vertex of `tree` within `eps` of the segment from `(px, py)` along `(dx, dy)` and more than
  *  `eps` from its ends, with its parameter along the segment. */
@@ -89,7 +92,7 @@ export function verticesNear(
       const vx = vertices[i * 2] - px, vy = vertices[i * 2 + 1] - py;
       const t = (vx * dx + vy * dy) / len2;
       if (t * len <= eps || (1 - t) * len <= eps) continue;
-      if (Math.abs(vx * dy - vy * dx) / len <= eps) hit(i, t);
+      if (withinEdge(Math.abs(vx * dy - vy * dx) / len, eps)) hit(i, t);
     }
   };
   visit(tree);
@@ -126,7 +129,7 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
       for (const j of neighbors.get(i)!) {
         const wx = vertices[j * 2] - px, wy = vertices[j * 2 + 1] - py;
         const along = (wx * dx + wy * dy) / len2;
-        if (along !== t && Math.abs(wx * dy - wy * dx) / len <= eps) return true;
+        if (along !== t && withinEdge(Math.abs(wx * dy - wy * dx) / len, eps)) return true;
       }
       return false;
     };

@@ -3,7 +3,7 @@ import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_L, PATH_M } from '../commands';
 import { clamp01, lerp } from '../scalar';
 import { DEFAULT_FLATTEN_TOLERANCE, MAX_FLATTEN_DEPTH } from '../flatten';
-import { curvatureFromDerivatives } from '../paths/curvature';
+import { curvatureFromDerivatives, tangentFromDerivative } from '../paths/curvature';
 import { pointSegmentDistance } from '../points2';
 
 const DEGREE = 3;
@@ -63,13 +63,6 @@ function basisFunctions(i: number, u: number, p: number, knots: number[]): numbe
     N[j] = saved;
   }
   return N;
-}
-
-/** The length of the control polygon, which a NURBS curve's speed is judged against. */
-function controlReach(anchors: readonly SharedAnchor[]): number {
-  let reach = 0;
-  for (let i = 1; i < anchors.length; i++) reach += Math.hypot(anchors[i].x - anchors[i - 1].x, anchors[i].y - anchors[i - 1].y);
-  return reach;
 }
 
 function weightOf(a: SharedAnchor): number {
@@ -157,15 +150,21 @@ function splitUntilFlat(c: readonly Homogeneous[], out: number[], depth = 0): vo
 }
 
 /** The first and second derivatives of the curve in `t`, by the quotient rule on its weighted form. */
-function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: number; y: number }, { x: number; y: number }] {
-  const p = Math.min(DEGREE, anchors.length - 1);
-  const knots = openUniformKnots(anchors.length, p);
+function derivativesAt(
+  anchors: readonly SharedAnchor[], t: number, p: number, knots: readonly number[],
+): Parameters<typeof curvatureFromDerivatives> {
   const u = clamp01(t);
   const span = findSpan(anchors.length, p, u, knots);
   const width = knots[span + 1] - knots[span];
   const s = (u - knots[span]) / width;
   // Each level of de Casteljau holds one derivative more in its differences.
-  let row = rationalPiece(anchors, knots, p, span, knots[span], knots[span + 1], anchors[0].x, anchors[0].y);
+  const origin = anchors[span - p];
+  let row = rationalPiece(anchors, knots, p, span, knots[span], knots[span + 1], origin.x, origin.y);
+  const controls = row.map(project);
+  let reach = 0;
+  for (let i = 1; i < controls.length; i++) {
+    reach += Math.hypot(controls[i].x - controls[i - 1].x, controls[i].y - controls[i - 1].y);
+  }
   let d1: Homogeneous = [0, 0, 0], d2 = d1;
   while (row.length > 1) {
     const from = row;
@@ -182,6 +181,7 @@ function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: numbe
   return [
     { x: x1, y: y1 },
     { x: (d2[0] - 2 * d1[2] * x1 - d2[2] * (nx / w)) / w, y: (d2[1] - 2 * d1[2] * y1 - d2[2] * (ny / w)) / w },
+    reach,
   ];
 }
 
@@ -189,8 +189,22 @@ function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: numbe
 export const nurbs: CurveRepresentation = {
   kind: 'nurbs',
   label: 'NURBS',
+  prepare(anchors) {
+    const snapshot = anchors.map(({ x, y, weight }) => ({ x, y, weight }));
+    const p = Math.min(DEGREE, snapshot.length - 1);
+    const knots = openUniformKnots(snapshot.length, p);
+    return {
+      pointAt: (t) => evalNurbs(snapshot, t, p, knots),
+      tangentAt: (t) => {
+        if (snapshot.length < 2) return { x: 0, y: 0 };
+        const [d1, , reach] = derivativesAt(snapshot, t, p, knots);
+        return tangentFromDerivative(d1, reach);
+      },
+      curvatureAt: (t) => snapshot.length < 2 ? 0 : curvatureFromDerivatives(...derivativesAt(snapshot, t, p, knots)),
+    };
+  },
   evaluate(anchors, t) {
-    return evalNurbs(anchors, t);
+    return nurbs.prepare(anchors).pointAt(t);
   },
   toPath(anchors) {
     if (anchors.length < 2) {
@@ -217,8 +231,7 @@ export const nurbs: CurveRepresentation = {
     return anchors.length < 2 ? 0 : spansOf(anchors.length).spans;
   },
   curvatureAt(anchors, t) {
-    if (anchors.length < 2) return 0;
-    return curvatureFromDerivatives(...derivativesAt(anchors, t), controlReach(anchors));
+    return nurbs.prepare(anchors).curvatureAt(t);
   },
   discriminators(anchors) {
     const out: Discriminator[] = [];

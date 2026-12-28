@@ -168,3 +168,10 @@ it('checks filled shape interiors against a lasso with a hole', () => {
   }
   expect(polygonContainsPath(lasso, pathFromD('M2 2H6V6H2Z'))).toBe(true);
 });
+
+it('contains a long straight trace only when the entire trace is covered', () => {
+  const path = pathFromD('M0 0 H400 V400 H0 Z');
+  const trace = Array.from({ length: 350 }, (_, i) => ({ x: i, y: i }));
+  expect(pathContainsPolygon(path, trace)).toBe(true);
+  expect(pathContainsPolygon(path, trace.map(({ x, y }) => ({ x: x + 100, y })))).toBe(false);
+});

@@ -133,12 +133,13 @@ describe('trimmedPath on a path with dots', () => {
     expect(fromClosed).toEqual([false, false, false]);
   });
 
-  it('keeps a closed point inside the window', () => {
-    const { path, fromClosed } = cut('M0 0 L100 0 M50 50 Z M0 10 L100 10', window);
+  it.each(['Z', 'L50 50 Z'])('keeps a closed point ending in %s inside the window', (closing) => {
+    const source = `M0 0 L100 0 M50 50 ${closing} M0 10 L100 10`;
+    const { path, fromClosed } = cut(source, window);
     expect(Array.from(path.commands)).toEqual([PATH_M, PATH_L, PATH_M, PATH_Z, PATH_M, PATH_L]);
     expect(coords(path).slice(4, 6)).toEqual([50, 50]);
     expect(fromClosed).toEqual([false, true, false]);
-    expect(trimmedRuns(cut('M0 0 L100 0 M50 50 Z M0 10 L100 10', window), { byClosed: true }).map((r) => r.fromClosed))
+    expect(trimmedRuns(cut(source, window), { byClosed: true }).map((r) => r.fromClosed))
       .toEqual([false, true, false]);
   });
 

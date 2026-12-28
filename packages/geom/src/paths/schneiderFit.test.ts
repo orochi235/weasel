@@ -70,7 +70,7 @@ function readSegments(p: PolygonPath): CubicSeg[] {
   let ci = 0;
   for (let i = 0; i < p.commands.length; i++) {
     const cmd = p.commands[i];
-    const n = PATH_CMD_LENGTHS[cmd];
+    const n = PATH_CMD_LENGTHS[cmd] ?? NaN;
     if (cmd === 0 /* M */) {
       last = { x: p.coords[ci], y: p.coords[ci + 1] };
     } else if (cmd === 2 /* C */) {

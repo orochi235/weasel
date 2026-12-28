@@ -12,8 +12,9 @@ import {
   flattenCubicWithArcLen,
   flattenQuadraticWithArcLen,
   DEFAULT_FLATTEN_TOLERANCE,
+  type SymmetricMap2,
 } from './flatten';
-import { quadraticEvalAt } from './curve';
+import { cubicEvalAt, quadraticEvalAt } from './curve';
 import { pointSegmentDistance } from './points2';
 
 const TIGHT = 0.01;
@@ -264,4 +265,57 @@ describe('edges offset from a flattened curve', () => {
     flattenQuadraticWithArcLen(0, 0, 50, 40, 100, 0, 0.5, out, [], 100);
     expect(out.length / 2).toBeLessThan(40);
   });
+});
+
+function offsetVector(dx: number, dy: number, offset: number, { p, q, r }: SymmetricMap2): [number, number] {
+  const x = p * dx + q * dy, y = q * dx + r * dy;
+  const scale = offset / (Math.hypot(x, y) * (p * r - q * q));
+  return [(-r * y - q * x) * scale, (p * x + q * y) * scale];
+}
+
+function offsetStray(controls: readonly number[], side: number, space: SymmetricMap2): number {
+  const [ax, ay, bx, by, cx, cy, dx, dy] = controls;
+  const cubic = controls.length === 8;
+  const out = [ax, ay];
+  if (cubic) flattenCubicWithArcLen(ax, ay, bx, by, cx, cy, dx, dy, 0.5, out, [], side, true, true, space);
+  else flattenQuadraticWithArcLen(ax, ay, bx, by, cx, cy, 0.5, out, [], side, true, true, space);
+  const edges: [number, number, number, number][] = [];
+  for (let i = 0; i + 3 < out.length; i += 2) {
+    const [nx, ny] = offsetVector(out[i + 2] - out[i], out[i + 3] - out[i + 1], side, space);
+    edges.push([out[i] + nx, out[i + 1] + ny, out[i + 2] + nx, out[i + 3] + ny]);
+  }
+  let worst = 0;
+  for (let i = 0; i <= 400; i++) {
+    const t = i / 400, u = 1 - t;
+    const [x, y] = cubic ? cubicEvalAt(ax, ay, bx, by, cx, cy, dx, dy, t) : quadraticEvalAt(ax, ay, bx, by, cx, cy, t);
+    const tx = cubic ? u * u * (bx - ax) + 2 * u * t * (cx - bx) + t * t * (dx - cx) : u * (bx - ax) + t * (cx - bx);
+    const ty = cubic ? u * u * (by - ay) + 2 * u * t * (cy - by) + t * t * (dy - cy) : u * (by - ay) + t * (cy - by);
+    const [nx, ny] = offsetVector(tx, ty, side, space);
+    worst = Math.max(worst, Math.min(...edges.map((edge) => pointSegmentDistance(x + nx, y + ny, ...edge))));
+  }
+  return worst;
+}
+
+it('checks projected offset extremes between the control legs', () => {
+  const k = Math.sqrt(17.21) / 1.721;
+  const stretch = { p: 0.11 * k, q: 0.4 * k, r: 17.1 * k };
+  const controls = [0, 0, -0.1, 0.08 / 17, 10, 0];
+  for (const side of [-10, 10]) expect(offsetStray(controls, side, stretch)).toBeLessThanOrEqual(0.5);
+});
+
+it('holds the offset tolerance for quadratic and cubic curves under different stretches', () => {
+  let seed = 2400;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  for (let i = 0; i < 20; i++) {
+    const space = { p: 0.8 + random(), q: random() - 0.5, r: 0.8 + random() };
+    const q = [0, 0, 7 + random() * 6, (random() - 0.5) * 3, 20, 0];
+    const c = [0, 0, 5, (random() - 0.5) * 3, 15, (random() - 0.5) * 3, 20, 0];
+    for (const side of [-3, 3]) {
+      expect(offsetStray(q, side, space)).toBeLessThanOrEqual(0.5);
+      expect(offsetStray(c, side, space)).toBeLessThanOrEqual(0.5);
+    }
+  }
 });
