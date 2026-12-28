@@ -62,12 +62,11 @@ export function carryInput(core: DispatchCore): () => void {
           // A move or a release nothing has taken yet is the walk's again, in
           // whichever view it is over; a handle a move starts there keeps it.
           core.routeAt(null, at.clientX, at.clientY);
-          if (stage === 'move') pin.route = core.saveRoute();
         }
         const ev = event(stage);
-        if (ev) pin.last = ev;
-        else if (ending) core.restoreRoute(pin.route);
-        else return 'unhandled';
+        if (ev && stage === 'move') pinned.set(pointerId, { route: core.saveRoute(), last: ev });
+        if (!ev && ending) core.restoreRoute(pin.route);
+        else if (!ev) return 'unhandled';
         return core.dispatch(ev ?? { ...pin.last, stage });
       } finally {
         core.setRoutedView(routedNow);
