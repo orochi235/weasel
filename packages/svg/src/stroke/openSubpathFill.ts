@@ -8,13 +8,10 @@ import { paintToLocalUnits } from '@weasel-js/core';
 import {
   boundsOfPath, fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type Path, type PolygonPath,
 } from '@weasel-js/geom';
-import { marked, seeThrough, writesOutlineOn } from './outlinedStroke';
+import { capsEnds, marked, seeThrough, writesOutlineOn } from './outlinedStroke';
 import { pathBounds } from '../write/serializeBounds';
 import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from '../types';
-
-const capsEnds = (stroke: SvgStroke | undefined): boolean =>
-  stroke?.markerStart !== undefined || stroke?.markerEnd !== undefined;
 
 /** `stroke` with no start or end marker, as a closed subpath takes it. */
 export function withoutEndMarkers(stroke: SvgStroke): SvgStroke {

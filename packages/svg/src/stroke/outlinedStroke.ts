@@ -14,10 +14,14 @@ import type { SvgNode, SvgStroke } from '../types';
 export const marked = (stroke: SvgStroke | undefined): boolean =>
   stroke?.markerStart !== undefined || stroke?.markerEnd !== undefined || stroke?.markerMid !== undefined;
 
+/** Whether open and closed runs take different end markers. */
+export const capsEnds = (stroke: SvgStroke | undefined): boolean =>
+  stroke?.markerStart !== undefined || stroke?.markerEnd !== undefined;
+
 /** The elements a trimmed stroke's `cut` is stroked in: one, unless its runs differ in dash phase or in taking
  *  end markers, which SVG states per element. */
 export const strokeRunsOf = (cut: TrimmedPath, stroke: SvgStroke): TrimmedRun[] =>
-  trimmedRuns(cut, { dashed: (stroke.dash?.length ?? 0) > 0, byClosed: true });
+  trimmedRuns(cut, { dashed: (stroke.dash?.length ?? 0) > 0, byClosed: capsEnds(stroke) });
 
 const opaqueColor = (color: string): boolean => (tryParseColor(color)?.[3] ?? 0) >= 1;
 
