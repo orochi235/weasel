@@ -23,5 +23,5 @@ export {
   weighScope,
   writeDeclared,
 } from './scope';
-export { prefOverridesLookup, declaredSelectorsOf } from './scopeSpec';
+export { prefOverridesLookup, declaredSelectorsOf, proposalSplitsInward, selectorsThrough } from './scopeSpec';
 export { prefIsClearable, prefIsEncoded, prefStoredDefault } from './leafValue';

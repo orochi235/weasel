@@ -7,7 +7,7 @@
 export {
   assignPrefValueAt, builtLeaf, declaredSelectorsOf, dropUnlisted, formOf, labeled, leafAtUnchecked, mapPrefTests,
   mapScopeValues, ORDERINGS, partsOf, PREF_NO_MEMBER, prefConditionFieldsOf, prefIsClearable, prefIsEncoded,
-  prefLeavesHolding, prefLeavesHoldingIn, prefOverrideOptions, prefOverridesLookup, prefScopeMember, prefScopeOptionValue,
+  prefLeavesHolding, prefLeavesHoldingIn, prefOverrideOptions, prefOverridesLookup, proposalSplitsInward, selectorsThrough, prefScopeMember, prefScopeOptionValue,
   prefStoredDefault, prefStoredSelectors, repairScope, sectionLeavesUnchecked, selectionWeights, setOwnPrefValue, UNSEEN, upgradeScope,
   weighScope, writeDeclared,
 } from '@weasel-js/prefs-kernel/internal';

@@ -14,7 +14,7 @@ import { isPrefKindKnown } from './kinds';
 import { prefStringHeld } from './repair';
 import type { PrefLeaf, PrefObject, PrefString } from './schema';
 import { isPrefScope, PREF_NO_MEMBER, prefScopeMember } from './scope';
-import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
+import { prefOverridesLookup, prefScopedDefault, prefScopesOf, prefStoredOverridesLookup } from './scopeSpec';
 import { shownReaderOver } from './shown';
 import { prefVariantOf, type PrefUnion } from './union';
 
@@ -194,7 +194,7 @@ function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read, asSto
  */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read, asStored: boolean): unknown {
   const fallback = asStored && prefIsEncoded(leaf) ? undefined : leaf.default;
-  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
+  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback, asStored);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
   if (leaf.kind === 'string' && typeof value === 'string') return prefStringHeld(leaf as PrefString, value);
   const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
@@ -210,9 +210,9 @@ const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'union']);
  * leaf still declares that selector. A leaf {@link holdsObjects} reads a scope's shape as split only where it declares
  * `scopes`.
  */
-function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, fallback: unknown): unknown {
+function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, fallback: unknown, asStored: boolean): unknown {
   if (holdsObjects(leaf) && prefScopesOf(leaf).length === 0) return value;
-  const overridesOf = prefOverridesLookup(leaf);
+  const overridesOf = asStored ? prefStoredOverridesLookup(leaf) : prefOverridesLookup(leaf);
   while (isPrefScope(value)) {
     const option = read(value.$by);
     value = prefScopeMember(value, option === undefined || option === null ? undefined : String(option), overridesOf);
