@@ -50,7 +50,9 @@ export function dropPreview(): DropPreview {
   let shown: Shown | null = null;
   let stop: (() => void) | null = null;
 
+  let revision = 0;
   const end = () => {
+    revision++;
     shown = null;
     const s = stop;
     stop = null;
@@ -62,14 +64,16 @@ export function dropPreview(): DropPreview {
     const params = previewParams(event, winner.params, { action, binding: winner.binding, viewId: ctx.viewId, apple: ctx.apple });
     const next: Shown = { action, params, deps: createActionDeps(action, ctx.depRegistry) };
     if (shown && sameShown(shown, next)) return;
+    const replacing = revision + 1;
     end();
+    if (revision !== replacing) return;
     shown = next;
     if (!action.preview) return;
     try {
       const out = action.preview(next.deps, params);
       if (typeof out !== 'function') return;
       // The preview itself may have ended the drag, or shown another, whose own cleanup must stay.
-      if (shown === next) stop = out;
+      if (revision === replacing) stop = out;
       else run(out);
     } catch (err) {
       console.error(`weasel dispatcher: preview of "${action.id}" threw`, err);
