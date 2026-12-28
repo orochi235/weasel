@@ -35,6 +35,23 @@ function lookup(ms: Affine[]): (m: Affine) => boolean {
 }
 
 describe('wallpaper', () => {
+  it('visits the points inside an extent on a strongly skewed lattice', () => {
+    const spec = square({ ...DEFAULT_SYMMETRY, kind: 'wallpaper', angle: 0, spacing: 120, rowSpacing: 120, rowAngle: 0.001 });
+    const { x, y, width, height } = spec.extent;
+    const expected: Array<{ i: number; j: number; x: number; y: number }> = [];
+    for (let j = -3000; j <= 3000; j++) {
+      for (let i = -j - 4; i <= -j + 4; i++) {
+        const px = i * spec.spacing + j * (Math.cos(spec.rowAngle) * spec.rowSpacing);
+        const py = j * (Math.sin(spec.rowAngle) * spec.rowSpacing);
+        if (px >= x && px <= x + width && py >= y && py <= y + height) expected.push({ i, j, x: px, y: py });
+      }
+    }
+    const nearest = expected.map((point, index) => ({ index, distance: Math.hypot(point.x, point.y) }))
+      .sort((a, b) => a.distance - b.distance).slice(0, MAX_WALLPAPER_COPIES + 1);
+    const kept = new Set(nearest.map(({ index }) => index));
+    expect(latticePoints(spec)).toEqual(expected.filter((_, index) => kept.has(index)));
+  });
+
   it('copies to every lattice point inside the extent, the original\'s left out', () => {
     const ms = symmetryTransforms(square(), C);
     expect(ms).toHaveLength(8);

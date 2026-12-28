@@ -17,7 +17,7 @@ export interface LatticePoint {
   y: number;
 }
 
-/** How many index pairs a lattice search visits at most, so a nearly
+/** How many lines and in-extent points a lattice search visits at most, so a nearly
  *  collapsed lattice cannot make the search itself unbounded. */
 const SEARCH_BUDGET = 1025 * 1025;
 
@@ -31,14 +31,16 @@ function indexBox(ranges: Ranges, reach: readonly [number, number]): Ranges {
 }
 
 /**
- * The largest world radius whose lattice index box, cut to `ranges`, holds at most {@link SEARCH_BUDGET} pairs, where
+ * The largest world radius whose lattice index box, cut to `ranges`, holds at most {@link SEARCH_BUDGET} pairs and lines, where
  * a point `r` from the center is at most `r * perUnit[k]` indices from 0 on axis `k`. Every point that radius takes in
  * is in the box, so a point the search skips is farther out than every point it keeps.
  */
 function budgetRadius(ranges: Ranges, perUnit: readonly [number, number]): number {
   const size = (r: number): number => {
     const [[i0, i1], [j0, j1]] = indexBox(ranges, [r * perUnit[0], r * perUnit[1]]);
-    return Math.max(0, i1 - i0 + 1) * Math.max(0, j1 - j0 + 1);
+    const ni = Math.max(0, i1 - i0 + 1);
+    const nj = Math.max(0, j1 - j0 + 1);
+    return ni * nj + Math.min(ni, nj);
   };
   let lo = 0;
   let hi = 1;
@@ -92,35 +94,64 @@ export function latticePoints(spec: SymmetrySpec, limit = MAX_WALLPAPER_COPIES +
   const lo = (k: 0 | 1) => Math.floor(minOf(corners, (c) => c[k]));
   const hi = (k: 0 | 1) => Math.ceil(maxOf(corners, (c) => c[k]));
   const ranges: Ranges = [[lo(0), hi(0)], [lo(1), hi(1)]];
-  // Past the budget, only the points within the largest world radius whose index box fits it are searched.
-  const perUnit = [1 / Math.abs(cross * spec.spacing), 1 / Math.abs(cross * spec.rowSpacing)] as const;
-  const fits = (ranges[0][1] - ranges[0][0] + 1) * (ranges[1][1] - ranges[1][0] + 1) <= SEARCH_BUDGET;
-  const radius = fits ? Infinity : budgetRadius(ranges, perUnit);
-  const box = fits ? ranges : indexBox(ranges, [radius * perUnit[0], radius * perUnit[1]]);
-  const is = safeRange(box[0]);
-  const js = safeRange(box[1]);
-  if (!is || !js) return [];
-  const [i0, i1] = is;
-  const [j0, j1] = js;
   // Each axis's rounding is measured against its own coordinates, so a wide extent does not widen a thin one.
   const ex = 1e-9 * Math.max(1, Math.abs(x), Math.abs(x + width));
   const ey = 1e-9 * Math.max(1, Math.abs(y), Math.abs(y + height));
+  const extent: Ranges = [[x - ex, x + width + ex], [y - ey, y + height + ey]];
+  const steps: Ranges = [[ax, ay], [bx, by]];
+  let out = scanLines(ranges, steps, extent, Infinity);
+  if (out === null) {
+    const perUnit = [1 / Math.abs(cross * spec.spacing), 1 / Math.abs(cross * spec.rowSpacing)] as const;
+    const radius = budgetRadius(ranges, perUnit);
+    out = scanLines(indexBox(ranges, [radius * perUnit[0], radius * perUnit[1]]), steps, extent, radius);
+  }
+  if (out === null) return [];
+  const nearest = out.points.length <= limit ? out.points : nearestOf(out.points, limit, out.transpose);
+  return out.transpose ? nearest.sort(rowOrder) : nearest;
+}
+
+/** The step interval where a line meets an axis slab. */
+function slab([lo, hi]: readonly [number, number], fixed: number, step: number): readonly [number, number] {
+  if (step === 0) return fixed >= lo && fixed <= hi ? [-Infinity, Infinity] : [Infinity, -Infinity];
+  return step > 0 ? [(lo - fixed) / step, (hi - fixed) / step] : [(hi - fixed) / step, (lo - fixed) / step];
+}
+
+const rowOrder = (a: LatticePoint, b: LatticePoint): number => a.j - b.j || a.i - b.i;
+
+function scanLines(
+  ranges: Ranges, steps: Ranges, extent: Ranges, radius: number,
+): { points: LatticePoint[]; transpose: boolean } | null {
+  const transpose = ranges[0][1] - ranges[0][0] < ranges[1][1] - ranges[1][0];
+  const lines = safeRange(transpose ? ranges[0] : ranges[1]);
+  const indices = safeRange(transpose ? ranges[1] : ranges[0]);
+  if (!lines || !indices) return null;
+  const [[ax, ay], [bx, by]] = transpose ? [steps[1], steps[0]] : steps;
+  const [xs, ys] = extent;
+  let budget = SEARCH_BUDGET - Math.max(0, lines[1] - lines[0] + 1);
+  if (budget < 0) return null;
   const out: LatticePoint[] = [];
-  for (let j = j0; j <= j1; j++) {
-    for (let i = i0; i <= i1; i++) {
-      const px = i * ax + j * bx;
-      const py = i * ay + j * by;
-      if (!(px >= x - ex && px <= x + width + ex && py >= y - ey && py <= y + height + ey)) continue;
-      if (Math.hypot(px, py) > radius) continue;
-      out.push({ i, j, x: px, y: py });
+  for (let row = lines[0]; row <= lines[1]; row++) {
+    const x = row * bx;
+    const y = row * by;
+    const [ix0, ix1] = slab(xs, x, ax);
+    const [iy0, iy1] = slab(ys, y, ay);
+    const lo = Math.max(indices[0], Math.floor(Math.max(ix0, iy0)));
+    const hi = Math.min(indices[1], Math.ceil(Math.min(ix1, iy1)));
+    for (let col = lo; col <= hi; col++) {
+      const px = col * ax + x;
+      const py = col * ay + y;
+      if (!(px >= xs[0] && px <= xs[1] && py >= ys[0] && py <= ys[1])) continue;
+      if (--budget < 0) return null;
+      if (radius !== Infinity && Math.hypot(px, py) > radius) continue;
+      out.push({ i: transpose ? row : col, j: transpose ? col : row, x: px, y: py });
     }
   }
-  return out.length <= limit ? out : nearestOf(out, limit);
+  return { points: out, transpose };
 }
 
 /** The `limit` of `points` nearest the center, in their order, a tie at the cut keeping the earlier: found by
  *  selection rather than a sort, since a dense lattice holds up to a million points on every evaluation. */
-function nearestOf(points: readonly LatticePoint[], limit: number): LatticePoint[] {
+function nearestOf(points: readonly LatticePoint[], limit: number, transpose: boolean): LatticePoint[] {
   const n = Math.max(0, Math.floor(limit));
   if (n === 0) return [];
   const d = Float64Array.from(points, (p) => {
@@ -130,7 +161,9 @@ function nearestOf(points: readonly LatticePoint[], limit: number): LatticePoint
   const cut = kthSmallest(Float64Array.from(d), n - 1);
   let ties = n;
   for (const v of d) if (v < cut) ties--;
-  return points.filter((_, k) => d[k]! < cut || (d[k] === cut && ties-- > 0));
+  if (!transpose) return points.filter((_, k) => d[k]! < cut || (d[k] === cut && ties-- > 0));
+  const onCut = points.filter((_, k) => d[k] === cut).sort(rowOrder).slice(0, ties);
+  return points.filter((_, k) => d[k]! < cut).concat(onCut);
 }
 
 /** The `k`th smallest of `a`, counted from 0, by Hoare's selection; `a` is reordered. */
