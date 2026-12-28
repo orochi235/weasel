@@ -825,16 +825,6 @@ these entries are what is left of them.
 
 ---
 
-## weaselchart
-
-`apps/chart`, a Visio-style diagram editor with a pipeline mode, built on `@weasel-js/diagram`.
-
-- **(P3) [agent] weaselchart imports a DOT node placed by `pos` off center once its box grows to fit its label.**
-  `readDocument` centers the grown box when given `{ measure }`, but `importChart` (`apps/chart/src/importExport.tsx`)
-  reads without one, so a long label grows the box from its least size's corner and the node ends up right of `pos`,
-  where Graphviz centers it. Scour defect diagram-formats D68. Closes when `importChart` reads with the measure it
-  draws with.
-
 ## Scour filings (2026-12-20)
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.

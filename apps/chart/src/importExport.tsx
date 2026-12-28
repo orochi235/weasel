@@ -33,7 +33,7 @@ export const FORMAT_EXPORT_RUN: PrefGroup = menuRun(FORMAT_EXPORT_ACTIONS);
 /** Imports `file` as one undo entry and returns its warnings, or undefined if a newer file was selected, or the chart was
  *  replaced, while it was read. */
 export function importChart(scene: ChartScene, file: { name: string; text(): Promise<string> }): Promise<readonly string[] | undefined> {
-  return loadLatestChart(scene, async () => readDocument(await file.text(), file.name), ({ document, warnings }) => {
+  return loadLatestChart(scene, async () => readDocument(await file.text(), file.name, undefined, { measure: rendererMeasure }), ({ document, warnings }) => {
     const theme = diagramThemeFrom(document.theme, CHART_DEFAULT_THEME);
     replaceChartWithDocument(scene, documentSpecs(document, { layer: 'shapes', theme, measure: rendererMeasure }), 'Import');
     return warnings;
