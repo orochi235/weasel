@@ -5,7 +5,8 @@ function within(node: Node, root: Tree): boolean {
   for (let at = node; ; ) {
     if (root.contains(at)) return true;
     const tree = at.getRootNode();
-    if (!('host' in tree)) return false;
+    // A detached link is its own root, and its `host` is its URL's.
+    if (tree.nodeType !== 11 || !('host' in tree)) return false;
     at = (tree as ShadowRoot).host;
   }
 }
