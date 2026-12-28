@@ -19,7 +19,7 @@ import {
 } from '@weasel-js/core';
 import { refitContainers } from './fitContainers';
 import { force } from './force';
-import type { GraphNodeLike, GraphSource } from './graph';
+import type { Graph, GraphNodeLike, GraphSource } from './graph';
 import { AUTO_LAYOUT_FRAME, frameFor, type FrameOptions, type LayoutFrame } from './layoutFrame';
 import { chain } from './chain';
 import { grid } from './grid';
@@ -249,12 +249,14 @@ function planDiagram<TPose>(
   const frame = frameFor(opts);
   const graphs = pageGraphsOf(scene, source, { ...(opts.read ? { read: opts.read } : {}), frame });
   const layout = layoutOf(algorithm);
+  const routed: Graph['edges'][number][] = [];
   const plan = planPages(graphs, (graph) => {
-    if (opts.algorithmForPage === undefined) return planOf(layout, graph, opts.layout);
-    const selected = opts.algorithmForPage(graphs.pageOf(graph));
-    return selected === null ? { moves: new Map() } : planOf(layoutOf(selected), graph, opts.layout);
+    const selected = opts.algorithmForPage === undefined ? algorithm : opts.algorithmForPage(graphs.pageOf(graph));
+    if (selected === null) return { moves: new Map() };
+    routed.push(...graph.edges);
+    return planOf(selected === algorithm ? layout : layoutOf(selected), graph, opts.layout);
   });
-  const writes = layoutWrites(scene, plan.moves, { frame, routes: routesOf(graphs.all, plan) });
+  const writes = layoutWrites(scene, plan.moves, { frame, routes: routesOf({ ...graphs.all, edges: routed }, plan) });
   return { result: plan.moves, writes };
 }
 
