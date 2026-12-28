@@ -7,7 +7,7 @@ import type { CursorSpec } from '@weasel-js/cursor';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { Action, ActionDispatch, ActionForm, ActionLabeling, ActionUnavailable, ActionVariant, Carried } from './action';
 import type { ActionSettings } from './actionSettings';
-import type { ActionParamsOf } from './actionIds';
+import type { ActionParamsOf, KnownActionId } from './actionIds';
 import type { BoundGesture } from './binding';
 import type { ActionDeps, Invoker } from './invoker';
 
@@ -57,6 +57,12 @@ export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>> exte
   params?: PrefGroup | ((params: Readonly<Partial<P>>) => PrefGroup | null);
 }
 
+type SchemaParams<Id extends string, P, Known extends KnownActionId = Extract<Id, KnownActionId>> =
+  [Known] extends [never] ? unknown :
+  [P] extends [ActionParamsOf<Known>] ? [ActionParamsOf<Known>] extends [P] ? unknown : SchemaMismatch : SchemaMismatch;
+
+type SchemaMismatch = { readonly 'explicit params must match the ActionParamSchema entry': never };
+
 /**
  * `action` as an {@link Action}, its members typed by the params `ActionParamSchema` gives its id:
  *
@@ -74,10 +80,14 @@ export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>> exte
  * An action whose id is chosen at runtime, which no schema entry can name, states its params as `P`:
  * `defineAction<string, RulerParams>({ id, … })`.
  */
-export function defineAction<const Id extends string, P = ActionParamsOf<Id>>(
-  action: ActionOf<Id, NoInfer<P>>,
-): Action & { id: NoInfer<Id> } {
+export function defineAction<const Id extends string>(
+  action: ActionOf<Id>,
+): Action & { id: NoInfer<Id> };
+export function defineAction<const Id extends string, P>(
+  action: ActionOf<Id, NoInfer<P>> & SchemaParams<NoInfer<Id>, NoInfer<P>>,
+): Action & { id: NoInfer<Id> };
+export function defineAction(action: unknown): Action {
   // Each member reads a narrower record than `Action`'s, which only the schema entry for `id` vouches for. The
   // return type does not infer `Id`, or a result typed `Action` where it lands would make the id `string`.
-  return action as unknown as Action & { id: Id };
+  return action as Action;
 }

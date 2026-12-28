@@ -16,3 +16,22 @@ const defined = defineAction({ id: 'a', label: 'A', variants, settings });
 // @ts-expect-error nor does a command
 const command: CommandOptions = { variants, settings: commandSettings };
 void varied; void formed; void both; void defined; void command;
+
+declare module '../../index' {
+  interface ActionParamSchema {
+    'test.flip': { axis: 'x' | 'y' };
+    'test.mirror': { axis: 'x' | 'y' };
+  }
+}
+
+type FlipParams = { axis: 'x' | 'y' };
+// @ts-expect-error a known id cannot give its handler incompatible params
+defineAction<'test.flip', { axis: number }>({ id: 'test.flip', label: 'Flip' });
+// @ts-expect-error a known id cannot narrow its accepted params
+defineAction<'test.flip', { axis: 'x' }>({ id: 'test.flip', label: 'Flip' });
+// @ts-expect-error widening the schema also changes what variants can supply
+defineAction<'test.flip', { axis: string }>({ id: 'test.flip', label: 'Flip' });
+defineAction<'test.flip' | 'test.mirror', FlipParams>({ id: 'test.flip', label: 'Flip' });
+defineAction<'test.unknown', { axis: number }>({ id: 'test.unknown', label: 'Unknown' });
+declare const runtimeId: string;
+defineAction<string, { axis: number }>({ id: runtimeId, label: 'Runtime' });
