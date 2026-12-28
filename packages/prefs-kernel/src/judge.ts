@@ -50,9 +50,9 @@ export interface PrefEntry {
 
 /** What `entry` holds at `path`, the empty path being the entry itself: what the item shows holding its value
  *  ({@link shownValue}, its selectors read by `read`), a field read as {@link fieldValue} reads it. */
-function entryValue({ item, value }: PrefEntry, path: string, read: Read): unknown {
-  const held = shownValue(item, value, read);
-  return path === '' ? held : fieldValue(item, held, path, read);
+function entryValue({ item, value }: PrefEntry, path: string, read: Read, asStored: boolean): unknown {
+  const held = shownValue(item, value, read, asStored);
+  return path === '' ? held : fieldValue(item, held, path, read, asStored);
 }
 
 /**
@@ -70,7 +70,7 @@ export function prefJudge(
   schema: PrefGroup | PrefSection, given: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
   const read = AS_STORED.get(given) ?? given;
-  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read) : read(path));
+  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read, true) : read(path));
   const shown = shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read));
   return (condition) => prefConditionHolds(condition, shown);
 }
@@ -120,12 +120,11 @@ function readerOf(
     const found = leafHolding(from, path);
     if (found === undefined) return prefValueAt(values, path);
     const [key, leaf] = found;
-    const value = shownValue(leaf, prefValueAt(values, key), read);
+    const value = shownValue(leaf, prefValueAt(values, key), read, asStored);
     if (key === path) return value;
-    return fieldValue(leaf, value, path.slice(key.length + 1), read);
+    return fieldValue(leaf, value, path.slice(key.length + 1), read, asStored);
   };
   if (over) BENEATH.set(read, (path) => readIn(over, path));
-  if (asStored) STORED_FORM.add(read);
   return read;
 }
 
@@ -134,9 +133,6 @@ const BENEATH = new WeakMap<Read, Read>();
 
 /** For each reader {@link prefReader} made, the same reader taking an encoded leaf's values in their stored form. */
 const AS_STORED = new WeakMap<Read, Read>();
-
-/** The readers {@link AS_STORED} holds. */
-const STORED_FORM = new WeakSet<Read>();
 
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
@@ -160,13 +156,13 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
  * object leaf's scalar is read as the object it lifts to, and one it cannot lift as holding no fields, as the form
  * draws them blank.
  */
-function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
-  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read);
+function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read, asStored: boolean): unknown {
+  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read, asStored);
   if (leaf.kind === 'union') {
     const union = leaf as PrefUnion;
     const variant = prefVariantOf(union, value);
     if (rest === union.tag && variant !== undefined) return variant[0];
-    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read);
+    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read, asStored);
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
@@ -175,12 +171,12 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
-  const shown = shownValue(field, own, read);
-  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read);
+  const shown = shownValue(field, own, read, asStored);
+  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read, asStored);
 }
 
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
-function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
+function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read, asStored: boolean): unknown {
   const { item } = leaf as Partial<PrefList | PrefMap>;
   if (leaf.kind === 'list' && !isPrefListIndex(rest.split('.', 1)[0]!)) return prefValueAt(value, rest);
   if (typeof value !== 'object' || value === null) return undefined;
@@ -189,15 +185,15 @@ function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unkn
   const [key, inner] = split;
   const held = getOwn(value as Record<string, unknown>, key);
   if (item === undefined || !isPrefKindKnown(item)) return inner === undefined ? held : prefValueAt(held, inner);
-  return entryValue({ item, value: held }, inner ?? '', read);
+  return entryValue({ item, value: held }, inner ?? '', read, asStored);
 }
 
 /**
  * What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read`
  * selects; a list, held to its length limits; a union's value whose tag names no variant, the union's default.
  */
-function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
-  const fallback = STORED_FORM.has(read) && prefIsEncoded(leaf) ? undefined : leaf.default;
+function shownValue(leaf: PrefLeaf, held: unknown, read: Read, asStored: boolean): unknown {
+  const fallback = asStored && prefIsEncoded(leaf) ? undefined : leaf.default;
   const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
   if (leaf.kind === 'string' && typeof value === 'string') return prefStringHeld(leaf as PrefString, value);

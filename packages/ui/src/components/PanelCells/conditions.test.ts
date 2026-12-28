@@ -127,3 +127,12 @@ describe('conditions across several kinds', () => {
     expect(Object.keys((leaf.leaf as unknown as { children: object }).children)).toEqual(['pad']);
   });
 });
+
+it('compares an unset encoded field through its encoding', () => {
+  const flag = {
+    kind: 'boolean', name: '', description: '', default: true, absentIsDefault: true,
+    encoding: { read: (stored: unknown) => stored === undefined, write: (on: boolean) => on },
+  };
+  const schema: PrefSection = { name: '', members: { 'data.flag': flag } };
+  expect(holds(schema, {}, { path: 'data.flag', is: true })).toBe(true);
+});

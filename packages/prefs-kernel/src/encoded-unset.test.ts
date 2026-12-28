@@ -16,3 +16,19 @@ it('encoded unset', () => {
   for (const path of ['auto', 'scoped']) expect(judge({ path, is: true }, 'showIf')).toBe(true);
   for (const path of ['emptyAuto', 'emptyScope']) expect(judge({ path, is: false }, 'showIf')).toBe(true);
 });
+
+it('interprets unset item encodings with any root reader', () => {
+  const flag = {
+    kind: 'boolean', name: '', description: '', default: true,
+    encoding: { ...encoding, read: (value: unknown) => value === undefined || value === 'on' },
+  };
+  const row = { kind: 'object', name: '', description: '', default: {}, children: { on: flag } };
+  const item = { ...row, children: { on: flag, rows: { kind: 'list', name: '', description: '', default: [], item: row } } };
+  const schema: PrefGroup = { name: '', children: {} };
+  for (const read of [() => undefined, prefReader(schema, {})]) {
+    const judge = prefJudge(schema, read, { item, value: { rows: [{}] } });
+    expect(judge({ from: 'item', path: 'on', is: true }, 'showIf')).toBe(true);
+    expect(judge({ from: 'item', path: 'rows.0.on', is: true }, 'showIf')).toBe(true);
+    expect(prefJudge(schema, read, { item: flag, value: undefined })({ from: 'item', path: '', is: true }, 'showIf')).toBe(true);
+  }
+});
