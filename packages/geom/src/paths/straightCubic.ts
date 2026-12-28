@@ -1,7 +1,7 @@
 /** Cubics that draw a straight run: a line, or one whose controls all lie on one line, which may stop, run past its
  *  chord, or turn back along the way. */
 import { cubicAxisExtremaTs, cubicEvalAt } from '../curve';
-import { lerp } from '../scalar';
+import { clamp01, lerp } from '../scalar';
 import type { CubicSegment } from './cubicContours';
 
 type Pt = [number, number];
@@ -82,7 +82,11 @@ export function lineCurveCrossings({ a, b }: StraightRun, c: C): Pt[] {
   const ds: [number, number, number, number] = [off(c[0], c[1]), off(c[2], c[3]), off(c[4], c[5]), off(c[6], c[7])];
   const bounds = [...new Set([0, ...cubicAxisExtremaTs(...ds), 1])].sort((p, q) => p - q);
   const distance = (t: number) => cubicEvalAt(ds[0], 0, ds[1], 0, ds[2], 0, ds[3], 0, t)[0];
-  const signs = bounds.map((t) => Math.sign(distance(t)));
+  const rounding = 16 * Number.EPSILON * Math.max(...a.map(Math.abs), ...b.map(Math.abs), ...c.map(Math.abs));
+  const signs = bounds.map((t) => {
+    const d = distance(t);
+    return Math.abs(d) <= rounding ? 0 : Math.sign(d);
+  });
   const roots: number[] = [];
   for (let i = 0; i < bounds.length; i++) {
     if (signs[i] !== 0) continue;
@@ -97,7 +101,10 @@ export function lineCurveCrossings({ a, b }: StraightRun, c: C): Pt[] {
   for (const t of roots) {
     const [x, y] = cubicEvalAt(...c, t);
     const s = ((x - a[0]) * ux + (y - a[1]) * uy) / length;
-    if (s >= 0 && s <= 1) found.push([s, t]);
+    const slack = rounding / length;
+    if (s < -slack || s > 1 + slack) continue;
+    const fraction = Math.abs(s) <= slack ? 0 : Math.abs(s - 1) <= slack ? 1 : clamp01(s);
+    found.push([fraction, t]);
   }
   return found;
 }

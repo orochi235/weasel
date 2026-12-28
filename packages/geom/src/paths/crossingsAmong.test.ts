@@ -127,3 +127,27 @@ describe('crossingsAmong on two bent cubics', () => {
     }
   });
 });
+
+it('classifies rounded line–cubic crossings and tangencies in either direction', () => {
+  const cases: { line: [number, number, number, number]; c: CubicSegment['c']; hit: number[] }[] = [
+    { line: [0, 0, 6, 8], c: [3, 1, 4, 1, 4, 2, 3, 4], hit: [0.5, 1] },
+    { line: [0, 0, 2, 10], c: [1, 5, 1, 6, 2, 14, 4, 23], hit: [0.5, 0] },
+    { line: [0, 0, 1, 6], c: [0, 3, 0, 5, 2, 7, 2, 9], hit: [1, 0.5] },
+    { line: [0, 0, 3, 0], c: [0, 12, 1, -24, 2, 21, 3, 147], hit: [] },
+  ];
+  for (const { line: [ax, ay, bx, by], c, hit } of cases) {
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = c;
+    const reversed: CubicSegment['c'] = [x3, y3, x2, y2, x1, y1, x0, y0];
+    for (const flipLine of [false, true]) {
+      for (const flipCurve of [false, true]) {
+        const line = flipLine ? lineSegment(bx, by, ax, ay) : lineSegment(ax, ay, bx, by);
+        const found = crossingsAmong([line, { c: flipCurve ? reversed : c, line: false }]);
+        expect(found).toHaveLength(hit.length / 2);
+        if (hit.length > 0) {
+          expect(found[0].s).toBeCloseTo(flipLine ? 1 - hit[0] : hit[0], 12);
+          expect(found[0].t).toBeCloseTo(flipCurve ? 1 - hit[1] : hit[1], 12);
+        }
+      }
+    }
+  }
+});
