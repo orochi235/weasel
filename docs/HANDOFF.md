@@ -1,130 +1,74 @@
-# Handoff: the five blits-backed entries, the reset button, and parallel lanes
+# Handoff: clock, timeline, and held clocks on the next blits
 
-Written 2026-12-27, evening. Delete this file when the work below has merged.
+Written 2026-12-27, late evening, on `blits-three`. It replaces the copy of this file on `main`, which is out of date.
+Delete it when the work below has merged.
 
 ## The request, word for word
 
 > let's make the requisite blits changes for all 5, along with the reset button. any others that you can do in parallel,
 > let's do
 
-(2026-12-27, answering a count of which TODO entries need nothing from Mike.) It is filed in kouhai as
-**t-1584 #blits-five-and-reset**: tell Mike in one line that it was filed, and `settle` it when done.
+(2026-12-27.) It is kouhai **t-1584 #blits-five-and-reset**: `settle` it once batch-hand39 is on `main` and the three
+entries below are done.
 
-**The number it moves:** open TODO entries, read with
-`cat docs/TODO.md docs/PERF.md | grep -cE '^- \*\*\(P[0-9.]+\)'`. The report leads with it, before and after.
-
-The five are the entries tagged clock D42, animator.timeline D45, labkit.clock.transport D51, animator.rig D9, and
-svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and Mike has been told so.
+**The number it moves:** open TODO entries, `cat docs/TODO.md docs/PERF.md | grep -cE '^- \*\*\(P[0-9.]+\)'`. Lead the
+report with it. This branch retires three (clock D42, animator.timeline D45, labkit.clock.transport D51).
 
 ## Where each piece is
 
 | Work | Where | State |
 |---|---|---|
-| blits: history length, remap stretches, frame catch-up | blits `main`, local | merged with its suite, typecheck, and lint green; not pushed, not released |
-| D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
-| Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | done, entry retired on the branch; ready for the batch, with the notes below |
-| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | done, all five entries retired on the branch; ready for the batch, with the notes below |
-| D53, keyed clip weight | `.worktrees/animator-five` | done, entry retired on the branch; ready for the batch, see "D53: what was built" |
-| D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
-| `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
+| D9, D53, the reset button, the geom entries, `next-lanes` | `batch/2026-12-28-hand39` | the session "Tidy and resume" is landing them; do not touch those branches |
+| D45, and event times under an eased remap | `blits-three` | done: every clock and animator test green with property tests on, 40 of the 45 new ones red on the old code |
+| D42 | `blits-three` | done, green in the same run |
+| D51 | `blits-three` | written, **six labkit tests red**: see below |
+| A page freeze booking events at a fractional offset | `booking-fraction`, off `main` | ready for a batch, needs no blits release; the same commit is on `blits-three` |
 
-**On `reset-at-default`, ready for the batch and for the report:**
+`blits-three` was cut from `batch/2026-12-28-hand39` at `0534de8700`, so it lands after that batch, and only after a blits
+release: it uses `remapStretches`, `historyMs`, `CatchUp`, and `KeyLerps`. **The release is Mike's**, level and time. Then
+raise every `@msb235/blits` range and pin (`grep -rn '"@msb235/blits"' --include=package.json packages`).
 
-- Its tests (jsdom and Chromium), root typecheck, and `typecheck:packages` for prefs, ui, labkit, and forge are green on its tip.
-- A group heading's reset that goes disabled now hands focus to a control in its group. A disabled reset keeps
-  `tabindex="-1"`, because Chromium drops focus the moment `tabindex` goes, so a mouse click can now focus one.
-- The forge `Bar` story is covered by a jsdom test of its prop rows. Nobody has looked at it in a browser.
-- A field that starts auto and is pinned keeps its reset at its default value, since the reset is the way back to auto.
-- `check:unnameable` was not run; the batch's postbuild covers it.
+## Next: D51's stray frame, in blits first
 
-**When `prefs-lineage` lands after it** (it is not in `main`, and conflicts there in 15 files already). Unbuilt; move this
-note to wherever that branch is tracked before deleting this file:
+`catchUp: 'frames'` steps a subject through a frame its run never stopped at. `openTransport` in
+`packages/clock/src/history.ts` checks that a mix follows its transport (`follows`) by seeking to 1 ms and back to 0.
+Afterward the transport's frames read `[0]`, but once played on they read `[0, 1, 10, 20, 30]`. A subject read at every
+frame then steps `[1, 9, 10, 10]` under `'frames'` and `[10, 10, 10]` under `'exact'`. Measured on the fleet, both by `sync`
+and by `runTo`.
 
-- `packages/prefs/src/store.ts`: take `prefs-lineage`'s side of this branch's lines, dropping the `sameLeafValue` import, the
-  inline `isAtReset`, and `heldAtReset`.
-- `packages/prefs/src/storeResets.ts` shows **no conflict** and still needs the edit, or the comparison goes back to strict:
-  add `heldAtReset(leaf, held, unset)`, which is `deepEqual(held, unset)` where either is a pref scope and
-  `sameLeafValue(leaf, held, unset)` otherwise, and end `areAtReset` with
-  `return auto === prefStartsAuto(leaf) && (auto || heldAtReset(leaf, now.held.get(path), unsetHeldOf(source, leaf)));`
-- `packages/ui/src/components/Properties/ResetControl.tsx`: its signature, with `label`, over this branch's
-  `const own = useRef<HTMLSpanElement>(null);`; this branch's `tabIndex={disabled ? -1 : 0}` with its `aria-label`.
-- Its resets at a named option (`at`, in `scopeReset.ts`) still compare strictly, so a respelled color offers one.
+- Not known: why the frame comes back. blits' own test "steps on through the frames of the branch a seek back began"
+  (`test/catchup.test.ts`) says a seek back should drop the later frames. The clock differs from it by `seek: 'jump'`, by
+  frames made by a seek and not a sync, and by the `rebase` after `sync(0)`.
+- Start with a blits test: `transport({ history: { ms, tape }, seek: 'jump' })`, `sync(0)`, `rebase()`, `seek(1)`, `seek(0)`,
+  then sync on. If it shows the frame, fix blits, since a live clock scrubbed back and played on would step through the
+  old pass's frames too. If it does not, the fault is in how the clock drives it.
+- The red tests: `heldMixRun.test.ts` (four, whose `live` clock now opens with `'frames'`) and `heldMix.test.tsx` (the two new
+  ones, over a mix that only wraps one). All miss by the size of that one split step.
 
-**On `geom-warp-lane`, for the batch and the report:**
+## Decided on the way
 
-- The earcut change is breaking, with a `major` changeset: `pinWarpMap`, `pinWarpSolve`, `pinWarpMesh`, the ARAP solver
-  exports, `applyPathWarp`, and `pathWarpMap` move from `@weasel-js/geom/warp` to `/warp/pins`. segmento imports pin warps
-  from the old path, so it changes when it upgrades.
-- Not run: the `node-headless` and `prefs-kernel-app` consumers, and the bundle smoke script it edited. The batch's
-  postbuild run should cover them. Nobody has opened the solver lab demo.
-- Slower, and kept as the price of not folding or jumping: a disc's pin-warp frame by about 0.8 ms (2.4 to 3.2), and points
-  off a star's shape by 32 to 48%. Points off a disc or a bar S got 3 to 6 times faster.
-- It reverses an earlier ruling: a closed run's closing edge counts as a segment, so a test that expected 3 expects 4. The
-  round-49 line in `docs/unruled.md` says so.
+The first three are in `docs/unruled.md` or the changesets.
 
-The brief, to reuse for new lanes, is
-`~/.claude-msb/handoff/weasel-lane-brief.md`. `onto do` refuses a launch with no `--task <name>`.
+- An event where a remap turns from back to forward does not fire as the clock sets out again; a seek landing there fires it.
+- labkit's trial clocks open with `'frames'`. `heldMixRun` stays, opened with `'exact'`: a run that never ends keeps a bounded
+  history by an earlier ruling, so a subject first read late still needs a second run. It is not machinery D51 lets go.
+- A held clock on a mix that only wraps one keeps its whole run's history, having no other way to go back over it.
+- Events under a curve are placed by inverting it, and no longer by even speed across the pass.
+- Not benchmarked: `passClock.ts` caches a remap's stretches and event places, as booking reads them every frame.
 
-D9 was not benchmarked, and its new tests were not run against the old code.
+## Running tests against the unreleased blits
 
-## blits: what was built
+`.onto/tests` sets `CI=1`, which turns alpo's subscription off, and setup's build fails on the unreleased exports before it
+writes a link. So test a commit from `~/src/weasel-blits-test`, a detached checkout that sits beside `~/src/blits` as onto
+needs, and link inside the job. Move it with `git -C ~/src/weasel-blits-test checkout --detach blits-three`:
 
-The reasoning is in blits' `docs/decisions.md` and `CHANGELOG.md`. **Do not push or publish it**: the next release has
-Breaking entries, so its level and its time are Mike's.
+```sh
+ALPO_BLITS=$HOME/src/blits onto do --task <name> --kind test --expect 4m --timeout 8m --about "<why>" -- bash -c '
+  export CI=1; npx alpo link blits --from "$(cd ../blits && pwd)" --for "unreleased API"
+  npx vitest run --project=labkit packages/labkit/src/clock; echo RESULT labkit=$?; npx alpo unlink blits'
+```
 
-- `Transport.historyMs` / `Mix.historyMs`, settable. `history.ms` on the shared options object reads it live.
-- `remapStretches(remap, duration)` in `src/values/motion/easing/stretches.ts`.
-- `catchUp: 'frames'` on a voice, mix, or transport (`src/engine/fold/catch-up.ts`). This replaces what the TODO entry
-  proposed (a transport reporting or following its subjects): a wrapper can make its subjects as it goes, so following
-  them by name cannot work, while the frames are on the transport whoever reads. Signals are still read at the frame
-  that reads.
+The setup's `@weasel-js/headless` build failure is expected until the release. Remove that checkout with
+`git worktree remove` when this is done. The root typecheck's one error on this branch, `lensControls.test.ts`, is fixed in the batch.
 
-## The weasel side of D42, D45, and D51
-
-weasel pins blits from npm, so write these against `alpo link blits`; they merge only once a release carries the three. Libraries take it as a peer `^x.y` with an exact
-devDependency, so the ranges rise with the release.
-
-- **D42**, `packages/clock/src/clock.ts` and `history.ts` (`keepFor`): set `historyMs` whenever the span grows and
-  `spec.keep` was not given (duration, loop, `declare`, override). The `grew` cases in `clockMix.test.ts` then need an
-  explicit `keep`.
-- **D45**, `packages/animator/src/timeline/nestedClock.ts`: split `forwardRuns` and `passRun` on `remapStretches`, and
-  place each event by its own stretch. `passRun` answers one run today; its callers are `booking.ts`,
-  `bookingPasses.ts`, `fireEvents.ts`, and `crossings.ts`.
-- **D51**: carry `catchUp` through `@weasel-js/clock`'s `openTransport`, and have labkit's trial clocks open with
-  `'frames'`. `packages/labkit/src/clock/heldMix.ts` replays a run with its subjects followed for the same reason, so
-  see whether that machinery can go.
-
-## D53: what was built
-
-`SampledTrack.weight` and `ClipSampledTrack.weight` take keyframes (`timeline/trackHolds.ts`, `clip.ts`, `clipShape.ts`).
-svg lays an animation out twice, once for its values and once for its weights, and pairs the two (`smil/weighed.ts`);
-`cssAnimation/cssMix.ts` decides where a CSS animation may take up what is beneath it.
-
-Decided on the way, and for the report:
-
-- **A weight is held to 0..1**, by weasel's fold and by blits' `layered`, so an easing that overshoots stops at either end.
-  The import warns of it. Following it exactly needs a blits change (a `replace` member that extrapolates), not made.
-- What blends: numbers, pairs, lists, dash patterns, colors of one alpha, and transforms whose layers are all the same list
-  of functions with no matrix. Anything else keeps the element's static value and now warns, where CSS said nothing before.
-- SMIL's to-animations use it except on a path, a dash pattern, or an `<animateMotion>`.
-- The CSS, SMIL, and Lottie writers skip a track whose weight is keyed, with a warning. The CSS and SMIL ones also now warn
-  of any other weight, which they wrote whole in silence.
-- `ClipSampledTrack.weight` gaining a list is a wider type a reader has to handle; its changeset is `minor` and says so.
-
-Run on the fleet: every animator, svg, and lottie unit and property test, the root typecheck, and `typecheck:packages` for
-the three, all on the branch's tip; and the CSS and SMIL imports against Chromium, one type-only commit earlier. All green.
-Property tests are off unless `WEASEL_PBT=1` is set, and a package other than core runs under `--project=weasel-ui`.
-No benchmark was run.
-
-## After that
-
-Keep two agents going at most on further `[agent]` entries, away from skulkr's areas (then: ui Bar, forge, diagram
-`effect.chart`, svg, hud, labkit `loupe.lite`, renderer) and from the `prefs-lineage` branch. Candidates: kernel3d
-shear, quantity's scoped offsets, core history (`History.batch`), clipboard paste runs, theme D21, tiles.
-
-Then merge every ready branch into one `batch/<date>` branch, preflight with
-`npm run test:fleet -- HEAD --since <green sha>`, run `npm run test:batch` once, and fast-forward `main`. Nothing is
-pushed without Mike's word.
-
-This machine was at a load average near 275 all evening: tests, typechecks, and builds go to the fleet, and only eslint
-or biome on named files runs here.
+The brief for new lanes is `~/.claude-msb/handoff/weasel-lane-brief.md`. Nothing is pushed.
