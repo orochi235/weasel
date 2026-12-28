@@ -127,9 +127,10 @@ describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
   it('holds the cut font\'s metrics, control values and line fields, and no variation table', async () => {
     const { sfnt } = await embedded();
     const ours = tableHex(sfnt);
-    const theirs = tableHex(fixture(`instance-${style}.ttf`));
+    const expected = fixture(`instance-${style}.ttf`);
+    const theirs = tableHex(expected);
     for (const [tag, header] of [['hmtx', 'hhea'], ['vmtx', 'vhea']] as const) {
-      const [metricOf, cutMetricOf] = [sfnt, fixture(`instance-${style}.ttf`)].map((b) => longMetrics(b, tag, header)!);
+      const [metricOf, cutMetricOf] = [sfnt, expected].map((b) => longMetrics(b, tag, header)!);
       for (let gid = 0; gid < 11; gid++) {
         const [metric, cut] = [metricOf!(gid)!, cutMetricOf!(gid)!];
         expect(metric.advance).toBe(cut.advance);
@@ -137,7 +138,10 @@ describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
         expect(Math.abs(metric.bearing - cut.bearing)).toBeLessThanOrEqual(gid < FIRST_COMPOSITE ? 0 : 1);
       }
     }
-    for (const tag of ['cmap', 'cvt ', 'post', 'OS/2', 'maxp']) expect([tag, ours[tag]]).toEqual([tag, theirs[tag]]);
+    for (const tag of ['cmap', 'cvt ', 'post', 'maxp']) expect([tag, ours[tag]]).toEqual([tag, theirs[tag]]);
+    const os2Fields = (hex: string) => hex.slice(0, 124) + hex.slice(128);
+    expect(os2Fields(ours['OS/2']!)).toBe(os2Fields(theirs['OS/2']!));
+    expect(field(sfnt, 'OS/2', 62) & ~0x61).toBe(field(expected, 'OS/2', 62) & ~0x61);
     expect(Object.keys(ours).sort()).toEqual(Object.keys(theirs).filter((tag) => tag !== 'STAT').sort());
   });
 
@@ -366,16 +370,16 @@ it('settles shared variable color paints when exporting an instance', () => {
   expect(colr.getInt16(53)).toBe(8692);
 });
 
-it('identifies the exported Bold instance as a distinct bold face', () => {
-  const variable = fixture('variable.ttf');
-  const cut = staticFont(variable, openInstance(variable, COORDINATES.Bold, 'WeaselFixture-Bold'));
+it('identifies the exported Bold instance as a distinct bold face', async () => {
+  const variable = tableOf(fixture('variable.ttf'), 'name')!;
+  const cut = (await named('Bold')).embedding!().sfnt;
   const name = tableOf(cut, 'name')!;
   const records = nameRecords(name);
   const names = (id: number) => new Set(records.filter((record) => record.id === id).map((record) => decodeName(name, record)));
   expect(names(2)).toEqual(new Set(['Bold']));
   expect(names(4)).toEqual(new Set(['Weasel Fixture Bold']));
-  expect(names(3)).not.toEqual(new Set(nameRecords(tableOf(variable, 'name')!).filter((record) => record.id === 3)
-    .map((record) => decodeName(tableOf(variable, 'name')!, record))));
+  expect(names(3)).not.toEqual(new Set(nameRecords(variable).filter((record) => record.id === 3)
+    .map((record) => decodeName(variable, record))));
   expect(field(cut, 'head', 44) & 3).toBe(1);
   expect(field(cut, 'OS/2', 62) & 0x61).toBe(0x20);
 });
