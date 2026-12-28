@@ -373,3 +373,57 @@ describe('an even-odd outline too long for the tessellator to resolve', () => {
     close(map({ x: 10, y: 50 }), { x: 10, y: 80 });
   });
 });
+
+describe('off the fill', () => {
+  /** How far `map` still moves over the shortest of its longest steps from `a` to `b`: the longest of 200 steps split
+   *  in 200 again, three times. A map that is continuous there closes on 0, and one that jumps, on the jump. */
+  const jumpAlong = (map: (p: Point) => Point, a: Point, b: Point): number => {
+    let [t0, t1] = [0, 1], longest = 0;
+    for (let round = 0; round < 3; round++) {
+      const at = (i: number) => { const t = t0 + ((t1 - t0) * i) / 200; return map({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }); };
+      let worst = 0;
+      longest = -1;
+      for (let i = 0; i < 200; i++) {
+        const p = at(i), q = at(i + 1), d = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d > longest) { longest = d; worst = i; }
+      }
+      [t0, t1] = [t0 + ((t1 - t0) * worst) / 200, t0 + ((t1 - t0) * (worst + 1)) / 200];
+    }
+    return longest;
+  };
+  const twoSquares = (s: number, origin?: Point) => ({
+    ...new PathBuilder().moveTo(0, 0).lineTo(100 * s, 0).lineTo(100 * s, 100 * s).lineTo(0, 100 * s).close()
+      .moveTo(200 * s, 0).lineTo(300 * s, 0).lineTo(300 * s, 100 * s).lineTo(200 * s, 100 * s).close().build(),
+    ...(origin && { origin }),
+  });
+
+  it.each([
+    [1, undefined], [1e-3, undefined], [1e4, undefined], [1, { x: 1e5, y: -1e5 }],
+  ])('carries the gap between two squares moved apart without a jump, at scale %f from %o', (s, origin) => {
+    const o = origin ?? { x: 0, y: 0 };
+    const pt = (x: number, y: number): Point => ({ x: o.x + s * x, y: o.y + s * y });
+    const map = pinWarpMap(twoSquares(s, origin), [
+      { from: pt(50, 50), to: pt(0, 40) }, { from: pt(20, 20), to: pt(-30, 10) },
+      { from: pt(250, 50), to: pt(290, 130) }, { from: pt(280, 80), to: pt(300, 170) },
+    ]);
+    for (const [a, b] of [[pt(50, 50), pt(250, 50)], [pt(100, -80), pt(220, 160)], [pt(150, -500), pt(150.1, 600)], [pt(-200, 300), pt(500, 290)]]) {
+      expect(jumpAlong(map, a, b) / s).toBeLessThan(0.05);
+    }
+  });
+
+  it('carries the gap between two limbs of one piece without a jump', () => {
+    const map = pinWarpMap(horseshoe(40), [
+      { from: { x: 4, y: 90 }, to: { x: 4, y: 90 } },
+      { from: { x: 76, y: 90 }, to: { x: 76, y: 90 } },
+      { from: { x: 10, y: 5 }, to: { x: -40, y: 5 } },
+    ]);
+    for (const y of [0, 10, 40, 75]) expect(jumpAlong(map, { x: 10, y }, { x: 70, y })).toBeLessThan(0.05);
+  });
+
+  it('carries every point with the shape when its pins move it rigidly', () => {
+    const turn = (p: Point): Point => ({ x: 30 - p.y, y: p.x - 12 });
+    const pins = [{ x: 10, y: 10 }, { x: 90, y: 80 }, { x: 210, y: 20 }, { x: 280, y: 90 }].map((p) => ({ from: p, to: turn(p) }));
+    const map = pinWarpMap(twoSquares(1), pins);
+    for (const p of [{ x: 150, y: 50 }, { x: 101, y: 3 }, { x: -400, y: 900 }, { x: 160, y: -20 }]) close(map(p), turn(p), 5);
+  });
+});

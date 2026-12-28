@@ -12,7 +12,7 @@ import type { PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { createArapSolver, type ArapSolveOptions, type ArapSolver } from './arap';
 import { cloughTocherMap, restFrames, type RestFrames } from './cloughTocher';
-import { meshLocator, type MeshSpot } from './meshMap';
+import { meshLocator, placeSpots, type MeshLocator, type MeshSpot } from './meshMap';
 import { pinWarpMesh, type PinWarpMesh } from './pinWarpMesh';
 
 /** A pin: where it was placed on the unwarped shape, and where it is now. */
@@ -27,8 +27,8 @@ interface Rig {
   mesh: PinWarpMesh;
   frames: RestFrames;
   solver: ArapSolver;
-  locate: (x: number, y: number) => MeshSpot | null;
-  spots: Map<number, Map<number, MeshSpot | null>>;
+  locate: MeshLocator;
+  spots: Map<number, Map<number, readonly MeshSpot[]>>;
   remembered: number;
 }
 
@@ -49,7 +49,7 @@ function ensureRig(source: PolygonPath, pins: readonly WarpPin[]): Rig {
 /**
  * The map `pins` make of `source`'s fill: smooth across the deformed mesh,
  * through every pin, and carried on past the outline for a point off the
- * shape. The mesh and its solve are set up once per source and pin set, so
+ * shape, without a jump between one piece or limb and the next. The mesh and its solve are set up once per source and pin set, so
  * moving pins only re-solves. No pins, or none moved, is the identity, and
  * one pin moves the whole shape with it.
  */
@@ -63,8 +63,8 @@ export function pinWarpMap(source: PolygonPath, pins: readonly WarpPin[]): (p: P
   }
   const place = cloughTocherMap(rig.mesh, rig.frames, at);
   return (p) => {
-    const spot = spotOf(rig, p);
-    return spot ? place(spot) : { x: p.x, y: p.y };
+    const spots = spotsOf(rig, p);
+    return spots.length > 0 ? placeSpots(spots, place) : { x: p.x, y: p.y };
   };
 }
 
@@ -118,17 +118,17 @@ export function pinWarpSolve(
 /** How many points a rig remembers the spot of before starting over. */
 const SPOT_CAP = 1 << 16;
 
-/** Where `p` sits in the rig's mesh. A drag maps the same samples of the path
+/** The spots `p` takes in the rig's mesh. A drag maps the same samples of the path
  *  every frame, so each is looked up once per pin set. */
-function spotOf(rig: Rig, p: Point): MeshSpot | null {
+function spotsOf(rig: Rig, p: Point): readonly MeshSpot[] {
   let row = rig.spots.get(p.x);
   const hit = row?.get(p.y);
   if (hit !== undefined) return hit;
-  const spot = rig.locate(p.x, p.y);
+  const spots = rig.locate(p.x, p.y);
   if (++rig.remembered > SPOT_CAP) { rig.spots.clear(); rig.remembered = 1; row = undefined; }
   if (!row) { row = new Map(); rig.spots.set(p.x, row); }
-  row.set(p.y, spot);
-  return spot;
+  row.set(p.y, spots);
+  return spots;
 }
 
 /**

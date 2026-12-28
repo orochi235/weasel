@@ -1093,10 +1093,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
   caught mid-resize and dragged commits at the size it was held at.
-- **(P3) [agent] Off the mesh, meshLocator (geom warp/meshMap.ts) extends whichever triangle is nearest, so between
-  disjoint pieces that move apart the pin map jumps at the equidistant line and a stroke crossing the gap gets a
-  step.** Blend the pieces' extrapolants continuously outside the fill, for example by inverse distance to each piece.
-  Closes when the map across the gap between two independently moved squares is continuous.
 - **(P3) [agent] @weasel-js/geom/warp statically imports earcut through pinWarpMesh, so a consumer without the
   optional earcut peer cannot import even bilinearQuad under native ESM.** Put pin warps (pinWarpMesh, pinWarpSolve
   and pinWarpMap, and applyPathWarp's pin branch) behind their own subpath or a registered triangulator so the entry
