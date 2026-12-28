@@ -4,19 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: `batch/2026-12-28-ci-linux` (2026-12-28, msb account), start here
-
-It holds `ci-linux-rest` (the last 9 Linux CI failures), `named-tests` (`--tests`, `.onto/promote`), and `main` as of `467d662f3f`, in
-`.worktrees/batch-ci-linux`. The changed tests, typecheck, and lint passed on a fleet Mac first. Its `npm run test:batch` tests `b80d561a7d`, detached, writing
-`~/.local/state/weasel-ci-linux-batch/batch.log`; the last line is `batch-exit: <status>`, and 0 is green. 70 or 75 judged nothing: run it again.
-
-- **`b80d561a7d` passed whole.** `main` then moved, so `d2376dc201` merges it in, and `npm run test:fleet -- HEAD --since b80d561a7d` tests what it added:
-  `since.log` beside `batch.log`, ending `since-exit: <status>`. **Green:** fast-forward `main` to the branch (merging it in again, untested, if it moved and
-  merges cleanly: skulkr's batches are tested too). Then remove the worktrees and branches `batch-ci-linux`, `ci-linux-rest`, and `named-tests`,
-  delete this section, and go on to step 2 below. **Ask Mike before pushing `main`**: a push is also what shows CI green on Linux.
-- **Red:** the failing file says which branch it belongs to. Fix that one, and run only those names with `npm run test:fleet -- HEAD --tests <name>…`.
-
-## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account)
+## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account), start here
 
 Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
 word for word, 2026-12-28: "yes to all". **Not approved, so ask first:** a real `onto promote ~/src/weasel` (even one by hand can put reverts on
@@ -24,7 +12,7 @@ word for word, 2026-12-28: "yes to all". **Not approved, so ask first:** a real 
 `docs/HANDOFF.md`, "Landing rethink".
 
 1. **Done:** all five nodes run onto `a35d6f6`, which has `--min-free`.
-2. **`.onto/promote` is written, with `npm run test:fleet -- HEAD --tests <name>…` for its retests** (branch `named-tests`). Next: make `stable` at the
+2. **`.onto/promote` is written, with `npm run test:fleet -- HEAD --tests <name>…` for its retests** (on `main`). Next: make `stable` at the
    last commit a full run passed, then `onto promote --dry ~/src/weasel`. Its checkout is outside the repository with no install, so every
    command borrows this one's (`scripts/link-workspaces.mjs`).
 3. **Waits on Mike:** the first real promotion, then `--enable`. Put these to him: onto's `docs/TODO.md` entry on reverting an innocent commit; the
@@ -48,7 +36,7 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 Mike, word for word, 2026-12-27 ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual Regression on a
 push to `main` (`gh run list -R orochi235/weasel --branch main`): 9 in 5 files in run 52335051315, with Visual Regression passing. All 9 were
-reproduced in CI's container, and `ci-linux-rest` passes there; its commit message gives each cause. The P2 "GitHub CI's `test:browser` step" entry
+reproduced in CI's container and pass there with `b6f1e3a3b8`, on `main` and not pushed; its message gives each cause. The P2 "GitHub CI's `test:browser` step" entry
 in `docs/TODO.md` closes when a push passes both workflows. The step had been hiding every post-build check after it, so read those too.
 
 **Reproducing on Linux:** on studio, `~/weasel-ci-linux/try.sh <name> <test files…>` applies `patches/<name>.diff` to `main` in the running container
