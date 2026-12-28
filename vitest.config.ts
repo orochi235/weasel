@@ -22,6 +22,7 @@ import { weaselIcons } from './packages/icons-plugin/src/index.ts';
 import { browserCommands } from './scripts/vitest-browser-commands.ts';
 import { browserDeps } from './scripts/vitest-browser-deps.ts';
 import { browserPrebundle } from './scripts/vitest-browser-prebundle.ts';
+import { uncacheWorkerModules } from './scripts/vitest-browser-cache.ts';
 import { keepErrorsHome } from './scripts/vitest-browser-overlay.ts';
 import { branchChanges, checksSkipped, selection } from './scripts/lib/fleet-tree.mjs';
 import { SCOPED, TREE_READERS, TRIGGERS } from './scripts/lib/fleet-triggers.mjs';
@@ -101,6 +102,7 @@ const VITE_SERVER_TESTS = [
   'scripts/vitest-forge-a11y-index.vite.test.ts',
   'scripts/vitest-resolve-cache-key.vite.test.ts',
   'scripts/vitest-browser-deps.vite.test.ts',
+  'scripts/vitest-browser-cache.vite.test.ts',
   'scripts/vitest-browser-overlay.vite.test.ts',
 ];
 
@@ -306,7 +308,7 @@ export default defineConfig({
       // resolves none of. Headless Chromium, like forge-stories below.
       {
         // a11yIndex serves forge's accessibility sweep each story file's index entry, which the browser cannot work out.
-        plugins: [keepErrorsHome(), ...withPrebundle.plugins, a11yIndex()],
+        plugins: [keepErrorsHome(), uncacheWorkerModules(), ...withPrebundle.plugins, a11yIndex()],
         ...(withPrebundle.cacheDir && { cacheDir: withPrebundle.cacheDir }),
         // A dependency met mid-run makes vite re-optimize and reload the page under the suites, and a
         // node's warm cache skips the scan that would have found it. `optimizeDeps.force` is not the
@@ -355,6 +357,7 @@ export default defineConfig({
       {
         plugins: [
           keepErrorsHome(),
+          uncacheWorkerModules(),
           traitSchemasPlugin({ repoRoot: import.meta.dirname }),
           sourceIndexPlugin({ repoRoot: import.meta.dirname }),
           forgeTest({ stories: forgeStories, frameConfig: forgeFrameConfig }),

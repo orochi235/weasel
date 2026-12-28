@@ -4,7 +4,7 @@ import { act } from '@testing-library/react';
 import { stubHudFonts } from './hudCanvas.fixture';
 import { describeHudEdits, mountHudCanvas, mouseOn, settled, type HudCanvas, type HudEditControl } from './hudEdits.fixture';
 import { createLoupe, type LoupeHandle, type LoupeOptions } from './loupe/createLoupe';
-import { pinDockIn, rimTrackIn } from './loupe/rimTracks';
+import { rimOf } from './loupe/rimTracks';
 import type { WidgetBounds } from './widget';
 
 const BOX: WidgetBounds = { x: 100, y: 100, width: 120, height: 100 };
@@ -33,7 +33,8 @@ function openLens({ hud, canvas, api }: HudCanvas, opts: Partial<LoupeOptions>):
   } as LoupeOptions);
 }
 
-const zoomAt = (stop: number) => rimTrackIn(LENS, true, 'zoom').at(stop / 6).point;
+const RIM = rimOf(LENS, true, { width: 400, height: 400 });
+const zoomAt = (stop: number) => RIM.track('zoom').at(stop / 6).point;
 
 describeHudEdits<number>('a lens’s zoom', (on) => {
   const heard: unknown[] = [];
@@ -54,7 +55,7 @@ describeHudEdits<Aim>('a lens’s pin, dragged off its dock', (on) => {
   const heard: unknown[] = [];
   const lens = openLens(on, { onAimModeChange: (m) => heard.push(m) });
   return {
-    value: () => aimOf(lens), heard, from: pinDockIn(LENS, true), to: { x: 320, y: 320 }, past: { x: 340, y: 60 },
+    value: () => aimOf(lens), heard, from: RIM.dock, to: { x: 320, y: 320 }, past: { x: 340, y: 60 },
     told: (a) => [a.mode],
     hide: lens.window.setHidden,
     remove: lens.dispose,

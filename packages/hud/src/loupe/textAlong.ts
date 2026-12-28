@@ -93,6 +93,11 @@ export function textAlong(track: TrackShape, mid: number, t: AlongText): DrawCom
   return drawPlaced(placed, t);
 }
 
+/** How wide {@link textAt} sets `t`, in px. */
+export function textAtWidth(t: AlongText): number {
+  return sizedOf(t.text, t).w;
+}
+
 /** `text` stood on `track` at fraction `f` in one piece, turned to the heading there: for a label too short to bend,
  *  whose letters are measured too roughly to set one by one. */
 export function textAt(track: TrackShape, f: number, t: AlongText): DrawCommand[] {

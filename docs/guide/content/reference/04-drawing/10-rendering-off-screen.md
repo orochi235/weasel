@@ -271,6 +271,6 @@ paint kinds are the ones registered where the render runs.
 `pageLoad.ts`, `protocol.ts`, and `index.ts`, with the package's `package.json` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: sampling a layer stack at a point
-(`createLayerSampler`, `planLayerSample`), `commandRasterizer`, `renderNeeds`, and `scenePickIds`
+(`createLayerSampler`, `planLayerSample`, `planCommandSample`), `commandRasterizer`, `renderNeeds`, and `scenePickIds`
 and the `IdBuffer` a session's `renderIds` answers. Rendering a timeline's frames (`renderTimelineFrames`,
 `timelineFrameTimes`) is [§9.5](../09-data-in-and-out/05-raster.md#frames-of-a-timeline).

@@ -79,6 +79,28 @@ describe('createLoupe', () => {
     expect(redraw).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['disposed', (_hud: Hud, win: { dispose(): void }) => { win.dispose(); }],
+    ['removed', (hud: Hud, win: Parameters<Hud['remove']>[0]) => { hud.remove(win); }],
+  ])('lets go of its canvas as its window is %s, on a HUD bound to nothing', (_how, end) => {
+    const hud = createHud();
+    const offFrame = vi.fn();
+    const subscribe = hud.subscribeFrame;
+    hud.subscribeFrame = (fn) => { const off = subscribe(fn); return () => { offFrame(); off(); }; };
+    const remove = vi.fn();
+    const views = {
+      addView: () => ({ id: 'lens', draw: () => [], content: () => null, remove }),
+      getSurfaceRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
+    };
+    const loupe = createLoupe({ hud, canvas: makeElement(), requestRedraw: () => {}, views });
+    end(hud, loupe.window);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(offFrame).toHaveBeenCalledTimes(2);
+    expect(hud.widgets()).toEqual([]);
+    loupe.dispose();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
   it('is driven by the aim of an entry built with its HUD, until disposed', () => {
     const hud = createHud();
     bindHost(hud);
@@ -270,40 +292,6 @@ describe('createLoupe', () => {
     expect(getContext).not.toHaveBeenCalled();
   });
 
-  it('a click in the lens picks the color the lens shows there', () => {
-    const hud = createHud();
-    const frame = bindHost(hud);
-    const el = makeElement();
-    const reads: { x: number; y: number }[] = [];
-    rememberBackend(el, 'webgl2');
-    vi.spyOn(el, 'getContext').mockReturnValue({
-      drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
-      readPixels: (
-        x: number, y: number, _w: number, _h: number, _f: number, _t: number,
-        buf: Uint8Array,
-      ) => {
-        reads.push({ x, y });
-        buf[0] = 0x11; buf[1] = 0x22; buf[2] = 0x33; buf[3] = 255;
-      },
-    } as unknown as WebGL2RenderingContext);
-
-    const onPick = vi.fn();
-    const loupe = createLoupe({
-      hud, canvas: el, source, requestRedraw: () => {}, factor: 8, onPick,
-    });
-    loupe.aimAt({ x: 400, y: 300 });
-    frame();
-    reads.length = 0;
-
-    // 40 CSS px right of the lens center at 8x is 5 px right of the aim; the
-    // readback is bottom-up, so y counts from the far edge.
-    const rect = loupe.window.contentRect;
-    const hex = loupe.pick({ x: rect.x + rect.width / 2 + 40, y: rect.y + rect.height / 2 });
-    expect(hex).toBe('#112233');
-    expect(onPick).toHaveBeenCalledWith('#112233');
-    expect(reads).toEqual([{ x: 405, y: 600 - 300 - 1 }]);
-  });
-
   it('picks at the aim point when given no point', () => {
     const hud = createHud();
     const frame = bindHost(hud);
@@ -320,32 +308,6 @@ describe('createLoupe', () => {
     reads.length = 0;
     loupe.pick();
     expect(reads).toEqual([{ x: 400, y: 600 - 300 - 1 }]);
-  });
-
-  it('declines a pick that maps back under the window itself', () => {
-    const hud = createHud();
-    const frame = bindHost(hud);
-    const el = makeElement();
-    rememberBackend(el, 'webgl2');
-    vi.spyOn(el, 'getContext').mockReturnValue({
-      drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
-      readPixels: (_x: number, _y: number, _w: number, _h: number, _f: number, _t: number, buf: Uint8Array) => {
-        buf.fill(255);
-      },
-    } as unknown as WebGL2RenderingContext);
-    const onPick = vi.fn();
-    const loupe = createLoupe({
-      hud, canvas: el, source, requestRedraw: () => {}, factor: 2, onPick,
-    });
-    // Aim just past the window's left edge, then pick from the right half of
-    // the lens: at 2x that lands back inside the frame, whose pixels are
-    // chrome rather than artwork.
-    loupe.window.setBounds({ x: 100, y: 100, width: 220, height: 200 });
-    loupe.aimAt({ x: 96, y: 200 });
-    frame();
-    const rect = loupe.window.contentRect;
-    expect(loupe.pick({ x: rect.x + rect.width - 1, y: rect.y + rect.height / 2 })).toBeNull();
-    expect(onPick).not.toHaveBeenCalled();
   });
 
   it('pixel mode paints its backdrop before the first readback settles', () => {

@@ -6,15 +6,13 @@ import { boxAround, leaderBetween, type LoupeOutline } from '@weasel-js/loupe';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import { iconCommands, type GlyphSource } from '../glyph';
 import { lensTone } from './lensTone';
-import { BAND } from './rimTracks';
+import { BAND, PIN_DOCK_REACH } from './rimTracks';
 
 type Point = { x: number; y: number };
 
 export const PIN_ICON_PX = 14;
 /** Radius of the open circle marking a pin's target. */
 export const PIN_TARGET_R = 8;
-/** Px from the dock's center a press or a leader reaches. */
-export const PIN_DOCK_REACH = BAND / 2 + 2;
 const DASH = [3, 3];
 /** Where the pin glyph's point is, as a fraction of its frame: the tip of `ui:pin`'s needle. */
 const TIP = { x: 0.5, y: 0.83 };

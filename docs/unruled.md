@@ -11290,3 +11290,35 @@ Calls the lanes made without a ruling:
   callback that reads `name` unasked; an optional `kind` that callbacks could ignore was the alternative. The forge app
   shows a link to a namespace as plain code, since the site lists one only as its members
   (`forge.vite.watch~b2` D72, D73).
+## Audit scour fix 2128 (2026-12-27): the HUD's loupe
+
+- 2026-12-27 (the ruling's direction, scour fix 2128): on WebGPU a loupe's `color` is `null` from the moment its aim,
+  or what is under it, changes until a read of that state lands, and after a failed read until the next change or
+  `refresh()`. The magnified picture keeps its opacity while a read is on its way. Answering from the last region read
+  back, which may be old, was the alternative (`hud.loupe~b1` D29, D35).
+- 2026-12-27 (the ruling's direction, scour fix 2128): a vector pick samples the picture the glass last drew, and is
+  `null` where that cannot be drawn again, never the framebuffer. `LoupeSurface.samplesUnder` (new) lets a surface
+  answer for a point its lens covers (`hud.loupe~b1` D24, D28, D36, D46, D49).
+- 2026-12-27 (the fixer's call, scour fix 2128): a vector lens with no `source` reads its aim color off the framebuffer
+  except where it covers its aim, as under Glass, where its own picture answers. Leaving that color `null`, and the
+  picture see-through for good, was the alternative (`hud.loupe~b1` D36).
+- 2026-12-27 (the ruling's direction, scour fix 2128): `<CanvasView>` takes `shape: 'round'`, which cuts a view, and
+  every view nested in it, to the ellipse in its rect for painting and input alike; an interactive round loupe is one,
+  so a press in a corner of its box goes to the canvas. Having the HUD claim the corners was the alternative
+  (`hud.loupe~b2` D23).
+- 2026-12-27 (the ruling's direction, scour fix 2128): a loupe given both `views` and `source` paints and picks the
+  layers of the canvas or panel under its aim that `source` names, matched by id and in that view's order; a source
+  layer not painted there does not show. Painting the whole `source` wherever the lens aims was the alternative
+  (`hud.loupe~b2` D47).
+- 2026-12-27 (the ruling's direction, scour fix 2128): a touch near a loupe's hidden ring shows it and still goes to the
+  canvas, and lifting or dragging that finger keeps the ring up until a press lands away from it. Hiding it as the
+  finger lifts, as a mouse leaving does, was the alternative (`hud.loupe~b2` D45).
+- 2026-12-27 (the ruling's direction, scour fix 2128): a loupe's controls stand below it where they and their labels
+  fit on the canvas, else above it, else inside the canvas's edge over the lens, and keep their side through a press.
+  Reserving room for them round the window, so it stops short of the canvas's edge, was the alternative
+  (`hud.loupe~b2` D41).
+- 2026-12-27 (the fixer's call, scour fix 2128): at the canvas's left and right edges a round loupe's ring moves in off
+  center by what it takes to fit, and shrinks only on a canvas too small for it. Shrinking it about the lens's center,
+  which covers more of the glass, was the alternative (`hud.loupe~b2` D41).
+- 2026-12-27 (the fixer's call, scour fix 2128): a loupe too narrow for all its zoom labels shows every second, third,
+  or later stop's, counted from the current one. Smaller type was the alternative (`hud.loupe~b2` D32).

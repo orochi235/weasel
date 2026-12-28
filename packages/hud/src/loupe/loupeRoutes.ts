@@ -1,16 +1,24 @@
 import type { CanvasExtensionApi } from '@weasel-js/core';
-import { createLoupeAimActions, type LoupeAimInput } from '@weasel-js/loupe';
+import { createLoupeAimActions } from '@weasel-js/loupe';
 import type { Action } from '@weasel-js/core';
 import type { Hud } from '../hud';
+import type { PressEdges } from '../openPresses';
+import type { LensInput } from './aimInput';
 import { createHolds, createPart } from '@weasel-js/registry';
 
-/** The loupes built on each HUD, as what `loupe.aim` drives. */
-const loupesOf = createPart((_hud: Hud) => createHolds<LoupeAimInput>());
+/** The loupes built on each HUD, as what its contribution drives. */
+const loupesOf = createPart((_hud: Hud) => createHolds<LensInput>());
+
+/** Runs `fn` on each loupe on `hud`. */
+function drive(hud: Hud | undefined, fn: (input: LensInput) => void): void {
+  for (const input of hud ? loupesOf(hud).keys() : []) fn(input);
+}
+
 /** The HUD attached to each surface, by {@link surfaceKey}. */
 const hudBySurface = new WeakMap<object, Hud>();
 
 /** List `input` among `hud`'s loupes; returns the unlisting. */
-export function registerLoupe(hud: Hud, input: LoupeAimInput): () => void {
+export function registerLoupe(hud: Hud, input: LensInput): () => void {
   return loupesOf(hud).hold(input);
 }
 
@@ -26,6 +34,19 @@ export function recordHudOn(api: Pick<CanvasExtensionApi, 'element' | 'surface'>
   return () => { if (hudBySurface.get(key) === hud) hudBySurface.delete(key); };
 }
 
+/** Hands the edges of each press on `api`'s element to the loupes on `hud`, or, without one, on the HUD attached there. */
+export function loupePressEdges(hud: Hud | undefined, api: Pick<CanvasExtensionApi, 'element' | 'surface'>): PressEdges {
+  const each = (fn: (input: LensInput) => void) => drive(hud ?? hudBySurface.get(surfaceKey(api)), fn);
+  return {
+    down(e) {
+      if (!api.element || !e.composedPath().includes(api.element)) return;
+      each((input) => input.press(e.clientX, e.clientY, e.pointerId, e.pointerType === 'touch'));
+    },
+    routed: () => each((input) => input.routed()),
+    ended: (pointerId) => each((input) => input.release(pointerId)),
+  };
+}
+
 /** Whether client point (`x`, `y`) is inside `surface`, an element's rect; a key that is no element holds none. */
 function holds(surface: object, x: number, y: number): boolean {
   if (!('getBoundingClientRect' in surface) || typeof surface.getBoundingClientRect !== 'function') return false;
@@ -39,9 +60,6 @@ function holds(surface: object, x: number, y: number): boolean {
  * the last surface during a press.
  */
 export function loupeAimActions(hud: Hud | undefined, surfaces: ReadonlySet<object>): Action[] {
-  const drive = (on: Hud | undefined, fn: (input: LoupeAimInput) => void): void => {
-    for (const input of on ? loupesOf(on).keys() : []) fn(input);
-  };
   let aimedOn: object | null = null;
   const aimAt = (clientX: number, clientY: number, held: boolean, surface?: HTMLElement): void => {
     if (hud) { drive(hud, (input) => input.aimAt(clientX, clientY, held)); return; }

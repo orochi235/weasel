@@ -80,6 +80,31 @@ describe('regionOnCanvas', () => {
     expect(devicePointOnCanvas({ x: 1, y: 0 }, { x: 1, y: 0 }, { x: 1.5, y: 1.5 })).toEqual({ x: 3, y: 0 });
     expect(devicePointOnCanvas(undefined, { x: 2, y: 2 }, { x: 1.5, y: 1.5 })).toEqual({ x: 3, y: 3 });
   });
+
+  it('answers the pixel holding a point, up to the last half pixel of the right and bottom edges', () => {
+    const one = () => 1;
+    const canvas = canvasOf([400, 300], [400, 300]);
+    expect(regionOnCanvas(canvas, undefined, { x: 399.75, y: 299.75 }, one, one)).toEqual({ x: 399, y: 299, width: 1, height: 1 });
+    expect(devicePointOnCanvas(undefined, { x: 399.75, y: 299.75 }, { x: 1, y: 1 })).toEqual({ x: 399, y: 299 });
+    expect(devicePointOnCanvas(undefined, { x: 10.75, y: 10.25 }, { x: 1, y: 1 })).toEqual({ x: 10, y: 10 });
+    const pane = { x: 100, y: 50, width: 200, height: 100 };
+    expect(devicePointOnCanvas(pane, { x: 199.75, y: 99.75 }, { x: 1, y: 1 })).toEqual({ x: 299, y: 149 });
+    expect(devicePointOnCanvas(pane, { x: 200, y: 100 }, { x: 1, y: 1 })).toEqual({ x: 300, y: 150 });
+  });
+
+  it('holds a point inside a region to its own pixels where a fractional density rounds its edges', () => {
+    const one = () => 1;
+    const canvas = canvasOf([100, 100], [150, 150]);
+    // Device px 1.5 to 73.5, whose edges round to 2 and 74.
+    const pane = { x: 1, y: 1, width: 48, height: 48 };
+    const density = { x: 1.5, y: 1.5 };
+    for (const [at, pixel] of [[0, 2], [47.9, 73]] as const) {
+      expect(devicePointOnCanvas(pane, { x: at, y: at }, density)).toEqual({ x: pixel, y: pixel });
+      expect(regionOnCanvas(canvas, pane, { x: at, y: at }, one, one)).toEqual({ x: pixel, y: pixel, width: 1, height: 1 });
+    }
+    // Ends at device px 61.25, so its last quarter pixel is the next region's.
+    expect(devicePointOnCanvas({ x: 0, y: 0, width: 49, height: 49 }, { x: 48.9, y: 48.9 }, { x: 1.25, y: 1.25 })).toEqual({ x: 60, y: 60 });
+  });
 });
 
 describe('readGl', () => {

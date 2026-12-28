@@ -23,8 +23,8 @@ import { useViewDispatcher } from './useViewDispatcher';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';
-import type { CanvasViewProps, ViewRect } from './canvasViewProps';
-export type { CanvasViewProps, ViewRect } from './canvasViewProps';
+import type { CanvasViewProps, ViewRect, ViewShape } from './canvasViewProps';
+export type { CanvasViewProps, ViewRect, ViewShape } from './canvasViewProps';
 import { NO_RECT, useViewNesting } from './useViewNesting';
 import { useViewClientMaps } from './useViewClientMaps';
 import {
@@ -68,18 +68,19 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
 
 /** The viewport node that paints a view: what it draws, through its camera, in its rect. */
 function viewLayer({
-  id, label, parent, background, registry, drawnLayers, layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
+  id, label, parent, shape, background, registry, drawnLayers, layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
 }: {
   id: string;
   label: string | undefined;
   parent: string | undefined;
+  shape: ViewShape | undefined;
   background: CanvasViewProps['background'];
   registry: ViewRegistry | null;
   drawnLayers: () => readonly RenderLayer<unknown>[];
   layerVisibility: () => CanvasViewProps['layerVisibility'];
   cameraAt: (outer: View, dims: Dims) => View;
   rectAt: (outer: View, dims: Dims) => ViewRect;
-  frameIn: (outer: View, dims: Dims) => { clip?: ViewRect } | null;
+  frameIn: (outer: View, dims: Dims) => { clip?: ViewRect; within?: readonly ViewRect[] } | null;
   helpersRef: { readonly current: object };
 }) {
   return createViewportLayer<unknown, unknown>({
@@ -89,7 +90,11 @@ function viewLayer({
     layerVisibility,
     view: cameraAt,
     bounds: (outer, dims) => rectAt(outer, dims),
-    ...(parent !== undefined ? { clip: (outer: View, dims: Dims) => frameIn(outer, dims)?.clip ?? NO_RECT } : {}),
+    ...(shape !== undefined ? { shape } : {}),
+    ...(parent !== undefined ? {
+      clip: (outer: View, dims: Dims) => frameIn(outer, dims)?.clip ?? NO_RECT,
+      within: (outer: View, dims: Dims) => frameIn(outer, dims)?.within ?? [],
+    } : {}),
     // The surface half of the envelope passes through; the view half is
     // this view's, so its layers paint its chrome rather than the
     // surface's.
@@ -108,7 +113,7 @@ function viewLayer({
  */
 export function CanvasView(props: CanvasViewProps): null {
   const {
-    id, parent, follows, bounds,
+    id, parent, follows, bounds, shape,
     layers = ALL_LAYERS, layerVisibility, layerOrder, background, order = Infinity, label, cameraRef,
     interactive = true, paint = true, deps,
   } = props;
@@ -195,7 +200,7 @@ export function CanvasView(props: CanvasViewProps): null {
     setAim,
     canSetAim,
     layer: viewLayer({
-      id, label, parent, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
+      id, label, parent, shape, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
     }),
     ...layerGate,
     drawnLayers,
@@ -212,7 +217,7 @@ export function CanvasView(props: CanvasViewProps): null {
       // another.
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
-  }), [id, parent, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
+  }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
        layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 

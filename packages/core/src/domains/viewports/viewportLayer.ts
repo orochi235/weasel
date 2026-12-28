@@ -1,9 +1,9 @@
-import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { liveSources, type Dims, type RenderLayer } from 'core/layers/render';
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { normalizeView, type View } from 'core/viewport/view';
-import { mat3, type GlMat3 } from '@weasel-js/geom';
-import { viewContains, type ResolvableView, type ViewRect } from './viewResolver';
+import { ellipsePath, mat3, type GlMat3 } from '@weasel-js/geom';
+import { viewContains, type ResolvableView, type ViewRect, type ViewShape } from './viewResolver';
 
 /**
  * A "viewport node" — a screen-space rectangle on the outer canvas that
@@ -64,6 +64,12 @@ export type CreateViewportLayerOptions<TData, TSource = TData> = {
    *  space as `bounds` and recomputed with it — the rect of a viewport it is
    *  nested in. Omit to show all of `bounds`. */
   clip?: (outer: View, dims: Dims) => ViewRect;
+  /** The outline the viewport is cut to and takes input inside: all of `bounds` (`'rect'`, the default), or the
+   *  ellipse inscribed in it. */
+  shape?: ViewShape;
+  /** The rects of the round viewports this one is nested in, in the space of `bounds` and recomputed with it: it shows
+   *  only inside the ellipse inscribed in each. */
+  within?: (outer: View, dims: Dims) => readonly ViewRect[];
   /** Visibility overrides by source layer id, read when the stack is drawn. */
   layerVisibility?: Record<string, boolean> | (() => Record<string, boolean> | undefined);
   /** The complete list of source layer ids to draw, bottom first. */
@@ -92,7 +98,7 @@ export interface ViewportLayer<TData, TSource = TData> extends RenderLayer<TData
    * What this viewport draws for the given outer frame — its source layers,
    * their data, the inner view, its background, and the size of `bounds` —
    * as a stack `renderLayersToPixels` draws on its own, at any `pixelRatio`.
-   * The whole of `bounds`, without the outer `clip`.
+   * The whole of `bounds`, without the outer `clip` or the outline.
    */
   content(data: TData, outer: View, dims: Dims): LayerStack<TSource>;
 }
@@ -102,13 +108,18 @@ export interface ViewportLayer<TData, TSource = TData> extends RenderLayer<TData
 export function createViewportLayer<TData, TSource = TData>(
   opts: CreateViewportLayerOptions<TData, TSource>,
 ): ViewportLayer<TData, TSource> {
-  const { id, label, source, view, bounds, layerVisibility, layerOrder, clip: clipAt, background, data: sourceData } = opts;
+  const { id, label, source, view, bounds, layerVisibility, layerOrder, clip: clipAt, shape, within: withinAt, background, data: sourceData } = opts;
   const fixedView = typeof view === 'function' ? null : normalizeView(view);
   const viewAt = (outer: View, dims: Dims): View =>
     fixedView ?? normalizeView((view as (outer: View, dims: Dims) => View)(outer, dims));
-  const frame = (outer: View, dims: Dims): Pick<ResolvableView, 'rect' | 'clip'> => {
-    const rect = bounds(outer, dims);
-    return clipAt ? { rect, clip: clipAt(outer, dims) } : { rect };
+  const frame = (outer: View, dims: Dims): Omit<ResolvableView, 'id' | 'view'> => {
+    const within = withinAt?.(outer, dims) ?? [];
+    return {
+      rect: bounds(outer, dims),
+      ...(clipAt ? { clip: clipAt(outer, dims) } : {}),
+      ...(shape === 'round' ? { shape } : {}),
+      ...(within.length > 0 ? { within } : {}),
+    };
   };
   const sourceAt = typeof source === 'function' ? source : () => source;
   const sources = liveSources(sourceAt);
@@ -137,20 +148,17 @@ export function createViewportLayer<TData, TSource = TData>(
     },
     content: (data, outer, dims) => contentAt(data, outer, dims, bounds(outer, dims)),
     draw: (data, outerView, dims): DrawCommand[] => {
-      const b = bounds(outerView, dims);
+      const { rect: b, clip, within = [] } = frame(outerView, dims);
       // Inner content drawn through `view`, then translated so the inner
       // view's screen origin lines up with the viewport top-left.
       const content = contentAt(data, outerView, dims, b);
       sources.reconcile(content.layers);
-      const children = layerStackCommands(content, dims.dpr);
+      const outlines = shape === 'round' ? [...within, b] : within;
+      const children = outlines.reduceRight<DrawCommand[]>(
+        (inside, r) => [{ kind: 'group', clip: ellipsePath({ ...r, x: r.x - b.x, y: r.y - b.y }), children: inside }],
+        layerStackCommands(content, dims.dpr));
       const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
-      const group: GroupDrawCommand = {
-        kind: 'group',
-        transform,
-        clip: clipAt ? clipWithin(b, clipAt(outerView, dims)) : { kind: 'rect', x: 0, y: 0, width: b.width, height: b.height },
-        children,
-      };
-      return [group];
+      return [{ kind: 'group', transform, clip: clipWithin(b, clip ?? b), children }];
     },
   };
 }

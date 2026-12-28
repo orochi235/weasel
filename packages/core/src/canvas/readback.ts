@@ -14,7 +14,7 @@ function spanAround(center: number, size: number, start: number, extent: number)
 }
 
 /**
- * The `rw × rh` device-pixel rect centered on `pointer`, top-left origin.
+ * The `rw × rh` device-pixel rect centered on the pixel holding `pointer`, top-left origin.
  * `pointer` is in CSS px relative to `target`, the rect of the buffer the
  * canvas paints into (device px), `density` is the device px in a CSS px along
  * each axis, and the rect is clamped inside `target`, cut down to its size
@@ -23,8 +23,8 @@ function spanAround(center: number, size: number, start: number, extent: number)
 export function regionAround(
   target: Rect, pointer: { x: number; y: number }, density: { x: number; y: number }, rw: number, rh: number,
 ): Rect {
-  const x = spanAround(target.x + Math.round(pointer.x * density.x), rw, target.x, target.width);
-  const y = spanAround(target.y + Math.round(pointer.y * density.y), rh, target.y, target.height);
+  const x = spanAround(target.x + Math.floor(pointer.x * density.x), rw, target.x, target.width);
+  const y = spanAround(target.y + Math.floor(pointer.y * density.y), rh, target.y, target.height);
   return { x: x.start, y: y.start, width: x.size, height: y.size };
 }
 
@@ -41,12 +41,11 @@ export function regionOnCanvas(
   const css = contentBoxOf(canvas);
   if (css.width === 0 || css.height === 0) return null;
   const { x: left, y: top, width, height } = region ?? { x: 0, y: 0, width: css.width, height: css.height };
-  // Edges, not sizes, are rounded, so two regions sharing a CSS edge share a device one.
   const along = (start: number, size: number, center: number, density: number, buffer: number, want: number) => {
-    const from = Math.round(start * density);
+    const { from, to } = deviceSpan(start, size, density);
     const lo = clamp(from, 0, buffer);
-    const hi = clamp(Math.round((start + size) * density), 0, buffer);
-    return hi > lo ? spanAround(deviceAt(start, center, density), want, lo, hi - lo) : null;
+    const hi = clamp(to, 0, buffer);
+    return hi > lo ? spanAround(deviceAt(start, center, density, size), want, lo, hi - lo) : null;
   };
   const dx = canvas.width / css.width, dy = canvas.height / css.height;
   const x = along(left, width, at.x, dx, canvas.width, rw(dx));
@@ -54,20 +53,35 @@ export function regionOnCanvas(
   return x && y && { x: x.start, y: y.start, width: x.size, height: y.size };
 }
 
-/** The device pixel `at` CSS px past `start` lands on, at `density` device px per CSS px. Rounded once, from
- *  the summed CSS coordinate: rounding the two apart can land a pixel off at a fractional density. */
-function deviceAt(start: number, at: number, density: number): number {
-  return Math.round((start + at) * density);
+/** The device pixels `size` CSS px from `start` cover. Edges, not sizes, are rounded, so two regions sharing a CSS edge
+ *  share a device one. */
+function deviceSpan(start: number, size: number, density: number): { from: number; to: number } {
+  return { from: Math.round(start * density), to: Math.round((start + size) * density) };
+}
+
+/** The device pixel holding the point `at` CSS px past `start`, at `density` device px per CSS px. Converted once, from
+ *  the summed CSS coordinate: converting the two apart can land a pixel off at a fractional density. A point inside a
+ *  region `size` long is held to the region's own pixels, which its rounded edges can leave it outside of. */
+function deviceAt(start: number, at: number, density: number, size = 0): number {
+  const pixel = Math.floor((start + at) * density);
+  if (!(at >= 0 && at < size)) return pixel;
+  const { from, to } = deviceSpan(start, size, density);
+  return to > from ? clamp(pixel, from, to - 1) : pixel;
 }
 
 /**
- * The device pixel of the buffer that {@link regionOnCanvas} centers its rect on: `at`, in CSS px from
- * `origin` (a region's corner, default the canvas's), at `density` device px per CSS px along each axis.
+ * The device pixel of the buffer that {@link regionOnCanvas} centers its rect on: the one holding `at`, in CSS px from
+ * the corner of `region` (default the whole canvas), at `density` device px per CSS px along each axis. Give the
+ * region's size too, as `regionOnCanvas` is given it: a point inside the region then answers one of its pixels.
  */
 export function devicePointOnCanvas(
-  origin: { x: number; y: number } | undefined, at: { x: number; y: number }, density: { x: number; y: number },
+  region: { x: number; y: number; width?: number; height?: number } | undefined, at: { x: number; y: number },
+  density: { x: number; y: number },
 ): { x: number; y: number } {
-  return { x: deviceAt(origin?.x ?? 0, at.x, density.x), y: deviceAt(origin?.y ?? 0, at.y, density.y) };
+  return {
+    x: deviceAt(region?.x ?? 0, at.x, density.x, region?.width),
+    y: deviceAt(region?.y ?? 0, at.y, density.y, region?.height),
+  };
 }
 
 /** `rect` of the drawing buffer, top-down and premultiplied as the buffer

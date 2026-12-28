@@ -7,8 +7,8 @@ import type { View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { AimRect, AimRectInput } from 'domains/viewports/aim';
 
-import type { ViewRect } from 'domains/viewports/viewResolver';
-export type { ViewRect } from 'domains/viewports/viewResolver';
+import type { ViewRect, ViewShape } from 'domains/viewports/viewResolver';
+export type { ViewRect, ViewShape } from 'domains/viewports/viewResolver';
 
 /** The props every `<CanvasView>` takes, whichever side it holds. A view acts on its surface's editing session:
  *  the selection, previews and scroll offsets of the scene or `EditingSession` the surface was handed. A view that
@@ -28,6 +28,9 @@ export interface CanvasViewCommonProps {
   /** Where this view paints, recomputed every frame so the rect can track the
    *  outer camera. A plain rect is accepted for a fixed panel. */
   bounds: ViewRect | ((outer: View, dims: Dims) => ViewRect);
+  /** The view's outline: all of its rect (`'rect'`, the default), or the ellipse inscribed in it. The view paints
+   *  only inside it, a view nested in this one is cut to it too, and input outside it reaches what is beneath. */
+  shape?: ViewShape;
   /** Receives this view's camera, to read, drive, and watch from outside it. */
   cameraRef?: Ref<CanvasViewCamera>;
   /** Which of the surface's layers this view paints. Defaults to all of them —

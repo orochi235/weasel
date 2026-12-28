@@ -293,6 +293,21 @@ describe('loupe model: picking', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it('samples and picks under the lens where the surface has the content there, and still refuses to aim there', () => {
+    const onPick = vi.fn();
+    const { surface } = stubSurface({ covers: () => true, samplesUnder: () => true, sample: (p) => (p.x === 50 ? '#010203' : '#040506') });
+    const loupe = createLoupeModel({ surface, factor: 4, aimMode: 'glass', onPick });
+    loupe.resample();
+    expect(loupe.color).toBe('#010203');
+    expect(loupe.pick()).toBe('#010203');
+    expect(loupe.pick({ x: 90, y: 50 })).toBe('#040506');
+    expect(onPick).toHaveBeenCalledTimes(2);
+    expect(loupe.sourceAt({ x: 90, y: 50 })).toBeNull();
+    loupe.setAimMode('follow');
+    loupe.aimAt({ x: 10, y: 10 });
+    expect(loupe.aim).toEqual({ x: 50, y: 50 });
+  });
+
   it('picks nothing at a point outside the lens, rather than extrapolating what it shows', () => {
     const onPick = vi.fn();
     const sample = vi.fn(() => '#010203');

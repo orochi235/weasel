@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import React from 'react';
 import { CanvasView, SceneCanvas, useScene } from '@weasel-js/core';
-import type { NodeId, SceneCanvasApi } from '@weasel-js/core';
+import type { NodeId, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/core/renderer';
 import { useHud, useHudContribution } from '../react';
 import type { Hud } from '../hud';
@@ -20,9 +20,9 @@ type Pose = { x: number; y: number; width: number; height: number };
 type Data = { kind: 'rect' };
 
 /** jsdom's PointerEvent drops clientX from its init dict. */
-function pointer(type: string, x: number, y: number): PointerEvent {
-  const ev = new Event(type, { bubbles: true }) as PointerEvent;
-  Object.assign(ev, { clientX: x, clientY: y, pointerId: 1, button: 0 });
+function pointer(type: string, x: number, y: number, pointerType = 'mouse'): PointerEvent {
+  const ev = new Event(type, { bubbles: type !== 'pointerleave' }) as PointerEvent;
+  Object.assign(ev, { clientX: x, clientY: y, pointerId: 1, button: 0, pointerType });
   return ev;
 }
 
@@ -56,7 +56,11 @@ interface Mounted {
 const PANEL = { x: 250, y: 250, width: 150, height: 150 };
 const PANEL_VIEW = { x: 1000, y: 1000, scale: { x: 2, y: 2 } };
 
-async function mount(opts: { panel?: boolean; panelHides?: boolean } = {}): Promise<Mounted> {
+async function mount(opts: {
+  panel?: boolean; panelHides?: boolean;
+  panelLayers?: (stack: readonly RenderLayer<unknown>[]) => readonly RenderLayer<unknown>[];
+  slots?: Record<string, { layer: RenderLayer<unknown> }>;
+} = {}): Promise<Mounted> {
   let hud!: Hud;
   let scene!: ReturnType<typeof useScene<Data, string, Pose>>;
   const ref = React.createRef<SceneCanvasApi>();
@@ -81,10 +85,11 @@ async function mount(opts: { panel?: boolean; panelHides?: boolean } = {}): Prom
       ],
     });
     return (
-      <SceneCanvas features={[presets.draw]} ref={ref} scene={scene} layers={{}} width={400} height={400} ambient={[contribution]}>
+      <SceneCanvas features={[presets.draw]} ref={ref} scene={scene} layers={opts.slots ?? {}} width={400} height={400} ambient={[contribution]}>
         {opts.panel ? (
           <CanvasView id="panel" bounds={PANEL} defaultView={PANEL_VIEW}
-            {...(opts.panelHides ? { layerVisibility: { 'scene:default': false } } : {})} />
+            {...(opts.panelHides ? { layerVisibility: { 'scene:default': false } } : {})}
+            {...(opts.panelLayers ? { layers: opts.panelLayers } : {})} />
         ) : null}
       </SceneCanvas>
     );
@@ -102,27 +107,35 @@ async function mount(opts: { panel?: boolean; panelHides?: boolean } = {}): Prom
 
 type Kind = 'interactive' | 'view' | 'picture';
 
-async function openLoupe(m: Mounted, kind: Kind): Promise<LoupeHandle> {
+async function openLoupe(
+  m: Mounted, kind: Kind, shape: 'rect' | 'round' = 'rect', source?: RenderLayer<unknown>[],
+): Promise<LoupeHandle> {
   let loupe!: LoupeHandle;
   await act(async () => {
     loupe = createLoupe({
       hud: m.hud,
       canvas: m.canvas,
       requestRedraw: () => m.api.requestRedraw(),
-      shape: 'rect',
+      shape,
       bounds: BOUNDS,
       factor: 4,
-      ...(kind === 'picture' ? { source: [] } : { views: m.api, interactive: kind === 'interactive' }),
+      ...(kind === 'picture' ? { source: [] } : { views: m.api, interactive: kind === 'interactive', ...(source ? { source } : {}) }),
     });
     loupe.aimAt(AIM);
   });
   return loupe;
 }
 
-async function press(el: Element, steps: Array<[string, number, number]>) {
+async function press(el: Element, steps: Array<[string, number, number]>, pointerType = 'mouse') {
   await act(async () => {
-    for (const [type, x, y] of steps) el.dispatchEvent(pointer(type, x, y));
+    for (const [type, x, y] of steps) el.dispatchEvent(pointer(type, x, y, pointerType));
   });
+}
+
+/** A tap by a finger, which leaves the canvas as it lifts, and the task after it. */
+async function tap(el: Element, x: number, y: number) {
+  await press(el, [['pointerdown', x, y], ['pointerup', x, y], ['pointerleave', x, y]], 'touch');
+  await act(async () => { await new Promise((r) => { setTimeout(r, 0); }); });
 }
 
 beforeEach(() => {
@@ -184,6 +197,29 @@ describe('an interactive loupe', () => {
     await press(m.canvas, [['pointerup', 340, 380]]);
   });
 
+  it('judges a second drag by where it was pressed, with no move since the first let go there', async () => {
+    const m = await mount();
+    const loupe = await openLoupe(m, 'interactive');
+    await press(m.canvas, [
+      ['pointermove', PRESS.x, PRESS.y],
+      ['pointerdown', PRESS.x, PRESS.y],
+      ['pointermove', 300, 380],
+      ['pointerup', 300, 380],
+      ['pointerdown', 300, 380],
+      ['pointermove', 340, 380],
+    ]);
+    expect(loupe.aim).toEqual({ x: 340, y: 380 });
+    await press(m.canvas, [['pointerup', 340, 380]]);
+  });
+
+  it('holds its aim for a touch pressed inside the lens whose first move is outside it', async () => {
+    const m = await mount();
+    const loupe = await openLoupe(m, 'interactive');
+    await press(m.canvas, [['pointerdown', PRESS.x, PRESS.y], ['pointermove', 360, PRESS.y]], 'touch');
+    expect(loupe.aim).toEqual(AIM);
+    await press(m.canvas, [['pointerup', 360, PRESS.y]], 'touch');
+  });
+
   it('leaves a HUD window stacked over the lens reachable', async () => {
     const m = await mount();
     await openLoupe(m, 'interactive');
@@ -207,6 +243,43 @@ describe('an interactive loupe', () => {
     await act(async () => { loupe.dispose(); });
     await press(m.canvas, [['pointerdown', PRESS.x, PRESS.y], ['pointerup', PRESS.x, PRESS.y]]);
     expect(m.selection()).toEqual(['under']);
+  });
+});
+
+describe('a round interactive loupe', () => {
+  // `under`, at (54..74, 93..113) on the canvas, is what stands in a corner of the lens.
+  const openRound = async (m: Mounted, x: number, y: number) => {
+    const loupe = await openLoupe(m, 'interactive', 'round');
+    await act(async () => { loupe.window.setBounds({ x, y, width: 200, height: 200 }); });
+    return loupe;
+  };
+
+  it('leaves the corners of its box to the canvas', async () => {
+    const m = await mount();
+    const loupe = await openRound(m, 40, 80);
+    const { x, y } = loupe.window.contentRect;
+    expect(x < PRESS.x && y < PRESS.y).toBe(true);
+    await press(m.canvas, [['pointerdown', PRESS.x, PRESS.y], ['pointerup', PRESS.x, PRESS.y]]);
+    expect(m.selection()).toEqual(['under']);
+  });
+
+  it('takes a press inside the circle, and keeps a drag begun there across a corner', async () => {
+    const m = await mount();
+    const loupe = await openRound(m, 40, 80);
+    const { x, y, width, height } = loupe.window.contentRect;
+    // The lens shows its aim, (300, 300), at its center; aimed at `n`'s middle, a press there takes `n`.
+    await act(async () => { loupe.aimAt({ x: 285, y: 295 }); });
+    const center = { x: x + width / 2, y: y + height / 2 };
+    await press(m.canvas, [
+      ['pointerdown', center.x, center.y],
+      ['pointermove', center.x - 20, center.y - 20],
+      ['pointermove', x + 6, y + 6],
+      ['pointerup', x + 6, y + 6],
+    ]);
+    expect(m.selection()).toEqual(['n']);
+    const travel = (width / 2 - 6) / 4;
+    expect(m.pose().x).toBeCloseTo(280 - travel);
+    expect(m.pose().y).toBeCloseTo(290 - travel);
   });
 });
 
@@ -235,6 +308,44 @@ describe('a loupe aimed over a view', () => {
     await openLoupe(m, 'interactive');
     await press(m.canvas, [['pointerdown', PRESS.x, PRESS.y], ['pointerup', PRESS.x, PRESS.y]]);
     expect(m.selection()).toEqual([]);
+  });
+});
+
+describe('a loupe over a view, narrowed to a source', () => {
+  type Stack = readonly RenderLayer<unknown>[];
+  /** A panel painting what `shows` keeps of the canvas's stack, under a lens whose source is that whole stack and a
+   *  layer of its own. */
+  const open = async (shows: (l: RenderLayer<unknown>) => boolean) => {
+    const drawn: string[] = [];
+    const layer = (id: string): RenderLayer<unknown> => ({ id, label: id, space: 'world', draw: () => { drawn.push(id); return []; } });
+    let stack: Stack = [];
+    const m = await mount({
+      panel: true, slots: { a: { layer: layer('a') }, b: { layer: layer('b') } },
+      panelLayers: (s) => { stack = s; return s.filter(shows); },
+    });
+    await press(m.canvas, [['pointermove', 300, 300]]);
+    const loupe = await openLoupe(m, 'interactive', 'rect', [layer('own'), ...[...stack].reverse()]);
+    return { m, loupe, drawn };
+  };
+
+  it('paints the source layers the view paints, in its order, and no other', async () => {
+    const { loupe, drawn } = await open((l) => l.id !== 'b');
+    drawn.length = 0;
+    loupe.window.content!({
+      data: {}, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, dims: { width: 400, height: 400, dpr: 1 },
+      rect: loupe.window.contentRect, defaultFont: 'D', color: () => '#000000', tokens: { '--wzl-surface': '#ffffff' } as never,
+    });
+    expect(drawn).toEqual(['a']);
+  });
+
+  it('picks from no source layer the view hides', async () => {
+    const steps: Array<[string, number, number]> = [['pointerdown', PRESS.x, PRESS.y], ['pointerup', PRESS.x, PRESS.y]];
+    const all = await open(() => true);
+    await press(all.m.canvas, steps);
+    expect(all.m.selection()).toEqual(['p']);
+    const some = await open((l) => l.id !== 'scene:default');
+    await press(some.m.canvas, steps);
+    expect(some.m.selection()).toEqual([]);
   });
 });
 
@@ -271,6 +382,37 @@ describe('a loupe’s aim', () => {
     await act(async () => { loupe.dispose(); });
     await press(m.canvas, [['pointermove', 350, 320]]);
     expect(loupe.aim).toEqual(AIM);
+  });
+});
+
+describe('a loupe’s ring under a finger', () => {
+  it('shows at the first touch near it, which goes to the canvas, and takes the next', async () => {
+    const m = await mount();
+    const loupe = await openLoupe(m, 'picture');
+    // Its pin docks 14 px off the window's corner, at (285, 295): on `n`.
+    await act(async () => { loupe.window.setBounds({ x: 171, y: 181, width: 100, height: 100 }); });
+    const ring = m.hud.widgets().filter((w) => w !== loupe.window);
+    await tap(m.canvas, 285, 295);
+    expect(m.selection()).toEqual(['n']);
+    expect(loupe.aimMode).toBe('follow');
+    expect(ring.every((w) => !w.hidden)).toBe(true);
+    await tap(m.canvas, 285, 295);
+    expect(loupe.aimMode).toBe('pinned');
+    // Pressed near the ring and dragged away.
+    await press(m.canvas, [['pointerdown', 271, 311], ['pointermove', 390, 390], ['pointerup', 390, 390], ['pointerleave', 390, 390]], 'touch');
+    expect(ring.every((w) => !w.hidden)).toBe(true);
+    await tap(m.canvas, 390, 390);
+    expect(ring.every((w) => w.hidden)).toBe(true);
+  });
+
+  it('hides once a mouse leaves', async () => {
+    const m = await mount();
+    const loupe = await openLoupe(m, 'picture');
+    const ring = m.hud.widgets().filter((w) => w !== loupe.window);
+    await press(m.canvas, [['pointermove', PRESS.x, PRESS.y]]);
+    expect(ring.every((w) => !w.hidden)).toBe(true);
+    await press(m.canvas, [['pointerleave', PRESS.x, PRESS.y]]);
+    expect(ring.every((w) => w.hidden)).toBe(true);
   });
 });
 

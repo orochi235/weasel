@@ -54,6 +54,13 @@ file loaded no tests (measured). `scripts/vitest-overlap.mjs` runs such files on
 `ERR_NETWORK_CHANGED` (`scripts/lib/load-reruns.mjs`), and their second run's verdict stands in for the first
 where nothing else failed (ruled 2026-11-07).
 
+**`net::ERR_CACHE_WRITE_FAILURE`, or a worker's `error` with an undefined message, is two workers sharing a cache
+entry Chromium could not finish.** Two workers starting at once on one cacheable module share its entry, and when the
+write fails, one of them never loads. The in-memory cache takes entries up to 6.25 MiB, but memory pressure shrinks it
+and a 1 MiB chunk has failed, so it shows on a loaded node and never alone (measured 2026-12-27; CDP's
+`Memory.simulatePressureNotification` at `critical` reproduces it). `scripts/vitest-browser-cache.ts` sends a worker's
+modules `no-store` in both browser projects; a server a test starts for itself needs the same.
+
 **Run vitest with `--reporter=default` to see a passing test's console output.** The
 reporter vitest picks on its own when an agent runs it drops stderr from passing tests, so
 React's "not wrapped in act(...)" warnings looked like they only happened in CI. They

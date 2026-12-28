@@ -84,6 +84,12 @@ export function glyphCommands(glyph: Pick<IconGlyph, 'body'>, at: GlyphPlacement
 /** Where `iconCommands` finds the glyphs a spec names. */
 export type GlyphSource = Pick<IconRegistry, 'get'>;
 
+/** The glyphs {@link iconCommands} draws `spec` from: what a widget drawing it lists among its `deps`, always as many. */
+export function iconDeps(icons: GlyphSource | undefined, spec: IconSpec | undefined): readonly unknown[] {
+  const parts = iconParts(spec);
+  return [parts && icons?.get(parts.name), parts?.mark && icons?.get(parts.mark)];
+}
+
 /**
  * The commands for an icon spec, as `<Icon>` draws it: the subject, and a mark set in its corner with the
  * subject erased under it. Nothing when the registry lacks the subject; the subject alone when it lacks the mark.

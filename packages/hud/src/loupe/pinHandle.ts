@@ -4,10 +4,10 @@ import type { IconSpec } from '@weasel-js/icons';
 import { createControlEdits, type Edit } from '@weasel-js/ui-input';
 import type { HudDrawCtx, HudPointerEvent, Widget, WidgetBounds } from '../widget';
 import type { WindowWidget } from '../widgets/window/window';
-import type { GlyphSource } from '../glyph';
+import { iconDeps, type GlyphSource } from '../glyph';
 import { lensTone } from './lensTone';
-import { PIN_DOCK_REACH, PIN_ICON_PX, PIN_TARGET_R, pinDock, pinLeader, pinNeedle } from './pinDraw';
-import { BAND, pinDockIn, ringBoundsOf } from './rimTracks';
+import { PIN_ICON_PX, PIN_TARGET_R, pinDock, pinLeader, pinNeedle } from './pinDraw';
+import { PIN_DOCK_REACH, type Rim } from './rimTracks';
 
 type Point = { x: number; y: number };
 
@@ -18,7 +18,7 @@ interface Aim {
 }
 
 // Two pins are never one aim: the camera may have moved what is under the pointer since the last was put there.
-const sameAim = (a: Aim, b: Aim): boolean => a.mode === 'follow' && b.mode === 'follow';
+const sameAim = (a: Aim, b: Aim): boolean => a.mode === b.mode && a.mode !== 'pinned';
 
 /** Px a press travels before it is a drag rather than a click. */
 const SLOP = 3;
@@ -26,7 +26,8 @@ const SLOP = 3;
 /** What the pin reads of its lens, and tells it. */
 export interface PinHandleHost {
   win: WindowWidget;
-  round: boolean;
+  /** Where the lens's controls stand now; the same object until that changes. */
+  rim(): Rim;
   /** Whether the controls are up; hidden, the pin draws nothing at rest and takes no press. */
   shown(): boolean;
   aimMode(): LoupeAimMode;
@@ -34,7 +35,8 @@ export interface PinHandleHost {
   aim(): Point;
   pinAt(p: Point): void;
   setAimMode(mode: LoupeAimMode): void;
-  /** Puts the aim back as it is now, when called: on the content it is pinned to, wherever the camera moves that. */
+  /** Puts the aim back as it is now, when called: in its mode and, pinned, on the content it is pinned to, wherever
+   *  the camera moves that. */
   keepAim(): () => void;
   icons?: GlyphSource;
   /** The pin's icon; without one (or `icons`) a plain needle is drawn. */
@@ -54,13 +56,13 @@ const union = (a: WidgetBounds, p: Point, r: number): WidgetBounds => {
  */
 export function createPinHandle(id: string, host: PinHandleHost): Widget {
   const { win } = host;
-  const dock = () => pinDockIn(win.bounds, host.round);
+  const dock = () => host.rim().dock;
   const pinned = () => host.aimMode() === 'pinned';
   const follow: Aim = { mode: 'follow', put: () => host.setAimMode('follow') };
   const pinnedAt = (p: Point): Aim => ({ mode: 'pinned', put: () => host.pinAt(p) });
   const callbacks = { onInput: (aim: Aim) => aim.put() };
   const edits = createControlEdits<Aim>({
-    value: () => (pinned() ? { mode: 'pinned', put: host.keepAim() } : follow), callbacks: () => callbacks, refuses: () => false, redraw: () => {},
+    value: () => ({ mode: host.aimMode(), put: host.keepAim() }), callbacks: () => callbacks, refuses: () => false, redraw: () => {},
   });
   /** The press in hand: what it grabbed, where it began, how the lens was aimed then, its edit of that, and where it
    *  is dragged. */
@@ -79,13 +81,7 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
     return null;
   };
   /** Over the lens or its ring: a drop there takes the pin back. */
-  const overLens = (p: Point) => {
-    const b = win.bounds;
-    const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    const reach = BAND + 8;
-    if (host.round) return dist(p, c) <= b.width / 2 + reach;
-    return Math.abs(p.x - c.x) <= b.width / 2 + reach && Math.abs(p.y - c.y) <= b.height / 2 + reach;
-  };
+  const overLens = (p: Point) => host.rim().covers(p);
 
   const glyph = { ...(host.icons ? { icons: host.icons } : {}), ...(host.pinIcon ? { icon: host.pinIcon } : {}) };
   const dockOf = (ctx: HudDrawCtx, holds: boolean): DrawCommand[] =>
@@ -94,7 +90,7 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
   return {
     id,
     get bounds() {
-      let b = ringBoundsOf(win.bounds);
+      let b = host.rim().bounds;
       if (pinned()) b = union(b, host.aim(), PIN_TARGET_R + 4);
       if (press?.at) b = union(b, press.at, PIN_ICON_PX + PIN_TARGET_R);
       return b;
@@ -105,7 +101,8 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
     dispose: end,
     deps: () => {
       const aim = host.aim();
-      return [host.shown(), host.aimMode(), aim.x, aim.y, press?.from, press?.at?.x, press?.at?.y, hovered, win.bounds.x, win.bounds.y, win.bounds.width];
+      return [host.shown(), host.aimMode(), aim.x, aim.y, press?.from, press?.at?.x, press?.at?.y, hovered, host.rim(),
+        ...iconDeps(host.icons, host.pinIcon)];
     },
     draw(ctx: HudDrawCtx): DrawCommand[] {
       if (press?.at) {

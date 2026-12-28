@@ -86,6 +86,7 @@ nested inside that, and an overview in another corner.
 | `id`, `bounds` | Its name, unique on the canvas, and its rect in the canvas's CSS pixels, or a function of the canvas's camera and size, read every frame. |
 | `view`, `defaultView`, `onViewChange` | A camera of its own, controlled or not. A `view` function derives one from the canvas's camera. |
 | `aim` | Instead of a camera: the world rect it shows, fitted into its rect. |
+| `shape` | `'round'` cuts the view to the ellipse inscribed in its rect; input in the corners reaches what is beneath. Default `'rect'`. |
 | `parent` | A view to nest in, which its `bounds` are measured from. |
 | `interactive` | `false` paints only, and input passes to what is beneath. |
 | `layers`, `layerVisibility`, `background` | Which of the canvas's layers it paints, and what it paints first. |

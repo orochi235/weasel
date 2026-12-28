@@ -71,6 +71,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
   without moving what it shows. A lens that follows the pointer never covers it and answers `covers` with `false`.
 - **The lens is part of the picture.** `pick(p)` answers `null` for a `p` that is not `inLens`, while the lens is
   hidden, and where the point it maps to lies under the lens, so the lens's own chrome is never picked as artwork.
+  A surface whose `samplesUnder` answers true for that point has the content there, and is sampled.
   The mapping uses the rect `lens()` returns, with its `shows` and `factor` where given.
 - **When `color` settles.** On a surface with `subscribeFrame`, an aim is sampled on the next landed frame, so `color`
   trails the aim by a frame. Without it, the aim is sampled at once if the lens can see it, and otherwise on the next
@@ -88,6 +89,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | `inLens` | `(p: LoupePoint) => boolean` | Whether the lens shows something at `p`: its real outline, without the corners of a round lens's rectangle or the frame round it. |
 | `covers` | `(p: LoupePoint) => boolean` | Whether the lens itself covers `p`. |
 | `sample` | `(p: LoupePoint) => string | null` | Hex at `p`, or `null` where nothing is drawn or the surface cannot say. |
+| `samplesUnder?` | `(p: LoupePoint) => boolean` | Whether `sample` answers for the content at a point the lens covers, as a surface that draws the content again can. The aim is then sampled and picked under the lens too. Omitted, a covered point has no color. |
 | `hidden` | `() => boolean` | The lens is off screen. Aims are ignored meanwhile. |
 | `gone` | `() => boolean` | The lens is gone for good. |
 | `changed` | `() => void` | Something the painter draws from has changed. |
@@ -302,7 +304,7 @@ The window itself is [§11.6](06-widgets-on-the-canvas.md#window); `useLoupe` ke
 | `onColorChange`, `onPick` | none | Passed to the model. |
 | `onClose` | none | The close box was pressed. The window does not hide itself. |
 | `background` | the theme's `--wzl-surface` | Painted behind the magnified content in both modes. |
-| `source` | none | Layers vector mode re-renders. Required without `views`. |
+| `source` | none | Layers vector mode re-renders. Required without `views`; with them, narrows the lens to those of these layers, by id, that the view under it paints. |
 | `views` | none | The canvas as a host for views (`addView`, `getSurfaceRect`, and optionally `getPaintedVersion` and `viewAt`). The lens becomes a view on it. |
 | `interactive` | `false` | With `views`: input inside the lens reaches what it shows, so a press selects the magnified node and a drag moves it by the travel divided by the factor. |
 
@@ -312,14 +314,21 @@ What it draws, and what it reads from the model:
   is `loupeInnerView` about the world point under the aim, in the view `viewAt` finds there (a `<CanvasView>` panel's
   camera, or the canvas's). Without, it draws `source` through a `createViewportLayer` made each frame.
 - **Pixel mode** reads back the framebuffer around `aim`, `width × dpr / factor` device px across, on a landed frame,
-  and draws it over the backdrop with `sampling: 'nearest'`. An aim only marks it wanted; the read happens on the
-  frame that painted it.
+  and draws it over the backdrop with `sampling: 'nearest'`.
+- **When it reads.** Each landed frame it is visible on, the lens compares everything its reads depend on with what
+  the last read was for, and reads the picture and the color again where any of it moved: the mode, aim, and factor;
+  the lens's size, and whether it covers its aim; the pane's rect and the canvas's size and density; the content
+  version; and the cameras of the canvas and of the view under the aim.
 - **See-through.** While the window moves, or while `color` is `null`, the picture is drawn at alpha 0.35.
-- **Its surface.** `lens` is the window's `contentRect`, `inLens` the lens's shape in it, `covers` the window's hit test, `hidden` and `gone` the window's, and
+- **Its surface.** `lens` is the window's `contentRect`, `inLens` the lens's shape in it, `covers` the window's hit test, `samplesUnder` true in vector mode and under Glass, `hidden` and `gone` the window's, and
   frames are the HUD's `subscribeFrame`; `content` goes through `camera`.
-- **Color.** In vector mode with `source` and no view under the aim, core's `createLayerSampler` draws the source
-  layers again at the aim, so chrome painted over them never answers. Otherwise a `createSampler` over the
-  premultiplied framebuffer reads it, chrome and all.
+- **Color.** In vector mode with `source`, and wherever a vector lens covers its own aim, as under Glass, core's
+  `createLayerSampler` draws the lens's last picture again at the aim, so chrome painted over the canvas never
+  answers. Otherwise, and where that cannot be drawn, a `createSampler` over the premultiplied framebuffer reads it,
+  chrome and all, except under the lens.
+- **Picks.** `pick(p)` and a click answer for the picture on show, whatever has been set since it was drawn: vector
+  mode samples its commands at `p`, with or without `source`, and pixel mode its bitmap. Neither falls back to the
+  framebuffer.
 - **Aim.** The lens registers with its HUD, whose contribution carries `loupe.aim` and `loupe.leave`. A press that
   begins where an `interactive` lens covers the point freezes the aim until it ends, since the lens's camera follows
   the aim.
@@ -332,9 +341,10 @@ What it draws, and what it reads from the model:
 |---|---|
 | `window` | The `WindowWidget`. |
 | `mode`, `aimMode`, `factor`, `aim`, `color` | The model's. |
-| `setMode`, `setFactor`, `setAimMode`, `pinAt`, `aimAt`, `pick` | The model's. |
+| `setMode`, `setFactor`, `setAimMode`, `pinAt`, `aimAt` | The model's. |
+| `pick(p?)` | The color the lens shows at `p`, reported to `onPick`; without `p`, the model's pick at the aim. |
 | `refresh()` | Paint, and on the frame that lands read the picture and the color again: for a change no `contentVersion` reports. |
-| `dispose()` | Dispose the model and the window. A window taken off the HUD otherwise disposes its loupe on the next frame. |
+| `dispose()` | Dispose the model and the window. Disposing the window, or removing it from the HUD, does the same. |
 
 ### labkit's lenses
 
@@ -364,7 +374,7 @@ re-renders, so both read the same picture ([§6.4](../06-editing/04-style.md#the
 `packages/loupe`: `package.json`, `README.md`, and `src/index.ts`, `model.ts`, `aim.ts`, `zoomStops.ts`,
 `geometry.ts`, `reticle.ts`, `actions.ts`, `actionParamSchema.ts`, `sampler.ts`, `canvasSource.ts`, and
 `eyedropper.ts`. `packages/hud/src`: `index.ts`, `react/index.ts`, `react/useLoupe.ts` (its settings and events), and
-`loupe/createLoupe.ts`, `aimInput.ts`, `contentWatch.ts`, `loupeColors.ts`, `loupeRoutes.ts`, `pixelReadback.ts`,
+`loupe/createLoupe.ts`, `aimInput.ts`, `readKey.ts`, `loupeColors.ts`, `loupeRoutes.ts`, `pixelReadback.ts`,
 `vectorLens.ts`, and `lensControls.ts`, with the heads of `zoomTrack.ts`, `modeSwitch.ts`, `pinHandle.ts`, and
 `rimTracks.ts`. `packages/labkit`: `package.json` (its exports), and `src/loupe/index.ts`, `lite/index.ts`,
 `lite/hostLoupe.ts`, `lite/useLoupe.ts`, `lite/types.ts`, `sources/stackSource.ts`, `sources/pixelSource.ts`, and

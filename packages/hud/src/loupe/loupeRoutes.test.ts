@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { LoupeAimInput } from '@weasel-js/loupe';
 import { createHud } from '../hud';
+import type { LensInput } from './aimInput';
 import { loupeAimActions, recordHudOn, registerLoupe } from './loupeRoutes';
 
 type Run = { run(deps: unknown, params?: unknown): void };
@@ -12,7 +12,10 @@ function surface(left: number) {
   const hud = createHud();
   recordHudOn({ element, surface: null }, hud);
   const heard: string[] = [];
-  const input: LoupeAimInput = { aimAt: (x) => { heard.push(`aim ${x}`); }, leave: () => { heard.push('leave'); } };
+  const input: LensInput = {
+    aimAt: (x) => { heard.push(`aim ${x}`); }, leave: () => { heard.push('leave'); },
+    press: () => {}, routed: () => {}, release: () => {},
+  };
   registerLoupe(hud, input);
   return { element, heard };
 }

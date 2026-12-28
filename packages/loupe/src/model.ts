@@ -36,6 +36,12 @@ export interface LoupeSurface {
   /** Hex color at a surface point, or `null` where nothing is drawn there or the surface cannot say.
    *  Answered at once: a sampler that answers with a promise drives an eyedropper, not a loupe. */
   sample(p: LoupePoint): string | null;
+  /**
+   * Whether `sample` answers for the content at a point the lens covers, as a surface that draws the content again
+   * can, rather than for what the lens put there. The aim is then sampled, and picked, under the lens too; `covers`
+   * still freezes it. Omitted, a covered point has no color.
+   */
+  samplesUnder?(p: LoupePoint): boolean;
   /** Is the lens off screen? Aims are ignored while it is. */
   hidden(): boolean;
   /** Is the lens gone for good? The model tears itself down the next time it
@@ -118,7 +124,7 @@ export interface LoupeModel {
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
    *  for a `p` the surface says is not {@link LoupeSurface.inLens},
-   *  and where the point sampled stands under the lens. Leaves the aim alone. */
+   *  and where the point sampled stands under the lens, unless the surface `samplesUnder` it. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
    *  point the lens magnifies there where it does, and `null` where that point stands under the lens too, or where the
@@ -127,7 +133,7 @@ export interface LoupeModel {
   sourceAt(p: LoupePoint): LoupePoint | null;
   /** Sample the aim again, now: the pixels under it changed without it moving.
    *  Reports through `onColorChange` like an aim does. Ignored while the lens
-   *  covers the aim. While the lens is hidden it reads nothing, so it forgets
+   *  covers the aim, unless the surface `samplesUnder` it. While the lens is hidden it reads nothing, so it forgets
    *  the color, reporting `null`, and the next one shown is reported afresh. */
   resample(): void;
   dispose(): void;
@@ -149,14 +155,14 @@ function sampleNow(surface: LoupeSurface, p: LoupePoint): string | null {
 /** Is `p` out of sight: the lens hidden, or standing over it? */
 const blind = (surface: LoupeSurface, p: LoupePoint) => surface.hidden() || surface.covers(p);
 
-/** The surface point the lens shows at `p`, or `null` where it shows nothing or that point is under the lens itself. */
+/** Whether the lens keeps `p`'s color from being sampled. */
+const hides = (surface: LoupeSurface, p: LoupePoint) => surface.covers(p) && !surface.samplesUnder?.(p);
+
+/** The surface point the lens shows at `p`, or `null` where it shows nothing. */
 function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, factor: number): LoupePoint | null {
   const rect = surface.inLens(p) ? surface.lens() : null;
   if (!rect) return null;
-  const at = loupeSourcePoint(p, rect, rect.shows ?? aim, rect.factor ?? factor);
-  // The lens is part of the picture the surface presents: sampling under it
-  // reports the lens' own chrome as artwork.
-  return surface.covers(at) ? null : at;
+  return loupeSourcePoint(p, rect, rect.shows ?? aim, rect.factor ?? factor);
 }
 
 /** A loupe model's lifetime over `surface`: it ends on `dispose`, or once the surface reports the lens gone, and
@@ -200,10 +206,10 @@ function createAimColor(
     color = hex;
     onChange?.(hex);
   };
-  /** Samples the aim, unless nothing can see it or the lens stands over it. */
+  /** Samples the aim, unless nothing can see it or the lens keeps its color. */
   const sample = () => {
     const at = aim.now();
-    if (blind(surface, at)) return;
+    if (surface.hidden() || hides(surface, at)) return;
     const hex = sampleNow(surface, at);
     owed = false;
     report(hex);
@@ -304,8 +310,9 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
       if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
       if (p) at = throughLens(surface, p, at, factor);
-      else if (surface.covers(at)) at = null;
-      if (!at) return null;
+      // The lens is part of the picture the surface presents: sampling under it
+      // reports the lens' own chrome as artwork.
+      if (!at || hides(surface, at)) return null;
       const hex = sampleNow(surface, at);
       if (hex !== null) opts.onPick?.(hex);
       return hex;
@@ -313,7 +320,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
     sourceAt(p) {
       if (life.ended() || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
-      return throughLens(surface, p, aim.now(), factor);
+      const at = throughLens(surface, p, aim.now(), factor);
+      return at && !surface.covers(at) ? at : null;
     },
 
     resample() {
