@@ -172,7 +172,7 @@ export function validateActionBindings(id: string, entries: readonly (BoundGestu
   throw new Error(
     `weasel: action "${id}" ${where} uses '&' channel ` +
     `which has no owning tool to resolve to. Use a named tool channel ` +
-    `(e.g. '[rect:engaged]') or '*' instead, or move this binding to ` +
+    `(e.g. '[rect:engaged]'), use a wildcard channel (e.g. '[*:*]'), omit phase, or move this binding to ` +
     `the tool's own Tool.bindings.`,
   );
 }
