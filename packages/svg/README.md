@@ -234,8 +234,11 @@ The cost is that other renderers draw the line under a hollow head.
 | Reference | Def id | What the def carries |
 |---|---|---|
 | `'arrow'` | `arrow` | `markerUnits="strokeWidth"` |
-| `{ key: 'arrow', size: 3 }` | `arrow-s3` | `markerUnits="userSpaceOnUse"`, `wzl:key="arrow"`, `wzl:size="3"` |
-| `{ key: 'arrow', size: { px: 6 } }` | `arrow-s6px` | the same, drawn at 6 user units, `wzl:size="6px"` |
+| `{ key: 'arrow', size: 3 }` | `arrow--s3` | `markerUnits="userSpaceOnUse"`, `wzl:key="arrow"`, `wzl:size="3"` |
+| `{ key: 'arrow', size: { px: 6 } }` | `arrow--s6px` | the same, drawn at 6 user units, `wzl:size="6px"` |
+
+A head with an inset whose line could not be cut back for it, and one at a mid vertex,
+is written with `--tip` after that ID: `arrow--tip`, `arrow--s3--tip`.
 
 Any entry with a nonzero inset adds `wzl:inset` in marker units, and the root
 declares the `wzl` namespace whenever one of these attributes appears. `orient`
