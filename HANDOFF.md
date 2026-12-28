@@ -8,6 +8,7 @@ For the session picking this up: what is in flight and what has no other home. O
 
 Mike, word for word, 2026-12-28: "take your suggestions. manually merge everything in the landing queue"; before it, "let's stop all the landings
 and just do it manually again". Hand batches 39 and 40 are on `main`; 40's full batch run passed at `85a08b529b`. Another session pushed `main` through batch 39 (`cf86e37d47`) at 01:29; batch 40 is not pushed.
+Hand batch 41 (`todo-knockoff`, six TODO entries) is on `main` too, and not pushed; its gate and full batch run passed at `6536dc733e`.
 
 **Waiting on Mike:**
 
