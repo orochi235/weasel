@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { rolldown } from 'rolldown';
+import { rolldown, type Plugin as RolldownPlugin } from 'rolldown';
 import { rollup, type Plugin } from 'rollup';
 import { afterEach, describe, expect, it } from 'vitest';
 import { weaselIcons } from './index';
@@ -23,16 +23,64 @@ function app(): string {
 
 const sfc: Plugin = { name: 'fake-sfc', transform: (code, id) => (id.endsWith('.sfc') ? code.replace(/<\/?script>/g, '') : null) };
 
-describe.each([
-  ['rollup', async (input: string) => (await (await rollup({ input, plugins: [weaselIcons.rollup({ mode: 'app' }), sfc], onwarn: () => {} })).generate({ format: 'es' })).output],
-  ['rolldown', async (input: string) => (await (await rolldown({ input, plugins: [weaselIcons.rolldown({ mode: 'app' }), sfc], logLevel: 'silent' })).generate({ format: 'es', minify: false })).output],
-])('under %s, a plugin listed after weaselIcons that compiles a module to JS', (_name, build) => {
-  it('has its output read, not its source', async () => {
-    const root = app();
-    const [chunk] = await build(join(root, 'main.js'));
-    const code = (chunk as { code: string }).code;
+/** Bundles `input` in app mode with `plugins` listed after weaselIcons, giving its entry's code and its warnings. */
+type Build = (input: string, plugins: Plugin[]) => Promise<{ code: string; warnings: string[] }>;
+
+const underRollup: Build = async (input, plugins) => {
+  const warnings: string[] = [];
+  const bundle = await rollup({ input, plugins: [weaselIcons.rollup({ mode: 'app' }), ...plugins], onwarn: (w) => void warnings.push(w.message) });
+  return { code: (await bundle.generate({ format: 'es' })).output[0].code, warnings };
+};
+const underRolldown: Build = async (input, plugins) => {
+  const warnings: string[] = [];
+  const bundle = await rolldown({
+    input,
+    plugins: [weaselIcons.rolldown({ mode: 'app' }), ...(plugins as RolldownPlugin[])],
+    onLog: (_level, log) => void warnings.push(log.message),
+  });
+  return { code: (await bundle.generate({ format: 'es', minify: false })).output[0].code, warnings };
+};
+
+describe.each([['rollup', underRollup], ['rolldown', underRolldown]])('under %s, a plugin listed after weaselIcons', (_name, build) => {
+  const tables = `export { default as tables } from 'virtual:weasel-icons';\n`;
+
+  it('that compiles a module to JS has its output read, not its source', async () => {
+    const { code } = await build(join(app(), 'main.js'), [sfc]);
     expect(code).toMatch(/['"]fx:ring['"]/);
     expect(code).toContain('ring-body');
     expect(code).not.toContain('dot-body');
+  });
+
+  it('that writes an icon() call into a source module, or drops its comments, loses neither glyph and repeats no warning', async () => {
+    const root = app();
+    writeFileSync(join(root, 'macro.ts'), `import { icon } from './icons.gen.js';\nexport const dot = /* @icon */ 'fx:dot';\nexport const any = (n) => icon(n);\nexport const ring = RING;\n`);
+    writeFileSync(join(root, 'main.js'), `export * from './macro.ts';\n${tables}`);
+    const macro: Plugin = {
+      name: 'macro',
+      transform: (code, id) => (id.endsWith('macro.ts') ? code.replace('RING', "icon('ring')").replace('/* @icon */', '') : null),
+    };
+    const { code, warnings } = await build(join(root, 'main.js'), [macro]);
+    expect(code).toMatch(/['"]fx:ring['"]/);
+    expect(code).toContain('ring-body');
+    expect(code).toContain('dot-body');
+    expect(warnings.filter((w) => w.includes('computed name'))).toHaveLength(1);
+  });
+
+  it('that emits virtual modules has them read, and a re-export in one raises no warning', async () => {
+    const root = app();
+    const virtual: Record<string, string> = {
+      '\0component': `import { icon } from ${JSON.stringify(join(root, 'icons.gen.js'))};\nexport const a = icon('ring');\nexport const b = /* @icon */ 'fx:dot';\n`,
+      '\0proxy': `export * from ${JSON.stringify(join(root, 'icons.gen.js'))};\n`,
+    };
+    const plugin: Plugin = {
+      name: 'virtual',
+      resolveId: (id) => (Object.hasOwn(virtual, `\0${id}`) ? `\0${id}` : null),
+      load: (id) => (Object.hasOwn(virtual, id) ? virtual[id] : null),
+    };
+    writeFileSync(join(root, 'main.js'), `export * from 'component';\nexport * from 'proxy';\n${tables}`);
+    const { code, warnings } = await build(join(root, 'main.js'), [plugin]);
+    expect(code).toContain('ring-body');
+    expect(code).toContain('dot-body');
+    expect(warnings.join()).not.toContain('icon');
   });
 });

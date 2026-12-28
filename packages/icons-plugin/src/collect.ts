@@ -57,7 +57,7 @@ export function annotatedLiterals(parsed: ParseResult, code: string, literals = 
 export const collectIconRefs = (code: string, id = 'module.js'): string[] => refsIn(code, id);
 
 /** {@link collectIconRefs} for a module the build reads in `lang`. */
-export function refsIn(code: string, id: string, lang?: Lang): string[] {
+export function refsIn(code: string, id: string, lang?: Lang | readonly Lang[]): string[] {
   if (!code.includes('@icon')) return [];
   const parsed = parseModule(code, id, lang);
   if ('error' in parsed) {

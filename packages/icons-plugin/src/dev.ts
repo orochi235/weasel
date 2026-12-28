@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { basename, dirname, sep } from 'node:path';
+import { basename, dirname, isAbsolute, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
 import { staleBeside, tablesFrom, type iconCatalog } from './catalog.ts';
@@ -29,7 +29,7 @@ export const unreadableBy =
   };
 
 /**
- * Watches table files, and gives the function that adds more. While one is missing, the nearest directory above it in its
+ * Watches table files and what their search turned on, and gives the function that adds more. While one is missing, the nearest directory above it in its
  * package is watched instead: a file watcher can pass over a path that does not exist, or that is removed with its directory.
  */
 function followTables(server: ViteDevServer): (files: Iterable<string>) => void {
@@ -108,7 +108,7 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
      */
     take(ctx: { warn: (message: string) => void }, gens: readonly string[], file: string) {
       // Found afresh each time, since a package.json can be added or removed while serving.
-      const pkg = packageDirFinder(() => {})(file);
+      const pkg = isAbsolute(file) ? packageDirFinder(() => {})(file) : undefined;
       const fresh = pkg !== undefined && !seenPackages.has(pkg) ? pkg : undefined;
       // A file caught mid-rewrite is skipped: the watcher brings a finished table, and its package is read again.
       let unread = false;
@@ -122,8 +122,9 @@ export function createDevTables(catalog: ReturnType<typeof iconCatalog>) {
       const reach = fresh === undefined ? undefined : packageReach(fresh, false, unreadable);
       const met = [...beside, ...(reach?.files ?? [])];
       met.forEach(rankOf);
-      // Before any table is added, so the file whose edit would fix a refused one is watched.
-      follow?.(met);
+      // Before any table is added, so the file whose edit would fix a refused one is watched. A manifest or a directory
+      // is watched only: ranked, it would be read as a table.
+      follow?.([...met, ...(reach ? [...reach.watch.files, ...reach.watch.dirs] : [])]);
       const { source } = tablesFrom(gens, [], unreadable);
       const stale = staleBeside(source);
       const tables = [...source, ...(reach?.tables ?? []).filter((t) => !stale(fresh!, t))];

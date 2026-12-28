@@ -1,12 +1,13 @@
 import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute } from 'node:path';
 import { declaredTables, packageDirFinder, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
 export interface ModuleUse {
+  /** Its path, or for a virtual module its id, which lies in no package. */
   readonly file: string;
   /** The icons.gen modules it imports. */
   readonly gens: readonly string[];
@@ -20,6 +21,14 @@ const sameGlyph = (a: IconGlyph, b: IconGlyph) =>
 export function fail(ctx: object, message: string): never {
   if ('error' in ctx && typeof ctx.error === 'function') ctx.error(message);
   throw new Error(message);
+}
+
+/** Hears each path a build's tables come from or could. */
+export interface TableWatch {
+  /** A file, with the package or directory it is waited for in while it is missing. */
+  file(path: string, within: string): void;
+  /** A directory a table can appear anywhere inside. */
+  dir(path: string): void;
 }
 
 /** The tables a build reads: those beside its icons.gen modules, and those its packages declare. */
@@ -80,31 +89,57 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
   /** Each namespace's layers by file, and the table they merge into. */
   const layers = new Map<string, Map<string, Layer>>();
   const tables = new Map<string, IconTable>();
+  /** The namespace each file's table is held under: one file is one layer. */
+  const namespaces = new Map<string, string>();
   const uses = new Map<string, ModuleUse>();
 
+  /** The table `held` merge into, or `undefined` for none. Fails when two packages claim the namespace. */
+  const settled = (ctx: object, namespace: string, held: ReadonlyMap<string, Layer>): IconTable | undefined => {
+    const [first, ...rest] = [...held.values()].map((l) => l.table);
+    if (!first) return undefined;
+    const other = rest.find((t) => t.owner !== first.owner);
+    if (other) fail(ctx, `the icon namespace "${namespace}" is claimed by both ${first.owner} and ${other.owner}`);
+    return merged(held);
+  };
+
+  /** Put `held` in place as `namespace`'s layers, and say whether the table they merge into changed. */
+  const put = (namespace: string, held: Map<string, Layer>, now: IconTable | undefined): boolean => {
+    const was = tables.get(namespace);
+    if (now) {
+      layers.set(namespace, held);
+      tables.set(namespace, now);
+    } else {
+      layers.delete(namespace);
+      tables.delete(namespace);
+    }
+    return !was || !now ? was !== now : !sameIcons(was, now);
+  };
+
   /**
-   * Take in `file`'s table, in place of what it held before, and say whether that changed any table held. A glyph
-   * its new table drops stays.
+   * Take in `file`'s table, in place of what it held before, and say whether that changed any table held. A glyph its
+   * new table drops stays, unless the table changed namespace: then nothing of the old one does. A refused table
+   * changes nothing.
    */
   const add = (ctx: object, { file, table }: TableFile, rank = 0): boolean => {
-    const held = layers.get(table.namespace) ?? new Map<string, Layer>();
-    for (const [other, { table: t }] of held) {
-      if (other !== file && t.owner !== table.owner) fail(ctx, `the icon namespace "${table.namespace}" is claimed by both ${t.owner} and ${table.owner}`);
+    const { namespace } = table;
+    if (namespace === 'all' || namespace === USED) {
+      fail(ctx, `${table.owner}'s icon namespace "${namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
     }
-    if (table.namespace === 'all' || table.namespace === USED) {
-      fail(ctx, `${table.owner}'s icon namespace "${table.namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
+    if (Object.hasOwn(variants, namespace)) {
+      fail(ctx, `the custom icon variant "${namespace}" has the name of ${table.owner}'s icon namespace`);
     }
-    if (Object.hasOwn(variants, table.namespace)) {
-      fail(ctx, `the custom icon variant "${table.namespace}" has the name of ${table.owner}'s icon namespace`);
-    }
+    const held = new Map(layers.get(namespace));
     const before = held.get(file)?.table;
     held.delete(file);
     held.set(file, { table: before?.owner === table.owner ? over(before, table) : table, rank });
-    layers.set(table.namespace, held);
-    const was = tables.get(table.namespace);
-    const now = merged(held);
-    tables.set(table.namespace, now);
-    return !was || !sameIcons(was, now);
+    const now = settled(ctx, namespace, held);
+    const last = namespaces.get(file);
+    const left = last === undefined || last === namespace ? undefined : { namespace: last, held: new Map(layers.get(last)) };
+    left?.held.delete(file);
+    const leftNow = left && settled(ctx, left.namespace, left.held);
+    namespaces.set(file, namespace);
+    const changed = put(namespace, held, now);
+    return left ? put(left.namespace, left.held, leftNow) || changed : changed;
   };
 
   return {
@@ -118,26 +153,25 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       for (const id of uses.keys()) if (!live.has(id)) uses.delete(id);
     },
     /**
-     * Read every table afresh from the recorded uses, and fail on a ref no table holds. `watch` hears first, so that
-     * a failed build is watched too, each file the tables come from or could, with the package or directory a missing one
-     * is waited for in.
+     * Read every table afresh from the recorded uses, and fail on a ref no table holds. `watch` hears first, so that a
+     * failed build is watched too.
      */
-    settle(ctx: object, watch: (file: string, pkg?: string) => void = () => {}): void {
+    settle(ctx: object, watch: TableWatch = { file: () => {}, dir: () => {} }): void {
       layers.clear();
       tables.clear();
+      namespaces.clear();
       refs.clear();
       // By module id, not transform order, which a bundler does not fix: the same modules write the same bundle.
       const all = [...uses].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, use]) => use);
       const packageDir = packageDirFinder();
-      const pkgs = new Set(all.flatMap((u) => packageDir(u.file) ?? []));
+      const pkgs = new Set(all.flatMap((u) => (isAbsolute(u.file) ? packageDir(u.file) ?? [] : [])));
       const gens = new Set(all.flatMap((u) => u.gens));
       // With its package, or its own directory outside one, so a table not generated yet is waited for by a directory.
-      for (const g of gens) watch(tableFileBeside(g), packageDir(g) ?? dirname(g));
+      for (const g of gens) watch.file(tableFileBeside(g), packageDir(g) ?? dirname(g));
       for (const p of pkgs) {
-        watch(join(p, 'package.json'));
-        const { built, files } = declaredTables(p);
-        if (built) watch(built, p);
-        for (const f of files) watch(f);
+        const { files, dirs } = declaredTables(p).watch;
+        for (const f of files) watch.file(f, p);
+        for (const d of dirs) watch.dir(d);
       }
       // Of two declared copies alike, the one beside the later module id is taken in later, and wins.
       const { source, declared } = tablesFrom(gens, pkgs);

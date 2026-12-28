@@ -27,8 +27,9 @@ function parseAs(code: string, id: string, langs: readonly Lang[], sourceTypes: 
 /** The grammars to try for an id whose build names none. JS may hold JSX its build leaves for a later step. */
 const guesses = (id: string): readonly Lang[] => (langOf(id) === 'js' ? ['js', 'jsx'] : [langOf(id)]);
 
-/** `code` parsed as an ES module, in `lang` where the build names one, or the first error when it does not parse cleanly. */
-export const parseModule = (code: string, id: string, lang?: Lang): Parsed => parseAs(code, id, lang ? [lang] : guesses(id), ['module']);
+/** `code` parsed as an ES module, in `lang` where the build names one, or the first of several to fit, or the first error when it does not parse cleanly. */
+export const parseModule = (code: string, id: string, lang?: Lang | readonly Lang[]): Parsed =>
+  parseAs(code, id, lang ? [lang].flat() : guesses(id), ['module']);
 
 /** A bundled chunk parsed as whatever it holds: an ES module, else a script, as a CommonJS or UMD chunk can be. */
 export const parseChunk = (code: string, id: string): Parsed => parseAs(code, id, guesses(id), ['module', 'script']);

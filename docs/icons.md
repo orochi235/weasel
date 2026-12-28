@@ -306,12 +306,14 @@ A component that lists glyphs rather than naming them asks for a variant by name
 `oxc-parser`, which is why it is a package of its own: `@weasel-js/icons`, which every kit package
 depends on, installs no parser.
 
-It rewrites every call to an `icon` imported by name from a module named `icons.gen.*` into an
+It rewrites every call to an `icon` imported by name from a module named `icons.gen.*`, the file the import
+resolves to whatever its specifier (`#icons`, `@/icons`), into an
 annotated, qualified literal, `icon('undo')` becoming `/* @icon */ 'core:undo'`, reading the
 namespace from that module's `scopedIcon<…>('ns')` call. A call whose argument is not a literal is
 left alone and the build warns; its glyph resolves only from a loaded variant.
-So does any other use of the imported `icon` than a direct call, such as `names.map(icon)`. A module
-another plugin compiles to JS, such as a Vue or Svelte component, is read once that plugin is done.
+So does any other use of the imported `icon` than a direct call, such as `names.map(icon)`. Outside esbuild, every
+module is read again once the other plugins are done with it, so a Vue or Svelte component, a macro's
+output in a `.tsx` file, and a virtual module all count, and what the first reading found is kept.
 
 | | `mode: 'library'` | `mode: 'app'` |
 |---|---|---|
@@ -352,7 +354,7 @@ refs are invisible there. It reaches the app's own source tables, each `node_mod
 nearest workspace root, and the source tables of that workspace's packages, and stops there: a git
 worktree sits inside its main checkout, whose packages are not the ones the worktree serves.
 A table a transform meets later, or one regenerated while the server runs, reloads every loaded
-variant; a glyph a regenerated table drops stays until the server restarts.
+variant; a glyph a regenerated table drops stays until the server restarts, unless the table changed namespace.
 
 Chunk sizes from `npm run build:draw` at `46e968c97`. The last column is what the variant would
 weigh, gzipped, if it held only names, groups and tags, with bodies and fills stripped; no build
@@ -377,7 +379,7 @@ gen:icons, and `packages/icons/scripts/gen-icons.test.ts` fails on a hand-writte
 | A name in data, such as a JSON prefs schema | Never collected; the glyph needs a loaded variant |
 | A ref in a module the bundler later tree-shakes | Collected anyway, so its glyph ships; a build errs toward too many glyphs, never too few |
 | A table generated after the dev server started | Served after a restart |
-| A `.vue` or `.svelte` module | Not transformed; only `.js`, `.ts`, `.jsx`, `.tsx` and their `m`/`c` forms are |
+| A `.vue` or `.svelte` module | Read once its plugin has compiled it to JS; never under esbuild, which has no such later step |
 
 Forge registers `kitIcons` whole, plus whatever `FrameSetup.icons` passes
 (`apps/forge/forge.frame.tsx` passes path-tools', rig's and draw's), so forge's frames are never trimmed.

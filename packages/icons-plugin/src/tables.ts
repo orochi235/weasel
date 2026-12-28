@@ -54,9 +54,18 @@ export function tableBeside(genFile: string, unreadable?: Unreadable): TableFile
 /** The tables in `files`, less any that will not read. */
 export const readTables = (files: readonly string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);
 
-/** Every source table file beside an icons.gen under a package's `src`, or under the package itself when it has none. */
-const packageSourceTableFiles = (pkgDir: string, unreadable?: Unreadable) =>
-  sourceTableFilesUnder(existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir, unreadable);
+/** Where a package's source tables lie: its `src`, or the package itself when it has none. */
+const sourceRoot = (pkgDir: string) => (existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
+
+/** Every source table file beside an icons.gen under a package's {@link sourceRoot}. */
+const packageSourceTableFiles = (pkgDir: string, unreadable?: Unreadable) => sourceTableFilesUnder(sourceRoot(pkgDir), unreadable);
+
+/** What a search for tables turned on, found or not: a change to any of it can change the answer. */
+export interface Watched {
+  readonly files: readonly string[];
+  /** Directories searched, where a file added anywhere inside counts. */
+  readonly dirs: readonly string[];
+}
 
 /** The table files a package directory declares through its `weaselIcons` field. */
 export interface DeclaredTables {
@@ -64,14 +73,17 @@ export interface DeclaredTables {
   readonly built: string | undefined;
   /** What to read now: the built table, or, while there is none, every source table file the package holds. */
   readonly files: readonly string[];
+  readonly watch: Watched;
 }
 
 export function declaredTables(pkgDir: string, unreadable?: Unreadable): DeclaredTables {
   const pkgFile = join(pkgDir, 'package.json');
   const field = existsSync(pkgFile) ? readOr<{ weaselIcons?: { table?: string } }>(pkgFile, unreadable)?.weaselIcons : undefined;
-  if (!field) return { built: undefined, files: [] };
+  if (!field) return { built: undefined, files: [], watch: { files: [pkgFile], dirs: [] } };
   const built = field.table ? join(pkgDir, field.table) : undefined;
-  return { built, files: built && existsSync(built) ? [built] : packageSourceTableFiles(pkgDir, unreadable) };
+  if (built && existsSync(built)) return { built, files: [built], watch: { files: [pkgFile, built], dirs: [] } };
+  const files = packageSourceTableFiles(pkgDir, unreadable);
+  return { built, files, watch: { files: [pkgFile, ...(built ? [built] : []), ...files], dirs: [sourceRoot(pkgDir)] } };
 }
 
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package. One that will
@@ -138,12 +150,12 @@ export interface Reach {
  * The tables a package directory ships, or, when its code is `served` from source or its declared table is not built,
  * the source tables under its `src`. Its files list the source ones ahead of the built one, which gives way to them.
  */
-export function packageReach(dir: string, served: boolean, unreadable?: Unreadable): Reach {
-  const { built, files } = declaredTables(dir, unreadable);
+export function packageReach(dir: string, served: boolean, unreadable?: Unreadable): Reach & { readonly watch: Watched } {
+  const { built, files, watch } = declaredTables(dir, unreadable);
   // Code served from source can be ahead of its built table, which can lag a glyph just added.
   const own = served ? packageSourceTableFiles(dir, unreadable) : [];
   const fromSource = readTables(own, unreadable);
-  return { files: [...new Set([...own, ...files, ...(built ? [built] : [])])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable) };
+  return { files: [...new Set([...own, ...files, ...(built ? [built] : [])])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable), watch };
 }
 
 /** Whether a package at real path `dir` is served from source: one out of every `node_modules`. */

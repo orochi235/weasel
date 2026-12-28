@@ -27,6 +27,15 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (`forge.shell.cssVars_2~b2` D53).
 - 2026-12-27 (the fixer's call, scour fix 2364): that save keeps the edits too where neither its trial nor the panel is
   mounted to say what it shows (`forge.shell.cssVars_2~b2` D53).
+## Audit scour fix 2365 (2026-12-27): icons-plugin
+
+- 2026-12-27 (the fixer's call, scour fix 2365): a virtual module (an id starting with NUL) that re-exports `icon`, or takes
+  it by a namespace or default import, raises no "not followed" warning, since bundler helpers such as the commonjs plugin's
+  proxies do so for every module. A computed name in one still warns (`icons-plugin` D45).
+- 2026-12-27 (the ruling's direction, scour fix 2365): in dev, a table file regenerated under another namespace leaves its
+  old one at once, glyphs and all, so another package can take that name. The glyphs a regenerated table drops still stay
+  until a restart while its namespace is the same (2026-11-20). Keeping both was the alternative, and refused a valid
+  project (`icons-plugin` D57).
 
 ## Audit scour fix 2347 (2026-12-27): SVG gradients and markers
 
@@ -9509,9 +9518,13 @@ Calls the lanes made without a ruling:
 
 - 2026-12-24 (the ruling's direction): icons-plugin takes the bundler's resolution of an `icons.gen` import, relative
   ones included, so where an `icons.gen.js` and an `icons.gen.ts` sit side by side the namespace is that of the file
-  the bundler loads. A search on disk is left for a relative or absolute specifier the bundler does not resolve, and
-  for esbuild; a bare specifier under esbuild is not followed. Trying `.ts` first for every relative import was the
-  alternative, and named a module whose `icon()` never runs.
+  the bundler loads. A search on disk is left for a relative or absolute specifier the bundler does not resolve. Trying
+  `.ts` first for every relative import was the alternative, and named a module whose `icon()` never runs. Since
+  2026-12-27 (scour fix 2365) esbuild's own resolver answers too, so aliases, bare specifiers, and `resolveExtensions` hold there.
+- 2026-12-27 (the ruling's direction, scour fix 2365): an `icons.gen` import the bundler makes external is read from the file
+  the external names when that is an absolute path that exists; otherwise its `icon()` calls stay calls, with the warning an
+  unreadable `icons.gen` gets. Reading the local file the specifier spells was the alternative, and could write a namespace
+  the deployed module does not have (`icons-plugin` D43).
 - 2026-12-24 (the ruling's direction): a custom icon variant, or an icon namespace, may be named with a `?`, a `#`, or an
   extension (`picker?raw`, `y.css`): `virtual:weasel-icons/<name>` resolves to an id holding each character outside
   `[A-Za-z0-9_-]` as `~` and four hex digits, so no bundler reads one as a query or a file type. Refusing such names

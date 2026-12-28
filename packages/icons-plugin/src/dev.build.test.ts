@@ -97,6 +97,25 @@ describe('a package a transform reveals while serving', () => {
   });
 });
 
+it('reads the table a package outside the app comes to declare once its manifest changes', async () => {
+  const root = temp();
+  const pkg = join(root, 'outside');
+  const manifest = join(pkg, 'package.json');
+  write(manifest, { name: 'pkg', weaselIcons: { table: './one.json' } });
+  write(join(pkg, 'one.json'), table('one', 'pkg', { a: 'one-a' }));
+  write(join(pkg, 'two.json'), table('two', 'pkg', { a: 'two-a' }));
+  const app = join(root, 'app');
+  mkdirSync(app);
+  const dev = devServer(app);
+  await dev.transform('export {};\n', join(pkg, 'a.ts'));
+  expect(dev.watched).toContain(manifest);
+  write(manifest, { name: 'pkg', weaselIcons: { table: './two.json' } });
+  dev.changed(manifest);
+  expect(dev.warnings).toEqual([]);
+  await dev.transform('export {};\n', join(pkg, 'a.ts'));
+  expect(dev.served('two')).toEqual({ a: 'two-a' });
+});
+
 describe('two copies of one package', () => {
   /** Copy A in reach of the app, served from source; copy B outside it, installed, with a glyph A lacks. */
   function copies(builtFirst: boolean) {
