@@ -118,11 +118,6 @@ that won't stop, or a depth left above 0, fails that test, and every later `act`
 rather than the file failing on empty renders. It patches React's CommonJS `act` before anything imports React,
 so it has to stay first.
 
-**`page.viewport` resolves before the window hears of its new size.** The `resize` event comes with a later frame, up to
-half a second on, so it can land in the first test after a `beforeAll` that sets the viewport. A menu closes on a
-resize, so one that test had just opened was gone, and its rows, no longer in the page, read with a space in their
-names ("A rrange"). Wait for the event, as `apps/guide-stoat/src/steps/28-menus/Stoat.browser.test.tsx` does.
-
 **Headless Chromium runs with the GPU off unless launched with `--enable-gpu`, and a WebGPU canvas
 there takes every tab down.** Playwright's `chromium` is the headless shell. On a fleet Mac it draws
 WebGL on SwiftShader (`ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device …))`) and hands WebGPU a

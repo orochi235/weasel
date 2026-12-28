@@ -727,12 +727,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P2) [agent] A browser test that sets the viewport and then opens a menu races the `resize` event** (2026-12-25).
-  Guide step 28's first test failed on it, every time when run alone, and waits for the event now
-  (`docs/traps/testing.md`). Other files set the viewport in a `beforeAll` or `beforeEach` and open menus without
-  waiting, among them guide steps 30, 31, 32, 36, 46, and 47 and draw's `menus.browser.test.tsx`. Have the browser
-  project's setup file make `page.viewport` resolve after the resize, which selects the whole suite. Closes when it
-  does, a test of it passes, and step 28's own wait is gone.
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
@@ -919,12 +913,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   halves differ (`record` in packages/history/src/recording.ts does not today). Then `trialHistoryOf` implements
   `batch` with it and trialConfigChange.ts gets its one-step wording back for those histories. Closes when a test sees a
   setting plus a handler edit undo together and a slider drag stay one step.
-
-- **(P3) [agent] PropertyField's `format` changes only what the slider readout shows, while text typed into the readout
-  is read as the raw value, so a `format` that derives another value shows one number and takes another (found beside
-  scour apps.theme-editor.src.layers D8, whose hue gap stopped using `format`).** Give the readout a matching `parse`, or
-  a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
-  field whose `format` scales its value writes the unscaled value.
 
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
