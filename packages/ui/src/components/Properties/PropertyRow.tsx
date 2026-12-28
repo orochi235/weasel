@@ -7,6 +7,7 @@ import { drawn } from '../MotifFrame/root';
 import { buttonKeys, ResetControl } from './ResetControl';
 import { useRowError } from './rowError';
 import { ROW_READOUT_ATTR } from './rowHelp';
+import { NOT_THE_CONTROL } from './resetFocus';
 import { InsideRow, useRowState } from './rowScope';
 import s from './Properties.module.css';
 import { holdScope, useControlAccess, useDisabled, type DisableableProps } from '../Disabled';
@@ -321,6 +322,7 @@ function AutoToggle({
       aria-pressed={!auto}
       aria-disabled={held || undefined}
       aria-label={`Pin ${name}`}
+      {...NOT_THE_CONTROL}
       onClick={toggle}
       onKeyDown={buttonKeys(toggle)}
       onMouseDown={(e) => e.stopPropagation()}

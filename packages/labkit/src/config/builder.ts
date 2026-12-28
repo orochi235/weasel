@@ -289,7 +289,11 @@ function enumLeaf<T extends string>(
   def: T,
   options: readonly T[] | readonly ConfigOption<T>[],
 ): EnumNode<T> {
-  return new EnumNode<T>(def, { options: expand(options) });
+  // A default of nothing, as a schema built from data may hand over, is a value the control has to offer.
+  return new EnumNode<T>(def, {
+    options: expand(options),
+    ...(def === undefined ? { clearable: true } : {}),
+  });
 }
 
 /**

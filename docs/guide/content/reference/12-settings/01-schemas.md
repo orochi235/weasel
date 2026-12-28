@@ -115,6 +115,8 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
   `PrefPath`, and a store neither reads nor writes them (`prefHoldsValue` answers false).
 - **`clearable`** on a `number` or an `enum` says the field may hold nothing, which is a state of its own. A
   clearable enum's `default` must be `undefined`: absence is the only stored form of cleared.
+- **A `boolean` or `string` whose `default` is `undefined`** starts holding nothing and can be put back there: a
+  checkbox steps from not set to on, to off, and back to not set, and an emptied text field writes `undefined`.
 - **An `encoding`** bridges a `boolean` or an `enum` whose stored field is something else: `read(stored, siblings)`
   gives what the control shows, and `write(value, siblings)` what to store, `undefined` removing the field.
   `siblings` is the object the leaf is a field of. An enum's `read` may answer `undefined`, which a control shows as

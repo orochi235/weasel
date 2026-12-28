@@ -186,8 +186,12 @@ holding nothing reads on that surface: its default in a form, unset over scene n
 `absentIsDefault`. **Reset** puts a leaf back as its schema starts it
 (`prefResetOf`): auto where it says `auto.on`, otherwise pinned at `default`. A surface that keeps no auto state,
 such as `SelectionPanel` over scene nodes, resets to `default` (`prefStoredReset`). Every row that edits a leaf offers `ResetControl` (`@weasel-js/ui/components/Properties`) while
-`prefIsAtReset` says the leaf differs, and the heading of a group or section that says `resettable` offers one for
-everything under it (`prefResets`). A prefs store, `PrefsForm`, `PrefsDialog`, `SelectionPanel`, labkit's
+`prefIsAtReset` says the leaf differs, taking it away once an edit or an undo puts the leaf back and leaving focus on
+the leaf's control if the button had it. A leaf whose default is `undefined` goes back to it by hand: text by being
+emptied, a checkbox by stepping past off, which stays a value of its own, and a clearable number or enum as it always
+does. The heading of a group or section that says `resettable` offers one for
+everything under it (`prefResets`), which stays, disabled, while nothing there differs, and then leaves focus on the
+heading's control or the group's first. A prefs store, `PrefsForm`, `PrefsDialog`, `SelectionPanel`, labkit's
 `ControlPanel` and the theme editor all go through these: each surface reads its leaves through a `PrefsSource`
 (`@weasel-js/prefs`, handed to React leaves by ui's `<PrefsSource>`), and a reset is the `resetPlan` over it, which leaves out readouts and
 leaves an `enableIf` disables. A surface never writes its own reading of either word, and never draws a second reset

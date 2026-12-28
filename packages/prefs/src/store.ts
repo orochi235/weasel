@@ -14,6 +14,7 @@ import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } 
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import type { PrefsMigration } from './migrate';
 import { autoWrite, prefWrites } from './storeWrites';
+import { sameLeafValue } from './sameLeafValue';
 
 /** One leaf changing, as a store subscriber hears it: the value readers now
  *  see, and whether this store or another writer made the change. */
@@ -263,7 +264,7 @@ export function createPrefsStore<S extends PrefGroup>(
       return leavesUnder(leaves.keys(), path).every((p) => {
         const leaf = leaves.get(p)!;
         const auto = now.auto.has(p);
-        return auto === prefStartsAuto(leaf) && (auto || deepEqual(now.held.get(p), unsetHeldOf(source, leaf)));
+        return auto === prefStartsAuto(leaf) && (auto || heldAtReset(leaf, now.held.get(p), unsetHeldOf(source, leaf)));
       });
     },
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
@@ -309,6 +310,10 @@ export function createPrefsStore<S extends PrefGroup>(
     },
   };
 }
+
+/** Whether what a pinned leaf holds is what holding nothing reads: a split value member for member. */
+const heldAtReset = (leaf: PrefLeaf, held: unknown, unset: unknown): boolean =>
+  isPrefScope(held) || isPrefScope(unset) ? deepEqual(held, unset) : sameLeafValue(leaf, held, unset);
 
 function readValue(
   source: SnapshotSource,

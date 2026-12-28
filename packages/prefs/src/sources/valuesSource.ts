@@ -1,6 +1,7 @@
-import { deepEqual, getOwn } from '@weasel-js/registry';
+import { getOwn } from '@weasel-js/registry';
 import { AUTO, prefCanAuto, prefStoredReset, type LeafReading } from '../autoReset';
 import { type PrefGroup, type PrefSection, nestPrefValues, prefLeafAt, prefValueAt, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { sameLeafValue } from '../sameLeafValue';
 import { sourceResetPlan, sourceRootAt, writeResetPlan } from './policy';
 import { FREE_LEAF_STATUS, type PrefLeafStatus, type PrefsSource } from './prefsSource';
 
@@ -133,7 +134,7 @@ export function createRecordSource(
       const leaf = getOwn(leaves, path);
       if (!leaf) return true;
       const reading = source.valueAt(path);
-      return !reading.mixed && deepEqual(reading.value, prefStoredReset(leaf));
+      return !reading.mixed && sameLeafValue(leaf, reading.value, prefStoredReset(leaf));
     },
     autoAt: () => undefined,
     stateAt,
