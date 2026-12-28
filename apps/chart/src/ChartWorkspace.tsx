@@ -70,6 +70,31 @@ function endTextEdit(scene: ChartScene, id: string, wrote: boolean): void {
 }
 // --8<-- [end:delete-and-text]
 
+function useChartTextEdit(scene: ChartScene, host: HTMLDivElement | null, replaced: number): void {
+  const editRevision = useRef(replaced);
+  const { editingId, cancelEdit } = useSceneTextEdit(scene, host, {
+    escape: 'commit', isText: (data) => isEditableText(scene, data), isPlain: isPlainText,
+    dropEmpty: (node) => editRevision.current === replaced && isEdgeLabel(node),
+    onEnd: (id, wrote) => {
+      if (editRevision.current === replaced) endTextEdit(scene, id, wrote);
+    },
+  });
+  useLayoutEffect(() => {
+    if (editRevision.current === replaced) return;
+    cancelEdit();
+    editRevision.current = replaced;
+  }, [replaced, cancelEdit]);
+  useLayoutEffect(() => {
+    if (editingId === null) return undefined;
+    const check = () => {
+      const node = scene.get(asNodeId(editingId));
+      if (node !== undefined && !editableSequenceText(scene, node.data)) cancelEdit();
+    };
+    check();
+    return scene.subscribe(check);
+  }, [scene, editingId, cancelEdit]);
+}
+
 /** The palette's tools: select, hand and the connector; the stencils have the Shapes panel, the sequence tools the
  *  Sequence panel. */
 const isPaletteTool = (tool: Tool): boolean => !isStencilTool(tool) && !isSequenceTool(tool);
@@ -137,29 +162,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   usePublishEditorTools(tools, SHEET_TOOL_SETS);
   const [themeOpen, setThemeOpen] = useState(false);
 
-  const editRevision = useRef(replaced);
-  const { editingId, cancelEdit } = useSceneTextEdit(scene, host, {
-    escape: 'commit', isText: (data) => isEditableText(scene, data), isPlain: isPlainText,
-    dropEmpty: (node) => editRevision.current === replaced && isEdgeLabel(node),
-    onEnd: (id, wrote) => {
-      if (editRevision.current === replaced) endTextEdit(scene, id, wrote);
-    },
-  });
-  useLayoutEffect(() => {
-    if (editRevision.current === replaced) return;
-    cancelEdit();
-    editRevision.current = replaced;
-  }, [replaced, cancelEdit]);
-  useLayoutEffect(() => {
-    if (editingId === null) return undefined;
-    const check = () => {
-      const node = scene.get(asNodeId(editingId));
-      if (node !== undefined && !editableSequenceText(scene, node.data)) cancelEdit();
-    };
-    check();
-    return scene.subscribe(check);
-  }, [scene, editingId, cancelEdit]);
-
+  useChartTextEdit(scene, host, replaced);
 
   return (
     <div className="wc-workspace">

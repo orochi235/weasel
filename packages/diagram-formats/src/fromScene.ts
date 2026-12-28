@@ -113,7 +113,7 @@ export function documentFromScene<TData, TLayer extends string>(
     opts.warn?.(`The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`, page.id);
   };
 
-  const omissions = new Map<string, { first: string; count: number }>();
+  const omissions = omittedContent(s, pageOf, opts.warn);
   const labels = new Map<string, ReadNode>();
   const endLabels = new Map<string, EndLabelNodes>();
   const edges: ReadNode[] = [];
@@ -125,15 +125,7 @@ export function documentFromScene<TData, TLayer extends string>(
     if (kind === null) {
       const deps = node.dependsOn;
       if (diagramLabelOf(node) === null || !Array.isArray(deps) || deps.length !== 1) {
-        if (opts.warn !== undefined && isUnsupportedContent(s, node)) {
-          const page = pageOf(node);
-          const omitted = omissions.get(page.id);
-          if (omitted !== undefined) omitted.count++;
-          else {
-            const text = dataOf(node).text;
-            omissions.set(page.id, { first: typeof text === 'string' && text.trim() ? text : node.id, count: 1 });
-          }
-        }
+        omissions.add(node);
         continue;
       }
       const edge = deps[0]!;
@@ -158,11 +150,7 @@ export function documentFromScene<TData, TLayer extends string>(
     else if (isContainerOrPool(node)) bucket.containers.push(readRegion(s, node, page, theme));
   }
 
-  for (const [pageId, { first, count }] of omissions) {
-    const page = byId.get(pageId)!;
-    const others = count === 1 ? '' : ` and ${count - 1} other item${count === 2 ? '' : 's'}`;
-    opts.warn?.(`The diagram left out "${first}"${others} on page "${page.name ?? pageId}".`, pageId);
-  }
+  omissions.report();
 
   const crossPageEdges: DataEdge[] = [];
   const holdsGraph = (page: PlacedPage) => !roots.has(page.id);
@@ -203,6 +191,30 @@ export function documentFromScene<TData, TLayer extends string>(
     }),
     ...(crossPageEdges.length > 0 ? { crossPageEdges } : {}),
     ...(recorded !== undefined ? { theme: recorded } : {}),
+  };
+}
+
+function omittedContent(
+  scene: ReadScene, pageOf: (node: ReadNode) => PlacedPage, warn: DocumentFromSceneOptions['warn'],
+) {
+  const pages = new Map<PlacedPage, { first: string; count: number }>();
+  return {
+    add(node: ReadNode): void {
+      if (warn === undefined || !isUnsupportedContent(scene, node)) return;
+      const page = pageOf(node);
+      const omitted = pages.get(page);
+      if (omitted !== undefined) omitted.count++;
+      else {
+        const text = dataOf(node).text;
+        pages.set(page, { first: typeof text === 'string' && text.trim() ? text : node.id, count: 1 });
+      }
+    },
+    report(): void {
+      for (const [page, { first, count }] of pages) {
+        const others = count === 1 ? '' : ` and ${count - 1} other item${count === 2 ? '' : 's'}`;
+        warn?.(`The diagram left out "${first}"${others} on page "${page.name ?? page.id}".`, page.id);
+      }
+    },
   };
 }
 
