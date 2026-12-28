@@ -164,9 +164,10 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
   if (!src || !(width > 0) || !(height > 0)) return null;
   const at = (name: 'x' | 'y' | 'width' | 'height', fallback: number) =>
     readLength(img, name, name === 'x' || name === 'width' ? 'x' : 'y', fallback, warn);
-  // The picture sits in the pattern's user space, which the tile's own `x` and `y` do not move.
+  // The picture sits in the pattern's user space, which the tile's own `x` and `y` do not move. A side it leaves `auto`
+  // is the bitmap's own, which this reader does not decode, so it is not known to fill the tile.
   const [x, y] = [readLength(el, 'x', 'x', 0, warn), readLength(el, 'y', 'y', 0, warn)];
-  if (!near(at('x', 0), x) || !near(at('y', 0), y) || !near(at('width', width), width) || !near(at('height', height), height)) {
+  if (!near(at('x', 0), x) || !near(at('y', 0), y) || !near(at('width', NaN), width) || !near(at('height', NaN), height)) {
     return null;
   }
   if (!isIdentity(transformOf(img, onWarn))) return null;

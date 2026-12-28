@@ -194,6 +194,14 @@ describe('pattern serialization', () => {
       expect(read('')).toBeUndefined();
     });
 
+    it('drops a pattern whose picture takes a size of its own, which may not fill the tile', () => {
+      for (const size of ['width="auto" height="auto"', 'width="20"', '']) {
+        const { nodes, warnings } = parseSvg(imagePattern('width="20" height="20"', size));
+        expect(firstFill(nodes)).toBeUndefined();
+        expect(warnings.join(' ')).toContain('unsupported pattern');
+      }
+    });
+
     it('drops a pattern whose picture is transformed in the tile', () => {
       const doc = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
         + '<defs><pattern id="p" patternUnits="userSpaceOnUse" width="20" height="10">'
