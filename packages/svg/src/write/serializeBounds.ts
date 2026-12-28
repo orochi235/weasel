@@ -12,7 +12,7 @@ import { framedContentOf } from '../geometry/framedPath';
 import { type Matrix, type SvgNode, type SvgPathNode, type SvgStroke, IDENTITY_MATRIX } from '../types';
 import { grown, textInkBox, type Box, type TextLayoutOf } from '../text/textBounds';
 import { multiply } from '../geometry/transform';
-import { rectPath, transformPath, type Rect } from '@weasel-js/geom';
+import { pathContainsRect, rectPath, transformPath, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 
 /**
@@ -139,13 +139,15 @@ function addClip(parent: Clip | undefined, path: Path, local: Matrix): Clip | nu
   return { box, regions: moved.kind === 'rect' ? regions : [...regions, moved] };
 }
 
-function boxPath(b: Box): Path {
+function boxPath(b: Box): ReturnType<typeof rectPath> {
   return rectPath(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
 }
 
 function clipLeaf(clip: Clip, box: Box, node: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, pxPerUnit: number): Box | null {
   const overlap = intersect(clip.box, box);
   if (!overlap || clip.regions.length === 0) return overlap;
+  const frame = boxPath(overlap);
+  if (clip.regions.every((region) => pathContainsRect(region, frame))) return overlap;
   const regions = node.kind === 'path' ? pathRegions(node, ctm, pxPerUnit) : [boxPath(box)];
   const limits = [boxPath(clip.box), ...clip.regions];
   const kept = regions.map((region) => pathIntersect(region, ...limits)).filter((region) => region.commands.length > 0);
