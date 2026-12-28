@@ -128,27 +128,3 @@ pushed without Mike's word.
 
 This machine was at a load average near 275 all evening: tests, typechecks, and builds go to the fleet, and only eslint
 or biome on named files runs here.
-
-## Separate work: a TODO batch on `todo-knockoff`
-
-Mike, 2026-12-28, word for word: "any todos you can knock off?" The number it moves is the count of open entries:
-`grep -c '^- \*\*(P[0-9.]*) \[' docs/TODO.md`, compared with the same on `main`.
-
-Worktree `.worktrees/todo-knockoff`, one commit per entry (`git log --oneline main..todo-knockoff`): the renderer
-constructor test, the interrupting spring under a hold, the text folds, the chart import measure, `PropertyField`'s
-`parse`, and `page.viewport` waiting for its resize. Not merged, not pushed.
-
-The branch is ready: every check below passed. What is next: merge it into a `batch/<date>` branch and
-run `npm run test:batch` once. `scripts/vitest-viewport.setup.ts` is a trigger path, so that run is a full one; fold in
-whatever else is ready. Delete this section when the branch merges.
-
-Seen passing on the fleet, 2026-12-28: the unit tests around every change, all of animator's, 18 browser test files, the DOT
-import browser test, lint, and both typechecks on studio. A typecheck sent by hand counts only from studio (`docs/fleet.md`, "A typecheck sent by
-hand"): msb-uai's read its own checkout and reported 345 false errors.
-
-Decisions not in the code:
-- `foldPlotText` and `foldSequenceText` take `wrote` ahead of `commit`, breaking, as their TODO entry asked; the changesets
-  say `major`. A release's level is still Mike's.
-- With `parse`, `+=` in a slider's readout is not an offset: an amount in what `format` shows has no general inverse.
-- The rule that history refuses an op instance applied twice (scour guides.guides D28) was looked at and left: `recording.ts`
-  has no such check yet, and adding one needs a full run to find who reuses an op.
