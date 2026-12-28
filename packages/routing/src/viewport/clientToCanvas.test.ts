@@ -151,6 +151,12 @@ describe('contentBoxOf', () => {
     expect(contentBoxOf(scroller({ width: 285, height: 135, left: 15 }))).toMatchObject({ left: 25, width: 285, height: 135 });
   });
 
+  it('maps the origin inside both scrollbar gutters', () => {
+    const el = scroller({ width: 270, height: 150, left: 15 });
+    expect(contentBoxOf(el)).toMatchObject({ left: 25, width: 270 });
+    expect(clientToCanvas(el, 25, 20)).toEqual([0, 0]);
+  });
+
   it('keeps the fractional size of an element with no scrollbar, which whole-px client sizes round', () => {
     const el = shown(1, { width: 300.6, height: 150 });
     el.style.border = '1px solid';
