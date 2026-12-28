@@ -4,7 +4,7 @@ import type { PutResult, ThemeApi } from '@weasel-js/theme/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CssOverrides } from './overrides';
 import { forgetSaves } from './saveRecords';
-import { chainOf, DEFAULT_THEME, forgetWritten, useTrialTheme } from './trialTheme';
+import { chainOf, DEFAULT_THEME, forgetWritten, type ShownTheme, useTrialTheme } from './trialTheme';
 import { scaleValuesFor } from './themeScales';
 import { editsIn, useThemeSave } from './useThemeSave';
 import type { VarsHistory, VarsState } from './varsHistory';
@@ -197,6 +197,38 @@ describe('what a save leaves out', () => {
     expect(sorted.scales).toEqual([]);
     expect(sorted.leftOut).toEqual([{ names: ['font-size scale', ...rest.map(([name]) => name)], reason: expect.stringContaining('reset or emptied') }]);
     expect(reset).toBeDefined();
+  });
+
+  /** weasel's steps for both of its scales, with seeds, pins, and bases of the test's own. */
+  const themed = (more: Partial<ThemeDefinition>) =>
+    chainOf({ name: 't', axes: weasel.axes, scales: { 'font-size': { steps: weasel.scales!['font-size']!.steps, base: 8, step: 1 }, space: { ...weasel.scales!.space!, base: 2 } }, ...more } as ThemeDefinition, () => undefined);
+  /** The state of a trial with each group's scale edited to a base, stepping by 1. */
+  const scaledTo = (bases: Record<string, number>, theme: ShownTheme): VarsState => {
+    const made = Object.entries(bases).map(([group, base]) => {
+      const values = scaleValuesFor(group, { tokens: [], base, rule: { kind: 'step', step: 1 } }, theme)!;
+      return { group, values, edit: { tokens: values.map(([name]) => name), base, rule: { kind: 'step' as const, step: 1 } } };
+    });
+    return { overrides: Object.fromEntries(made.flatMap(({ values }) => values)), scales: Object.fromEntries(made.map(({ group, edit }) => [group, edit])) };
+  };
+
+  it('leaves out the second of two scales that would give one seed two values, and saves the first', () => {
+    const steps = (of: string) => weasel.scales![of]!.steps;
+    const chain = themed({ seeds: { b: 4 }, scales: { 'font-size': { steps: steps('font-size'), base: '{seeds.b}', step: 1 }, space: { steps: steps('space'), base: '{seeds.b}', step: 1 } } });
+    const sorted = editsIn(scaledTo({ font: 5, space: 6 }, { chain, selection }), { chain, selection });
+    expect(sorted.scales.map(({ name }) => name)).toEqual(['font-size']);
+    expect(sorted.leftOut).toEqual([{ names: expect.arrayContaining(['space scale', '--wzl-space-1']), reason: 'seeds.b would need to be both 5 and 6' }]);
+    expect(sorted.definition?.seeds).toEqual({ b: 5 });
+  });
+
+  it('leaves out a scale with a pinned step it cannot unpin where the mode is not known, and saves a token', () => {
+    const chain = themed({ pins: { 'space-2': { by: 'mode', dark: '9px', light: '8px' }, danger: '#ff0000' } });
+    const unknown = { chain, selection: { density: 'comfortable' } };
+    const { overrides, scales } = scaledTo({ space: 6 }, unknown);
+    const sorted = editsIn({ overrides: { ...overrides, '--wzl-danger': '#123456' }, scales }, unknown);
+    expect(sorted.scales).toEqual([]);
+    expect(sorted.leftOut).toEqual([{ names: expect.arrayContaining(['space scale']), reason: expect.stringContaining('pins.space-2 differs by mode') }]);
+    expect(sorted.tokens).toEqual({ danger: '#123456' });
+    expect(sorted.definition?.pins).toEqual({ 'space-2': chain.definition.pins!['space-2'], danger: '#123456' });
   });
 
   it('offers no save for edits with no place, names them, and does not claim them in a saved notice', async () => {

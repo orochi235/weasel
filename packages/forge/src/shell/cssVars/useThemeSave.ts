@@ -1,4 +1,4 @@
-import type { AxisChoice } from '@weasel-js/theme';
+import type { AxisChoice, ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from 'react';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
@@ -75,9 +75,17 @@ export interface ThemeEdits {
   readonly scales: readonly UnsavedScale[];
   readonly tokens: Readonly<Record<string, string>>;
   readonly leftOut: readonly LeftOut[];
+  /** The theme's own definition with `scales` and `tokens` written into it; undefined for a theme with none. */
+  readonly definition: ThemeDefinition | undefined;
 }
 
-const isEmpty = ({ scales, tokens }: ThemeEdits): boolean => scales.length === 0 && Object.keys(tokens).length === 0;
+/** The edits of a {@link ThemeEdits} that are written. */
+type Writes = Pick<ThemeEdits, 'scales' | 'tokens'>;
+
+const isEmpty = ({ scales, tokens }: Writes): boolean => scales.length === 0 && Object.keys(tokens).length === 0;
+
+/** Why a write was refused, as a reason beside the names it left out. */
+const reasonOf = (message: string): string => message.replace(/^Cannot save: /, '').replace(/\.$/, '');
 
 const scaleLabel = (name: string): string => `${name} scale`;
 
@@ -85,8 +93,8 @@ const scaleLabel = (name: string): string => `${name} scale`;
  * Sorts every theme edit in `state` into what a save writes into the theme's own definition and what it leaves out.
  * An emptied field is no edit: the trial shows the theme's value there. A value the trial does not take is left out,
  * as is a scale the definition refuses, with the steps still holding what it generated; a step holding anything else
- * is a hand edit and is pinned. Scales are tried in turn on top of those already taken, so two needing different
- * values of one seed are caught, and then the tokens.
+ * is a hand edit and is pinned. The edits are taken one at a time, scales first, each only where {@link applyEdits}
+ * writes it with those already taken, so what this returns always saves.
  */
 export function editsIn({ overrides, scales: edited }: VarsState, theme: ShownTheme): ThemeEdits {
   const { chain, selection } = theme;
@@ -95,43 +103,39 @@ export function editsIn({ overrides, scales: edited }: VarsState, theme: ShownTh
   const scaled = editedScales(edited, overrides, theme);
   if (!chain) {
     const names = [...scaled.map((scale) => scaleLabel(scale.name)), ...named.map(([name]) => name)];
-    return { scales: [], tokens: {}, leftOut: names.length > 0 ? [{ names, reason: 'this theme has no file to save to' }] : [] };
+    return { scales: [], tokens: {}, leftOut: names.length > 0 ? [{ names, reason: 'this theme has no file to save to' }] : [], definition: undefined };
   }
   const refused = named.filter(([name, value]) => !inForce(name, value)).map(([name]) => name);
   if (refused.length > 0) leftOut.push({ names: refused, reason: 'the trial does not take the value, so it shows the theme’s' });
 
-  const { lookup } = chain;
-  let root = chain.definition;
+  let { definition } = chain;
   const scales: UnsavedScale[] = [];
   const held = new Set<string>();
   for (const { refused: why, ...scale } of scaled) {
     for (const token of scale.tokens) held.add(token);
-    const tried = why === null ? applyScaleEdits(root, { [scale.name]: scale.edit }, selection, lookup) : null;
-    if (tried?.ok) {
-      root = tried.definition;
+    const tried: ScaleEditResult = why === null ? applyEdits(chain, { scales: [...scales, scale], tokens: {} }, selection) : { ok: false, message: why };
+    if (tried.ok) {
+      definition = tried.definition;
       scales.push(scale);
-      continue;
-    }
-    const reason = why ?? (tried && !tried.ok ? tried.message.replace(/^Cannot save: /, '').replace(/\.$/, '') : '');
-    leftOut.push({ names: [scaleLabel(scale.name), ...scale.tokens], reason });
+    } else leftOut.push({ names: [scaleLabel(scale.name), ...scale.tokens], reason: reasonOf(tried.message) });
   }
 
   const hand = named.filter(([name, value]) => inForce(name, value) && !held.has(name)).map(([name, value]) => [name.slice(TOKEN_PREFIX.length), value] as const);
+  const all = applyEdits(chain, { scales, tokens: Object.fromEntries(hand) }, selection);
+  if (all.ok) return { scales, tokens: Object.fromEntries(hand), leftOut, definition: all.definition };
   const tokens: Record<string, string> = {};
-  const all = applyTokenEdits(root, Object.fromEntries(hand), selection, lookup);
-  if (all.ok) for (const [token, value] of hand) setOwn(tokens, token, value);
-  else {
-    for (const [token, value] of hand) {
-      const one = applyTokenEdits(root, { [token]: value }, selection, lookup);
-      if (one.ok) setOwn(tokens, token, value);
-      else leftOut.push({ names: [`${TOKEN_PREFIX}${token}`], reason: one.message.replace(/^Cannot save: /, '').replace(/\.$/, '') });
-    }
+  for (const [token, value] of hand) {
+    const tried = applyEdits(chain, { scales, tokens: Object.fromEntries([...Object.entries(tokens), [token, value]]) }, selection);
+    if (tried.ok) {
+      definition = tried.definition;
+      setOwn(tokens, token, value);
+    } else leftOut.push({ names: [`${TOKEN_PREFIX}${token}`], reason: reasonOf(tried.message) });
   }
-  return { scales, tokens, leftOut };
+  return { scales, tokens, leftOut, definition };
 }
 
 /** `chain`'s own definition with `edits` written into it at `selection`. */
-export function applyEdits({ definition, lookup }: ThemeChain, { scales, tokens }: ThemeEdits, selection: AxisChoice): ScaleEditResult {
+export function applyEdits({ definition, lookup }: ThemeChain, { scales, tokens }: Writes, selection: AxisChoice): ScaleEditResult {
   const scaled = applyScaleEdits(definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection, lookup);
   if (!scaled.ok) return scaled;
   // A step pinned before the scale was edited would go back to its pin once the save clears its override.
@@ -174,19 +178,18 @@ async function writeEdits(api: ThemeApi, { name, chain: shown, selection }: Tria
   if (!isKnown(name, stored.definition)) return { refused: `The ${name} theme has changed since this page loaded. Reload to edit against it.` };
   const chain = chainOf(stored.definition, (theme) => shown?.lookup(theme));
   const edits = editsIn(before, { chain, selection });
-  if (isEmpty(edits)) return { refused: `Nothing here has a place in ${title}.` };
-  const next = applyEdits(chain, edits, selection);
-  if (!next.ok) return { refused: next.message };
+  const { definition } = edits;
+  if (isEmpty(edits) || !definition) return { refused: `Nothing here has a place in ${title}.` };
   at('write');
-  const result = await api.put(name, next.definition, stored.hash);
+  const result = await api.put(name, definition, stored.hash);
   if (result.status === 'conflict') return { refused: `The ${name} theme’s file changed on disk while saving. Nothing was written; reload to edit against it.` };
   if (result.status === 'invalid') return { refused: result.message };
-  noteWritten(name, next.definition);
+  noteWritten(name, definition);
   if (!result.regenerated && result.problems.length > 0) {
     // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
     return { refused: `Saved to ${title}, but the tokens were not regenerated: ${result.problems.join('; ')}. The edits stay in the trial.` };
   }
-  noteGenerated(name, next.definition);
+  noteGenerated(name, definition);
   return { edits };
 }
 

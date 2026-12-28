@@ -4,6 +4,7 @@
  * written or left out with a reason, and the saved definition resolves each written token at the trial's selection to
  * what the trial showed.
  */
+import type { TokenScale } from '@weasel-js/labkit';
 import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { derive } from '@weasel-js/theme/engine';
 import * as fc from 'fast-check';
@@ -85,5 +86,58 @@ describe('editsIn', () => {
     seen.atLeast('left out', 10);
     seen.atLeast('written', 10);
     seen.atLeast('scale written', 3);
+  }, timeoutFor(RUNS, 50));
+
+  it('accepts only edits that save together, whatever seeds they share and pins they take off', async () => {
+    const seen = tally();
+    const spaceSteps = weasel.scales!.space!.steps as readonly string[];
+    const number = fc.oneof(
+      fc.constantFrom<unknown>(2, 4, '{seeds.a}', '{seeds.b}'),
+      fc.constant({ by: 'mode', dark: 3, light: '{seeds.a}' }),
+      fc.constant({ by: 'density', compact: 2, comfortable: 3, roomy: 4 }),
+    );
+    const seed = fc.oneof(fc.constantFrom<unknown>(2, 6), fc.constant({ by: 'density', compact: 2, comfortable: 3, roomy: 4 }));
+    const pin = fc.constantFrom<unknown>('9px', { by: 'mode', dark: '9px', light: '8px' }, { by: 'density', compact: '7px' });
+    const pinned = fc.dictionary(fc.constantFrom(...spaceSteps.slice(0, 3).map((step) => `space-${step}`), 'font-size-md', 'radius-md'), pin);
+    const at = fc.constantFrom<Record<string, string>>(...SELECTIONS, { mode: 'dark' }, { density: 'compact' }, {});
+    const edit = fc.option(fc.record({ base: fc.integer({ min: 2, max: 5 }), step: fc.integer({ min: 1, max: 3 }) }));
+    const hand = fc.dictionary(fc.constantFrom('--wzl-space-1', '--wzl-radius-md', '--wzl-nowhere'), fc.constantFrom('3px', '11px'));
+    await fc.assert(
+      fc.property(fc.record({ params: fc.array(number, { minLength: 4, maxLength: 4 }), seeds: fc.record({ a: seed, b: seed }), pinned, at, font: edit, space: edit, hand }), (given) => {
+        const [fontBase, fontStep, spaceBase, spaceStep] = given.params;
+        const definition = {
+          name: 't',
+          axes: weasel.axes,
+          seeds: given.seeds,
+          scales: {
+            'font-size': { steps: weasel.scales!['font-size']!.steps, base: fontBase, step: fontStep },
+            space: { steps: spaceSteps, base: spaceBase, step: spaceStep },
+          },
+          components: { 'radius-md': '1px' },
+          pins: given.pinned,
+        } as unknown as ThemeDefinition;
+        const theme = { chain: chainOf(definition, () => undefined), selection: given.at };
+        const overrides: Record<string, string> = {};
+        const scales: Record<string, TokenScale> = {};
+        for (const group of ['font', 'space'] as const) {
+          const made = given[group];
+          if (!made) continue;
+          const next: TokenScale = { tokens: [], base: made.base, rule: { kind: 'step', step: made.step } };
+          const values = scaleValuesFor(group, next, theme)!;
+          scales[group] = { ...next, tokens: values.map(([name]) => name) };
+          Object.assign(overrides, Object.fromEntries(values));
+        }
+        Object.assign(overrides, given.hand);
+        const sorted = editsIn({ overrides, scales }, theme);
+        expect(applyEdits(theme.chain, sorted, given.at)).toEqual({ ok: true, definition: sorted.definition });
+        if (sorted.scales.length === 2) seen.count('both scales');
+        if (sorted.scales.length === 1 && Object.keys(scales).length === 2) seen.count('one of two scales');
+        if (sorted.leftOut.length > 0 && sorted.scales.length + Object.keys(sorted.tokens).length > 0) seen.count('some of each');
+      }),
+      runs(RUNS),
+    );
+    seen.atLeast('both scales', 3);
+    seen.atLeast('one of two scales', 3);
+    seen.atLeast('some of each', 5);
   }, timeoutFor(RUNS, 50));
 });
