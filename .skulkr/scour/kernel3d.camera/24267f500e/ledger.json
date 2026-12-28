@@ -156,6 +156,54 @@
    "at": "2026-12-22T22:46:16.909Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5043043,
+   "minutes": 2.22615,
+   "at": "2026-12-26T18:32:37.211Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5663474,
+   "minutes": 2.7539,
+   "at": "2026-12-26T18:35:35.976Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4499625,
+   "minutes": 1.8175000000000001,
+   "at": "2026-12-26T18:37:27.933Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5195491999999999,
+   "minutes": 2.281,
+   "at": "2026-12-26T18:39:50.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -699,7 +747,8 @@
     10,
     11,
     12,
-    13
+    13,
+    14
    ],
    "sources": {
     "codex": [
@@ -707,7 +756,8 @@
      10,
      11,
      12,
-     13
+     13,
+     14
     ]
    },
    "fix": [
@@ -902,11 +952,13 @@
    "confidence": "sure",
    "firstOccasion": 11,
    "sightings": [
-    11
+    11,
+    15
    ],
    "sources": {
     "codex": [
-     11
+     11,
+     15
     ]
    }
   },
@@ -944,11 +996,13 @@
    "confidence": "sure",
    "firstOccasion": 12,
    "sightings": [
-    12
+    12,
+    15
    ],
    "sources": {
     "codex": [
-     12
+     12,
+     15
     ]
    }
   },
@@ -971,6 +1025,130 @@
    "sources": {
     "codex": [
      13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A higher axis can take a press on a lower arrow at a pixel the higher axis does not paint",
+   "where": "packages/kernel3d/src/axisMove/handles.ts:128 (paintedAt)",
+   "severity": "low",
+   "scenario": "At the shared base of two arrows, press less than one pixel from the base along the earlier-drawn arrow and just behind the later-drawn shaft's start. This is possible when the projected shafts meet at an obtuse angle. The later shaft's butt cap leaves that point clear, but pointSegmentDistance treats the shaft as having round caps and returns it as the topmost painted handle. The press should take the earlier arrow under it.",
+   "fix": [
+    "packages/kernel3d/src/axisMove/layer.ts"
+   ],
+   "size": "function",
+   "cause": "shaft hit shape differs from its painted stroke",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An axis drag can be measured at a different depth from the handle it grabbed",
+   "where": "packages/kernel3d/src/axisMove/action.ts:120 (createAxisMove)",
+   "severity": "medium",
+   "scenario": "Select a node with a derived pose that draws closer to the camera than the nodes named by its `dependsOn`. The handle is laid out around the selected node, but `beginMove` resolves the selection through `moveSources` before passing ids to the snap session. For a level camera at z = 10 looking down −z, a proxy at z = 0 driven by a source at z = −10 puts the X arrow at depth 10 and casts its drag at depth 20. A 20 px horizontal drag produces 40 px of horizontal translation at the handle's original depth. Use the same drag reference for the handle and cast while still moving the writable sources.",
+   "fix": [
+    "packages/kernel3d/src/axisMove/handles.ts",
+    "packages/kernel3d/src/snap/session3d.ts",
+    "packages/kernel3d/src/axisMove/action.ts"
+   ],
+   "size": "design",
+   "cause": "handle geometry and snap plane resolve different subject ids",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Infinite dolly factors leave the camera short of its distance limit",
+   "where": "packages/kernel3d/src/camera.ts:268 (dollyBy)",
+   "severity": "low",
+   "scenario": "Use the infinite-factor dolly covered by the camera ruling in `docs/unruled.md` with the default camera and limits. `dollyBy(camera, Infinity)` multiplies the distance to Infinity and returns the starting distance of 10 before applying the clamp. The ruled result is the maximum distance of 500. `dollyToward` inherits the same no-op.",
+   "size": "function",
+   "cause": "pre-clamp finite check also rejects the explicit limit request",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A 3D aim's far rectangle slips under the pointer when dragged from another 3D view",
+   "where": "packages/kernel3d/src/aim.ts:123 (aimOf3d)",
+   "severity": "medium",
+   "scenario": "In a top-down 3D overview with its eye 30 units above the ground, drag a point on a second top-down camera's aim. Give that camera an eye 10 units above the ground and a far distance of 20. Its marker lies 10 units below ground, at overview depth 40. The drag unprojects at ground depth 30, so the marker moves 30 px for a 40 px horizontal drag. The grabbed point should follow the pointer at the depth of the drawn aim.",
+   "size": "design",
+   "cause": "marker projection and drag unprojection use different planes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A layout drop can move a selection off its gizmo axis",
+   "where": "packages/kernel3d/src/axisMove/action.ts:114 (createAxisMove)",
+   "severity": "medium",
+   "scenario": "On a 3D host with a layout dep, drag a selected mark on its X handle and release over a layout group that accepts it into a slot at a different Y. The axis snap constrains the proposed translation, but the delegated move installs the normal layout drop behavior. Its commit reparents the mark and applies the slot pose, including the Y change. The gizmo promises a translation along X.",
+   "fix": [
+    "packages/editing/src/actions/move/session.ts"
+   ],
+   "size": "design",
+   "cause": "delegated layout commits bypass the axis constraint",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
     ]
    }
   }
@@ -996,13 +1174,20 @@
  },
  "lines": 859,
  "firstArea": "kernel3d_1",
- "reviewAt": "71c9794afc40e8fea632fcc95196e956eb9c171e",
+ "reviewAt": "c19370f10155822efeef9f294f0948b3c865009f",
  "fixMoves": [
   {
    "run": 405,
    "after": 8,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "27ad192289f8dd78c1f3e36b6a5654b3838e93eb",
+   "changed": true
+  },
+  {
+   "run": 1142,
+   "after": 13,
+   "from": "71c9794afc40e8fea632fcc95196e956eb9c171e",
+   "to": "c19370f10155822efeef9f294f0948b3c865009f",
    "changed": true
   }
  ],
