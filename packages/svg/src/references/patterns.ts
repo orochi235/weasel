@@ -83,15 +83,10 @@ function patternBoxAttrs(id: string, width: number, height: number, paint: Patte
     `width="${trimNumber(width)}"`,
     `height="${trimNumber(height)}"`,
   ];
-  // A transform carries the origin as its translation, since SVG applies
-  // patternTransform to x/y as well; without one, x/y is the plainer form.
+  // The origin goes in the transform, which moves the tile and its artwork; `x` and `y` move the tile's box alone.
   const [a, b, c, d] = paint.transform ?? [1, 0, 0, 1];
   const placement = formatMatrix([a, b, c, d, origin.x, origin.y]);
-  if (paint.transform && !isIdentity([a, b, c, d, 0, 0]) && placement) {
-    attrs.push(`patternTransform="${placement}"`);
-  } else if (origin.x !== 0 || origin.y !== 0) {
-    attrs.push(`x="${trimNumber(origin.x)}"`, `y="${trimNumber(origin.y)}"`);
-  }
+  if (placement) attrs.push(`patternTransform="${placement}"`);
   return attrs;
 }
 
@@ -169,7 +164,9 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
   if (!src || !(width > 0) || !(height > 0)) return null;
   const at = (name: 'x' | 'y' | 'width' | 'height', fallback: number) =>
     readLength(img, name, name === 'x' || name === 'width' ? 'x' : 'y', fallback, warn);
-  if (!near(at('x', 0), 0) || !near(at('y', 0), 0) || !near(at('width', width), width) || !near(at('height', height), height)) {
+  // The picture sits in the pattern's user space, which the tile's own `x` and `y` do not move.
+  const [x, y] = [readLength(el, 'x', 'x', 0, warn), readLength(el, 'y', 'y', 0, warn)];
+  if (!near(at('x', 0), x) || !near(at('y', 0), y) || !near(at('width', width), width) || !near(at('height', height), height)) {
     return null;
   }
   if (!isIdentity(transformOf(img, onWarn))) return null;

@@ -54,13 +54,13 @@ describe('pattern serialization', () => {
     expect(chunks).toContain('<ellipse ');
   });
 
-  it('carries the tile origin through x/y', () => {
+  it('carries the tile origin as a translation, which moves its artwork with it', () => {
     const paint: Paint = {
       ...TILES[0], origin: { x: 12, y: -4 },
     };
     const svg = serializeSvg(patternedRect(paint));
-    expect(svg).toContain('x="12"');
-    expect(svg).toContain('y="-4"');
+    expect(svg).toContain('patternTransform="matrix(1 0 0 1 12 -4)"');
+    expect(svg).not.toMatch(/<pattern [^>]*\s[xy]="/);
 
     const back = firstFill(parseSvg(svg).nodes) as PatternPaint;
     expect(back.origin).toEqual({ x: 12, y: -4 });
@@ -148,6 +148,10 @@ describe('pattern serialization', () => {
       kind: 'image', src: 'data:image/png;base64,iVBORw0KGgo=', width: 24, height: 12,
     };
 
+    const imagePattern = (pattern: string, image: string) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+      + `<defs><pattern id="p" patternUnits="userSpaceOnUse" ${pattern}><image href="tile.png" ${image}/></pattern></defs>`
+      + '<rect x="0" y="0" width="100" height="100" fill="url(#p)"/></svg>';
+
     it('round-trips through a pattern holding one <image>', () => {
       const svg = serializeSvg(patternedRect(IMAGE));
       expect(svg).toContain('<image href="data:image/png;base64,iVBORw0KGgo=" width="24" height="12"');
@@ -184,6 +188,12 @@ describe('pattern serialization', () => {
       expect(warnings.join(' ')).toContain('unsupported pattern');
     });
 
+    it('reads a picture placed at the tile\'s own x and y, and drops one the tile\'s box cuts', () => {
+      const read = (image: string) => firstFill(parseSvg(imagePattern('x="10" y="5" width="20" height="20"', `${image} width="20" height="20"`)).nodes);
+      expect(read('x="10" y="5"')).toMatchObject({ kind: 'image', origin: { x: 10, y: 5 }, width: 20, height: 20 });
+      expect(read('')).toBeUndefined();
+    });
+
     it('drops a pattern whose picture is transformed in the tile', () => {
       const doc = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
         + '<defs><pattern id="p" patternUnits="userSpaceOnUse" width="20" height="10">'
@@ -203,10 +213,6 @@ describe('pattern serialization', () => {
       expect(firstFill(nodes)).toMatchObject({ kind: 'image', width: 20, height: 10 });
       expect(warnings.join(' ')).toContain('preserveAspectRatio');
     });
-
-    const imagePattern = (pattern: string, image: string) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
-      + `<defs><pattern id="p" patternUnits="userSpaceOnUse" ${pattern}><image href="tile.png" ${image}/></pattern></defs>`
-      + '<rect x="0" y="0" width="100" height="100" fill="url(#p)"/></svg>';
 
     it('reads its tile and picture sizes as lengths, units and all', () => {
       const { nodes } = parseSvg(imagePattern('width="1in" height="1in"', 'width="96px" height="96px"'));
