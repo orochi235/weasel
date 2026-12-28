@@ -5,7 +5,7 @@ import {
   commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, diagramTypeOf, foldSequenceText, isSequenceText,
   offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequencePartOf, STENCIL_TOOLS,
 } from '@weasel-js/diagram';
-import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, replacePlotData } from '@weasel-js/plot';
+import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, plotResizable, replacePlotData } from '@weasel-js/plot';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { usePublishEditorTools, usePaperLayer, useSessionPersistence } from '@weasel-js/editor';
 import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
@@ -104,7 +104,11 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const plot = useMemo(() => createPlotEditingContribution({ scene: scene as never }), [scene]);
   // The plot's handles first, so a diagram handle beside one is hit over it.
   const ambient = useMemo(() => [plot, ...diagram.ambient], [diagram.ambient, plot]);
-  const selectTool = useMemo(() => ({ resize: { resizable: diagramResizable(scene) } }), [scene]);
+  const selectTool = useMemo(() => {
+    const diagramAllows = diagramResizable(scene);
+    const plotAllows = plotResizable(scene);
+    return { resize: { resizable: (id: string) => diagramAllows(id) && plotAllows(id) } };
+  }, [scene]);
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
