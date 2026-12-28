@@ -137,10 +137,19 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   usePublishEditorTools(tools, SHEET_TOOL_SETS);
   const [themeOpen, setThemeOpen] = useState(false);
 
+  const editRevision = useRef(replaced);
   const { editingId, cancelEdit } = useSceneTextEdit(scene, host, {
     escape: 'commit', isText: (data) => isEditableText(scene, data), isPlain: isPlainText,
-    dropEmpty: isEdgeLabel, onEnd: (id, wrote) => endTextEdit(scene, id, wrote),
+    dropEmpty: (node) => editRevision.current === replaced && isEdgeLabel(node),
+    onEnd: (id, wrote) => {
+      if (editRevision.current === replaced) endTextEdit(scene, id, wrote);
+    },
   });
+  useLayoutEffect(() => {
+    if (editRevision.current === replaced) return;
+    cancelEdit();
+    editRevision.current = replaced;
+  }, [replaced, cancelEdit]);
   useLayoutEffect(() => {
     if (editingId === null) return undefined;
     const check = () => {
