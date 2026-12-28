@@ -49,8 +49,8 @@ export interface VarsHistory {
    * Put `change` in force as one step back. Where it writes a token the open previews write, it is their gesture's
    * release: the previews' state with `change` applied is the step from the state before them. Otherwise `change`
    * applies to that state, the step is recorded from it, and the previews stay open over it, so a cancel puts back the
-   * state with `change`. No step where the state would not change. Commits in one tick are one step, as are those
-   * sharing a `key` close together.
+   * state with `change`. Commits in one tick are one step, as are those sharing a `key` close together. No step where the
+   * state would not change, and none left where the commits made one end at the state it began from.
    */
   commit(change: VarsChange, key: string): void;
   /** Put `change` in force as a preview: no step, until a commit makes the previews since the last one a single step. */
@@ -128,6 +128,8 @@ export function useVarsHistory(state: VarsState, apply: (to: VarsState) => void)
   };
   const keep = () => store(history.canUndo() || history.canRedo() ? history.serialize() : null);
 
+  const dropEmptyStep = useEmptySteps();
+
   // The key of the tick's first commit, which the rest of the tick's commits take so they merge into it.
   const tick = useRef<string | null>(null);
 
@@ -158,6 +160,9 @@ export function useVarsHistory(state: VarsState, apply: (to: VarsState) => void)
       else previews.take();
       try {
         history.applyOps([swap(from, next, tick.current)], 'edit vars');
+        // The state is in force already.
+        muted.current = true;
+        dropEmptyStep(history, from, next);
       } finally {
         sameTick.current = false;
         muted.current = false;
@@ -203,6 +208,21 @@ export function useVarsHistory(state: VarsState, apply: (to: VarsState) => void)
     },
   };
   return useActingView(trialId, own, unmountedRef);
+}
+
+/**
+ * Takes the step a commit from `from` just made or merged into off `history` where it ends at `now`, the state it
+ * began from: merging settles a step's ends only once the commit is recorded.
+ */
+function useEmptySteps() {
+  // The state the step on top of the history began from.
+  const began = useRef<VarsState | null>(null);
+  return (history: ReturnType<typeof createHistory>, from: VarsState, now: VarsState) => {
+    if (history.entries().undo.at(-1)?.pushes === 1) began.current = from;
+    if (began.current === null || !deepEqual(began.current, now)) return;
+    history.undo();
+    history.dropRedo();
+  };
 }
 
 /** The trial's records as they stand now, which a view's own state stops following once it unmounts. */

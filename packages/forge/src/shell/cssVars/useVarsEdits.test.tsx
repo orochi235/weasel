@@ -303,6 +303,54 @@ describe('a commit that changes nothing', () => {
     expect(edits[0]!.overrides).toEqual({});
   });
 
+  /** `--wzl-a` at 12px, a step nothing later merges into, with a coalesce window that stays open. */
+  async function atTwelve() {
+    const edits = await mount(1, { history: { coalesceMs: 60_000 } });
+    const write = (name: string, value: string) => act(async () => edits[0]!.write([{ name, value }]));
+    await write('--wzl-a', '12px');
+    act(() => edits[0]!.history.step('undo'));
+    act(() => edits[0]!.history.step('redo'));
+    return { edits, write };
+  }
+
+  it('leaves no step for an edit changed back within the coalesce window, and starts a new one after it', async () => {
+    const { edits, write } = await atTwelve();
+    await write('--wzl-b', 'red');
+    await write('--wzl-b', 'blue');
+    act(() => edits[0]!.history.step('undo'));
+    await write('--wzl-a', '13px');
+    await write('--wzl-a', '12px');
+    expect(edits[0]!.history.canRedo).toBe(false);
+    await write('--wzl-a', '14px');
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '12px' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+
+  it('leaves no step for commits in one tick that end where they began', async () => {
+    const { edits } = await atTwelve();
+    await act(async () => {
+      edits[0]!.write([{ name: '--wzl-a', value: '13px' }]);
+      edits[0]!.write([{ name: '--wzl-a', value: '12px' }]);
+    });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+  });
+
+  it('leaves no step for an edit changed back beside an open drag, which stays open', async () => {
+    const { edits, write } = await atTwelve();
+    await act(async () => edits[0]!.previewWrite([{ name: '--wzl-c', value: '1px' }]));
+    await write('--wzl-b', 'red');
+    await act(async () => edits[0]!.write([{ name: '--wzl-b', value: null }]));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '12px', '--wzl-c': '1px' });
+    act(() => edits[0]!.cancelPreview());
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '12px' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+  });
+
   it('lets go of a drag released where it began, with no step', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
     act(() => edits[0]!.write([{ name: '--wzl-a', value: '6px' }]));
