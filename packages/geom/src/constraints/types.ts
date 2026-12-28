@@ -13,8 +13,8 @@ export type AnchorPair = readonly [number, number];
  * `vertical` read the axes of the frame the solve is given; `length` is in
  * the path's own units. `tangent` keeps an anchor's two handles on one line
  * through it, pointing apart (G1 continuity), their lengths free; it needs
- * both handles. `onPath` holds an anchor on the path's segment from
- * `segment[0]` to `segment[1]`, anywhere along it.
+ * both handles. `onPath` holds an anchor anywhere on the authored segment
+ * from `segment[0]` to `segment[1]`, before any corner treatment trims it.
  */
 export type PathConstraint =
   | { readonly kind: 'fixed' | 'tangent'; readonly anchor: number }

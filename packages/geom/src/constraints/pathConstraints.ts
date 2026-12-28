@@ -39,7 +39,8 @@ export interface SolvePathConstraintsResult extends SolveConstraintsResult {
  * Solve `constraints` over the anchors of `path` and write the result back,
  * carrying each moved anchor's handles with it so its curves keep their
  * shape, except where a `tangent` turned them. An `onPath` is solved on the
- * curve its two anchors' segment draws, whichever order it names them in;
+ * authored curve between its two anchors, before corner treatment and
+ * whichever order it names the anchors in;
  * one whose anchors no segment joins is left out of the solve and reported
  * in `unsatisfied`, with `converged` false.
  */
