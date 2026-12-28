@@ -16,28 +16,39 @@ export interface OptionPlace {
 }
 
 /** `node`, held in `place`'s group under `key` by the tool and `placedKey` in the schema. */
-export function placedNode(node: PrefLeaf | PrefGroup, place: OptionPlace, key: string, placedKey = key): PrefLeaf | PrefGroup {
-  if ('kind' in node) return placedParts(node, place) as unknown as PrefLeaf;
+export function placedNode(node: PrefLeaf | PrefGroup, place: OptionPlace, key: string, placedKey = key): PrefLeaf | PrefGroup | undefined {
+  if ('kind' in node) {
+    const placed = placedParts(node, place);
+    return placed as unknown as PrefLeaf | undefined;
+  }
   return placedGroup(node, { at: place.at, group: joinedPath(place.group, key), placed: joinedPath(place.placed, placedKey) });
 }
 
 /** `group`, itself the group `place` names. */
-export function placedGroup(group: PrefGroup, place: OptionPlace): PrefGroup {
+export function placedGroup(group: PrefGroup, place: OptionPlace): PrefGroup | undefined {
   const children = mapped(group.children, (child, key) => placedNode(child as PrefLeaf | PrefGroup, place, key));
+  if (Object.keys(children).length === 0 && Object.keys(group.children).length > 0) return undefined;
   return { ...withConditions(group, place), children } as unknown as PrefGroup;
 }
 
 function mapped(held: object, each: (value: unknown, key: string) => unknown): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(held)) setOwn(out, key, each(value, key));
+  for (const [key, value] of Object.entries(held)) {
+    const placed = each(value, key);
+    if (placed !== undefined) setOwn(out, key, placed);
+  }
   return out;
 }
 
 /** A leaf, or a section of an object leaf's fields, with the leaves it holds placed too. */
-function placedParts(node: object, place: OptionPlace, as?: 'object'): Record<string, unknown> {
+function placedParts(node: object, place: OptionPlace, as?: 'object'): Record<string, unknown> | undefined {
   const out = withConditions(node, place);
   const kind = as ?? out.kind;
-  if (kind === 'alias') out.of = place.at((node as PrefAlias).of) ?? (node as PrefAlias).of;
+  if (kind === 'alias') {
+    const of = place.at((node as PrefAlias).of);
+    if (of === undefined) return undefined;
+    out.of = of;
+  }
   if (kind === 'number') {
     const { minAt, maxAt } = node as PrefNumber;
     if (minAt) out.minAt = placedBound(minAt, place);
@@ -47,10 +58,16 @@ function placedParts(node: object, place: OptionPlace, as?: 'object'): Record<st
     const children = out[field];
     if (isPlainObject(children)) out[field] = mapped(children, (child) => placedParts(child as object, place, shape));
   };
-  if (isPrefSection(node as PrefSection)) within('members');
-  else if (kind === 'object') within('children');
+  if (isPrefSection(node as PrefSection)) {
+    within('members');
+    if (isPlainObject(out.members) && Object.keys(out.members).length === 0) return undefined;
+  } else if (kind === 'object') within('children');
   else if (kind === 'union') within('variants', 'object');
-  else if ((kind === 'list' || kind === 'map') && isPlainObject(out.item)) out.item = placedParts(out.item, place);
+  else if ((kind === 'list' || kind === 'map') && isPlainObject(out.item)) {
+    const item = placedParts(out.item, place);
+    if (item === undefined) return undefined;
+    out.item = item;
+  }
   return out;
 }
 

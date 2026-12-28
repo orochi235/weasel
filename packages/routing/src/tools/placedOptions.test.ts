@@ -85,7 +85,7 @@ describe('an option shared apart from its group', () => {
 
 const place = { at: (path: string) => `tools.brush.${path}`, group: '', placed: 'tools.brush' };
 const activeIf = { path: 'enabled' };
-const action = { kind: 'action', name: 'Toggle', description: '', run: () => {}, activeIf } as const;
+const action = { kind: 'action', name: 'Toggle', description: '', default: undefined, run: () => {}, activeIf } as const;
 
 describe('placing tool option schema', () => {
   it('places action highlights at every schema depth', () => {
@@ -104,5 +104,22 @@ describe('placing tool option schema', () => {
     };
     const placed = placedNode(rendererData as unknown as PrefLeaf, place, 'swatches');
     expect(placed).toEqual(rendererData);
+  });
+});
+
+describe('shared aliases', () => {
+  const alias = { kind: 'alias', name: '', description: '', default: undefined, of: 'size' } as const;
+
+  it('omits aliases and groups whose target has no shared placement', () => {
+    const brush = tool('brush', {
+      size: num(), quick: alias, panel: { name: 'Panel', children: { quick: alias } },
+    }, { quick: 'quick', panel: 'panel' });
+    expect(toolOptionsPrefs([brush], { base: 'tools' }).children.shared).toBeUndefined();
+  });
+
+  it('places a shared alias of a shared target', () => {
+    const brush = tool('brush', { size: num(), quick: alias }, { quick: 'quick', size: 'size' });
+    expect(prefLeaves(toolOptionsPrefs([brush], { base: 'tools' })).get('shared.quick'))
+      .toMatchObject({ of: 'tools.shared.size' });
   });
 });
