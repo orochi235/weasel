@@ -3,6 +3,7 @@ import { pathAsSvgDraws } from '../stroke/openSubpathFill';
 import { drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { drawsOutline } from './pathForm';
 import { pathBounds } from '../geometry/pathBounds';
+import { clipSilhouette } from '../geometry/clipSilhouette';
 import { alignedRibbonStroke, headParts, headRing, markerHeads, paintedMarkerParts, strokeToPath, withoutHeadsApart } from '@weasel-js/stroke';
 import { midsNeedOwnPath, midSitesPath } from '../stroke/midMarks';
 import { isNonUniform, uniformScaleOf } from '../geometry/paintThroughMatrix';
@@ -11,7 +12,7 @@ import { framedContentOf } from '../geometry/framedPath';
 import { type Matrix, type SvgNode, type SvgPathNode, type SvgStroke, IDENTITY_MATRIX } from '../types';
 import { grown, textInkBox, type Box, type TextLayoutOf } from '../text/textBounds';
 import { multiply } from '../geometry/transform';
-import { transformPath, type Rect } from '@weasel-js/geom';
+import { pathIntersect, rectPath, transformPath, type Rect } from '@weasel-js/geom';
 
 /**
  * Tight bounding box around everything the tree draws, in the root's
@@ -25,11 +26,18 @@ import { transformPath, type Rect } from '@weasel-js/geom';
  */
 export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf, pxPerUnit = 1): Rect {
   let all: Box | null = null;
-  const visit = (n: SvgNode, ctm: Matrix, clip: Box | undefined): void => {
+  const visit = (n: SvgNode, ctm: Matrix, clip: Clip | undefined): void => {
     if (n.hidden) return;
+    if (n.kind === 'path' && n.frame) {
+      const content = framedContentOf(n);
+      if (content) {
+        visit({ kind: 'path', ...content }, multiply(ctm, n.frame), clip);
+        return;
+      }
+    }
     if (n.kind === 'group') {
       const childCtm = n.transform ? multiply(ctm, n.transform) : ctm;
-      const inner = n.clip ? intersect(clip, mapped(pathBounds(n.clip), childCtm)) : clip;
+      const inner = n.clip ? addClip(clip, n.clip, childCtm) : clip;
       if (inner !== null) for (const c of n.children) visit(c, childCtm, inner);
       return;
     }
@@ -38,7 +46,8 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf, pxPerUnit
       visit(drawn, ctm, clip);
       return;
     }
-    const ink = intersect(clip, leafBox(drawn, ctm, layoutOf, pxPerUnit));
+    const leaf = leafBox(drawn, ctm, layoutOf, pxPerUnit);
+    const ink = clip ? clipLeaf(clip, leaf, drawn, ctm, pxPerUnit) : leaf;
     if (ink) all = all ? union(all, ink) : ink;
   };
   for (const n of nodes) visit(n, IDENTITY_MATRIX, undefined);
@@ -68,9 +77,6 @@ export function fitSvgBounds(
 
 /** The root-space box of what leaf `n` draws under `ctm`. */
 function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf: TextLayoutOf | undefined, pxPerUnit: number): Box {
-  // A framed path's stroke is drawn in its frame.
-  const content = n.kind === 'path' && n.frame ? framedContentOf(n) : null;
-  if (content) return leafBox({ kind: 'path', ...content }, multiply(ctm, (n as SvgPathNode).frame!), layoutOf, pxPerUnit);
   const ink = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
   const b = n.kind === 'path' ? pathBounds(n.path)
     : ink ? ink.box
@@ -80,7 +86,7 @@ function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf: 
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
   if (n.kind !== 'path') return grown(mapped(b, local), (ink?.pxReach ?? 0) / pxPerUnit);
   const filled = n.fill.kind !== 'none';
-  if (n.stroke && typeof n.stroke.width !== 'number' && (!drawsOutline(n) || drawsAlignedCopy(n.stroke))) {
+  if (n.stroke && screenStroke(n)) {
     return nonScalingBox(n.path, filled, n.stroke, local, pxPerUnit);
   }
   const stroke = n.stroke && kitStroke(n.stroke);
@@ -88,6 +94,50 @@ function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf: 
   const geometry = pathBounds(transformPath(n.path, local, { expandCorners: true }));
   const ink = stroke && boundsOfRegions(strokeRegions(n.path, stroke, local));
   return inked(geometry, filled, ink);
+}
+
+interface Clip {
+  box: Box;
+  regions: readonly Path[];
+}
+
+function addClip(parent: Clip | undefined, path: Path, local: Matrix): Clip | null {
+  const silhouette = clipSilhouette(path);
+  if (!silhouette) return null;
+  const moved = transformPath(silhouette, local, { expandCorners: true });
+  const box = intersect(parent?.box, pathBounds(moved));
+  if (!box) return null;
+  const regions = parent?.regions ?? [];
+  return { box, regions: moved.kind === 'rect' ? regions : [...regions, moved] };
+}
+
+function boxPath(b: Box): Path {
+  return rectPath(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+}
+
+function clipLeaf(clip: Clip, box: Box, node: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, pxPerUnit: number): Box | null {
+  const overlap = intersect(clip.box, box);
+  if (!overlap || clip.regions.length === 0) return overlap;
+  const regions = node.kind === 'path' ? pathRegions(node, ctm, pxPerUnit) : [boxPath(box)];
+  const limits = [boxPath(clip.box), ...clip.regions];
+  const kept = regions.map((region) => pathIntersect(region, ...limits)).filter((region) => region.commands.length > 0);
+  return boundsOfRegions(kept);
+}
+
+function screenStroke(node: SvgPathNode): boolean {
+  return !!node.stroke && typeof node.stroke.width !== 'number'
+    && (!drawsOutline(node) || drawsAlignedCopy(node.stroke));
+}
+
+function pathRegions(node: SvgPathNode, ctm: Matrix, pxPerUnit: number): Path[] {
+  const local = node.rotation ? rotateAboutCenter(ctm, pathBounds(node.path), node.rotation) : ctm;
+  const moved = transformPath(node.path, local, { expandCorners: true });
+  const stroke = node.stroke && kitStroke(node.stroke);
+  const regions = !stroke ? [] : screenStroke(node)
+    ? strokeRegions(moved, { ...stroke, width: resolveScreenLength(node.stroke!.width, pxPerUnit) }, IDENTITY_MATRIX)
+    : strokeRegions(node.path, stroke, local);
+  if (node.fill.kind !== 'none') regions.push(moved);
+  return regions;
 }
 
 function axisAligned([a, b, c, d]: Matrix): boolean {

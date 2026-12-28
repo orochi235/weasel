@@ -206,7 +206,7 @@ it('frames the closed fill without the unused open subpath', () => {
 });
 
 it('frames a rotated circle by its drawn geometry', () => {
-  const path = ellipsePath(0, 0, 50, 50);
+  const path = ellipsePath({ x: 0, y: 0, width: 100, height: 100 });
   const bounds = svgBoundsOf([{ kind: 'path', path, fill: INK, rotation: Math.PI / 4 }]);
   expect(bounds.width).toBeCloseTo(100);
   expect(bounds.height).toBeCloseTo(100);
@@ -220,4 +220,13 @@ it('fits non-scaling ink in a smaller output viewport', () => {
   ], { width: 50, height: 22.5 });
   const [, y, w, h] = viewBoxOf(svg);
   expect(-y! * Math.min(50 / w!, 22.5 / h!)).toBeCloseTo(5);
+});
+
+it('excludes artwork in the empty corner of a triangular clip', () => {
+  const clip = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(0, 100).close().build();
+  const square = { kind: 'rect', x: 85, y: 85, width: 10, height: 10 } as const;
+  expect(svgBoundsOf([
+    { kind: 'path', path: RECT, fill: INK },
+    { kind: 'group', clip, children: [{ kind: 'path', path: square, fill: INK }] },
+  ])).toEqual({ x: 0, y: 0, width: 10, height: 10 });
 });
