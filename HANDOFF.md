@@ -11,20 +11,20 @@ Mike, word for word, ~22:20: "let's stop all the landings and just do it manuall
 runs not on `main`: `git branch --no-merged main | grep -c scour`, read again after the leftovers below are deleted.
 
 **Branch `batch/2026-12-28-hand39`, worktree `.worktrees/batch-hand39`: everything is merged, nothing has landed.** It holds fix runs 2337
-(svg.export), 2356 (svg.references), 2358 (svg.geometry), 2323 (forge.shell.tree), 2272 (forge.vite.watch), and 2128 (hud.loupe), with
+(svg.export), 2356 (svg.references), 2358 (svg.geometry), 2323 (forge.shell.tree), 2272 (forge.vite.watch), 2128 (hud.loupe), and 2364 (forge.shell.cssVars_2), with
 `next-lanes`, `reset-at-default`, `geom-warp-lane`, `animator-five`, and `ci-linux`. Logs and scripts are in
 `~/.local/state/weasel-hand39/`.
 
 - **Passed on the fleet at `0534de8700`:** eslint on svg, stroke, loupe, hud's loupe, and forge's vite; svg and stroke's tests; loupe, hud, forge
   vite, and labkit loupe tests.
-- **Typecheck:** the first run went to msb-uai and read that node's own weasel checkout (`docs/fleet.md`, "A typecheck sent by hand"), so its
-  337 errors mean nothing. The rerun prefers studio: `hand39-types2.log` ends `=== pre39 types ... exited 0` when good.
+- **Typecheck: no valid result yet.** Plain `npm run typecheck` on msb-uai and on teitou read that node's own weasel checkout (`docs/fleet.md`, "A
+  typecheck sent by hand"), so its 300-odd errors mean nothing. `gate39.sh` runs the whole gate project through vitest, which rewrites the file at
+  fault; `hand39-gate.log` ends `=== gate39 at <sha> exited 0` when good.
 
 **Next, in order:**
 
-1. Read the typecheck, and fix what it finds.
-2. forge.shell.cssVars_2 (run 2364): `hold-cssvars.sh` there runs detached and stops the run once its last batch is committed, before it can
-   land; `hold-cssvars.log` says so. If it is done, merge `scour2364-forge.shell.cssVars_2-b2` in. If not, leave it for the next batch.
+1. Read `hand39-gate.log`, and fix what it finds.
+2. forge.shell.cssVars_2 (run 2364) is merged in too, all 24 fixes, its run stopped before it verified. Nothing has tested it yet: the batch run does.
 3. Merge `main` in again, then one `npm run test:batch` from the worktree, detached with setsid to a log of its own. The batch touches
    `vitest.config.ts`, so it is a full run. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app`
    consumers, the bundle smoke script, and `check:unnameable`.
