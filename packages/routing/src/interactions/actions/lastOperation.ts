@@ -239,13 +239,13 @@ export class LastOperationKeeper implements LastOperationStore {
       if (!history) return invoker.run(deps, given);
       const resolved = invokedParams(action, given);
       const schema = schemaOf(resolved);
-      if (!schema) return withResolvedParams(resolved, (params) => invoker.run(deps, params));
+      if (!schema) return withResolvedParams(action, resolved, (params) => invoker.run(deps, params));
       const restore = host.takeSelection(origin);
       const values = formValues(schema, leavesOf(resolved));
       // Bound as the form is read, before the run can change what the tunings answer.
       const keep = keepOf(host, action);
       const stack = editStackOf(history);
-      const { out, entry } = soleEntry(stack, () => withResolvedParams(resolved, (params) => invoker.run(deps, params)));
+      const { out, entry } = soleEntry(stack, () => withResolvedParams(action, resolved, (params) => invoker.run(deps, params)));
       if (entry !== null && out !== 'pass') {
         const op = { id: action.id, label: schema.name || action.label, schema, values };
         const rerun = (v: Record<string, unknown>) => host.rerun(action.id, withValues(resolved, v), origin);
@@ -295,7 +295,7 @@ export class LastOperationKeeper implements LastOperationStore {
       let handle: OngoingHandle;
       try {
         handle = within(() => driven
-          ? withResolvedParams(driven, (params) => invoker.start({ ...ctx, params }, opts))
+          ? withResolvedParams(action, driven, (params) => invoker.start({ ...ctx, params }, opts))
           : invoker.start(ctx, opts));
       } catch (err) {
         watch?.stop();
@@ -313,7 +313,7 @@ export class LastOperationKeeper implements LastOperationStore {
       const moved: OngoingHandle['onMove'] = (moveCtx) => {
         if (!uiDriven) return within(() => onMove?.call(handle, moveCtx));
         driven = invokedParams(action, moveCtx.params);
-        return within(() => withResolvedParams(driven!, (params) => onMove?.call(handle, { ...moveCtx, params })));
+        return within(() => withResolvedParams(action, driven!, (params) => onMove?.call(handle, { ...moveCtx, params })));
       };
       const ended: OngoingHandle['onEnd'] = (endCtx, reason) => {
         // A UI-driven edit's last update replaced its params whole; a gesture runs on what its binding passed.

@@ -10,6 +10,7 @@ import type { DepName, DepRegistry } from './depRegistry';
 import type { ActionDeps } from './invoker';
 import { eligibleViewFor, enabledFor } from './runGates';
 import { eligibleNow } from '../dispatcher/ranking';
+import type { InvocationOrigin } from './pressScope';
 import type { GestureWhere, LastOperationHost } from './lastOperation';
 import { bindKeeps, keepParams, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
 
@@ -37,17 +38,24 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
     if (!where) return enabledFor(a, depsFor(a, r), params).enabled;
     return checkEnabledCarrying(a, where.scope?.depsOf(a) ?? depsFor(a, r), where.at, where.carried, params, where.viewId).enabled;
   };
+  const dep = <K extends DepName>(name: K, origin: InvocationOrigin | undefined) => {
+    const view = origin?.scope;
+    return view?.dep ? view.dep(name) : scope.deps()?.get(name);
+  };
   return {
-    history: (origin) => ((origin?.scope?.dep ?? scope.deps()?.get)?.('history' as DepName) as History | undefined) ?? null,
-    takeSelection: (origin) => (origin?.scope?.dep ?? scope.deps()?.get)?.('selectionSnapshot')?.take() ?? null,
+    history: (origin) => (dep('history' as DepName, origin) as History | undefined) ?? null,
+    takeSelection: (origin) => dep('selectionSnapshot', origin)?.take() ?? null,
     paramsOf: (id, given) => tunedParams(scope.tuningsOf(id), given),
-    admits: (id, params, where) => withResolvedParams(params, (resolved) => admits(scope.resolve(id), resolved, where)),
+    admits: (id, params, where) => {
+      const action = scope.resolve(id);
+      return action !== undefined && withResolvedParams(action, params, (resolved) => admits(action, resolved, where));
+    },
     registered: (id) => scope.registrant(id),
     rerun: (id, params, origin) => {
       const a = scope.resolve(id);
       const invoker = a?.invoker;
       if (!a || invoker?.timing !== 'immediate') return false;
-      return withResolvedParams(params, (resolved) => admits(a, resolved, origin)
+      return withResolvedParams(a, params, (resolved) => admits(a, resolved, origin)
         && invoker.run(origin?.scope?.depsOf(a) ?? depsFor(a, scope.deps()), resolved) !== 'pass');
     },
     keep: (id, params, tunings) => keepParams(tunings ?? scope.tuningsOf(id), params),
