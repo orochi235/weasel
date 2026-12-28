@@ -53,17 +53,30 @@ function framesBetween(doc: Document, el: Element): Element[] {
   return frames;
 }
 
-/** `el`'s rect in `doc`'s viewport: an element inside a frame is offset by each frame's content box. */
-function rectIn(doc: Document, el: Element): { left: number; top: number; width: number; height: number } {
+type OutlineRect = { left: number; top: number; width: number; height: number };
+
+/** The visible part of the element after clipping through each enclosing frame. */
+function rectIn(doc: Document, el: Element): OutlineRect | null {
   let { left, top, width, height } = el.getBoundingClientRect();
   for (const frame of framesBetween(doc, el)) {
     const at = frame.getBoundingClientRect();
     const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
     const { offsetWidth, offsetHeight } = frame as HTMLElement;
+    const paddingLeft = parseFloat(style?.paddingLeft ?? '') || 0;
+    const paddingTop = parseFloat(style?.paddingTop ?? '') || 0;
+    const contentWidth = frame.clientWidth - paddingLeft - (parseFloat(style?.paddingRight ?? '') || 0);
+    const contentHeight = frame.clientHeight - paddingTop - (parseFloat(style?.paddingBottom ?? '') || 0);
+    const right = Math.min(left + width, contentWidth);
+    const bottom = Math.min(top + height, contentHeight);
+    left = Math.max(left, 0);
+    top = Math.max(top, 0);
+    width = right - left;
+    height = bottom - top;
+    if (width <= 0 || height <= 0) return null;
     const scaleX = offsetWidth ? at.width / offsetWidth : 1;
     const scaleY = offsetHeight ? at.height / offsetHeight : 1;
-    left = at.left + (left + frame.clientLeft + (parseFloat(style?.paddingLeft ?? '') || 0)) * scaleX;
-    top = at.top + (top + frame.clientTop + (parseFloat(style?.paddingTop ?? '') || 0)) * scaleY;
+    left = at.left + (left + frame.clientLeft + paddingLeft) * scaleX;
+    top = at.top + (top + frame.clientTop + paddingTop) * scaleY;
     width *= scaleX;
     height *= scaleY;
   }
@@ -83,6 +96,8 @@ export function createA11yHighlighter(doc: Document, root: Document | Element = 
   const place = () => {
     for (const { el, box } of boxes) {
       const rect = rectIn(doc, el);
+      box.style.display = rect ? '' : 'none';
+      if (!rect) continue;
       box.style.left = `${rect.left}px`;
       box.style.top = `${rect.top}px`;
       box.style.width = `${rect.width}px`;
