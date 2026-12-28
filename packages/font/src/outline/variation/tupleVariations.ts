@@ -201,7 +201,8 @@ export function gvarReader(
 /** The deltas of the font's `count` control values at `coords`, or `null` when its `cvar` is absent or damaged. */
 export function cvarDeltas(sfnt: ArrayBuffer, coords: readonly number[], count: number): Float64Array | null {
   const cvar = tableOf(sfnt, 'cvar');
-  return cvar && inRange(() => {
+  if (!cvar || cvar.byteLength < 8 || cvar.getUint32(0) !== 0x00010000) return null;
+  return inRange(() => {
     const sharedPeakAt = () => { throw new RangeError('cvar holds no shared tuples'); };
     return sumTuples({ table: cvar, at: 4, base: 0, sharedPeakAt }, coords, count, 1, null)[0]!;
   });

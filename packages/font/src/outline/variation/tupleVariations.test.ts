@@ -42,3 +42,7 @@ it('bounds gvar data when followed by another glyph record', () => {
   expect(read(0, 0, null)).toBeNull();
   expect(read(1, 0, null)?.dx).toEqual(new Float64Array(4));
 });
+
+it.each([[2, 0], [1, 1]])('keeps original control values for cvar version %s.%s', (major, minor) => {
+  expect(cvarDeltas(cvar(tuples([[0, 10]]), major, minor), [1], 1)).toBeNull();
+});
