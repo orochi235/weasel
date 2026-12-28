@@ -162,6 +162,17 @@ export function clipTimingOf(clip: Clip): ClipTiming {
   return { duration: clip.duration ?? last, passes };
 }
 
+/** Whether the weight of `track` is keyed, so no writer can carry the track; warns, and of any other weight the format
+ *  drops, which the Lottie writer reports by itself. */
+function weighsKeyed({ target, weight }: ClipSampledTrack, format: ClipFormat, warn: Warn): boolean {
+  if (Array.isArray(weight)) {
+    warn(`${target} mixes with what is beneath it by a weight that moves, which ${format} cannot carry; it is skipped`);
+    return true;
+  }
+  if (format !== 'Lottie' && weight !== undefined && weight !== 1) warn(`${target} is weighed against what is beneath it, which ${format} cannot do; it is written whole`);
+  return false;
+}
+
 const pastEndWarning = (target: string, duration: number): string => `${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`;
 
 /**
@@ -205,6 +216,7 @@ export function planClip(
       warn(`${target} moves ${prop}, which ${format} cannot animate on ${reach.as}; it is skipped`);
       continue;
     }
+    if (weighsKeyed(track, format, warn)) continue;
     const adds = track.composite === 'add';
     if (adds && (format === 'Lottie' || !STACKS.has(smilKind(prop)))) {
       warn(`${target} adds onto the ${prop} beneath it, which ${format} cannot add for it; it is skipped`);
@@ -295,6 +307,7 @@ function withTrimsAsDashes(
   // An edge that starts after the pass never plays in it: it rests at the node's own trim, as an edge with no track.
   const clip = { ...given, tracks: given.tracks.filter((t) => {
     if (trimmedIdOf(t) === undefined) return true;
+    if (weighsKeyed(t as ClipSampledTrack, format, warn)) return false;
     const { target, keys } = t as ClipSampledTrack;
     if (keys[0].t > duration) {
       warn(pastEndWarning(target!, duration));

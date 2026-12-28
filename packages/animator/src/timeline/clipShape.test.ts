@@ -20,6 +20,15 @@ describe('checkClip', () => {
     );
   });
 
+  it('takes a weight as keys of finite numbers in time order, and refuses any other list', () => {
+    const weighed = (weight: unknown) => ({ version: 1, tracks: [{ kind: 'sampled', keys: [{ t: 0, value: 0 }], weight }] });
+    expect(() => checkClip(weighed([{ t: 0, value: 0 }, { t: 50, value: 1, easing: 'easeInOutSine' }]))).not.toThrow();
+    expect(() => checkClip(weighed([]))).toThrow("bindClip: track 0's weight has no keys.");
+    expect(() => checkClip(weighed([{ t: 0, value: 'x' }]))).toThrow("bindClip: track 0's weight's key 0's value is not a finite number.");
+    expect(() => checkClip(weighed([{ t: 9, value: 0 }, { t: 0, value: 1 }]))).toThrow("bindClip: track 0's weight's key 1's t is before the key ahead of it.");
+    expect(() => checkClip(weighed({ t: 0 }))).toThrow("bindClip: track 0's weight is neither a number, a name, nor a list of keys.");
+  });
+
   it('refuses events out of time order, naming the event', () => {
     expect(() => checkClip({ version: 1, tracks: [{ kind: 'event', events: [{ t: 50, name: 'a' }, { t: 10, name: 'b' }] }] })).toThrow(
       "bindClip: track 0's event 1's t is before the event ahead of it.",

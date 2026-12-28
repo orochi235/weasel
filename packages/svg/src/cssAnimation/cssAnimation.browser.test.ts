@@ -107,6 +107,26 @@ function compareStackedOpacity(css: string, body: string, times: number[]): void
   }
 }
 
+/** `parsed`'s whole clip played on one target of number lists, committed at `own`: what it holds at each time, by the target's name. */
+function listsAt(svg: string, own: number[], times: number[]): { name: string; values: number[][] } {
+  const parsed = parseSvg(svg);
+  expect(parsed.warnings).toEqual([]);
+  let committed = own;
+  let name = '';
+  const target = createTarget<number[]>({ get: () => committed, set: (v) => { committed = v; } });
+  let clock = 0;
+  const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+  const binder = { target: (n: string) => { name = n; return target; }, interpolate: INTERPOLATIONS };
+  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, binder), autoplay: false });
+  const values = times.map((t) => {
+    timeline.seek(t);
+    hosted.tick(clock += 16);
+    return target.read();
+  });
+  hosted.dispose();
+  return { name, values };
+}
+
 const RECT = '<rect id="r" x="10" y="10" width="20" height="10" stroke="#000" stroke-width="4"/>';
 const TIMES = [0, 90, 250, 400, 500, 610, 750, 930, 999, 1000, 1200];
 
@@ -187,6 +207,33 @@ describe('CSS animation import against Chromium', () => {
       'a 1s linear, b 1s linear 1s forwards', 'a 2s linear forwards, b 500ms ease-in 500ms', 'a 1s linear 500ms, b 1s linear',
       'a 400ms linear infinite, b 1s linear 1s', 'a 100ms linear 20, b 500ms linear 750ms both', 'a 1s linear, b 0s 500ms forwards',
     ]) compareStackedOpacity(`${two}#r { animation: ${list} }`, body, times);
+  });
+
+  it('runs from or to what the animation beneath shows where the keyframes give no value there', () => {
+    const frames = '@keyframes a { from { opacity: 0.1 } to { opacity: 0.9 } } @keyframes to { to { opacity: 0.2 } } @keyframes from { from { opacity: 1 } } '
+      + '@keyframes mid { 30% { opacity: 1 } 60% { opacity: 0.3 } } ';
+    const times = [0, 130, 260, 500, 777, 999, 1000, 1400, 1700, 2100, 2600];
+    for (const list of [
+      'a 2s linear, to 1s linear', 'a 2s linear, to 1s ease-in-out 500ms both', 'a 2s linear forwards, from 1s ease-out 250ms', 'a 2s linear, mid 1s linear 400ms',
+      'a 700ms linear infinite alternate, to 1s steps(4, jump-start) 100ms', 'a 2s linear, to 300ms linear 5.5 alternate', 'a 2s linear both, to 1s linear reverse both',
+      'a 2s linear, to 1s linear 0.6 forwards', 'a 900ms linear, to 2s linear', 'a 2s linear, mid 500ms ease-in infinite, to 1s linear 200ms',
+    ]) compareStackedOpacity(`${frames}#r { animation: ${list} }`, '<rect id="r" width="10" height="10" opacity="0.5"/>', times);
+  });
+
+  it('runs a transform and a color from what the animation beneath shows', () => {
+    const turns = SVG('@keyframes a { from { transform: translate(0, 0) rotate(0deg) } to { transform: translate(20px, 5px) rotate(200deg) } } '
+      + '@keyframes b { to { transform: translate(5px, 30px) rotate(-90deg) } } #r { animation: a 2s linear, b 1s ease-in 500ms }', RECT);
+    const times = [100, 300, 700, 1100, 1400, 1700];
+    const matrices = browserAt(turns, times, (el) => {
+      const m = el.getCTM()!;
+      return [m.a, m.b, m.c, m.d, m.e, m.f];
+    });
+    const moved = listsAt(turns, [], times);
+    times.forEach((t, i) => near(cssTransformMatrix(moved.name.split('.transform.')[1], moved.values[i]), matrices[i], `transform at ${t}`));
+    const fills = SVG('@keyframes a { from { fill: #ff0000 } to { fill: #0000ff } } @keyframes b { to { fill: #00ff00 } } #r { animation: a 2s linear, b 1s linear 200ms }', RECT);
+    const colors = browserAt(fills, times, (el) => (getComputedStyle(el).fill.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Number(n) / 255));
+    const shown = listsAt(fills, [0, 0, 0, 1], times);
+    times.forEach((t, i) => near(shown.values[i].slice(0, 3), colors[i], `fill at ${t}`));
   });
 
   it('fills with an animation of no duration', () => {

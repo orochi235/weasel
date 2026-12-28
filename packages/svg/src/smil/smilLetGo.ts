@@ -5,6 +5,7 @@
 import type { ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
 import type { Interval } from './smilTime';
 import { addValues, type SmilValue } from './smilValues';
+import { mixed } from './weighed';
 
 /** One interval of an animation as it lies on its attribute: when it plays, how it composites, the key it lets go
  *  by where it lets go, and the value it holds where it freezes. */
@@ -15,6 +16,8 @@ export interface Layer {
   composite?: ClipSampledTrack['composite'];
   letGo?: ClipKey;
   frozen?: SmilValue;
+  /** How much of what it froze on shows, the rest what is beneath it. Default all of it. */
+  share?: number;
 }
 
 /** The last key of `tracks`' last sampled track: where an animation lets go, or holds what it froze on. */
@@ -45,7 +48,7 @@ function beneath(layers: readonly Layer[], moves: string, t: number, own: SmilVa
     if (under.moves !== moves || under.at.begin > t || under.composite === undefined) continue;
     if (under.at.end > t) return own;
     if (under.frozen === undefined) continue;
-    if (under.composite === 'replace') return plus(under.frozen);
+    if (under.composite === 'replace') return plus(mixed(under.share === undefined ? under.frozen : beneath(layers.slice(0, j), moves, t, own), under.frozen, under.share ?? 1));
     added = added === null ? under.frozen : addValues(added, under.frozen);
     if (added === null) return own;
   }

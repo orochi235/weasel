@@ -65,7 +65,7 @@ function retiming(track: Raw, where: string): void {
 }
 
 /** Throws where an item's `t` falls before the one ahead of it: sampling and event search read a track in time order. */
-function inOrder(items: unknown[], where: string, item: string): void {
+function inOrder(items: readonly unknown[], where: string, item: string): void {
   for (let i = 1; i < items.length; i += 1) {
     need((items[i] as Raw).t as number >= ((items[i - 1] as Raw).t as number), `${where}'s ${item} ${i}'s t`, `is before the ${item} ahead of it`);
   }
@@ -74,15 +74,27 @@ function inOrder(items: unknown[], where: string, item: string): void {
 function sampled(track: Raw, where: string): void {
   optionalString(track.target, `${where}'s target`);
   optionalString(track.interpolate, `${where}'s interpolate`);
-  need(track.weight === undefined || typeof track.weight === 'number' || typeof track.weight === 'string', `${where}'s weight`, 'is neither a number nor a name');
+  weight(track.weight, `${where}'s weight`);
   need(track.composite === undefined || track.composite === 'replace' || track.composite === 'add', `${where}'s composite`, 'is neither "replace" nor "add"');
   need(track.pace === undefined || track.pace === 'stop' || track.pace === 'path', `${where}'s pace`, 'is neither "stop" nor "path"');
   const face = track.face as Raw | undefined;
   need(face === undefined || (isRaw(face) && (face.offset === undefined || Number.isFinite(face.offset))), `${where}'s face`, 'is not an object with a finite offset');
-  const { axes, keys } = track;
+  const { axes } = track;
   need(axes === undefined || (Array.isArray(axes) && axes.every((a) => typeof a === 'number' || typeof a === 'string')), `${where}'s axes`, 'is not a list of axes');
-  need(Array.isArray(keys), where, 'has no keys list');
-  (keys as unknown[]).forEach((key, i) => {
+  need(Array.isArray(track.keys), where, 'has no keys list');
+  keyList(track.keys as unknown[], where);
+}
+
+/** A weight: a number, a name, or keys that each hold a finite number. */
+function weight(v: unknown, where: string): void {
+  if (!Array.isArray(v)) return need(v === undefined || typeof v === 'number' || typeof v === 'string', where, 'is neither a number, a name, nor a list of keys');
+  need(v.length > 0, where, 'has no keys');
+  keyList(v, where);
+  v.forEach((key: Raw, i) => need(Number.isFinite(key.value), `${where}'s key ${i}'s value`, 'is not a finite number'));
+}
+
+function keyList(keys: readonly unknown[], where: string): void {
+  keys.forEach((key, i) => {
     const at = `${where}'s key ${i}`;
     need(isRaw(key), at, 'is not an object');
     need(typeof (key as Raw).t === 'number', `${at}'s t`, 'is not a number');
@@ -93,7 +105,7 @@ function sampled(track: Raw, where: string): void {
     need(back === undefined || typeof back === 'boolean', `${at}'s back`, 'is neither true nor false');
     optionalString((key as Raw).id, `${at}'s id`);
   });
-  inOrder(keys as unknown[], where, 'key');
+  inOrder(keys, where, 'key');
 }
 
 /** Throws where a key's handles are not an object of number lists under `in` and `out`. */

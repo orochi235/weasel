@@ -1510,13 +1510,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   `RangeError`. Closes when a canvas past a lowered fake limit draws its whole scene, picks the right node, and reads
   back on both backends, and repainting it at an unchanged size does not resize it.
 
-- **(P3) [agent] A clip track's weight can be keyed over time (scour svg.cssAnimation D53).** A replacing CSS
-  animation with no 0% or 100% keyframe starts or ends at whatever the animation beneath it shows, and the import uses
-  the element's static value. The exact answer is the keyframe's value at a weight eased from 0 to 1 over what lies
-  beneath, but a track's weight is fixed. Key it, in blits first if its mixing lacks it; SMIL's to-animations, which
-  warn of the same limit in `smil.ts`, use it too. Closes when a replacing CSS animation with only a `to`, over a
-  lower one still running, matches Chromium at sampled times.
-
 - **(P3) [agent] CSS transform animations resolve percentages at import and do not reach `<use>` copies (scour
   svg.cssAnimation D93, D95).** `transformMoved` turns percentages into user units once, against the source element's
   unanimated box, and `underTransform` records nothing under a `<use>`. Keep a transform track's percentage parts, and

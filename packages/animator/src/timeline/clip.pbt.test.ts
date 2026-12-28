@@ -29,7 +29,8 @@ const label = opt(fc.string({ maxLength: 4 }));
 const onTarget: fc.Arbitrary<ClipTrack> = fc.record({
   kind: fc.constant('sampled' as const), label, target: fc.constant('pos'),
   keys: fc.array(fc.record({ t, value: fc.record({ x: num, y: num }), easing }), { minLength: 1, maxLength: 4 }).map(sorted),
-  weight: opt(fc.oneof(fc.double({ min: 0, max: 1, noNaN: true }), fc.constant('fade'))),
+  weight: opt(fc.oneof(fc.double({ min: 0, max: 1, noNaN: true }), fc.constant('fade'),
+    fc.array(fc.record({ t, value: num, easing }), { minLength: 1, maxLength: 3 }).map(sorted))),
   axes: opt(fc.constantFrom(['x'], ['y'], ['x', 'y'], [0], [1, 0])),
 }, { requiredKeys: ['kind', 'target', 'keys'] }) as fc.Arbitrary<ClipTrack>;
 const offTarget: fc.Arbitrary<ClipTrack> = fc.record({

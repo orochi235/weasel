@@ -60,8 +60,10 @@ export interface SampledTrack<T, N extends string = AxisName<T>> {
   targetName?: string;
   /** What `interpolate` goes by in a clip, as `targetName` is for `target`. */
   interpolateName?: string;
-  /** The track's share among the target's holds, as `HoldOptions.weight`. Default 1. */
-  weight?: number | (() => number);
+  /** The track's share among the target's holds, as `HoldOptions.weight`: a number, a function read each frame, or
+   *  keyframes on the track's own clock, eased as `keys` are and standing at the first before it and the last after
+   *  it. An easing that overshoots is held to 0..1, as any weight is. Default 1. */
+  weight?: number | (() => number) | Keyframe<number>[];
   /** What a function `weight` goes by in a clip, as `targetName` is for `target`. */
   weightName?: string;
   /** The axes of the target the track holds, by name or by index, as `HoldOptions.axes`.

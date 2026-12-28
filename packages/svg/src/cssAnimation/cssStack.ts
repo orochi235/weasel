@@ -2,14 +2,16 @@
  * The clip tracks of the CSS animations of one property of one element. An animation shows from its delay to its end,
  * and past either where it fills there. One alone is keyed with the element's own value around that. Of several, the
  * last in the list that is showing covers those before it, or adds onto them, and what it covers shows again once it
- * lets go. A hold lies over those that joined its target before it, whatever their order in the clip, so time is cut
+ * lets go; one that starts or ends at what is beneath it is weighed over it (`cssMix`). A hold lies over those that joined its target before it, whatever their order in the clip, so time is cut
  * wherever what shows changes: each stretch is a nested timeline holding just what shows there, from the bottom up.
  */
 import type { ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import type { CssAnimation, CssComposition } from './cssTiming';
 import { endValue, firstValue, fromLastPeriod, keysOf, periodKeys, periodOf, repeatsOf, valueAtZero, type Blend, type Stop } from './cssKeys';
+import { leftBy, mixable, mixLayers, type Mix } from './cssMix';
 import { commonTransformType, recastTransform } from './cssTransformTrack';
 import { FOREVER } from '../smil/smilLayout';
+import { weighed } from '../smil/weighed';
 import { addValues, dashesAlike, sameShape, type SmilValue } from '../smil/smilValues';
 
 /** Where a looping track starts, how long one period of it is, and whether it shows its first value before it starts,
@@ -40,6 +42,9 @@ export interface Moved extends Blend {
   type?: string;
   /** For a transform, whether its values take up the element's own. */
   joins?: boolean;
+  /** Where its keyframes give no value at 0% or 100%, what it shows over another animation of the property; null where
+   *  that is nothing a weight can give. `values` start or end at the element's own there. */
+  mix?: Mix | null;
 }
 
 /** One animation of a property, and when it shows. */
@@ -175,10 +180,21 @@ function layerTracks(id: string, layer: Layer, run: Run, until: number): ClipTra
   return [...loopsOf(run), sampledOf(id, layer, keys)];
 }
 
-/** Those of `layers` that show from `from` to `to`, a stretch none starts or ends within: the last that replaces, and what adds onto it. */
+/** Those of `layers` that show from `from` to `to`, a stretch none starts or ends within: the last that covers what is
+ *  under it, and what adds onto it or mixes with it. */
 function shownIn(layers: readonly Layer[], from: number, to: number): Layer[] {
   const on = layers.filter((l) => l.from <= from && l.to >= to);
-  return on.slice(Math.max(0, on.map((l) => l.moved.adds !== true).lastIndexOf(true)));
+  return on.slice(Math.max(0, on.map((l) => l.moved.adds !== true && !l.moved.mix).lastIndexOf(true)));
+}
+
+/** Those of `layers` the last of them ever shows over. */
+function beneathLast(layers: readonly Layer[]): Layer[] {
+  const last = layers.at(-1)!;
+  const under = stretchesOf(layers.flatMap((l) => [l.from, l.to])).flatMap(({ from, to }) => {
+    const shown = shownIn(layers, from, to);
+    return shown.at(-1) === last ? shown.slice(0, -1) : [];
+  });
+  return layers.filter((l) => under.includes(l));
 }
 
 /** The stretches `at` and 0 cut time into, the last going on for good. */
@@ -189,13 +205,14 @@ function stretchesOf(at: readonly number[]): { from: number; to: number }[] {
 
 /** `layers` of a transform with their values as one type, so they share a target; any others as they are. */
 function onOneTarget(id: string, layers: readonly Layer[]): Layer[] {
-  const types = layers.flatMap(({ moved }) => moved.type ?? []);
+  const types = layers.flatMap(({ moved }) => [moved.type ?? [], moved.mix?.type ?? []].flat());
   if (types.length === 0) return [...layers];
   const type = commonTransformType(types);
   return layers.map((layer): Layer => {
     const { moved } = layer;
-    const recast = (v: SmilValue): SmilValue => recastTransform(moved.type!, type, v as number[]);
-    return { ...layer, moved: { ...moved, type, target: `${id}.transform.${type}`, values: moved.values.map(recast), rest: moved.rest && recast(moved.rest) } };
+    const recast = (v: SmilValue, from = moved.type!): SmilValue => recastTransform(from, type, v as number[]);
+    const mix = moved.mix && { ...moved.mix, type, values: moved.mix.values.map((v) => recast(v, moved.mix!.type)) };
+    return { ...layer, moved: { ...moved, type, target: `${id}.transform.${type}`, values: moved.values.map((v) => recast(v)), rest: moved.rest && recast(moved.rest), mix } };
   });
 }
 
@@ -203,17 +220,20 @@ function onOneTarget(id: string, layers: readonly Layer[]): Layer[] {
 function onOneShape(layers: readonly Layer[]): readonly Layer[] {
   if (!layers.some((l) => l.moved.dashes)) return layers;
   // The rest is the element's own, so every layer has the same.
-  const alike = dashesAlike(layers.flatMap((l) => l.moved.values), layers[0].moved.rest);
+  const alike = dashesAlike(layers.flatMap(({ moved }) => [...moved.values, ...(moved.mix?.values ?? [])]), layers[0].moved.rest);
   let at = 0;
   return layers.map((layer): Layer => {
+    const { mix } = layer.moved;
     const values = alike.values.slice(at, at += layer.moved.values.length);
-    return { ...layer, moved: { ...layer.moved, values, rest: alike.rest, lerps: sameShape(values) } };
+    const mixes = mix && { ...mix, values: alike.values.slice(at, at += mix.values.length) };
+    return { ...layer, moved: { ...layer.moved, values, rest: alike.rest, lerps: sameShape(values), mix: mixes } };
   });
 }
 
-/** The tracks `layers`, the animations of one property of `#id` in the order its list has them, come to. `covers` where
+/** The tracks `given`, the animations of one property of `#id` in the order its list has them, come to. `covers` where
  *  they hold a value at every time, for a SMIL animation beneath them that the element's own CSS keeps from showing. */
-export function propertyTracks(id: string, layers: readonly Layer[], covers = false): PropertyTracks {
+export function propertyTracks(id: string, given: readonly Layer[], warn: (message: string) => void, covers = false): PropertyTracks {
+  const layers = mixable(id, given, beneathLast, warn);
   const seen = new Set(stretchesOf(layers.flatMap((l) => [l.from, l.to])).flatMap(({ from, to }) => shownIn(layers, from, to)));
   const kept = onOneShape(layers.filter((l) => seen.has(l)));
   if (kept.length === 1) return aloneTracks(id, kept[0], covers);
@@ -222,8 +242,17 @@ export function propertyTracks(id: string, layers: readonly Layer[], covers = fa
   return stackedTracks(id, stacked, (stacked[0].moved.adds ? layers : stacked)[0].moved.rest);
 }
 
+/** The runs of a layer that mixes with what is under it: its values', and its weights'. */
+interface MixedRun { values: Layer; weights: Layer; run: Run; share: Run }
+
+function mixedRunOf(id: string, layer: Layer): MixedRun {
+  const { values, weights } = mixLayers(layer);
+  return { values, weights, run: runOf(id, values), share: runOf(id, weights) };
+}
+
 function stackedTracks(id: string, layers: readonly Layer[], rest: SmilValue | null): PropertyTracks {
   const runs = new Map(layers.map((l) => [l, runOf(id, l)]));
+  const mixes = new Map(layers.filter((l) => l.moved.mix).map((l) => [l, mixedRunOf(id, l)]));
   // A run's loop gives way to its last passes, whose hold would join over what adds onto it.
   const stretches = stretchesOf(layers.flatMap((l) => {
     const { end, loop } = runs.get(l)!;
@@ -240,18 +269,25 @@ function stackedTracks(id: string, layers: readonly Layer[], rest: SmilValue | n
   const held = rest === null && last.length > 0 && stretches.some(({ from, to }) => shownIn(layers, from, to).length === 0);
   const endless = held || last.some((l) => runsForever(l.a));
   const until = endless ? FOREVER : end;
+  // The lowest shown has only the element's own value under it, which it starts and ends at by itself.
+  const tracksOf = (l: Layer, i: number): ClipTrack[] => {
+    const mix = i > 0 ? mixes.get(l) : undefined;
+    return mix ? weighed(layerTracks(id, mix.values, mix.run, until), layerTracks(id, mix.weights, mix.share, until)) : layerTracks(id, l, runs.get(l)!, until);
+  };
   const tracks = (endless ? stretches : stretches.slice(0, -1)).flatMap(({ from, to }): ClipTimelineTrack[] => {
     const shown = shownIn(layers, from, to);
     if (shown.length === 0 && rest === null) return [];
     const based = shown.length > 0 && !shown[0].moved.adds;
     return [{
       kind: 'timeline', label: `#${id}`, at: 0, window: [from, Number.isFinite(to) ? to : null], ...(rest === null ? { restores: true } : {}),
-      timeline: { tracks: [...(based ? [] : own([0, until])), ...shown.flatMap((l) => layerTracks(id, l, runs.get(l)!, until))], ...(Number.isFinite(to) ? { duration: to } : {}) },
+      timeline: { tracks: [...(based ? [] : own([0, until])), ...shown.flatMap(tracksOf)], ...(Number.isFinite(to) ? { duration: to } : {}) },
     }];
   });
   if (endless) return { tracks, loops: new Map(), endless };
   // What stands once they are over is left on the element.
-  const over = last.reduce<SmilValue | null>((under, l) => {
+  const over = last.reduce<SmilValue | null>((under, l, i) => {
+    const mix = i > 0 ? mixes.get(l) : undefined;
+    if (mix && under !== null) return leftBy(under, mix.run.keys.at(-1)!.value as SmilValue, mix.share.keys.at(-1)!.value as SmilValue);
     const v = runs.get(l)!.keys.at(-1)!.value as SmilValue;
     return l.moved.adds && under !== null ? addValues(under, v) : v;
   }, rest);
