@@ -1,0 +1,394 @@
+{
+ "run": 2405,
+ "areas": [
+  {
+   "area": "editor.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useAutosave.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useSessionPersistence.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageVisit.ts",
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/paperLayer.ts",
+        "packages/core/src/core/pages/usePlacedPages.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePages.ts",
+        "packages/editor/src/usePageSettle.ts",
+        "packages/editor/src/usePageVisit.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageVisit.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/editor/src/usePageVisit.ts",
+        "packages/editor/src/usePages.ts",
+        "packages/editor/src/usePageSettle.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/usePageVisit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Newer capture failure survives an older write’s completion (scour) | fixed `ed88a96336`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Independent documents save without waiting on each other (scour) | fixed `f13a675296`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] A newer autosave replaces the waiting capture (scour) | fixed `ed88a96336`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Autosave capture order survives unmount and remount (scour) | fixed `ed88a96336`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] The latest scene starts writing on pagehide while a save is in flight (scour) | fixed `ed88a96336`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Switching targets retries the old target’s failed capture (scour) | fixed `ed88a96336`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Save completion reaches the original target’s reporter (scour) | fixed `ed88a96336`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A reused scene cannot save replacement content under retired keys (scour) | fixed `358897b902`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A replacement scene restores its history before autosaving (scour) | fixed `0a5fcf5105`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Implicit navigation skips hidden pages (scour) | fixed `f66a5c73db`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Paper rendering and stepping agree on page visibility (scour) | fixed `f66a5c73db`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Single-page settling skips hidden pages (scour) | fixed `f66a5c73db`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Workspace resize refits the previously fitted page (scour) | fixed `8127d5a86b`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Moving or resizing a page retargets its animated visit (scour) | fixed `a14be470e5`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] An animated visit retains its destination through intermediate frames (scour) | fixed `2f623a7ad2`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] The camera follows the held fallback after deletion (scour) | fixed `dcca5c66a4`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2405-editor.hooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 63,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.4539692000000002,
+     "minutes": 14.959483333333333
+    },
+    {
+     "n": 2,
+     "on": "93b3f4ca11386aed36ad1e12089e4b30ae2b7123",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useHoldContentUnderChrome.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useHoldContentUnderChrome.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useDocClipboard.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/useEditorRulers.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/editor/src/pageLattice.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/historyForm.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Fallback pages use destination layers (scour) — fixed `28ed13b1c1`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Page adoption reports each skipped derivation once (scour) — fixed `37a63c30a5`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Data migration preserves page structure (scour) — fixed `fe2712fa27`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Chrome compensation uses layout height under unequal scaling (scour) — fixed `1d1a92b597`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Chrome compensation excludes simultaneous wrapping (scour) — fixed `1d1a92b597`. Recorded the wrapping rule in `docs/unruled.md`. The temporary reproduction passed and was removed.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Document clipboard shortcuts run between gestures (scour) — fixed `16cfc33152`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Equal ruler origins preserve active guide drags (scour) — fixed `21622438ec`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Pasteboard drawings snap to the shown page’s grid (scour) — fixed `3ebd4b4f41`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Restored undo and redo survive persistence unmount (scour) — fixed `3d8b8654b7`",
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2405-editor.hooks-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 63,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.5724273000000002,
+     "minutes": 7.027583333333333
+    }
+   ]
+  }
+ ],
+ "commit": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+ "on": "main",
+ "started": "2026-12-28T19:32:01.465Z"
+}
