@@ -11,7 +11,7 @@ import { createEmitter, getOwn, setOwn } from '@weasel-js/registry';
 import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { actionTunings, invokedParams, runsInvoker, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
-import { immediateOrigin, originOf, type InvocationOrigin } from './pressScope';
+import { immediateOrigin, originOf, type InvocationOrigin, type PressScope } from './pressScope';
 import { handleWith } from './handleWith';
 import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
 import { formValues, leavesOf, withValues } from './lastOperationValues';
@@ -55,7 +55,8 @@ export interface GestureWhere {
   at: { x: number; y: number } | undefined;
   carried: Carried | undefined;
   viewId: string | null | undefined;
-  scope?: InvocationOrigin['scope'];
+  /** The scope of the view it was offered in, asked again when the operation reruns. */
+  scope?: PressScope | undefined;
 }
 
 /** What the store reads from the scope an operation ran in. */

@@ -9,7 +9,9 @@ import type { GestureWhere } from './lastOperation';
 import type { Action } from './action';
 import type { ActionDeps, InvocationCtx } from './invoker';
 
+/** What the view a press was routed to answers now, for a run that outlives the press or is run again after it. */
 export interface PressScope {
+  /** Reads one dep there now. */
   dep?: DepRegistry['get'];
   /** The deps `action` runs with there now. */
   depsOf(action: Action): ActionDeps;
@@ -31,7 +33,9 @@ export function pressScopeOf(ctx: InvocationCtx): PressScope | undefined {
   return (ctx as Scoped)[SCOPE];
 }
 
+/** Where an invocation came from: where its gesture was offered, and the scope of the view that took it. */
 export interface InvocationOrigin extends GestureWhere {
+  /** `undefined` where no dispatcher routed the press. */
   scope: PressScope | undefined;
 }
 
