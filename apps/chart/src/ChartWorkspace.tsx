@@ -128,11 +128,9 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   usePublishEditorTools(tools, SHEET_TOOL_SETS);
   const [themeOpen, setThemeOpen] = useState(false);
 
-  const textEdit = useSceneTextEdit(scene, host, {
+  useSceneTextEdit(scene, host, {
     escape: 'commit', isText: isEditableText, isPlain: isPlainText, dropEmpty: isEdgeLabel, onEnd: (id, wrote) => endTextEdit(scene, id, wrote),
   });
-  const editingId = textEdit.editingId;
-  const alphaFor = useCallback((id: string) => (id === editingId ? 0 : 1), [editingId]);
 
 
   return (
@@ -165,7 +163,6 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
                 ambient={ambient}
                 actions={ACTIONS}
                 onToolsCreated={setTools}
-                alphaFor={alphaFor}
                 layers={layers}
                 toolOptionValues={toolOptionValues}
               >
