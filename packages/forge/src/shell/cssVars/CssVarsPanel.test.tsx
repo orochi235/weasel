@@ -96,20 +96,22 @@ function row(scope: ReturnType<typeof vars>, name: string) {
   return within(scope.getByRole('group', { name }));
 }
 
-/** As `stubStore`, with each PUT held until the returned `release` is called. */
+/** As `stubStore`, keeping what each PUT writes, with the PUT held until the returned `release` is called. */
 function stubHeldStore(put: { status: number; body: unknown } = { status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } }) {
   const calls: { url: string; init?: RequestInit }[] = [];
   const held: (() => void)[] = [];
+  let file: unknown = THEME_SOURCES.weasel;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, ...(init ? { init } : {}) });
       if (init?.method === 'PUT') {
         await new Promise<void>((resolve) => held.push(resolve));
+        if (put.status === 200) file = JSON.parse(String(init.body)).definition;
         return new Response(JSON.stringify(put.body), { status: put.status });
       }
-      const body = { name: 'weasel', hash: 'h1', emits: true, definition: THEME_SOURCES.weasel };
-      return new Response(JSON.stringify(body), { status: 200 });
+      const stored = { name: 'weasel', hash: 'h1', emits: true, definition: file };
+      return new Response(JSON.stringify(url.endsWith('/weasel') ? stored : { themes: [stored] }), { status: 200 });
     }),
   );
   const release = async () => {
@@ -276,6 +278,22 @@ describe('CssVarsPanel', () => {
     expect((setsOf(received) as VarsSet[]).at(-1)).toMatchObject({ name: '--wzl-space-8', value: expect.stringMatching(/px$/) });
   });
 
+  it('offers a save for a drag only once it is released', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    const slider = row(vars(), 'space').getByRole('slider', { name: '--wzl-space-8' });
+    slider.parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 24);
+    fireEvent.pointerDown(slider, { clientX: 500, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 12, pointerId: 1 });
+    await flush();
+    expect(setsOf(received).length).toBeGreaterThan(0);
+    expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12, pointerId: 1 });
+    await flush();
+    expect(vars().getByRole('button', { name: 'Save to theme' })).toBeEnabled();
+  });
+
   it('files the theme’s tokens into collapsible sections, with the gray ramp as one row of swatches', async () => {
     location.hash = '#/x--a';
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
@@ -385,6 +403,46 @@ describe('CssVarsPanel', () => {
     expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
   });
 
+  for (const [name, from, to] of [
+    ['Density', 'comfortable', 'compact'],
+    ['Theme', 'weasel', 'unfiled'],
+  ] as const) {
+    for (const focused of ['A', 'B'] as const) {
+      it(`keeps saved edits in a trial whose ${name.toLowerCase()} changed mid-save, with trial ${focused} focused as it lands`, async () => {
+        location.hash = '#/x--a';
+        const { release } = stubHeldStore();
+        const option = (value: string) => ({ value, label: value });
+        const config = {
+          globals: {
+            density: { label: 'Density', default: 'comfortable', options: ['compact', 'comfortable'].map(option) },
+            theme: { label: 'Theme', default: 'weasel', options: ['weasel', 'unfiled'].map(option) },
+          },
+          trialTheme: (globals: Readonly<Record<string, unknown>>) => String(globals.theme),
+        };
+        renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" config={config} storage={createMemoryAdapter()} />);
+        const { first } = await openBoth();
+        const choose = async (value: string) => {
+          fireEvent.click(within(screen.getByRole('toolbar', { name: 'Globals' })).getByRole('button', { name: new RegExp(name) }));
+          fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: value }));
+          await flush();
+        };
+        await focusTrial('A');
+        await editToken('--wzl-gray-50', '#111111');
+        fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+        await focusTrial(focused);
+        await choose(to);
+        await release();
+        expect(setsOf(first.received)).toEqual([{ type: 'vars.set', name: '--wzl-gray-50', value: '#111111' }]);
+
+        await focusTrial('A');
+        expect(row(vars(), '--wzl-gray-50').getByRole('textbox')).toHaveValue('#111111');
+        expect(vars().queryByRole('status')).toBeNull();
+        await choose(from);
+        expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme. The edits stay in the trial, since it changed theme or globals');
+      });
+    }
+  }
+
   for (const [put, said] of [
     [{ status: 409, body: { status: 'conflict', hash: 'h9' } }, 'changed on disk'],
     [{ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: false, problems: ['tsc failed'] } }, 'not regenerated'],
@@ -488,7 +546,7 @@ describe('CssVarsPanel', () => {
     await editFontBase(String(editedBase));
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const put = calls.find((c) => c.init?.method === 'PUT');
     expect(put?.url).toMatch(/\/__theme\/weasel$/);
     const body = JSON.parse(String(put?.init?.body));
@@ -520,7 +578,7 @@ describe('CssVarsPanel', () => {
     await flush();
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, comfortable: editedBase });
     expect(derive(body.definition).tokens[step.replace('--wzl-', '')]?.value).toBe('19px');
@@ -562,7 +620,7 @@ describe('CssVarsPanel', () => {
     await edit('--wzl-gray-50', '#123456');
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     expect(body.definition.pins['gray-50']).toEqual({ ...(weasel.pins?.['gray-50'] as object), value: '#123456' });
     expect(body.definition.semantics['surface-sunken']).toEqual(weasel.semantics?.['surface-sunken']);
@@ -590,7 +648,7 @@ describe('CssVarsPanel', () => {
     await flush();
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     const pin = weasel.pins?.['accent-strong'] as unknown as { dark: object; light: object };
     expect(body.definition.pins['accent-strong']).toEqual({ ...pin, light: { ...pin.light, value: '#123456' } });
@@ -605,14 +663,14 @@ describe('CssVarsPanel', () => {
     await editFontBase('16');
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, compact: 16 });
   });
 
   it('offers no save while the trial shows a theme with no definition file, and says so', async () => {
     location.hash = '#/x--a';
-    const theme = { label: 'Theme', default: 'win9x', options: ['weasel', 'win9x'].map((value) => ({ value, label: value })) };
+    const theme = { label: 'Theme', default: 'unfiled', options: ['weasel', 'unfiled'].map((value) => ({ value, label: value })) };
     const config = { globals: { theme }, trialTheme: (globals: Readonly<Record<string, unknown>>) => String(globals.theme) };
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={config} storage={createMemoryAdapter()} />);
     const { received } = await openTrial('A');

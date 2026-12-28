@@ -1,11 +1,10 @@
 import { isPlainObject } from '@weasel-js/core';
 import { type AxisDefs, isByAxis, type AxisChoice, type ThemeDefinition, TOKEN_MANIFEST, tokenValueFromText } from '@weasel-js/theme';
-import { axisDependencies } from '@weasel-js/theme/engine';
+import { axisDependencies, type Lookup, mergeChain, readsToken } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { EditError, type Holder, ownAt, type ScaleEditResult, type Slot } from './saveScales';
 import { TOKEN_PREFIX } from './trialTheme';
 
-const REFERENCE = /\{[^}]+\}/;
 /** The layers a token's value can be written out in, in the order the definition resolves a name. */
 const LAYERS = ['pins', 'semantics', 'components'] as const;
 
@@ -13,8 +12,7 @@ const LAYERS = ['pins', 'semantics', 'components'] as const;
 function derived(entry: unknown): boolean {
   const value = isPlainObject(entry) ? entry.value : entry;
   if (isPlainObject(entry) && (value === undefined || entry.alpha !== undefined)) return true;
-  if (typeof value === 'string') return REFERENCE.test(value);
-  if (Array.isArray(value)) return value.some((item) => typeof item === 'string' && REFERENCE.test(item));
+  if (typeof value === 'string' || Array.isArray(value)) return readsToken(value);
   return typeof value !== 'number';
 }
 
@@ -32,10 +30,10 @@ function declaredType(entry: unknown): string | undefined {
 
 const MANIFEST_TYPES = new Map(TOKEN_MANIFEST.map((row) => [row.name, row.type]));
 
-/** `token`'s DTCG type, as the definition's layers declare it, else as the default theme's manifest does. */
-function tokenType(definition: ThemeDefinition, token: string): string | undefined {
+/** `token`'s DTCG type, as a layer of `merged` declares it, else as the default theme's manifest does. */
+function tokenType(merged: ThemeDefinition, token: string): string | undefined {
   for (const layer of LAYERS) {
-    const type = declaredType(getOwn((definition[layer] ?? {}) as Holder, token));
+    const type = declaredType(getOwn((merged[layer] ?? {}) as Holder, token));
     if (type !== undefined) return type;
   }
   return MANIFEST_TYPES.get(`${TOKEN_PREFIX}${token}`);
@@ -73,14 +71,27 @@ function writtenSlot(definition: ThemeDefinition, token: string, selection: Axis
   return null;
 }
 
-/** The axes `token`'s value can change with, its pin's and the derivation's under it both. */
-function dependentAxes(definition: ThemeDefinition, token: string): string[] {
+/** A definition being written into, and what its theme's values are read through. */
+interface Target {
+  readonly root: ThemeDefinition;
+  /** `root` with everything it extends folded in, as it was before the writes. */
+  readonly merged: ThemeDefinition;
+  readonly lookup: Lookup | undefined;
+}
+
+/** A copy of `definition` to write into. */
+function targetOf(definition: ThemeDefinition, lookup: Lookup | undefined): Target {
+  return { root: structuredClone(definition), merged: mergeChain(definition, lookup), lookup };
+}
+
+/** The axes `token`'s value can change with, its own pin's and those of what is under it, inherited or derived. */
+function dependentAxes({ root: definition, merged, lookup }: Target, token: string): string[] {
   const { [token]: _pin, ...pins } = definition.pins ?? {};
   const axes = new Set([
-    ...(getOwn(axisDependencies(definition), token)?.all ?? []),
-    ...(getOwn(axisDependencies({ ...definition, pins }), token)?.all ?? []),
+    ...(getOwn(axisDependencies(definition, lookup), token)?.all ?? []),
+    ...(getOwn(axisDependencies({ ...definition, pins }, lookup), token)?.all ?? []),
   ]);
-  return Object.keys(definition.axes ?? {}).filter((axis) => axes.has(axis));
+  return Object.keys(merged.axes ?? {}).filter((axis) => axes.has(axis));
 }
 
 /**
@@ -95,7 +106,8 @@ function literal(old: unknown, text: string, type: string | undefined): unknown 
 
 /**
  * `entry`, a pin or nothing, made to give `value` wherever the axes the token varies on read as `selection` does,
- * and what it gave before everywhere else. A pin branch it leaves out keeps overriding nothing.
+ * and what it gave before everywhere else. A pin branch it leaves out keeps overriding nothing, and reads as the
+ * inherited pin's does.
  */
 function pinOver(entry: unknown, axes: readonly string[], selection: AxisChoice, value: string, type: string | undefined, defs: AxisDefs, where: string): unknown {
   if (isByAxis(entry)) {
@@ -144,15 +156,16 @@ function unpinned(entry: unknown, axes: readonly string[], selection: AxisChoice
 
 /**
  * `definition` without the pins that override `tokens` at `selection`, so the theme derives each of them there again.
- * A pin's values for other axis values stay.
+ * A pin's values for other axis values stay. `lookup` finds what `definition` extends.
  */
-export function unpinTokens(definition: ThemeDefinition, tokens: readonly string[], selection: AxisChoice): ScaleEditResult {
-  const root = structuredClone(definition);
+export function unpinTokens(definition: ThemeDefinition, tokens: readonly string[], selection: AxisChoice, lookup?: Lookup): ScaleEditResult {
+  const target = targetOf(definition, lookup);
+  const { root, merged } = target;
   return attempt(root, () => {
     const pins = root.pins as Holder | undefined;
     for (const token of tokens) {
       if (!pins || !Object.hasOwn(pins, token)) continue;
-      const left = unpinned(ownAt(pins, token), dependentAxes(root, token), selection, root.axes ?? {}, `pins.${token}`);
+      const left = unpinned(ownAt(pins, token), dependentAxes(target, token), selection, merged.axes ?? {}, `pins.${token}`);
       if (left === undefined) delete pins[token];
       else setOwn(pins, token, left);
     }
@@ -170,10 +183,11 @@ function attempt(root: ThemeDefinition, write: () => void): ScaleEditResult {
   return { ok: true, definition: root };
 }
 
-/** Writes one edit into `root`, which it mutates. */
-function writeEdit(root: ThemeDefinition, token: string, value: string, selection: AxisChoice): void {
-  if (!Object.hasOwn(axisDependencies(root), token)) throw new EditError(`the theme defines no token "${token}"`);
-  const type = tokenType(root, token);
+/** Writes one edit into `target`'s root, which it mutates. */
+function writeEdit(target: Target, token: string, value: string, selection: AxisChoice): void {
+  const { root, merged, lookup } = target;
+  if (!Object.hasOwn(axisDependencies(root, lookup), token)) throw new EditError(`the theme defines no token "${token}"`);
+  const type = tokenType(merged, token);
   const slot = writtenSlot(root, token, selection);
   if (slot) {
     const entry = ownAt(slot.holder, slot.key);
@@ -183,22 +197,24 @@ function writeEdit(root: ThemeDefinition, token: string, value: string, selectio
     return;
   }
   const pins = ((root as { pins?: Holder }).pins ??= {});
-  setOwn(pins, token, pinOver(ownAt(pins, token), dependentAxes(root, token), selection, value, type, root.axes ?? {}, `pins.${token}`));
+  setOwn(pins, token, pinOver(ownAt(pins, token), dependentAxes(target, token), selection, value, type, merged.axes ?? {}, `pins.${token}`));
 }
 
 /**
  * `definition` with each edited token saved for `selection`. `edits` is keyed by token name, without the `--wzl-`
  * prefix, and holds each value as text, which is stored in the shape the token's type stores. A value the definition writes out (a pin, a component or a literal semantic) is replaced in the branch the
  * selection reads. A token the theme derives gets a pin instead, over only the axis values that select the edited
- * value, so the derivation still gives every other token, and this one everywhere else.
+ * value, so the derivation still gives every other token, and this one everywhere else. A token it inherits, which
+ * `lookup` finds, is pinned the same way in `definition` itself, never written into the theme it comes from.
  */
 export function applyTokenEdits(
   definition: ThemeDefinition,
   edits: Readonly<Record<string, string>>,
   selection: AxisChoice,
+  lookup?: Lookup,
 ): ScaleEditResult {
-  const root = structuredClone(definition);
-  return attempt(root, () => {
-    for (const [token, value] of Object.entries(edits)) writeEdit(root, token, value, selection);
+  const target = targetOf(definition, lookup);
+  return attempt(target.root, () => {
+    for (const [token, value] of Object.entries(edits)) writeEdit(target, token, value, selection);
   });
 }

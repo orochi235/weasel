@@ -1,6 +1,6 @@
 import { isByAxis, serializeTokenValue, textTypeOf, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
-import { derive } from '@weasel-js/theme/engine';
+import { derive, readsToken } from '@weasel-js/theme/engine';
 import { applyScaleEdits } from './saveScales';
 import { applyTokenEdits, unpinTokens } from './saveTokens';
 
@@ -121,6 +121,24 @@ describe('applyTokenEdits', () => {
   });
 });
 
+describe('applyTokenEdits on a value that reads another token through var()', () => {
+  const weasel = THEME_SOURCES.weasel as ThemeDefinition;
+
+  it('keeps it at every axis value the token it reads differs by, but the one shown', () => {
+    const next = saved(applyTokenEdits(weasel, { workspace: 'linear-gradient(red, blue)' }, dark));
+    expect(next.pins?.workspace).toEqual({
+      by: 'mode',
+      light: weasel.pins?.workspace,
+      dark: { ...(weasel.pins?.workspace as object), value: 'linear-gradient(red, blue)' },
+    });
+  });
+
+  it('replaces it whole where nothing it reads differs by an axis, keeping its type and description', () => {
+    const next = saved(applyTokenEdits(weasel, { 'font-numeric': 'Lato, serif' }, dark));
+    expect(next.pins?.['font-numeric']).toEqual({ ...(weasel.pins?.['font-numeric'] as object), value: 'Lato, serif' });
+  });
+});
+
 describe('applyTokenEdits on names every object answers to (found by saveTokens.pbt)', () => {
   it('refuses a token named like an Object.prototype member that the theme does not define', () => {
     expect(refusal(applyTokenEdits({ name: 't', components: { b: '1px' } }, { toString: '#111111' }, {}))).toMatch(/defines no token "toString"/);
@@ -236,7 +254,7 @@ describe('applyTokenEdits stores edited text in the shape the token type stores'
           if (isByAxis(entry)) continue;
           const object = typeof entry === 'object' && !Array.isArray(entry) ? (entry as { value?: unknown; type?: string; alpha?: number }) : null;
           const value = object ? object.value : entry;
-          if (value === undefined || object?.alpha !== undefined || JSON.stringify(value).includes('{')) continue;
+          if (value === undefined || object?.alpha !== undefined || readsToken(value)) continue;
           const text = serializeTokenValue(textTypeOf(object?.type, value), value as never);
           const result = applyTokenEdits(definition, { [token]: text }, selection);
           if (!result.ok) continue;

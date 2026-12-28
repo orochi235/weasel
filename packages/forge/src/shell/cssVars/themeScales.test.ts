@@ -1,6 +1,7 @@
 import { THEME_SOURCES, TOKEN_MANIFEST, type ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
 import { liveScales, scalesFor, scaleValuesFor, unsavedScales } from './themeScales';
+import { chainOf } from './trialTheme';
 
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
 const steps = weasel.scales?.['font-size']?.steps as readonly string[];
@@ -28,12 +29,20 @@ describe('scalesFor', () => {
     expect(scalesFor(new Map([...stock, [tokens[at]!, '1rem']]), {}, {}).font).toEqual(ruled);
   });
 
+  it('counts a zero as zero however it is written, with or without a unit', () => {
+    const space = weasel.scales?.space?.steps as readonly string[];
+    for (const zero of ['0', '0.0', '.0', '-0', '0e3', '0px']) {
+      const shown = new Map(space.map((step, i) => [`--wzl-space-${step}`, i === 0 ? zero : `${i * 2}px`]));
+      expect([zero, scalesFor(shown, {}, {}).space?.base]).toEqual([zero, 0]);
+    }
+  });
+
   it('shows the base and rule the theme defines, whatever a step is pinned or overridden to', () => {
     const font = weasel.scales?.['font-size'];
     const base = (weasel.seeds?.['ui-base'] as unknown as Record<string, number>).comfortable!;
     const defined = { tokens, base, rule: { kind: 'factors', factors: font?.factors } };
     const values = new Map([...scaleValuesFor('font', { tokens, base, rule: { kind: 'factors', factors: font?.factors as number[] } })!, ['--wzl-font-size-md', '20px'] as const]);
-    const theme = { name: 'weasel', definition: weasel, selection: { mode: 'dark', density: 'comfortable' } };
+    const theme = { name: 'weasel', chain: chainOf(weasel, () => undefined), selection: { mode: 'dark', density: 'comfortable' } };
     expect(scalesFor(values, {}, {}, theme).font).toEqual(defined);
     expect(scalesFor(values, { '--wzl-font-size-md': '20px' }, {}, theme).font).toEqual(defined);
   });
@@ -41,8 +50,17 @@ describe('scalesFor', () => {
   it('fits the rule to the steps of a theme with no definition, where they do not follow weasel’s', () => {
     const sizes = [9, 10, 11, 12, 16, 20];
     const values = new Map(tokens.map((name, i) => [name, `${sizes[i]}px`]));
-    const shown = scalesFor(values, {}, {}, { name: 'other', definition: undefined, selection: {} }).font!;
+    const shown = scalesFor(values, {}, {}, { chain: undefined, selection: {} }).font!;
     expect(shown.base).toBe(12);
+    expect(scaleValuesFor('font', shown)).toEqual([...values]);
+  });
+});
+
+describe('scalesFor under a theme whose definition does not settle a scale', () => {
+  it('fits the rule to the steps shown, as under a theme with no definition', () => {
+    const values = new Map([9, 10, 11, 12, 15, 18].map((px, i) => [tokens[i]!, `${px}px`]));
+    // No density, so the base's seed is not known.
+    const shown = scalesFor(values, {}, {}, { chain: chainOf(weasel, () => undefined), selection: { mode: 'dark' } }).font!;
     expect(scaleValuesFor('font', shown)).toEqual([...values]);
   });
 });

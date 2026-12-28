@@ -78,14 +78,14 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const { tab, setTab, filter, setFilter } = view;
   const trialId = useTrialId();
   const frame = useTrialFrame(trialId);
-  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits();
+  const theme = useTrialTheme(themeName, globals, themeApi);
+  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(theme);
   const [folds, setFolds] = usePersistedState<Partial<Record<TokenCategory, boolean>>>(
     'fg-css-vars-folds',
     {},
     { scope: 'lab' },
   );
 
-  const theme = useTrialTheme(themeName, globals);
   const themeTokens = useThemeTokens(theme, frame.vars);
   const story = useStoryTokens(frame.vars);
   const tokens = tab === 'theme' ? themeTokens : story.tokens;
@@ -123,8 +123,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
     [tab, tokens, overrides, edited, theme],
   );
 
-  const state = useMemo(() => ({ overrides, scales: edited }), [overrides, edited]);
-  const { save, ...saveRow } = useThemeSave({ theme, themeApi, state, history, trialId });
+  const { save, ...saveRow } = useThemeSave({ theme, themeApi, history, trialId });
   const onCollapsedChange = useCallback(
     (category: TokenCategory, collapsed: boolean) => setFolds((prev) => ({ ...prev, [category]: collapsed })),
     [setFolds],

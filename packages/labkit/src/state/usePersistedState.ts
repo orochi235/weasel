@@ -9,22 +9,7 @@ import {
 import { TrialIdContext } from './context';
 import { valueRecord } from './labRecords';
 import { PersistenceContext } from './Persistence';
-
-/** What a value of `undefined` is stored as: setting a record to `undefined` deletes it, which would bring back
- *  `initial`. JSON-safe, so every adapter keeps it. */
-const UNDEFINED_KEY = '@labkit/undefined';
-
-const encoded = (value: unknown): unknown =>
-  value === undefined ? { [UNDEFINED_KEY]: true } : value;
-
-const decoded = (stored: unknown): unknown =>
-  typeof stored === 'object' &&
-  stored !== null &&
-  !Array.isArray(stored) &&
-  Object.keys(stored).length === 1 &&
-  (stored as Record<string, unknown>)[UNDEFINED_KEY] === true
-    ? undefined
-    : stored;
+import { decoded, encoded } from './storedValue';
 
 /** Options for `usePersistedState`. */
 export interface PersistedStateOptions {

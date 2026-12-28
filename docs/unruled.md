@@ -9,6 +9,25 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2364 (2026-12-27): forge's CSS Vars panel
+
+- 2026-12-27 (the ruling's direction, scour fix 2364): the CSS Vars panel saves into win9x, platinum, mac-classic, and
+  interstellar, whose definitions it takes from the dev server's theme store once a trial shows a theme the page was
+  not built with. Until the store answers, or with none, such a theme has no file to save to. Listing them in forge
+  was the alternative (`forge.shell.cssVars_2~b1` D33).
+- 2026-12-27 (the fixer's call, scour fix 2364): the panel's save messages name the theme ("Saved to the weasel theme.")
+  rather than its file, since the desktop themes' files are elsewhere. Having the store send each path was the
+  alternative (`forge.shell.cssVars_2~b1` D33).
+- 2026-12-27 (the fixer's call, scour fix 2364): a step a theme adds to a scale is listed in the panel's Theme tab,
+  though weasel's manifest lacks it, so its scale can be edited whole (`forge.shell.cssVars_2~b1` D49).
+
+- 2026-12-27 (the ruling's direction, scour fix 2364): a CSS Vars save that lands after its trial moved to another theme, or
+  to other axis values, keeps the saved edits in the trial and says so once it shows the saved theme again, since what it
+  shows now does not carry them. Clearing them, as a save landing on an unchanged trial does, was the alternative
+  (`forge.shell.cssVars_2~b2` D53).
+- 2026-12-27 (the fixer's call, scour fix 2364): that save keeps the edits too where neither its trial nor the panel is
+  mounted to say what it shows (`forge.shell.cssVars_2~b2` D53).
+
 ## Audit scour fix 2347 (2026-12-27): SVG gradients and markers
 
 - 2026-12-27 (the ruling's direction, scour fix 2347): an imported radial gradient with a negative `r` reads it as SVG's default 50%,
@@ -9194,8 +9213,8 @@ Calls the lanes made without a ruling:
   generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
   the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).
 - 2026-12-23 (the ruling's direction, built by the fixer): the CSS Vars panel saves only into the theme its trial shows,
-  which the new `ShellConfig.trialTheme` names from the trial's globals. Only weasel has a definition file, so a trial
-  on another theme offers no save and says why. Its overrides and scale edits still work (D22).
+  which the new `ShellConfig.trialTheme` names from the trial's globals. A trial on a theme with no definition file
+  offers no save and says why. Its overrides and scale edits still work (D22).
 ## Audit round 1081 (2026-12-22): bars
 
 - 2026-12-22 (the fixer's call): curved bars honor flexible spacers, including the spacer from `Bar.Group end`.
