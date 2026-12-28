@@ -4,7 +4,7 @@ import { getOwn } from '@weasel-js/registry';
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked, prefValueAt } from './helpers';
-import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
+import { fieldHolding, isPrefListIndex, prefHeldEntrySplit, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefIsEncoded, prefValueAbsent } from './leafValue';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
@@ -179,11 +179,14 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
 function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
   const { item } = leaf as Partial<PrefList | PrefMap>;
-  if (item === undefined || typeof value !== 'object' || value === null) return prefValueAt(value, rest);
-  const split = prefEntrySplits(leaf, rest).find(([key]) => Object.hasOwn(value, key));
+  if (leaf.kind === 'list' && !isPrefListIndex(rest.split('.', 1)[0]!)) return prefValueAt(value, rest);
+  if (typeof value !== 'object' || value === null) return undefined;
+  const split = prefHeldEntrySplit(leaf, rest, (key) => Object.hasOwn(value, key));
   if (split === undefined) return undefined;
   const [key, inner] = split;
-  return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read);
+  const held = getOwn(value as Record<string, unknown>, key);
+  if (item === undefined || !isPrefKindKnown(item)) return inner === undefined ? held : prefValueAt(held, inner);
+  return entryValue({ item, value: held }, inner ?? '', read);
 }
 
 /**

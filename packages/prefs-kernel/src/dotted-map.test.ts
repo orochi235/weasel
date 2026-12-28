@@ -33,3 +33,27 @@ it('round-trips dots and backslashes in map keys', () => {
     expect(prefReader(root, { regions: { [key]: { active: true } } })(path)).toBe(true);
   }
 });
+
+it('tries intermediate held keys and uses the same entry for status', () => {
+  const flag = { kind: 'boolean', name: '', description: '', default: false };
+  const item = { kind: 'object', name: '', description: '', default: {}, children: {
+    on: { ...flag, enableIf: { path: 'editing' } },
+    'c.on': flag,
+  } };
+  const root: PrefGroup = { name: '', children: { editing: flag, regions: { kind: 'map', name: '', description: '', default: {}, item } } };
+  const read = prefReader(root, { regions: { 'a.b': { c: { on: true } } } });
+  expect(read('regions.a.b.c.on')).toBe(true);
+  expect(prefStatusAt(root, 'regions.a.b.c.on', prefJudge(root, read)).enabled).toBe(true);
+});
+
+it('reads escaped keys in an itemless map and ordinary properties of a list', () => {
+  const base = { name: '', description: '' };
+  const item = { ...base, kind: 'object', default: {}, children: {} };
+  const root: PrefGroup = { name: '', children: {
+    regions: { ...base, kind: 'map', default: {} },
+    rows: { ...base, kind: 'list', default: [], item },
+  } };
+  const read = prefReader(root, { regions: { 'office.east': true }, rows: [{}, {}] });
+  expect(read(String.raw`regions.office\.east`)).toBe(true);
+  expect(read('rows.length')).toBe(2);
+});

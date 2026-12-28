@@ -62,10 +62,10 @@ export function shownReaderOver(
     const context: PrefConditionReader = from !== 'item' && holder === over && readOver ? (at) => readOver(at) : read;
     /** What describes the value at `at` as things are held: its variants and its entries all there. */
     const activeAt = (at: string): PrefHeld | undefined => {
-      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at) : prefLeavesHolding(holder, at);
+      const hasEntry = (collection: string, key: string) => holdsKey(context(collection, from), key);
+      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at, hasEntry) : prefLeavesHolding(holder, at, hasEntry);
       if (!Array.isArray(found)) return undefined;
-      return found.find(({ variants = [], entries = [] }) =>
-        variants.every((v) => prefVariantField(context(v.at, from), v.tag) === v.key) && entries.every((e) => holdsKey(context(e.at, from), e.key)));
+      return found.find(({ variants = [] }) => variants.every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
     };
     const held = activeAt(path);
     if (held === undefined) return stored;

@@ -56,3 +56,16 @@ describe('the siblings a condition decodes a field with', () => {
     expect(isOn(schema, { stroke: [4, 5] }, 'stroke.on')).toBe(false);
   });
 });
+
+it('decodes only against the held entry even when its variant lacks the field', () => {
+  const flag = toggle((stored) => stored === undefined);
+  const item: PrefUnion = {
+    kind: 'union', name: '', description: '', default: undefined, tag: 'type',
+    variants: { long: object({ flag }), short: object({ 'details.flag': flag }), blank: object({}) },
+  };
+  const cards = { kind: 'map', name: '', description: '', default: {}, item } as const;
+  const root: PrefGroup = { name: '', children: { cards, nested: { ...cards, item: object({ cards }) } } };
+  const values = { card: { type: 'short' }, 'card.details': { type: 'blank' } };
+  expect(isOn(root, { cards: values }, 'cards.card.details.flag')).toBe(false);
+  expect(isOn(root, { nested: { key: { cards: values } } }, 'nested.key.cards.card.details.flag')).toBe(false);
+});
