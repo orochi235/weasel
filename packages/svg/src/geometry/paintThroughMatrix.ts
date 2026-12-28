@@ -97,6 +97,12 @@ export function inDocumentSpace(paint: Paint): boolean {
   return units !== 'local' && units !== 'bounds';
 }
 
+/** The paint kinds a def can hold in the document's space under a transform, by its `gradientTransform`. */
+const HOLDABLE = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient']);
+
+/** Whether `paint` is placed in the document's space and of a kind a def can hold there (`SvgPaint.held`). */
+export const holdsStill = (paint: Paint): boolean => HOLDABLE.has(paint.kind ?? '') && inDocumentSpace(paint);
+
 /** A paint {@link inDocumentSpace} taken into the frame `back` maps the document into, keeping its
  *  `units`; any other paint as it is. */
 export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (message: string) => void): Paint {

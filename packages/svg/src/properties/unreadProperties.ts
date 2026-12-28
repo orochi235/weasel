@@ -53,6 +53,11 @@ const ZERO = /^[+-]?0*\.?0*(?:[a-z%]*)$/i;
 const isZero = (value: string): boolean => /\d/.test(value) && ZERO.test(value.trim());
 const oneOf = (...words: string[]) => (value: string): boolean => words.includes(value.trim().toLowerCase());
 
+/** The `image-rendering` values read as `SvgImageNode.sampling` `'nearest'`. */
+const HARD_PIXELS = ['pixelated', 'crisp-edges'] as const;
+/** Whether an `image-rendering` in effect shows a picture's pixels as hard squares. */
+export const showsHardPixels = (value: string | undefined): boolean => value !== undefined && oneOf(...HARD_PIXELS)(value);
+
 const VERTICAL = { inert: 'turns the glyphs of vertical text, which writing-mode, reported, asks for' } as const;
 const HINT = { inert: 'a hint to a renderer about quality or speed' } as const;
 const PLACED = { inert: 'lays out text in a box; a <text> is placed by its x and y' } as const;
@@ -64,7 +69,8 @@ export const UNREAD_INHERITED = {
   'paint-order': { on: ['shape', ...TEXT], lost: 'paint-order is not read; every fill is painted under its stroke, and every stroke under its markers', unless: paintsInOrder },
   'color-interpolation': { on: ['gradient'], lost: 'color-interpolation is read as sRGB or linearRGB only; gradients blend in sRGB', unless: oneOf('srgb'), carries: oneOf('linearrgb') },
   'image-rendering': {
-    on: ['image'], lost: 'image-rendering is not read; pictures are drawn smoothed', unless: oneOf('optimizequality', 'smooth', 'high-quality'),
+    on: ['image'], lost: 'image-rendering is read as pixelated or crisp-edges only; pictures are drawn smoothed',
+    unless: oneOf('optimizequality', 'smooth', 'high-quality'), carries: oneOf(...HARD_PIXELS),
   },
   'word-spacing': { on: TEXT, lost: 'word-spacing is not read; words are set at the font\'s own spacing', unless: isZero },
   'font-stretch': { on: TEXT, lost: 'font-stretch is not read; text is set at its font\'s normal width', unless: oneOf('100%') },

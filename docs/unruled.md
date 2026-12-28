@@ -11158,3 +11158,19 @@ Calls the lanes made without a ruling:
   was what it did (`devtools.views.dispatch` D17).
 - 2026-12-27 (the fixer's call, scour fix 2315): an input that is a modifier key's own press reads as that key alone
   (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).
+## Audit scour fix 2337 (2026-12-27): SVG export
+
+- 2026-12-27 (the ruling's direction, scour fix 2337): `exportDocumentSvg` leaves out a caller's `wzs` that names another
+  URI, and a caller's other prefix for the scene's URI, and reports each through `onDiagnostic`, so a `strict` export
+  rejects on one (`svg.export~b1` D55).
+- 2026-12-27 (the ruling's direction, scour fix 2337): a turned shape whose outline is not centered in its pose, such as a
+  triangle, is written with the turn in its path, so it reopens turned but with no rotation of its own (`svg.export~b1` D40).
+- 2026-12-27 (the fixer's call, scour fix 2337): a mark a painter draws in parts reopens as a group holding those parts and
+  the mark's children, and as a plain group around both where the drawing is clipped, since that clip would cut the children
+  too (`svg.export~b1` D30).
+- 2026-12-27 (the fixer's call, scour fix 2337): a path effect's own children stay when it opens live, marked on their
+  drafts by `besideEffect` (`svg.export~b1` D30).
+- 2026-12-27 (the fixer's call, scour fix 2337): `roots` naming a node and a container above it writes the node inside the
+  container alone, at the container's place in the order (`svg.export~b1` D31).
+- 2026-12-27 (the fixer's call, scour fix 2337): a mark that draws nothing but holds children has its id, name, and lock
+  written on the group of its children, as a boolean group with an empty result does (`svg.export~b1` D53).

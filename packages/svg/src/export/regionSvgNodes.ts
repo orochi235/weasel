@@ -54,7 +54,7 @@ const meets = (a: Rect, b: Rect): boolean =>
  */
 export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: RegionSvgNodesOptions = {}): SvgNode[] {
   const scene = documentOf(live);
-  // The page run and pages frame what is on them; an export writes that content, not the frames.
+  // The page run and pages frame what is on them; an export writes that content, cut to the frames, and not the frames.
   const tops = contentRoots(scene);
   // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip,
   // by the painters the walk draws with.
@@ -85,6 +85,7 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   return sceneSvgNodes(live, {
     ...opts,
     roots: scene.layers.flatMap((l) => tops.filter((id) => scene.get(id)?.layer === l.id)),
+    clipRoots: true,
     include(node, reads) {
       let answer = answers.get(node.id);
       if (answer === undefined) answers.set(node.id, answer = reaches(node, reads));

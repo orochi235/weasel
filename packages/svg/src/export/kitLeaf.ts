@@ -5,18 +5,19 @@
  * into that box — so `serializeSvg` over the result shows what the canvas shows.
  */
 import {
-  asPolygonPath, paintToLocalUnits, pathInPoseBox, pathThroughPoseFrame, poseFrameOf, poseLinearOf, resolveFill, resolveStroke, shapePathOf, type ImageNodeData, type MinSize, type Path, type ShapeGenerator, type Stroke, type Fill, type Inherit, type Paint,
+  asPolygonPath, boundsOfPath, paintToLocalUnits, pathInPoseBox, pathThroughPoseFrame, poseFrameOf, poseLinearOf, resolveFill, resolveStroke, shapePathOf, type ImageNodeData, type MinSize, type Path, type ShapeGenerator, type Stroke, type Fill, type Inherit, type Paint,
 } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { type StyledRun, type TextStyle, type TextVerticalAlign, type TextFit } from '@weasel-js/text';
 import { textBoxOf, textFrameOf, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
-import { mapFillPaint } from '../paint/fillPaint';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { strokeTrimOnPath } from '../stroke/trimmedStroke';
 import type {
   Matrix, SvgGroupNode, SvgImageNode, SvgNode, SvgPaint, SvgPathNode, SvgTextNode,
 } from '../types';
-import { documentPaintThrough, inDocumentSpace, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
+import { holdsStill, inDocumentSpace, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
+import { textPaintsThrough } from '../geometry/heldStill';
+import { mapTextPaints } from '../geometry/textPaints';
 import { carryUserScale } from '../geometry/userScale';
 import { needsFrame, withFrame } from '../geometry/framedPath';
 import { invert, poseFrameInverseOf } from '@weasel-js/geom';
@@ -78,25 +79,10 @@ export function svgImageFromKit(image: ImageNodeData['image'], pose: SvgKitPose)
   return node;
 }
 
-/** A kit `Stroke` kept as one, with its paint resolved into `box` — text
- *  carries the kit's own stroke shape rather than an `SvgStroke`. */
-function strokeInPoseFrame(stroke: Stroke, toFrame: (p: Paint) => Paint): Stroke {
-  return stroke.paint ? { ...stroke, paint: toFrame(stroke.paint) } : stroke;
-}
-
-function runInPoseFrame(run: StyledRun, toFrame: (p: Paint) => Paint): StyledRun {
-  if (!run.fill && !run.stroke) return run;
-  return {
-    ...run,
-    ...(run.fill ? { fill: mapFillPaint(run.fill, toFrame) } : {}),
-    ...(run.stroke ? { stroke: strokeInPoseFrame(run.stroke, toFrame) } : {}),
-  };
-}
-
 /**
  * Write one leaf as the `SvgNode` its built-in painter draws — text, path,
- * shape or image, in the order the painters claim a node. `null` for data none
- * of them draws. A text node with a `background`, one that clips, or one with a `padding` is a group marked
+ * shape or image, in the order the painters claim a node, and for data holding
+ * none of those its fill and stroke on its box. `null` for data that draws nothing. A text node with a `background`, one that clips, or one with a `padding` is a group marked
  * `textFrame`: the box, unpainted where it has no background, then the text, so the box the text is inset from
  * comes back with it. One that clips is clipped to its box as it is drawn, turned with it.
  *
@@ -113,39 +99,58 @@ export function svgLeafFromKit(
 ): SvgPathNode | SvgTextNode | SvgImageNode | SvgGroupNode | null {
   if (data.text != null) {
     const text = svgTextFromKit({ ...data, text: data.text }, pose);
-    const boxPath: Path = { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
+    const boxPath = boxPathOf(pose);
     const clip = data.overflow === 'clip' ? { clip: pathThroughPoseFrame(boxPath, pose) } : {};
     const painted = resolveFill(data.background);
     if (!painted && !clip.clip && !((data.padding ?? 0) > 0)) return text;
     const box = svgLeafFromKit({ path: boxPath, fill: painted ? data.background : null }, pose) as SvgPathNode;
     const frame = textFrameOf(data, pose);
-    const shadow = frame.shadow;
-    const under: SvgNode[] = shadow ? [{
-      kind: 'group',
-      children: shadow.paths.map((path, i): SvgNode => ({
-        kind: 'group',
-        opacity: shadow.alphas[i],
-        children: [framePartFromKit(path, { fill: solidFill(shadow.color) }, pose)],
-      })),
-    }] : [];
+    const under = frame.shadow ? [textShadowFromKit(data, pose)] : [];
     const over: SvgNode[] = frame.edge
-      ? [framePartFromKit(frame.edge.path, { fill: null, stroke: { paint: { kind: 'solid', color: frame.edge.color }, width: frame.edge.width } }, pose)]
+      ? [leafOnOutline(frame.edge.path, { fill: null, stroke: { paint: { kind: 'solid', color: frame.edge.color }, width: frame.edge.width } }, pose)]
       : [];
     const framed: SvgGroupNode = { kind: 'group', children: [box, ...over, text], ...clip };
     return under.length > 0 ? { kind: 'group', children: [...under, framed], textFrame: true } : { ...framed, textFrame: true };
   }
   const outline = data.path ? pathInPoseBox(data.path, pose) : shapePathOf(data, pose);
-  if (!outline) return data.image ? svgImageFromKit(data.image, pose) : null;
-  return leafOnOutline(outline, data, pose);
+  if (outline) return leafOnOutline(outline, data, pose);
+  if (data.image) return svgImageFromKit(data.image, pose);
+  return resolveFill(data.fill) || resolveStroke(data.stroke) ? leafOnOutline(boxPathOf(pose), data, pose) : null;
 }
 
-/** A text frame's shadow layer or edge: a path already where it sits round
- *  the node's box, so it is turned about that box's center, not its own. */
-function framePartFromKit(path: Path, data: Pick<SvgKitLeafData, 'fill' | 'stroke'>, pose: SvgKitPose): SvgPathNode {
-  if (!pose.rotation || poseLinearOf(pose)) return leafOnOutline(path, data, pose);
-  return leafOnOutline(pathThroughPoseFrame(path, pose), data, { ...pose, rotation: 0 });
+/** Whether `outline` is centered where `pose` turns it: an element's own rotation turns a path about its path's center. */
+function turnsOnCenter(outline: Path, pose: SvgKitPose): boolean {
+  const b = boundsOfPath(outline);
+  const cx = pose.x + pose.width / 2;
+  const cy = pose.y + pose.height / 2;
+  const near = 1e-6 * Math.max(1, Math.abs(cx), Math.abs(cy), Math.abs(pose.width), Math.abs(pose.height));
+  return Math.abs(b.x + b.width / 2 - cx) <= near && Math.abs(b.y + b.height / 2 - cy) <= near;
 }
 
+/**
+ * The shadow a text's background casts, as the canvas draws it: a blurred one as layers of opaque coverage under one
+ * group at the shadow's alpha, one with no blur as one shape in its color. `faded` is how it was once written, each
+ * layer in the shadow's color, for reading such a file.
+ */
+export function textShadowFromKit(data: SvgKitLeafData, pose: SvgKitPose, faded = false): SvgGroupNode {
+  const { shadow } = data;
+  const covers = !faded && shadow !== undefined && shadow.blur > 0;
+  const layers = textFrameOf(covers ? { ...data, shadow: { ...shadow, alpha: 1 } } : data, pose).shadow;
+  const alpha = Math.min(1, shadow?.alpha ?? 1);
+  return {
+    kind: 'group',
+    ...(covers && alpha !== 1 ? { opacity: alpha } : {}),
+    children: (layers?.paths ?? []).map((path, i): SvgNode => ({
+      kind: 'group',
+      opacity: layers!.alphas[i],
+      children: [leafOnOutline(path, { fill: solidFill(layers!.color) }, pose)],
+    })),
+  };
+}
+
+const boxPathOf = ({ x, y, width, height }: SvgKitPose): Path => ({ kind: 'rect', x, y, width, height });
+
+/** `outline`, drawn round the box at `pose` and turned about that box's center, as a path node. */
 function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'stroke'>, pose: SvgKitPose): SvgPathNode {
   const stroke = svgStrokeFromKit(resolveStroke(data.stroke), pose);
   const node: SvgPathNode = {
@@ -154,9 +159,10 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
     fill: svgPaintFromKit(resolveFill(data.fill)?.paint ?? null, pose),
   };
   if (stroke) node.stroke = stroke;
-  // A rotation written on the element would turn a document-space paint with it, so that pose is baked too.
+  // A rotation written on the element would turn a document-space paint with it, and an outline off the pose's center
+  // about the wrong point, so those poses are baked too.
   const held = heldStill(node.fill) || (stroke !== undefined && heldStill(stroke.paint));
-  const frame = (poseLinearOf(pose) || (pose.rotation && held)) && poseFrameOf(pose);
+  const frame = (poseLinearOf(pose) || (pose.rotation && (held || !turnsOnCenter(outline, pose)))) && poseFrameOf(pose);
   const moved = (p: SvgPaint): SvgPaint => (heldStill(p) ? { kind: 'none' } : p);
   if (frame && needsFrame({ fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
     // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them. A paint
@@ -164,7 +170,7 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
     // the canvas does.
     const back = invert(frame)!;
     const inFrame = (p: SvgPaint): SvgPaint => (!heldStill(p) ? p
-      : p.kind === 'gradient' && HOLDABLE.has(p.paint.kind ?? '') ? { ...p, held: back } : paintThroughMatrix(p, back));
+      : p.kind === 'gradient' && holdsStill(p.paint) ? { ...p, held: back } : paintThroughMatrix(p, back));
     return withFrame({
       ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
       ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),
@@ -185,9 +191,6 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   return node;
 }
 
-/** The paint kinds a def can hold in the document's space under a frame, by its `gradientTransform`. */
-const HOLDABLE = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient']);
-
 const heldStill = (paint: SvgPaint): boolean => paint.kind === 'gradient' && inDocumentSpace(paint.paint);
 
 /** `paint` through the pose frame `m` its geometry was baked with, unless it is placed in the document's space. */
@@ -202,8 +205,7 @@ export function groupBoxLeaf(data: SvgKitLeafData | null, pose: SvgKitPose): Svg
   const fill = resolveFill(data?.background);
   const stroke = resolveStroke(data?.border);
   if (!fill && !stroke) return null;
-  const path: Path = { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
-  return svgLeafFromKit({ path, fill, stroke }, pose) as SvgPathNode;
+  return leafOnOutline(boxPathOf(pose), { fill, stroke }, pose);
 }
 
 /** A text leaf's text, in the box the canvas lays it out in (`textBoxOf`): its box inset by `padding` on each
@@ -214,19 +216,15 @@ function svgTextFromKit(data: SvgKitLeafData & { text: string }, pose: SvgKitPos
   if (data.style) node.style = data.style;
   if (data.verticalAlign) node.verticalAlign = data.verticalAlign;
   if (data.fit === 'shrink') node.fit = 'shrink';
-  // The element is written under the pose's frame, which a document-space paint is taken back through.
-  const back = poseFrameInverseOf(pose);
-  const toFrame = (p: Paint): Paint => {
-    const local = paintToLocalUnits(p, pose) as Paint;
-    return back ? documentPaintThrough(local, back) : local;
-  };
-  if (data.runs) node.runs = data.runs.map((r) => runInPoseFrame(r, toFrame));
-  const fill = resolveFill(data.fill);
-  node.fill = fill && mapFillPaint(fill, toFrame);
+  if (data.runs) node.runs = [...data.runs];
+  node.fill = resolveFill(data.fill);
   const stroke = resolveStroke(data.stroke);
-  if (stroke) node.stroke = strokeInPoseFrame(stroke, toFrame);
+  if (stroke) node.stroke = stroke;
   if (pose.rotation) node.rotation = pose.rotation;
   if (pose.transform) node.transform = pose.transform;
-  return node;
+  const placed = mapTextPaints(node, (p) => paintToLocalUnits(p, box) as Paint);
+  // The element is written under the pose's frame, which a document-space paint is taken back through.
+  const back = poseFrameInverseOf(pose);
+  return back ? textPaintsThrough(placed, back) : placed;
 }
 

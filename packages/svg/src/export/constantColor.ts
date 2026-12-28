@@ -4,8 +4,15 @@
  */
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/core';
 import { isSolidPaint, parseColor, rgbaToHex, solid } from '@weasel-js/paint';
+import { IDENTITY_COLOR_MATRIX } from '@weasel-js/renderer';
 
 const inUnit = (v: number): boolean => v >= 0 && v <= 1;
+
+/** The matrix `cmd` puts its colors through, `undefined` for none or one that leaves every color as it is. */
+export function colorMatrixOf(cmd: GroupDrawCommand): GroupDrawCommand['colorMatrix'] {
+  const m = cmd.colorMatrix;
+  return m && IDENTITY_COLOR_MATRIX.every((v, i) => v === m[i]) ? undefined : m;
+}
 
 /** The color `m` gives whatever goes through it and the factor it scales alpha by, or `null` where it does more. */
 export function constantColorOf(m: GroupDrawCommand['colorMatrix']): { color: string; alpha: number } | null {
@@ -21,7 +28,7 @@ export function inConstantColor(cmds: readonly DrawCommand[], color: string): Dr
   const out: DrawCommand[] = [];
   for (const cmd of cmds) {
     if (cmd.kind === 'group') {
-      const children = cmd.colorMatrix ? null : inConstantColor(cmd.children, color);
+      const children = colorMatrixOf(cmd) ? null : inConstantColor(cmd.children, color);
       if (!children) return null;
       out.push({ ...cmd, children });
       continue;

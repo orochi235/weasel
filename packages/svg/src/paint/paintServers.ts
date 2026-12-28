@@ -6,6 +6,7 @@ import type { Matrix } from '../types';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
 import { gradientXml, usesRampAttrs } from './gradients';
+import { exportedHref } from './bitmapHref';
 import { patternXml } from '../references/patterns';
 import { drawsPerStroke, markerDefOf, markerDefXml, markerDrawing, shortHash, type MarkerDef } from '../references/markerDefs';
 
@@ -62,6 +63,9 @@ export class PaintServerRegistry {
   // equal outlines get a def each, which costs bytes and misleads nobody.
   private clips: Path[] = [];
   private clipIds = new Map<Path, string>();
+
+  // Each image href: how many images draw it, and once one is written, what it is written as.
+  private imageUses = new Map<string, { uses: number; written?: { href: string; id?: string } }>();
 
   // A held gradient's def per paint and the map it is held under (`SvgPaint.held`), and that map by def.
   private heldKeys = new Map<Paint, Map<string, Paint>>();
@@ -169,6 +173,24 @@ export class PaintServerRegistry {
     return id;
   }
 
+  /** Count an image drawing `href`, before any is written. */
+  countImage(href: string): void {
+    const known = this.imageUses.get(href);
+    if (known) known.uses++;
+    else this.imageUses.set(href, { uses: 1 });
+  }
+
+  /** `href` as a document can load it, encoded once, and where more than one image embeds its data, the id of the
+   *  unit-square `<image>` def they share. */
+  imageRef(href: string, warn: (m: string) => void): { href: string; id?: string } {
+    const image = this.imageUses.get(href);
+    if (image?.written) return image.written;
+    const loadable = exportedHref(href, warn);
+    const written = image && image.uses > 1 && /^data:/i.test(loadable) ? { href: loadable, id: this.mintId('img') } : { href: loadable };
+    if (image) image.written = written;
+    return written;
+  }
+
   /** The key a held `paint` is registered under: one per paint and map, the same object each time it is asked. */
   private heldKeyOf(paint: Paint, held: Matrix): Paint {
     const byMap = this.heldKeys.get(paint) ?? this.heldKeys.set(paint, new Map()).get(paint)!;
@@ -181,10 +203,11 @@ export class PaintServerRegistry {
     return key;
   }
 
-  /** Emit `<defs>...</defs>` XML for every registered paint server, marker
-   *  and clip path. */
+  /** Emit `<defs>...</defs>` XML for every registered paint server, marker,
+   *  clip path, and shared image. */
   toDefsXml(onWarn?: (m: string) => void): string {
-    if (this.order.length === 0 && this.markers.size === 0 && this.clips.length === 0) {
+    const images = [...this.imageUses.values()].flatMap(({ written }) => (written?.id === undefined ? [] : [written]));
+    if (this.order.length === 0 && this.markers.size === 0 && this.clips.length === 0 && images.length === 0) {
       return '';
     }
     const parts: string[] = ['<defs>'];
@@ -213,6 +236,9 @@ export class PaintServerRegistry {
         + `<path d="${silhouette ? pathToD(silhouette) : ''}"${path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' clip-rule="evenodd"' : ''}/>`
         + '</clipPath>',
       );
+    }
+    for (const { id, href } of images) {
+      parts.push(`<image id="${id}" href="${escapeAttr(href)}" x="0" y="0" width="1" height="1" preserveAspectRatio="none"/>`);
     }
     parts.push('</defs>');
     return parts.join('');

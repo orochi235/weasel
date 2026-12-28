@@ -6,7 +6,7 @@ import { unionAabb } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
 import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
-import { groupTakes, markTakes, takesOf, takesThrough, type Takes } from './draftTakes';
+import { groupTakes, markTakes, NO_TAKES, takesOf, takesThrough, type Takes } from './draftTakes';
 import { framedTextDraft, type FramedTextReading } from '../text/framedText';
 import { fadeDataBy } from '../paint/fadePaint';
 import { outlineIn } from '../geometry/framedPath';
@@ -145,20 +145,23 @@ function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, reading: F
 // A mark with children as `svgNodesFromKit`'s `mark` option writes one.
 // A mark its leaf leaves out leaves its children to its parent.
 function visitMark<TData>(
-  w: DraftWalk<TData>, n: SvgGroupNode, { own, kids, more, empty }: MarkParts, parentId: string | null, k: number, from: Takes, takes: TakesNow,
+  w: DraftWalk<TData>, n: SvgGroupNode, { own, leaf, kids, more, empty }: MarkParts, parentId: string | null, k: number, from: Takes, takes: TakesNow,
 ): SvgDraftPose | null {
   const through = takesThrough(n, from, k);
+  const first = w.drafts.length;
   const pose = visitNode(w, own, parentId, k, through);
-  const mark = pose === null ? null : w.drafts.at(-1) as MarkDraft<TData>;
+  // An own element of several parts drafts its group first, which stands for the mark.
+  const mark = w.drafts[first] ?? null;
   const under = mark?.id ?? parentId;
   if (mark && n.hidden) mark.hidden = true;
-  if (mark && kids?.boolean) mark.boolean = kids.boolean;
-  const inner = mark ? innerTakes(w, n, own, mark, through, takes, k) : through;
+  if (mark?.kind === 'mark' && kids?.boolean) mark.boolean = kids.boolean;
+  const inner = !mark ? through : leaf && mark.kind === 'mark' ? innerTakes(w, n, leaf, mark, through, takes, k) : NO_TAKES;
   const at = w.drafts.length;
   const poses = [pose];
   if (kids) poses.push(...visitMarkKids(w, kids, mark, under, k, inner, more.length > 0));
   for (const c of more) poses.push(visitNode(w, c, under, k, inner));
   if (!mark && n.hidden) hideUnder(w, at, under);
+  if (mark?.kind === 'group' && mark.effect) for (const d of w.drafts.slice(at)) if (d.parentId === under) d.besideEffect = true;
   if (!empty) return unionAabb(poses);
   // An empty result has no box of its own, so the mark takes its operands'.
   const box = unionAabb(poses.slice(1));
@@ -180,13 +183,13 @@ function innerTakes<TData>(
   return { ...(kept('fill') ? { fill: ownK } : {}), ...(kept('stroke') ? { stroke: ownK } : {}) };
 }
 
-/** Draft what a mark's inner `<g>` holds, under the mark. Its clip is the mark's, but where the mark has `copies` or is left
- *  out: a mark's clip cuts all it holds and a copy is drawn outside this one, so the `<g>` is then a clipping group. */
+/** Draft what a mark's inner `<g>` holds, under the mark. Its clip is the mark's, but where the mark has `copies`, is left
+ *  out, or is a group of its own parts: a clip cuts all its node holds, those parts and copies too, so the `<g>` is then a clipping group. */
 function visitMarkKids<TData>(
-  w: DraftWalk<TData>, kids: SvgGroupNode, mark: MarkDraft<TData> | null, under: string | null, k: number, inner: Takes, copies: boolean,
+  w: DraftWalk<TData>, kids: SvgGroupNode, mark: SvgSceneDraft<TData> | null, under: string | null, k: number, inner: Takes, copies: boolean,
 ): (SvgDraftPose | null)[] {
   const kk = k * (kids.opacity ?? 1);
-  if (kids.clip && !kids.boolean && (copies || !mark)) return [w.fades.under(kids, () => visitGroup(w, kids, null, under, kk, takesOf(kids, inner, kk)))];
+  if (kids.clip && !kids.boolean && (copies || mark?.kind !== 'mark')) return [w.fades.under(kids, () => visitGroup(w, kids, null, under, kk, takesOf(kids, inner, kk)))];
   if (mark && kids.clip) mark.clip = 'outline';
   const at = w.drafts.length;
   const below = takesThrough(kids, inner, kk);

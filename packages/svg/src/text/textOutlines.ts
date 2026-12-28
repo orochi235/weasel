@@ -2,7 +2,7 @@
 import { isSolidPaint, poseFrameOf, type Paint } from '@weasel-js/core';
 import { textToPathsByPaint } from '@weasel-js/text';
 import { svgPaintFromKit, svgStrokeFromKit } from '../export/kitPaint';
-import { paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
+import { heldIn, heldStrokeIn, holdsStill, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
 import { needsFrame } from '../geometry/framedPath';
 import { INITIAL_TEXT_FILL } from '../paint/readPaint';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgTextNode } from '../types';
@@ -29,15 +29,18 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
   const frame = poseFrameOf(pose);
   // Absent is black here and no fill to the text package; `null` is no fill to both.
   const source = node.fill === undefined ? { ...node, fill: INITIAL_TEXT_FILL } : node;
+  const held = (p: SvgPaint): SvgPaint => (node.held && p.kind === 'gradient' && holdsStill(p.paint) ? { ...p, held: node.held } : p);
   const parts = textToPathsByPaint(source, pose);
   const children: SvgPathNode[] = parts.map((part) => {
-    const fill = svgPaintFromKit(part.fill?.paint ?? null, box);
-    const stroke = svgStrokeFromKit(part.stroke, box);
+    const fill = held(svgPaintFromKit(part.fill?.paint ?? null, box));
+    const raw = svgStrokeFromKit(part.stroke, box);
+    const stroke = raw && { ...raw, paint: held(raw.paint) };
+    // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
+    const framed = frame !== null && needsFrame({ fill, stroke }, frame);
     return {
-      kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill,
-      ...(stroke ? { stroke: frame ? strokeThroughMatrix(stroke, frame) : stroke } : {}),
-      // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
-      ...(frame && needsFrame({ fill, stroke }, frame) ? { frame } : {}),
+      kind: 'path', path: part.path, fill: heldIn(frame ? paintThroughMatrix(fill, frame) : fill, framed),
+      ...(stroke ? { stroke: heldStrokeIn(frame ? strokeThroughMatrix(stroke, frame) : stroke, framed) } : {}),
+      ...(framed ? { frame } : {}),
     };
   });
   const shared = sharedFill(source, parts, children);

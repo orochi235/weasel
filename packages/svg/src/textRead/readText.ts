@@ -15,13 +15,13 @@ import { readFirstLength } from '../properties/lengths';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { ALIGN_ATTR, DEFAULT_LINE_HEIGHT, DIRECTION_ATTR, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from '../text/tspanLines';
 import { LAID_ATTR } from '../text/laidLines';
+import { heldTextTable } from './heldTextPaints';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
 import { shiftInEms } from '../properties/properties';
-import { mapFillPaint } from '../paint/fillPaint';
-import { fillThroughMatrix } from '../geometry/paintThroughMatrix';
+import { fillThroughMatrix, holdsStill } from '../geometry/paintThroughMatrix';
 import { scaleRuns, scaleStroke, scaleTextStyle } from '../geometry/metricScale';
-import { carryUserScale } from '../geometry/userScale';
+import { mapTextPaints } from '../geometry/textPaints';
 import type { GradientTable } from '../paint/readGradients';
 import {
   deriveStyle, ownValue, styleValue, type StyleContext,
@@ -102,19 +102,8 @@ export function placeTextNode(node: SvgTextNode, m: Matrix, onWarn: (m: string) 
     if (node.runs) node.runs = scaleRuns(node.runs, scale);
     if (node.stroke) node.stroke = scaleStroke(node.stroke, scale);
   }
-  if (node.fill) node.fill = mapFillPaint(node.fill, (p) => fillThroughMatrix(p, inBox));
-  if (node.stroke?.paint) {
-    node.stroke = carryUserScale(node.stroke, { ...node.stroke, paint: fillThroughMatrix(node.stroke.paint, inBox) });
-  }
-  if (node.runs) {
-    node.runs = node.runs.map((r) => {
-      if (!r.fill && !r.stroke?.paint) return r;
-      const out = { ...r };
-      if (r.fill) out.fill = mapFillPaint(r.fill, (p) => fillThroughMatrix(p, inBox));
-      if (r.stroke?.paint) out.stroke = carryUserScale(r.stroke, { ...r.stroke, paint: fillThroughMatrix(r.stroke.paint, inBox) });
-      return out;
-    });
-  }
+  Object.assign(node, mapTextPaints(node, (p) => (node.held && holdsStill(p) ? p : fillThroughMatrix(p, inBox))));
+  if (node.held) node.held = multiply(inBox, node.held);
 }
 
 /**
@@ -131,7 +120,7 @@ export function parseTextElement(
   el: Element,
   ctm: Matrix,
   style: StyleContext,
-  gradients: GradientTable,
+  table: GradientTable,
   onWarn: (m: string) => void,
 ): SvgNode | null {
   const num = (raw: string | null, fallback: number): number => {
@@ -139,6 +128,7 @@ export function parseTextElement(
     const n = parseFloat(raw);
     return Number.isFinite(n) ? n : fallback;
   };
+  const { gradients, settle } = heldTextTable(table);
   const localTransform = transformOf(el, onWarn);
   // The box is built in the element's own coordinates and then taken through
   // the whole transform at once, by `placeNode`.
@@ -238,6 +228,7 @@ export function parseTextElement(
   if (textPaint.fill !== undefined) node.fill = textPaint.fill;
   if (textPaint.stroke != null) node.stroke = textPaint.stroke;
   if (opacity != null) node.opacity = opacity;
+  settle(node);
   placeTextNode(node, multiply(ctm, localTransform), onWarn);
   return node;
 }

@@ -16,6 +16,8 @@ import { hasFoldedSpace, preservesSpace } from './textWhitespace';
 import { leftOutOfText } from '../read/hiddenElement';
 import { tagOf } from '../read/svgTag';
 import { nested } from '../read/nestingLimit';
+import { LAID_ATTR } from '../text/laidLines';
+import { ALIGN_ATTR, JUSTIFY_ATTR } from '../text/tspanLines';
 import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
 
 /** Whether `text`, `el`'s own by default, has white space SVG's default
@@ -243,6 +245,10 @@ export interface Inherited { dx: readonly number[]; raw: string | null; merged?:
 /** One of a `<text>`'s runs, and the `<tspan>` it came from, or `null` for bare text. */
 export interface Piece { tspan: Element | null; run: StyledRun }
 
+/** Whether weasel wrote `text` with each word of its justified lines at an `x` of its own, which its layout works out again. */
+const spreadByLayout = (text: Element): boolean =>
+  text.hasAttribute(LAID_ATTR) && (text.getAttribute(ALIGN_ATTR) === 'justify' || text.getAttribute(JUSTIFY_ATTR) === 'true');
+
 /** The last of `pieces` whose `<tspan>` places a glyph with an `x` of its own
  *  on the line a glyph before it is on, or -1 for none. `opens` says which
  *  pieces open a line. */
@@ -368,7 +374,7 @@ export class TextShifts {
       onWarn(`<text dx="${this.raw}"> is read only to its first value: its text has white space SVG collapses, which moves the glyphs the list names`);
     }
     this.dx = collapsible ? dx.slice(0, 1) : dx;
-    const placedThrough = lastPlacedOnLine(pieces, opens, onWarn);
+    const placedThrough = spreadByLayout(text) ? -1 : lastPlacedOnLine(pieces, opens, onWarn);
     // An anchored chunk a tspan's own list starts runs on past the tspan, so its list is read with the text's.
     const rtl = style.direction === 'rtl';
     const through = anchorsAtStart(anchorShare(style, rtl), rtl) ? placedThrough : Math.max(placedThrough, lastListed(pieces));

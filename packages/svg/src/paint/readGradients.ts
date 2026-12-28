@@ -64,6 +64,9 @@ const heldMapsOf = createPart((_table: GradientTable) => new Map<string, Matrix>
 /** The map the gradient `id` of `table` is held under, where it is held. */
 export const heldMapOf = (table: GradientTable, id: string): Matrix | undefined => heldMapsOf(table).get(id);
 
+/** Whether any gradient of `table` is held. */
+export const gradientsHeld = (table: GradientTable): boolean => heldMapsOf(table).size > 0;
+
 /** Whether `el` is a gradient this package wrote held in the document's space under its element's frame. */
 const isHeld = (el: Element): boolean => weaselAttr(el, HELD_ATTR) === 'true';
 

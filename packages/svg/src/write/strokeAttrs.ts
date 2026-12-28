@@ -1,8 +1,9 @@
 /** The paint, opacity, and stroke attributes every drawn element shares. */
 
 import { escapeAttr } from '@weasel-js/registry';
-import { dashPattern, isSolidPaint, type Stroke, type StrokeAlign } from '@weasel-js/core';
-import type { ScreenLength, SvgPaint, SvgStroke } from '../types';
+import { dashPattern, isSolidPaint, type Paint, type Stroke, type StrokeAlign } from '@weasel-js/core';
+import { holdsStill } from '../geometry/paintThroughMatrix';
+import type { Matrix, ScreenLength, SvgPaint, SvgStroke } from '../types';
 import { trimNumber } from '../geometry/transform';
 import { WEASEL_NS_PREFIX } from '../paint/gradients';
 import type { PaintServerRegistry } from '../paint/paintServers';
@@ -52,6 +53,10 @@ export function opacityAttr(name: string, v: number | undefined): string[] {
   return v != null && v !== 1 ? [`${name}="${trimNumber(v)}"`] : [];
 }
 
+/** A text paint's `fill` or `stroke` attribute, held as its text's are (`SvgTextNode.held`). */
+export const corePaintAttr = (paint: Paint, name: 'fill' | 'stroke', registry: PaintServerRegistry, held?: Matrix): string =>
+  `${name}="${isSolidPaint(paint) ? escapeAttr(paint.color) : registry.ref(paint, held && holdsStill(paint) ? held : undefined)}"`;
+
 /** What pins an element's stroke width to screen pixels. It does not inherit, so a `<tspan>` states its own. */
 export const NON_SCALING_ATTR = 'vector-effect="non-scaling-stroke"';
 
@@ -71,9 +76,9 @@ function strokeWidthAttrs(width: ScreenLength): string[] {
  * none emits nothing at all, and `null` is `stroke="none"`. One of zero width
  * is written whole, its markers in the private namespace so none is drawn. An
  * inner or outer one draws nothing here: it is written at zero width with its own in the
- * private namespace, for `alignedTextXml`'s copies to draw.
+ * private namespace, for `alignedTextXml`'s copies to draw. `held` is the text's (`SvgTextNode.held`).
  */
-export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: PaintServerRegistry, warn: Warn): string[] {
+export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: PaintServerRegistry, warn: Warn, held?: Matrix): string[] {
   if (stroke === null) return ['stroke="none"'];
   const paint = stroke?.paint;
   if (!stroke || !paint) return [];
@@ -81,7 +86,7 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   const w = typeof width === 'object' ? width.px : width;
   if (!(w >= 0)) return [];
   const drawn = w > 0;
-  const attrs: string[] = [`stroke="${isSolidPaint(paint) ? escapeAttr(paint.color) : registry.ref(paint)}"`];
+  const attrs: string[] = [corePaintAttr(paint, 'stroke', registry, held)];
   attrs.push(...opacityAttr('stroke-opacity', paint.opacity));
   if (stroke.align === 'inner' || stroke.align === 'outer') {
     registry.usePrivateNamespace();

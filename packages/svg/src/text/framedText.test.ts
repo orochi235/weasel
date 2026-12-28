@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { boundsOfPath } from '@weasel-js/core';
 import { solid } from '@weasel-js/paint';
 import { svgLeafFromKit, type SvgKitLeafData } from '../export/fromKit';
+import { textShadowFromKit } from '../export/kitLeaf';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
@@ -165,6 +166,12 @@ describe('svgNodesToKitDrafts on a framed text whose parts no longer draw as wri
     const data = drafts[0]!.data as SvgKitLeafData;
     expect(data.shadow).toMatchObject({ x: expect.closeTo(0, 4), y: expect.closeTo(2, 4), blur: expect.closeTo(6, 4), alpha: expect.closeTo(0.2, 4) });
     expect(data.edge).toMatchObject({ width: expect.closeTo(1, 6), shade: expect.closeTo(0.2, 2) });
+  });
+
+  it('reads one whose blurred shadow was written with the alpha on each layer', () => {
+    const drafts = draftsOf(NOTE, (g) => { g.children[0] = textShadowFromKit(NOTE, BOX, true); });
+    expect(drafts).toHaveLength(1);
+    expect((drafts[0]!.data as SvgKitLeafData).shadow).toMatchObject({ blur: expect.closeTo(6, 4), alpha: expect.closeTo(0.2, 4) });
   });
 
   it('keeps a shadow whose layer was given an opacity of its own as drawn', () => {

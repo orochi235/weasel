@@ -203,7 +203,7 @@ function parseElement(
   const tag = tagOf(el);
   if (IGNORED_TAGS.has(tag)) return null;
   if (tag === 'g' && el.hasAttribute('data-weasel-image')) {
-    const image = parseCroppedImage(el, ctm, onWarn);
+    const image = parseCroppedImage(el, ctm, style, onWarn);
     if (image) {
       noteDropped(el, 'group');
       const meta = collectElementMeta(el, uriToPrefix, onWarn);

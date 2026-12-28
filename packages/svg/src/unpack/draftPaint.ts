@@ -1,8 +1,6 @@
 /** An SVG paint and stroke lowered onto the kit data a draft carries, rebased onto the draft's own box. */
-import { mapFillPaint } from '../paint/fillPaint';
 import { hasMarker, solid } from '@weasel-js/paint';
 import { paintToBoundsUnits, type Paint, type Stroke } from '@weasel-js/core';
-import type { StyledRun } from '@weasel-js/text';
 import type { SvgDraftBounds } from './draftPose';
 import type { Coverage } from '@weasel-js/registry';
 import type { SvgPaint, SvgStroke } from '../types';
@@ -69,21 +67,4 @@ export function strokeDataFromSvg(
 export function fillInBoxFrame(fill: Paint, box: SvgDraftBounds): Paint {
   const units = 'units' in fill ? fill.units : undefined;
   return units === 'world' ? paintToBoundsUnits(fill, box) : fill;
-}
-
-/** The same rebase for a run's own overrides, which `<tspan fill="url(#g)">`
- *  puts on the run rather than on the node. */
-export function runInBoxFrame(run: StyledRun, box: SvgDraftBounds): StyledRun {
-  const fill = run.fill ? mapFillPaint(run.fill, (p) => fillInBoxFrame(p, box)) : run.fill;
-  const stroke = run.stroke ? strokeInBoxFrame(run.stroke, box) : run.stroke;
-  if (fill === run.fill && stroke === run.stroke) return run;
-  return { ...run, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) };
-}
-
-/** The same rebase for a `Stroke`'s paint. A stroke with no paint of its own
- *  passes through — there is nothing to rebase. */
-export function strokeInBoxFrame(stroke: Stroke, box: SvgDraftBounds): Stroke {
-  if (!stroke.paint) return stroke;
-  const paint = fillInBoxFrame(stroke.paint, box);
-  return paint === stroke.paint ? stroke : { ...stroke, paint };
 }

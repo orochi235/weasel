@@ -5,28 +5,29 @@
  */
 import {
   bitmapSrc, laidOutText, SPRITE_STRIDE,
-  type ImageDrawCommand, type LaidOutText, type Paint, type SpritesDrawCommand, type TextDrawCommand,
+  type ImageDrawCommand, type LaidOutText, type SpritesDrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
 import {
   inkedUnits, resolveTextStyle,
   type ResolvedRun, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
+import type { Rect } from '@weasel-js/geom';
+import { clampedPieces, type SampledQuad } from '@weasel-js/renderer';
 import { fadeRun } from '../paint/fadePaint';
-import { mapFillPaint } from '../paint/fillPaint';
+import { measuredLate } from '../text/lateBox';
 import type { SvgImageNode, SvgTextNode } from '../types';
 
 /**
- * `cmd` as a text node, its draws faded by `alpha` and its paints put through `paintIn`, which takes one placed in the
- * document into the node's frame; `null` for one that draws no text. The node's runs are the command's resolved ones stated in full, so
+ * `cmd` as a text node, its draws faded by `alpha`; `null` for one that draws no text. The node's runs are the command's resolved ones stated in full, so
  * they resolve back to the runs the canvas draws. With no box to align in, the
  * box is the one its lines take up.
  */
-export function textLeafOf(cmd: TextDrawCommand, alpha: number, paintIn: (paint: Paint) => Paint): SvgTextNode | null {
+export function textLeafOf(cmd: TextDrawCommand, alpha: number): SvgTextNode | null {
   // Laid out first: that brings the runs up to the faces loaded since the command was built.
   const { laid } = laidOutText(cmd);
   const own = resolveTextStyle(cmd.style);
   const inked = cmd.inkCells && inkedUnits(cmd.runs, cmd.inkCells);
-  const runs = cmd.runs.flatMap((r, i) => styledRuns(r, own.fontSize, inked?.[i])).map((r) => fadeRun(repainted(r, paintIn), alpha));
+  const runs = cmd.runs.flatMap((r, i) => styledRuns(r, own.fontSize, inked?.[i])).map((r) => fadeRun(r, alpha));
   if (runs.length === 0) return null;
   const width = cmd.width ?? cmd.maxWidth;
   const align = cmd.justify ? 'justify' : cmd.align;
@@ -41,19 +42,13 @@ export function textLeafOf(cmd: TextDrawCommand, alpha: number, paintIn: (paint:
     wrap: cmd.maxWidth !== undefined && Number.isFinite(cmd.maxWidth),
   };
   const text = runs.map((r) => r.text).join('');
-  const box = width !== undefined && cmd.height !== undefined
-    ? { x: cmd.x, width, height: cmd.height }
-    : linesBox(cmd, laid, width);
-  return {
+  const stated = width !== undefined && cmd.height !== undefined;
+  const box = stated ? { x: cmd.x, width, height: cmd.height! } : linesBox(cmd, laid, width);
+  const node: SvgTextNode = {
     kind: 'text', x: box.x, y: cmd.y, width: box.width, height: box.height, text, runs, style,
     ...(cmd.verticalAlign && cmd.height !== undefined ? { verticalAlign: cmd.verticalAlign } : {}),
   };
-}
-
-/** `run` with its fill's and its stroke's paint put through `f`. */
-function repainted(run: StyledRun, f: (paint: Paint) => Paint): StyledRun {
-  const { fill, stroke } = run;
-  return { ...run, ...(fill ? { fill: mapFillPaint(fill, f) } : {}), ...(stroke?.paint ? { stroke: { ...stroke, paint: f(stroke.paint) } } : {}) };
+  return stated ? node : measuredLate(node, () => linesBox(cmd, laidOutText(cmd).laid, width));
 }
 
 /** The box `cmd`'s lines take up, at the box width it states, else spanning its lines. */
@@ -110,28 +105,30 @@ function styledRuns(run: ResolvedRun, size: number, inked?: readonly boolean[]):
   return out;
 }
 
-/** `cmd`'s quads as image nodes, faded by `alpha`: one for an image command, one a sprite for a sprite command. */
+/** `cmd`'s quads as image nodes, faded by `alpha`: one for an image command, one a sprite for a sprite command, and more
+ *  for a quad whose source leaves the bitmap, whose edge pixels fill the rest as the renderer's clamp does. */
 export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha: number): SvgImageNode[] {
   const href = bitmapSrc(cmd.image);
   const { width: bw, height: bh } = cmd.image;
-  const leaf = (
-    box: { x: number; y: number; width: number; height: number }, opacity: number,
-    source: { x: number; y: number; width: number; height: number } | undefined, flipX: boolean, flipY: boolean,
-  ): SvgImageNode => {
+  const leaf = ({ x, y, width, height, flipX, flipY }: Omit<SampledQuad, 'source'>, opacity: number, source?: Rect): SvgImageNode => {
     const k = opacity * alpha;
     return {
-      kind: 'image', href, ...box,
+      kind: 'image', href, x, y, width, height,
       ...(source && bw > 0 && bh > 0
         ? { source: { x: source.x / bw, y: source.y / bh, width: source.width / bw, height: source.height / bh } }
         : {}),
       ...(flipX ? { flipX } : {}),
       ...(flipY ? { flipY } : {}),
+      ...(cmd.sampling === 'nearest' ? { sampling: 'nearest' as const } : {}),
       ...(k !== 1 ? { opacity: k } : {}),
     };
   };
+  const sampled = (quad: SampledQuad, opacity: number): SvgImageNode[] =>
+    clampedPieces(quad, bw, bh).map((piece) => leaf(piece, opacity, piece.source));
   if (cmd.kind === 'image') {
-    const { x, y, width, height } = cmd;
-    return [leaf({ x, y, width, height }, cmd.opacity ?? 1, cmd.source, cmd.flipX === true, cmd.flipY === true)];
+    const opacity = cmd.opacity ?? 1;
+    const { source } = cmd;
+    return source ? sampled({ ...cmd, source }, opacity) : [leaf(cmd, opacity)];
   }
   const out: SvgImageNode[] = [];
   const s = cmd.sprites;
@@ -139,7 +136,7 @@ export function imageLeavesOf(cmd: ImageDrawCommand | SpritesDrawCommand, alpha:
     const [dx, dy, dw, dh, sx, sy, sw, sh, opacity] = s.subarray(i, i + SPRITE_STRIDE) as unknown as number[];
     // A negative source extent mirrors that axis within the source rect.
     const source = { x: sw! < 0 ? sx! + sw! : sx!, y: sh! < 0 ? sy! + sh! : sy!, width: Math.abs(sw!), height: Math.abs(sh!) };
-    out.push(leaf({ x: dx!, y: dy!, width: dw!, height: dh! }, opacity!, source, sw! < 0, sh! < 0));
+    out.push(...sampled({ x: dx!, y: dy!, width: dw!, height: dh!, source, flipX: sw! < 0, flipY: sh! < 0 }, opacity!));
   }
   return out;
 }

@@ -45,7 +45,7 @@ export function parseLeaf(
   if (tag === 'image') {
     const imageStyle = deriveStyle(style, el);
     noteDropped(el, 'image', imageStyle);
-    const imageNode = parseImageElement(el, ctm, onWarn, fontSizeOf(imageStyle));
+    const imageNode = parseImageElement(el, ctm, onWarn, imageStyle);
     if (imageNode) {
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) imageNode.meta = meta;

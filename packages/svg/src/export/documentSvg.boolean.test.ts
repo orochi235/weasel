@@ -44,6 +44,21 @@ describe('a boolean group in an export', () => {
     }
   });
 
+  it('reopens with its id, name, and lock where its result is empty', async () => {
+    const scene = pagedScene([PAGE], [
+      {
+        ...booleanGroupFields<RectPose>(), id: id('b'), layer: 'main', parent: null, pose: { x: 0, y: 0, width: 0, height: 0 },
+        data: { fill: solidFill('#ff0000'), boolean: 'intersect', label: 'Overlap' },
+      } as DocSpec,
+      square('s1', 0, 'b'), square('s2', 200, 'b'),
+    ]);
+    scene.setLocked(id('b'), true);
+    const svg = await saved(scene);
+    expect(svg.match(/ id="b"/g)).toHaveLength(1);
+    const group = contentOf(reopened(svg)).find((n) => n!.consumesChildren)!;
+    expect(group).toMatchObject({ locked: true, data: { boolean: 'intersect', label: 'Overlap' } });
+  });
+
   it('reopens as the boolean group, its operands under it and shown', async () => {
     const back = reopened(await saved(framedSubtract()));
     const group = contentOf(back).find((n) => n!.consumesChildren)!;
