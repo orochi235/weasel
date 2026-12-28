@@ -142,6 +142,10 @@ What is next: read the fleet results for the branch, fix every failure, then mer
 run `npm run test:batch` once. `scripts/vitest-viewport.setup.ts` is a trigger path, so that run is a full one; fold in
 whatever else is ready. Delete this section when the branch merges.
 
+Seen passing on the fleet, 2026-12-28: the unit tests around every change, all of animator's, 18 browser test files, the DOT
+import browser test, and lint. A typecheck sent by hand counts only from studio (`docs/fleet.md`, "A typecheck sent by
+hand"): msb-uai's read its own checkout and reported 345 false errors.
+
 Decisions not in the code:
 - `foldPlotText` and `foldSequenceText` take `wrote` ahead of `commit`, breaking, as their TODO entry asked; the changesets
   say `major`. A release's level is still Mike's.
