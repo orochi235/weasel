@@ -125,6 +125,10 @@ function probePath<T>(path: string, probe: (path: string) => T, unreadable?: Unr
   }
 }
 
+function realPath(path: string, unreadable?: Unreadable): string | undefined {
+  return probePath(path, (file) => realpathSync(file), unreadable);
+}
+
 function listing(dir: string, unreadable?: Unreadable): Dirent[] {
   return probePath(dir, (path) => readdirSync(path, { withFileTypes: true }), unreadable) ?? [];
 }
@@ -188,7 +192,7 @@ function packageTables(pkg: string, unreadable?: Unreadable): Reach | undefined 
   const stat = probePath(pkg, lstatSync, unreadable);
   if (!stat) return undefined;
   const symlink = stat.isSymbolicLink();
-  const dir = symlink ? probePath(pkg, realpathSync, unreadable) : pkg;
+  const dir = symlink ? realPath(pkg, unreadable) : pkg;
   return dir === undefined ? undefined : packageReach(dir, symlink && servedFromSource(dir), unreadable);
 }
 
@@ -302,7 +306,7 @@ const isTop = (dir: string, unreadable?: Unreadable) =>
  * keeps beside its dependent in `.pnpm`, and one npm nests in another's `node_modules`. Each real directory once.
  */
 function dependenciesOf(from: readonly string[], unreadable?: Unreadable): string[] {
-  const seen = new Set(from.flatMap((p) => probePath(p, realpathSync, unreadable) ?? []));
+  const seen = new Set(from.flatMap((p) => realPath(p, unreadable) ?? []));
   const tops = new Map<string, boolean>();
   const top = (dir: string) => {
     if (!tops.has(dir)) tops.set(dir, isTop(dir, unreadable));
@@ -326,7 +330,7 @@ function dependenciesOf(from: readonly string[], unreadable?: Unreadable): strin
     const names = new Set([manifest?.dependencies, manifest?.optionalDependencies, manifest?.peerDependencies].flatMap((d) => (d ? Object.keys(d) : [])));
     for (const name of names) {
       const hit = resolveFrom(real, name);
-      const at = hit && probePath(hit, realpathSync, unreadable);
+      const at = hit && realPath(hit, unreadable);
       if (!at || seen.has(at)) continue;
       seen.add(at);
       queue.push(at);
