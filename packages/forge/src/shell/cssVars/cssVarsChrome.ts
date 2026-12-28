@@ -1,4 +1,4 @@
-import { type LabContribution, useLabContext, usePersistedState } from '@weasel-js/labkit';
+import { type LabContribution, useLabContext, usePersistedState, useSetLabSectionCollapsed } from '@weasel-js/labkit';
 import { useContext, useEffect, useLayoutEffect, useMemo } from 'react';
 import { icon } from '../../icons.gen';
 import { CSS_VARS_SECTION } from './CssVarsPanel';
@@ -33,6 +33,10 @@ export function CssVarsChrome({ onChrome }: { onChrome: (chrome: readonly LabCon
   const [shown, setShown] = usePersistedState<boolean>(RECORD, false, { scope: 'lab' });
   const chrome = useMemo(() => cssVarsChrome(shown, () => setShown((was) => !was)), [shown, setShown]);
   useEffect(() => onChrome(chrome), [chrome, onChrome]);
-  useEffect(() => state?.subscribeReveal(() => setShown(true), false), [state, setShown]);
+  const setSectionCollapsed = useSetLabSectionCollapsed('aside');
+  useEffect(() => state?.subscribeReveal(() => {
+    setSectionCollapsed(CSS_VARS_SECTION.id, false);
+    setShown(true);
+  }, false), [state, setShown, setSectionCollapsed]);
   return null;
 }

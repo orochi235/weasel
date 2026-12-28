@@ -9,6 +9,7 @@ export {
   labContributions,
   toolContributions,
   useLabChromeContext,
+  useSetLabSectionCollapsed,
 } from './LabChrome';
 export type {
   LabChromeContext,

@@ -11366,3 +11366,5 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the ruling's direction): a token reveal belongs to the workshop and trial focused when it was
   requested. It can wait for the panel or the trial's variable report, and is dropped when the trial loses
   focus or closes (`forge.shell.cssVars_1` D22).
+- 2026-12-28 (the ruling's direction): a reveal opens the CSS Vars sidebar section even when its fold was saved
+  closed. The user can fold the section again after the reveal (`forge.shell.cssVars_1` D23).

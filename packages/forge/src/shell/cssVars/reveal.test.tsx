@@ -82,6 +82,19 @@ describe('revealVar', () => {
     expect(vars().getByLabelText('Filter')).toHaveValue('');
   });
 
+  it('unfolds the outer CSS Vars section and lets it be folded again', async () => {
+    await openTrial();
+    fireEvent.click(screen.getByRole('button', { name: 'CSS Vars panel' }));
+    const fold = await screen.findByRole('button', { name: 'CSS Vars' });
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    act(() => revealVar('--wzl-motion-fast'));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--wzl-motion-fast' })).toHaveAttribute('data-revealed'));
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('hands a reveal no panel has marked to a later subscriber, and no longer once one has', async () => {
     await openTrial();
     const state = createCssVarsState();
