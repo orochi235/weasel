@@ -27,7 +27,7 @@ import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX, weaselAttr } from '../read/svgTag';
 import { setsOwn } from '../cascade/cascade';
 import { corePaint } from '../paint/readPaint';
-import { headParts, withoutHeadsApart, type HeadPart } from '@weasel-js/stroke';
+import { headParts, withoutHeadsApart, type HeadPart, type StrokeToPathOptions } from '@weasel-js/stroke';
 import { formatMatrix, trimNumber } from '../geometry/transform';
 import { instanceParentOf } from '../cascade/useInstances';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from '../types';
@@ -181,6 +181,7 @@ export function kitStroke(stroke: SvgStroke): Stroke {
 export function strokeOutlineXml(
   path: Path, stroke: SvgStroke, fillAttrs: readonly string[], transform: string | null,
   paintAttrs: (paint: SvgPaint, name: 'fill' | 'stroke') => string[],
+  options: StrokeToPathOptions = {},
 ): string {
   const kit = kitStroke(stroke);
   const xml = (drawn: Path, paints: readonly string[], placed: string | null): string => {
@@ -198,7 +199,7 @@ export function strokeOutlineXml(
       : ['fill="none"', ...paintAttrs(paint, 'stroke'), `stroke-width="${trimNumber(p.ring)}"`, 'stroke-linecap="round"', 'stroke-linejoin="round"'];
     return xml(p.path, paints, under(transform, p.map));
   };
-  return inLine(strokeToPath(path, withoutHeadsApart(kit))) + headParts(path, kit).map(part).join('');
+  return inLine(strokeToPath(path, withoutHeadsApart(kit), options)) + headParts(path, kit, options).map(part).join('');
 }
 
 /** `transform`, a path's own attribute, with `map` applied first. */

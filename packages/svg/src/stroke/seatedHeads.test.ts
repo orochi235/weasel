@@ -340,3 +340,24 @@ it.each([true, false])('draws the end head after the mid heads (rounded: %s)', (
     { id: 'hidden-elbow', hidden: true, stroke: { markerMid: 'dot', markerEnd: stroke.markerEnd } },
   ]);
 });
+
+it.each([
+  { transform: [2, 0, 0, 2, 0, 0] as const, rotation: 0, end: 97 },
+  { transform: [2, 0, 0, 3, 0, 0] as const, rotation: Math.PI / 2, end: 98 },
+])('cuts a pixel-width shaft in the root frame (%j)', ({ transform, rotation, end }) => {
+  const svg = serializeSvg([{
+    kind: 'group', transform, children: [arc({ paint: INK, width: { px: 2 }, markerEnd: 'arrow' }, {
+      rotation, path: pathFromD('M0 0L100 0'),
+    })],
+  }]);
+  expect(attr(elements(svg)[0], 'd')).toBe(`M0 0L${end} 0`);
+});
+
+it('outlines a shaft only its root-scale heads eat', () => {
+  const svg = serializeSvg([{
+    kind: 'group', transform: [0.5, 0, 0, 1, 0, 0], children: [
+      arc({ paint: INK, width: { px: 2 }, markerEnd: 'arrow' }, { path: pathFromD('M0 0L10 0') }),
+    ],
+  }]);
+  expect(elements(svg).some((tag) => attr(tag, 'wzl:role') === 'stroke-outline')).toBe(true);
+});

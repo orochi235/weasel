@@ -9,6 +9,7 @@ import { alignedPathCopyXml, drawsAlignedCopy } from '../stroke/alignedPathStrok
 import { cutStamp } from '../stroke/cutStamp';
 import { midSitesPath, midsNeedOwnPath } from '../stroke/midMarks';
 import { paintOnWhole } from '../stroke/openSubpathFill';
+import { seatOutlineOptions } from '../stroke/seatCut';
 import type { SeatedPathNode } from '../stroke/seatedHeads';
 import {
   strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateCarrierMarkers, strokeMarksXml, strokeTrimAttr,
@@ -74,7 +75,7 @@ export function pathXml(
     node.path, stroke!, strokeAttrsFor(stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
   );
   const after = copied ? copy()
-    : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint)
+    : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint, seatOutlineOptions(node, stroke!))
     : midApart ? midMarksXml(
       authored, trimSource ? { ...stroke!, trim: trimSource.trim } : stroke!,
       strokeAttrs.filter((a) => !/^marker-(?:start|end)=/.test(a)), transform,
