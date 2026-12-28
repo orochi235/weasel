@@ -35,7 +35,7 @@ export interface SymmetryController {
   /** Hear that the active group, or anything about it, changed, an Undo, a Redo or another edit included. */
   subscribe(listener: () => void): () => void;
   /** Add an empty group, one undo step, and make it the active one. Its layer
-   *  defaults to the one a top-level insert goes on (`insertLayerOf`). `center` is in the world, as every
+   *  defaults to the parent’s layer or the top-level insertion layer (`insertLayerOf`). `center` is in the world, as every
    *  center the controller reads and takes is, wherever `parent` puts it.
    *  Under a singular frame, where every stored center draws flat, it stores
    *  `center` as given. */
@@ -149,8 +149,9 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     },
     subscribe,
     create({ center, symmetry, layer, parent }) {
+      const parentLayer = parent == null ? undefined : scene.get(parent)?.layer;
       const id = scene.add(symmetryGroupSpec({
-        layer: layer ?? insertLayerOf(scene) ?? 'default', center: centerUnder(scene, center, parent ?? null) ?? center,
+        layer: layer ?? parentLayer ?? insertLayerOf(scene) ?? 'default', center: centerUnder(scene, center, parent ?? null) ?? center,
         ...(symmetry ? { symmetry } : {}),
         ...(parent !== undefined ? { parent } : {}),
       }) as never);
