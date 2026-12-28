@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(host, { recursive: true, force: true }));
 
-const link = () => execFileSync(process.execPath, [SCRIPT, wt], { stdio: 'pipe' });
+const link = (worktree = wt) => execFileSync(process.execPath, [SCRIPT, worktree], { stdio: 'pipe' });
 const isLink = (p: string) => lstatSync(p).isSymbolicLink();
 
 it("links a package's own installs one by one, inside a directory of the worktree's own", () => {
@@ -53,4 +53,27 @@ it('relinks a package node_modules an earlier run linked whole', () => {
   const nested = join(wt, 'packages', 'a', 'node_modules');
   expect(isLink(nested)).toBe(false);
   expect(isLink(join(nested, 'opentype.js'))).toBe(true);
+});
+
+it("links every package of the main checkout's into a worktree outside it, but no workspace package it lacks", () => {
+  for (const pkg of ['oxc-parser', '@babel/core']) mkdirSync(join(host, 'node_modules', pkg), { recursive: true });
+  mkdirSync(join(host, 'packages', 'gone'));
+  symlinkSync(join(host, 'packages', 'gone'), join(host, 'node_modules', 'gone'), 'dir');
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: host, stdio: 'pipe' });
+  git('init', '-q');
+  git('add', 'package.json', 'package-lock.json', 'packages/a/package.json');
+  git('commit', '-q', '-m', 'a');
+  const outside = join(realpathSync(mkdtempSync(join(tmpdir(), 'link-outside-'))), 'wt');
+  try {
+    git('worktree', 'add', '-q', '--detach', outside);
+    link(outside);
+    const installed = join(outside, 'node_modules');
+    expect(isLink(installed)).toBe(false);
+    expect(realpathSync(join(installed, 'oxc-parser'))).toBe(join(host, 'node_modules', 'oxc-parser'));
+    expect(realpathSync(join(installed, '@babel', 'core'))).toBe(join(host, 'node_modules', '@babel', 'core'));
+    expect(realpathSync(join(installed, 'a'))).toBe(join(outside, 'packages', 'a'));
+    expect(existsSync(join(installed, 'gone'))).toBe(false);
+  } finally {
+    rmSync(join(outside, '..'), { recursive: true, force: true });
+  }
 });

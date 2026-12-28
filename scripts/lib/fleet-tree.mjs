@@ -138,12 +138,15 @@ export const branchChanges = (root, env, { triggers, scoped = [] }) => {
   return { changed, reshaped: Array.isArray(marker.reshaped) ? marker.reshaped : changed, seed };
 };
 
-/** Whether this run's marker says the gate's checks already ran on its commit (`test:fleet --no-checks`). */
-export const checksSkipped = (root, env) => {
+/**
+ * The checks this run's marker limits the gate to, by npm script name: the ones `test:fleet --tests` names, none under
+ * `--no-checks`, or undefined when the gate runs them all.
+ */
+export const checksWanted = (root, env) => {
   const at = join(root, MARKER);
-  if (!existsSync(at) || !env[COMMIT_ENV]) return false;
+  if (!existsSync(at) || !env[COMMIT_ENV]) return undefined;
   const marker = JSON.parse(readFileSync(at, 'utf8'));
-  return marker.commit === env[COMMIT_ENV] && marker.checks === false;
+  return marker.commit === env[COMMIT_ENV] && Array.isArray(marker.checks) ? marker.checks : undefined;
 };
 
 /** The branch a fleet run tests, when the marker is this run's and names one other than main. */

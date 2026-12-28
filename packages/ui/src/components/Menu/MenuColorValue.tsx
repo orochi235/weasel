@@ -52,6 +52,9 @@ export function MenuColorValue({ entry: e, controller: c, row, rowId, picking, d
           // would close it and reopen it. Focus leaving for the page still closes it.
           shouldCloseOnInteractOutside={(el) => !row.current?.closest('[role="menu"]')?.contains(el)}
           placement={dir === 'rtl' ? 'left top' : 'right top'}
+          // One width wherever it lands. Sized to the room beside the row, it narrows as a pick widens the row and
+          // moves it, inside the resize notice that moved it.
+          style={{ width: 'min-content' }}
           {...overlayMark}
           {...{ [MENU_PART_OF]: rowId }}
         >
