@@ -11449,3 +11449,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the ruling's direction): outline registration options admit a custom parser or a pre-parsed font.
   Passing both is rejected by the type, and by the entry point for JavaScript callers (D38).
+
+- 2026-12-28 (the ruling's direction): budget exhaustion keeps every GPOS value or GDEF caret in that table at
+  the default instance, and static export removes the variation store. A subtable that cannot be read is left intact (D34).

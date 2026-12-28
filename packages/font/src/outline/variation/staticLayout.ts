@@ -8,13 +8,16 @@ import type { DeltaOf } from './itemVariationStore';
 
 const VARIATION_INDEX = 0x8000;
 
+class OverBudget extends Error {}
+
 /** A table being edited in place. */
 interface Patch {
   v: DataView;
   deltaOf: DeltaOf;
   /** Offsets already handled: tables share subtables, records and anchors, and a delta is added once. */
   done: Set<string>;
-  /** Counts what is read, and throws a `RangeError` once it passes what an honest table of this size needs. */
+  pending?: { words: Map<number, number>; done: Set<string> };
+  /** Counts what is read, and throws once it passes what an honest table of this size needs. */
   spend(steps: number): void;
 }
 
@@ -26,7 +29,7 @@ function patchOf(table: Uint8Array, deltaOf: DeltaOf): Patch {
     done: new Set(),
     spend: (steps) => {
       left -= steps;
-      if (left < 0) throw new RangeError('the layout tables share more than they hold');
+      if (left < 0) throw new OverBudget();
     },
   };
 }
@@ -34,9 +37,27 @@ function patchOf(table: Uint8Array, deltaOf: DeltaOf): Patch {
 /** Is this the first time `kind` is asked for at `at`? */
 function first(p: Patch, kind: string, at: number): boolean {
   const key = kind + at;
-  if (p.done.has(key)) return false;
-  p.done.add(key);
+  if (p.done.has(key) || p.pending?.done.has(key)) return false;
+  (p.pending?.done ?? p.done).add(key);
   return true;
+}
+
+function atomic(p: Patch, edit: () => void): void {
+  const words = new Map<number, number>();
+  const done = new Set<string>();
+  p.pending = { words, done };
+  try {
+    if (!inRange(() => { edit(); return true; })) return;
+    for (const [at, value] of words) p.v.setUint16(at, value);
+    for (const key of done) p.done.add(key);
+  } finally {
+    p.pending = undefined;
+  }
+}
+
+function writeWord(p: Patch, at: number, value: number): void {
+  if (at + 2 > p.v.byteLength) throw new RangeError('layout value runs past its table');
+  p.pending!.words.set(at, value);
 }
 
 const clamp16 = (n: number): number => Math.max(-32768, Math.min(32767, n));
@@ -54,8 +75,8 @@ function deltaAt({ v, deltaOf }: Patch, parent: number, offset: number): number 
 function settle(p: Patch, valueAt: number, deviceAt: number, parent: number): void {
   const delta = deltaAt(p, parent, p.v.getUint16(deviceAt));
   if (delta === null) return;
-  p.v.setInt16(valueAt, clamp16(p.v.getInt16(valueAt) + delta));
-  p.v.setUint16(deviceAt, 0);
+  writeWord(p, valueAt, clamp16(p.v.getInt16(valueAt) + delta));
+  writeWord(p, deviceAt, 0);
 }
 
 const bitCount = (format: number): number => {
@@ -102,8 +123,8 @@ function settleValue(p: Patch, at: number, format: number, out: number, parent: 
   slot = at;
   for (let bit = 0; bit < 8; bit++) {
     if (!(out & (1 << bit))) continue;
-    if (bit < 4) v.setInt16(slot, clamp16((slots.get(bit) ?? 0) + (deltaAt(p, parent, slots.get(bit + 4) ?? 0) ?? 0)));
-    else v.setUint16(slot, deltaAt(p, parent, slots.get(bit)!) === null ? slots.get(bit)! : 0);
+    if (bit < 4) writeWord(p, slot, clamp16((slots.get(bit) ?? 0) + (deltaAt(p, parent, slots.get(bit + 4) ?? 0) ?? 0)));
+    else writeWord(p, slot, deltaAt(p, parent, slots.get(bit)!) === null ? slots.get(bit)! : 0);
     slot += 2;
   }
 }
@@ -134,7 +155,7 @@ function settleSingle(p: Patch, sub: number): void {
   };
   const out = settledFormat(p.v, format, records);
   records((at, parent) => settleValue(p, at, format, out, parent));
-  p.v.setUint16(sub + 4, out);
+  writeWord(p, sub + 4, out);
 }
 
 function settlePair(p: Patch, sub: number): void {
@@ -154,8 +175,8 @@ function settlePair(p: Patch, sub: number): void {
     settleValue(p, at, one, out1, parent);
     settleValue(p, at + size1, two, out2, parent);
   });
-  v.setUint16(sub + 4, out1);
-  v.setUint16(sub + 6, out2);
+  writeWord(p, sub + 4, out1);
+  writeWord(p, sub + 6, out2);
 }
 
 function pairRanges(p: Patch, sub: number, size: number) {
@@ -200,12 +221,21 @@ function settleAttachment(p: Patch, sub: number, type: number): void {
   }
 }
 
-/** Adds each `GPOS` value's and anchor's delta to it, in place. A subtable that runs past the table is left as it is
- *  from there on. */
+/** Applies layout edits on a copy, leaving all values at their defaults if the work budget runs out. */
+function settleTable(table: Uint8Array, deltaOf: DeltaOf, edit: (p: Patch) => void): void {
+  const copy = table.slice();
+  try {
+    inRange(() => edit(patchOf(copy, deltaOf)));
+    table.set(copy);
+  } catch (err) {
+    if (!(err instanceof OverBudget)) throw err;
+  }
+}
+
+/** Adds each GPOS value's and anchor's delta. An unreadable subtable stays at its default. */
 export function settleGpos(gpos: Uint8Array, deltaOf: DeltaOf): void {
-  const p = patchOf(gpos, deltaOf);
-  const { v } = p;
-  inRange(() => {
+  settleTable(gpos, deltaOf, (p) => {
+    const { v } = p;
     const list = v.getUint16(8);
     const lookups = v.getUint16(list);
     p.spend(lookups);
@@ -221,7 +251,7 @@ function settleLookup(p: Patch, lookup: number): void {
   const count = v.getUint16(lookup + 4);
   p.spend(count);
   for (let i = 0; i < count; i++) {
-    inRange(() => {
+    atomic(p, () => {
       let type = v.getUint16(lookup);
       let sub = lookup + v.getUint16(lookup + 6 + i * 2);
       if (type === 9) {
@@ -239,28 +269,30 @@ function settleLookup(p: Patch, lookup: number): void {
 /** Adds each ligature caret's delta to it, in place, and takes the variation store out of the table's header. */
 export function settleGdef(gdef: Uint8Array, deltaOf: DeltaOf | null): void {
   const v = new DataView(gdef.buffer, gdef.byteOffset, gdef.byteLength);
-  if (deltaOf) {
-    const p = patchOf(gdef, deltaOf);
-    inRange(() => {
-      const carets = v.getUint16(8);
-      if (carets === 0) return;
-      const ligatures = v.getUint16(carets + 2);
-      p.spend(ligatures);
-      for (let i = 0; i < ligatures; i++) {
-        const ligature = carets + v.getUint16(carets + 4 + i * 2);
-        if (!first(p, 'set', ligature)) continue;
-        const count = v.getUint16(ligature);
-        p.spend(count);
-        for (let c = 0; c < count; c++) {
-          const caret = ligature + v.getUint16(ligature + 2 + c * 2);
-          if (v.getUint16(caret) === 3 && first(p, 'caret', caret)) settle(p, caret + 2, caret + 4, caret);
-        }
-      }
-    });
-  }
+  if (deltaOf) settleTable(gdef, deltaOf, settleCarets);
   inRange(() => {
     if (v.getUint32(0) < 0x00010003) return;
     v.setUint32(14, 0);
     v.setUint16(2, 2);
   });
+}
+
+function settleCarets(p: Patch): void {
+  const { v } = p;
+  const carets = v.getUint16(8);
+  if (carets === 0) return;
+  const ligatures = v.getUint16(carets + 2);
+  p.spend(ligatures);
+  for (let i = 0; i < ligatures; i++) {
+    atomic(p, () => {
+      const ligature = carets + v.getUint16(carets + 4 + i * 2);
+      if (!first(p, 'set', ligature)) return;
+      const count = v.getUint16(ligature);
+      p.spend(count);
+      for (let c = 0; c < count; c++) {
+        const caret = ligature + v.getUint16(ligature + 2 + c * 2);
+        if (v.getUint16(caret) === 3 && first(p, 'caret', caret)) settle(p, caret + 2, caret + 4, caret);
+      }
+    });
+  }
 }
