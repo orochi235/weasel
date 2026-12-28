@@ -195,7 +195,7 @@ it('follows the first pointer event and later keys into an adopted canvas’s do
     const surface = useRef(canvas);
     return <Surface surface={surface} peeking={peeking} />;
   }
-  const { unmount } = render(<Root><Adopted /></Root>);
+  const { rerender, unmount } = render(<Root><Adopted /></Root>);
   const page = iframe.contentDocument!;
   try {
     page.body.append(page.adoptNode(canvas));
@@ -203,6 +203,8 @@ it('follows the first pointer event and later keys into an adopted canvas’s do
     alt('keydown');
     expect(peeking).not.toHaveBeenCalled();
     act(() => page.defaultView!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true })));
+    expect(peeking.mock.calls).toEqual([[true]]);
+    rerender(<Root><Adopted /></Root>);
     expect(peeking.mock.calls).toEqual([[true]]);
     act(() => page.defaultView!.dispatchEvent(new Event('blur')));
     expect(peeking.mock.calls).toEqual([[true], [false]]);

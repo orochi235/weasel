@@ -138,9 +138,9 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   });
 
   const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
-  useDispatcherKeyLease(actions, canvasRef, surfaceSwaps, enabled, claimKeys, keyboard !== false);
+  useDispatcherKeyLease(actions, canvasRef, surfaceSwaps, enabled, claimKeys, keyboard);
 
-  const takePresence = usePointerPresence();
+  const takePresence = usePointerPresence(takeSurface);
   const keysWindow = keysOf?.ownerDocument.defaultView;
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
@@ -185,24 +185,27 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
 
 function useDispatcherKeyLease(
   actions: ActionsRegistry, canvasRef: RefObject<HTMLElement | null>, surfaceSwaps: number,
-  enabled: boolean, claim: boolean, keyboard: boolean,
+  enabled: boolean, claim: boolean, keyboard: UseGestureDispatcherOptions['keyboard'],
 ): void {
-  useKeyLease(actions, enabled && keyboard, canvasRef, surfaceSwaps);
+  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
   useEffect(() => {
-    if (enabled && claim) actions.activate({ keys: keyboard });
+    if (enabled && claim) actions.activate({ keys: keyboard !== false });
   }, [enabled, claim, keyboard, actions]);
 }
 
-function usePointerPresence(): (element: HTMLElement | null) => PointerPresence | undefined {
+function usePointerPresence(
+  takeSurface: (element: HTMLElement) => void,
+): (element: HTMLElement | null) => PointerPresence | undefined {
   const presence = useRef<PointerPresence | undefined>(undefined);
   useEffect(() => () => { presence.current?.dispose(); presence.current = undefined; }, []);
   return useCallback((element) => {
     if (presence.current?.canvas !== element || presence.current?.document !== element?.ownerDocument) {
       presence.current?.dispose();
       presence.current = element === null ? undefined : pointerPresence(element);
+      if (element !== null) takeSurface(element);
     }
     return presence.current;
-  }, []);
+  }, [takeSurface]);
 }
 
 function useActionSource(actions: ActionsRegistry, hears: UseGestureDispatcherOptions['hears']): ActionSource {
@@ -248,7 +251,7 @@ function usePublishedDeps(
  *  effect reading `ref.current` through `take` depends on, so a host that keeps one ref and swaps the element under
  *  it re-runs the effect. Checked after the commit, once every ref in it is attached. Not `useCommittedElement`:
  *  that renders its host twice on mount, and this host is the canvas. */
-function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
+function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, (element?: HTMLElement) => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
   const takenRef = useRef<{ element: HTMLElement | null; document: Document | undefined } | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per commit by design, and sets state only on a swap
@@ -256,8 +259,8 @@ function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, 
     const taken = takenRef.current;
     if (taken && (ref.current !== taken.element || ref.current?.ownerDocument !== taken.document)) setSwaps((n) => n + 1);
   });
-  const take = useCallback(() => {
-    const element = ref.current;
+  const take = useCallback((attached?: HTMLElement) => {
+    const element = attached ?? ref.current;
     takenRef.current = { element, document: element?.ownerDocument };
     return element;
   }, [ref]);
