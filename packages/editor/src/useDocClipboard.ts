@@ -1,14 +1,14 @@
-import { ActionDisabledReason, useCommand, type ActionParamsOf, type BoundGesture, type ClipboardDep, type CommandOptions } from '@weasel-js/core';
+import { ActionDisabledReason, BETWEEN_GESTURES, useCommand, type ActionParamsOf, type BoundGesture, type ClipboardDep, type CommandOptions } from '@weasel-js/core';
 import { useClipboard, type UseClipboardOptions } from '@weasel-js/editing';
 import * as groups from '@weasel-js/editing/groups';
 
 /** The ids of the commands `useDocClipboard` registers: the kit's own, so a menu naming them finds these. */
 export const DOC_CLIPBOARD_ACTIONS = { copy: 'clipboard.copy', paste: 'clipboard.paste' } as const;
 
-/** The keys `useDocClipboard` binds unless told otherwise: Cmd/Ctrl+C and V. */
+/** The keys `useDocClipboard` binds unless told otherwise: Cmd/Ctrl+C and V, between gestures. */
 export const DOC_CLIPBOARD_KEYS = {
-  copy: { kind: 'key', key: 'c', mods: { mod: true } },
-  paste: { kind: 'key', key: 'v', mods: { mod: true } },
+  copy: { kind: 'key', key: 'c', mods: { mod: true }, phase: BETWEEN_GESTURES },
+  paste: { kind: 'key', key: 'v', mods: { mod: true }, phase: BETWEEN_GESTURES },
 } as const satisfies Record<string, BoundGesture>;
 
 /** How one of `useDocClipboard`'s commands registers. Leaving `keys` out binds its `DOC_CLIPBOARD_KEYS` entry;

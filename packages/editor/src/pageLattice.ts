@@ -1,4 +1,4 @@
-import { pageAt, pageHolding, pageIdOf, pageOfBounds, type Bounds, type NodeId, type PlacedPage, type SnapCollect } from '@weasel-js/core';
+import { pageAt, pageHolding, pageIdOf, pageOfBounds, pasteboardOn, type Bounds, type NodeId, type PlacedPage, type SnapCollect } from '@weasel-js/core';
 
 type Point = { x: number; y: number };
 
@@ -26,7 +26,9 @@ export function pageSnappedOn(q: SnapCollect, pages: readonly PlacedPage[]): Pla
   if (subject === undefined) {
     if (at === undefined) return null;
     const from = q.origin ? camera.at(q.origin) : at;
-    return pageHolding(pages, { x: (from.x + at.x) / 2, y: (from.y + at.y) / 2, width: 0, height: 0 });
+    const middle = { x: (from.x + at.x) / 2, y: (from.y + at.y) / 2 };
+    if (q.scene && pasteboardOn(q.scene)) return pageAt(pages, middle);
+    return pageHolding(pages, { ...middle, width: 0, height: 0 });
   }
   const id = q.scene ? pageIdOf(q.scene, subject as NodeId) : null;
   const own = pages.find((page) => page.id === id) ?? null;

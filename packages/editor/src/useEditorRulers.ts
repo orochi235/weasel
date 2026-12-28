@@ -34,6 +34,7 @@ export interface EditorRulers {
  */
 export function useEditorRulers({ settings, setSettings, root, lengths, origin, size }: EditorRulersOptions): EditorRulers {
   const { visible } = settings;
+  const { x, y } = origin ?? { x: 0, y: 0 };
   const { addGuide, removeGuide, getGuides, clearGuides, subscribe } = useGuides();
   const guides = useMemo(
     () => ({ addGuide, removeGuide, getGuides, clearGuides, subscribe }),
@@ -42,9 +43,9 @@ export function useEditorRulers({ settings, setSettings, root, lengths, origin, 
   const rulers = useMemo(
     () => createRulers({
       guides: { addGuide, removeGuide, getGuides }, root,
-      ...(lengths !== undefined ? { lengths } : {}), ...(origin !== undefined ? { origin } : {}), ...(size !== undefined ? { size } : {}),
+      origin: { x, y }, ...(lengths !== undefined ? { lengths } : {}), ...(size !== undefined ? { size } : {}),
     }),
-    [addGuide, removeGuide, getGuides, root, lengths, origin, size],
+    [addGuide, removeGuide, getGuides, root, lengths, x, y, size],
   );
   const getSettledGuides = useCallback(() => rulers.settled(getGuides()), [rulers, getGuides]);
   const layer = useMemo(

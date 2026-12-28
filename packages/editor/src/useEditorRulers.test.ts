@@ -20,6 +20,7 @@ function renderHeld(initial: RulersSettings) {
       writes.push(next);
     },
     root: ROOT,
+    origin: { x: 12, y: 24 },
   }));
   return { hook, writes };
 }

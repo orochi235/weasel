@@ -118,7 +118,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const recenter = useCallback(() => fitTo(shownRef.current?.id ?? null), [fitTo, shownRef]);
   // The page follows a Theme panel gesture's preview, which writes nothing to the document.
   const page = useShownChartTheme(scene).page;
-  const paperLayer = usePaperLayer(pages.placed, page);
+  const paperLayer = usePaperLayer(pages.visible, page);
   const { gridLayer, snap, features } = useChartSnap(pages.shown ?? FALLBACK_PAGE, pages.placed, page);
   const layers = useMemo(() => ({
     paper: { layer: paperLayer, before: 'grid' },

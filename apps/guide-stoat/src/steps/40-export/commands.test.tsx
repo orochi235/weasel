@@ -23,16 +23,18 @@ function commands(given: {
 } = {}) {
   const start = given.start ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const placed = given.placed ?? [PAGE_1, PAGE_2];
-  const current = given.current === undefined ? PAGE_1 : given.current;
   const shown = given.shown ?? placed;
+  // As the frame answers it: a hidden page is never the current one.
+  const viewed = given.current === undefined ? PAGE_1 : given.current;
+  const current = viewed && shown.includes(viewed) ? viewed : null;
   const scene = createFirstScene();
   const clearGuides = vi.fn();
   let view = start;
   const onView = (next: View | ((last: View) => View)) => { view = typeof next === 'function' ? next(view) : next; };
-  const pages = { placed, current: current?.id ?? null, shown: current ?? placed.at(-1) ?? null } as unknown as DocPages;
+  const pages = { placed, current: current?.id ?? null, shown: current ?? shown.at(-1) ?? null } as unknown as DocPages;
   const { result } = renderHook(() => {
     useCommands({
-      scene, onView, pages, shownPages: shown, group: ID.group, report: () => {}, onDocument: () => {}, clearGuides,
+      scene, view: start, onView, pages, shownPages: shown, group: ID.group, report: () => {}, onDocument: () => {}, clearGuides,
       measureCanvas: () => ({ width: 560, height: 320 }), panLimit: PAN_LIMIT,
     });
     return useActionsRegistry();

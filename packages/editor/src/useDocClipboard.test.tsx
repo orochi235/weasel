@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { ActionsProvider, ActionDisabledReason, actionBindings, useActionsRegistry } from '@weasel-js/core';
+import { ActionsProvider, ActionDisabledReason, BETWEEN_GESTURES, actionBindings, useActionsRegistry } from '@weasel-js/core';
 import { DOC_CLIPBOARD_ACTIONS, DOC_CLIPBOARD_KEYS, useDocClipboard, type DocClipboardOptions } from './useDocClipboard';
 
 interface Box { id: string; x: number }
@@ -42,8 +42,8 @@ function setup(extra: Partial<DocClipboardOptions<Clip>> = {}) {
 describe('useDocClipboard', () => {
   it('registers Copy and Paste on the kit ids, bound to Cmd/Ctrl+C and V', () => {
     const { action } = setup();
-    expect(actionBindings(action(DOC_CLIPBOARD_ACTIONS.copy)).map((b) => b.spec)).toEqual([DOC_CLIPBOARD_KEYS.copy]);
-    expect(actionBindings(action(DOC_CLIPBOARD_ACTIONS.paste)).map((b) => b.spec)).toEqual([DOC_CLIPBOARD_KEYS.paste]);
+    expect(actionBindings(action(DOC_CLIPBOARD_ACTIONS.copy)).map((b) => b.spec)).toEqual([{ ...DOC_CLIPBOARD_KEYS.copy, phase: BETWEEN_GESTURES }]);
+    expect(actionBindings(action(DOC_CLIPBOARD_ACTIONS.paste)).map((b) => b.spec)).toEqual([{ ...DOC_CLIPBOARD_KEYS.paste, phase: BETWEEN_GESTURES }]);
   });
 
   it('binds no key for a command whose keys are null', () => {

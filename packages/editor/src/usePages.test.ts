@@ -187,6 +187,22 @@ describe('usePages', () => {
     expect(pagesOf(scene)!.pages.map((p) => [p.id, p.width])).toEqual([['a', 100], ['b', 200], ['page-1', 200]]);
   });
 
+  it('follows the held fallback when it is moved after a deletion', () => {
+    const scene = continuous();
+    createPageRun(scene, ['a', 'b', 'c'].map((id) => ({ id, width: 100, height: 100 })));
+    const dims = { width: 100, height: 100 };
+    let view = VIEW;
+    const { result, rerender } = renderHook(() => usePages(scene, view, dims, (v: View) => { view = v; }, { padding: 0 }));
+    act(() => result.current.goTo('c'));
+    rerender();
+    act(() => result.current.remove('c'));
+    expect(result.current.shown?.id).toBe('b');
+    const before = view.x - result.current.shown!.x;
+    act(() => result.current.move('b', 0));
+    rerender();
+    expect(view.x - result.current.placed[0]!.x).toBe(before);
+  });
+
   it('keeps the view on the page it was on when the pages are laid out again', () => {
     const scene = continuous();
     const size = { width: 800, height: 600 };
@@ -330,4 +346,71 @@ it.each([100, 0])('steps beyond an explicitly visited page of width %s', (width)
   act(() => result.current.step(1));
   rerender();
   expect(result.current.shown?.id).toBe('c');
+});
+
+it('excludes a hidden page from implicit navigation and settling', () => {
+  vi.useFakeTimers();
+  const scene = continuous();
+  createPageRun(scene, [{ id: 'a', width: 100, height: 100 }, { id: 'b', width: 100, height: 100 }]);
+  const hidden = placedPagesOf(scene)[1]!;
+  scene.setHidden(pageNodeOf(scene, 'b')!, true);
+  const view = { x: hidden.x, y: hidden.y, scale: { x: 1, y: 1 } };
+  const setView = vi.fn();
+  const { result } = renderHook(() => usePages(scene, view, { width: 100, height: 100 }, setView, { paging: 'single', padding: 0 }));
+  expect(result.current.current).toBeNull();
+  expect(result.current.shown?.id).toBe('a');
+  vi.advanceTimersByTime(150);
+  expect(setView.mock.lastCall?.[0].x).toBe(0);
+});
+
+it('retargets a traveling visit when its page moves and resizes', () => {
+  const scene = continuous();
+  createPageRun(scene, [{ id: 'a', width: 1000, height: 600 }, { id: 'b', width: 100, height: 600 }]);
+  let view = VIEW;
+  let target: View | null = null;
+  const sink = {
+    set: (next: View) => { view = next; target = null; },
+    animate: vi.fn((next: View) => { target = next; }),
+    animationTarget: () => target,
+  };
+  const { result, rerender } = renderHook(() => usePages(scene, view, DIMS, sink));
+  act(() => {
+    result.current.goTo('b');
+    result.current.move('b', 0);
+  });
+  expect(sink.animate).toHaveBeenCalledTimes(2);
+  view = { ...VIEW, x: VIEW.x + 10 };
+  rerender();
+  expect(result.current.shown?.id).toBe('b');
+  act(() => result.current.resize('b', { width: 160, height: 400 }));
+  expect(sink.animate).toHaveBeenCalledTimes(3);
+  view = sink.animate.mock.lastCall![0];
+  target = null;
+  rerender();
+  expect(result.current.shown?.id).toBe('b');
+  act(() => result.current.goTo('a'));
+  sink.set({ ...view, x: view.x - 1e6 });
+  rerender();
+  expect(result.current.shown?.id).toBe('a');
+  act(() => result.current.move('b', 1));
+  expect(sink.animate).toHaveBeenCalledTimes(4);
+});
+
+it('keeps hidden runs and layers in the layout without navigating to them', () => {
+  const scene = continuous();
+  const run = createPageRun(scene, [{ id: 'a', width: 100, height: 100 }]);
+  const setView = vi.fn();
+  const { result } = renderHook(() => usePages(scene, VIEW, DIMS, setView));
+  const placed = result.current.placed;
+  expect(result.current.visible).toBe(placed);
+  for (const toggle of [(hidden: boolean) => scene.setHidden(run, hidden), (hidden: boolean) => scene.setLayerVisible('main', !hidden)]) {
+    act(() => { toggle(true); });
+    expect(result.current.placed).toBe(placed);
+    expect(result.current.visible).toEqual([]);
+    expect(result.current.shown).toBeNull();
+    act(() => result.current.step(1));
+    expect(setView).not.toHaveBeenCalled();
+    act(() => { toggle(false); });
+    expect(result.current.visible).toBe(placed);
+  }
 });

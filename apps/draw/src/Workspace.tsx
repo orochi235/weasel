@@ -87,7 +87,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
   const { machine } = modality;
   const page = props.shownPage;
 
-  const paperLayer = usePaperLayer(props.pages.placed, backgroundColor);
+  const paperLayer = usePaperLayer(props.pages.visible, backgroundColor);
   const grid = useGrid(page, props.pages.placed, backgroundColor);
   const rulers = useRulers();
   const bounds = useViewBounds(props.pages.placed);
@@ -103,7 +103,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
   );
   // The mode tint covers the workspace around the pages, not the pages themselves.
   // Bolder than the modes' own 0.12 so it reads through the stripes.
-  const placedPages = props.pages.placed;
+  const placedPages = props.pages.visible;
   const workspaceTint = useMemo(() => createWorkspaceTintLayer({
     registry: machine.registry,
     page: () => ({ x: page.x, y: page.y, width: page.width, height: page.height }),
