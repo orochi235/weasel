@@ -350,7 +350,8 @@ mark gets no clip: the loader cannot know which painter will claim it, so a cons
 
 The shape of `data` is the app's, and so is its version. Keep the version as a document value
 (`scene.doc.set('myapp:schema', 2)`), and migrate older data as the nodes load: `nodeSpecsFromSnapshot`
-(`@weasel-js/editor`) hands a copy of each node's data, already decoded, to the migration it is given.
+(`@weasel-js/editor`) hands a copy of each content node's decoded data to the migration, including
+ordinary groups. Pages and the page run pass through unchanged.
 
 ```ts
 import { parseSnapshot, type SavedScene, type SnapshotText } from '@weasel-js/core';

@@ -1,6 +1,7 @@
 import { isStorageAbsent } from './absent';
 import { createRetryTimer } from './backoff';
 import { type Attempt, createBatches, createFollowUp, createHeldSend, type Taking } from './batches';
+import type { RecordFlushOptions } from './records';
 import { createSendTimer } from './sendTimer';
 import type { StorageAdapter } from './types';
 
@@ -41,7 +42,7 @@ export interface WriteQueue {
   /** Send what is queued after the debounce. */
   schedule(): void;
   /** Send what is queued now, after any batch on its way. Resolves as `RecordCache.flush` does. */
-  flush(): Promise<boolean>;
+  flush(options?: RecordFlushOptions): Promise<boolean>;
   /** Send what is queued in this tick, and a closing batch still waiting, beside any batch on its way, for a page about
    *  to go away. */
   leave(): void;
@@ -147,8 +148,14 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
     schedule: () => {
       if (writable() && !closed()) timer.schedule();
     },
-    flush: () => {
-      const answer = answers.after(state.owned(), sendNext());
+    flush: (options) => {
+      const wanted = state.owned();
+      if (options?.names) {
+        const names = new Set(options.names);
+        for (const name of wanted.keys()) if (!names.has(name)) wanted.delete(name);
+      }
+      if (options?.immediate) timer.stop();
+      const answer = answers.after(wanted, options?.immediate ? sendNow() : sendNext());
       // With nothing to send, no batch ends to say so.
       if (!batches.busy()) queueMicrotask(tellDrained);
       return loss.answered(answer);

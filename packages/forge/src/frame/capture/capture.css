@@ -9,3 +9,11 @@
   contain: paint;
   container-type: size;
 }
+
+/* The outer box anchors viewport-fixed descendants while the story scrolls inside it. */
+.fg-capture__scroll {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}

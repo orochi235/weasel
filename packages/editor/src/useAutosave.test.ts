@@ -201,3 +201,33 @@ describe('useAutosave hold', () => {
     expect(localStorage.getItem('doc')).toBe('"b"');
   });
 });
+
+it('starts the latest capture on pagehide while another capture is writing', async () => {
+  vi.useFakeTimers();
+  const backing = new Map<string, unknown>();
+  const memory = createMemoryAdapter(backing);
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  let ordered = Promise.resolve();
+  const set = vi.fn((key: string, value: unknown) => {
+    ordered = ordered.then(async () => {
+      if (value === 'first') await blocked;
+      await memory.set(key, value);
+    });
+    return ordered;
+  });
+  const records = openRecordsSync({ storage: { ...memory, set }, prefix: '', retryMs: false });
+  const { rerender } = renderHook(({ value }) => useAutosave(write(value), { records }), {
+    initialProps: { value: 'first' },
+  });
+  await vi.advanceTimersByTimeAsync(300);
+  rerender({ value: 'intermediate' });
+  await vi.advanceTimersByTimeAsync(300);
+  rerender({ value: 'latest' });
+  window.dispatchEvent(new Event('pagehide'));
+  expect(set.mock.calls).toEqual([['doc', 'first'], ['doc', 'latest']]);
+  release();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(backing.get('doc')).toBe('latest');
+  await records.close();
+});

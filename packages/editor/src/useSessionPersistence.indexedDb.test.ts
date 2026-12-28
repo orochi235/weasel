@@ -61,3 +61,29 @@ describe('useSessionPersistence over IndexedDB', () => {
     await reopened.close();
   }, 30_000);
 });
+
+it('starts the newest scene transaction on pagehide while a previous write is in flight', async () => {
+  const records = await openSession(`session-${n++}`);
+  const scene = newScene();
+  const onSaved = vi.fn();
+  const { unmount } = renderHook(() => useSessionPersistence(scene, { ...KEYS, records, onSaved, debounceMs: Infinity }));
+  const put = IDBObjectStore.prototype.put;
+  const started: unknown[] = [];
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+    if (key === 'app:scene') started.push(value);
+    return put.call(this, value, key);
+  });
+  const add = () => scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { photo: '', coords: new Float32Array() } });
+  act(() => { add(); });
+  window.dispatchEvent(new Event('pagehide'));
+  await Promise.resolve();
+  expect(started).toHaveLength(1);
+  act(() => { add(); });
+  window.dispatchEvent(new Event('pagehide'));
+  await Promise.resolve();
+  expect(started).toHaveLength(2);
+  expect(started[1]).toMatchObject({ nodes: [expect.anything(), expect.anything()] });
+  await waitFor(() => expect(onSaved).toHaveBeenLastCalledWith(true));
+  unmount();
+  await records.close();
+});

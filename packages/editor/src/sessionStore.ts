@@ -1,5 +1,6 @@
 import { createPart } from '@weasel-js/registry';
 import { localStorageAdapter, openRecordsSync, type OwnedRecordCache, type RecordCache } from '@weasel-js/storage';
+import { inTurn, type SessionTurns } from './sessionTurns';
 
 /** One stored entry: its key and the value it holds. A value JSON reads back as itself, so that every storage
  *  adapter keeps it exactly; core's `encodeSnapshot` makes one of a snapshot holding typed arrays. */
@@ -168,10 +169,18 @@ function secureAll(slots: readonly SessionSlot[]): Promise<boolean> | true {
 
 /** Flush the caches holding `slots`, and answer whether each slot's write landed: a write of another record in one
  *  of those caches failing does not count against them. */
-async function flushAll(slots: readonly SessionSlot[]): Promise<boolean> {
-  const caches = [...new Set(slots.map((s) => s.records))];
-  await Promise.all(caches.map((c) => c.flush()));
-  return slots.every(({ records, name }) => records.writable && !records.pending(name));
+async function flushAll(slots: readonly SessionSlot[], immediate = false): Promise<boolean> {
+  const byCache = new Map<RecordCache, string[]>();
+  for (const { records, name } of slots) {
+    const names = byCache.get(records) ?? [];
+    names.push(name);
+    byCache.set(records, names);
+  }
+  const results = await Promise.all([...byCache].map(async ([records, names]) => {
+    const landed = await records.flush({ immediate, names });
+    return records.writable && (landed || names.every((name) => !records.pending(name)));
+  }));
+  return results.every(Boolean);
 }
 
 const ABSENT = Symbol('absent');
@@ -187,23 +196,12 @@ function replace(slot: SessionSlot, left: unknown, next: unknown): void {
 
 // The last save to each document, by the cache holding it and its name there, or, for `sessionSlots`' own
 // `localStorage` caches, by its key: each save waits for the one before it, start to finish.
-const savesIn = createPart((_records: RecordCache) => new Map<string, Promise<void>>());
-const localSaves = new Map<string, Promise<void>>();
-const savesOf = (doc: SessionSlot): { saves: Map<string, Promise<void>>; at: string } =>
+const savesIn = createPart((_records: RecordCache): SessionTurns => new Map());
+const localSaves: SessionTurns = new Map();
+const savesOf = (doc: SessionSlot): { saves: SessionTurns; at: string } =>
   localCaches.has(doc.records) ? { saves: localSaves, at: keyOf(doc) } : { saves: savesIn(doc.records), at: doc.name };
 
-/** Run `save` once the saves started before it under `at` have finished: at once when none is on its way, so a save
- *  on `pagehide` starts its write in the same tick. */
-function inTurn<T>(saves: Map<string, Promise<void>>, at: string, save: () => Promise<T>): Promise<T> {
-  const before = saves.get(at);
-  const run = before ? before.then(save) : save();
-  const done = run.then(() => {}, () => {});
-  saves.set(at, done);
-  void done.then(() => {
-    if (saves.get(at) === done) saves.delete(at);
-  });
-  return run;
-}
+const explicit = { autosave: false, immediate: false, overlap: false };
 
 /**
  * {@link writeSession} into the records `slotOf` names for each key. The dependents are removed before the document
@@ -219,7 +217,7 @@ export async function writeSlots(
 ): Promise<boolean> {
   const doc = slotOf(primary[0]);
   const { saves, at } = savesOf(doc);
-  return inTurn(saves, at, () => writeNow(doc, slotOf, primary, dependents));
+  return (await inTurn(saves, at, (current) => writeNow(doc, slotOf, primary, dependents, current), explicit)) ?? false;
 }
 
 async function writeNow(
@@ -227,33 +225,46 @@ async function writeNow(
   slotOf: (key: string) => SessionSlot,
   primary: SessionEntry,
   dependents: readonly SessionEntry[],
+  current: () => boolean,
+  immediate = false,
+  pairedLeave = false,
 ): Promise<boolean> {
   if (!doc.records.writable) return false;
   const deps = dependents.map(([key, value]) => [slotOf(key), value] as const);
   const depSlots = deps.map(([slot]) => slot);
   const secured = secureAll([doc, ...depSlots]);
   if (secured !== true && !(await secured)) return false;
+  if (!current()) return false;
   const before = [doc, ...depSlots].map((slot) => [slot, stateOf(slot)] as const);
-  for (const slot of depSlots) slot.records.delete(slot.name);
-  if (depSlots.some((slot) => slot.records.pending(slot.name)) && !(await flushAll(depSlots))) {
+  if (!pairedLeave) for (const slot of depSlots) slot.records.delete(slot.name);
+  if (!pairedLeave && depSlots.some((slot) => slot.records.pending(slot.name))
+    && !(await flushAll(depSlots, immediate))) {
+    if (!current()) return false;
     // An old dependent may still be stored: writing the document now could leave it beside the new one.
     for (const [slot, was] of before) if (slot !== doc) replace(slot, ABSENT, was);
-    await flushAll(depSlots);
+    await flushAll(depSlots, immediate);
     return false;
   }
+  if (!current()) return false;
   const next = primary[1] === undefined ? ABSENT : primary[1];
   replace(doc, stateOf(doc), next);
-  if (!(await flushAll([doc]))) {
+  if (!(await flushAll([doc], immediate))) {
+    if (!current()) return false;
     // Put back what was there, so a retry of the write that failed never lands the document without its dependents.
     for (const [slot, was] of before) replace(slot, slot === doc ? next : ABSENT, was);
-    await flushAll([doc, ...depSlots]);
+    await flushAll([doc, ...depSlots], immediate);
     return false;
   }
+  if (!current()) return true;
   if (deps.length === 0 || next === ABSENT) return true;
-  for (const [slot, value] of deps) if (value !== undefined) replace(slot, ABSENT, value);
-  if (!(await flushAll(depSlots))) {
+  for (const [slot, value] of deps) {
+    const previous = pairedLeave ? before.find(([saved]) => saved === slot)?.[1] : ABSENT;
+    replace(slot, previous, value === undefined ? ABSENT : value);
+  }
+  if (!(await flushAll(depSlots, immediate))) {
+    if (!current()) return false;
     for (const [slot, value] of deps) replace(slot, value, ABSENT);
-    await flushAll(depSlots);
+    await flushAll(depSlots, immediate);
   }
   return true;
 }
@@ -274,13 +285,34 @@ export async function writeSession(
   records?: RecordCache,
 ): Promise<boolean> {
   if (records) return writeSlots(sessionSlots(records).slot, primary, dependents);
-  // Its caches open once the saves before it are done, so each reads what they left.
-  return inTurn(localSaves, primary[0], async () => {
+  return (await saveLocal(primary, dependents, explicit)) ?? false;
+}
+
+/** A capture enters the same slot queue as explicit writes, including across editor lifetimes. */
+export async function writeAutosave(
+  primary: SessionEntry, dependents: readonly SessionEntry[], records: RecordCache | undefined,
+  immediate: boolean, paired: boolean,
+): Promise<boolean | undefined> {
+  const overlap = paired || dependents.length === 0;
+  const mode = { autosave: true, immediate: immediate && overlap, overlap };
+  if (!records) return saveLocal(primary, dependents, { ...mode, immediate: false });
+  const { slot } = sessionSlots(records);
+  const doc = slot(primary[0]);
+  const { saves, at } = savesOf(doc);
+  return inTurn(saves, at, (current) => writeNow(doc, slot, primary, dependents, current, true, paired && mode.immediate), mode);
+}
+
+function saveLocal(
+  primary: SessionEntry, dependents: readonly SessionEntry[],
+  mode: { autosave: boolean; immediate: boolean; overlap: boolean },
+): Promise<boolean | undefined> {
+  // Each set of local caches opens after the previous save has finished.
+  return inTurn(localSaves, primary[0], async (current) => {
     const slots = sessionSlots();
     try {
-      return await writeNow(slots.slot(primary[0]), slots.slot, primary, dependents);
+      return await writeNow(slots.slot(primary[0]), slots.slot, primary, dependents, current);
     } finally {
       await slots.close();
     }
-  });
+  }, mode);
 }

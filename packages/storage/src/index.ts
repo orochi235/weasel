@@ -9,7 +9,7 @@ export {
   openRecordsSync,
   type CreateRecordCacheOptions,
   type OwnedRecordCache,
-  type RecordCache,
+  type RecordCache, type RecordFlushOptions,
   type RecordCacheOptions,
   type RecordChange,
 } from './records';

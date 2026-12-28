@@ -6,7 +6,7 @@ import type {
   UseSceneOptions,
 } from '@weasel-js/core';
 import {
-  PAGES_DOC_KEY, adoptLegacyPages, asNodeId, createScene, loadScene, pagesDocFault, setPages, specsFromSerialized,
+  PAGES_DOC_KEY, adoptLegacyPages, asNodeId, createScene, isPageStructure, loadScene, pagesDocFault, setPages, specsFromSerialized,
 } from '@weasel-js/core';
 import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 
@@ -37,7 +37,8 @@ export function snapshotRebuildsTree(
  * scene, given its pages there by core's `adoptLegacyPages` from its `core:pages` value, else by
  * `setPages` from `opts.pages`, each root placed with `opts.descriptor`, and written out again. Any
  * other snapshot, a converted one included, comes back as it is. `registry` and `opts` are what the
- * load reads it with. The scene is built on the rigid composition unless `opts.composition` says
+ * load reads it with. When given, `opts.systemLayers` supplies the layers for adoption.
+ * The scene is built on the rigid composition unless `opts.composition` says
  * otherwise, so a scene on any other must pass its own.
  */
 export function adoptSnapshotPages<TData, TLayer extends string, TPose>(
@@ -49,7 +50,7 @@ export function adoptSnapshotPages<TData, TLayer extends string, TPose>(
   const saved = json.doc?.[PAGES_DOC_KEY];
   const fault = saved === undefined ? null : pagesDocFault(saved);
   if (fault !== null) throw new Error(`adoptSnapshotPages: the snapshot's ${PAGES_DOC_KEY} value ${fault}`);
-  const { descriptor, pages, systemLayers: _layers, ...read } = opts;
+  const { descriptor, pages, systemLayers, ...read } = opts;
   const taken = new Set<unknown>(json.nodes.map((n) => (n as { id?: unknown } | null)?.id));
   // The run is the one node adoption mints; a fixed id loads the same snapshot the same way every time.
   const generateId = () => {
@@ -57,7 +58,8 @@ export function adoptSnapshotPages<TData, TLayer extends string, TPose>(
     taken.add(id);
     return asNodeId(id);
   };
-  const scene = loadScene(json, { registry, unknownKeys: 'skip', generateId, ...read });
+  const input = systemLayers === undefined ? json : { ...json, systemLayers };
+  const scene = loadScene(input, { registry, unknownKeys: 'skip', generateId, ...read });
   const place = descriptor ? { descriptor } : {};
   if (!adoptLegacyPages(scene, place)) scene.untracked(() => setPages(scene, pages!, { ...place, label: 'Adopt pages' }));
   return scene.toJSON();
@@ -87,7 +89,8 @@ export function docFromSnapshot<TData, TLayer extends string, TPose>(
  *  come back as page nodes, and a snapshot saved without pages gets
  *  `opts.pages` (`adoptSnapshotPages`). With `opts.systemLayers`, a snapshot the scene cannot hold throws here,
  *  where a reader's fallback catches it, and not in the scene's construction. `migrate` is the application's own
- *  migration: it rewrites a copy of each node's data on the way in, so `json` is left as it is, and defaults to none.
+ *  migration: it rewrites a copy of each content node's data, including ordinary groups, and defaults to none.
+ *  Pages and the page run pass through unchanged.
  *  The engine's migrations, of the snapshot's version and of its encoding, have run before it. A scene composed other
  *  than rigidly passes its own `opts.composition`, since the pages are made in
  *  a scene built on it. */
@@ -97,11 +100,13 @@ export function nodeSpecsFromSnapshot<TData, TLayer extends string, TPose>(
   migrate: (data: TData) => TData = (data) => data,
   opts: SnapshotLoadOptions<TData, TLayer, TPose> = {},
 ): AddNodeSpec<TData, TLayer, TPose>[] {
-  const { descriptor: _descriptor, pages: _pages, systemLayers, ...read } = opts;
+  const { descriptor: _descriptor, pages: _pages, systemLayers, onSkip, ...read } = opts;
   const adopted = adoptSnapshotPages(json, registry, opts);
   const { upgrades: _upgrades, ...currentRegistry } = registry;
-  const specs = specsFromSerialized(adopted, adopted === json ? registry : currentRegistry, { unknownKeys: 'skip', ...read })
-    .map((spec) => ({ ...spec, data: migrate(copyPlain(spec.data)) }));
+  const specs = (adopted === json
+    ? specsFromSerialized(json, registry, { unknownKeys: 'skip', ...read, ...(onSkip ? { onSkip } : {}) })
+    : specsFromSerialized(adopted, currentRegistry, { unknownKeys: 'skip', ...read }))
+    .map((spec) => isPageStructure(spec) ? spec : { ...spec, data: migrate(copyPlain(spec.data)) });
   if (systemLayers) {
     createScene({
       systemLayers, registry, initial: specs, ...(read.composition ? { composition: read.composition } : {}),

@@ -22,7 +22,7 @@ function paged(scene: StoatScene = createFirstScene(), measured: { width: number
     const pages = usePages(scene, view, CANVAS, onView, FIT);
     useCommands({
       scene, pages, measureCanvas: () => measured, group: ID.group, report: (line) => reports.push(line),
-      onDocument: () => {}, onView,
+      onDocument: () => {}, view, onView,
     });
     return { actions: useActionsRegistry()!, view, onView };
   }, { wrapper: WeaselProvider });
@@ -98,6 +98,12 @@ it('refuses to add a chart to a hidden page, and the helper writes nothing for a
 });
 
 const IN_VIEW = ['stoat.export.svg', 'stoat.export.png', 'stoat.addChart', 'stoat.autoLayout'];
+
+it('says the page is hidden, not that none is in view, while the view is on a hidden page', () => {
+  const { scene, enabled } = paged();
+  act(() => scene.setHidden(ID.page1, true));
+  for (const id of IN_VIEW) expect(enabled(id)).toBe('The page is hidden');
+});
 
 it('acts on the page in view, refuses on the pasteboard, and still fits the last page from there', () => {
   const { enabled, setView } = paged();

@@ -158,7 +158,7 @@ Open does: `decodeSnapshot`, then `scene.loadState`, which replaces the document
 scene with `createScene` since Chapter 23. An app on `useScene` reads the entry the same way and passes
 `nodeSpecsFromSnapshot` and `docFromSnapshot` of it as the hook's `initial` and `doc`.
 
-Then, once on mount, the hook restores the stack by Chapter 11's rule: only onto the state it was saved beside.
+The hook restores the stack once per scene and history slot, onto the state it was saved beside when the scene has no undo or redo entries.
 A stack that does not match the revived scene is deleted, and no save runs until the restore has.
 `useAutosave(write, options)` is the saving half by itself, for an app whose session is not a scene.
 [Documents in storage](reference/09-data-in-and-out/01-documents-in-storage.md) has every entry and the order

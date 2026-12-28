@@ -3,14 +3,15 @@ import {
   useLatest,
 } from '@weasel-js/core';
 import type { RecordCache } from '@weasel-js/storage';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { readSlot, sessionSlots } from './sessionStore';
 import { type AutosaveHandle, useAutosaveSource } from './useAutosave';
 import { isFiniteNumber } from '@weasel-js/registry';
 
 /** Where `useSessionPersistence` keeps a scene and its undo stack, and what it reports after a save. */
 export interface SessionPersistenceOptions {
-  /** The key the scene is saved under. */
+  /** The key the scene is saved under. Take a hold before replacing a scene's contents in place and changing keys
+   *  to save any pending edit to the old keys. A switch that reuses the scene drops uncaptured saves to its old keys. */
   sceneKey: string;
   /** The key the undo stack is saved under. */
   historyKey: string;
@@ -43,7 +44,7 @@ export function savedAtOf(value: unknown): number | undefined {
 }
 
 /**
- * Keeps a scene and its undo stack in storage, `localStorage` unless `opts.records` says otherwise: restores the stack once on mount,
+ * Keeps a scene and its undo stack in storage, `localStorage` unless `opts.records` says otherwise: restores the stack once for each scene and history slot,
  * then saves them through `useAutosave` whenever either changes, both through core's `encodeSceneDocument`, the scene stamped with when it
  * was saved ({@link savedAtOf}) and the stack paired with it. A stack is restored only onto the state it was saved beside
  * (`restorePairedHistory`); one saved beside a scene that loaded otherwise, rebuilt, migrated, unreadable or replaced, is dropped.
@@ -60,20 +61,19 @@ export function useSessionPersistence<D, L extends string, P>(
   }
   const optsRef = useLatest(opts);
 
-  // After a reload, a restored entry's ops that wrote no scene state (a selection change) replay
-  // against this adapter.
+  // Restored operations resolve this adapter at replay time, even after persistence unmounts.
   useEffect(() => {
     const a = defaultCommitAdapter(scene);
     scene.setHistoryAdapter(() => a);
-    return () => scene.setHistoryAdapter(null);
   }, [scene]);
 
-  // `restoredRef` holds the save off until the restore has run, so it can't clobber the saved
-  // history with the empty initial stack first.
-  const restoredRef = useRef(false);
+  const { sceneKey, historyKey, records, debounceMs } = opts;
+  const target = useMemo(() => ({ scene, historyKey, records }), [scene, historyKey, records]);
+  const restored = useRef(new WeakSet<typeof target>());
   useEffect(() => {
-    if (restoredRef.current) return;
-    restoredRef.current = true;
+    if (restored.current.has(target)) return;
+    restored.current.add(target);
+    if (scene.canUndo() || scene.canRedo()) return;
     const { historyKey, loadHistory, records, historyRecovery, onHistoryRestore } = optsRef.current;
     const slots = loadHistory ? null : sessionSlots(records);
     const history = slots?.slot(historyKey);
@@ -93,11 +93,8 @@ export function useSessionPersistence<D, L extends string, P>(
       onHistoryRestore?.(outcome);
     }
     void slots?.close();
-    // Run once; the scene is stable for the app lifetime.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [scene, target, optsRef]);
 
-  const { sceneKey, historyKey, records, debounceMs } = opts;
   const subscribe = useCallback((schedule: () => void) => {
     let content = scene.getContentVersion();
     let stack = scene.history.getVersion();
@@ -119,7 +116,7 @@ export function useSessionPersistence<D, L extends string, P>(
 
   // Scene and history go under separate keys so a shape migration of one never disturbs the other.
   return useAutosaveSource(() => {
-    if (!restoredRef.current) return null;
+    if (!restored.current.has(target)) return null;
     const saved = encodeSceneDocument(scene);
     return {
       primary: [sceneKey, { ...(saved.scene as object), savedAt: Date.now() }],
@@ -128,8 +125,10 @@ export function useSessionPersistence<D, L extends string, P>(
   }, {
     revision: debounceMs,
     retryFailedOnLeave: true,
+    paired: true,
+    mutableTarget: scene,
     target: [scene, sceneKey, historyKey, records],
-    ...(opts.onSaved ? { onSaved: (...args: [ok: boolean, error?: unknown]) => optsRef.current.onSaved?.(...args) } : {}),
+    ...(opts.onSaved ? { onSaved: opts.onSaved } : {}),
     ...(opts.records ? { records: opts.records } : {}),
     ...(opts.debounceMs !== undefined ? { debounceMs: opts.debounceMs } : {}),
   }, subscribe);

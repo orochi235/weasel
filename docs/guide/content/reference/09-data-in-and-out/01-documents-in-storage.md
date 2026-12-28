@@ -33,7 +33,7 @@ Storage adapters and record caches are [§2.6](../02-foundations/06-storage.md).
 | Entry | Key | Value | Written by | Read by |
 |---|---|---|---|---|
 | Scene | `sceneKey` | `encodeSceneDocument(scene).scene`, an encoded snapshot, with `savedAt` added: milliseconds since the epoch | `useSessionPersistence`, on each save | The app, before the scene is made: `readStored`, then core's `decodeSnapshot`, then `nodeSpecsFromSnapshot` and `docFromSnapshot` |
-| Undo stack | `historyKey` | `encodeSceneDocument(scene).history`, a `PairedHistory` | `useSessionPersistence`, on each save, after the scene | `useSessionPersistence`, once on mount, through `restorePairedHistory` |
+| Undo stack | `historyKey` | `encodeSceneDocument(scene).history`, a `PairedHistory` | `useSessionPersistence`, on each save, after the scene | `useSessionPersistence`, once per scene and history slot, through `restorePairedHistory` |
 | An unreadable entry | `<key>:unreadable`, then `:2`, `:3`, and on | The entry as it was stored | `readStored`, when its reader throws | Nothing: kept for a person to recover |
 | A set-aside scene | `<primaryKey>:set-aside`, then `:2`, `:3`, and on | A scene from the fallback store that lost to the one in storage | `openSessionRecords` | Nothing |
 | Preferences | Under the store's own `prefix` | One record per stored value, each stamped with the version it is at | The prefs store | `openPrefs`, `openPrefsSync` |
@@ -51,7 +51,7 @@ Storage adapters and record caches are [§2.6](../02-foundations/06-storage.md).
 function useSessionPersistence<D, L extends string, P>(scene: Scene<D, L, P>, opts: SessionPersistenceOptions): void
 ```
 
-Restores the undo stack once on mount, then saves the scene and its stack through `useAutosave` after every
+Restores the undo stack once per scene and history slot when the scene has no undo or redo entries, then saves the scene and its stack through `useAutosave` after every
 render. It does not read the scene: the app reads the `sceneKey` entry and builds the scene from it before calling
 the hook. `scene` may be an `EditingSession` ([§3.17](../03-the-scene/17-editing-sessions.md)): restored entries'
 recorded selection changes replay into the one passed.
@@ -116,13 +116,14 @@ once on unmount, and when the page goes away or turns hidden (`onLeave`, [§2.6]
 |---|---|---|
 | `debounceMs` | `300` | The delay. An infinite delay saves only on unmount, or when the page goes away or turns hidden. |
 | `revision` | Every render schedules a save | Given, a save is scheduled on mount and then only when it changes. |
-| `onSaved(ok, error?)` | Errors logged with `console.error` | Hears each save once its entries have landed or failed: whether the primary entry was written, and the error when `write` threw or the save did. |
+| `onSaved(ok, error?)` | Errors logged with `console.error` | Hears each save that lands or fails: whether the primary entry was written, and the error when `write` threw or the save did. |
 | `records` | `localStorage`, under the keys themselves | Where the entries are kept, the keys the records' names. |
 
 - **`write` returning null** skips that save; `useSessionPersistence` returns null until its restore has run.
 - **A save already written on leave** is not written again when its timer runs.
-- **One save at a time.** Each starts once the one before has settled, so each `onSaved` hears its own entries.
-  With none on its way, a save starts its write in the same tick, as one on `pagehide` must.
+- **Capture order is per document.** During ordinary autosave, only the newest capture waits behind a write in
+  progress. A capture it replaces produces no `onSaved` call. Saving on page leave can send the latest primary
+  write immediately when it has no dependents or its history is fingerprint-paired.
 - **An `onSaved` that throws** is logged, and the saves queued behind it still run.
 
 `sessionSaveReporter(notice)` makes an `onSaved`: the first failure in a run raises `notice` (`{ id, title,

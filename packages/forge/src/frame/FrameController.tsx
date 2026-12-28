@@ -1,3 +1,4 @@
+import { receiveFrameMessages } from './receiveFrameMessages';
 import type { IconTable } from '@weasel-js/icons';
 import { createKitRoot } from '../kitIcons';
 import type { Channel } from '../protocol/channel';
@@ -6,7 +7,7 @@ import { describeSchema } from '../protocol/schema';
 import type { Decorator, LoadedStory } from '../story/types';
 import { auditElement } from './a11y';
 import { fault } from './fault';
-import { createGlobalsTarget, type GlobalsTarget } from './globalsTarget';
+import { followFrameGlobals, type GlobalsTarget } from './globalsTarget';
 import { frameDecorators } from './frameDecorators';
 import { startFrameServices } from './frameServices';
 import { releaseAll } from './releaseAll';
@@ -23,6 +24,7 @@ export interface FrameSetup {
   /**
    * The elements a CSS variable override is declared on. Defaults to `:root`, represented by the story host
    * in the workshop document. Match the element that declares the token itself to override its value.
+   * The panel reads values at the story root if it matches, or at the first match inside it.
    */
   cssVarsScope?: string;
   /** Project-wide CSF parameters, Storybook's preview `parameters`: under each meta's and story's. */
@@ -54,27 +56,34 @@ export interface StartFrameOptions {
 export function startFrame({ story, channel, container, setup = {} }: StartFrameOptions): () => void {
   const { send } = channel;
   const declared = story.globals && Object.keys(story.globals).length > 0 ? { globals: story.globals } : {};
+  const inbox = receiveFrameMessages(channel);
   send({ type: 'ready', schema: describeSchema(story.config), layout: story.layout, viewport: story.viewport, ...declared });
 
-  const wrapper = document.createElement('div');
+  const doc = container.ownerDocument;
+  const wrapper = doc.createElement('div');
   wrapper.className = `fg-frame fg-frame--${story.layout}`;
   container.append(wrapper);
   const root = createKitRoot(wrapper, setup.icons);
 
-  const globalsTarget = createGlobalsTarget(document.documentElement, ':root');
-  const services = startFrameServices(document, send, setup.cssVarsScope);
+  const globalsTarget = followFrameGlobals(doc.documentElement, setup.applyGlobals);
+  const auditRoot = doc.documentElement;
+  const services = startFrameServices(auditRoot, send, setup.cssVarsScope);
   const session = createStorySession({
     story,
     root,
     decorators: frameDecorators(setup),
     send,
-    applyGlobals: (globals: StoryGlobals) => setup.applyGlobals?.(globals, globalsTarget),
+    applyGlobals: globalsTarget.apply,
     onCommit: () => services.vars.scan(),
   });
 
-  const audit = async (id: string) => send({ type: 'a11y', id, ...(await auditElement(wrapper)) });
+  let stopped = false;
+  const audit = async (id: string) => {
+    const outcome = await auditElement(auditRoot);
+    if (!stopped) send({ type: 'a11y', id, ...outcome });
+  };
 
-  const off = channel.on((msg) => {
+  inbox.handle((msg) => {
     if (services.handle(msg)) return;
     switch (msg.type) {
       case 'init':
@@ -92,11 +101,13 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
     }
   });
 
-  return () =>
+  return () => {
+    stopped = true;
     releaseAll(
-      [off, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
+      [inbox.dispose, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
       'Frame disposal failed',
     );
+  };
 }
 
 /** Reports an import failure — there is no story to start. */

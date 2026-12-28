@@ -11,6 +11,7 @@
   "packages/editor/src/usePageFit.ts",
   "packages/editor/src/usePageGrid.ts",
   "packages/editor/src/usePageSettle.ts",
+  "packages/editor/src/usePageVisit.ts",
   "packages/editor/src/usePages.ts",
   "packages/editor/src/useSessionPersistence.ts"
  ],
@@ -48,6 +49,66 @@
    "at": "2026-12-20T04:09:07.823Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.572643,
+   "minutes": 4.672083333333333,
+   "at": "2026-12-27T00:40:12.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.47713679999999997,
+   "minutes": 4.675483333333333,
+   "at": "2026-12-27T00:45:52.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5026921,
+   "minutes": 4.4066,
+   "at": "2026-12-27T00:52:02.406Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6127096,
+   "minutes": 5.545833333333333,
+   "at": "2026-12-27T00:59:18.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5978512,
+   "minutes": 5.241466666666667,
+   "at": "2026-12-27T01:05:59.827Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -538,6 +599,591 @@
      3
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A failed newer capture can lose its leave retry when an older write succeeds",
+   "where": "packages/editor/src/useAutosave.ts:104 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "An IndexedDB write for revision A is pending when capturing revision B throws in a session serializer. The catch marks the target failed, but A's success then clears that flag. Closing the editor after A finishes skips the leave retry of B and keeps the older document.",
+   "size": "function",
+   "cause": "capture failures and older write completions share one unversioned flag",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Writes to a new target wait behind a slow write to the old target",
+   "where": "packages/editor/src/useAutosave.ts:113 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "Switch documents while the old document is being written to IndexedDB, then hide or close the tab with a pending save to the new document. The leave handler captures the new entries but queues the write behind the old one, so the new write has not even started when the browser suspends the page. Independent documents can start writing immediately.",
+   "size": "design",
+   "cause": "one write queue spans independent targets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/editor/src/useAutosave.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Snapshot adoption can report the same skipped derivation twice",
+   "where": "packages/editor/src/snapshot.ts:103 (nodeSpecsFromSnapshot)",
+   "severity": "low",
+   "scenario": "Load a legacy paged snapshot with an unregistered `derivePose` key on a group that derives from its children and provide `onSkip`. The adoption load reports the skip and installs core's keyed stand-in. Re-serialization preserves that key, so the second read reports the same skip again. A caller counting omitted features gets two omissions for one field.",
+   "size": "function",
+   "cause": "both reads emit skip diagnostics during page conversion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/editor/src/snapshot.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "An animated visit forgets the requested page on its first intermediate frame",
+   "where": "packages/editor/src/usePageVisit.ts:102 (usePageVisit)",
+   "severity": "medium",
+   "scenario": "With an animated view sink, go from a large page to a small adjacent page in a wide workspace. The first interpolated view matches neither endpoint, so the hook clears the visit. Even when the animation reaches the exact fit of the small page, the large neighbor can occupy more viewport area. The shown page and the origin for Step and Add then remain the large neighbor instead of the explicitly visited small page.",
+   "size": "design",
+   "cause": "animated travel is treated as an external departure",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/editor/src/usePageVisit.ts",
+    "packages/editor/src/usePages.ts",
+    "packages/editor/src/usePageSettle.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Moving a page during a visit can leave the animation headed for its old location",
+   "where": "packages/editor/src/usePageVisit.ts:49 (usePageFollow)",
+   "severity": "medium",
+   "scenario": "Start an animated visit to page B and reorder it before the first animation frame, while the committed view is still on page A. Follow declines the move because the visit targets a different page from the committed one. The visit and the running animation both retain B's old coordinates, so the animation arrives at the wrong spot.",
+   "size": "design",
+   "cause": "page relayout updates the held view but does not retarget an outstanding visit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The chrome compensation includes unrelated wrapping when both changes land together",
+   "where": "packages/editor/src/useHoldContentUnderChrome.ts:40 (useHoldContentUnderChrome)",
+   "severity": "low",
+   "scenario": "Narrow the window enough to wrap the existing tool-options row, then show the character row before the ResizeObserver delivery. The layout effect subtracts the old unwrapped height from the new total and pans for both changes. The hook promises to let wrapping move the content and compensate only for the added row.",
+   "size": "design",
+   "cause": "one height sample combines row changes with unrelated layout changes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Stepping skips pages whose paper the editor still draws",
+   "where": "packages/editor/src/usePages.ts:112 (usePages)",
+   "severity": "medium",
+   "scenario": "In Draw with three pages, hide the middle page node and step forward from the first. Step jumps straight to the third because it treats the node's hidden flag as a paper-visibility gate. The same hook supplies that middle page in `placed` to Draw's paper layer, which still draws its sheet. The visible paper and the step order disagree about whether that page is shown.",
+   "fix": [
+    "packages/editor/src/paperLayer.ts",
+    "packages/core/src/core/pages/usePlacedPages.ts"
+   ],
+   "size": "design",
+   "cause": "step filters scene visibility independently of the paper layer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A resize can settle onto a neighbor instead of refitting the page that was fitted",
+   "where": "packages/editor/src/usePageSettle.ts:99 (useSettledPage)",
+   "severity": "medium",
+   "scenario": "Start fitted to a 100×100 page next to a 1000×1000 page, using a 200×200 workspace and zero padding. Widen the workspace to 1200×200. At the old fit the enlarged world rectangle sees more of the neighbor than the small page. Settle picks that neighbor first, compares the old view against the neighbor's old fit, and declines to refit because the old zoom exceeds the neighbor's fit. The previously fitted page is left off center.",
+   "size": "function",
+   "cause": "only the old viewport size is retained, not the previously fitted page",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Drawing on the pasteboard snaps to the nearest page's grid instead of the fallback grid",
+   "where": "packages/editor/src/usePageGrid.ts:60 (usePageGrid)",
+   "severity": "medium",
+   "scenario": "Enable the pasteboard and a grid with spacing 20. With the first page shown at x=0 and a second page at x=145, draw entirely off both pages near the second page. The insert stays on the pasteboard, but the hook takes the nearest page from `pageSnappedOn` and snaps x to 145 modulo 20 instead of the shown page's x=0 lattice promised off every page.",
+   "fix": [
+    "packages/editor/src/pageLattice.ts"
+   ],
+   "size": "function",
+   "cause": "the insertion query always chooses a nearest page even on the pasteboard",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Replacing the scene in a mounted editor can overwrite the new scene's saved undo stack",
+   "where": "packages/editor/src/useSessionPersistence.ts:75 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "A host loads document B's snapshot and passes a new scene and keys into the same mounted component after editing A. Autosave recognizes the new target and writes B, but the mount-only history effect has already run for A. The write replaces B's previously paired history with its initially empty stack.",
+   "size": "design",
+   "cause": "saving tracks the target while history restoration tracks the component lifetime",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Completion of an old save is delivered to the new target's reporter",
+   "where": "packages/editor/src/useSessionPersistence.ts:132 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "Switch from A to B while A's IndexedDB write is pending and supply a different `onSaved` for each document's status indicator. A's completion invokes the latest reporter for B, so B can show A's success or failure before B's own write finishes. Removing the reporter during the switch can also swallow an old write's error.",
+   "size": "line",
+   "cause": "the queued save captures a wrapper that reads the latest callback at completion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/editor/src/useSessionPersistence.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Page migration calls the application data migrator on structural nodes with undefined data",
+   "where": "packages/editor/src/snapshot.ts:104 (nodeSpecsFromSnapshot)",
+   "severity": "medium",
+   "scenario": "Load a legacy document with fallback pages and a data migration such as (data: { fill: string }) => ({ ...data, fill: data.fill.trim() }). The page adoption pass creates the run and page nodes with undefined data regardless of TData. The unconditional map calls the migrator with undefined and throws, so even valid content fails to load.",
+   "fix": [
+    "packages/editor/src/snapshot.ts"
+   ],
+   "size": "design",
+   "cause": "node data migration ignores the structural node variant",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Single-page settling can center the view on a hidden page",
+   "where": "packages/editor/src/usePageSettle.ts:99 (useSettledPage)",
+   "severity": "medium",
+   "scenario": "Use single-page mode with three same-size pages and hide the middle page. Pan at fit zoom until the middle page's empty area fills the viewport, then release. Settling ranks the hidden page's rectangle alongside the visible pages and centers on blank space. The same usePages instance skips the hidden page when stepping.",
+   "fix": [
+    "packages/editor/src/usePages.ts",
+    "packages/editor/src/usePageSettle.ts",
+    "packages/editor/src/usePageVisit.ts"
+   ],
+   "size": "design",
+   "cause": "settle candidates ignore page visibility",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Autosave retains every intermediate document while storage is stalled",
+   "where": "packages/editor/src/useAutosave.ts:113 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "Edit a large document using a RecordCache whose asynchronous write is slow or stalled. Each edit separated by the debounce interval calls write, captures a complete scene and history, and appends a closure retaining both to the promise chain. Continued edits can retain arbitrarily many full snapshots, and on recovery the newest save must wait for every stale intermediate version to be written.",
+   "fix": [
+    "packages/editor/src/useAutosave.ts"
+   ],
+   "size": "design",
+   "cause": "debounce ends before the queue and the queue never coalesces",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Chrome compensation uses the horizontal scale to measure vertical growth",
+   "where": "packages/editor/src/useHoldContentUnderChrome.ts:8 (layoutHeight)",
+   "severity": "low",
+   "scenario": "Embed an editor under a CSS transform that scales its height and width differently, such as scale(1, 0.8), and show a 40 CSS pixel row above the workspace. The bounding rect grows by 32 pixels, and the horizontal scale correction leaves that number at 32. The hook compensates by 32 layout pixels even though the workspace moved by 40 layout pixels, so the content visibly shifts.",
+   "fix": [
+    "packages/editor/src/useHoldContentUnderChrome.ts"
+   ],
+   "size": "function",
+   "cause": "width ratio is used for both transform axes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An autosave queued by an unmount can overwrite a newer save made after remount",
+   "where": "packages/editor/src/useAutosave.ts:113 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "Start a slow save A, edit again, and unmount with save B pending. Remount an editor for the same key and flush save C with newer content while A is still running. C enters the session store's queue behind A immediately, whereas B reaches that queue only after A finishes. The store writes A, C, B in that order and leaves the older B on disk. The saves should reach the per-key queue in the order the hook captures them.",
+   "size": "function",
+   "cause": "per-hook queue delays submission to the shared per-document queue",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Adding fallback pages can put them on a layer the destination scene lacks",
+   "where": "packages/editor/src/snapshot.ts:60 (adoptSnapshotPages)",
+   "severity": "medium",
+   "scenario": "Read an empty older snapshot whose only system layer was `art` into an editor whose only layer is now `shapes`, passing both fallback pages and the current `systemLayers` to `nodeSpecsFromSnapshot`. There are no old marks to migrate, but adoption inserts the page run on `art` because it builds from the saved layers. Final validation then rejects the page run that the reader just created. Fallback pages should be created on the destination's layer.",
+   "size": "function",
+   "cause": "page adoption uses saved layers before destination validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Page navigation can choose a hidden page as its destination",
+   "where": "packages/editor/src/usePages.ts:97 (usePages)",
+   "severity": "medium",
+   "scenario": "Hide a middle page and pan the workspace over its footprint. Step skips that page using nodeGates, but usePageVisit receives all placed pages and marks the hidden page current. In single-page mode the same list lets useSettledPage center the view on the blank footprint. Page order still needs the hidden page for indexing, while visible-page selection needs the drawn pages.",
+   "fix": [
+    "packages/editor/src/usePageVisit.ts",
+    "packages/editor/src/usePageSettle.ts"
+   ],
+   "size": "design",
+   "cause": "navigation paths disagree on page visibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Document clipboard shortcuts can run in the middle of a drag",
+   "where": "packages/editor/src/useDocClipboard.ts:10 (DOC_CLIPBOARD_KEYS)",
+   "severity": "medium",
+   "scenario": "An editor installs useDocClipboard as its clipboard feature, copies some objects, then presses Cmd/Ctrl+V while still dragging an object. The default binding has no phase constraint and paste can mutate the document mid-drag. The repository's between-gestures binding rule keeps document-editing shortcuts from changing what a live gesture is moving.",
+   "size": "line",
+   "cause": "default key bindings omit the between-gestures phase",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Unmounting persistence can break undo on a scene that stays open",
+   "where": "packages/editor/src/useSessionPersistence.ts:68 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "A host restores a persisted editing session, then unmounts the component responsible for storage while keeping the scene in its editor. An undo or redo of a restored selection operation needs the history adapter installed at restore time. Cleanup clears the adapter, so strict replay throws instead of applying the operation. Cleanup also clears a replacement adapter the host installed while the persistence component was mounted.",
+   "fix": [
+    "packages/core/src/core/scene/historyForm.ts"
+   ],
+   "size": "design",
+   "cause": "scene-wide history adapter tied to the storage component's lifetime",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A value-equal ruler origin rebuilds the rulers contribution during a drag",
+   "where": "packages/editor/src/useEditorRulers.ts:47 (useEditorRulers)",
+   "severity": "medium",
+   "scenario": "A host passes origin as an inline point with fixed coordinates and rerenders during a guide drag, for example after a viewport update. The point's new identity replaces the rulers contribution and resets its draft state. The installed rulers no longer draw the draft that the original drag started. The options document calls out identity semantics for root and lengths only.",
+   "size": "line",
+   "cause": "origin object identity used in memo dependencies",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A failed save is abandoned when switching autosave targets",
+   "where": "packages/editor/src/useAutosave.ts:126 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "A session's latest edit reaches the debounce, but storage temporarily refuses the write. After storage recovers, the host switches to another scene or storage target. There is no pending timer to flush, and the old target's failure state is discarded, so the old edit never gets the leave-time retry it would get if the hook unmounted after storage recovered.",
+   "size": "function",
+   "cause": "target changes flush only pending timers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A busy save blocks the latest edit from starting on pagehide",
+   "where": "packages/editor/src/useAutosave.ts:113 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "An asynchronous record-cache write is in progress when another edit arrives and the user closes the tab. The leave handler captures the latest edit, but its storage write is only attached to the previous promise. If the page goes away before that promise settles, the latest write never starts.",
+   "size": "design",
+   "cause": "leave-time writes wait on the ordinary save queue",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The view stops following the held page after a deletion fallback",
+   "where": "packages/editor/src/usePageVisit.ts:107 (usePageVisit)",
+   "severity": "low",
+   "scenario": "Visit the last of three pages and delete it, with the remaining pages outside the viewport. The hook reports the middle page as held. Reorder that middle page without changing the camera. The previous committed page used by the follow code is undefined because `last` still names the deleted page, so the view does not move with the reported held page.",
+   "size": "function",
+   "cause": "the committed follow target ignores the deletion fallback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A queued autosave can begin writing while a hold is active",
+   "where": "packages/editor/src/useAutosave.ts:113 (useAutosaveSource)",
+   "severity": "medium",
+   "scenario": "One asynchronous write is still running when a later edit's debounce expires. The later save clears the pending slot and queues its actual write. Call `hold()` before the first write finishes and leave it held. Once the first write completes, the queued write starts even though the hold promises that nothing is written while it stands.",
+   "size": "design",
+   "cause": "hold only covers the pending timer, leaving the write queue ungated",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Flushing an old autosave target can save the replacement document under the old key",
+   "where": "packages/editor/src/useAutosave.ts:127 (useAutosaveSource)",
+   "severity": "high",
+   "scenario": "An editor reuses one mutable scene for multiple documents. An edit to A is still pending when the host replaces the scene's contents with B and changes the persistence keys to B. The target-change flush calls the old writer, which still points at that same mutable scene. It reads B's contents and writes them to A's keys, overwriting A instead of saving its pending edit.",
+   "fix": [
+    "packages/editor/src/useSessionPersistence.ts"
+   ],
+   "size": "design",
+   "cause": "the pending target captures its keys but reads mutable document contents at flush time",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -561,13 +1207,20 @@
  },
  "lines": 843,
  "firstArea": "editor_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "ff46b560be8e632a55eda158fd6f6b840d102461",
  "fixMoves": [
   {
    "run": 764,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  },
+  {
+   "run": 849,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "54cfb1c4d98d8fa3ef092b599e79a37963f0a5e5",
    "changed": true
   }
  ],
@@ -578,6 +1231,13 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.949,
    "gained": 2
+  },
+  {
+   "after": 3,
+   "from": "54cfb1c4d98d8fa3ef092b599e79a37963f0a5e5",
+   "to": "ff46b560be8e632a55eda158fd6f6b840d102461",
+   "kept": 0.825,
+   "gained": 1
   }
  ]
 }

@@ -57,6 +57,66 @@
    "at": "2026-12-20T04:20:54.264Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4247825,
+   "minutes": 5.246933333333333,
+   "at": "2026-12-27T00:04:44.600Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 22
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4114417,
+   "minutes": 4.168183333333333,
+   "at": "2026-12-27T00:11:03.877Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4869882,
+   "minutes": 5.144666666666667,
+   "at": "2026-12-27T00:17:41.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 23
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.44104680000000007,
+   "minutes": 4.292716666666667,
+   "at": "2026-12-27T00:23:24.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.44056290000000004,
+   "minutes": 5.252666666666667,
+   "at": "2026-12-27T00:29:49.233Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -408,6 +468,1057 @@
      3
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "A highlight survives removal of the element it outlines",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:83 (place)",
+   "severity": "low",
+   "scenario": "Highlight a failing button, then toggle it out of the story. The mutation schedules placement using the detached button, whose rect is now zero. The overlay stays mounted with a border at the viewport origin and the old button remains referenced until the highlights are replaced or disposed.",
+   "fix": [
+    "packages/forge/src/frame/a11yHighlight.ts"
+   ],
+   "size": "function",
+   "cause": "placement keeps detached targets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Highlight placement misses DOM changes inside shadow roots",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:153 (createA11yHighlighter)",
+   "severity": "low",
+   "scenario": "Highlight a button in a shadow root, then change padding on an internal fixed-size wrapper so the button moves without resizing. The document mutation observer cannot see the shadow mutation, and the body and button keep their dimensions. The outline stays at the old position until another observed event.",
+   "fix": [
+    "packages/forge/src/frame/a11yHighlight.ts"
+   ],
+   "size": "function",
+   "cause": "document-only mutation observation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The audit queue retains the last run's raw DOM references",
+   "where": "packages/forge/src/frame/a11y.ts:106 (runAxe)",
+   "severity": "medium",
+   "scenario": "Audit a workshop story with violations, then close the story and leave the workshop open. The module-level queue still holds the fulfilled raw axe result with element references from the closed story. The queue needs only completion, so the detached DOM should be collectible even if nobody runs another audit.",
+   "fix": [
+    "packages/forge/src/frame/a11y.ts"
+   ],
+   "size": "line",
+   "cause": "raw axe result used as queue tail",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A capture replaces a story's explicit null state with its opening state",
+   "where": "packages/forge/src/frame/capture/CaptureView.tsx:66 (CapturedStory)",
+   "severity": "medium",
+   "scenario": "A story opens with an item selected and calls `setState(null)` when the user clears the selection. The shell serializes that null into the capture payload, but capture calls the opening-state factory and shows the item selected again.",
+   "fix": [
+    "packages/forge/src/frame/capture/CaptureView.tsx",
+    "packages/forge/src/vite/capture/payload.ts",
+    "packages/forge/src/shell/loupe/capturePayload.ts"
+   ],
+   "size": "design",
+   "cause": "null conflates an absent state with a supplied state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An isolated story keeps CSS from a previous globals selection",
+   "where": "packages/forge/src/frame/FrameController.tsx:70 (startFrame)",
+   "severity": "medium",
+   "scenario": "A documented frame setup calls `target.style` to install a scoped rule only when the contrast global is enabled. Turning the global off removes the previous target and rule on a workshop host, but the isolated story reuses the target and the old rule stays active.",
+   "fix": [
+    "packages/forge/src/frame/FrameController.tsx",
+    "packages/forge/src/frame/index/startIndex.tsx"
+   ],
+   "size": "function",
+   "cause": "globals target lifetime differs across host paths",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A delayed globals stylesheet write can recreate CSS after teardown",
+   "where": "packages/forge/src/frame/globalsTarget.ts:29 (createGlobalsTarget)",
+   "severity": "medium",
+   "scenario": "A setup hands off an asynchronous theme load and calls the documented `target.style` when it completes. Close the trial or change globals before the load completes. The old target has been disposed, but the late callback appends a new stylesheet, which can affect a replacement target using the same selector and has no remaining cleanup owner.",
+   "fix": [
+    "packages/forge/src/frame/globalsTarget.ts"
+   ],
+   "size": "function",
+   "cause": "disposed target still accepts writes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An empty or rejected override is still reported as applied",
+   "where": "packages/forge/src/frame/cssVars.ts:148 (createOverrides)",
+   "severity": "low",
+   "scenario": "Clear a frame token’s input or stop halfway through entering `rgb(1, 2`. No override declaration survives, so the computed value falls back to the theme, but the next vars report marks the token overridden because the requested string is still in the map. The shell’s in-force check gives the opposite answer.",
+   "fix": [
+    "packages/forge/src/frame/cssVars.ts"
+   ],
+   "size": "function",
+   "cause": "requested values stand in for accepted declarations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An override can change a token's dependencies without updating the report",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:74 (watchCssVars)",
+   "severity": "medium",
+   "scenario": "Override a used color token with `var(--accent)` when the story had no previous reference to `--accent`. The rendered color now depends on the accent, but the watcher filters out the override stylesheet mutation and only revises values for names in the old report. The newly referenced token is absent or remains marked unused until an unrelated full scan.",
+   "fix": [
+    "packages/forge/src/frame/cssVarsWatch.ts"
+   ],
+   "size": "function",
+   "cause": "override refresh reuses stale usage and name sets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The token scanner reports literal text as a CSS variable read",
+   "where": "packages/forge/src/frame/cssVarUse.ts:10 (varRefs)",
+   "severity": "low",
+   "scenario": "A story’s CSS demo uses `content: \"var(--example)\"` to print an example. The scanner reports `--example` as a used token even though rendering the literal does not read that variable. Conversely, `color: var(/* foreground */ --ink)` reads a variable but the regexp cannot step over the comment.",
+   "fix": [
+    "packages/forge/src/frame/cssVarUse.ts"
+   ],
+   "size": "function",
+   "cause": "variable extraction ignores CSS token boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Relaxing selectors changes quoted attribute values",
+   "where": "packages/forge/src/frame/cssVarUse.ts:43 (possibleSelector)",
+   "severity": "low",
+   "scenario": "A CSS teaching story styles `[data-selector=\":hover\"] { color: var(--ink); }` and renders a matching element. The scanner erases the literal `:hover` inside the attribute selector and queries for an empty attribute value, leaving the token marked unused.",
+   "fix": [
+    "packages/forge/src/frame/cssVarUse.ts"
+   ],
+   "size": "function",
+   "cause": "pseudo-selector replacement runs over quoted strings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A hover branch inside a selector list can disappear from the usage scan",
+   "where": "packages/forge/src/frame/cssVarUse.ts:43 (possibleSelector)",
+   "severity": "medium",
+   "scenario": "Use `.button:is(:hover, .selected) { color: var(--accent); }` with an ordinary unselected button. Removing `:hover` leaves a forgiving selector list that can only match the selected branch. The accent is marked unused for a button that reads it whenever hovered.",
+   "fix": [
+    "packages/forge/src/frame/cssVarUse.ts"
+   ],
+   "size": "function",
+   "cause": "stripping a state pseudo leaves an empty selector branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Nested CSS handling rewrites ampersands inside attribute values",
+   "where": "packages/forge/src/frame/cssVarUse.ts:106 (nestedSelector)",
+   "severity": "low",
+   "scenario": "In `.toolbar`, nest a rule `[aria-label=\"Save & Close\"] { color: var(--ink); }`. Native CSS interprets it as a descendant match. The scanner treats the quoted ampersand as the parent selector and queries for a different label, so the ink token is marked unused.",
+   "fix": [
+    "packages/forge/src/frame/cssVarUse.ts"
+   ],
+   "size": "function",
+   "cause": "nesting substitution ignores selector token boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An isolated capture scrolls viewport-fixed content with the story",
+   "where": "packages/forge/src/frame/capture/capture.css:9 (capture box)",
+   "severity": "medium",
+   "scenario": "Capture a scrolled isolated story with a `position: fixed; top: 0` toolbar. On screen the toolbar is fixed to the frame viewport as the document scrolls. Capture emulates document scroll by scrolling the host, whose paint containment establishes the fixed-position containing block. The toolbar scrolls with the host’s contents instead of staying at the top of the screenshot.",
+   "fix": [
+    "packages/forge/src/frame/capture/capture.css",
+    "packages/forge/src/frame/capture/CaptureView.tsx"
+   ],
+   "size": "design",
+   "cause": "a paint-contained element substitutes for document scroll",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Capture can finish while smooth scroll is still in progress",
+   "where": "packages/forge/src/frame/capture/CaptureView.tsx:53 (scrollTo)",
+   "severity": "medium",
+   "scenario": "Capture a story at a nonzero position in a scroller styled with `scroll-behavior: smooth`. Assigning the scroll offsets uses the scroller’s CSS behavior. Capture declares success on its second frame without waiting for the smooth scroll to reach the requested offset, so a shot can show an earlier patch.",
+   "fix": [
+    "packages/forge/src/frame/capture/CaptureView.tsx"
+   ],
+   "size": "line",
+   "cause": "scroll restoration inherits smooth behavior",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A superseded capture waits for stale preparation before rejecting",
+   "where": "packages/forge/src/frame/capture/mountCapture.tsx:110 (mountCapture)",
+   "severity": "medium",
+   "scenario": "Start a capture whose documented async `prepare` waits on a delayed resource. Then capture another story that loads and paints immediately. The first capture remains pending until its preparation settles, potentially indefinitely, even though the second has replaced it. Supersession only rejects requests that have already reached the paint wait.",
+   "fix": [
+    "packages/forge/src/frame/capture/mountCapture.tsx"
+   ],
+   "size": "function",
+   "cause": "cancellation starts after preparation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A synchronous channel can lose the shell's initial render request",
+   "where": "packages/forge/src/frame/FrameController.tsx:56 (startFrame)",
+   "severity": "medium",
+   "scenario": "A caller uses the public `Channel` interface to connect the shell and frame in memory with synchronous delivery. The shell responds to `ready` by immediately sending `init`. The frame subscribes only after it sends `ready`, so it misses the request and stays blank.",
+   "fix": [
+    "packages/forge/src/frame/FrameController.tsx"
+   ],
+   "size": "function",
+   "cause": "handshake announced before receive handler registration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A frame mounted into a same-origin iframe styles and scrolls the parent document",
+   "where": "packages/forge/src/frame/FrameController.tsx:63 (startFrame)",
+   "severity": "medium",
+   "scenario": "Use the public `startFrame` with a container from a same-origin iframe, from code running in the parent. Appending adopts the story wrapper into the iframe, while the globals target and frame services use the parent’s `document`. Overrides and scroll requests affect the parent and token reports come from the wrong document.",
+   "fix": [
+    "packages/forge/src/frame/FrameController.tsx",
+    "packages/forge/src/frame/storySession.tsx"
+   ],
+   "size": "function",
+   "cause": "ambient document used instead of container owner",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Head attribute changes leave workshop token values stale",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:63 (watchCssVars)",
+   "severity": "medium",
+   "scenario": "A workshop stylesheet already loaded in the head switches its `media` attribute from `not all` to `all`, enabling a new value for a reported token. The head observer ignores attributes. No host mutation or resize is required, so the panel can retain the old value until another scan.",
+   "fix": [
+    "packages/forge/src/frame/cssVarsWatch.ts"
+   ],
+   "size": "line",
+   "cause": "head observer omits attributes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The usage scanner ignores CSS scope boundaries",
+   "where": "packages/forge/src/frame/cssVarUse.ts:149 (walk)",
+   "severity": "low",
+   "scenario": "A workshop has `@scope (.preview-a) { button { color: var(--preview-ink); } }` and a second preview with a button outside that scope. The scanner walks into the block as though the button rule applied globally and marks the ink used in the second preview.",
+   "fix": [
+    "packages/forge/src/frame/cssVarUse.ts"
+   ],
+   "size": "function",
+   "cause": "grouping traversal drops scope constraints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Contrast rechecks treat unrelated pseudo-element backgrounds as covering the text",
+   "where": "packages/forge/src/frame/a11yContrast.ts:59 (hasPseudoBackdrop)",
+   "severity": "low",
+   "scenario": "A workshop overlay triggers an axe overlap recheck for text inside a card. The card also has an absolutely positioned decorative pseudo-element beside the text. The recheck compares only areas, so a large enough decoration wholly outside the text still produces an indeterminate contrast result instead of checking the text.",
+   "fix": [
+    "packages/forge/src/frame/a11yContrast.ts"
+   ],
+   "size": "function",
+   "cause": "pseudo-element area substituted for overlap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The token scanner misses CSS inside shadow-root components",
+   "where": "packages/forge/src/frame/cssVarUse.ts:194 (usedCssVars)",
+   "severity": "medium",
+   "scenario": "Render a web component whose shadow stylesheet uses `color: var(--accent)` with a value inherited through its host. Both the document-wide name scan and story-usage scan skip the shadow stylesheet, so the panel either omits the accent or shows it as unused even though changing it changes the component.",
+   "fix": [
+    "packages/forge/src/frame/cssVarUse.ts",
+    "packages/forge/src/frame/cssVars.ts",
+    "packages/forge/src/frame/cssVarsWatch.ts"
+   ],
+   "size": "design",
+   "cause": "scanner only traverses the document’s light DOM and sheets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An audit can send a result after its frame has stopped",
+   "where": "packages/forge/src/frame/FrameController.tsx:74 (startFrame)",
+   "severity": "low",
+   "scenario": "Request an audit and invoke the returned stop function while axe is still loading or auditing. The wrapper is removed and the subscription disposed, but the awaited audit still sends its outcome through the old channel, which a caller can keep open and reuse. A stopped frame should no longer publish results.",
+   "fix": [
+    "packages/forge/src/frame/FrameController.tsx"
+   ],
+   "size": "function",
+   "cause": "asynchronous audit response ignores frame teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Highlights stay at the old location when a target moves without resizing",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:153 (createA11yHighlighter)",
+   "severity": "medium",
+   "scenario": "Highlight a button with a CSS transform transition. The initial class mutation schedules one measurement, and subsequent transform frames trigger neither mutations nor resize observations, so the outline stays near the start of the transition.",
+   "size": "function",
+   "cause": "position changes are tracked only through other events",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Highlights extend outside the iframe that clips the target",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:57 (rectIn)",
+   "severity": "medium",
+   "scenario": "Highlight a button half visible at the bottom of an embedded iframe. The outer-document overlay draws the full button rect, including the half extending over content below the iframe. The outline should follow the visible portion inside the iframe.",
+   "size": "function",
+   "cause": "frame coordinate conversion omits clipping",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An isolated frame resolves highlights outside the audited story",
+   "where": "packages/forge/src/frame/frameServices.ts:27 (startFrameServices)",
+   "severity": "medium",
+   "scenario": "Mount a story with startFrame in a document that already has a matching button, then highlight an axe selector matching both buttons. The highlighter searches the whole document and takes the first match, although the audit only inspected the story wrapper.",
+   "fix": [
+    "packages/forge/src/frame/FrameController.tsx"
+   ],
+   "size": "function",
+   "cause": "audited root is omitted when constructing the highlighter",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A quoted selector brace can mark an unused alias dependency as used",
+   "where": "packages/forge/src/frame/cssVarUse.ts:86 (blockOf)",
+   "severity": "low",
+   "scenario": "A matching rule such as `[aria-label=\"{\"] { --unused-ink: var(--base-ink); }` starts extraction at the brace inside the selector. The first declaration now starts with selector residue and is treated as an ordinary property use, even when nothing reads the alias.",
+   "size": "function",
+   "cause": "declaration block cut by first literal brace",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A centered isolated story can put its leading edge beyond the scroll range",
+   "where": "packages/forge/src/frame/frame.css:13 (centered frame layout)",
+   "severity": "medium",
+   "scenario": "An isolated centered story renders a fixed-width panel wider than its configured viewport, for example a 700px panel with flex shrinking disabled in a 400px frame. Centering places part of the panel at a negative horizontal position, out of reach by scrolling. The workshop scroller already uses safe centering for this case.",
+   "size": "line",
+   "cause": "unsafe centering of overflowing flex children",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A lens copy can lose one scroll axis when the frame uses smooth scrolling",
+   "where": "packages/forge/src/frame/documentScroll.ts:33 (followDocumentScroll.stand)",
+   "severity": "medium",
+   "scenario": "An isolated story sets `html { scroll-behavior: smooth }` and the shell asks its lens copy to follow a diagonal scroll. The horizontal setter starts a smooth scroll. The vertical setter requests another scroll using the still-current horizontal position and replaces the pending horizontal animation.",
+   "size": "line",
+   "cause": "independent axis setters start competing scroll animations",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Token reports miss updates to the theme's adopted stylesheet",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:61 (watchCssVars)",
+   "severity": "medium",
+   "scenario": "Regenerate an active theme through the theme package's adopted-sheet path, which uses replaceSync. With no story commit, viewport resize or DOM mutation, the story's computed tokens change while the current panel report stays unchanged.",
+   "fix": [
+    "packages/theme/src/apply/themeSheet.ts"
+   ],
+   "size": "design",
+   "cause": "invalidation observes DOM writes but not constructed stylesheet updates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A graph load failure leaves the capture page without graph data on subsequent attempts",
+   "where": "packages/forge/src/frame/capture/mountCapture.tsx:100 (graphOf)",
+   "severity": "low",
+   "scenario": "The first index capture's dependency fetch rejects during a dev-server restart. The fallback renders the page without its graph, and every later capture on the same page reuses the promise resolved to null even after the server recovers.",
+   "size": "function",
+   "cause": "graph fallback is cached as a successful load",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A scroll inside a shadow root leaves the accessibility outline behind",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:155 (createA11yHighlighter)",
+   "severity": "medium",
+   "scenario": "Highlight a target resolved through an open shadow root, then scroll an overflow container inside that root. Its scroll event does not cross the shadow boundary and the target has not been resized, so the outline remains at its previous viewport position.",
+   "size": "function",
+   "cause": "scroll listeners are installed only on windows",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Whole-page audits skip the bypass rule",
+   "where": "packages/forge/src/frame/a11y.ts:104 (runAxe)",
+   "severity": "low",
+   "scenario": "An isolated story or index page is audited in page mode. Forge still gives axe an element context, which skips bypass, as the runAxe test explicitly demonstrates. A full-document audit should check bypass when applicable.",
+   "size": "function",
+   "cause": "page mode changes the rule exclusions only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A transformed body offsets highlights from the elements they outline",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:129 (createA11yHighlighter)",
+   "severity": "low",
+   "scenario": "An isolated frame's setup applies a transform to body. Fixed-position highlight boxes then use body's containing block, but placement writes viewport coordinates from getBoundingClientRect. The outline is offset or scaled again.",
+   "size": "function",
+   "cause": "viewport coordinates written into a transformed containing block",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "CSS variable usage misses inherited declarations on story ancestors",
+   "where": "packages/forge/src/frame/cssVarUse.ts:162 (readReached)",
+   "severity": "medium",
+   "scenario": "A workshop story inherits color from a surrounding theme element with color: var(--ink). The value colors text inside the story, but an ancestor-only match collects definitions and skips the color reference, so the vars panel marks --ink unused.",
+   "size": "design",
+   "cause": "no inherited-property usage from ancestors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Scoped overrides can display the value they were intended to replace",
+   "where": "packages/forge/src/frame/cssVars.ts:73 (resolveValues)",
+   "severity": "medium",
+   "scenario": "A theme declares --ink on :root, and a frame config sets cssVarsScope to .theme because the story's theme wrapper redeclares it. The panel can mark --ink overridden even while reporting the original :root value. Descendants are queried only for names missing at the root.",
+   "fix": [
+    "packages/forge/src/frame/frameServices.ts",
+    "packages/forge/src/frame/cssVarsWatch.ts",
+    "packages/forge/src/frame/cssVars.ts"
+   ],
+   "size": "design",
+   "cause": "override declaration scope is absent from value resolution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A report callback failure prevents registered globals cleanup",
+   "where": "packages/forge/src/frame/globalsTarget.ts:45 (createGlobalsTarget.dispose)",
+   "severity": "low",
+   "scenario": "A target has both a stylesheet and an onDispose undo for a root attribute. Its onStyled callback throws during removal. Disposal exits before it drains the undo list, so the attribute remains set.",
+   "size": "function",
+   "cause": "stylesheet notification runs outside teardown error handling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A late descendant resize can leave a frame copy above its requested scroll position",
+   "where": "packages/forge/src/frame/documentScroll.ts:40 (followDocumentScroll.apply)",
+   "severity": "medium",
+   "scenario": "A fullscreen story lets an image overflow a fixed-height wrapper and the copy receives a scroll request before the image decodes. The initial request clamps. The image's intrinsic size later expands the document's scrollable extent without changing a DOM attribute or resizing the html, body, or head boxes watched by watchContent, so the copy stays at the clamped position.",
+   "size": "function",
+   "cause": "scroll extent can grow without a watched layout box changing size",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The contrast recheck overlooks fixed-position pseudo-element backgrounds",
+   "where": "packages/forge/src/frame/a11yContrast.ts:47 (pseudoArea)",
+   "severity": "medium",
+   "scenario": "An audited story has a fixed ::before backdrop painted over a solid background and behind its text. If axe defers the node for the surrounding workshop chrome, the recheck only detects absolute-position pseudo boxes and can decide the text against the solid background even though the fixed backdrop changes the actual contrast.",
+   "size": "function",
+   "cause": "backdrop recognition only accepts absolute positioning",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Uppercase inline VAR() calls are not recognized, so the variables they read are absent from the variables panel",
+   "where": "packages/forge/src/frame/cssVarUse.ts:10 (varRefs)",
+   "severity": "low",
+   "scenario": "A story supplies the valid inline declaration color: VAR(--accent), for example in a React style object. The browser uses --accent, but both the discovery and usage scans read the raw style attribute and skip the uppercase function.",
+   "size": "function",
+   "cause": "case-sensitive function recognition",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A comment before an inline custom property makes its definition count as a use",
+   "where": "packages/forge/src/frame/cssVarUse.ts:72 (readBlock)",
+   "severity": "low",
+   "scenario": "A rendered element has style=\"/* color alias */ --label: var(--accent);\", with no declaration reading --label. In the raw inline block the custom property regex fails at the comment, so --accent is seeded as actively used even though the alias is never consumed.",
+   "size": "function",
+   "cause": "custom declaration matcher skips whitespace only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Contrast rechecks ignore compositing applied on shadow hosts",
+   "where": "packages/forge/src/frame/a11yContrast.ts:67 (hasCompositing)",
+   "severity": "medium",
+   "scenario": "Recheck initially undecided contrast for text inside an open shadow root on an element with opacity: .5, over a white page. The ancestor walk stops at the root-level shadow child and never sees the host's opacity. If the stack exposes the text's white backdrop, the retry can promote the original result to a pass based on uncomposited black text, although the visible gray text can fail.",
+   "size": "function",
+   "cause": "light DOM ancestor walk stops at a shadow boundary",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A capture can report finished before the final scroll update has been drawn",
+   "where": "packages/forge/src/frame/capture/CaptureView.tsx:110 (CaptureView)",
+   "severity": "medium",
+   "scenario": "A virtualized story expands the scrollable extent after measuring its first rows. The first capture retry clamps, and the second retry finally reaches the requested offset. CaptureView declares readiness in the same frame callback that changes that offset. A story that updates its visible rows on the resulting scroll event can have its previous rows captured because that event and its render are still pending.",
+   "size": "function",
+   "cause": "readiness signaled in the last scroll-writing frame",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The contrast recheck counts paint outside the background's clip",
+   "where": "packages/forge/src/frame/a11yContrast.ts:142 (judgeContrast)",
+   "severity": "medium",
+   "scenario": "Recheck light text inside a padded story element whose dark background uses `background-clip: content-box`, with an absolutely positioned label in the padding over a light page. When surrounding chrome makes axe defer, the retry treats the entire element's bounding box as dark and can pass the label. The dark background does not paint behind the label.",
+   "size": "function",
+   "cause": "coverage uses the border rectangle without accounting for background clipping",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Hover relaxation loses tokens used by a descendant of a hovered ancestor",
+   "where": "packages/forge/src/frame/cssVarUse.ts:46 (possibleSelector)",
+   "severity": "medium",
+   "scenario": "A scoped story is mounted beneath `.toolbar` and has a `.label` inside it. The rule `.toolbar :hover { color: var(--highlight); }` applies when that label is hovered. Removing the whole hover compound leaves `.toolbar`, which only matches above the story, so the inspector omits the token from used variables even when the label is hovered.",
+   "size": "function",
+   "cause": "removal of the sole simple selector deletes the descendant compound",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Continuous document mutations can indefinitely defer a variable refresh",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:52 (watchCssVars)",
+   "severity": "medium",
+   "scenario": "An isolated story animates an inline transform every frame. A theme stylesheet then loads or the viewport resizes and changes a reported token. Every inline style mutation resets the 100 ms timer, so the inspector keeps the old value for the entire time the animation runs unless the shell sends another input.",
+   "size": "function",
+   "cause": "trailing debounce has no maximum wait",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "System preference changes leave isolated CSS variable values stale",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:71 (watchCssVars)",
+   "severity": "medium",
+   "scenario": "A story defines a token in a `prefers-color-scheme` media query. With the inspector open, the user changes the OS appearance while the window size and DOM stay the same. The visible story uses the new token value, but the watcher receives neither a mutation nor a resize, so the report retains the old value.",
+   "size": "function",
+   "cause": "media changes are observed only through viewport resize",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -431,13 +1542,20 @@
  },
  "lines": 1419,
  "firstArea": "forge.frame_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "972f1e205572f1644641caa1c1f247ddfbee53c2",
  "fixMoves": [
   {
    "run": 641,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  },
+  {
+   "run": 855,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
    "changed": true
   }
  ],
@@ -448,6 +1566,23 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.967,
    "gained": 1
+  },
+  {
+   "after": 3,
+   "from": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "to": "972f1e205572f1644641caa1c1f247ddfbee53c2",
+   "kept": 0.921
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "972f1e205572f1644641caa1c1f247ddfbee53c2",
+   "to": "972f1e205572f1644641caa1c1f247ddfbee53c2",
+   "changed": false
   }
  ]
 }
