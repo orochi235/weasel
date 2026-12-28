@@ -4,7 +4,7 @@ import {
 import {
   STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeStroke, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,
-  registerDiagramShape, sceneParticipants,
+  registerDiagramShape, registerMarkShape, sceneParticipants,
   useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
   useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type DiagramType,
 } from '@weasel-js/diagram';
@@ -57,6 +57,7 @@ export function useChartDiagram(
   scene: ChartScene, selection: SelectionApi, theme: DiagramTheme, type: DiagramType,
 ): ChartDiagram {
   useEffect(() => registerDiagramShape<ChartPose>(), []);
+  useEffect(() => registerMarkShape<ChartPose>(), []);
   useEffect(() => registerPlotShape({ scene }), [scene]);
   useFaceRemeasure(scene, LABEL_PLACEMENT);
   useLabelPlacement<ChartPose>(scene as never, LABEL_PLACEMENT);
