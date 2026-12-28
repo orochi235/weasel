@@ -1,0 +1,1226 @@
+{
+ "area": "svg.meta",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/meta/booleanGroup.ts",
+  "packages/svg/src/meta/mergeMeta.ts",
+  "packages/svg/src/meta/metaXml.ts",
+  "packages/svg/src/meta/namespaceMeta.ts",
+  "packages/svg/src/meta/readMeta.ts",
+  "packages/svg/src/meta/sceneMeta.ts",
+  "packages/svg/src/meta/sceneMetaCorners.ts",
+  "packages/svg/src/meta/sceneMetaEffect.ts",
+  "packages/svg/src/meta/sceneMetaFields.ts",
+  "packages/svg/src/meta/sceneMetaNode.ts",
+  "packages/svg/src/meta/sceneMetaPages.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5292169,
+   "minutes": 3.309066666666667,
+   "at": "2026-12-26T23:16:05.970Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5567209,
+   "minutes": 4.3582833333333335,
+   "at": "2026-12-26T23:22:40.348Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5449067000000001,
+   "minutes": 4.574966666666667,
+   "at": "2026-12-26T23:28:11.926Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5760144,
+   "minutes": 4.589766666666667,
+   "at": "2026-12-26T23:34:01.937Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4206405,
+   "minutes": 4.01235,
+   "at": "2026-12-26T23:39:28.870Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Unsupported path-effect metadata can erase valid fallback artwork.",
+   "where": "packages/svg/src/sceneMetaEffect.ts:32 (effectOf)",
+   "severity": "low",
+   "scenario": "Open a group containing a visible path and effect metadata for roughen with depends-on=\"[]\". The reader accepts the effect despite its missing source. Reopen treats the empty dependency list as fully resolved, drops the visible path, and inserts an effect that cannot derive any geometry.",
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "function",
+   "cause": "source arity never checked before replacing fallback paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D30",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Reading the page background ignores opacity on the marked path.",
+   "where": "packages/svg/src/sceneMetaPages.ts:64 (svgDocumentBackground)",
+   "severity": "low",
+   "scenario": "A document's background path has opaque red fill and opacity=\"0.25\", such as after editing its layer opacity in an SVG editor. Reopen reads opaque red, because only fill opacity is folded into the document color.",
+   "size": "function",
+   "cause": "element opacity omitted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D41",
+    "sightings": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Metadata attributes beginning with xmlns are discarded.",
+   "where": "packages/svg/src/readMeta.ts:62 (collectNamespacedElement)",
+   "severity": "low",
+   "scenario": "A collected extension element `<ext:source xmlnsVersion=\"2\"/>` loses the ordinary `xmlnsVersion` attribute even though the importer collects ordinary attributes on extension elements.",
+   "size": "line",
+   "cause": "namespace declarations are detected by a name prefix",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMeta.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D112",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D7",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Metadata collection reorders interleaved namespaced siblings.",
+   "where": "packages/svg/src/readMeta.ts:78 (collectNamespacedElement)",
+   "severity": "medium",
+   "scenario": "An extension element containing `<ext:step/><ext:wait/><ext:step/>` serializes as two steps followed by the wait. An extension that interprets children in document order receives a different sequence after the promised lossless round trip.",
+   "fix": [
+    "packages/svg/src/types.ts",
+    "packages/svg/src/metaXml.ts",
+    "packages/svg/src/readMeta.ts"
+   ],
+   "size": "design",
+   "cause": "sibling order is represented only within a bucket for each tag name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D115",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Mixed text and elements lose the surrounding metadata text.",
+   "where": "packages/svg/src/readMeta.ts:82 (collectNamespacedElement)",
+   "severity": "medium",
+   "scenario": "`<ext:label>Start <ext:em>here</ext:em> first</ext:label>` round-trips with only the nested `ext:em` element. The ordinary text before and after it is lost.",
+   "fix": [
+    "packages/svg/src/types.ts",
+    "packages/svg/src/metaXml.ts"
+   ],
+   "size": "design",
+   "cause": "metadata represents text only for a leaf element",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D28",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Text from an undeclared metadata child is copied into its parent.",
+   "where": "packages/svg/src/readMeta.ts:83 (collectNamespacedElement)",
+   "severity": "low",
+   "scenario": "With only urn:meta registered, <m:record xmlns:u=\"urn:other\"><u:entry>discard me</u:entry></m:record> imports with text \"discard me\". The undeclared child is skipped, but textContent reads through it and leaks its text into the registered record.",
+   "fix": [
+    "packages/svg/src/readMeta.ts"
+   ],
+   "size": "function",
+   "cause": "descendant text collected after namespace filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D39",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Whitespace-only metadata text disappears during round-trip.",
+   "where": "packages/svg/src/readMeta.ts:83 (collectNamespacedElement)",
+   "severity": "low",
+   "scenario": "A declared metadata element `<m:separator xml:space=\"preserve\">   </m:separator>` is read without a text field, then serialized empty. The preserved spaces are valid contents of a text-only metadata element.",
+   "fix": [
+    "packages/svg/src/readMeta.ts"
+   ],
+   "size": "line",
+   "cause": "whitespace-only text treated as absent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D46",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Deeply nested metadata can exhaust the call stack during SVG import.",
+   "where": "packages/svg/src/readMeta.ts:80 (collectNamespacedElement)",
+   "severity": "low",
+   "scenario": "Import an SVG with metadata enabled and a chain of several thousand elements in an opted-in namespace. Each child recursively calls collectNamespacedElement without the depth guard used by the normal SVG reader, so a deep XML document accepted by DOMParser can make parseSvg throw.",
+   "size": "function",
+   "cause": "unbounded metadata recursion",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D125",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D49",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Static corner metadata can revert an external edit to the visible path.",
+   "where": "packages/svg/src/sceneMetaCorners.ts:56 (pathWithCorners)",
+   "severity": "medium",
+   "scenario": "Export a rounded polygon with editable corners, then move a non-extremal anchor in the visible d while leaving the private metadata alone. If its bounds stay the same, reopening restores the old anchor from metadata and discards the visible edit. Stale corner metadata should be ignored.",
+   "size": "function",
+   "cause": "bounds alone stand in for geometry equivalence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D230",
+    "sightings": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Import copies the full preceding metadata list for each sibling",
+   "where": "packages/svg/src/readMeta.ts:62 (collectChildElements)",
+   "severity": "medium",
+   "scenario": "Reopen a generated SVG carrying thousands of direct sibling metadata records in one configured namespace. Each child copies the accumulated array for that prefix before appending its reference, producing quadratic work and allocation during a synchronous parse. Appending to the existing array preserves the same order with linear work.",
+   "size": "line",
+   "cause": "repeated copying of a growing array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D246",
+    "sightings": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Merging metadata can reverse the added document's cross-namespace order",
+   "where": "packages/svg/src/mergeMeta.ts:31 (mergeMeta)",
+   "severity": "low",
+   "scenario": "Merge parsed metadata whose original child order is p:first, q:first with added metadata ordered q:second, p:second. Each bag stores its cross-prefix order on its first child's prefix. While merging the p bucket, refsOf synthesizes a reference to p:second even though the added q bucket already lists it after q:second. XML serialization emits p:second early from the merged p list and suppresses its later reference.",
+   "fix": [
+    "packages/svg/src/mergeMeta.ts"
+   ],
+   "size": "function",
+   "cause": "fallback references duplicate cross-prefix references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Merging metadata can emit elements deliberately left out of the order list",
+   "where": "packages/svg/src/mergeMeta.ts:79 (mergeMeta)",
+   "severity": "low",
+   "scenario": "Export metadata with a prefix bucket containing one stored element and content: [], then merge attributes for the same prefix from export options. Before the merge the explicit empty list suppresses the element. Merge drops the empty list, so metaElementsXml falls back to emitting all stored elements. The NamespaceMeta contract says export follows the list whenever it is present.",
+   "size": "function",
+   "cause": "empty explicit order is treated as absent",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/mergeMeta.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D43",
+    "sightings": [
+     15,
+     16,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Export reorders interleaved siblings in namespaced metadata.",
+   "where": "packages/svg/src/metaXml.ts:15 (namespacedElementXml)",
+   "severity": "medium",
+   "scenario": "Parse a declared metadata element containing `<m:step>A</m:step><m:separator/><m:step>B</m:step>` and serialize it. Both steps come before the separator because the children are emitted by tag bucket. A consumer reading the declared metadata in document order receives a different sequence. The same grouping affects top-level metadata children.",
+   "fix": [
+    "packages/svg/src/readMeta.ts",
+    "packages/svg/src/types.ts",
+    "packages/svg/src/metaXml.ts"
+   ],
+   "size": "design",
+   "cause": "tag buckets discard sibling order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Exporting nested namespace metadata can emit unbound XML prefixes.",
+   "where": "packages/svg/src/metaXml.ts:18 (namespacedElementXml)",
+   "severity": "medium",
+   "scenario": "Parse metadata like `<a:record b:key=\"K\"><b:value>V</b:value></a:record>` with both prefixes configured. Serialize the result with only a declared, as when exporting a subset of metadata. The outer record is kept and still emits b:key and b:value, so an XML parser rejects the whole result.",
+   "size": "function",
+   "cause": "namespace filtering stops at the outer metadata bucket",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Metadata siblings from different namespaces change order on export",
+   "where": "packages/svg/src/metaXml.ts:74 (metaElementsXml)",
+   "severity": "medium",
+   "scenario": "Parse an SVG group with children <a:item/><b:item/><a:item/> and both namespaces configured, then serialize its metadata with the same configuration. The two a:item elements come out together because export iterates namespace buckets. Opaque XML consumers can depend on the original sibling order promised by NamespaceMeta.",
+   "fix": [
+    "packages/svg/src/namespaceMeta.ts",
+    "packages/svg/src/readMeta.ts",
+    "packages/svg/src/metaXml.ts"
+   ],
+   "size": "design",
+   "cause": "document order stored only within each prefix",
+   "confidence": "sure",
+   "recurs": "D2",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A text-only metadata content list is silently dropped on export",
+   "where": "packages/svg/src/metaXml.ts:74 (metaElementsXml)",
+   "severity": "low",
+   "scenario": "A caller supplies documentMeta with a declared prefix bucket containing content: [{ text: 'caption' }] and no elements. NamespaceMeta permits this and documents that export follows content when present. Export skips the whole bucket before inspecting content.",
+   "fix": [
+    "packages/svg/src/namespaceMeta.ts"
+   ],
+   "size": "design",
+   "cause": "bucket content accepts text without an element map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D45",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Whitespace-only mixed metadata content loses significant spaces",
+   "where": "packages/svg/src/namespaceMeta.ts:36 (NamespacedElement.content)",
+   "severity": "medium",
+   "scenario": "Parse a declared metadata element <app:label xml:space=\"preserve\"><app:word>A</app:word> <app:word>B</app:word></app:label> and serialize it. The ASCII space is discarded because orderedContent only records mixed content that contains non-whitespace text or interleaved child names. The preserved label's child text then reads as AB instead of A B.",
+   "fix": [
+    "packages/svg/src/readMeta.ts"
+   ],
+   "size": "function",
+   "cause": "mixed-content detection ignores significant whitespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D48",
+    "sightings": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Reusing a metadata element object drops sibling occurrences",
+   "where": "packages/svg/src/meta/metaXml.ts:105 (metaElementsXml)",
+   "severity": "medium",
+   "scenario": "A serializeSvg caller builds a documentMeta bucket with elements { item: [entry, entry] } to emit two identical siblings. The second array position is suppressed by the identity set, including when content explicitly references both positions. Each position should produce a sibling, while multiple references to the same position should still write it once.",
+   "size": "function",
+   "cause": "object identity used as occurrence identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Metadata child collection discards nonbreaking spaces between inline elements",
+   "where": "packages/svg/src/meta/readMeta.ts:44 (orderedContent)",
+   "severity": "medium",
+   "scenario": "With the metadata namespace declared, parse a label containing `<m:word>Hello</m:word>&#160;<m:word>world</m:word>`. JavaScript trim classifies U+00A0 as whitespace and the two children have the same name, so no ordered content is captured and export omits the separator. U+00A0 is character data outside XML's whitespace set.",
+   "size": "function",
+   "cause": "JavaScript whitespace used for XML text",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Dropping an undeclared child also drops explicitly preserved whitespace",
+   "where": "packages/svg/src/meta/readMeta.ts:182 (collectNamespacedElement)",
+   "severity": "low",
+   "scenario": "Parse `<m:label xml:space=\"preserve\"> <other:item/> </m:label>` with m configured and other unconfigured. The child is correctly omitted, but hadElement makes the remaining two spaces fail the text check. Export should keep those two spaces in m:label.",
+   "size": "line",
+   "cause": "preserveSpace ignored in text-only fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An empty boolean result loses its id and scene fields",
+   "where": "packages/svg/src/meta/booleanGroup.ts:56 (booleanGroupSvg)",
+   "severity": "medium",
+   "scenario": "Export an intersection of disjoint rectangles whose boolean mark has a label, is locked, or is referenced by another node. The empty result is represented by a wrapper containing only the operands. Since there is no result leaf to stamp, neither the mark's id nor its fields are serialized. Import recreates the boolean operation but reads a synthetic leaf without those fields or the source id.",
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/unpack/draftLeaf.ts",
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "design",
+   "cause": "identity and scene fields ride only on the optional result leaf",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Cross-prefix merging changes an input's existing serialization order",
+   "where": "packages/svg/src/meta/mergeMeta.ts:40 (sequenceOf)",
+   "severity": "medium",
+   "scenario": "Declare namespaces in the order b, a, c, d. The first bag has plain buckets inserted as a, b, so exported alone it writes b then a. Merge it with an added bag containing an explicit c:d cross-prefix sequence. The merged list writes a then b then the added sequence because sequenceOf walks the bag's key order. The existing b then a sequence should survive.",
+   "fix": [
+    "packages/svg/src/meta/metaXml.ts",
+    "packages/svg/src/export/documentSvg.ts"
+   ],
+   "size": "function",
+   "cause": "merge and serializer use different bucket orders",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An excluded child shifts or shrinks its saved group's box",
+   "where": "packages/svg/src/meta/sceneMetaFields.ts:122 (groupBoxAttrs)",
+   "severity": "medium",
+   "scenario": "Export an unpainted group with an authored width of 200 and direct children spanning x=10–30 on a visible layer and x=90–110 on a hidden layer. The box metadata records a 100-unit content width but only the 20-unit child is serialized. On reopening groupPoseOf treats that difference as an external scale and reduces the group width to 40. The authored box should survive an unchanged file.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts",
+    "packages/svg/src/meta/sceneMetaFields.ts"
+   ],
+   "size": "design",
+   "cause": "content baseline includes children excluded from export",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Imported detached copies resize their original group's box",
+   "where": "packages/svg/src/meta/sceneMetaFields.ts:136 (groupPoseOf)",
+   "severity": "medium",
+   "scenario": "Export an unpainted group with width 100 and one 20-unit child, with copiesFromPose translating its content by 100 units. The saved box-content baseline spans 20 units, while import sees both the original and the detached copy and measures 120 units. The group becomes 600 units wide on an unchanged file. Detaching the copy should preserve the original group's authored box.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "copy geometry is absent from the reference bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Empty registry keys are written but ignored on import",
+   "where": "packages/svg/src/meta/sceneMetaFields.ts:74 (fieldsOf)",
+   "severity": "low",
+   "scenario": "Register a container layout under the string key \"\" and assign its function or layout object to a group. fieldAttrs emits wzs:layout=\"\" and the loss check considers it registered. fieldsOf drops the attribute, so the layout stops running after import even with the same registry. The same mismatch applies to a child-derived pose registered under \"\".",
+   "size": "line",
+   "cause": "truthiness check for a present registry key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "One collapsed page makes the reader discard every page",
+   "where": "packages/svg/src/meta/sceneMetaPages.ts:33 (isPageSide)",
+   "severity": "medium",
+   "scenario": "createPageRun accepts a zero-width page next to a normal page. Export writes both page records, but svgDocumentPages rejects the complete list when it reaches the zero-width record. Reopening should preserve the page definitions accepted and emitted by the engine.",
+   "size": "function",
+   "cause": "SVG page validation is stricter than the scene's",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/svg/src/meta/sceneMetaPages.test.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A hidden background still becomes the reopened document color",
+   "where": "packages/svg/src/meta/sceneMetaPages.ts:98 (svgDocumentBackground)",
+   "severity": "low",
+   "scenario": "Hide the background path in an exported SVG using display=\"none\" and reopen it with hidden nodes preserved. The parsed path has hidden=true, but svgDocumentBackground returns its fill and reopening paints that color again. A hidden background should contribute no color, and should not take precedence over a later visible background.",
+   "size": "line",
+   "cause": "background lookup ignores visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Incomplete path effect metadata replaces the SVG fallback drawing",
+   "where": "packages/svg/src/meta/sceneMetaEffect.ts:41 (effectOf)",
+   "severity": "medium",
+   "scenario": "An SVG group has its expanded zigzag geometry, a valid source id, and wzs:effect containing {\"kind\":\"zigzag\"} with the required size omitted. The kind and source count checks pass, so import replaces the drawn fallback with a live effect. zigzagPath receives undefined for size and returns the source unchanged, erasing the drawn zigzag. A payload missing a required parameter should leave the fallback paths in place.",
+   "size": "function",
+   "cause": "only effect kind and source count are validated",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Corner metadata overwrites small edits to large paths",
+   "where": "packages/svg/src/meta/sceneMetaCorners.ts:51 (close)",
+   "severity": "low",
+   "scenario": "Export a 1000-unit-wide outline with a rounded corner. In another editor, move a corner curve's internal control point by 0.5 units without changing the outer bounds, leaving the weasel metadata intact. The coordinate comparison permits up to 1 unit of difference, so import restores the old corner and undoes the visible SVG edit. Six-decimal SVG serialization does not require a tolerance this large at that size.",
+   "size": "function",
+   "cause": "geometry-match tolerance scales with the entire outline",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Metadata loses inherited xml:space on a second round trip",
+   "where": "packages/svg/src/meta/readMeta.ts:139 (collectNamespacedElement)",
+   "severity": "medium",
+   "scenario": "Parse an SVG root with `xml:space=\"preserve\"` containing `<m:label><m:w>A</m:w> <m:w>B</m:w></m:label>` with m opted in. The first parse records the separator, but the SVG root's implicit XML namespace is absent from document metadata and the collected label carries no explicit space mode. The first export therefore loses the directive and the second parse drops the separator. The label should keep its effective space mode when exported.",
+   "size": "design",
+   "cause": "inherited space mode affects collection but is left out of the metadata tree",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/meta/metaXml.ts",
+    "packages/svg/src/meta/readMeta.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Mirroring a cornered mark flattens its editable corners on SVG reopen",
+   "where": "packages/svg/src/meta/sceneMetaCorners.ts:83 (pathWithCorners)",
+   "severity": "medium",
+   "scenario": "Save a solid-filled asymmetric cornered polygon with a horizontal reflection in its pose transform. Its outline goes through the reflection for SVG, but corner-anchors come from the authored path. The import only fits the unreflected anchors to the drawn bounds with positive axis scales and a translation. The comparison fails and the file reopens with flattened curves instead of the editable corners of the mirrored shape.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/export/kitLeaf.ts",
+    "packages/svg/src/meta/sceneMetaCorners.ts"
+   ],
+   "size": "design",
+   "cause": "authored anchor metadata lacks the frame carried by the drawing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A background inside a page group is removed without restoring its color",
+   "where": "packages/svg/src/meta/sceneMetaPages.ts:98 (svgDocumentBackground)",
+   "severity": "medium",
+   "scenario": "Open an SVG with a `wzs:role=\"page\"` group whose first child is a blue path marked `wzs:role=\"background\"`. The draft walk intentionally removes that child from the shapes, as covered by sceneMetaPages.test.ts, but svgDocumentBackground searches only top-level paths. WeaselDraw then uses DEFAULT_BG_COLOR and the blue background is lost. The background reader should recognize the same placement as the draft walk.",
+   "size": "function",
+   "cause": "background lookup and draft stripping traverse different levels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A parent group's saved box can change when an inner group's children overflow it",
+   "where": "packages/svg/src/meta/sceneMetaFields.ts:122 (groupBoxAttrs)",
+   "severity": "medium",
+   "scenario": "Save an undrawn parent with a 150-unit-wide authored box containing a painted, unclipped group of width 100 whose artwork reaches to width 200 from the same origin. Export stores 100 as the reference content width using the inner group's pose. Reopening derives a 200-unit content width from the union of the inner painted box and its artwork, so groupPoseOf wrongly treats the unchanged file as a 2x stretch and restores the parent at width 300.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "exporter and importer measure different content bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An empty clipped group disappears on SVG reopen",
+   "where": "packages/svg/src/meta/sceneMetaFields.ts:124 (groupBoxAttrs)",
+   "severity": "medium",
+   "scenario": "Save an upright group with an authored box, outline clipping, no box paint, and no children, such as a clipping group after deleting its last child. The writer suppresses box metadata because the group clips. On reopen visitGroup needs child bounds before it considers the clip as its box, so it drops the empty group. The saved group should keep its authored box and clip.",
+   "fix": [
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "exporter assumes a clip alone is sufficient to restore the box",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Namespace aliases can make metadata attributes invalidate the whole SVG",
+   "where": "packages/svg/src/meta/metaXml.ts:77 (metaAttrList)",
+   "severity": "medium",
+   "scenario": "Serialize a metadata bag with a:status and b:status, where a and b are two declared aliases for the same application URI. Both attributes are emitted on the same element even though XML requires unique expanded attribute names, so parseSvg rejects the entire file. Serialization needs to resolve or reject that conflict before emitting XML.",
+   "size": "function",
+   "cause": "attribute uniqueness checked by prefix spelling instead of namespace URI",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The metadata depth limit also drops the sibling text that follows the cut-off element",
+   "where": "packages/svg/src/meta/readMeta.ts:172 (collectNamespacedElement)",
+   "severity": "low",
+   "scenario": "At the last allowed metadata level, give an element content `Before<m:tooDeep/>after`. The reader warns and returns only `Before`. The limit should discard the deeper subtree and keep the following text at the permitted depth.",
+   "size": "line",
+   "cause": "depth rejection breaks the containing sibling loop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Metadata element IDs are written without the SVG ID scoping option applied",
+   "where": "packages/svg/src/meta/metaXml.ts:21 (namespacedElementXml)",
+   "severity": "medium",
+   "scenario": "Inline two copies of a document with `idPrefix` values `left-` and `right-`, using the documented option to keep each document's IDs separate. If the document has a metadata element with `id=\"record\"`, both output fragments still contain that exact ID. The scope needs to reach metadata IDs and their reservation path as well.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/text/serializeText.ts"
+   ],
+   "size": "design",
+   "cause": "namespace serialization has no access to the document ID scope",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A page's logical ID can collide with a content element's SVG ID",
+   "where": "packages/svg/src/meta/sceneMetaPages.ts:18 (pageElements)",
+   "severity": "medium",
+   "scenario": "Create a mark with ID `cover` before creating a page with logical ID `cover`. Core's freePageId allocates another node ID for the page, so this is a valid scene. SVG export assigns `id=\"cover\"` both to the metadata page entry and to the mark. The duplicate breaks document ID uniqueness and an ID lookup can resolve the metadata entry instead of the shape.",
+   "size": "function",
+   "cause": "logical page keys occupy the same XML ID space as content",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/meta/sceneMetaPages.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "Rotating a saved group in an SVG editor does not rotate its stored box on reopen",
+   "where": "packages/svg/src/meta/sceneMetaFields.ts:135 (groupPoseOf)",
+   "severity": "medium",
+   "scenario": "Put a 20 by 10 child at (10,10) in a 100 by 50 group whose box starts at (0,0). Export and then give that SVG group a 90-degree rotation. The reader sees the child's 10 by 20 AABB and infers scale factors 0.5 and 2, restoring an upright 50 by 100 group box. It should carry the original group box through the same rotation as its child.",
+   "fix": [
+    "packages/svg/src/read/parse.ts",
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "design",
+   "cause": "group placement is reconstructed from extent ratios without the element transform",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "svg.smil",
+  "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+  "reviewAt": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008716799999999999,
+    "minutes": 0.14726666666666666,
+    "at": "2026-12-06T01:42:33.718Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.6600152,
+    "minutes": 4.743033333333334,
+    "at": "2026-12-06T01:47:19.539Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 34
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5376943999999999,
+    "minutes": 3.1711666666666662,
+    "at": "2026-12-06T01:50:30.162Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 25
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7962764,
+    "minutes": 4.9737,
+    "at": "2026-12-06T01:55:28.955Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.7666316,
+    "minutes": 4.433216666666667,
+    "at": "2026-12-06T01:59:55.290Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5667384,
+    "minutes": 2.98625,
+    "at": "2026-12-06T02:02:56.267Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 33
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7586520000000001,
+    "minutes": 2.262016666666667,
+    "at": "2026-12-24T00:22:17.641Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6918907999999999,
+    "minutes": 2.2483833333333334,
+    "at": "2026-12-24T00:24:39.943Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.8376519,
+    "minutes": 2.257,
+    "at": "2026-12-24T00:26:59.036Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 1.2620606,
+    "minutes": 4.9379333333333335,
+    "at": "2026-12-24T00:32:09.911Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 19
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.8676303000000001,
+    "minutes": 2.8580833333333335,
+    "at": "2026-12-24T00:35:07.774Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.9051098000000001,
+    "minutes": 3.2356166666666666,
+    "at": "2026-12-24T00:38:29.605Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   }
+  ],
+  "after": 12,
+  "lines": 5052
+ },
+ "reviewAt": "299fea9d1a18fd472101e9601dbbd9ad45ce489f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "299fea9d1a18fd472101e9601dbbd9ad45ce489f",
+   "kept": 1
+  }
+ ],
+ "lines": 1043
+}
