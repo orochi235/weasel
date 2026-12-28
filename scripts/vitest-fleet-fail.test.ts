@@ -16,7 +16,9 @@ describe('the fleet-fail line', () => {
 });
 
 describe('the fleet-pass lines', () => {
-  const mod = (file: string, project: string, state: string) => ({ moduleId: `/r/${file}`, project: { name: project }, state: () => state });
+  const mod = (file: string, project: string, state: string) => ({
+    moduleId: `/r/${file}`, project: { name: project }, state: () => state, errors: () => [], children: { allSuites: () => [] },
+  });
 
   it('name each file that passed under every project it ran in, by project', () => {
     const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);

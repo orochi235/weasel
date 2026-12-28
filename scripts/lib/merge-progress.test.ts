@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeProgress } from './merge-progress.mjs';
+import { isRunTotal, mergeProgress } from './merge-progress.mjs';
 
 const tally = (passed: number, failed: number, skipped: number) => {
   const total = passed + failed + skipped;
@@ -46,5 +46,18 @@ describe('mergeProgress', () => {
 
   it('passes other lines through', () => {
     expect(mergeProgress(1).line(0, 'something else')).toEqual(['something else']);
+  });
+});
+
+describe('isRunTotal', () => {
+  it('picks out the lines that state a process\'s totals, and passes on a failure', () => {
+    const lines = [
+      'onto: plan 0/4 tests',
+      'onto: progress 4/4 tests',
+      'onto: failed 1/4 tests',
+      'onto: tests 4 passed 0 failed 0 skipped',
+      'onto: fail a.test.ts > a\tboom',
+    ];
+    expect(lines.filter((l) => !isRunTotal(l))).toEqual(['onto: fail a.test.ts > a\tboom']);
   });
 });

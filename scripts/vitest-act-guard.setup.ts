@@ -11,7 +11,9 @@ import { aroundEach } from 'vitest';
 // docs/traps/testing.md has the history.
 
 type Act = (callback: () => unknown) => PromiseLike<unknown>;
-type AsyncWrapper = (cb: () => Promise<unknown>) => Promise<unknown>;
+/** On a Testing Library wrapper: the wrapper it calls, so each setup file wrapping it can tell it is already in the chain. */
+const WRAPS: unique symbol = Symbol.for('weasel:wraps');
+type AsyncWrapper = ((cb: () => Promise<unknown>) => Promise<unknown>) & { [WRAPS]?: AsyncWrapper };
 type Life = { name: string; refused: boolean; warned: boolean; running: Set<Promise<void>> };
 
 /** How long a timed-out body may take to finish the act() or waitFor it is in: past any waitFor's own timeout. */
@@ -121,8 +123,9 @@ function guardWaits(): void {
     configure: (config: { asyncWrapper: AsyncWrapper }) => void;
   };
   const inner = dom.getConfig().asyncWrapper;
-  if (inner === guardedWait) return;
-  guardedWait = async (cb) => {
+  // scripts/vitest-timeout-contain.setup.ts wraps it too, over this one.
+  for (let f: AsyncWrapper | undefined = inner; f; f = f[WRAPS]) if (f === guardedWait) return;
+  const wrapper: AsyncWrapper = async (cb) => {
     const life = lives.getStore();
     if (life?.refused) throw refusal(life, 'waitFor');
     const ended = track(life);
@@ -135,6 +138,8 @@ function guardWaits(): void {
     if (life?.refused) throw refusal(life, 'waitFor');
     return value;
   };
+  wrapper[WRAPS] = inner;
+  guardedWait = wrapper;
   dom.configure({ asyncWrapper: guardedWait });
 }
 

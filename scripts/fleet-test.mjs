@@ -25,16 +25,23 @@
  * leaves alone (`scripts/lib/gate-inputs.mjs`). main runs everything. Either way, a file whose fingerprint
  * already has a pass in the ledger is skipped, and the passes a run's log shows go on record
  * (`scripts/lib/fleet-plan.mjs`).
+ *
+ * A run that stops as too loaded, which exits 75 (`scripts/vitest-timeout-retries.ts`), or as a vitest process crashes,
+ * which exits 70 (`scripts/lib/overlap-verdict.mjs`), is placed again, once; stopping again either way is its exit status.
+ *
+ * Each test the run says failed under load and passed alone goes on record (`scripts/lib/load-record.mjs`).
  */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openCommitTree } from './lib/commit-tree.mjs';
-import { killOnSignal, runSuite } from './lib/fleet-parts.mjs';
+import { killOnSignal, runSuite, shouldPlaceAgain } from './lib/fleet-parts.mjs';
+import { passCollector } from './lib/fleet-passes.mjs';
 import { planRun, recordRun } from './lib/fleet-plan.mjs';
 import { armTree, changedFiles, lockScope, runsEverything } from './lib/fleet-tree.mjs';
-import { failedFileOf, firstFor, recordFailed } from './lib/fleet-first.mjs';
+import { failedFileOf, firstFor, recordFailed, toRunFirst } from './lib/fleet-first.mjs';
 import { SCOPED, TRIGGERS } from './lib/fleet-triggers.mjs';
 import { cli } from './lib/help.mjs';
+import { appendLoadFailures, loadFailureOf, loadRecordPath, readLoadFailures, recordedLine, repeatOffenders } from './lib/load-record.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -88,6 +95,22 @@ const changesOf = () => {
   return { base, newer, files: diff(base), select, reshaped, locked };
 };
 
+// Every placement's, each test once.
+const loadFailed = new Map();
+
+/** Appends what failed under load to the record. A record that cannot be written leaves the run's status alone. */
+const recordLoadFailures = () => {
+  if (loadFailed.size === 0) return;
+  const path = loadRecordPath();
+  try {
+    const date = new Date().toISOString();
+    appendLoadFailures(path, [...loadFailed].map(([test, file]) => ({ test, file, commit, branch, date })));
+    say(recordedLine(loadFailed.size, repeatOffenders(readLoadFailures(path)).length, path));
+  } catch (error) {
+    say(`load failures not recorded in ${path}: ${error.message}`);
+  }
+};
+
 /** Arms the tree, runs the suite, and records what failed and what passed. */
 const runPlanned = async ({ base, newer, files, select, reshaped, locked }, first, plan) => {
   const { tests } = plan;
@@ -101,15 +124,21 @@ const runPlanned = async ({ base, newer, files, select, reshaped, locked }, firs
   // few tests would otherwise seed a full run's.
   const scope = !tests && (!select || runsEverything(select, { triggers: TRIGGERS, scoped: SCOPED, lockScope: locked })) ? 'full' : 'branch';
   const failed = [];
+  const passedAlone = new Set();
   const onLine = (line, part) => {
     plan.collector.heard(line, part);
     const file = failedFileOf(line);
     if (file) failed.push(file);
+    const load = loadFailureOf(line);
+    if (!load) return;
+    loadFailed.set(load.test, load.file);
+    passedAlone.add(load.file);
   };
-  const status = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, say });
-  recordFailed(ROOT, branch, status === 0 ? [] : failed);
+  const run = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, onEnd: plan.collector.ended, say });
+  const next = toRunFirst(run.status, failed, passedAlone);
+  if (next) recordFailed(ROOT, branch, next);
   recordRun(plan, say);
-  return status;
+  return run;
 };
 
 let status = 1;
@@ -121,8 +150,20 @@ try {
   if (dry) {
     for (const test of plan.tests ?? []) console.log(`  ${test}`);
     status = 0;
-  } else status = await runPlanned(changes, first, plan);
+  } else {
+    for (let attempt = 1; ; attempt++) {
+      // A second placement hears its own lines: the first's failures and its stop say nothing about it.
+      const run = await runPlanned(changes, first, attempt === 1 ? plan : { ...plan, collector: passCollector(commit) });
+      status = run.status;
+      if (!shouldPlaceAgain(status, attempt)) {
+        if (run.why) say(`${run.why}; the run was already placed again once, so it exits ${status}`);
+        break;
+      }
+      say(`${run.why}; placing the run again (once)`);
+    }
+  }
 } finally {
+  recordLoadFailures();
   drop();
 }
 process.exit(status);

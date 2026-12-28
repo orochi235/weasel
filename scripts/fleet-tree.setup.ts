@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { checkTree, stampReport, treeReport, treeStamp } from './lib/fleet-tree.mjs';
+import { voidLoadReport } from './lib/load-reruns.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -18,7 +19,11 @@ export default function setup() {
   const before = treeStamp(ROOT);
   return () => {
     const end = stampReport(before, treeStamp(ROOT));
-    if (!end.ok) throw new Error(end.text);
+    if (!end.ok) {
+      // Written before this teardown runs, the report would let a rerun settle the run.
+      voidLoadReport(process.env.WEASEL_LOAD_REPORT);
+      throw new Error(end.text);
+    }
     console.log(end.text);
   };
 }
