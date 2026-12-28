@@ -178,3 +178,11 @@ describe('a dash under seated heads', () => {
     expect(pathTags(svg).find((p) => p.includes('wzl:d='))).toContain('stroke-dasharray=');
   });
 });
+
+it.each([
+  { d: 'M0 0L100 0 M0 10L100 10', width: 10, dash: [0.0015, 0.0015] },
+  { d: 'M0 0L100 0', width: 10, dash: [0.0008, 0.0008], nib: { angle: 0, ratio: 0.5 } },
+  { d: 'M0 0L10 0 M0 10L10 10', width: 10, dash: [0.00001, 0.00001] },
+])('budgets dashes against the untrimmed shafts (%j)', ({ d, ...stroke }) => {
+  expect(serializeSvg([line({ ...stroke, markerEnd: 'arrow' }, d)])).toContain('stroke-dasharray=');
+});
