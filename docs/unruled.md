@@ -11446,3 +11446,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the ruling's direction): a glyph's loca range must fit in glyf. The final glyph alone may end beyond
   glyf and is clipped to the table, as FreeType does, so the outline reader and static export can still draw it (D27).
+
+- 2026-12-28 (the ruling's direction): outline registration options admit a custom parser or a pre-parsed font.
+  Passing both is rejected by the type, and by the entry point for JavaScript callers (D38).
