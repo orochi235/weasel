@@ -213,3 +213,31 @@ describe('svg export of mid markers on cut corners', () => {
     expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerMid: 'dot' });
   });
 });
+
+const roundedElbow = {
+  ...(pathFromD('M0 0L100 0L100 100') as PolygonPath),
+  corners: [null, { shape: 'round', radius: 20 }, null],
+} as PolygonPath;
+
+it('overrides the group mid marker on a shaft whose carrier draws it separately', () => {
+  const stroke = { paint: INK, width: 2, markerMid: 'dot' } as const;
+  const svg = serializeSvg([{ kind: 'group', stroke, children: [
+    { ...arc(stroke), path: roundedElbow, inherits: { stroke: true } },
+  ] }]);
+  const [line, marks] = elements(svg);
+  expect(attr(line, 'marker-mid')).toBe('none');
+  expect(attr(marks, 'marker-mid')).toBe('url(#dot)');
+});
+
+it('keeps shaft opacity when a rounded path has no usable mid marker', () => {
+  const svg = serializeSvg([{
+    ...arc({ paint: INK, width: 2, markerMid: 'missing-mid-head' }),
+    path: roundedElbow, opacity: 0.5,
+  }]);
+  expect(attr(elements(svg)[0], 'opacity')).toBe('0.5');
+});
+
+it('suppresses sized native markers on a zero-width stroke', () => {
+  const svg = serializeSvg([arc({ paint: INK, width: 0, markerEnd: { key: 'dot', size: 12 } })]);
+  expect(attr(elements(svg)[0], 'marker-end')).toBeUndefined();
+});

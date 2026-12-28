@@ -65,15 +65,42 @@ export function fitSvgBounds(
   if (width === undefined && height === undefined) return initial;
   const scaleOf = (b: Rect): number => Math.min(width === undefined ? Infinity : width / b.width,
     height === undefined ? Infinity : height / b.height);
-  let scale = scaleOf(initial);
-  let box = initial;
-  for (let step = 0; step < 64 && Number.isFinite(scale) && scale > 0; step++) {
-    box = svgBoundsOf(nodes, layoutOf, scale);
-    const next = scaleOf(box);
-    if (Math.abs(next / scale - 1) < 1e-6) return box;
-    scale = next;
+  const startingScale = scaleOf(initial);
+  if (!(startingScale > 0 && Number.isFinite(startingScale))) return initial;
+  const atScale = (scale: number) => svgBoundsOf(nodes, layoutOf, scale);
+  const first = atScale(startingScale);
+  const ratio = scaleOf(first) / startingScale;
+  if (Math.abs(ratio - 1) < 1e-6) return first;
+
+  let lower = startingScale;
+  let upper = startingScale;
+  let fitted = ratio >= 1 ? first : undefined;
+  for (let step = 0; step < 32; step++) {
+    if (fitted) {
+      upper *= 2;
+      const box = atScale(upper);
+      if (scaleOf(box) < upper) break;
+      lower = upper;
+      fitted = box;
+    } else {
+      lower /= 2;
+      const box = atScale(lower);
+      if (scaleOf(box) >= lower) fitted = box;
+      else upper = lower;
+      if (fitted) break;
+    }
   }
-  return initial;
+  if (!fitted || !(lower < upper)) return initial;
+  for (let step = 0; step < 32 && upper / lower > 1 + 1e-6; step++) {
+    const scale = (lower + upper) / 2;
+    const box = atScale(scale);
+    if (scaleOf(box) < scale) upper = scale;
+    else {
+      lower = scale;
+      fitted = box;
+    }
+  }
+  return fitted;
 }
 
 /** The root-space box of what leaf `n` draws under `ctm`. */

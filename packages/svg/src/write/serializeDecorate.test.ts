@@ -176,3 +176,26 @@ describe('decoration XML boundaries', () => {
     expect(out).toContain(`${markup}</g><animate/></g>`);
   });
 });
+
+it('resets paint on a copied group’s children for inherited animation markup', () => {
+  const out = serializeSvg([{
+    kind: 'group', id: 'copy', copyOf: 'original', children: [path({ fill: { kind: 'solid', color: '#123456' } })],
+  }], {
+    decorate: {
+      childrenOf: (id) => id === 'original' ? '<animate attributeName="fill-opacity"/>' : undefined,
+      paintedOf: (id) => id === 'original' ? ['fill-opacity'] : undefined,
+    },
+  });
+  expect(out).toContain('fill-opacity="1"');
+  expect(out).toContain('<animate attributeName="fill-opacity"/>');
+});
+
+it('keeps custom metadata and a private marker extension in separate namespaces', () => {
+  const out = serializeSvg([path({
+    meta: { wzl: { attrs: { field: 'custom' } } },
+    stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, markerEnd: 'dot' },
+  })], { namespaces: { wzl: 'urn:app', wzl1: 'urn:other' } });
+  const doc = new DOMParser().parseFromString(out, 'image/svg+xml');
+  expect(doc.documentElement.lookupNamespaceURI('wzl')).toBe('urn:weasel-js:svg');
+  expect([...doc.querySelectorAll('path')].find((el) => el.hasAttributeNS('urn:app', 'field'))?.getAttributeNS('urn:app', 'field')).toBe('custom');
+});

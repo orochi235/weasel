@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asPaint, getPaintKind, registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { registerFont, type Paint } from '@weasel-js/core';
+import { registerFont, registerMarker, type Paint } from '@weasel-js/core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { registerFontOutlines } from '@weasel-js/font';
@@ -181,6 +181,25 @@ describe('warmSvg', () => {
     }
   });
 
+  it('loads the paint used by an outlined head with a native marker writer', async () => {
+    const { load, dispose } = lazyKind('test-outlined-head');
+    const removeMarker = registerMarker({
+      id: 'test-outlined-head', path: () => RECT, fill: late('test-outlined-head'),
+      toSvg: (id) => `<marker id="${id}"/>`,
+    });
+    const node: SvgNode = {
+      kind: 'path', path: RECT, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, nib: { angle: 0, ratio: 0.5 }, markerMid: 'test-outlined-head' },
+    };
+    try {
+      await warmSvg([node]);
+      expect(load).toHaveBeenCalledOnce();
+    } finally {
+      removeMarker();
+      dispose();
+    }
+  });
+
   it('passes over a kind nothing registered, which the export warns about instead', async () => {
     await expect(warmSvg([box(late('test-nobody'))])).resolves.toBeUndefined();
   });
@@ -192,7 +211,7 @@ describe('warmSvg', () => {
     await warmSvg([text([
       { text: 'x', fontFamily: 'svg-warm-plain' },
       { text: '2', script: 'super', baselineShift: 0.4, fontFamily: 'svg-warm-metric' },
-    ])]).catch(() => {});
+    ])], { viewBox: RECT }).catch(() => {});
     const urls = fetch.mock.calls.map((c) => String(c[0]));
     expect(urls).toContain('/metric.json');
     expect(urls).not.toContain('/plain.json');
