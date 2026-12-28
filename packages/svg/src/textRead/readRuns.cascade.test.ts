@@ -55,6 +55,19 @@ describe('a <tspan> reading a CSS-wide keyword', () => {
     expect(node.runs?.map((r) => r.baselineShift)).toEqual([0.25, 0.25, 0.25]);
   });
 
+  it.each([
+    ['font-weight', 'bold', { fontWeight: 400 }],
+    ['font-style', 'italic', { italic: false }],
+    ['font-size', '30px', { fontSize: 16 }],
+    ['font-family', 'monospace', { fontFamily: 'sans-serif' }],
+    ['letter-spacing', '3px', { letterSpacing: 0 }],
+    ['text-transform', 'uppercase', { textTransform: 'none' }],
+    ['font-variant', 'small-caps', { fontVariantCaps: 'normal' }],
+  ])('resets %s under initial, whether the text or an outer tspan set it', (prop, value, reset) => {
+    const inner = `A<tspan style="${prop}:initial">B</tspan>`;
+    expect(runWith(textOf(`<text style="${prop}:${value}">${inner}</text>`), 'B')).toMatchObject(reset);
+    expect(runWith(textOf(`<text><tspan style="${prop}:${value}">${inner}</tspan></text>`), 'B')).toMatchObject(reset);
+  });
 });
 
 describe('a <tspan> inside a sized <tspan>', () => {

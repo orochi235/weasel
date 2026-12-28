@@ -1,7 +1,7 @@
 /** Reading the runs of a `<text>`: its text and its `<tspan>` children. */
 
 import { resolveScreenLength, type Stroke } from '@weasel-js/core';
-import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { joinLines, type LineTracker, statesLines } from '../text/tspanLines';
 import { appendAll } from '../text/appendAll';
 import { breaksOf, HYPHEN_ATTR, SOFT_HYPHEN } from '../text/hardBreaks';
@@ -18,7 +18,6 @@ import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides
 import { noteDropped } from '../cascade/dropped';
 import { ownOf } from '../cascade/own';
 import { readProperty, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
-import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 import { fadeRun } from '../paint/fadePaint';
@@ -272,15 +271,15 @@ function overlay(run: StyledRun, over: StyledRun): void {
 }
 
 /** The initial value of each property a run reads, as the keyword its reader takes. */
-const INITIAL_WORDS: Readonly<Record<string, string>> = {
-  'font-weight': 'normal', 'font-style': 'normal', 'font-size': 'medium', 'letter-spacing': 'normal',
-  'text-transform': 'none', 'font-variant': 'normal',
-};
+const INITIAL_WORDS = {
+  'font-weight': 'normal', 'font-style': 'normal', 'font-size': 'medium', 'font-family': DEFAULT_TEXT_STYLE.fontFamily,
+  'letter-spacing': 'normal', 'text-transform': 'none', 'font-variant': 'normal',
+} as const satisfies Partial<Record<InheritedPropertyName & ReadPropertyName, string>>;
 
 /** `el`'s own value of `prop`, with `initial` read as the value it stands for, as `deriveStyle` resets it. */
-function ownRead<K extends InheritedPropertyName & ReadPropertyName>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
+function ownRead<K extends keyof typeof INITIAL_WORDS>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
   const own = ownProp(el, prop);
-  const initial = own?.trim().toLowerCase() === 'initial' ? getOwn(INITIAL_WORDS, prop) : undefined;
+  const initial = own?.trim().toLowerCase() === 'initial' ? INITIAL_WORDS[prop] : undefined;
   return readProperty(prop, initial ?? own, onWarn, fontSize);
 }
 
