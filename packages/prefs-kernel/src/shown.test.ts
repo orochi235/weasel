@@ -69,3 +69,15 @@ it('decodes only against the held entry even when its variant lacks the field', 
   expect(isOn(root, { cards: values }, 'cards.card.details.flag')).toBe(false);
   expect(isOn(root, { nested: { key: { cards: values } } }, 'nested.key.cards.card.details.flag')).toBe(false);
 });
+
+it('compares strings at the same length their controls display', () => {
+  const name = { kind: 'string', name: '', description: '', default: '', maxLength: 4 } as const;
+  const rows = { kind: 'list', name: '', description: '', default: [], item: object({ name }) } as const;
+  const root: PrefGroup = { name: '', children: { name, group: object({ name }), rows } };
+  const values = { name: 'Draft', group: { name: 'Draft' }, rows: [{ name: 'abc😀' }] };
+  const judge = prefJudge(root, prefReader(root, values));
+  expect(judge({ path: 'name', is: 'Draf' }, 'showIf')).toBe(true);
+  expect(judge({ path: 'group.name', is: 'Draf' }, 'showIf')).toBe(true);
+  expect(judge({ path: 'rows.0.name', is: 'abc' }, 'showIf')).toBe(true);
+  expect(prefJudge(root, (path) => path === 'name' ? values.name : undefined)({ path: 'name', is: 'Draf' }, 'showIf')).toBe(true);
+});

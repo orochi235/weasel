@@ -11,7 +11,8 @@ import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { isPrefKindKnown } from './kinds';
-import type { PrefLeaf, PrefObject } from './schema';
+import { prefStringHeld } from './repair';
+import type { PrefLeaf, PrefObject, PrefString } from './schema';
 import { isPrefScope, PREF_NO_MEMBER, prefScopeMember } from './scope';
 import { prefOverridesLookup, prefScopedDefault, prefScopesOf } from './scopeSpec';
 import { shownReaderOver } from './shown';
@@ -199,6 +200,7 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   const fallback = STORED_FORM.has(read) && prefIsEncoded(leaf) ? undefined : leaf.default;
   const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
+  if (leaf.kind === 'string' && typeof value === 'string') return prefStringHeld(leaf as PrefString, value);
   const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
 }
