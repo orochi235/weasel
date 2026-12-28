@@ -88,7 +88,11 @@ function directionNear(exact: (stored: number) => number, at: number | undefined
 /** A nonlinear unit's `step` has no one display size: it is measured at the leaf's `default`, else at an end, and
  *  left as declared where none of those converts to a finite distance (a decibel unit at a stored 0). */
 function nonlinearStep(p: PrefNumber, step: number, exact: (stored: number) => number): number {
-  const spans: [number | undefined, number][] = [[p.default, p.default! + step], [p.min, p.min! + step], [p.max, p.max! - step]];
+  const atDefault = p.default ?? NaN;
+  const up = atDefault + step;
+  const down = atDefault - step;
+  const toward = up > (p.max ?? Infinity) && down >= (p.min ?? -Infinity) ? down : up;
+  const spans: [number | undefined, number][] = [[p.default, toward], [p.min, p.min! + step], [p.max, p.max! - step]];
   for (const [at, to] of spans) {
     if (at === undefined) continue;
     const d = Math.abs(exact(to) - exact(at));

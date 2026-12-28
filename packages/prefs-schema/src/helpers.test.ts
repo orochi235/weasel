@@ -480,3 +480,10 @@ it('clamps stops in stored space before converting them', () => {
     expect(prefDisplayBounds(leaf).stops).toEqual([unit.toDisplay(30)]);
   }
 });
+
+it('measures a nonlinear step inward at the upper bound', () => {
+  const unit = { toDisplay: Math.sqrt, fromDisplay: (v: number) => v * v };
+  const leaf = pref.number('Level', 1, { unit, min: 0, max: 1, step: 0.1 });
+  expect(prefDisplayBounds(leaf).step).toBeCloseTo(1 - Math.sqrt(0.9), 12);
+  expect(prefDisplayBounds({ ...leaf, default: 0.5 }).step).toBeCloseTo(Math.sqrt(0.6) - Math.sqrt(0.5), 12);
+});
