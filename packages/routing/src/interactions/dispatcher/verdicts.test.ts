@@ -1,7 +1,8 @@
 /** `resolveAll`'s verdicts say what the walk recorded, and ask nothing the walk did not. */
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
-import { buildToolOffhandBindings, TOOL_OFFHAND_ID } from '../actions/toolOffhand';
+import { BETWEEN_GESTURES } from '../actions/betweenGestures';
+import { buildToolOffhandBindings, heldKeySpec, TOOL_OFFHAND_ID } from '../actions/toolOffhand';
 import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { immediateAction, keyAEvent, makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
@@ -31,11 +32,12 @@ describe('resolveAll and params thunks', () => {
 });
 
 it('only checks the mode of a shadowed offhand binding when asked', () => {
-  const [binding] = buildToolOffhandBindings([{ toolId: 'pen', key: ' ', capabilities: ['scene.edit'] }]);
-  const winner = ongoingAction('hold-space', [{ spec: binding!.spec, opts: { views: ['main'] } }], live());
+  const spec = { ...heldKeySpec(' '), phase: BETWEEN_GESTURES };
+  const bindings = buildToolOffhandBindings([{ toolId: 'pen', key: ' ', capabilities: ['scene.edit'] }]);
+  const winner = ongoingAction('hold-space', [{ spec, opts: { views: ['main'] } }], live());
   const params = vi.fn(() => ({ toolId: 'pen', capabilities: ['scene.edit'] }));
-  const offhand = ongoingAction(TOOL_OFFHAND_ID, [binding!, {
-    spec: binding!.spec, opts: { id: 'offhand-thunk', params },
+  const offhand = ongoingAction(TOOL_OFFHAND_ID, [...bindings, {
+    spec, opts: { id: 'offhand-thunk', params },
   }], live());
   const ctx = makeCtx({
     actions: makeRegistry([winner, offhand]),
