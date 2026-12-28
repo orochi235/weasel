@@ -1,9 +1,33 @@
+import { SVG_NS, WEASEL_NS } from '../read/svgTag';
 import { XML_TOKEN, isTag, isClose, isSelfClosing } from './xmlTokens';
 
-const preservesSpace = (t: string) => /\sxml:space\s*=\s*(?:"preserve"|'preserve')/.test(t);
-/** The elements whose white space is laid out as text, by local name: a prefix may name SVG's namespace. */
-const LAID_OUT: ReadonlySet<string> = new Set(['text', 'foreignObject']);
-const laysOutSpace = (t: string) => LAID_OUT.has(/^<(?:[^\s/>:]+:)?([^\s/>]+)/.exec(t)![1]);
+const SVG_CONTAINERS = new Set([
+  'svg', 'g', 'defs', 'symbol', 'switch', 'clipPath', 'mask', 'marker', 'pattern',
+  'linearGradient', 'radialGradient', 'filter',
+]);
+const WEASEL_CONTAINERS = new Set(['conicGradient', 'meshGradient']);
+const ROOT_NAMESPACES = new Map([['', SVG_NS]]);
+const ATTRIBUTE = /\s+([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+function indentableNamespaces(tag: string, inherited: ReadonlyMap<string, string>): ReadonlyMap<string, string> | undefined {
+  const name = /^<([^\s/>]+)/.exec(tag)![1];
+  const colon = name.indexOf(':');
+  const prefix = colon < 0 ? '' : name.slice(0, colon);
+  const local = name.slice(colon + 1);
+  let declared: Map<string, string> | undefined;
+  for (const [, attr, doubleQuoted, singleQuoted] of tag.matchAll(ATTRIBUTE)) {
+    const value = doubleQuoted ?? singleQuoted;
+    if (attr === 'xml:space' && value === 'preserve') return undefined;
+    if (attr === 'xmlns' || attr.startsWith('xmlns:')) {
+      (declared ??= new Map(inherited)).set(attr.slice(6), value);
+    }
+  }
+  const namespaces = declared ?? inherited;
+  const uri = namespaces.get(prefix);
+  if (uri === SVG_NS && SVG_CONTAINERS.has(local)) return namespaces;
+  if (uri === WEASEL_NS && WEASEL_CONTAINERS.has(local)) return namespaces;
+  return undefined;
+}
 
 /** Index of the close tag matching the open tag at `open`. */
 function matchingClose(tokens: readonly string[], open: number): number {
@@ -18,11 +42,9 @@ function matchingClose(tokens: readonly string[], open: number): number {
 }
 
 /**
- * Indent the compact XML `serializeSvg` writes, one element per line. An
- * element with direct character data (a CDATA section included), an empty
- * element, a `<text>` or `<foreignObject>`, or one under `xml:space="preserve"` is written whole
- * because added whitespace would be read as content.
- * Expects no whitespace between elements.
+ * Indent inside SVG structural containers and Weasel paint definitions.
+ * Other elements and subtrees with preserved whitespace stay whole, as does
+ * any element with direct character data.
  */
 export function prettyXml(xml: string): string {
   const tokens = xml.match(XML_TOKEN) ?? [];
@@ -39,21 +61,26 @@ export function prettyXml(xml: string): string {
     }
   }
   const lines: string[] = [];
-  let depth = 0;
+  const scopes: ReadonlyMap<string, string>[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    const depth = scopes.length;
     if (!isTag(t) || isSelfClosing(t)) {
       lines.push('  '.repeat(depth) + t);
     } else if (isClose(t)) {
-      depth--;
-      lines.push('  '.repeat(depth) + t);
-    } else if (laysOutSpace(t) || characterData.has(i) || preservesSpace(t) || isClose(tokens[i + 1] ?? '')) {
-      const close = matchingClose(tokens, i);
-      lines.push('  '.repeat(depth) + tokens.slice(i, close + 1).join(''));
-      i = close;
+      scopes.pop();
+      lines.push('  '.repeat(scopes.length) + t);
     } else {
-      lines.push('  '.repeat(depth) + t);
-      depth++;
+      const namespaces = !characterData.has(i) && !isClose(tokens[i + 1] ?? '')
+        ? indentableNamespaces(t, scopes.at(-1) ?? ROOT_NAMESPACES) : undefined;
+      if (namespaces) {
+        lines.push('  '.repeat(depth) + t);
+        scopes.push(namespaces);
+      } else {
+        const close = matchingClose(tokens, i);
+        lines.push('  '.repeat(depth) + tokens.slice(i, close + 1).join(''));
+        i = close;
+      }
     }
   }
   return lines.join('\n');

@@ -57,9 +57,9 @@ export interface SerializeOptions {
    */
   documentMeta?: NamespaceMeta;
   /**
-   * Put each element on its own line, indented two spaces per level. A
-   * `<text>` element, and any element holding character data, stays on one
-   * line, since whitespace inside it is content.
+   * Indent the contents of SVG structural containers and Weasel paint definitions
+   * two spaces per level. Preserve whitespace inside other elements, including
+   * text and foreign metadata, and respect `xml:space="preserve"`.
    */
   pretty?: boolean;
   /**
