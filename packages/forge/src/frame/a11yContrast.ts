@@ -1,3 +1,5 @@
+import { composedParentOf } from '@weasel-js/gestures';
+
 // axe judges contrast against the whole document, so in the workshop it gives up on every story's text over chrome
 // around it: labkit's overlay canvas, or the lab's starfield pseudo element. This re-judges that text without the chrome.
 
@@ -44,7 +46,7 @@ const undecided = (key: string): ContrastVerdict => ({ decided: false, key });
 /** axe's `findPseudoElement` test for one element: a positioned pseudo box with paint, larger than `minimum`. */
 function pseudoArea(el: Element, which: '::before' | '::after'): number {
   const style = getComputedStyle(el, which);
-  if (style.content === 'none' || style.display === 'none' || style.visibility === 'hidden' || style.position !== 'absolute') return 0;
+  if (style.content === 'none' || style.content === 'normal' || style.display === 'none' || style.visibility === 'hidden' || style.position === 'static') return 0;
   if (style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.backgroundImage === 'none') return 0;
   const width = parseFloat(style.width);
   const height = parseFloat(style.height);
@@ -55,7 +57,7 @@ function pseudoArea(el: Element, which: '::before' | '::after'): number {
 function hasPseudoBackdrop(node: Element, root: Element): boolean {
   const rect = node.getBoundingClientRect();
   const minimum = rect.width * rect.height * 0.25;
-  for (let el: Element | null = node; el; el = el.parentElement) {
+  for (let el: Element | null = node; el; el = composedParentOf(el)) {
     if (pseudoArea(el, '::before') + pseudoArea(el, '::after') > minimum) return true;
     if (el === root) return false;
   }
@@ -64,7 +66,7 @@ function hasPseudoBackdrop(node: Element, root: Element): boolean {
 
 /** Whether anything between `node` and the document root composites the text in a way this judge doesn't model. */
 function hasCompositing(node: Element): boolean {
-  for (let el: Element | null = node; el; el = el.parentElement) {
+  for (let el: Element | null = node; el; el = composedParentOf(el)) {
     const style = getComputedStyle(el);
     if (Number(style.opacity) < 1 || style.filter !== 'none' || style.mixBlendMode !== 'normal') return true;
     if (style.backdropFilter && style.backdropFilter !== 'none') return true;
@@ -139,7 +141,7 @@ export function judgeContrast(axe: ContrastAxe, node: Element, root: Element): C
     if (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement || el instanceof SVGElement) return undecided('imgNode');
     const color = new Color().parseString(elStyle.backgroundColor);
     if (color.alpha === 0) continue;
-    if (elStyle.display !== 'inline' && !covers(el, elStyle, rects)) return undecided('elmPartiallyObscured');
+    if (elStyle.backgroundClip !== 'border-box' || (elStyle.display !== 'inline' && !covers(el, elStyle, rects))) return undecided('elmPartiallyObscured');
     layers.push(color);
     if (color.alpha === 1) break;
   }

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import axe from 'axe-core';
+import { type ContrastAxe, judgeContrast } from './a11yContrast';
 import type { A11yReport } from '../protocol/messages';
 import { runAxe } from '@weasel-js/forge/testing/frame';
 
@@ -58,4 +60,45 @@ describe('runAxe color contrast inside workshop chrome', () => {
     const node = contrastNodes(report.incomplete).find((n) => n.target.join(' ') === '#inner');
     expect(node?.reason?.key).toBe('bgOverlap');
   }, 20_000);
+});
+
+describe('contrast paint the recheck cannot model', () => {
+  function judge(node: Element, root: Element) {
+    // Supply the stack axe would retry so each test isolates the paint decision.
+    const commons = (axe as unknown as ContrastAxe).commons;
+    return judgeContrast({
+      setup: () => {},
+      teardown: () => {},
+      commons: {
+        color: commons.color,
+        dom: {
+          getTextElementStack: () => [[node, root]],
+          reduceToElementsBelowFloating: (stack) => stack,
+        },
+      },
+    }, node, root);
+  }
+
+  it('leaves text over a fixed pseudo-element backdrop undecided', () => {
+    const root = mount('<p style="color: white">Story text</p>');
+    const style = document.createElement('style');
+    style.textContent = '.story::before { content: ""; position: fixed; inset: 0; background: white; }';
+    document.head.append(style);
+    cleanups.push(() => style.remove());
+    expect(judge(root.querySelector('p')!, root)).toEqual({ decided: false, key: 'pseudoContent' });
+  });
+
+  it('sees compositing on the shadow host', () => {
+    const root = mount('<div style="opacity: .5"></div>');
+    const shadow = root.firstElementChild!.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<p style="color: white">Story text</p>';
+    expect(judge(shadow.querySelector('p')!, root)).toEqual({ decided: false, key: 'blended' });
+  });
+
+  it('leaves text in padding outside a content-box background undecided', () => {
+    const root = mount('<span style="position: absolute; top: 0; left: 0; color: white">Story text</span>');
+    root.style.padding = '40px';
+    root.style.backgroundClip = 'content-box';
+    expect(judge(root.firstElementChild!, root)).toEqual({ decided: false, key: 'elmPartiallyObscured' });
+  });
 });
