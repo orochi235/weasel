@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { prefLeafLacks } from './lacks';
-import type { PrefLeaf, PrefValuelessBase } from './schema';
+import type { PrefBase, PrefLeaf, PrefValuelessBase } from './schema';
 
 /**
  * A second place for another leaf: its row draws that leaf's control and

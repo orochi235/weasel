@@ -90,8 +90,9 @@ function enumLeaf(name: string, def: string, options: EnumChoices<string>, rest?
 type BranchDiscriminator = 'kind' | 'members' | 'children';
 type BranchOptions<B> = Omit<B, 'name' | BranchDiscriminator> & Partial<Record<BranchDiscriminator, never>>;
 
-function branchOptions(options: BranchOptions<PrefGroup | PrefSection> | undefined) {
-  const { kind: _kind, members: _members, children: _children, ...rest } = options ?? {};
+function branchOptions<B extends Partial<Record<BranchDiscriminator, never>>>(options: B | undefined) {
+  if (options === undefined) return undefined;
+  const { kind: _kind, members: _members, children: _children, ...rest } = options;
   return rest;
 }
 

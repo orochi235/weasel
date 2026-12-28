@@ -11,7 +11,7 @@ describe('the warning for a condition read from its group', () => {
   it('remembers a bounded number of paths, so generated paths cannot grow it forever', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const judge = prefJudge(pref.group('Settings', {}), () => undefined);
-    const holds = (path: string): boolean => judge({ from: 'group', path });
+    const holds = (path: string): boolean => judge({ from: 'group', path }, 'showIf');
     holds('bounded.first');
     holds('bounded.first');
     expect(warn).toHaveBeenCalledTimes(1);
