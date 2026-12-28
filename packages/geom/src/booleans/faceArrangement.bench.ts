@@ -38,16 +38,18 @@ const RUNNERS: Record<string, Run> = {
 
 function timed(paths: Path[], run: Run) {
   let faces = 0, neighbors = 0, polish: unknown;
-  const ms: number[] = [];
+  const ms: number[] = [], arrayBufferDelta: number[] = [];
   for (let i = 0; i < RUNS; i++) {
+    const bytes = process.memoryUsage().arrayBuffers;
     const t0 = performance.now();
     const r = run(paths);
     ms.push(performance.now() - t0);
+    arrayBufferDelta.push(process.memoryUsage().arrayBuffers - bytes);
     faces = r.faces.length;
     neighbors = r.neighbors.length;
     polish = r.polish;
   }
-  return { faces, neighbors, ms, ...(polish ? { polish } : {}) };
+  return { faces, neighbors, ms, arrayBufferDelta, ...(polish ? { polish } : {}) };
 }
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
@@ -65,13 +67,20 @@ if (armed.armed && armed.problems.length > 0) {
 const machine = { host: hostname(), cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg() };
 
 const sets = [['digits', DIGITS], ['A–Z', UPPER], ['printable ASCII', ASCII]] as const;
-const cases = sets.flatMap(([name, chars]) => {
+const cases: { name: string; input: string; runner: string; paths: Path[] }[] = sets.flatMap(([name, chars]) => {
   const curves = glyphCell(chars, CELL);
   const flat = curves.map((p) => multiPolygonToPath(pathToMultiPolygon(p, { flattenTolerance: FLAT_TOLERANCE })));
   return [
     ...Object.keys(RUNNERS).map((runner) => ({ name, input: 'curves', runner, paths: curves })),
     { name, input: 'flattened', runner: 'arrangement', paths: flat },
   ];
+});
+
+cases.push({
+  name: 'disjoint grid', input: 'rects', runner: 'arrangement',
+  paths: Array.from({ length: 2500 }, (_, i): Path => ({
+    kind: 'rect', x: 2 * (i % 50), y: 2 * Math.floor(i / 50), width: 1, height: 1,
+  })),
 });
 
 cases.forEach((c, i) => {

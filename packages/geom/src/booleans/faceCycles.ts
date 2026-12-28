@@ -1,3 +1,4 @@
+import { createBvh } from '../bvh/bvh';
 import { lerp } from '../scalar';
 
 /** The cycles of a linked arrangement, the connected pieces they belong to, and each input's winding in each. */
@@ -77,47 +78,77 @@ export function leftmost(a: Linked, cycle: readonly number[]): number {
   return best;
 }
 
-/**
- * Each input's winding number in the face left of every cycle: cycle c's at
- * `[c * inputs, (c + 1) * inputs)`. `runs[e]` says how many times each input's
- * outline runs along edge `e` from its start to its end, as `[input, count]`
- * pairs, and raises that input's winding on the edge's left. Each piece's
- * outside is seeded by a ray from its leftmost vertex across the other pieces'
- * edges, and the rest follow edge by edge.
- */
-export function cycleWindings(a: Linked, c: Cycles, runs: readonly (readonly number[])[], inputs: number): Int32Array {
-  const winding = new Int32Array(c.cycles.length * inputs);
+/** The box of a cycle, in the arrangement's coordinates. */
+export function cycleBounds(a: Linked, cycle: readonly number[]): [number, number, number, number] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const h of cycle) {
+    const v = a.origin[h]!, x = a.xs[v]!, y = a.ys[v]!;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  return [x0, y0, x1, y1];
+}
+
+function addRuns(winding: Map<number, number>, runs: readonly number[], sign: number): void {
+  for (let k = 0; k < runs.length; k += 2) {
+    const input = runs[k]!, count = (winding.get(input) ?? 0) + sign * runs[k + 1]!;
+    if (count === 0) winding.delete(input);
+    else winding.set(input, count);
+  }
+}
+
+/** Read each cycle with one sparse winding map, updated as the walk crosses and retraces edges.
+ *  `runs[e]` holds [input, count] pairs oriented along the forward half-edge. */
+export function cycleWindings<T>(
+  a: Linked, c: Cycles, runs: readonly (readonly number[])[], read: (winding: ReadonlyMap<number, number>) => T,
+): T[] {
+  const result: T[] = [];
   const done = new Uint8Array(c.cycles.length);
-  const edgePiece = (e: number) => c.piece[c.cycleOf[2 * e]!]!;
+  const pieces = c.outside.size > 1
+    ? createBvh(2, Array.from(c.outside, ([piece, start]) => [piece, cycleBounds(a, c.cycles[start]!)] as const))
+    : undefined;
+  const edges = new Map<number, number[]>();
+  if (pieces) for (let e = 0; e < runs.length; e++) {
+    const piece = c.piece[c.cycleOf[2 * e]!]!;
+    const list = edges.get(piece);
+    if (list) list.push(e);
+    else edges.set(piece, [e]);
+  }
+  const winding = new Map<number, number>();
   for (const [piece, start] of c.outside) {
+    winding.clear();
     const v = leftmost(a, c.cycles[start]!);
     const px = a.xs[v]!, py = a.ys[v]!;
-    const base = start * inputs;
-    for (let e = 0; e < runs.length; e++) {
-      const u = a.origin[2 * e]!, w = a.origin[2 * e + 1]!;
-      const y0 = a.ys[u]!, y1 = a.ys[w]!;
-      if ((y0 > py) === (y1 > py) || edgePiece(e) === piece) continue;
-      const x = lerp(a.xs[u]!, a.xs[w]!, (py - y0) / (y1 - y0));
-      if (x <= px) continue;
-      const sign = y1 > y0 ? 1 : -1;
-      const r = runs[e]!;
-      for (let k = 0; k < r.length; k += 2) winding[base + r[k]!] += sign * r[k + 1]!;
-    }
-    done[start] = 1;
-    const queue = [start];
-    while (queue.length > 0) {
-      const f = queue.pop()!;
-      for (const h of c.cycles[f]!) {
-        const g = c.cycleOf[h ^ 1]!;
-        if (done[g]) continue;
-        winding.copyWithin(g * inputs, f * inputs, (f + 1) * inputs);
-        const sign = h & 1 ? 1 : -1;
-        const r = runs[h >> 1]!;
-        for (let k = 0; k < r.length; k += 2) winding[g * inputs + r[k]!] += sign * r[k + 1]!;
-        done[g] = 1;
-        queue.push(g);
+    // A ray crossing an entire disjoint piece has zero net winding from it.
+    pieces?.queryPoint([px, py], (other) => {
+      if (other === piece) return;
+      for (const e of edges.get(other)!) {
+        const u = a.origin[2 * e]!, w = a.origin[2 * e + 1]!;
+        const y0 = a.ys[u]!, y1 = a.ys[w]!;
+        if ((y0 > py) === (y1 > py)) continue;
+        const x = lerp(a.xs[u]!, a.xs[w]!, (py - y0) / (y1 - y0));
+        if (x > px) addRuns(winding, runs[e]!, y1 > y0 ? 1 : -1);
       }
+    });
+    done[start] = 1;
+    result[start] = read(winding);
+    const stack = [{ cycle: start, index: 0, entered: -1 }];
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      const cycle = c.cycles[frame.cycle]!;
+      if (frame.index === cycle.length) {
+        const h = frame.entered;
+        if (h >= 0) addRuns(winding, runs[h >> 1]!, h & 1 ? -1 : 1);
+        stack.pop();
+        continue;
+      }
+      const h = cycle[frame.index++]!, next = c.cycleOf[h ^ 1]!;
+      if (done[next]) continue;
+      addRuns(winding, runs[h >> 1]!, h & 1 ? 1 : -1);
+      done[next] = 1;
+      result[next] = read(winding);
+      stack.push({ cycle: next, index: 0, entered: h });
     }
   }
-  return winding;
+  return result;
 }

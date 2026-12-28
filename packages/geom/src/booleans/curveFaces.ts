@@ -1,3 +1,4 @@
+import { createBvh } from '../bvh/bvh';
 /**
  * The faces paths' outlines cut the plane into, with curves kept: the
  * arrangement is cut and traced on a fine flattening, so its topology is that
@@ -12,7 +13,7 @@ import { type Rounding, frameOf, roundingOf, sweptArea } from './rounding';
 import type { Point } from '../paths/cubicMath';
 import { type Along, type LineSeg, linkFaces } from './arrangement';
 import { arrangePlanar } from './planarArrangement';
-import { type Cycles, type Linked, cyclesOf, cycleWindings, leftmost } from './faceCycles';
+import { type Cycles, type Linked, cycleBounds, cyclesOf, cycleWindings, leftmost } from './faceCycles';
 import { type Polish, type PolishStats, polishCrossings } from './crossingPolish';
 import { lerp } from '../scalar';
 
@@ -145,16 +146,11 @@ function runsOf(along: readonly Along[][], flat: Flat): number[][] {
 
 const filled = (w: number, rule: PathFillRule): boolean => (rule === 'evenodd' ? (w & 1) !== 0 : w !== 0);
 
-/** Each cycle's cover as a sorted list of inputs, keyed by those lists joined. */
-function coverKeys(winding: Int32Array, rules: readonly PathFillRule[], cycles: number): string[] {
-  const n = rules.length;
-  const out: string[] = [];
-  for (let c = 0; c < cycles; c++) {
-    const s: number[] = [];
-    for (let k = 0; k < n; k++) if (filled(winding[c * n + k], rules[k])) s.push(k);
-    out.push(s.join(','));
-  }
-  return out;
+/** A cycle's cover as a key shared by all cycles with the same filled inputs. */
+function coverKey(winding: ReadonlyMap<number, number>, rules: readonly PathFillRule[]): string {
+  const sources: number[] = [];
+  for (const [input, count] of winding) if (filled(count, rules[input])) sources.push(input);
+  return sources.sort((a, b) => a - b).join(',');
 }
 
 interface Kept extends Linked {
@@ -220,26 +216,18 @@ function facelessCycles(a: Kept, flat: Flat, c: Cycles): boolean[] {
 
 /** Per piece, the smallest bounded cycle of another piece holding it, or -1. */
 function hosts(a: Linked, c: Cycles, faceless: readonly boolean[]): Map<number, number> {
-  const boxes = c.cycles.map((cycle) => {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const h of cycle) {
-      const v = a.origin[h];
-      x0 = Math.min(x0, a.xs[v]); x1 = Math.max(x1, a.xs[v]);
-      y0 = Math.min(y0, a.ys[v]); y1 = Math.max(y1, a.ys[v]);
-    }
-    return [x0, y0, x1, y1];
-  });
+  if (c.outside.size === 1) return new Map([[c.outside.keys().next().value!, -1]]);
+  const bounded = c.cycles.flatMap((cycle, i) => faceless[i] ? [] : [[i, cycleBounds(a, cycle)] as const]);
+  const index = createBvh(2, bounded);
   const out = new Map<number, number>();
   for (const [piece, outside] of c.outside) {
     const v = leftmost(a, c.cycles[outside]);
     const px = a.xs[v], py = a.ys[v];
     let host = -1;
-    c.cycles.forEach((cycle, i) => {
-      if (c.piece[i] === piece || faceless[i]) return;
-      const b = boxes[i];
-      if (px < b[0] || px > b[2] || py < b[1] || py > b[3]) return;
-      if (host !== -1 && c.area[host] <= c.area[i]) return;
-      if (ringHolds(a, cycle, px, py)) host = i;
+    index.queryPoint([px, py], (i) => {
+      if (c.piece[i] === piece) return;
+      if (host !== -1 && (c.area[host] < c.area[i] || (c.area[host] === c.area[i] && host < i))) return;
+      if (ringHolds(a, c.cycles[i], px, py)) host = i;
     });
     out.set(piece, host);
   }
@@ -321,8 +309,8 @@ export function contourFaces(
   const tol = tolerance ?? extent * ALONE;
   const flat = flatten(operands, frames, tol);
   const { arr, cycles: first } = arrangePlanar(flat.lines);
-  const winding = cycleWindings(arr, first, runsOf(arr.along, flat), operands.length);
-  const kept = bounding(arr, first, coverKeys(winding, rules, first.cycles.length));
+  const keys = cycleWindings(arr, first, runsOf(arr.along, flat), (winding) => coverKey(winding, rules));
+  const kept = bounding(arr, first, keys);
   const c = cyclesOf(kept);
   const faceless = facelessCycles(kept, flat, c);
   const host = hosts(kept, c, faceless);
