@@ -1,7 +1,7 @@
 /** Proofs `rulesExclusive` missed, as its property test shrank them. */
 import { describe, expect, it } from 'vitest';
-import { ALWAYS, NEVER } from './rule';
-import { rulesExclusive } from './exclusive';
+import { ALWAYS, NEVER, describeRule } from './rule';
+import { ruleCanHoldIn, rulesExclusive } from './exclusive';
 
 describe('rulesExclusive, shrunk', () => {
   it('proves a compound rule exclusive with its negation', () => {
@@ -31,4 +31,17 @@ describe('rulesExclusive, shrunk', () => {
     expect(rulesExclusive({ all: [{ all: [NEVER] }] }, { focused: true })).toBe(true);
     expect(rulesExclusive({ not: { not: { focused: true } } }, { focused: false })).toBe(true);
   });
+});
+
+it('reads inherited tests in descriptions and exclusivity proofs', () => {
+  class Focused { get focused() { return true; } }
+  class Unfocused { get focused() { return false; } }
+  const notFocused = { not: new Focused() };
+  expect(rulesExclusive(notFocused, new Unfocused())).toBe(false);
+  expect(ruleCanHoldIn(notFocused, { id: 'normal', allowedCapabilities: new Set() })).toBe(true);
+  expect(describeRule(notFocused)).toBe('not(focused:true)');
+});
+
+it.each([[['normal']], [['normal', 'draw']]])('describes a mode list without its absent exclusion (%s)', (modes) => {
+  expect(describeRule({ mode: { in: modes, not: undefined } })).toBe(`mode:in(${modes.join('|')})`);
 });

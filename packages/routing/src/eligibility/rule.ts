@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import type { ModifierState } from '../vocabulary';
 import type { CapabilityTag } from '@weasel-js/modes';
 import type { RuleCtx } from './ruleCtx';
@@ -192,25 +193,53 @@ function evaluateSelector(s: Selector, ctx: RuleCtx): boolean {
  *  makes termination unconditional. */
 const MAX_RULE_DEPTH = 10;
 
+const SELECTOR_KEYS = {
+  selection: true, mode: true, capability: true, gesturing: true, actionIs: true,
+  modifierHeld: true, focused: true, hovering: true, hoveringSelected: true, zoomAtLeast: true,
+  editingAnchors: true, resizable: true, coarsePointer: true, canHover: true,
+} satisfies Record<keyof Selector, true>;
+
+function selectorValue(s: Selector, key: keyof Selector): unknown {
+  // Selector contracts admit prototype getters as well as own properties.
+  const value: unknown = Reflect.get(s, key);
+  if (value === undefined) return undefined;
+  if (key === 'selection') {
+    const { is, atLeast, empty } = value as NonNullable<Selector['selection']>;
+    return {
+      ...(is !== undefined ? { is } : {}),
+      ...(atLeast !== undefined ? { atLeast } : {}),
+      ...(empty !== undefined ? { empty } : {}),
+    };
+  }
+  if ((key === 'mode' || key === 'capability') && typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    return objectKeys(value);
+  }
+  return value;
+}
+
+/** The tests evaluation sees, projected onto own keys for diagnostics and proofs. */
+export function selectorTests(s: Selector): Selector {
+  const keys = Object.keys(SELECTOR_KEYS) as (keyof Selector)[];
+  const ordered = new Set([...Object.keys(s).filter((key) => getOwn(SELECTOR_KEYS, key)), ...keys]);
+  const entries = Array.from(ordered, (key) => [key, selectorValue(s, key as keyof Selector)] as const);
+  return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
+}
+
 /** Render a selector's value side. Capability arrays AND, so they join with `+`; an `in` list matches any one of
  *  its values, so it joins with `|`. */
 function describeValue(value: unknown, depth: number, joiner = '+'): string {
   if (depth > MAX_RULE_DEPTH) return '…';
   if (value === null || typeof value !== 'object') return String(value);
   if (Array.isArray(value)) return value.map((v) => describeValue(v, depth + 1)).join(joiner);
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj);
-  if (keys.length === 1 && keys[0] === 'not') return `not(${describeValue(obj.not, depth + 1)})`;
-  if (keys.length === 1 && keys[0] === 'in') return `in(${describeValue(obj.in, depth + 1, '|')})`;
-  return keys.map((k) => `${k}=${describeValue(obj[k], depth + 1)}`).join(',');
+  const entries = Object.entries(value);
+  if (entries.length === 1 && entries[0]?.[0] === 'not') return `not(${describeValue(entries[0][1], depth + 1)})`;
+  if (entries.length === 1 && entries[0]?.[0] === 'in') return `in(${describeValue(entries[0][1], depth + 1, '|')})`;
+  return entries.map(([key, test]) => `${key}=${describeValue(test, depth + 1)}`).join(',');
 }
 
 function describeSelector(s: Selector, depth: number): string {
-  const keys = (Object.keys(s) as Array<keyof Selector>).filter((k) => s[k] !== undefined);
-  // An empty selector matches every context — `evaluateSelector` has no test
-  // to fail. `*` says that the way a CSS reader expects.
-  if (keys.length === 0) return '*';
-  return keys.map((k) => `${k}:${describeValue(s[k], depth + 1)}`).join(' & ');
+  const entries = Object.entries(selectorTests(s));
+  return entries.length === 0 ? '*' : entries.map(([key, value]) => `${key}:${describeValue(value, depth + 1)}`).join(' & ');
 }
 
 function describeAt(rule: Rule, depth: number): string {
@@ -237,7 +266,11 @@ function describeAt(rule: Rule, depth: number): string {
  * Never throws and always terminates.
  */
 export function describeRule(rule: Rule): string {
-  return describeAt(rule, 0);
+  try {
+    return describeAt(rule, 0);
+  } catch {
+    return '…';
+  }
 }
 
 /** Evaluate a rule against a context. Pure, and cheap enough to run per
