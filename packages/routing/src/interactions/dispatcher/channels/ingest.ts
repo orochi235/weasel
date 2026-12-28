@@ -42,7 +42,11 @@ export function ingestInput(core: DispatchCore): {
   const { canvas, routeAt, toWorld, dispatch } = core;
   const preview = dropPreview();
   const self = {};
-  const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
+  let accepted = false;
+  const dropOver = (on: boolean): void => {
+    accepted = on;
+    showDropOver(canvas, self, on);
+  };
 
   // Routes to the point, so the routed view is the one under the drag after.
   const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
@@ -102,10 +106,15 @@ export function ingestInput(core: DispatchCore): {
   };
 
   const onDrop = (e: DragEvent) => {
+    const wasAccepted = accepted;
     leaveAll();
     const dt = e.dataTransfer;
     // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script.
     if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
+    if (wasAccepted) {
+      takeEvent(e);
+      e.preventDefault();
+    }
     try {
       const drag = resolveDrag(e, captureDrop(dt));
       if (drag && !drag.winner) return;
