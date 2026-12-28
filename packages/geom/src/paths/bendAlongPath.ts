@@ -15,6 +15,9 @@ import { measurePath } from './pathMeasure';
 import { worldCoords } from './pathOrigin';
 import { schneiderFit } from './schneiderFit';
 
+/** The `tolerance` {@link bendAlongPath} refits its curves to when none is given, in world units. */
+export const DEFAULT_BEND_TOLERANCE = 0.5;
+
 /** How a shape is laid along its spine. */
 export interface BendAlongPathOptions {
   /**
@@ -31,7 +34,7 @@ export interface BendAlongPathOptions {
   /** Lay the shape on the other side of the spine, mirrored across it. */
   flip?: boolean;
   /** How far the refit curves may stray from the exact bend, in world
-   *  units. Default 0.5. */
+   *  units. Default {@link DEFAULT_BEND_TOLERANCE}, 0.5. */
   tolerance?: number;
   /** The box the shape's x and y are read against, so several shapes bent
    *  with one box bend as one. Default the shape's own bounds. */
@@ -45,7 +48,7 @@ export interface BendAlongPathOptions {
  * nothing to bend.
  */
 export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptions = {}): PolygonPath | null {
-  const tolerance = Math.max(opts.tolerance ?? 0.5, 1e-3);
+  const tolerance = Math.max(opts.tolerance ?? DEFAULT_BEND_TOLERANCE, 1e-3);
   const measure = measurePath(spine, { flattenTolerance: tolerance / 4, keepCorners: true });
   if (measure === null || measure.length === 0) return null;
   const contours = pathToCubicContours(shape, { keepDots: true });

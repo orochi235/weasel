@@ -9,6 +9,7 @@
 import type { MarkerRef, PathEffect, ScreenLength, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
+import { DEFAULT_BEND_TOLERANCE } from '@weasel-js/geom';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { resolveTextStyle } from '@weasel-js/text';
 import { carryUserScale } from './userScale';
@@ -106,7 +107,10 @@ const EFFECT_LENGTHS: { readonly [K in PathEffect['kind']]: readonly (keyof Extr
 
 /** `effect` deriving from sources `scale` times the size what it derived before, `scale` times the size. */
 export function scalePathEffect(effect: PathEffect, scale: number): PathEffect {
-  const out: Record<string, unknown> = { ...effect };
+  if (scale === 1) return effect;
+  // An absent bend tolerance is a world length too, which the scale moves like a stated one.
+  const stated = effect.kind === 'bendAlong' ? { ...effect, tolerance: effect.tolerance ?? DEFAULT_BEND_TOLERANCE } : effect;
+  const out: Record<string, unknown> = { ...stated };
   for (const name of getOwn(EFFECT_LENGTHS, effect.kind) ?? []) {
     const length = getOwn(out, name);
     if (typeof length === 'number') setOwn(out, name, length * scale);
