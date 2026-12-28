@@ -54,5 +54,13 @@ function offer(surface: Element, peers: readonly SurfacePeer[], turn: (peer: Sur
 
 /** Run `then` as `e` bubbles to `doc`, after the listeners already there, and never if something stops it first. */
 function onBubble(doc: Document, e: Event, then: () => void): void {
-  doc.addEventListener(e.type, (heard) => { if (heard === e) then(); }, { once: true });
+  const remove = () => { doc.removeEventListener(e.type, listener); };
+  const listener = (heard: Event) => {
+    if (heard !== e) return;
+    clearTimeout(expiry);
+    remove();
+    then();
+  };
+  const expiry = setTimeout(remove, 0);
+  doc.addEventListener(e.type, listener);
 }

@@ -29,3 +29,30 @@ describe('joinSurface', () => {
     expect(take).toHaveBeenCalledOnce();
   });
 });
+
+describe('deferred peers', () => {
+  it.each([true, false])('settles the original event when propagation is stopped: %s', async (stopped) => {
+    const surface = document.createElement('div');
+    document.body.append(surface);
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const original = new KeyboardEvent('keydown', { bubbles: true, key: 'a' });
+    const page = vi.fn(() => original.eventPhase === Event.BUBBLING_PHASE ? 'had' as const : 'waits' as const);
+    const leave = joinSurface(surface, { key: page });
+    surface.addEventListener('keydown', (e) => {
+      if (e !== original) return;
+      passOn(surface, 'key', undefined, e);
+      surface.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'b' }));
+      if (stopped) e.stopPropagation();
+    });
+    try {
+      surface.dispatchEvent(original);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(page).toHaveBeenCalledTimes(stopped ? 1 : 2);
+      expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+    } finally {
+      leave();
+      remove.mockRestore();
+      surface.remove();
+    }
+  });
+});
