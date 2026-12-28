@@ -11379,3 +11379,9 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the fixer's call): An `onPath` link names both segment endpoints through the same entry in
   its path list. A link that uses separate entries is reported as unsatisfied, including when those
   entries refer to the same path. The probe can still use a separate entry (geom.constraints D79 and D78).
+
+## Audit scour fix 2399 (2026-12-28): straight slider track sizing
+
+- 2026-12-28 (the ruling's direction): A straight track sizes its content box from its configured height.
+  Its two borders count toward the 64px default minimum track width, regardless of the host's box-sizing reset
+  (ui.components.Slider.readouts D67).

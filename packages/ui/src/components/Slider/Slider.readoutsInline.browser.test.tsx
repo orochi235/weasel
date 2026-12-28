@@ -167,3 +167,19 @@ test('a sentence wider than the slider wraps within its own inline value', async
   expect(rect(item).right).toBeLessThanOrEqual(rect(row).right);
   expect(item.scrollWidth).toBe(item.clientWidth);
 });
+
+test.each(['content-box', 'border-box'])('the track keeps both borders under a %s reset', async (sizing) => {
+  const { container } = render(
+    <div style={{ width: 200 }}>
+      <style>{`* { box-sizing: ${sizing}; }`}</style>
+      <Slider min={0} max={100} trackHeight={20} thumbs={[{ value: 50 }]} renderReadout={() => block(105)}
+        readoutPlacement="inline-after" onInput={() => {}} />
+    </div>,
+  );
+  await frame();
+  const { track, line, row } = parts(container);
+  const gap = Number.parseFloat(getComputedStyle(row).columnGap);
+  line.querySelector<HTMLElement>('[data-readout-value] > span')!.style.width = `${200 - gap - 63}px`;
+  expect(rect(track).height).toBe(22);
+  expect(rect(line).top).toBeGreaterThanOrEqual(rect(track).bottom);
+});

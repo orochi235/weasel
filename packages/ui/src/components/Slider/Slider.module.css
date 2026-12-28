@@ -52,6 +52,7 @@
   composes: trackSlop from './sliderSlop.module.css';
   position: relative;
   flex: 1;
+  box-sizing: content-box;
   /* The narrowest a track gets beside its readout, capped at the slider's own width; both its border included. */
   min-width: calc(min(100%, var(--wzl-prop-track-min, 64px)) - 2 * var(--rp-track-border));
   height: var(--_rp-track-height, var(--rp-track-height, 24px));
