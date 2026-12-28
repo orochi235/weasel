@@ -25,7 +25,7 @@ export { sessionSaveReporter, type SessionSaveNotice } from './sessionSaveNotice
 export { useAutosave, type AutosaveHandle, type AutosaveOptions, type SessionWrite } from './useAutosave';
 export { useHoldContentUnderChrome } from './useHoldContentUnderChrome';
 export { usePageFit, type PageFitOptions } from './usePageFit';
-export { usePages, type AddPageOptions, type DocPages, type PagePlace, type UsePagesOptions } from './usePages';
+export { usePages, visiblePagesOf, type AddPageOptions, type DocPages, type PagePlace, type UsePagesOptions } from './usePages';
 export { PAGE_SETTLE_MS, usePageSettle, type PageSettleOptions, type Paging, type ViewSink } from './usePageSettle';
 export { savedAtOf, useSessionPersistence, type SessionPersistenceOptions } from './useSessionPersistence';
 export { useMachineFontOutlines, type MachineFontOutlinesOptions } from './useMachineFontOutlines';

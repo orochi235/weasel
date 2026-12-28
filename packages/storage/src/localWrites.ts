@@ -1,4 +1,4 @@
-import type { RecordChange } from './records';
+import type { RecordChange, RecordFlushOptions } from './records';
 import type { Remote } from './remote';
 import { reportError } from './reportError';
 import { DELETED, type WriteQueue } from './writeQueue';
@@ -39,7 +39,7 @@ export interface LocalWrites {
   /** Let go of the writes held for a first read, for a cache none will land in. */
   forget(): void;
   /** Send queued writes now; false also once a write was made after the cache was done. */
-  flush(): Promise<boolean>;
+  flush(options?: RecordFlushOptions): Promise<boolean>;
   /** Whether a write was made after the cache was done, which is never sent. */
   lost(): boolean;
 }
@@ -107,7 +107,7 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
     },
     land,
     forget: () => void log.take(),
-    flush: async () => (await queue.flush()) && !lost,
+    flush: async (options) => (await queue.flush(options)) && !lost,
     lost: () => lost,
   };
 }

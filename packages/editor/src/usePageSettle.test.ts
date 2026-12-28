@@ -195,3 +195,18 @@ it('refits after a resize inside the first settle delay', () => {
   vi.advanceTimersByTime(150);
   expect(set).toHaveBeenCalledWith(fitViewToPage(A, { width: 300, height: 300 }, view, { padding: 24 }));
 });
+
+it('refits the fitted page when widening reveals more of a large neighbor', () => {
+  vi.useFakeTimers();
+  const neighbor = { ...B, x: 110, y: 0, width: 1000, height: 1000 };
+  const setView = vi.fn();
+  const initial = { width: 200, height: 200 };
+  const view = fitViewToPage(A, initial, BETWEEN, { padding: 0 })!;
+  const { rerender } = renderHook((dims) => {
+    usePageSettle({ placed: [A, neighbor] }, view, dims, setView, { paging: 'single', padding: 0 });
+  }, { initialProps: initial });
+  const wider = { ...initial, width: 1200 };
+  rerender(wider);
+  vi.advanceTimersByTime(150);
+  expect(setView).toHaveBeenCalledWith(fitViewToPage(A, wider, view, { padding: 0 }));
+});

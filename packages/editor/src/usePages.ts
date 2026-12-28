@@ -2,7 +2,7 @@ import {
   ActionDisabledReason, addPage, hiddenSourcesTakenWith, movePage, nextPageId, nodeGates, pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
   type Scene, type View,
 } from '@weasel-js/core';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { DEFAULT_PAPER, paperSize } from './paper';
 import type { PageSize } from './paperLayer';
 import { useSettledPage, type Paging, type ViewSink } from './usePageSettle';
@@ -37,6 +37,8 @@ export interface AddPageOptions {
 /** A document's pages, which one the view is on, and what can be done to them. */
 export interface DocPages {
   placed: readonly PlacedPage[];
+  /** Placed pages whose nodes are visible, in layout order. */
+  visible: readonly PlacedPage[];
   /** The page the view shows most of, or `null` between pages. */
   current: string | null;
   /** The page explicitly visited while its view holds, else the current or last visible page, else the first. Once
@@ -63,6 +65,37 @@ export interface DocPages {
 }
 
 type AnyScene = Scene<unknown, string, unknown>;
+
+/** The placed pages that draw paper, including inherited visibility gates. */
+export function visiblePagesOf<D, L extends string, P>(
+  scene: Scene<D, L, P>, placed: readonly PlacedPage[] = placedPagesOf(scene),
+): readonly PlacedPage[] {
+  const gates = nodeGates(scene);
+  const visible = placed.filter((page) => {
+    const node = pageNodeOf(scene, page.id);
+    return node === null || !gates.hidden(node);
+  });
+  return visible.length === placed.length ? placed : visible;
+}
+
+function visibleReader(scene: AnyScene, placed: readonly PlacedPage[]): () => readonly PlacedPage[] {
+  let version = -1;
+  let visible = placed;
+  return () => {
+    const nextVersion = scene.getVersion();
+    if (version !== nextVersion) {
+      version = nextVersion;
+      const next = visiblePagesOf(scene, placed);
+      if (next.length !== visible.length || next.some((page, i) => page !== visible[i])) visible = next;
+    }
+    return visible;
+  };
+}
+
+function useVisiblePages(scene: AnyScene, placed: readonly PlacedPage[]): readonly PlacedPage[] {
+  const read = useMemo(() => visibleReader(scene, placed), [scene, placed]);
+  return useSyncExternalStore(scene.subscribe, read, read);
+}
 
 /** What deleting page `id` takes: the page node, and the sources an effect going with it hid, wherever they are.
  *  `null` for the last page, or one the scene does not have. */
@@ -96,33 +129,33 @@ export function usePages<TData, TLayer extends string, TPose>(
   const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlacedPages(scene);
-  const { view, current, held, shown, show, preferred } = usePageVisit(placed, given, dims, setView, { padding, minScale });
+  const visible = useVisiblePages(scene, placed);
+  const { view, current, held, shown, show, preferred, traveling } = usePageVisit(placed, visible, given, dims, setView, { padding, minScale });
   const latest = useLatest({ held });
   const result = useMemo<DocPages>(() => {
     const goTo = (id: string) => show(placedPagesOf(scene).find((p) => p.id === id));
     return {
       placed,
+      visible,
       current,
       shown,
       goTo,
       step: (by) => {
         const all = placedPagesOf(scene);
         const from = latest.current.held;
-        // A hidden page draws no paper and none of its contents, so a step goes past it, counting from where the page
-        // stepped from sits among all of them, itself hidden or not.
-        const gates = nodeGates(scene);
-        const drawn = (page: PlacedPage) => {
-          const node = pageNodeOf(scene, page.id);
-          return node === null || !gates.hidden(node);
-        };
+        const visible = visiblePagesOf(scene, all);
         const at = from ? all.findIndex((page) => page.id === from.id) : -1;
-        if (at < 0) {
-          show(all.find(drawn) ?? null);
-          return;
+        if (at < 0) show(visible[0]);
+        else if (by === 1) show(visible.find((page) => page.index > at));
+        else {
+          for (let i = visible.length - 1; i >= 0; i--) {
+            const page = visible[i]!;
+            if (page.index < at) {
+              show(page);
+              break;
+            }
+          }
         }
-        let to: PlacedPage | null = null;
-        for (let i = at + by; i >= 0 && i < all.length && to === null; i += by) if (drawn(all[i]!)) to = all[i]!;
-        show(to);
       },
       add(options) {
         const pages = pagesOf(scene)?.pages ?? [];
@@ -151,7 +184,7 @@ export function usePages<TData, TLayer extends string, TPose>(
       rename: (id, name) => renamePage(scene, id, name),
       resize: (id, size) => resizePage(scene, id, size),
     };
-  }, [scene, placed, current, shown, show, latest, firstWidth, firstHeight]);
-  useSettledPage(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding, minScale }, preferred);
+  }, [scene, placed, visible, current, shown, show, latest, firstWidth, firstHeight]);
+  useSettledPage(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding, minScale }, preferred, traveling);
   return result;
 }

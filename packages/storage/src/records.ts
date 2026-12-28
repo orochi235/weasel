@@ -16,6 +16,14 @@ export interface RecordChange {
   origin: 'local' | 'remote';
 }
 
+/** Which writes a cache flush sends and waits for. */
+export interface RecordFlushOptions {
+  /** Start beside a batch already on its way. */
+  immediate?: boolean;
+  /** Wait only for these records. Other queued records can still be sent. */
+  names?: readonly string[];
+}
+
 /**
  * Every record under one prefix, held in memory: the only thing that talks to
  * a `StorageAdapter`. Names are keys with the prefix removed.
@@ -50,8 +58,8 @@ export interface RecordCache {
    *  way when it was called has landed, or a newer one to the same record has;
    *  false when a write threw (it stays queued), writing is off and writes were
    *  queued, or a write was made once the cache had closed or stopped writing
-   *  for good, which is never sent. */
-  flush(): Promise<boolean>;
+   *  for good, which is never sent. With `names`, completion only covers those records. */
+  flush(options?: RecordFlushOptions): Promise<boolean>;
   /** Whether a write to `name` is queued or on its way to storage. After a
    *  flush, one the flush sent that is still pending did not land. */
   pending(name: string): boolean;

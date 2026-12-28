@@ -159,7 +159,7 @@ A session is the scene's snapshot and its undo stack, kept in `localStorage` or 
 
 | Name | React | Meaning |
 |---|---|---|
-| `useSessionPersistence(scene, opts)` | Yes | Restores the saved undo stack once on mount, onto the state it was saved beside only (`restorePairedHistory`; a stack restored with any status but `'restored'` is deleted). Then saves the scene and stack through `useAutosave` after every render, both through `encodeSceneDocument`, the scene stamped `savedAt`. Sets the scene's history adapter so restored selection changes replay. |
+| `useSessionPersistence(scene, opts)` | Yes | Restores the saved undo stack once per scene and history slot, onto the state it was saved beside when the scene has no undo or redo entries (`restorePairedHistory`; a stack restored with any status but `'restored'` is deleted). Then saves the scene and stack through `useAutosave` after every render, both through `encodeSceneDocument`, the scene stamped `savedAt`. Sets the scene's history adapter so restored selection changes replay. |
 | `SessionPersistenceOptions` | | `sceneKey`, `historyKey`, `records?`, `loadHistory?`, `debounceMs?` (300), `onSaved?`, `historyRecovery?` (`'strict'`), `onHistoryRestore?`. |
 | `useAutosave(write, opts?)` | Yes | Runs `write` `debounceMs` after each change, and at once on unmount or when the page goes away or turns hidden. `write` returning `null` skips the save. One save runs at a time. |
 | `AutosaveOptions` | | `debounceMs?` (300; infinite saves only on unmount or leaving), `revision?` (given, a save is scheduled only when it changes), `onSaved?`, `records?`. |

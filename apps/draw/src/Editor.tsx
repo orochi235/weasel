@@ -1,4 +1,4 @@
-import { placedPagesOf, type SceneCanvasApi, type SelectionApi, VIEW_TOOLS, type ToolsApi, useCanvasSize, type View, withoutTools } from '@weasel-js/core';
+import { type SceneCanvasApi, type SelectionApi, VIEW_TOOLS, type ToolsApi, useCanvasSize, type View, withoutTools } from '@weasel-js/core';
 import { createMeasurements } from '@weasel-js/measure';
 import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import {
@@ -17,7 +17,7 @@ import { type CSSProperties, type ReactElement, useCallback, useEffect, useMemo,
 import { ActiveSwatches } from './ActiveSwatches';
 import {
   DEFAULT_PAPER, EditorShell, paperSize, PublishEditorTools, useHoldContentUnderChrome, useMachineFontOutlines, usePageFit,
-  usePages,
+  usePages, visiblePagesOf,
 } from '@weasel-js/editor';
 import { DRAW_PREFERENCES_COMMAND } from './appCommands/actions';
 import { ANNOTATION_LAYER, type DrawScene } from './drawDocument';
@@ -91,7 +91,7 @@ export function Editor({ scene, selection, modality, holdSave }: EditorProps): R
   const recenter = usePageFit(hostDims, 'draw', shownPage, setView);
   const { goTo } = pages;
   const showFirstPage = useCallback(() => {
-    const first = placedPagesOf(scene)[0];
+    const first = visiblePagesOf(scene)[0];
     if (first) goTo(first.id);
   }, [scene, goTo]);
   const doc = useDocumentState(scene, pages, selection.current.length > 0);
@@ -111,7 +111,7 @@ export function Editor({ scene, selection, modality, holdSave }: EditorProps): R
   // One entered group, shared: the workspace dims and exits it, and the loupe and eyedropper draw under its dim.
   const group = useDrawEnteredGroup(scene);
   const loupeScopes = useMemo(() => ({ scoping: modality.scopingDim, group: group.scope }), [modality.scopingDim, group.scope]);
-  const loupeSource = useLoupeSource(scene, pages.placed, doc.backgroundColor, loupeScopes);
+  const loupeSource = useLoupeSource(scene, pages.visible, doc.backgroundColor, loupeScopes);
 
   const surfaceHost = useEditorSurfaceHost({ scene, selection, measurements, doc, filletSelection: modality.pathEdit });
 

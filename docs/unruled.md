@@ -11441,3 +11441,25 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+- 2026-12-28 (the ruling's direction): Hidden pages take up layout space. Paper and implicit page navigation use
+  visible pages, including visibility inherited from runs and layers. An explicit visit can hold a hidden page,
+  and changing visibility alone does not move the camera (editor.hooks D29, D35, D40).
+- 2026-12-28 (the ruling's direction): Session autosaves keep capture order per document, including across mounts.
+  A newer waiting capture replaces the previous one and owns its report. A target switch retries its newest failed
+  capture, and completion stays with the target's last reporter. On page leave, a primary write with no dependents
+  or with fingerprint-paired history can start beside an outstanding autosave. Explicit writes and unpaired
+  dependents keep their serial ordering (editor.hooks D23, D24, D33, D36, D38, D44, D45).
+- 2026-12-28 (the ruling's direction): When a session switches persistence targets while reusing a mutable scene,
+  it drops pending captures and failed retries for the old keys. A host can hold autosave before loading the next
+  document to capture pending changes under the old keys (editor.hooks D48).
+- 2026-12-28 (the ruling's direction): An explicit page visit holds through intermediate frames while the view
+  sink reports the same animation target. A sink without that report can hold at the endpoints only. A traveling
+  visit refits when its page moves or resizes and ends if the page is deleted or the camera heads elsewhere
+  (editor.hooks D26, D27).
+
+## Editor chrome compensation
+
+- 2026-12-28 (the ruling's direction): When a chrome row changes in the same commit as the strip's width,
+  compensate for the row at the previous width. Wrapping moves the workspace as it does when the width
+  changes alone. Compensating for the whole strip height would hold the content still through the wrap too
+  (scour fix 2405, editor.hooks~b2 D28).

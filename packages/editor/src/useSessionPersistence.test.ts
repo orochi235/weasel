@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
-  HistoryRestoreError, IDENTITY_POSE_COMPOSITION, SCENE_HISTORY_FORM, createScene, parseSnapshot, sceneFingerprint,
+  HistoryRestoreError, IDENTITY_POSE_COMPOSITION, SCENE_HISTORY_FORM, asNodeId, createCommitSelectionOps, createScene, defaultCommitAdapter, encodeSceneDocument, parseSnapshot, sceneFingerprint,
   type AddNodeSpec, type SavedScene,
 } from '@weasel-js/core';
 import { nodeSpecsFromSnapshot } from './snapshot';
@@ -221,4 +221,65 @@ it('retries an unsaved scene when the page goes away', async () => {
     setItem.mockRestore();
     unmount();
   }
+});
+
+it('drops the pending capture when a reused scene moves to different keys', async () => {
+  vi.useFakeTimers();
+  const scene = makeSession();
+  const { rerender } = renderHook((opts) => useSessionPersistence(scene, opts), { initialProps: keys });
+  await vi.advanceTimersByTimeAsync(300);
+  const saved = localStorage.getItem(keys.sceneKey);
+  act(() => {
+    scene.add({ kind: 'mark', layer: 'main', pose: {}, data: {} });
+    scene.loadState(makeSession().toJSON());
+    scene.add({ kind: 'mark', layer: 'main', pose: {}, data: { replacement: true } });
+  });
+  const next = { sceneKey: 'next:scene', historyKey: 'next:history' };
+  rerender(next);
+  await vi.advanceTimersByTimeAsync(300);
+  expect(localStorage.getItem(keys.sceneKey)).toBe(saved);
+  expect(JSON.parse(localStorage.getItem(next.sceneKey)!).nodes).toEqual([expect.objectContaining({ data: { replacement: true } })]);
+});
+
+it('restores the paired stack of a replacement scene before autosaving it', async () => {
+  vi.useFakeTimers();
+  const original = makeSession();
+  const savedKeys = { sceneKey: 'saved:scene', historyKey: 'saved:history' };
+  const source = renderHook(() => useSessionPersistence(original, savedKeys));
+  act(() => { original.add({ kind: 'mark', layer: 'main', pose: {}, data: {} }); });
+  await vi.advanceTimersByTimeAsync(300);
+  source.unmount();
+
+  const saved = parseSnapshot(localStorage.getItem(savedKeys.sceneKey)!) as SavedScene<unknown, 'main', unknown>;
+  const replacement = makeSession();
+  replacement.loadState(saved);
+  const mounted = renderHook(({ scene, opts }) => useSessionPersistence(scene, opts), {
+    initialProps: { scene: makeSession(), opts: keys },
+  });
+  mounted.rerender({ scene: replacement, opts: savedKeys });
+  expect(replacement.canUndo()).toBe(true);
+  await vi.advanceTimersByTimeAsync(300);
+  expect(JSON.parse(localStorage.getItem(savedKeys.historyKey)!).history.undoStack).toHaveLength(1);
+});
+
+it('replays restored selection changes after persistence unmounts', () => {
+  const id = asNodeId('a');
+  const make = () => createScene({
+    systemLayers: [{ id: 'main' }],
+    initial: [{ id, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} }],
+  });
+  const scene = make();
+  scene.applyBatch(createCommitSelectionOps({ from: [], selectNode: true }, id), 'Select', defaultCommitAdapter(scene));
+  const { history } = encodeSceneDocument(scene);
+
+  const restored = make();
+  restored.setSelection([id]);
+  renderHook(() => useSessionPersistence(restored, {
+    sceneKey: 'test:scene', historyKey: 'test:history', loadHistory: () => history,
+  })).unmount();
+  expect(restored.canUndo()).toBe(true);
+  restored.undo();
+  expect(restored.getSelection()).toEqual([]);
+  restored.redo();
+  expect(restored.getSelection()).toEqual([id]);
 });

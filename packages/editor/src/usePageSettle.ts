@@ -8,8 +8,9 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
  *  fitted to one page at a time (`'single'`). A view setting; the same document opens in either. */
 export type Paging = 'continuous' | 'single';
 
-/** Where a view goes: a setter, or a view dep that may animate there (`ViewApi`'s `set` and `animate`). */
-export type ViewSink = ((view: View) => void) | { set(view: View): void; animate?(to: View): void };
+/** A view setter or a view dep. A sink that reports its animation target holds a visit through intermediate
+ *  frames. With no animation target report, a visit holds at its endpoints. */
+export type ViewSink = ((view: View) => void) | { set(view: View): void; animate?(to: View): void; animationTarget?(): View | null };
 
 /** How long the view has to sit still before it settles, in ms. */
 export const PAGE_SETTLE_MS = 150;
@@ -80,42 +81,52 @@ export function usePageSettle(
 }
 
 export function useSettledPage(
-  pages: { readonly placed: readonly PlacedPage[] },
+  pages: { readonly placed: readonly PlacedPage[]; readonly visible?: readonly PlacedPage[] },
   view: View,
   dims: { width: number; height: number },
   setView: ViewSink,
   { paging, padding = 24, minScale }: PageSettleOptions,
   preferred?: PlacedPage,
+  traveling = false,
 ): void {
   const single = paging === 'single';
   const down = usePointerDown(single);
-  const latest = useLatest({ placed: pages.placed, view, dims, setView });
-  // The host size the view was last fitted at, while it stays fitted.
-  const fittedAt = useRef<{ width: number; height: number } | null>(null);
-  const ready = single && !down && dims.width > 0 && dims.height > 0 && pages.placed.length > 0;
+  const latest = useLatest({ placed: pages.visible ?? pages.placed, view, dims, setView, preferred });
+  const fittedAt = useRef<{ id: string; dims: typeof dims; view: View } | null>(null);
+  const ready = single && !traveling && !down && dims.width > 0 && dims.height > 0 && pages.placed.length > 0;
   useEffect(() => {
     if (!ready) return;
-    const { placed, view: v, dims: d } = latest.current;
-    const page = preferred ?? pageInView(placed, v, d) ?? pageHolding(placed, viewportWorldRect(v, d));
-    if (!page) return;
-    const to = fitViewToPage(page, d, v, { padding, minScale });
-    if (!to) return;
-    if (near(to, v)) {
-      fittedAt.current = d;
+    const candidate = () => {
+      const { placed, view: v, dims: d, preferred } = latest.current;
+      const was = fittedAt.current;
+      const resized = was && (was.dims.width !== d.width || was.dims.height !== d.height) && near(was.view, v)
+        ? placed.find((page) => page.id === was.id) : undefined;
+      const page = preferred ?? resized ?? pageInView(placed, v, d) ?? pageHolding(placed, viewportWorldRect(v, d));
+      return { page, refit: resized !== undefined && page === resized };
+    };
+    const fitPage = (page: PlacedPage) => {
+      const { view, dims } = latest.current;
+      return fitViewToPage(page, dims, view, { padding, minScale });
+    };
+    const resting = latest.current;
+    const { page } = candidate();
+    const target = page && fitPage(page);
+    if (page && target && near(target, resting.view)) {
+      fittedAt.current = { id: page.id, dims: resting.dims, view: target };
       return;
     }
     const timer = setTimeout(() => {
-      const was = fittedAt.current;
-      const wasFit = was === null ? null : fitViewToPage(page, was, v, { padding, minScale });
-      const resized = was !== null && (was.width !== d.width || was.height !== d.height)
-        && wasFit !== null && near(wasFit, v);
+      const { page, refit } = candidate();
+      const { view: v, dims: d } = latest.current;
+      const to = page && fitPage(page);
+      if (!page || !to || near(to, v)) return;
       const at = zoom(v);
       const fit = zoom(to);
-      if (!resized && (at.x > fit.x * (1 + ZOOM_TOLERANCE) || at.y > fit.y * (1 + ZOOM_TOLERANCE))) {
+      if (!refit && (at.x > fit.x * (1 + ZOOM_TOLERANCE) || at.y > fit.y * (1 + ZOOM_TOLERANCE))) {
         fittedAt.current = null;
         return;
       }
-      fittedAt.current = d;
+      fittedAt.current = { id: page.id, dims: d, view: to };
       sendView(latest.current.setView, to);
     }, PAGE_SETTLE_MS);
     return () => clearTimeout(timer);

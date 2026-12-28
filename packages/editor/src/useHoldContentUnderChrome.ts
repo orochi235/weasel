@@ -1,11 +1,14 @@
 import type { View } from '@weasel-js/core';
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef } from 'react';
 
-/** `el`'s height in its own CSS pixels, the scale a transformed ancestor puts on its box taken out, as the view
- *  pans in them. */
-function layoutHeight(el: HTMLElement): number {
-  const rect = el.getBoundingClientRect();
-  return el.offsetWidth > 0 && rect.width > 0 ? rect.height * (el.offsetWidth / rect.width) : rect.height;
+function heightAtWidth(element: HTMLElement, width: number): number {
+  const { style } = element;
+  const original = style.cssText;
+  style.boxSizing = 'border-box';
+  style.width = style.minWidth = style.maxWidth = `${width}px`;
+  const height = element.offsetHeight;
+  style.cssText = original;
+  return height;
 }
 
 function observeChrome(element: HTMLElement, onResize: () => void): ResizeObserver {
@@ -27,18 +30,21 @@ export function useHoldContentUnderChrome(
   setView: Dispatch<SetStateAction<View>>,
   rows: string,
 ): void {
-  const previous = useRef<{ element: HTMLElement | null; rows: string; height: number } | null>(null);
+  const previous = useRef<{ element: HTMLElement | null; rows: string; width: number; height: number } | null>(null);
   const observation = useRef<{ element: HTMLElement; observer: ResizeObserver } | null>(null);
 
   useLayoutEffect(() => {
     const element = chromeRef.current;
     const prev = previous.current;
     if (!prev || prev.element !== element || prev.rows !== rows) {
-      const height = element ? layoutHeight(element) : 0;
-      previous.current = { element, rows, height };
-      if (prev && height !== prev.height) {
-        const dy = height - prev.height;
-        setView((v) => ({ ...v, y: v.y + dy / v.scale.y }));
+      const width = element?.offsetWidth ?? 0;
+      const height = element?.offsetHeight ?? 0;
+      previous.current = { element, rows, width, height };
+      if (prev) {
+        const rowHeight = element && element === prev.element && width !== prev.width
+          ? heightAtWidth(element, prev.width) : height;
+        const dy = rowHeight - prev.height;
+        if (dy !== 0) setView((v) => ({ ...v, y: v.y + dy / v.scale.y }));
       }
     }
 
@@ -48,7 +54,8 @@ export function useHoldContentUnderChrome(
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = observeChrome(element, () => {
       if (observation.current?.observer === observer && previous.current) {
-        previous.current.height = layoutHeight(element);
+        previous.current.width = element.offsetWidth;
+        previous.current.height = element.offsetHeight;
       }
     });
     observation.current = { element, observer };
