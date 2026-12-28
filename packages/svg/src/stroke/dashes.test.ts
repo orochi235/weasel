@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
+import { withDashesResolved } from './resolvedDashes';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
 import { svgStrokeFromKit } from '../export/fromKit';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke } from '../types';
@@ -184,5 +185,6 @@ it.each([
   { d: 'M0 0L100 0', width: 10, dash: [0.0008, 0.0008], nib: { angle: 0, ratio: 0.5 } },
   { d: 'M0 0L10 0 M0 10L10 10', width: 10, dash: [0.00001, 0.00001] },
 ])('budgets dashes against the untrimmed shafts (%j)', ({ d, ...stroke }) => {
-  expect(serializeSvg([line({ ...stroke, markerEnd: 'arrow' }, d)])).toContain('stroke-dasharray=');
+  const [node] = withDashesResolved([line({ ...stroke, markerEnd: 'arrow' }, d)]) as SvgPathNode[];
+  expect(node.stroke?.dash).toEqual(stroke.dash);
 });
