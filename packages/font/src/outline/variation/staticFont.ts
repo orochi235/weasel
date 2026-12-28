@@ -13,6 +13,7 @@ import { glyfInstance } from './glyfInstance';
 import { boundsOf, outlineOf } from './glyphOutline';
 import { settleColor } from './staticColor';
 import { settleGdef, settleGpos } from './staticLayout';
+import { settleNames } from './staticNames';
 import { cvarDeltas } from './tupleVariations';
 
 /** The variation tables, the ones that describe the axes or cache the default instance's hinted widths, and the
@@ -103,8 +104,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
     if (settled) tables.set('COLR', settled);
     else tables.delete('COLR');
   }
-  const name = tables.get('name');
-  if (name) tables.set('name', renamed(name, instance.postScriptName));
+  settleNames(tables, tableOf(sfnt, 'fvar'), instance);
   return writeSfnt(tables);
 }
 
@@ -206,29 +206,3 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
   }
 }
 
-const POSTSCRIPT_NAME = 6;
-
-/** A `name` table whose PostScript name records read `postScriptName`; as it was when that name cannot be written. */
-function renamed(table: Uint8Array, postScriptName: string): Uint8Array {
-  const v = viewOf(table);
-  if (table.byteLength < 6) return table;
-  const strings = v.getUint16(4);
-  const narrow = Uint8Array.from(postScriptName, (c) => c.charCodeAt(0));
-  const wide = Uint8Array.from([...narrow].flatMap((b) => [0, b]));
-  const narrowAt = table.byteLength - strings;
-  const wideAt = narrowAt + narrow.length;
-  if (/[^\x21-\x7e]/.test(postScriptName) || narrowAt < 0 || wideAt > 0xffff) return table;
-  const out = new Uint8Array(table.byteLength + narrow.length + wide.length);
-  out.set(table);
-  out.set(narrow, table.byteLength);
-  out.set(wide, table.byteLength + narrow.length);
-  const records = viewOf(out);
-  for (let i = 0; i < v.getUint16(2) && 6 + (i + 1) * 12 <= table.byteLength; i++) {
-    const at = 6 + i * 12;
-    if (v.getUint16(at + 6) !== POSTSCRIPT_NAME) continue;
-    const utf16 = v.getUint16(at) === 0 || v.getUint16(at) === 3;
-    records.setUint16(at + 8, utf16 ? wide.length : narrow.length);
-    records.setUint16(at + 10, utf16 ? wideAt : narrowAt);
-  }
-  return out;
-}

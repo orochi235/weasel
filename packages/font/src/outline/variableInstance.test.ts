@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { tablesOf, withTable } from '../pbt.fixture';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
+import { decodeName, nameRecords } from './nameTable';
 import { postScriptNameOf, tableOf } from './sfnt';
 import { longMetrics } from './variation/advances';
 import { openInstance } from './variation/fontInstance';
@@ -363,4 +364,18 @@ it('settles shared variable color paints when exporting an instance', () => {
   expect(colr.getUint32(30)).toBe(0);
   expect(colr.getUint8(50)).toBe(2);
   expect(colr.getInt16(53)).toBe(8692);
+});
+
+it('identifies the exported Bold instance as a distinct bold face', () => {
+  const variable = fixture('variable.ttf');
+  const cut = staticFont(variable, openInstance(variable, COORDINATES.Bold, 'WeaselFixture-Bold'));
+  const name = tableOf(cut, 'name')!;
+  const records = nameRecords(name);
+  const names = (id: number) => new Set(records.filter((record) => record.id === id).map((record) => decodeName(name, record)));
+  expect(names(2)).toEqual(new Set(['Bold']));
+  expect(names(4)).toEqual(new Set(['Weasel Fixture Bold']));
+  expect(names(3)).not.toEqual(new Set(nameRecords(tableOf(variable, 'name')!).filter((record) => record.id === 3)
+    .map((record) => decodeName(tableOf(variable, 'name')!, record))));
+  expect(field(cut, 'head', 44) & 3).toBe(1);
+  expect(field(cut, 'OS/2', 62) & 0x61).toBe(0x20);
 });

@@ -11477,3 +11477,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports settle COLR paints and clip boxes at
   the selected instance. If variable COLR data cannot be settled, the export uses the glyph outlines
   (font.outline.sfnt~b2 D22).
+- 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports derive family, style, and full names
+  from the selected instance's localized names. Regular, Bold, Italic, and Bold Italic share the legacy family name.
+  Other styles use a distinct legacy family and preserve the typographic family. The legacy style drives the bold
+  and regular flags, with the italic axis taking precedence for slant (font.outline.sfnt~b2 D30).
