@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import { pref, type PrefValuesOf } from '@weasel-js/prefs-schema';
 import { HORIZONTAL_AXIS, VERTICAL_AXIS, type SymmetrySpec } from './kinds';
 
@@ -28,4 +29,4 @@ const SPECS: Readonly<Record<SymmetryAxis, Pick<SymmetrySpec, 'kind' | 'angle'>>
 };
 
 /** The kind and angle of the symmetry group an axis setting draws into. */
-export const symmetrySpecFor = (axis: SymmetryAxis): Pick<SymmetrySpec, 'kind' | 'angle'> => SPECS[axis];
+export const symmetrySpecFor = (axis: SymmetryAxis): Pick<SymmetrySpec, 'kind' | 'angle'> => ({ ...getOwn(SPECS, axis)! });

@@ -20,7 +20,7 @@ export interface CopyPlacement {
 
 /** Where a copy of `node` is stored. `isRoot` is true for a selected
  *  node and false for one copied because an ancestor was. A derived node whose sources are not all copied arrives
- *  as the plain node its copy will be (`standalone`), at the pose and with the path it shows. */
+ *  as the plain node its copy will be (`standaloneCopyNode`), at the pose and with the path it shows. */
 export type PlaceCopy = (id: NodeId, node: AnyNode, isRoot: boolean) => CopyPlacement;
 
 /** `node` following nothing: without `derivePose`, `derivePath`, or a `dependsOn` beyond `kept`, the ids it still
@@ -33,7 +33,7 @@ export function withoutDerivation<T extends AnyNode>(node: T, kept: readonly str
 /** `node` as a copy stores it when what it derives from is not all in `copied`: a plain node at the pose it shows,
  *  holding the path it shows as `data.path` where it derived its path, following nothing, and naming in `dependsOn`
  *  only what is copied with it. `node` itself when it derives nothing or everything it derives from is copied. */
-function standalone(scene: AnyScene, node: AnyNode, copied: ReadonlySet<string>): AnyNode {
+export function standaloneCopyNode(scene: AnyScene, node: AnyNode, copied: ReadonlySet<string>): AnyNode {
   const deps = node.dependsOn;
   if ((node.derivePose === undefined && node.derivePath === undefined) || !Array.isArray(deps)) return node;
   if (deps.every((dep) => copied.has(dep))) return node;
@@ -71,7 +71,7 @@ function copySubtree(
 ): NodeId | null {
   const stored = scene.get(id);
   if (!stored || copyOf.has(id)) return null;
-  const node = standalone(scene, stored, copied);
+  const node = standaloneCopyNode(scene, stored, copied);
   const newId = scene.mintId();
   copyOf.set(id, newId);
   const { move, rank, floor } = layers;
@@ -99,7 +99,7 @@ function copySubtree(
  * Every copied child is at or above its copied parent's layer.
  *
  * A copy of a node deriving its pose or path from an id list follows the copies when everything in the list is
- * copied with it. When not, it is stored plain, at the pose and with the path it shows (`standalone`), and follows
+ * copied with it. When not, it is stored plain, at the pose and with the path it shows (`standaloneCopyNode`), and follows
  * nothing: what `place` makes of that pose, an offset say, is where it lands.
  */
 export function copyOps(

@@ -34,19 +34,29 @@ function cleanColumn(x: number, y: number): [number, number] {
 
 const cleanLinear = (a: number, b: number, c: number, d: number): PoseLinear => [...cleanColumn(a, b), ...cleanColumn(c, d)];
 
+/** The pose {@link carryPose} returns for a `P`: its own fields, with the position and frame typed as {@link BoxPose}'s,
+ *  since those are computed rather than carried over. */
+export type CarriedPose<P extends BoxPose> = Omit<P, 'x' | 'y' | 'rotation' | 'transform'> &
+  Pick<BoxPose, 'x' | 'y' | 'rotation' | 'transform'>;
+
 /**
  * `pose` carried through `m`: the same box, centered where `m` takes its
  * center, and a frame that is `m`'s turn or mirror composed with the pose's
  * own. A frame wraps everything the node draws, so text, an image and a paint
  * laid out in the box all land where the live copy drew them.
  */
-export function carryPose<P extends BoxPose>(pose: P, m: Affine): P {
+export function carryPose<P extends BoxPose>(
+  pose: P,
+  m: Affine,
+): CarriedPose<P> {
   const frame = poseFrameOf(pose) ?? [1, 0, 0, 1, 0, 0];
   const [m0, m1, m2, m3] = multiply(m, frame);
   const [a, b, c, d] = cleanLinear(m0, m1, m2, m3);
   const [cx, cy] = transformPoint(m, pose.x + pose.width / 2, pose.y + pose.height / 2);
-  const { rotation: _r, transform: _t, ...rest } = pose;
-  const out = { ...rest, x: clean(cx - pose.width / 2), y: clean(cy - pose.height / 2) } as P;
+  const { x: _x, y: _y, rotation: _r, transform: _t, ...rest } = pose;
+  const out: CarriedPose<P> = {
+    ...rest, x: clean(cx - pose.width / 2), y: clean(cy - pose.height / 2),
+  };
   if (b === 0 && c === 0 && (a > 0 || d > 0)) {
     if (a !== 1 || d !== 1) out.transform = [a, 0, 0, d];
     return out;

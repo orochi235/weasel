@@ -3,7 +3,8 @@ import {
   type SnapMods, type SnapSource,
 } from '@weasel-js/core';
 import type { SymmetryChange, SymmetryController } from './controller';
-import { restorer } from './frames';
+import { inverseLinearFrame } from './group';
+import { changeStillCurrent, createPreview, readDragBaseline } from './preview';
 import type { SymmetryHandlePress } from './guide';
 import type { SymmetrySpec } from './kinds';
 import type { Point, PoseLinear } from '@weasel-js/geom';
@@ -47,16 +48,15 @@ export function symmetryHandleChange(
 
 /** A world vector as it reads in a frame of linear part `frame`: unchanged with none, or a singular one. */
 function frameLocal(frame: PoseLinear | undefined): (x: number, y: number) => [number, number] {
-  if (!frame) return (x, y) => [x, y];
-  const [a, b, c, d] = frame;
-  const det = a * d - b * c;
-  if (!(Math.abs(det) > 0) || !Number.isFinite(1 / det)) return (x, y) => [x, y];
-  return (x, y) => [(d * x - c * y) / det, (a * y - b * x) / det];
+  const back = inverseLinearFrame(frame);
+  if (!back) return (x, y) => [x, y];
+  const [a, b, c, d] = back;
+  return (x, y) => [a * x + c * y, b * x + d * y];
 }
 
 /** The world angle of a direction at `angle` in a frame of linear part `frame`. */
 function worldAngle(angle: number, frame: PoseLinear | undefined): number {
-  if (!frame) return angle;
+  if (!frame || !inverseLinearFrame(frame)) return angle;
   const [a, b, c, d] = frame;
   return Math.atan2(b * Math.cos(angle) + d * Math.sin(angle), a * Math.cos(angle) + c * Math.sin(angle));
 }
@@ -101,6 +101,7 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         const origin = ctrl.read(id);
         // A lock set since the press was offered refuses the drag, as it refuses every edit of the group.
         if (!origin || ctrl.scene.isLocked(id)) return {};
+        const preview = createPreview(ctrl.scene, id);
         const from = { x: ctx.world.x, y: ctx.world.y };
         const c = origin.center;
         // A row's steps are measured from the step axis, as it lies in the world.
@@ -117,22 +118,25 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
           return session ? session.angle(stepped, mods).theta : stepped;
         };
         let last: SymmetryChange | null = null;
-        const restore = restorer(ctrl.scene, id);
+        let baseline: ReturnType<typeof readDragBaseline> | undefined;
         return {
           kind: 'symmetry-guide',
           onMove(move: InvocationCtx): void {
+            if (!preview.current() || ctrl.scene.isLocked(id)) return;
             const mods = snapMods(move);
             last = symmetryHandleChange(press, origin, from, move.world, {
               point: (p) => (session ? session.at(p, mods).point : p),
               angle: (theta) => angleAt(theta, mods),
             });
-            ctrl.preview(id, last);
-            restore.wrote(last);
+            baseline = readDragBaseline(ctrl.scene, id);
+            preview.show(last);
           },
           onEnd(_end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             try {
-              restore.restore();
-              if (reason === 'commit' && last) ctrl.update(id, last, 'Move symmetry guide');
+              preview.drop();
+              if (reason === 'commit' && preview.current() && !ctrl.scene.isLocked(id) && last && baseline) {
+                ctrl.update(id, changeStillCurrent(ctrl.scene, id, last, baseline), 'Move symmetry guide');
+              }
             } finally {
               session?.end();
             }

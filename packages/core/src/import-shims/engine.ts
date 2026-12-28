@@ -173,7 +173,7 @@ export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor
 export { fitViewToBounds, hasExtent } from '../core/viewport/fitViewToBounds';
 export type { FitViewToBoundsOptions, ViewportDims } from '../core/viewport/fitViewToBounds';
 export { interpolateView } from '../core/viewport/interpolateView';
-export { deriveParallaxView, fromPlane, planeMap, planeMatrix, planeToPlane, rectFromPlane, rectToPlane, toPlane } from '../core/viewport/parallax';
+export { deriveParallaxView, fromPlane, planeKey, planeMap, planeMatrix, planeToPlane, rectFromPlane, rectToPlane, toPlane } from '../core/viewport/parallax';
 export type { ParallaxOptions, PlaneMap, ScalarOrXY } from '../core/viewport/parallax';
 export { useDecayLoop } from '../core/viewport/useDecayLoop';
 export type { DecayLoopOptions, InertiaOptions, PanBounds } from '../core/viewport/useDecayLoop';

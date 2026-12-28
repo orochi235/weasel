@@ -11452,3 +11452,34 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): conflict reflection does not rank two tools together when both can only
   be held by the same physical key. Different physical keys can stack. Programmatic holds are outside this check
   (routing.tools.reflection D67).
+
+## Moving a symmetry center through a singular frame
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): a symmetry center move that cannot keep its contents in place
+  leaves the center as stored and still applies an accompanying spec edit. An empty group can move through its own
+  singular frame when its parent frame admits the new center (symmetry~b1 D59).
+
+## Symmetry guide previews
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): `SymmetryController.preview` shows a frame through scene
+  overrides. Passing null releases it. Cancellation leaves document edits made during the drag in place, and
+  a release commits only fields whose stored values still match the last preview’s baseline (symmetry~b1 D46, D47,
+  D51, D58, D60, and D61).
+
+## Baked symmetry pose types
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): `carryPose` returns optional frame fields even when
+  its input requires them. A carried pose with an identity frame omits them in storage (symmetry~b2 D54).
+
+## Dependencies of baked symmetry copies
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): a baked copy follows its derivation when all its sources
+  were copied or it derives from its children. Otherwise it stores the pose and path it drew, carried through
+  the copy's affine. Children are placed after the dependencies of their copied frames (symmetry~b2 D40, D57).
+
+## Clip factories in baked symmetry
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): each baked copy clips to the source's drawn clip carried
+  through its copy affine. When the factory at the carried pose produces the same path, the copy keeps it.
+  Otherwise the bake stores the carried outline. An empty clip still cuts all paint and a null clip cuts none
+  (symmetry~b2 D42).

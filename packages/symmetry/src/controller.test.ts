@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANY_MODS, asNodeId, composeWorldPose, createScene, findShapeSilhouette, RECT_POSE_COMPOSITION, scenePoseAdapter, loadScene, type NodeId, type RectPose, type RenderLayer,
+  ANY_MODS, asNodeId, composeWorldPose, createScene, findShapeSilhouette, RECT_POSE_COMPOSITION, scenePoseAdapter, loadScene, worldPoseOf, nodeAsShown, type NodeId, type RectPose, type RenderLayer,
 } from '@weasel-js/core';
 import { transformPoint, boundsOfPath, rectPath } from '@weasel-js/geom';
 import { createSymmetry } from './controller';
@@ -85,6 +85,8 @@ describe('createSymmetry', () => {
     const before = scene.historyEntries().length;
     sym.preview(group, { center: { x: 400, y: 0 } });
     expect(scene.historyEntries()).toHaveLength(before);
+    expect(sym.read(group)?.center.x).toBe(400);
+    sym.preview(group, null);
   });
 
   it('round-trips a group through JSON with its registry', () => {
@@ -269,7 +271,9 @@ describe('in a scene that composes frames', () => {
     const { scene, sym, group, leaf } = composed();
     sym.preview(group, { center: { x: 110, y: 5 } });
     sym.preview(group, { center: { x: 130, y: 0 } });
-    expect(scene.get(leaf)!.pose).toMatchObject({ x: -10, y: 10 });
+    expect(worldPoseOf(scene, leaf)).toMatchObject({ x: 120, y: 10 });
+    expect(scene.get(leaf)!.pose).toMatchObject({ x: 20, y: 10 });
+    sym.preview(group, null);
   });
 
   it('bakes the original and its copy where they drew', () => {
@@ -450,6 +454,8 @@ describe('createSymmetry, a stored spec', () => {
     const { scene, sym, group } = setup();
     scene.update(group, { data: { symmetry: { ...(scene.get(group)!.data as { symmetry: object }).symmetry, future: 3 } } });
     sym.preview(group, { spec: { angle: 1 } });
-    expect((scene.get(group)!.data as { symmetry: Record<string, unknown> }).symmetry).toMatchObject({ future: 3, angle: 1 });
+    const shown = nodeAsShown(scene.overrides, scene.get(group)!);
+    expect(shown.data).toMatchObject({ symmetry: { future: 3, angle: 1 } });
+    sym.preview(group, null);
   });
 });

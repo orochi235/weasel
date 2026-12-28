@@ -19,6 +19,17 @@ function asXY(v: ScalarOrXY): { x: number; y: number } {
   return typeof v === 'number' ? { x: v, y: v } : v;
 }
 
+/** A name equal for two layers that move together under every camera: '' for one that follows the camera
+ *  exactly, configured or not. An anchor counts only on an axis whose pan is not 1, since a plane that pans
+ *  with the camera never reads it. */
+export function planeKey(p: ParallaxOptions | undefined): string {
+  if (p === undefined) return '';
+  const pan = asXY(p.pan), zoom = asXY(p.zoom ?? 1), anchor = p.anchor ?? { x: 0, y: 0 };
+  const axis = (p: number, z: number, a: number): string => (p === 1 && z === 1 ? '' : `${p},${z},${p === 1 ? 0 : a}`);
+  const x = axis(pan.x, zoom.x, anchor.x), y = axis(pan.y, zoom.y, anchor.y);
+  return x === '' && y === '' ? '' : `${x} ${y}`;
+}
+
 /**
  * Pure derivation of a parallax plane's inner `View` from the camera view
  * plus per-plane factors.

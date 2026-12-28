@@ -161,3 +161,39 @@ describe('useSymmetrySession', () => {
     expect(result.current.held).toBeNull();
   });
 });
+
+it('ends the session when the scene changes even if the same id exists', () => {
+  const first = newScene();
+  const second = newScene();
+  const draft = { ...symmetryGroupSpec({ layer: 'default', center: { x: 0, y: 0 } }), id: 'saved' };
+  first.add(draft as never);
+  second.add(draft as never);
+  const { result, rerender } = renderHook(({ scene }) => useSymmetrySession(scene as never, MIRROR, PAGE), { initialProps: { scene: first } });
+  toggle(result);
+  rerender({ scene: second });
+  expect(result.current.held).toBeNull();
+  expect(insertInto(result)).toBeNull();
+});
+
+it('activates a locked group without applying the session preference', () => {
+  const scene = newScene();
+  const id = scene.add({ ...symmetryGroupSpec({ layer: 'default', center: { x: 0, y: 0 }, symmetry: { angle: HORIZONTAL_AXIS } }), locked: true } as never);
+  const { result } = session(scene);
+  toggle(result);
+  expect(result.current.held).toBe(id);
+  expect(result.current.controller.read(id)?.spec.angle).toBe(HORIZONTAL_AXIS);
+});
+
+it('only synchronizes kind and angle and ignores equivalent preference objects', () => {
+  const scene = newScene();
+  const extent = { x: 1, y: 2, width: 3, height: 4 };
+  const id = scene.add(symmetryGroupSpec({ layer: 'default', center: { x: 0, y: 0 }, symmetry: { angle: HORIZONTAL_AXIS, extent } }) as never);
+  const { result, rerender } = session(scene, PAGE, { ...MIRROR, extent: { ...extent, width: 20 } } as SymmetrySpec);
+  toggle(result);
+  expect.soft(result.current.controller.read(id)?.spec.extent).toEqual(extent);
+  act(() => result.current.controller.update(id, { spec: { angle: HORIZONTAL_AXIS } }));
+  const steps = scene.history.undoDepth;
+  rerender({ s: { ...MIRROR } });
+  expect(result.current.controller.read(id)?.spec.angle).toBe(HORIZONTAL_AXIS);
+  expect(scene.history.undoDepth).toBe(steps);
+});

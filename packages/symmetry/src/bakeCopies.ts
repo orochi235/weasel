@@ -1,9 +1,10 @@
-import { deepEqual } from '@weasel-js/registry';
 import type { Affine, Point } from '@weasel-js/geom';
 import {
-  statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
+  DRAWS_SELF, composeWorldPose, definesFrame, findNodeShape, nodeGates, ownClipOf, planeKey,
+  sceneDerivedPathOf, sceneViewPoseAdapter, standaloneCopyNode, statedFields, worldPoseOf, type NodeId, type Scene, type SceneNode,
 } from '@weasel-js/core';
-import { carryPose, isBox, type BoxPose } from './carry';
+import { carriedClip, unshown } from './bakeClips';
+import { carryPose, isBox } from './carry';
 import { localPoseUnder } from './frames';
 
 type AnyScene = Scene<unknown, string, unknown>;
@@ -26,17 +27,13 @@ export interface CopyRun {
 function samePlane(scene: AnyScene, a: string, b: string): boolean {
   if (a === b) return true;
   const plane = (l: string) => scene.layers.find((r) => r.id === l)?.parallax;
-  return deepEqual(plane(a), plane(b));
-}
-
-/** `pose` moved back by `shift`: from where it shows to where it is stored. */
-export function unshown<P extends BoxPose>(pose: P, shift: Point): P {
-  return shift.x === 0 && shift.y === 0 ? pose : { ...pose, x: pose.x - shift.x, y: pose.y - shift.y };
+  return planeKey(plane(a)) === planeKey(plane(b));
 }
 
 /** How far `ids` show from where they are stored, read off the first of them with a box pose. */
 export function shownShift(scene: AnyScene, ids: readonly NodeId[]): Point {
   for (const id of ids) {
+    if (!definesFrame(scene.get(id)!)) continue;
     const shown = worldPoseOf(scene, id, 'shown');
     const doc = worldPoseOf(scene, id, 'document');
     if (isBox(shown) && isBox(doc)) return { x: shown.x - doc.x, y: shown.y - doc.y };
@@ -52,92 +49,160 @@ export function keepShown(scene: AnyScene, shown: readonly (readonly [NodeId, un
   }
 }
 
-/** What a symmetry group clips its contents with, as a node spec's fields: empty when it clips nothing. */
-export function clipFieldsOf(group: SceneNode<unknown, string, unknown>): { clip?: NodeClip; clipFromPose?: ClipFromPoseFn<unknown> } {
+type SourceNode = SceneNode<unknown, string, unknown>;
+
+interface CopyPlan {
+  node: SourceNode;
+  world: unknown;
+  proxy: boolean;
+  children: CopyPlan[];
+}
+
+function drawsOwnPaint(node: SourceNode): boolean {
+  if (node.kind === 'mark' || findNodeShape(node) !== undefined) return true;
+  const data = node.data as { background?: unknown; border?: unknown; label?: unknown } | null | undefined;
+  return Boolean(data?.background || data?.border || data?.label);
+}
+
+function planCopies(scene: AnyScene, ids: readonly NodeId[], run: CopyRun): CopyPlan[] {
+  const parts = nodeGates(scene).parts;
+  const derivedPath = sceneDerivedPathOf(scene);
+  function plan(id: NodeId, cut: boolean): CopyPlan[] {
+    const node = scene.get(id);
+    if (!node) return [];
+    const proxy = !samePlane(scene, node.layer, run.layer);
+    const world = worldPoseOf(scene, id, 'shown');
+    const draws = drawsOwnPaint(node) && (parts(node) & DRAWS_SELF) !== 0;
+    const clipped = proxy && ownClipOf(node, world, () => derivedPath(node)) !== null;
+    if ((cut || proxy) && draws) run.skipped.push(id);
+    if (!cut && !proxy && !isBox(world) && !(node.dependsOn !== undefined && node.derivePose !== undefined)) {
+      run.skipped.push(id);
+      return [];
+    }
+    const children = scene.childrenOf(id).flatMap((child) => plan(child, cut || clipped));
+    return cut || clipped || (proxy && children.length === 0) ? [] : [{ node, world, proxy, children }];
+  }
+  return ids.flatMap((id) => plan(id, false));
+}
+
+interface Target {
+  id: NodeId;
+  parent: NodeId;
+  world: unknown;
+}
+
+function copySources(plans: readonly CopyPlan[], copied = new Set<NodeId>()): Set<NodeId> {
+  for (const plan of plans) {
+    if (!plan.proxy) copied.add(plan.node.id);
+    copySources(plan.children, copied);
+  }
+  return copied;
+}
+
+function prepareCopies(scene: AnyScene, plans: readonly CopyPlan[], run: CopyRun) {
+  const copied = copySources(plans);
+  const adapter = sceneViewPoseAdapter(scene);
+  function prepare(plan: CopyPlan): PreparedCopy {
+    const { node, proxy } = plan;
+    const source = proxy ? node : standaloneCopyNode(scene, node, copied);
+    const world = source !== node && source.data !== node.data ? composeWorldPose({
+      ...adapter,
+      getPose: (key) => key === node.id ? source.pose : adapter.getPose(key),
+    }, node.id, scene.composition.compose) : plan.world;
+    const clip = !proxy && node.clipFromPose ? carriedClip(node, plan.world, run.m, run.shift, source === node) : null;
+    return {
+      source, proxy,
+      world: isBox(world) ? unshown(carryPose(world, run.m), run.shift) : undefined,
+      clip,
+      children: plan.children.map(prepare),
+    };
+  }
+  return plans.map(prepare);
+}
+
+interface PreparedCopy {
+  source: SourceNode;
+  proxy: boolean;
+  world: unknown;
+  clip: ReturnType<typeof carriedClip>;
+  children: PreparedCopy[];
+}
+
+/** Copy each reproducible node under `parent`, preserving the hierarchy through structural proxies. */
+export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId, run: CopyRun): void {
+  const prepared = prepareCopies(scene, planCopies(scene, ids, run), run);
+  const targets: Target[] = [];
+  const copyOf = new Map<NodeId, NodeId>();
+  const relink = new Map<NodeId, readonly NodeId[]>();
+  const relock: NodeId[] = [];
+  function insert(copy: PreparedCopy, parent: NodeId): void {
+    const { source, proxy, world, clip, children } = copy;
+    const id = scene.add({
+      ...copySpec(source, proxy), parent,
+      layer: proxy ? scene.get(parent)!.layer : source.layer,
+      ...(!proxy && source.dependsOn === 'children' ? { dependsOn: 'children' } : {}),
+      ...(clip?.clipFromPose ? { clipFromPose: clip.clipFromPose } : {}),
+    });
+    targets.push({ id, parent, world });
+    if (!proxy) {
+      copyOf.set(source.id, id);
+      if (Array.isArray(source.dependsOn)) relink.set(id, source.dependsOn);
+    }
+    if (source.locked === true) relock.push(id);
+    let home = id;
+    if (children.length > 0 && clip !== null && clip.clipFromPose === undefined) {
+      home = scene.add({ ...clip, parent: id });
+      targets.push({ id: home, parent: id, world: clip.pose });
+    }
+    for (const child of children) insert(child, home);
+  }
+  for (const copy of prepared) insert(copy, parent);
+  for (const [id, deps] of relink) scene.setDependsOn(id, deps.map((dep) => copyOf.get(dep) ?? dep));
+  placeCopies(scene, targets);
+  for (const id of relock) scene.setLocked(id, true);
+}
+
+function copySpec(node: SourceNode, proxy: boolean) {
+  const { locked: _lock, ...fields } = statedFields(node);
+  if (proxy) {
+    const { clip: _clip, consumesChildren: _consumes, lod: _lod, ...structural } = fields;
+    const { fill, stroke, opacity } = (node.data ?? {}) as { fill?: unknown; stroke?: unknown; opacity?: unknown };
+    return { kind: 'group' as const, pose: node.pose, data: { fill, stroke, opacity }, ...structural };
+  }
+  const { clip, ...rest } = fields;
   return {
-    ...(group.clip !== undefined ? { clip: group.clip } : {}),
-    ...(group.clipFromPose ? { clipFromPose: group.clipFromPose } : {}),
+    kind: node.kind,
+    pose: node.pose,
+    data: node.data,
+    ...rest,
+    ...(clip !== undefined && !node.clipFromPose ? { clip } : {}),
+    ...(node.derivePose ? { derivePose: node.derivePose } : {}),
+    ...(node.derivePath ? { derivePath: node.derivePath } : {}),
+    ...(node.layout ? { layout: node.layout } : {}),
   };
 }
 
-/**
- * Add a group under `parent` drawn at `world`, a document pose, clipping as `group` does: one instance of a clipped
- * symmetry group's contents, the originals or one copy, clipped on its own as the live copy was. Its pose is stated,
- * never derived from its children, so the clip is not remade from what it holds; it keeps `group`'s `data.path`, which
- * an `outline` clip reads.
- */
-export function addInstance(scene: AnyScene, group: SceneNode<unknown, string, unknown>, parent: NodeId, world: unknown): NodeId {
-  const path: unknown = (group.data as { path?: unknown } | null | undefined)?.path;
-  return scene.add({
-    kind: 'group',
-    layer: group.layer,
-    pose: localPoseUnder(scene, world, parent) ?? world,
-    data: path !== undefined ? { path } : {},
-    parent,
-    ...clipFieldsOf(group),
-  });
-}
-
-/** Copy each of `ids` and everything under it, carried through `run.m`, under `parent`: each copy that derives from an
- *  id list follows the copies made with it, and a copy of a locked node is locked once its children are in. */
-export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId, run: CopyRun): void {
-  const copyOf = new Map<NodeId, NodeId>();
-  for (const id of ids) copySubtree(scene, id, parent, run, copyOf);
-  followCopies(scene, copyOf);
-  for (const [from, sub] of copyOf) if (scene.get(from)?.locked === true) scene.setLocked(sub, true);
-}
-
-/**
- * Add `id` and everything under it, carried through `run.m`, under `parent`, noting each copy in `copyOf`. Each
- * copy keeps its node's kind, data, stated fields and derivations, so a declared clip, a
- * unit scope and a mark's own children come with it; its pose goes through
- * {@link carryPose} from where it shows, which carries what the node clips to as well, since a
- * clip is drawn in its node's pose. A node whose pose derives from its
- * children keeps that derivation and is placed by them, or at its carried pose when it has none.
- */
-function copySubtree(scene: AnyScene, id: NodeId, parent: NodeId, run: CopyRun, copyOf: Map<NodeId, NodeId>): void {
-  const node = scene.get(id);
-  if (!node) return;
-  if (!samePlane(scene, node.layer, run.layer)) {
-    run.skipped.push(id);
-    return;
+function placeCopies(scene: AnyScene, placements: readonly Target[]): void {
+  const pending = new Map(placements.map((placement) => [placement.id, placement]));
+  const resolved = new Set<NodeId>();
+  function resolve(id: NodeId): void {
+    if (resolved.has(id)) return;
+    resolved.add(id);
+    place(id);
+    if (scene.get(id)?.dependsOn === 'children') for (const child of scene.childrenOf(id)) resolve(child);
   }
-  const derived = node.dependsOn !== undefined && node.derivePose !== undefined;
-  const world = worldPoseOf(scene, id, 'shown');
-  // A derived pose is placed by what it derives from, and falls back to the carried one when that gives none.
-  const carried = isBox(world) ? localPoseUnder(scene, unshown(carryPose(world, run.m), run.shift), parent) : null;
-  if (!derived && carried === null) {
-    run.skipped.push(id);
-    return;
+  function place(id: NodeId): void {
+    const placement = pending.get(id);
+    if (!placement) return;
+    pending.delete(id);
+    const { parent, world } = placement;
+    const node = scene.get(id)!;
+    place(parent);
+    if (Array.isArray(node.dependsOn)) for (const dep of node.dependsOn) resolve(dep);
+    if (world === undefined) return;
+    const local = localPoseUnder(scene, world, parent);
+    if (local === null) throw new Error(`bakeSymmetry: "${node.id}" would sit in a singular frame`);
+    scene.setPose(id, local);
   }
-  const sub = scene.add({
-    kind: node.kind,
-    layer: node.layer,
-    pose: carried ?? node.pose,
-    data: node.data,
-    parent,
-    // Locked once its children are in, as core's copyOps does.
-    ...withoutLock(statedFields(node)),
-    ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
-    ...(node.derivePose ? { derivePose: node.derivePose } : {}),
-    ...(node.derivePath ? { derivePath: node.derivePath } : {}),
-    ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
-    ...(node.layout ? { layout: node.layout } : {}),
-  });
-  copyOf.set(id, sub);
-  for (const c of scene.childrenOf(id)) copySubtree(scene, c, sub, run, copyOf);
-}
-
-function withoutLock<T extends { locked?: boolean }>(fields: T): Omit<T, 'locked'> {
-  const { locked: _l, ...rest } = fields;
-  return rest;
-}
-
-/** Point each copy that derives from an id list at the copies made with it, and at the original of any that was not
- *  copied. Core's `copyOps` stores such a copy plain instead, since 2026-12-25; a bake still keeps the link. */
-function followCopies(scene: AnyScene, copyOf: ReadonlyMap<NodeId, NodeId>): void {
-  for (const sub of copyOf.values()) {
-    const deps = scene.get(sub)?.dependsOn;
-    if (Array.isArray(deps) && deps.some((d) => copyOf.has(d))) scene.setDependsOn(sub, deps.map((d) => copyOf.get(d) ?? d));
-  }
+  for (const { id } of placements) place(id);
 }

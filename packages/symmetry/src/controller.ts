@@ -1,20 +1,21 @@
-import { createEmitter, deepEqual } from '@weasel-js/registry';
-import { ANY_MODS, hitPredicate, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
+import { createEmitter } from '@weasel-js/registry';
+import { ANY_MODS, hitPredicate, inPlane, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
-  centerUnder, editSymmetries, isSymmetryGroup, poseAtCenter, symmetryOf, symmetrySpecOf, symmetryGroupOf,
+  centerUnder, editSymmetries, isSymmetryGroup, symmetryOf, symmetryGroupOf,
   symmetryGroupSpec, type SymmetryReading,
 } from './group';
-import { keepContentsPut, reachFrom } from './frames';
+import { reachFrom } from './frames';
+import { centerMove, createSymmetryPreviews, withSymmetrySpec } from './preview';
 import { createSymmetryHandleAction, SYMMETRY_HANDLE_ACTION_ID } from './handleDrag';
-import { SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, createSymmetryGuideLayer, hasAxis, type SymmetryGuideStyle } from './guide';
+import { SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, createSymmetryGuideLayer, hasAxis, type SymmetryGuideStyle, type SymmetryHandlePress } from './guide';
 import type { SymmetrySpec } from './kinds';
 import type { Point } from '@weasel-js/geom';
 
 /** What changes on a group: its spec, its center, or both. */
 export interface SymmetryChange {
   spec?: Partial<SymmetrySpec>;
-  /** The world center, left as it is for a group in a singular frame, where no stored center draws there. */
+  /** The center in the group’s layer world, left as it is if its parent frame is singular or its contents cannot be kept in place. */
   center?: Point;
 }
 
@@ -35,7 +36,7 @@ export interface SymmetryController {
   /** Hear that the active group, or anything about it, changed, an Undo, a Redo or another edit included. */
   subscribe(listener: () => void): () => void;
   /** Add an empty group, one undo step, and make it the active one. Its layer
-   *  defaults to the one a top-level insert goes on (`insertLayerOf`). `center` is in the world, as every
+   *  defaults to the parent’s layer or the top-level insertion layer (`insertLayerOf`). `center` is in the world, as every
    *  center the controller reads and takes is, wherever `parent` puts it.
    *  Under a singular frame, where every stored center draws flat, it stores
    *  `center` as given. */
@@ -44,8 +45,8 @@ export interface SymmetryController {
   read(id: NodeId | null): SymmetryReading | null;
   /** Change a group, one undo step. */
   update(id: NodeId, change: SymmetryChange, label?: string): void;
-  /** Change a group with no undo step, for the frames of a drag. */
-  preview(id: NodeId, change: SymmetryChange): void;
+  /** Show a drag frame without editing the group. Pass null to release the preview. */
+  preview(id: NodeId, change: SymmetryChange | null): void;
   /** Replace a group with a plain one holding real copies. See {@link bakeSymmetry}. */
   bake(id: NodeId): BakeResult | null;
   /**
@@ -78,6 +79,7 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
   let activeId: NodeId | null = null;
   let drawing = true;
   const listeners = createEmitter();
+  const preview = createSymmetryPreviews(scene);
   const notify = () => listeners.emit();
   // While anyone listens, every scene change may be an Undo, a Redo or another edit of the active group, and a scroll
   // moves the shown center `read` answers.
@@ -95,9 +97,11 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
       heard = ctrl.active();
       const offDoc = scene.subscribe(onScene);
       const offScroll = scene.scroll.subscribe(onScene);
+      const offOverrides = scene.overrides.subscribe(onScene);
       offScene = () => {
         offDoc();
         offScroll();
+        offOverrides();
       };
     }
     return () => {
@@ -109,27 +113,20 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     };
   };
 
-  /** Apply `change` to group `id`, answering whether it wrote anything. */
-  const write = (id: NodeId, change: SymmetryChange): boolean => {
+  const write = (id: NodeId, change: SymmetryChange): void => {
     const node = scene.get(id);
-    if (!node || !isSymmetryGroup(scene, id)) return false;
-    let wrote = false;
+    if (!node || !isSymmetryGroup(scene, id)) return;
     if (change.spec) {
-      const now = symmetrySpecOf(node.data);
-      const stored: unknown = (node.data as { symmetry?: unknown } | null | undefined)?.symmetry;
-      // Fields this version does not read stay as the file had them.
-      const spec = { ...(typeof stored === 'object' && stored !== null ? stored : {}), ...change.spec };
-      if (!deepEqual(symmetrySpecOf({ symmetry: spec }), now)) {
-        scene.update(id, { data: { ...(node.data as object), symmetry: spec } });
-        wrote = true;
-      }
+      const data = withSymmetrySpec(node.data, change.spec);
+      if (data !== node.data) scene.update(id, { data });
     }
-    const at = change.center && centerUnder(scene, change.center, node.parent);
-    if (!at) return wrote;
-    const pose = { ...(node.pose as object), ...poseAtCenter(at) };
-    if (deepEqual(pose, node.pose)) return wrote;
-    keepContentsPut(scene, id, () => scene.setPose(id, pose));
-    return true;
+    if (!change.center) return;
+    const move = centerMove(scene, id, change.center);
+    if (!move) return;
+    scene.setPose(id, move.pose);
+    scene.unlocked(() => {
+      for (const [child, pose] of move.contents) scene.setPose(child, pose);
+    });
   };
 
   const ctrl: SymmetryController = {
@@ -147,8 +144,9 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     },
     subscribe,
     create({ center, symmetry, layer, parent }) {
+      const parentLayer = parent == null ? undefined : scene.get(parent)?.layer;
       const id = scene.add(symmetryGroupSpec({
-        layer: layer ?? insertLayerOf(scene) ?? 'default', center: centerUnder(scene, center, parent ?? null) ?? center,
+        layer: layer ?? parentLayer ?? insertLayerOf(scene) ?? 'default', center: centerUnder(scene, center, parent ?? null) ?? center,
         ...(symmetry ? { symmetry } : {}),
         ...(parent !== undefined ? { parent } : {}),
       }) as never);
@@ -159,9 +157,7 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     update(id, change, label = 'Change symmetry') {
       scene.batch(label, () => write(id, change));
     },
-    preview(id, change) {
-      scene.untracked(() => write(id, change));
-    },
+    preview,
     bake: (id) => bakeSymmetry(scene, id),
     contribution: undefined as unknown as SurfaceContribution,
   };
@@ -178,15 +174,20 @@ function symmetryContribution(ctrl: SymmetryController, opts: CreateSymmetryOpti
       const id = ctrl.active();
       const g = symmetryOf(scene, id);
       if (g === null || id === null) return null;
+      const parallax = scene.layers.find((layer) => layer.id === scene.get(id)?.layer)?.parallax;
+      const state = { group: id, ...g, ...(parallax ? { parallax } : {}) };
       // A locked group takes no edit, so its guide offers no handle.
-      if (scene.isLocked(id)) return { group: id, ...g, locked: true };
+      if (scene.isLocked(id)) return { ...state, locked: true };
       // Only the angle knob reads the reach, and only a kind with an axis shows one.
-      return hasAxis(g.spec) ? { group: id, ...g, reach: reachFrom(scene, id, g.center) } : { group: id, ...g };
+      return hasAxis(g.spec) ? { ...state, reach: reachFrom(scene, id, g.center) } : state;
     },
     subscribe: ctrl.subscribe,
   }, opts.guide);
 
-  const action = createSymmetryHandleAction(ctrl);
+  const action = inPlane(createSymmetryHandleAction(ctrl), (_deps, affordance) => {
+    const press = affordance?.payload as SymmetryHandlePress | undefined;
+    return press ? scene.get(press.group as NodeId)?.layer : undefined;
+  });
   return {
     id: 'weasel-symmetry',
     eligibility: { claimed: [SYMMETRY_GUIDE_ID] },

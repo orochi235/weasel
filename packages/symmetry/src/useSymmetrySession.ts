@@ -27,9 +27,6 @@ export interface SymmetrySession {
   hold(id: NodeId | null): void;
 }
 
-const sameSpec = (a: Pick<SymmetrySpec, 'kind' | 'angle'>, b: Pick<SymmetrySpec, 'kind' | 'angle'>) =>
-  a.kind === b.kind && a.angle === b.angle;
-
 /** Whether `parent` is the top of the document: no node, or a page. */
 const atTop = (scene: SymmetryController['scene'], parent: NodeId | null) => parent == null || scene.get(parent)?.page !== undefined;
 
@@ -49,31 +46,36 @@ function existingGroup(ctrl: SymmetryController): NodeId | null {
 export function useSymmetrySession(
   scene: SymmetryController['scene'], spec: Pick<SymmetrySpec, 'kind' | 'angle'>, page: SymmetrySessionPage,
 ): SymmetrySession {
-  const [held, setHeld] = useState<NodeId | null>(null);
+  const { kind, angle } = spec;
+  const [session, setSession] = useState<{ scene: typeof scene; id: NodeId } | null>(null);
+  const held = session?.scene === scene ? session.id : null;
+  if (session !== null && session.scene !== scene) setSession(null);
   const controller = useMemo(() => createSymmetry(scene), [scene]);
 
   useLayoutEffect(() => {
     if (held === null) return undefined;
     return scene.subscribe(() => {
-      if (controller.read(held) === null) setHeld(null);
+      if (controller.read(held) === null) setSession(null);
     });
   }, [scene, controller, held]);
 
   useLayoutEffect(() => {
     const id = held !== null && controller.read(held) !== null ? held : null;
     controller.setActive(id);
-    if (id !== null && !sameSpec(controller.read(id)!.spec, spec)) controller.update(id, { spec });
-  }, [controller, held, spec]);
+    if (id === null || scene.isLocked(id)) return;
+    const current = controller.read(id)!.spec;
+    if (current.kind !== kind || current.angle !== angle) controller.update(id, { spec: { kind, angle } });
+  }, [scene, controller, held, kind, angle]);
 
   const toggle = () => {
     if (held !== null) {
-      setHeld(null);
+      setSession(null);
       return;
     }
     const center = { x: (page.x ?? 0) + page.width / 2, y: (page.y ?? 0) + page.height / 2 };
     const parent = page.id === undefined ? null : pageNodeOf(scene, page.id);
-    setHeld(existingGroup(controller) ?? controller.create({ center, symmetry: spec, parent }));
+    setSession({ scene, id: existingGroup(controller) ?? controller.create({ center, symmetry: { kind, angle }, parent }) });
   };
-  const hold = (id: NodeId | null) => setHeld(id !== null && controller.read(id) !== null ? id : null);
+  const hold = (id: NodeId | null) => setSession(id !== null && controller.read(id) !== null ? { scene, id } : null);
   return { controller, held, toggle, hold };
 }
