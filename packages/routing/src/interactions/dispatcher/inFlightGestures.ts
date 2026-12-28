@@ -38,7 +38,7 @@ export interface InFlightGestures {
   takeAll(keep?: (gestureId: string) => boolean): Array<[string, OngoingHandle]>;
   /** The ids of the entries that own a gesture in flight, and {@link UNOWNED_CHANNEL}
    *  for one no entry owns: the matcher's `engagedChannels`. */
-  engagedOwners(): ReadonlySet<string>;
+  engagedOwners(excluding?: ReadonlySet<string>): ReadonlySet<string>;
   /** What the gesture begun last currently is, where its handle or action says. See
    *  `OngoingHandle.cursor` and `Action.activeCursor`. */
   cursor(): CursorSpec | null;
@@ -142,10 +142,11 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       all.forEach(([gestureId], i) => { settle(gestureId, slotsLeft[i]); });
       return all;
     },
-    engagedOwners() {
+    engagedOwners(excluding) {
       if (slots.size === 0) return EMPTY_ENGAGED;
       const out = new Set<string>();
       for (const [id, { ownerId }] of slots) {
+        if (excluding?.has(id)) continue;
         if (ownerId != null) out.add(ownerId);
         else if (!isKeyHeldGestureId(id)) out.add(UNOWNED_CHANNEL);
       }

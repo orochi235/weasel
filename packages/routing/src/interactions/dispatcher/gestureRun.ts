@@ -86,11 +86,20 @@ export function endPassed(run: GestureRun, event: InputEvent, record: GestureRec
   return { passed: new Set([...drag.passed, drag.action]), trail, ...(watch ? { watch } : {}) };
 }
 
-function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, except?: string): boolean {
-  const ending = [...run.inFlight.handles.keys()]
-    .filter((id) => isMultiTouchGestureId(id) && id !== except)
-    .map((id) => [id, run.inFlight.slotOf(id)!] as const);
-  return ending.map(([id, slot]) => endGesture(run, id, event, reason, slot)).some(Boolean);
+function multitouchIds(inFlight: InFlightGestures, except?: string): string[] {
+  return [...inFlight.handles.keys()].filter((id) => isMultiTouchGestureId(id) && id !== except);
+}
+
+/** Gestures the input cancels before it can be ranked against the remaining owners. */
+export function endingBeforeRanking(inFlight: InFlightGestures, event: InputEvent): string[] | undefined {
+  if (event.kind !== 'multitouch' || event.centroid === undefined || event.end !== undefined) return undefined;
+  const id = gestureIdFor(event);
+  return inFlight.handles.has(id) ? undefined : multitouchIds(inFlight, id);
+}
+
+function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, ids = multitouchIds(run.inFlight)): void {
+  const ending = ids.map((id) => [id, run.inFlight.slotOf(id)!] as const);
+  for (const [id, slot] of ending) endGesture(run, id, event, reason, slot);
 }
 
 /** End every gesture in flight, with a context that carries no event. */
@@ -183,13 +192,8 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
   if (event.kind === 'wheel') return claimWheel(run, event);
   const settled = settledInFlight(run, event, reach);
   if (settled === 'handled') pumpSettled(run, event);
-  // A hand is doing one multitouch gesture at a time, but the gesture id
-  // carries the finger count — so a finger landing mid-gesture names a
-  // different one, and the handle the hand has left is canceled here. (A
-  // finger lifting arrives as an `end` event.)
-  if (settled === undefined && event.kind === 'multitouch' && event.centroid !== undefined) {
-    endMultiTouch(run, event, 'cancel', gestureIdFor(event));
-  }
+  const ending = settled === undefined ? endingBeforeRanking(run.inFlight, event) : undefined;
+  if (ending) endMultiTouch(run, event, 'cancel', ending);
   return settled;
 }
 

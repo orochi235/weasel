@@ -232,7 +232,8 @@ export interface Dispatcher {
    * and reports the bailing action. Keep `enabled()` accurate on actions
    * that rely on prediction (hover cursors). Likewise a wheel that a gesture
    * in flight claims through its handle's `onWheel` is predicted as the
-   * bindings alone would take it: asking `onWheel` would run it.
+   * bindings alone would take it: asking `onWheel` would run it. Prediction also
+   * cannot see state changed by `onEnd` when a new finger count replaces a gesture.
    */
   resolveOnly(event: InputEvent, ctx: DispatcherContext): ResolveOnlyResult | null;
 
