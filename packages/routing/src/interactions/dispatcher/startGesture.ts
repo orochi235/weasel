@@ -96,8 +96,10 @@ function startGesture(
   if (inFlight.handles.has(gestureId)) return 'fired';
   const record = recordFor(run, event, match, action, routed, taken);
   const pressCtx = withPressScope(ctxFor(run, event, deps, record.facts), run.scope());
-  if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
   const { endings } = run;
+  const spent = (): boolean => run.endings !== endings || inFlight.handles.has(gestureId);
+  if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
+  if (spent()) return 'fired';
   let begun: ReturnType<typeof startHandle>;
   try {
     begun = startHandle(run, event, match, action, record, pressCtx);
@@ -108,14 +110,13 @@ function startGesture(
   }
   const { handle, ...held } = begun;
   // `start` tore the dispatcher down, or a dispatch from inside it opened another gesture in this slot, which keeps it.
-  const spent = run.endings !== endings || inFlight.handles.has(gestureId);
   // Empty handle = "matched at the binding level but decided at runtime
   // not to handle this gesture" (missing dep, wrong affordance, wrong
   // selection kind, etc.). The widely-used early-return-empty pattern
   // depends on the dispatcher falling through to the next match —
   // otherwise the binding silently swallows the gesture.
-  if (isEmptyOngoingHandle(handle)) return spent ? 'fired' : 'empty-handle';
-  if (spent) {
+  if (isEmptyOngoingHandle(handle)) return spent() ? 'fired' : 'empty-handle';
+  if (spent()) {
     // Nothing would end what it returned.
     runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
     return 'fired';

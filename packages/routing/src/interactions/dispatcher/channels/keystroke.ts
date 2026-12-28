@@ -2,6 +2,7 @@
 import { noteRefusal } from '../../actions/refusal';
 import { takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
+import { reserveHeldTwin } from '../heldKeyReservation';
 import type { InputEvent } from '../matcher';
 import { physicalKey } from './keysDown';
 import type { HeldKey } from './overKeys';
@@ -28,6 +29,7 @@ export function pressKeystroke(
 ): boolean {
   // Both forms dispatch: each has its own gesture id and spec kind, so neither fires twice.
   const { keyEv, heldEv } = keystrokeEvents(e, mods);
+  const reservation = reserveHeldTwin(keyEv, heldEv);
   const keyResult = core.dispatch(keyEv, undefined, reach, (r) => noteRefusal(e, r));
 
   // Always dispatch key-held DOWN, even on autorepeat. The dispatcher's
@@ -41,7 +43,8 @@ export function pressKeystroke(
     held.set(physicalKey(e), { key: e.key, ...codeOf(e), withCmd: e.metaKey, on: heldOn, view: core.routedView() });
   }
 
-  const handled = keyResult === 'handled' || heldResult === 'handled';
+  const resumed = reservation.finish?.(reservation.released);
+  const handled = keyResult === 'handled' || heldResult === 'handled' || resumed === 'handled';
   if (handled) {
     takeEvent(e);
     e.preventDefault();

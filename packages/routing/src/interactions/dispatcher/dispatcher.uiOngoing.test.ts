@@ -26,6 +26,16 @@ function makeOngoingAction(id: string, hooks: Partial<OngoingHandle> & {
 }
 
 describe('Dispatcher.beginUiOngoing', () => {
+  it('returns null when a subscriber supersedes a begin', () => {
+    const action = makeOngoingAction('scrub', { onEnd: vi.fn() });
+    const d = createDispatcher({ getAction: () => action });
+    const off = d.subscribe(() => {
+      off();
+      expect(d.beginUiOngoing('scrub', {})?.active).toBe(true);
+    });
+    expect(d.beginUiOngoing('scrub', {})).toBeNull();
+  });
+
   it('returns null when the action is unknown', () => {
     const d = createDispatcher({ getAction: () => undefined });
     expect(d.beginUiOngoing('missing', {})).toBeNull();

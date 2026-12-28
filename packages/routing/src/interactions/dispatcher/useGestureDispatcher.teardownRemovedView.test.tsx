@@ -5,7 +5,7 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useRef, type ReactElement, type ReactNode } from 'react';
 import { useGestureDispatcher, type DispatcherViewTarget } from './useGestureDispatcher';
 import { createDispatcher } from './dispatcher';
-import { ActiveToolContextProvider } from '../actions/activeToolContext';
+import { ActiveToolContextProvider, useActiveToolContext, type ActiveToolContextValue } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useAction, useActionsRegistry } from '../actions/ActionsProvider';
 import type { Action } from '../actions/action';
@@ -25,12 +25,15 @@ function mount(action: Action) {
     id: 'panel', dispatcher: panel, affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined,
   };
   const live = { targets: [target] };
+  let tool!: ActiveToolContextValue;
+  const entriesById = new Map([['first', { id: 'first', eligibility: { focus: true } }], ['other', { id: 'other', eligibility: { focus: true } }]]);
   function Mount({ enabled }: { enabled: boolean }): ReactNode {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const registry = useActionsRegistry();
     useAction(action);
+    tool = useActiveToolContext();
     useGestureDispatcher({
-      canvasRef, actions: registry!, entriesById: new Map(), enabled,
+      canvasRef, actions: registry!, entriesById, enabled,
       views: { targets: () => live.targets, resolver },
     });
     return <canvas ref={canvasRef} data-testid="c" />;
@@ -43,9 +46,11 @@ function mount(action: Action) {
     </DepRegistryProvider>
   );
   const { rerender } = render(tree(true));
+  act(() => { tool.setActive('first'); });
   const canvas = document.querySelector('[data-testid="c"]')!;
   return {
     panel, canvas,
+    switchTool: () => act(() => { tool.setActive('other'); }),
     removeView: (): void => { live.targets = []; },
     disable: (): void => { rerender(tree(false)); },
   };
@@ -69,9 +74,10 @@ describe('a gesture on a view removed from the targets while it runs', () => {
     expect(panel.inFlight().size).toBe(0);
   });
 
-  it('ends a drag when the listeners are torn down', () => {
+  it.each(['disable', 'switchTool'] as const)('ends a removed view drag on %s', (end) => {
     const ended: string[] = [];
-    const { panel, canvas, removeView, disable } = mount(ongoing('test.drag', { kind: 'drag' }, ended));
+    const setup = mount(ongoing('test.drag', { kind: 'drag' }, ended));
+    const { panel, canvas, removeView } = setup;
     const pointer = (type: string, x: number): void => {
       act(() => {
         canvas.dispatchEvent(new PointerEvent(type, {
@@ -83,7 +89,7 @@ describe('a gesture on a view removed from the targets while it runs', () => {
     pointer('pointermove', 190);
     expect(panel.inFlight().size).toBe(1);
     removeView();
-    disable();
+    setup[end]();
     expect(ended).toEqual(['cancel']);
     expect(panel.inFlight().size).toBe(0);
   });

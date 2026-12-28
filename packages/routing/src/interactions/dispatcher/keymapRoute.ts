@@ -5,6 +5,7 @@
  * binding but the keymap's.
  */
 import { canLongPress, isContextPress } from '@weasel-js/gestures';
+import { heldKeyReservation } from './heldKeyReservation';
 import type { InputEvent } from './matcher';
 import type { DispatcherContext } from './dispatcherApi';
 import { capabilitiesAllowed, type CapabilityTag } from '@weasel-js/modes';
@@ -22,8 +23,8 @@ export interface KeymapPasses {
   binds(event: InputEvent): boolean;
   /** Whether a binding of the innermost keymap would fire on `event` now, its gates asked, without running one. */
   fires(event: InputEvent): boolean;
-  /** Whether a gesture is in flight. */
-  engaged(): boolean;
+  /** Offer Escape to gestures in flight and report whether any ended. */
+  cancelGesture(offer: () => void): boolean;
   /** Route without closing a keymap or noting what it saw: a prediction of what a dispatch would do. */
   quiet?: boolean;
 }
@@ -123,14 +124,9 @@ export function routeThroughKeymap(
   if (verdict === 'cascaded') return passes.run('none', event);
 
   if (isPlainEscape(event)) {
-    // A gesture in flight — a key held through a keymap, say — is Escape's to cancel before the keymap's to close.
-    // Whether it did is whether the gesture is gone, not whether a binding handled the key.
-    if (passes.engaged()) {
-      passes.run('none', event);
-      if (!passes.engaged()) {
-        effects.spent();
-        return 'handled';
-      }
+    if (passes.cancelGesture(() => { passes.run('none', event); })) {
+      effects.spent();
+      return 'handled';
     }
     effects.closeInnermost();
     return 'handled';
@@ -142,19 +138,22 @@ export function routeThroughKeymap(
   }
 
   if (isKey) {
-    // A keymap whose held form of the key would fire takes the keystroke on its twin.
-    if (event.kind === 'key' && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) return 'unhandled';
-    // A bare modifier, a Ctrl or Cmd chord, and Tab go on as usual and close nothing:
-    // a keymap is no reason to lose copy, paste or focus.
-    if (MODIFIER_KEYS.has(event.key) || event.ctrlKey || event.metaKey || event.key === 'Tab') {
-      return passes.run('none', event);
+    const reservation = passes.quiet ? undefined : heldKeyReservation(event);
+    // A held binding gets first refusal on both halves of the keystroke.
+    if (event.kind === 'key' && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) {
+      if (reservation) reservation.withheld = true;
+      return 'unhandled';
     }
+    // A bare modifier, a Ctrl or Cmd chord, and Tab go on as usual and close nothing.
+    const goesOn = MODIFIER_KEYS.has(event.key) || event.ctrlKey || event.metaKey || event.key === 'Tab';
     const entry = ctx.entriesById.get(open.id)?.eligibility.keymap;
     const own = typeof entry === 'object' ? entry.unbound : undefined;
-    if ((own ?? ctx.leaderUnbound ?? DEFAULT_KEYMAP_UNBOUND) === 'modal') {
+    if (!goesOn && (own ?? ctx.leaderUnbound ?? DEFAULT_KEYMAP_UNBOUND) === 'modal') {
       effects.swallowed();
       return 'handled';
     }
+    if (reservation?.withheld) reservation.released = true;
+    if (goesOn) return passes.run('none', event);
     effects.cascaded();
     return passes.run('none', event);
   }
@@ -164,12 +163,14 @@ export function routeThroughKeymap(
     return 'unhandled';
   }
 
+  const openings = stack.openings?.();
   const outcome = passes.run('none', event);
+  const sameLevel = stack.innermost()?.id === open.id && stack.openings?.() === openings;
   const stroke = STROKES.has(event.kind) || (event.kind === 'pointerdown' && outcome === 'handled');
   // A click the keymap passes on may be the first of a double click it binds, and a long-press nothing took is
   // followed by the context menu the recognizer falls back to.
-  const firstOfDouble = event.kind === 'click' && passes.binds(settled(event, 'doubleclick'));
-  const fallsBack = event.kind === 'longpress' && outcome === 'unhandled'
+  const firstOfDouble = sameLevel && event.kind === 'click' && passes.binds(settled(event, 'doubleclick'));
+  const fallsBack = sameLevel && event.kind === 'longpress' && outcome === 'unhandled'
     && passes.binds({ ...event, kind: 'contextmenu' });
   // Past the keymaps: a leader it ran opens its keymap in place of the tapped ones it went past.
   if (stroke && !firstOfDouble && !fallsBack) effects.inputSeen(true);
@@ -192,7 +193,7 @@ export function keptByKeymap(
     },
     binds: fires,
     fires,
-    engaged: () => false,
+    cancelGesture: () => false,
     quiet: true,
   });
   return outcome !== undefined && !passedOn;

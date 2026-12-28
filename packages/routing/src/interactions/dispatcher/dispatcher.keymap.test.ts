@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { held, key } from '@weasel-js/gestures';
+import { pressKeystroke } from './channels/keystroke';
 import { createDispatcher } from './dispatcher';
 import type { DispatcherContext } from './dispatcher';
 import { makeCtx, makeRegistry } from './testing/dispatcherStubs';
@@ -138,6 +139,34 @@ describe('the dispatcher with a keymap open', () => {
     expect(outside.run).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    { chord: 'Ctrl+h', unbound: 'modal', reachesOutside: true, starts: false },
+    { chord: 'h', unbound: 'cascade', reachesOutside: true, starts: false },
+    { chord: 'h', unbound: 'modal', reachesOutside: false, starts: false },
+    { chord: 'h', unbound: 'cascade', reachesOutside: false, starts: true },
+  ] as const)('settles $chord in a $unbound keymap after its held binding tries to start ($starts)', ({
+    chord, unbound, reachesOutside, starts,
+  }) => {
+    stack.push('loupe', 'Loupe');
+    const start = vi.fn(() => starts ? { kind: 'hold' } : {});
+    const hold: Action = { ...insideHeld, invoker: { timing: 'ongoing', start } };
+    const ctx = ctxFor();
+    outside.defaultBinding = key(chord);
+    const entry = { ...keymap(unbound), bindings: [{ spec: held(chord), actionId: hold.id }] };
+    const d = createDispatcher();
+    const inputCtx = { ...ctx, actions: makeRegistry([hold, outside]), entriesById: new Map([[entry.id, entry]]) };
+    const ctrlKey = chord.startsWith('Ctrl+');
+    const e = new KeyboardEvent('keydown', { key: 'h', ctrlKey, cancelable: true });
+    stack.batch(() => pressKeystroke({
+      dispatch: (event, _on, keyReach, refused) => d.handleInput(event, { ...inputCtx, keyReach, refused }),
+      dispatcherNow: () => d,
+      routedView: () => null,
+    }, new Map(), e, { altKey: false, ctrlKey }, { held: true, over: false }));
+    expect(start).toHaveBeenCalledOnce();
+    expect(outside.run).toHaveBeenCalledTimes(reachesOutside ? 1 : 0);
+    expect(e.defaultPrevented).toBe(true);
+  });
+
   it('closes on Escape without reaching an Escape binding outside', () => {
     stack.push('loupe', 'Loupe');
     const d = createDispatcher();
@@ -155,6 +184,22 @@ describe('the dispatcher with a keymap open', () => {
     expect(outsideEscape.run).toHaveBeenCalledOnce();
     expect(d.inFlight().size).toBe(1);
     expect(stack.open()).toEqual([]);
+  });
+
+  it('keeps the keymap open when Escape ends a hold but leaves a scrub in flight', () => {
+    const scrub: Action = { id: 'scrub', label: 'scrub', invoker: { timing: 'ongoing', start: () => ({ kind: 'scrub' }) } };
+    const hold: Action = { ...insideHeld, defaultBinding: held('H'), invoker: { timing: 'ongoing', start: () => ({ kind: 'hold' }) } };
+    const d = createDispatcher({ getAction: () => scrub });
+    const ctx = ctxFor();
+    const inputCtx = { ...ctx, actions: makeRegistry([hold, outsideEscape]) };
+    outsideEscape.run.mockImplementation(() => { d.cancelAll('cancel', { keepUi: true }); });
+    expect(d.beginUiOngoing('scrub', {})).not.toBeNull();
+    keystroke(d, inputCtx, 'H');
+    expect(d.inFlight().size).toBe(2);
+    stack.push('loupe', 'Loupe');
+    keystroke(d, inputCtx, 'Escape');
+    expect(d.inFlight().size).toBe(1);
+    expect(stack.innermost()?.id).toBe('loupe');
   });
 
   it('lets a bare modifier through without closing', () => {
@@ -192,6 +237,20 @@ describe('the dispatcher with a keymap open', () => {
       expect(stack.open().map((k) => k.id)).toEqual([...beneath, 'other']);
     });
   }
+
+  it.each([false, true])('settles the original keymap when a click opens a double-click keymap (original binds=%s)', (binds) => {
+    const doubleClick = { spec: { kind: 'doubleClick' } as const, actionId: 'inside' };
+    const loupe = keymap();
+    const entries = new Map<string, Contribution<never>>([
+      ['loupe', { ...loupe, bindings: [...loupe.bindings!, ...(binds ? [doubleClick] : [])] }],
+      ['other', { id: 'other', eligibility: { keymap: true }, bindings: [doubleClick] }],
+    ]);
+    stack.push('loupe', 'Loupe');
+    outsideClick.run.mockImplementation(() => { stack.push('other', 'Other'); });
+    const d = createDispatcher();
+    stack.batch(() => d.handleInput(click, ctxFor({ entriesById: entries })));
+    expect(stack.open().map((k) => k.id)).toEqual(['other']);
+  });
 
   it('keeps the keymap whose own binding opens a nested one', () => {
     stack.push('loupe', 'Loupe');

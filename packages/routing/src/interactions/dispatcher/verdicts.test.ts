@@ -1,6 +1,8 @@
 /** `resolveAll`'s verdicts say what the walk recorded, and ask nothing the walk did not. */
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
+import { BETWEEN_GESTURES } from '../actions/betweenGestures';
+import { buildToolOffhandBindings, heldKeySpec, TOOL_OFFHAND_ID } from '../actions/toolOffhand';
 import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { immediateAction, keyAEvent, makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
@@ -27,6 +29,32 @@ describe('resolveAll and params thunks', () => {
     expect(reached).toHaveBeenCalledOnce();
     expect(below).not.toHaveBeenCalled();
   });
+});
+
+it('only checks the mode of a shadowed offhand binding when asked', () => {
+  const spec = { ...heldKeySpec(' '), phase: BETWEEN_GESTURES };
+  const bindings = buildToolOffhandBindings([{ toolId: 'pen', key: ' ', capabilities: ['scene.edit'] }]);
+  const winner = ongoingAction('hold-space', [{ spec, opts: { views: ['main'] } }], live());
+  const params = vi.fn(() => ({ toolId: 'pen', capabilities: ['scene.edit'] }));
+  const offhand = ongoingAction(TOOL_OFFHAND_ID, [...bindings, {
+    spec, opts: { id: 'offhand-thunk', params },
+  }], live());
+  const ctx = makeCtx({
+    actions: makeRegistry([winner, offhand]),
+    viewId: 'main',
+    getRuleCtx: () => ({
+      focused: true, selection: [], multiActive: false,
+      modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      action: { kind: null, id: null }, hover: null, zoom: 1, mode: 'normal', allowedCapabilities: new Set(),
+    }),
+  });
+  const event: InputEvent = { kind: 'keyHeld', key: ' ', phase: 'down', ...MODS };
+  const dispatcher = createDispatcher();
+  expect(dispatcher.resolveAll(event, ctx).map((c) => c.verdict))
+    .toEqual([{ kind: 'would-fire' }, { kind: 'shadowed' }, { kind: 'shadowed' }]);
+  expect(params).not.toHaveBeenCalled();
+  expect(dispatcher.resolveAll(event, ctx, { evaluateShadowed: true }).map((c) => c.verdict))
+    .toEqual([{ kind: 'would-fire' }, { kind: 'disabled', reason: 'mode' }, { kind: 'disabled', reason: 'mode' }]);
 });
 
 describe('a hover, which every binding that matches it hears', () => {

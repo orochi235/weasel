@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isApplePlatform, type ClickMemory } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
-import { useKitSettings, useLatest } from '@weasel-js/react';
+import { useElementTracking, useKitSettings, useLatest } from '@weasel-js/react';
 import { type ActiveToolContextValue, useActiveToolContext } from '../actions/activeToolContext';
 import { actionsNodeOf } from '../actions/ActionsProvider';
 import type { ActionsRegistry } from '../actions/registry';
@@ -118,7 +118,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     rootTargetRef.current.dispatcher,
     ...(viewsRef.current?.targets() ?? []).map((t) => t.dispatcher),
   ], [rootTargetRef, viewsRef]);
-  const dispatchersChanged = useDispatchersChanged(dispatcher, views?.subscribe);
+  const dispatchersChanged = useDispatchersChanged(allDispatchers, views?.subscribe);
   const requestRedrawRef = useLatest(requestRedraw);
   const mountedRef = useMountedRef();
   const cursorRef = useLatest({ painted: paintedCursor, sink: cursorSink });
@@ -129,16 +129,10 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const wheelFirstRef = useLatest(wheelFirst);
 
   const takeClicks = useClickMemory();
-
-  useToolLifecycle({
-    entriesById,
-    active: activeTool.active,
-    hotkeyStack: activeTool.hotkeyStack,
-    onSwitch: () => endOutgoingTool(allDispatchers(), registryRef.current),
-  });
+  const listenerSetRef = useDispatcherToolSwitch(entriesById, activeTool, allDispatchers, registryRef);
 
   const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
-  useDispatcherKeyLease(actions, canvasRef, surfaceSwaps, enabled, claimKeys, keyboard);
+  useKeyLease(actions, canvasRef, surfaceSwaps, { enabled, keyboard, claimKeys });
 
   const takePresence = usePointerPresence(takeSurface);
   const keysWindow = keysOf?.ownerDocument.defaultView;
@@ -146,7 +140,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   useEffect(() => {
     const surface = takeSurface();
     if (!surface) takePresence(null);
-    return attachInput(surface, {
+    const attached = attachInput(surface, {
       root: () => rootTargetRef.current,
       views: () => viewsRef.current,
       clientToLocal: () => clientToLocalRef.current,
@@ -177,20 +171,15 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       ingest: ingestChannel,
       carry: carryChannel,
     }, keysWindow, takePresence, enabled);
+    listenerSetRef.current = attached;
+    return () => {
+      listenerSetRef.current = null;
+      attached.detach();
+    };
   }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, takePresence, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
-    allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
+    allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, listenerSetRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 
   return useLiveBindingResolver(canvasRef, clientToLocalRef, ctxRef, rootTargetRef);
-}
-
-function useDispatcherKeyLease(
-  actions: ActionsRegistry, canvasRef: RefObject<HTMLElement | null>, surfaceSwaps: number,
-  enabled: boolean, claim: boolean, keyboard: UseGestureDispatcherOptions['keyboard'],
-): void {
-  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
-  useEffect(() => {
-    if (enabled && claim) actions.activate({ keys: keyboard !== false });
-  }, [enabled, claim, keyboard, actions]);
 }
 
 function usePointerPresence(
@@ -247,17 +236,24 @@ function usePublishedDeps(
   return { keymaps, trace };
 }
 
-/** A count that moves when the element `ref` holds after a commit is not the one last taken with `take`: what an
- *  effect reading `ref.current` through `take` depends on, so a host that keeps one ref and swaps the element under
- *  it re-runs the effect. Checked after the commit, once every ref in it is attached. Not `useCommittedElement`:
- *  that renders its host twice on mount, and this host is the canvas. */
+/** Rebind for element or document swaps on host or descendant commits without an extra render on mount. */
 function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, (element?: HTMLElement) => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
   const takenRef = useRef<{ element: HTMLElement | null; document: Document | undefined } | null>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per commit by design, and sets state only on a swap
-  useEffect(() => {
+  const committingRef = useRef(false);
+  const check = (): void => {
     const taken = takenRef.current;
-    if (taken && (ref.current !== taken.element || ref.current?.ownerDocument !== taken.document)) setSwaps((n) => n + 1);
+    const element = ref.current;
+    if (!taken || (element === taken.element && element?.ownerDocument === taken.document)) return;
+    takenRef.current = { element, document: element?.ownerDocument };
+    setSwaps((n) => n + 1);
+  };
+  // A host's callback ref is empty while the layout effects below it run, so its own commit is checked in the passive one.
+  useLayoutEffect(() => { committingRef.current = true; });
+  useElementTracking(ref, () => { if (!committingRef.current) check(); });
+  useEffect(() => {
+    committingRef.current = false;
+    check();
   });
   const take = useCallback((attached?: HTMLElement) => {
     const element = attached ?? ref.current;
@@ -306,21 +302,41 @@ function useDispatcherOption(given: Dispatcher | undefined): Dispatcher {
 
 /** A subscription to changes in the hook's dispatchers: the `dispatcher` option swapped, or a view's added or gone. */
 function useDispatchersChanged(
-  dispatcher: Dispatcher,
+  dispatchers: () => Dispatcher[],
   viewsChanged: ((listener: () => void) => () => void) | undefined,
 ): (listener: () => void) => () => void {
   const [changed] = useState(() => createEmitter());
-  // A new subscription comes with a view set of its own, which it reports only once it changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a swapped dispatcher is a change to announce, not a value this reads
-  useEffect(() => {
+  const announced = useRef<Dispatcher[]>([]);
+  const reconcile = useCallback(() => {
+    const next = dispatchers();
+    const previous = announced.current;
+    if (next.length === previous.length && next.every((dispatcher, i) => dispatcher === previous.at(i))) return;
+    announced.current = next;
     changed.emit();
-    return viewsChanged?.(() => { changed.emit(); });
-  }, [changed, dispatcher, viewsChanged]);
+  }, [dispatchers, changed]);
+  useEffect(reconcile);
+  useEffect(() => viewsChanged?.(reconcile), [viewsChanged, reconcile]);
   return changed.subscribe;
 }
 
+function useDispatcherToolSwitch(
+  entriesById: UseGestureDispatcherOptions['entriesById'],
+  activeTool: DispatcherTools,
+  dispatchers: () => Dispatcher[],
+  actions: RefObject<ActionsRegistry>,
+): RefObject<ReturnType<typeof attachInput> | null> {
+  const listenerSetRef = useRef<ReturnType<typeof attachInput> | null>(null);
+  useToolLifecycle({
+    entriesById,
+    active: activeTool.active,
+    hotkeyStack: activeTool.hotkeyStack,
+    onSwitch: () => endOutgoingTool(listenerSetRef.current?.reach() ?? dispatchers(), actions.current),
+  });
+  return listenerSetRef;
+}
+
 /** The incoming tool must not inherit a live gesture, nor the last-operation panel of one the outgoing tool finished. */
-function endOutgoingTool(dispatchers: readonly Dispatcher[], actions: ActionsRegistry): void {
+function endOutgoingTool(dispatchers: Iterable<Dispatcher>, actions: ActionsRegistry): void {
   for (const d of dispatchers) d.cancelAll('cancel');
   actionsNodeOf(actions)?.lastOperation.toolLeft();
 }

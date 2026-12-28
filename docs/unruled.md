@@ -11393,3 +11393,10 @@ Each dropped candidate names its pass. A record skipped before the walk has an e
 
 Over-only keys and the idle cursor after release follow the innermost surface under the pointer. A hover-through
 surface can also respond over a surface inside it. Pointer capture still owns ongoing drags and held hovers.
+
+## Keymap held bindings that decline at startup
+
+- 2026-12-28 (the ruling's direction, scour fix 2396): a held binding may reserve the key half of a keystroke
+  while it tries to start. When it declines, the key half follows the keymap's unbound-input rule, including
+  the normal reach of Ctrl and Cmd chords, bare modifiers, and Tab. The alternative was spending the key half
+  as soon as the held binding passed its gate (routing.interactions.dispatcher.matching~b1 D84).

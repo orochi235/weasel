@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
+import type { UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 import type { ActionsRegistry } from '../actions/registry';
 
 /** Per registry, a lease for each dispatcher listening for keys on it, reading that dispatcher's surface now. */
@@ -17,10 +18,12 @@ function dropUnlessSurfaced(actions: ActionsRegistry): void {
  * holds, so a canvas removed under a host that stays mounted leaves as one unmounted with it does.
  */
 export function useKeyLease(
-  actions: ActionsRegistry, enabled: boolean, surface: RefObject<HTMLElement | null>, swaps: number,
+  actions: ActionsRegistry, surface: RefObject<HTMLElement | null>, swaps: number,
+  { enabled, keyboard, claimKeys }: Required<Pick<UseGestureDispatcherOptions, 'enabled' | 'keyboard' | 'claimKeys'>>,
 ): void {
+  const listens = enabled && keyboard !== false;
   useEffect(() => {
-    if (!enabled) return;
+    if (!listens) return;
     // A lease of its own, though two dispatchers share one ref.
     const lease = { get current() { return surface.current; } };
     const leases = leasesOn.get(actions) ?? new Set();
@@ -31,8 +34,17 @@ export function useKeyLease(
       if (leases.size === 0) leasesOn.delete(actions);
       dropUnlessSurfaced(actions);
     };
-  }, [actions, enabled, surface]);
+  }, [actions, listens, surface]);
+  const previous = useRef<{ actions: ActionsRegistry; keyboard: typeof keyboard; claiming: boolean; surfaced: boolean } | null>(null);
   useEffect(() => {
-    if (enabled && swaps > 0 && surface.current === null) dropUnlessSurfaced(actions);
-  }, [actions, enabled, surface, swaps]);
+    const claiming = enabled && claimKeys;
+    const surfaced = surface.current !== null;
+    const prior = previous.current;
+    previous.current = { actions, keyboard, claiming, surfaced };
+    if (listens && !surfaced && prior?.surfaced) dropUnlessSurfaced(actions);
+    if (claiming && (!prior?.claiming || prior.actions !== actions || prior.keyboard !== keyboard
+      || (surfaced && !prior.surfaced))) {
+      actions.activate({ keys: surfaced && listens });
+    }
+  }, [actions, enabled, keyboard, claimKeys, listens, surface, swaps]);
 }

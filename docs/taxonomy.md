@@ -582,8 +582,10 @@ leader held with Cmd is released by Cmd's keyup, since macOS sends none for a
 key let go while Cmd is down. `'modal'` against `'cascade'` is the `gestures.keymapUnbound` kit setting, which
 a keymap's own `eligibility.keymap.unbound` overrides (decided 2026-10-20). The
 `key` and `keyHeld` halves of one keystroke are ruled on together: closes made
-during one raw input apply when it ends, and the keymap's verdict on the first
-half decides the second. `<KeymapHint>` (`@weasel-js/ui`) lists the open
+during one raw input apply when it ends. An eligible held binding can reserve
+the key half while its action starts. If the held action declines and no
+keymap binding takes the input, the key half follows the same rules for
+unbound input as its held twin. `<KeymapHint>` (`@weasel-js/ui`) lists the open
 keymap's rows, Escape first, from `useOpenKeymap`; a `ShortcutInput` (`@weasel-js/gestures`) carries the
 leaders that reach it. `formatShortcutParts` gives them as `leader` beside the
 key's own chips, `formatShortcut` writes them `Loupe ▸ 2`, and `KeySequence`

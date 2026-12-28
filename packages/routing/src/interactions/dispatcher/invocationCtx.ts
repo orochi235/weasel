@@ -57,6 +57,17 @@ function localDelta(toLocal: ToLocal, fromX: number, fromY: number, toX: number,
   return { x: b.x - a.x, y: b.y - a.y };
 }
 
+export function dragScreenDelta(
+  { clientX, clientY }: InputEvent & { kind: 'pointermove' | 'pointerup' },
+  { origin, screenDelta }: GestureFacts,
+  toLocal: ToLocal,
+): Point2 | undefined {
+  if (clientX === undefined || clientY === undefined || origin?.clientX === undefined || origin.clientY === undefined) {
+    return undefined;
+  }
+  return localDelta(toLocal, origin.clientX, origin.clientY, clientX, clientY) ?? screenDelta;
+}
+
 function pumpDrag(
   event: InputEvent & { kind: 'pointermove' | 'pointerup' },
   facts: GestureFacts,
@@ -69,16 +80,7 @@ function pumpDrag(
   const oy = origin?.y ?? cy;
   // The live accumulator: copying it on every move would be quadratic. `endingCtx` copies it for an `onEnd`.
   const points = facts.points;
-  // Screen-space delta — populated when both the event and origin carry
-  // client coords. View-mutating drag actions must read this rather than
-  // the world `delta` (world deltas are self-referential mid-pan).
-  const eventClientX = event.clientX;
-  const eventClientY = event.clientY;
-  const hasClient =
-    eventClientX !== undefined && eventClientY !== undefined
-    && origin?.clientX !== undefined && origin?.clientY !== undefined;
-  const screenDelta = hasClient
-    ? localDelta(toLocal, origin!.clientX!, origin!.clientY!, eventClientX!, eventClientY!) ?? facts.screenDelta : undefined;
+  const screenDelta = dragScreenDelta(event, facts, toLocal);
   return {
     world: { x: cx, y: cy },
     drag: {
@@ -102,6 +104,7 @@ function cancelDrag(facts: GestureFacts): Pick<InvocationCtx, 'world' | 'drag'> 
       start: { x: origin.x, y: origin.y },
       current: { x: last.x, y: last.y },
       delta: { x: last.x - origin.x, y: last.y - origin.y },
+      ...(facts.screenDelta ? { screenDelta: facts.screenDelta } : {}),
       ...(points !== undefined ? { points: [...points] } : {}),
     },
   };
@@ -111,15 +114,17 @@ function multiTouchOf(
   event: InputEvent & { kind: 'multitouch' },
   facts: GestureFacts,
 ): NonNullable<InvocationCtx['multiTouch']> {
-  const centroid = event.centroid ?? { x: 0, y: 0 };
-  const spread = event.spread ?? 1;
+  const ending = event.end !== undefined;
+  const centroid = event.centroid ?? (ending ? facts.centroid : undefined) ?? { x: 0, y: 0 };
+  const measuredSpread = event.spread ?? (ending ? facts.spread : undefined);
+  const spread = measuredSpread ?? 1;
   const { startSpread } = facts;
   return {
     centroid,
     spread,
     rotation: facts.rotation ?? 0,
-    // Pinch geometry, on a move of a running gesture.
-    ...(startSpread !== undefined && event.spread !== undefined
+    // Pinch geometry, on a move or end of a running gesture.
+    ...(startSpread !== undefined && measuredSpread !== undefined
       ? { pinch: { startSpread, currentSpread: spread, centroid } }
       : {}),
   };

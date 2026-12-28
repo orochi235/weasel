@@ -12,8 +12,9 @@ const NO_TOOL: DispatcherTools = { active: null, hotkeyStack: [] };
 
 /**
  * Bind `actions`' keys on the page, with no provider above: for a hook or a page that has no actions registry to
- * put them on. They are heard as `keyboard: 'page'` hears them, after a focused widget's own handlers and ahead of
- * every dispatcher on `window`, and an action that is not enabled leaves its key to the rest. `actions` is
+ * put them on. Like `keyboard: 'page'`, they run after dispatchers with `keyboard: 'first'` and a focused widget's
+ * own handlers, and ahead of dispatchers listening in the window's bubble phase. A disabled action leaves its key
+ * to the rest. `actions` is
  * registered again whenever it changes identity, so memoize it.
  */
 export function usePageActions(actions: readonly Action[], enabled = true): void {

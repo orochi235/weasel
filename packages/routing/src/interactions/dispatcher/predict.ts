@@ -61,7 +61,10 @@ function routed(
     run: (pass) => (walkPass({ ...ctx, keymapPass: pass }).walked.winner ? 'handled' : 'unhandled'),
     binds: (ev) => bindsInKeymap(ev, ctx, engaged),
     fires: (ev) => firesInKeymap(ev, ctx, engaged),
-    engaged: () => busy,
+    cancelGesture: (offer) => {
+      if (busy) offer();
+      return false;
+    },
     quiet: true,
   });
   if (outcome === undefined) {

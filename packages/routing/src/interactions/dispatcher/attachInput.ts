@@ -1,7 +1,7 @@
 /**
  * One listener set for `useGestureDispatcher`: builds the input channels over a
  * shared dispatch core, binds the DOM listeners the enabled channels need, and
- * returns the teardown.
+ * returns its dispatcher reach and teardown.
  */
 import type { PointerPresence, PointerReach } from './pointerPresence';
 import { heldPointers } from '@weasel-js/gestures';
@@ -54,6 +54,15 @@ export interface InputChannels {
   carry: boolean;
 }
 
+interface AttachedInput {
+  reach(): Set<Dispatcher>;
+  detach(): void;
+}
+
+interface BoundInput extends AttachedInput {
+  wheel: ReturnType<typeof wheelInput> | undefined;
+}
+
 export function attachInput(
   canvas: HTMLElement | null,
   src: InputSources,
@@ -61,16 +70,17 @@ export function attachInput(
   keysWindow: Window | null | undefined,
   takePresence: (canvas: HTMLElement) => PointerPresence | undefined,
   enabled: boolean,
-): () => void {
-  const bind = (presence?: PointerPresence) =>
-    enabled ? bindInput(canvas, src, channels, keysWindow, presence) : { dispose: () => {}, wheel: undefined };
-  if (!canvas) return bind().dispose;
+): AttachedInput {
+  const bind = (presence?: PointerPresence): BoundInput => enabled
+    ? bindInput(canvas, src, channels, keysWindow, presence)
+    : { reach: () => new Set(src.dispatchers()), detach: () => {}, wheel: undefined };
+  if (!canvas) return bind();
   const listeners = listenerSet();
   let document = canvas.ownerDocument;
-  let input: ReturnType<typeof bind>;
+  let input: BoundInput;
   const rehome = (event: Event): void => {
     if (canvas.ownerDocument === document) return;
-    input.dispose();
+    input.detach();
     document = canvas.ownerDocument;
     const presence = takePresence(canvas);
     input = bind(presence);
@@ -81,9 +91,12 @@ export function attachInput(
     listeners.on(canvas, event, rehome, true);
   }
   input = bind(takePresence(canvas));
-  return () => {
-    listeners.removeAll();
-    input.dispose();
+  return {
+    reach: () => input.reach(),
+    detach: () => {
+      listeners.removeAll();
+      input.detach();
+    },
   };
 }
 
@@ -93,7 +106,7 @@ function bindInput(
   channels: InputChannels,
   keysWindow: Window | null | undefined,
   presence: PointerPresence | undefined,
-) {
+): BoundInput {
   // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
   const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   let disposed = false;
@@ -176,7 +189,7 @@ function bindInput(
   const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
 
   const unfollow = presence?.follow(through, (sample) => followPresence(core, keys, sample, !channels.pointer && !channels.hover));
-  const dispose = (): void => {
+  const detach = (): void => {
     unfollow?.();
     if (channels.pointer) src.heldPointer()?.(null);
     listeners.removeAll();
@@ -199,7 +212,7 @@ function bindInput(
     tracked.stop();
     src.context().keymaps?.closeAll();
   };
-  return { dispose, wheel };
+  return { reach: tracked.reach, detach, wheel };
 }
 
 /** The key channel's listeners: keydown where `keyboard` says, keyup on the window. */
@@ -209,7 +222,7 @@ function listenKeys(
   keyboard: true | 'first' | 'page',
   keys: { onKeyDown: (e: KeyboardEvent) => void; onKeyUp: (e: KeyboardEvent) => void },
 ): void {
-  // The document's bubble phase: after the focused element's own handlers, before every listener on window.
+  // The document's bubble phase: after window capture and the focused element's own handlers, before window bubble.
   listeners.on(keyboard === 'page' ? win.document : win, 'keydown', keys.onKeyDown, keyboard === 'first');
   listeners.on(win, 'keyup', keys.onKeyUp, true);
 }

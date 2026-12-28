@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally } from '../../pbt.fixture';
-import { beginFacts, sampleMove, turnFingers } from './gestureFacts';
+import { beginFacts, sampleMove, measureFingers } from './gestureFacts';
 import type { InputEvent } from './matcher';
 
 const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
@@ -33,7 +33,7 @@ describe('gesture facts', () => {
 
   const turnOf = (angles: readonly (number | undefined)[]): number | undefined => {
     const facts = beginFacts(touch(angles[0]));
-    for (const a of angles.slice(1)) turnFingers(facts, touch(a));
+    for (const a of angles.slice(1)) measureFingers(facts, touch(a));
     return facts.rotation;
   };
   const angles = fc.array(angle, { minLength: 1, maxLength: 40 });

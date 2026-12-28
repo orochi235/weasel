@@ -3,9 +3,9 @@
  * a value opens one, updates it, and ends it. They sit in flight beside the
  * gestures', so an overlay or a cancel-all treats both alike.
  */
-import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { createKeyedEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
-import type { ActionDeps, OngoingHandle } from '../actions/invoker';
+import type { ActionDeps, OngoingHandle, OngoingInvoker } from '../actions/invoker';
 import type { UiOngoingControl, UiOngoingStart } from './dispatcherApi';
 import { uiGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
@@ -24,12 +24,23 @@ function cancelQuietly(actionId: string, handle: OngoingHandle, deps: ActionDeps
   catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
 }
 
+function startUiHandle(invoker: OngoingInvoker, actionId: string, deps: ActionDeps, params?: Record<string, unknown>): OngoingHandle | undefined {
+  try {
+    // Even empty context params distinguish UI-driven starts from gesture-driven ones.
+    return invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
+  } catch (e) {
+    console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
+    return undefined;
+  }
+}
+
 export function createUiOngoing(
   inFlight: InFlightGestures,
   notify: () => void,
   getAction: ((id: string) => Action | undefined) | undefined,
 ): UiOngoing {
   let seq = 0;
+  const endedListeners = createKeyedEmitter<string>();
   /** actionId → whichever begin of it is latest, from before its handle starts until that ends, and the deps it began
    *  with. Written ahead of any code that can begin the action again, so such a begin finds the one it displaces, and
    *  the displaced one, no longer named here, gives up. */
@@ -51,7 +62,7 @@ export function createUiOngoing(
     notify();
   }
 
-  function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps, left: Emitter): UiOngoingControl {
+  function control(actionId: string, gestureId: string, handle: OngoingHandle, deps: ActionDeps): UiOngoingControl {
     let ended = false;
     // The dispatcher can end this handle without the control knowing —
     // `cancelAll` on tool switch, Escape, or unmount. Absence from the
@@ -79,7 +90,7 @@ export function createUiOngoing(
         }
         notify();
       },
-      onEnded(listener) { if (live()) left.subscribe(listener); },
+      onEnded(listener) { if (live()) endedListeners.subscribe(gestureId, listener); },
     };
   }
 
@@ -102,21 +113,8 @@ export function createUiOngoing(
         return null;
       }
       const { action, deps } = admitted;
-      const { invoker } = admitted.action;
-      byAction.set(actionId, { gestureId, deps });
-
-      let handle: OngoingHandle;
-      try {
-        // Params go through both `ctx.params` (the UI-driven channel) and
-        // `BindingOptions.params` (the gesture-driven channel).
-        // `ctx.params` is set even when empty: it is what marks the start as UI-driven.
-        handle = invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
-      } catch (e) {
-        console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
-        release(actionId, gestureId);
-        return null;
-      }
-      if (isEmptyOngoingHandle(handle)) {
+      const handle = startUiHandle(admitted.action.invoker, actionId, deps, params);
+      if (!handle || isEmptyOngoingHandle(handle)) {
         release(actionId, gestureId);
         return null;
       }
@@ -126,10 +124,12 @@ export function createUiOngoing(
         return null;
       }
 
-      const left = createEmitter();
       let open: boolean;
       try {
-        open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => left.emit() });
+        open = inFlight.open(gestureId, handle, null, { action, params: () => params, left: () => {
+          endedListeners.emit(gestureId);
+          endedListeners.clear(gestureId);
+        } });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
         release(actionId, gestureId);
@@ -139,7 +139,7 @@ export function createUiOngoing(
       // A listener its subscription told at once canceled it or began the action again, and ended it.
       if (!open) return null;
       notify();
-      return control(actionId, gestureId, handle, deps, left);
+      return inFlight.handles.get(gestureId) === handle ? control(actionId, gestureId, handle, deps) : null;
     },
     clear: () => { byAction.clear(); },
   };

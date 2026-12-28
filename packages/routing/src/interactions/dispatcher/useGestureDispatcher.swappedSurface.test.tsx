@@ -1,7 +1,7 @@
 /** A host that keeps one ref and swaps the element under it moves the listeners to the new element. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type RefObject, type ReactNode } from 'react';
 import { useGestureDispatcher } from './useGestureDispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
@@ -12,11 +12,12 @@ afterEach(cleanup);
 
 interface HostProps {
   generation: number;
+  Surface?: (props: { canvasRef: RefObject<HTMLCanvasElement | null> }) => ReactNode;
   seen: (r: ActionsRegistry) => void;
   onDoubleClick?: () => void;
 }
 
-function Host({ generation, seen, onDoubleClick }: HostProps): ReactNode {
+function Host({ generation, seen, onDoubleClick, Surface }: HostProps): ReactNode {
   const registry = useActionsRegistry()!;
   seen(registry);
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -24,6 +25,7 @@ function Host({ generation, seen, onDoubleClick }: HostProps): ReactNode {
     canvasRef: ref, actions: registry, entriesById: new Map(), clientToWorld: (x, y) => ({ x, y }),
     ...(onDoubleClick ? { onDoubleClick } : {}),
   });
+  if (Surface) return <Surface canvasRef={ref} />;
   return <canvas key={generation} ref={ref} />;
 }
 
@@ -48,6 +50,29 @@ function click(): void {
 }
 
 describe('a canvas element swapped under one ref', () => {
+  it('moves the listeners on a descendant-only replacement', async () => {
+    let swap!: (generation: number | null) => void;
+    function Surface({ canvasRef }: { canvasRef: RefObject<HTMLCanvasElement | null> }): ReactNode {
+      const [generation, setGeneration] = useState<number | null>(0);
+      swap = setGeneration;
+      return generation === null ? null : <canvas key={generation} ref={canvasRef} />;
+    }
+    const seen = vi.fn<(r: ActionsRegistry) => void>();
+    render(<Scope generation={0} seen={seen} Surface={Surface} />);
+    const registry = seen.mock.calls[0]![0];
+    const discarded = document.querySelector('canvas')!;
+    await act(async () => { swap(1); });
+    act(() => { discarded.dispatchEvent(press()); });
+    expect(registry.holdsKeys()).toBe(false);
+    act(() => { document.querySelector('canvas')!.dispatchEvent(press()); });
+    expect(registry.holdsKeys()).toBe(true);
+    await act(async () => { swap(null); });
+    expect(registry.holdsKeys()).toBe(false);
+    await act(async () => { swap(2); });
+    act(() => { document.querySelector('canvas')!.dispatchEvent(press()); });
+    expect(registry.holdsKeys()).toBe(true);
+  });
+
   it('hears input on the new element', () => {
     let registry!: ActionsRegistry;
     const seen = (r: ActionsRegistry): void => { registry = r; };
@@ -55,6 +80,32 @@ describe('a canvas element swapped under one ref', () => {
     rerender(<Scope generation={2} seen={seen} />);
     act(() => { document.querySelector('canvas')!.dispatchEvent(press()); });
     expect(registry.holdsKeys()).toBe(true);
+  });
+
+  it('keeps the listeners when a render hands the same element to a new callback ref', () => {
+    const held: RefObject<HTMLCanvasElement | null> = { current: null };
+    function Dispatch(): ReactNode {
+      useGestureDispatcher({
+        canvasRef: held, actions: useActionsRegistry()!, entriesById: new Map(), clientToWorld: (x, y) => ({ x, y }),
+      });
+      return null;
+    }
+    const view = () => (
+      <DepRegistryProvider>
+        <ActionsProvider>
+          <ActiveToolContextProvider>
+            <Dispatch />
+            <canvas ref={(el) => { held.current = el; }} />
+          </ActiveToolContextProvider>
+        </ActionsProvider>
+      </DepRegistryProvider>
+    );
+    const { rerender } = render(view());
+    const added = vi.spyOn(held.current!, 'addEventListener');
+    const removed = vi.spyOn(held.current!, 'removeEventListener');
+    rerender(view());
+    expect(added).not.toHaveBeenCalled();
+    expect(removed).not.toHaveBeenCalled();
   });
 
   it('makes no double click of one click on each element', () => {

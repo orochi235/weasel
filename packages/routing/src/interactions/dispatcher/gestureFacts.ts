@@ -4,7 +4,7 @@
  * far its fingers have turned.
  */
 import { stylusOf } from '@weasel-js/gestures';
-import type { DragSample, DragWatch } from '../actions/invoker';
+import type { DragSample, DragWatch, Point2 } from '../actions/invoker';
 import type { RoleKeys } from '../actions/modifierRoles';
 import type { InputEvent } from './matcher';
 
@@ -22,6 +22,8 @@ export interface GestureFacts {
   /** How far the drag had moved in the surface's own px when it was last measured, for an ending that cannot be. */
   screenDelta?: { x: number; y: number };
   readonly startSpread?: number;
+  centroid?: Point2;
+  spread?: number;
   /** Degrees a multitouch gesture's fingers have turned since it began. */
   rotation?: number;
   /** The angle its fingers were last at, `NaN` before the first one reported. */
@@ -56,7 +58,8 @@ export function beginFacts(
   if (event.kind === 'multitouch') {
     return {
       ...roles,
-      ...(event.spread !== undefined ? { startSpread: event.spread } : {}),
+      ...(event.spread !== undefined ? { startSpread: event.spread, spread: event.spread } : {}),
+      ...(event.centroid !== undefined ? { centroid: event.centroid } : {}),
       rotation: 0,
       lastAngle: event.angle ?? NaN,
     };
@@ -95,8 +98,10 @@ export function sampleRelease(facts: GestureFacts, { x, y, unseen }: InputEvent 
   }
 }
 
-/** Add a multitouch move's change of angle to the gesture's turn. */
-export function turnFingers(facts: GestureFacts, event: InputEvent & { kind: 'multitouch' }): void {
+/** Remember a multitouch move's geometry for its ending marker. */
+export function measureFingers(facts: GestureFacts, event: InputEvent & { kind: 'multitouch' }): void {
+  if (event.centroid !== undefined) facts.centroid = event.centroid;
+  if (event.spread !== undefined) facts.spread = event.spread;
   const { rotation, lastAngle } = facts;
   if (rotation === undefined || lastAngle === undefined) return;
   if (event.angle === undefined || !Number.isFinite(event.angle)) return;

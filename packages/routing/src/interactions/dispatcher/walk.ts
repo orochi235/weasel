@@ -201,12 +201,14 @@ export function gateBar(
 function invocationOf(match: MatchResult, action: Action): unknown {
   const o = bindingOptionsOf(match.binding);
   if (action.invoker?.timing !== 'ongoing') return { roles: action.modifierRoles && o?.roles };
-  return { behaviors: o?.behaviors, roles: o?.roles, dragThresholdPx: o?.dragThresholdPx, over: o?.over };
+  if (o === undefined) return undefined;
+  const { params: _resolvedSeparately, ...options } = o;
+  return options;
 }
 
 /** The step `match` repeats, if any: a variant whose gate declined or that fired, or one that already ran with the
- *  same invocation options. An action may decline to run under one binding's options and run under another's, so a
- *  binding with options of its own is run again, its gate not asked again. */
+ *  same options apart from resolved params. A binding with different invocation options can run after a runtime
+ *  decline without asking the same gate again. */
 function repeated(judged: Judged | undefined, match: MatchResult, action: Action): WalkedStep | undefined {
   if (judged === undefined) return undefined;
   if (judged.settled) return judged.settled;
@@ -218,9 +220,9 @@ function repeated(judged: Judged | undefined, match: MatchResult, action: Action
  * Walk the ranked survivors, asking each action's `enabled()` in turn. With
  * `attempt`, the first that passes is run and the walk ends unless it bails;
  * without, it is the predicted winner. A broadcast input's walk goes on past
- * each it fires, the first the winner. Each variant of an action, by its
- * binding's params, is asked at most once, across every walk handed the same
- * `tried`.
+ * each it fires, the first the winner. Each action and resolved parameter set
+ * passes through its gate once per `tried` memo. After a runtime decline,
+ * the action may run with a different set of invocation options.
  */
 export function walk(
   r: Ranking,
@@ -243,7 +245,7 @@ export function walk(
     // A params thunk is left unread past a winner, since it may read state the winner just changed.
     const unread = shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function';
     const readParams = once(() => paramsOfMatch(match));
-    const bar = gateBar(r, match, unread ? undefined : readParams);
+    const bar = gateBar(r, match, shadowed ? undefined : readParams);
     if (bar === 'ineligible') continue;
     if (unread) { push({ kind: 'not-asked' }); continue; }
     if (bar === 'mode') { push({ kind: 'declined', reason: 'mode' }); continue; }

@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 /** The ongoing handles a dispatcher has in flight, keyed by gesture id. */
 import { cursorCss, type CursorSpec } from '@weasel-js/cursor';
 import { actionCursor, type Action } from '../actions/action';
@@ -174,10 +175,28 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
 }
 
 /** What a handle can carry that the dispatcher or the canvas reads while it is in flight. */
-const ENGAGING: readonly (keyof OngoingHandle)[] = [
-  'kind', 'cursor', 'onMove', 'onEnd', 'onWheel', 'subscribe', 'overlay',
-  'previewIds', 'previewPose', 'previewData', 'previewAdds', 'previewOpaqueIds',
-];
+const ENGAGES = {
+  kind: true,
+  cursor: true,
+  onMove: true,
+  onEnd: true,
+  onWheel: true,
+  subscribe: true,
+  overlay: true,
+  previewIds: true,
+  previewPose: true,
+  previewData: true,
+  previewAdds: true,
+  previewRemoves: true,
+  previewOpaqueIds: true,
+  autoPan: false,
+  previewHidesSource: false,
+  params: false,
+  replay: false,
+} satisfies Record<keyof OngoingHandle, boolean>;
+
+const ENGAGING = (Object.keys(ENGAGES) as (keyof OngoingHandle)[])
+  .filter((key) => getOwn(ENGAGES, key));
 
 /** Whether a handle carries nothing the dispatcher or the canvas reads while
  *  it is in flight: the invoker decided at runtime not to engage. */

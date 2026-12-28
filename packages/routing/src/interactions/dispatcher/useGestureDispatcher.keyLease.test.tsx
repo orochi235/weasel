@@ -12,16 +12,17 @@ afterEach(cleanup);
 
 interface CanvasProps {
   keyboard?: boolean;
+  claimKeys?: boolean;
   seen?: (r: ActionsRegistry) => void;
   /** The canvas's key, a new one replacing the element under the ref; `null` renders none. */
   element?: string | null;
 }
 
-function Canvas({ keyboard = true, seen, element = 'a' }: CanvasProps): ReactNode {
+function Canvas({ keyboard = true, claimKeys = false, seen, element = 'a' }: CanvasProps): ReactNode {
   const registry = useActionsRegistry()!;
   seen?.(registry);
   const ref = useRef<HTMLCanvasElement | null>(null);
-  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: new Map(), keyboard });
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: new Map(), keyboard, claimKeys });
   return element === null ? null : <canvas key={element} ref={ref} />;
 }
 
@@ -38,6 +39,29 @@ function Scope({ children, ...canvas }: CanvasProps & { children?: ReactNode }):
 const press = () => new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, button: 0, buttons: 1 });
 
 describe('the key lease', () => {
+  it('claims keys when a surface appears or returns, and leaves the current owner on replacement', () => {
+    let first!: ActionsRegistry;
+    let second!: ActionsRegistry;
+    const tree = (element: string | null): ReactNode => (
+      <>
+        <Scope seen={(r) => { first = r; }} />
+        <Scope claimKeys element={element} seen={(r) => { second = r; }} />
+      </>
+    );
+    const { rerender } = render(tree(null));
+    expect(second.holdsKeys()).toBe(false);
+    act(() => { document.querySelector('canvas')!.dispatchEvent(press()); });
+    expect(first.holdsKeys()).toBe(true);
+    rerender(tree('a'));
+    expect(second.holdsKeys()).toBe(true);
+    act(() => { document.querySelector('canvas')!.dispatchEvent(press()); });
+    rerender(tree('b'));
+    expect(first.holdsKeys()).toBe(true);
+    rerender(tree(null));
+    rerender(tree('c'));
+    expect(second.holdsKeys()).toBe(true);
+  });
+
   it('is given up when keyboard is turned off on the only canvas taking keys', () => {
     let registry!: ActionsRegistry;
     const { rerender } = render(<Scope keyboard seen={(r) => { registry = r; }} />);

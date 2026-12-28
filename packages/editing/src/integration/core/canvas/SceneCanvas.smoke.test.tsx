@@ -162,7 +162,8 @@ describe('useSelectTool smoke', () => {
             enabled: () => true as const,
             invoker: {
               timing: 'ongoing',
-              start: () => { areaSelectSpy(); return {}; },
+              // Takes the drag: a start that declines is tried again under the action's next binding.
+              start: () => { areaSelectSpy(); return { onEnd: () => {} }; },
             },
           },
         }}
