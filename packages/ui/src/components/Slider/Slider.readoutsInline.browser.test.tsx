@@ -160,3 +160,10 @@ test('an empty inline readout takes no room when its panel is revealed', async (
   expect(line.hasAttribute('data-empty')).toBe(true);
   expect(rect(track).width).toBeCloseTo(rect(row).width, 1);
 });
+
+test('a sentence wider than the slider wraps within its own inline value', async () => {
+  const { line, row } = await inline([50], () => 'Automatic based on document settings', { width: 120 });
+  const item = line.querySelector('[data-readout-value]')!;
+  expect(rect(item).right).toBeLessThanOrEqual(rect(row).right);
+  expect(item.scrollWidth).toBe(item.clientWidth);
+});

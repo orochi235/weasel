@@ -202,13 +202,14 @@
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-muted);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .readoutInline {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   display: inline-block;
-  /* Wider than the slider, it breaks between its values' boxes, and only there. */
+  max-width: 100%;
   white-space: normal;
   font-weight: var(--wzl-font-weight-medium);
   font-size: var(--wzl-font-size-sm);
@@ -226,8 +227,9 @@
 
 /* A value and the separator after it. A box, which a resize observer measures as a plain inline span is not. */
 .readoutItem {
-  display: inline-block;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
 }
 
 .readoutItem[data-empty] {
@@ -236,6 +238,7 @@
 
 .readoutItem > [data-readout-value] {
   display: inline-block;
+  overflow-wrap: anywhere;
 }
 
 /* Its spaces kept, though they open and close a box. */

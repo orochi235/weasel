@@ -97,12 +97,13 @@ test.each([{}, { dir: 'rtl' }, { thumbFit: 'overhang' }] as const)('a readout at
   }
 });
 
-test('a readout with room, or wider than the track, stays centered on its thumb', async () => {
+test('a readout stays centered with room and limits unavoidable overflow at an end', async () => {
   const fits = await boxed([50], () => 60);
   expect(middle(fits.rects[0]!)).toBeCloseTo(middle(fits.thumbs[0]!), 0);
   cleanup();
   const wide = await boxed([0], () => 160);
-  expect(middle(wide.rects[0]!)).toBeCloseTo(middle(wide.thumbs[0]!), 0);
+  expect(wide.rects[0]!.right).toBeCloseTo(wide.track.right, 0);
+  expect(wide.track.left - wide.rects[0]!.left).toBeCloseTo(40, 0);
 });
 
 test('two readouts that moving in from an end brings together step apart', async () => {

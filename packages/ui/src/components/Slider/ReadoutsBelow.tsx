@@ -1,7 +1,8 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
-import { clamp, maxOf } from '@weasel-js/geom';
+import { maxOf } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import s from './Slider.module.css';
+import { fitTrack } from './fitTrack';
 import { GAP, staggerRows } from './staggerRows';
 import { useResizeWatch, type WatchedElements } from './useResizeWatch';
 
@@ -39,12 +40,12 @@ function stagger(row: HTMLElement): void {
     if (row.offsetWidth > 0) row.dataset.empty = '';
     return;
   }
-  const { left, right } = trackEdges(row);
+  const edges = trackEdges(row);
   // In the row's own px, so a rotated ancestor leaves them side by side. Each is centered on its left by a translate.
   const boxes = shown.map((item) => {
     const width = item.offsetWidth;
     const centered = item.offsetLeft - width / 2;
-    const start = width > right - left ? centered : clamp(centered, left, right - width);
+    const start = fitTrack(centered, width, edges);
     return { start, end: start + width, shift: start - centered, height: item.offsetHeight };
   });
   const rowHeight = maxOf(boxes, (b) => b.height);
