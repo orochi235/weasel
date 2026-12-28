@@ -9,9 +9,10 @@ export function RegisterAction({ action }: { action: Action }): null {
 
 /** A {@link RegisterAction} for each of `actions`. */
 export function RegisterActions({ actions }: { actions: readonly Action[] }) {
-  return (
-    <>
-      {actions.map((a) => <RegisterAction key={a.id} action={a} />)}
-    </>
-  );
+  const occurrences = new Map<string, number>();
+  return actions.map((action) => {
+    const occurrence = occurrences.get(action.id) ?? 0;
+    occurrences.set(action.id, occurrence + 1);
+    return <RegisterAction key={`${action.id}:${occurrence}`} action={action} />;
+  });
 }
