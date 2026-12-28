@@ -90,14 +90,15 @@ function startGesture(
 ): AttemptResult {
   const { inFlight } = run;
   const gestureId = gestureIdFor(event);
-  // What a callback left in this slot is ended by nothing else.
-  endGesture(run, gestureId, event.kind === 'pointerdown' ? whereItIs(event, event) : event, 'commit');
-  // Its end opened another here, which keeps the slot: the press is spent.
-  if (inFlight.handles.has(gestureId)) return 'fired';
   const { endings } = run;
+  const spent = (): boolean => run.endings !== endings || inFlight.handles.has(gestureId);
+  const previous = inFlight.slotOf(gestureId);
+  if (previous) {
+    const where = event.kind === 'pointerdown' ? whereItIs(event, event) : event;
+    if (!endGesture(run, gestureId, where, 'commit', previous) || spent()) return 'fired';
+  }
   const record = recordFor(run, event, match, action, routed, taken);
   const pressCtx = withPressScope(ctxFor(run, event, deps, record.facts), run.scope());
-  const spent = (): boolean => run.endings !== endings || inFlight.handles.has(gestureId);
   if (spent()) return 'fired';
   if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
   if (spent()) return 'fired';

@@ -67,9 +67,9 @@ export function routeInput(
     fires: (ev) => firesInKeymap(ev, ctx, inFlight.engagedOwners()),
     cancelGesture: (offer) => {
       if (inFlight.handles.size === 0) return false;
-      const before = [...inFlight.handles];
+      const before = [...inFlight.handles.keys()].map((id) => [id, inFlight.slotOf(id)] as const);
       offer();
-      return before.some(([id, handle]) => inFlight.handles.get(id) !== handle);
+      return before.some(([id, slot]) => inFlight.slotOf(id) !== slot);
     },
   }) ?? walkPass(ctx);
   const record = (result: Outcome): void => {
