@@ -256,16 +256,30 @@ describe('<use>', () => {
     expect(out.nodes[0]).toMatchObject({ text: 'a  b', style: { lang: 'sr' } });
   });
 
-  it('refuses every reference after the budget runs out without counting what its target holds', () => {
-    const count = vi.spyOn(Element.prototype, 'getElementsByTagName');
+  /** How often parsing `body` lists the children or the descendants of the element of each id. */
+  const listings = (body: string): { out: ReturnType<typeof parse>; of: (id: string) => number } => {
+    const spies = [vi.spyOn(Element.prototype, 'getElementsByTagName'), vi.spyOn(Element.prototype, 'children', 'get')];
     try {
-      const big = `<g id="big">${'<rect/>'.repeat(USE_ELEMENT_BUDGET)}</g>`;
-      const out = parse(`<defs>${big}</defs><use href="#big"/><use href="#big"/><use href="#big"/>`);
-      expect(out.nodes).toEqual([]);
-      expect(count.mock.contexts.filter((el) => (el as Element).id === 'big')).toHaveLength(1);
+      const out = parse(body);
+      const ids = spies.flatMap((spy) => spy.mock.contexts.map((el) => (el as Element).id));
+      return { out, of: (id) => ids.filter((i) => i === id).length };
     } finally {
-      count.mockRestore();
+      for (const spy of spies) spy.mockRestore();
     }
+  };
+
+  it('counts what a reference draws without listing what it leaves out', () => {
+    const { out, of } = listings('<defs id="unused"><rect/></defs><defs><g id="t"><defs id="library"><rect/></defs><rect width="1" height="1"/></g></defs>'
+      + '<use href="#t"/>'.repeat(5));
+    expect(out.nodes).toHaveLength(5);
+    expect(of('library')).toBe(of('unused'));
+  });
+
+  it('refuses every reference after the budget runs out without counting what its target holds', () => {
+    const { out, of } = listings(`<defs><g id="big">${'<rect/>'.repeat(USE_ELEMENT_BUDGET)}</g><g id="after"><rect/></g><g id="once"><rect/></g></defs>`
+      + `<use href="#big"/><use href="#once"/>${'<use href="#after"/>'.repeat(3)}`);
+    expect(out.nodes).toEqual([]);
+    expect(of('after')).toBe(of('once'));
     // Parsing a budget's worth of elements takes about 2 s alone, past the default under a loaded node.
   }, 20_000);
 });
