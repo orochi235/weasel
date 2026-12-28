@@ -141,7 +141,7 @@ export function createA11yHighlighter(doc: Document, root: Document | Element = 
         const box = doc.createElement('div');
         box.setAttribute('data-fg-a11y-highlight', '');
         box.setAttribute('aria-hidden', 'true');
-        doc.body.append(box);
+        doc.documentElement.append(box);
         return { el, box };
       });
       place();
