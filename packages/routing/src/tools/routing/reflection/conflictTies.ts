@@ -159,6 +159,8 @@ export type HeldModifier = NonNullable<ReturnType<typeof heldModifierOf>>;
 export interface HeldForm {
   /** The modifier key the hold keeps down, if it is one. */
   modifier: HeldModifier | null;
+  /** Physical key for a trigger that can only be held one way. */
+  singleKey: string | undefined;
   /** The entry with its bindings as they read while held. */
   as: Contribution<unknown>;
 }

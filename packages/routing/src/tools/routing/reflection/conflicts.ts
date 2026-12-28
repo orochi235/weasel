@@ -8,12 +8,12 @@ import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
 import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type HeldForm, type Keyed } from './conflictTies';
 import type { RegistryEntry } from './registry';
-import type { GestureSpec } from '@weasel-js/gestures';
+import { codesTyping, eventKeyName, foldKey, type GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
 import type { Press } from './presses';
 import { routeArgShown } from './registry';
 import { heldModifierFor, withHeldModifier } from '../../../contributions/heldModifier';
-import { TOOL_OFFHAND_ID } from '../../../interactions/actions/toolOffhand';
+import { heldKeySpec, offhandKeyFor, TOOL_OFFHAND_ID } from '../../../interactions/actions/toolOffhand';
 import type { HotkeyTrigger } from '../../../contributions/types';
 import { ownsAffordance } from '../../../contributions/eligibility';
 
@@ -246,11 +246,24 @@ function heldForms(
     const trigger = offhandOf(e);
     const offhandId = `${TOOL_OFFHAND_ID}.${e.id}`;
     if (trigger === undefined || (overrides.has(offhandId) && !overrides.get(offhandId))) continue;
+    const spec = overrides.get(offhandId) ?? heldKeySpec(offhandKeyFor(trigger));
+    const singleKey = singleHoldKey(spec);
     const modifier = heldModifierFor(e.id, trigger, overrides);
     const bindings = overriddenBindings(e.bindings ?? [], e.id, overrides);
-    out.set(asBound(e), { modifier, as: { ...e, bindings: modifier ? bindings.map((b) => withHeldModifier(b, modifier)) : bindings } });
+    out.set(asBound(e), { modifier, singleKey, as: { ...e, bindings: modifier ? bindings.map((b) => withHeldModifier(b, modifier)) : bindings } });
   }
   return out;
+}
+
+/** A declared hold that has only one physical key. Programmatic holds have no trigger here. */
+function singleHoldKey(spec: GestureSpec): string | undefined {
+  if (spec.kind !== 'keyHeld') return undefined;
+  const keys = new Set([spec.key].flat().map((key) => foldKey(eventKeyName(key))));
+  if (keys.size !== 1) return undefined;
+  const key = keys.values().next().value!;
+  const codes = new Set(codesTyping(key).map(({ code }) => code));
+  for (const code of [spec.code ?? []].flat()) codes.add(code);
+  return codes.size === 1 ? codes.values().next().value : undefined;
 }
 
 /**
@@ -304,7 +317,13 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   // Held entries can stack on each other, walked newest hold first, so neither of two comes first for certain; hotkey
   // actions follow them.
   const hotkey = [...held.keys(), ...hotkeyActions, ...gatedHotkey];
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, roles, bindingRule, modes, reorderable: new Set(held.keys()), held }));
+  const heldTogether = (a: Contribution<unknown>, b: Contribution<unknown>): boolean => {
+    const key = held.get(a)?.singleKey;
+    return key === undefined || key !== held.get(b)?.singleKey;
+  };
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, {
+    rules, actionRules, roles, bindingRule, modes, reorderable: new Set(held.keys()), held, together: heldTogether,
+  }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
   // already reported as a tie on every press they share, a held tool's, is not reported again.
   const tied = (a: string, b: string, shared: readonly string[]): boolean => reported.tiedOnAll(a, b, shared);

@@ -18,6 +18,13 @@ describe('findScopedConflicts — held tools, walked newest hold first', () => {
     expect(owners(findScopedConflicts({ registry: [held('a', 'space', true), held('b', 'h', false)] }))).toEqual(['a,b']);
   });
 
+  it('does not put two tools with the same single hold key in one drag tie', () => {
+    const registry = [held('a', 'space', false), held('b', 'Space', false)];
+    expect(findScopedConflicts({ registry })).toEqual([]);
+    const overrides = resolveBindingOverrides([{ 'tool.offhand.b': { kind: 'keyHeld', key: [' ', 'h'] } }]);
+    expect(owners(findScopedConflicts({ registry, overrides }))).toEqual(['a,b']);
+  });
+
   it('says nothing when both yield', () => {
     expect(findScopedConflicts({ registry: [held('a', 'space', true), held('b', 'h', true)] })).toEqual([]);
   });
