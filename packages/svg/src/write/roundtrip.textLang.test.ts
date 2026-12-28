@@ -50,4 +50,13 @@ describe('xml:lang / lang', () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg"><text y="10">a<tspan lang="tr">i</tspan></text></svg>`;
     expect(textOf(svg).runs?.map((r) => r.lang)).toEqual([undefined, 'tr']);
   });
+
+  it('clears the lang around a tspan by its empty one, and writes that back', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text xml:lang="tr" y="10">a<tspan xml:lang="">i</tspan></text></svg>';
+    const node = textOf(svg);
+    expect(node.runs?.map((r) => r.lang)).toEqual([undefined, '']);
+    expect(textOf(serializeSvg([node])).runs?.map((r) => r.lang)).toEqual([undefined, '']);
+    const outer = '<svg xmlns="http://www.w3.org/2000/svg"><text y="10"><tspan lang="tr">a<tspan lang="">i</tspan></tspan></text></svg>';
+    expect(textOf(outer).runs?.map((r) => r.lang)).toEqual(['tr', '']);
+  });
 });

@@ -12,7 +12,7 @@ import { type Piece, planLines } from './linePlan';
 import { flatParts } from './flatText';
 import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
 import { fontSizeOf } from '../properties/fontSize';
-import { ownLang } from './textLang';
+import { inheritedLang, ownLang } from './textLang';
 import type { GradientTable } from '../paint/readGradients';
 import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from '../cascade/cascade';
 import { noteDropped } from '../cascade/dropped';
@@ -331,7 +331,8 @@ function readTspanRun(
   const variant = ownRead(el, 'font-variant', onWarn);
   if (variant) run.fontVariantCaps = variant;
   const lang = ownLang(el)?.trim();
-  if (lang) run.lang = lang;
+  // An empty one is kept only where it clears a language around it.
+  if (lang || (lang === '' && el.parentElement && inheritedLang(el.parentElement))) run.lang = lang;
   // Own attributes only, as for the stroke: an inherited fill is the node's already.
   if (setsOwnFill(el, tspanStyle)) {
     run.fill = coreTextFill(tspanStyle, gradients, onWarn);

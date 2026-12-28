@@ -177,7 +177,8 @@ function runAttrs(
   // `normal` included: on a run it overrides small caps the node passes down.
   if (run.fontVariantCaps) attrs.push(`font-variant="${run.fontVariantCaps}"`);
   if (run.fontFamily) attrs.push(`font-family="${escapeAttr(families.get(run.fontFamily) ?? run.fontFamily)}"`);
-  if (run.lang) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
+  // An empty one clears the node's, and says nothing where the node states none.
+  if (run.lang || (run.lang === '' && style?.lang)) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
   // A percentage `font-size` is relative to the parent's, which is what
   // `fontScale` means; an absolute `fontSize` wins over it.
   //
