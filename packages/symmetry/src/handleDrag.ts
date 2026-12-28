@@ -101,6 +101,8 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         const origin = ctrl.read(id);
         // A lock set since the press was offered refuses the drag, as it refuses every edit of the group.
         if (!origin || ctrl.scene.isLocked(id)) return {};
+        const incarnation = ctrl.scene.incarnation(id);
+        const sameTarget = () => ctrl.scene.incarnation(id) === incarnation;
         const from = { x: ctx.world.x, y: ctx.world.y };
         const c = origin.center;
         // A row's steps are measured from the step axis, as it lies in the world.
@@ -121,6 +123,7 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         return {
           kind: 'symmetry-guide',
           onMove(move: InvocationCtx): void {
+            if (!sameTarget()) return;
             const mods = snapMods(move);
             last = symmetryHandleChange(press, origin, from, move.world, {
               point: (p) => (session ? session.at(p, mods).point : p),
@@ -131,6 +134,7 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
           },
           onEnd(_end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             try {
+              if (!sameTarget()) return;
               restore.restore();
               if (reason === 'commit' && last) ctrl.update(id, last, 'Move symmetry guide');
             } finally {
