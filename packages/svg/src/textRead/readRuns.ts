@@ -30,12 +30,6 @@ import { leftOutOfText } from '../read/hiddenElement';
 import { tagOf } from '../read/svgTag';
 import { nested } from '../read/nestingLimit';
 
-/** Whether `el` declares a baseline shift of its own: `inherit` takes the one around it. */
-const declaresShift = (el: Element): boolean => {
-  const own = declaredOf(el, 'baseline-shift');
-  return own != null && own.trim().toLowerCase() !== 'inherit';
-};
-
 /**
  * The element's runs, with a `\n` wherever a `<tspan>` opens a new line:
  * text nodes become plain runs, and `<tspan>` elements become runs carrying
@@ -135,7 +129,7 @@ function piecesOf(
       // A line written as the layout broke it ends in the hyphen it draws, which the text holds as a soft hyphen.
       const text = chain.at(-1)!.hasAttribute(HYPHEN_ATTR) ? SOFT_HYPHEN : shown;
       const run = styled.run(chain, text, flat);
-      return piece(at, flat ?? at, chain.some(declaresShift) ? run : { ...run, ...inheritedShift }, hidden ?? visibilityHides(styled.style(chain)));
+      return piece(at, flat ?? at, styled.shifts(chain) ? run : { ...run, ...inheritedShift }, hidden ?? visibilityHides(styled.style(chain)));
     });
   })) ?? [];
 }
@@ -173,12 +167,17 @@ class ChainStyle {
     return style;
   }
 
+  /** Whether a tspan of `chain` states a baseline shift, zero included, that was read. */
+  shifts(chain: readonly Element[]): boolean {
+    return chain.some((e) => shiftsRun(this.own(chain, e)));
+  }
+
   /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity.
    *  Shifts nest: each tspan's is measured from the baseline the ones around it moved, so two or more add up. `flat` is the element under them the text is taken from,
    *  where that is none of them. */
   run(chain: readonly Element[], text: string, flat?: Element): StyledRun {
     const out = this.merged(chain, text);
-    const shifting = chain.filter((e) => this.own(chain, e).script != null || this.own(chain, e).baselineShift != null);
+    const shifting = chain.filter((e) => shiftsRun(this.own(chain, e)));
     if (shifting.length > 1) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
     // A shift of zero only stood for a reset of an outer tspan's.
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
@@ -252,6 +251,9 @@ class ChainStyle {
   }
 }
 
+/** Whether `own`, one tspan's overrides, holds a baseline shift. */
+const shiftsRun = (own: StyledRun): boolean => own.script != null || own.baselineShift != null;
+
 /** Fields one property sets together: a run that sets any of a group replaces the whole group. */
 const TOGETHER: readonly (readonly (keyof StyledRun)[])[] = [['bold', 'fontWeight'], ['fontSize', 'fontScale'], ['script', 'baselineShift']];
 
@@ -306,7 +308,8 @@ function readTspanRun(
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
-  const initialShift = /^initial$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
+  // The property does not inherit, so `unset` is `initial`.
+  const initialShift = /^(?:initial|unset)$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
   const shift = initialShift ? {} as PropertyValue<'baseline-shift'> : ownOf(el, 'tspan', 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   if (shift?.script != null) run.script = shift.script;
   if (shift?.px != null) run.baselineShift = shift.px / rootSize;
