@@ -74,6 +74,13 @@ describe('a <tspan> inside a <tspan>', () => {
     expect(runWith(runs, 'B')?.rotate).toBe(20);
   });
 
+  it('reads its parent\'s rotate as SVG numbers, as a tspan holding only text does', () => {
+    expect(runWith(runsOf('<text><tspan rotate="10-20">A<tspan>B</tspan></tspan></text>').runs, 'B')?.rotate).toBe(-20);
+    const { runs, warnings } = runsOf('<text rotate="5"><tspan rotate="10 x">A<tspan>B</tspan></tspan></text>');
+    expect(runs.every((r) => r.rotate === 5)).toBe(true);
+    expect(warnings).toEqual([expect.stringMatching(/<tspan rotate="10 x"> is not read/)]);
+  });
+
   it('gives white space SVG collapses no place in its parent\'s lists', () => {
     const { runs, text } = runsOf('<text><tspan rotate="10 20">  A<tspan fill="red">B</tspan></tspan></text>');
     expect(text).toBe('AB');
@@ -89,5 +96,31 @@ describe('the children of a <text>', () => {
 
   it('leave out a tspan under display:none', () => {
     expect(runsOf('<text>A<tspan display="none">X</tspan>B</text>').text).toBe('AB');
+  });
+});
+
+describe('a link inside a <text>, read as its text', () => {
+  const HIDDEN = { fill: null, stroke: {} };
+
+  it('takes its place and paints nothing where it is hidden, in a tspan or not', () => {
+    for (const body of ['A<a visibility="hidden">B</a>C', '<tspan>A<a visibility="hidden">B</a>C</tspan>']) {
+      const { runs, text } = runsOf(`<text>${body}</text>`);
+      expect(text).toBe('ABC');
+      expect(runWith(runs, 'B')).toMatchObject(HIDDEN);
+      expect(runWith(runs, 'A')?.fill).toBeUndefined();
+      expect(runWith(runs, 'C')?.fill).toBeUndefined();
+    }
+  });
+
+  it('paints only the parts of it that are visible', () => {
+    for (const [open, close] of [['', ''], ['<tspan rotate="1 2 3 4">', '</tspan>']]) {
+      const { runs, text } = runsOf(`<text>${open}A<a>B<tspan visibility="hidden">C</tspan></a>D${close}</text>`);
+      expect(text).toBe('ABCD');
+      expect(runs.map((r) => r.fill === null)).toEqual([false, false, true, false]);
+      if (open) expect(runs.map((r) => r.rotate)).toEqual([1, 2, 3, 4]);
+    }
+    const { runs } = runsOf('<text visibility="hidden">A<a>B<tspan visibility="visible">C</tspan></a></text>');
+    expect(runWith(runs, 'B')).toMatchObject(HIDDEN);
+    expect(runWith(runs, 'C')?.fill).toBeUndefined();
   });
 });

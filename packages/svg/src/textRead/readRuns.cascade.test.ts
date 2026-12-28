@@ -42,6 +42,32 @@ describe('a <tspan> reading a CSS-wide keyword', () => {
     const node = textOf('<text baseline-shift="super">A<tspan baseline-shift="initial">B</tspan></text>');
     expect(runWith(node, 'B')?.script).toBeUndefined();
   });
+
+  it('drops the text\'s baseline shift, and an outer tspan\'s size of it, under baseline-shift: unset', () => {
+    expect(runWith(textOf('<text baseline-shift="super">A<tspan style="baseline-shift:unset">B</tspan></text>'), 'B')?.script).toBeUndefined();
+    const nested = textOf('<text><tspan baseline-shift="super">A<tspan style="baseline-shift:unset">B</tspan></tspan></text>');
+    expect(runWith(nested, 'B')?.script).toBeUndefined();
+    expect(runWith(nested, 'B')?.baselineShift).toBeCloseTo(0.333);
+  });
+
+  it.each(['calc(1px + 2px)', 'top'])('keeps the text\'s baseline shift under one it cannot read, %s', (v) => {
+    const node = textOf(`<text font-size="16" baseline-shift="4px">A<tspan style="baseline-shift:${v}">B</tspan>C</text>`);
+    expect(node.runs?.map((r) => r.baselineShift)).toEqual([0.25, 0.25, 0.25]);
+  });
+
+  it.each([
+    ['font-weight', 'bold', { fontWeight: 400 }],
+    ['font-style', 'italic', { italic: false }],
+    ['font-size', '30px', { fontSize: 16 }],
+    ['font-family', 'monospace', { fontFamily: 'sans-serif' }],
+    ['letter-spacing', '3px', { letterSpacing: 0 }],
+    ['text-transform', 'uppercase', { textTransform: 'none' }],
+    ['font-variant', 'small-caps', { fontVariantCaps: 'normal' }],
+  ])('resets %s under initial, whether the text or an outer tspan set it', (prop, value, reset) => {
+    const inner = `A<tspan style="${prop}:initial">B</tspan>`;
+    expect(runWith(textOf(`<text style="${prop}:${value}">${inner}</text>`), 'B')).toMatchObject(reset);
+    expect(runWith(textOf(`<text><tspan style="${prop}:${value}">${inner}</tspan></text>`), 'B')).toMatchObject(reset);
+  });
 });
 
 describe('a <tspan> inside a sized <tspan>', () => {

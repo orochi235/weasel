@@ -8,8 +8,8 @@ import type { StyledRun } from '@weasel-js/text';
 import { readFirstLength } from '../properties/lengths';
 import { trimNumber } from '../geometry/transform';
 import { deepEqual, escapeText } from '@weasel-js/registry';
+import { appendAll } from './appendAll';
 import { breaksAttrs, splitAtBreaks } from './hardBreaks';
-import { holdsGlyphs } from '../textRead/textWhitespace';
 import { runFromOf } from '../textRead/runOpacityFrom';
 
 /**
@@ -118,6 +118,9 @@ export function stepsOf(lines: number): number[] {
   return out;
 }
 
+/** Where a `<text>`'s own `x` list puts a glyph it places: where the glyph's line started, or anywhere else. */
+export type ListedX = 'start' | 'elsewhere';
+
 /** The line height a `<text>` has when nothing states one. */
 export const DEFAULT_LINE_HEIGHT = 1.2;
 
@@ -152,11 +155,10 @@ export class LineTracker {
   /** Move the pen to `y`, when given, and then down by `dy`. */
   move(y: number | undefined, dy: number): void { this.at = (y ?? this.at) + dy; }
 
-  /** Say that `glyph` sits at the pen. The first glyph that is not white
-   *  space SVG folds settles the first line where it sits, wherever the text's `y` was:
+  /** Say that a glyph sits at the pen. The first settles the first line where it sits, wherever the text's `y` was:
    *  a line is placed by its glyphs. */
-  land(glyph: string): void {
-    if (this.first !== undefined || !holdsGlyphs(glyph)) return;
+  land(): void {
+    if (this.first !== undefined) return;
     if (!this.keepsTop) this.lineY = this.at;
     this.first = this.lineY;
   }
@@ -166,37 +168,46 @@ export class LineTracker {
    *  `undefined` before any glyph has. */
   get firstBaseline(): number | undefined { return this.keepsTop ? undefined : this.first; }
 
-  /** How many lines down `tspan` opens a new line, or 0 when it stays on the
-   *  current one. A tspan opens one when it has its own `x` and moves the pen
-   *  off the line's baseline, or states how many lines it steps, which a
-   *  pitch written as 0 does not show; without an `x` it only moves its glyphs off the
-   *  line. `inherited` is the enclosing `<text>`'s `y` and `dy` for the
-   *  tspan's first glyph, used where the tspan has none of its own, and
-   *  whether its `x` list places that glyph. Call once
-   *  per tspan, in order. `afterText` is whether any text precedes it: the
-   *  first line's own placement is not a pitch. A tspan with no glyphs
-   *  (`glyphs` false) positions no character, so it moves nothing and opens
-   *  no line unless it states one, as weasel's writer does for breaks. */
-  startsLine(
-    tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number; x?: boolean } = {}, glyphs = true,
-  ): number {
-    if (!glyphs && !statesLines(tspan)) return 0;
+  /** How many lines down `tspan`'s first glyph opens a new line: 0 for one a layout wrapped onto, which breaks
+   *  nothing, and `null` when it stays on the current one. It opens one when the tspan has its own `x` and moves the
+   *  pen off the line's baseline, or states how many lines it steps, which a pitch written as 0 does not show;
+   *  without an `x` it only moves its glyphs off the line. `inherited` is the enclosing `<text>`'s `y` and `dy` for
+   *  that glyph, used where the tspan has none of its own, and where its `x` list places it: see {@link stepsTo}.
+   *  Call once per tspan, in order. `afterText` is whether any text precedes it: the first line's own placement is no
+   *  break, and not a pitch. A tspan with no glyphs (`glyphs` false) positions no character, so it moves nothing and
+   *  opens no line unless it states one, as weasel's writer does for breaks. */
+  startsLine(tspan: Element, afterText: boolean, inherited: { y?: number; dy?: number; x?: ListedX } = {}, glyphs = true): number | null {
+    if (!glyphs && !statesLines(tspan)) return null;
     const from = this.lineY;
     const y = tspan.hasAttribute('y') ? readFirstLength(tspan, 'y', this.at, this.onWarn) : inherited.y;
     const dy = tspan.hasAttribute('dy') ? readFirstLength(tspan, 'dy', 0, this.onWarn) : inherited.dy ?? 0;
+    const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
+    const ownX = tspan.hasAttribute('x');
+    if (!ownX && !(stated >= 0)) return this.stepsTo(y, dy, inherited.x === 'start', afterText);
     this.move(y, dy);
     if (!afterText && this.first === undefined && statesLines(tspan)) this.keepsTop = true;
-    // `0` is a line a layout wrapped onto: it moves down and breaks nothing.
-    const stated = Number(tspan.getAttribute(LINES_ATTR) ?? NaN);
     // Only a vertical move of its own steps down: an `x` alone keeps a pen raised by earlier glyphs where it is.
     const moved = (y !== undefined || dy !== 0) && Math.abs(this.at - from) >= 1e-9;
-    if (!(tspan.hasAttribute('x') || inherited.x === true) || !(moved || stated > 0)) return 0;
+    if (!(ownX || inherited.x !== undefined) || !(moved || stated > 0)) return null;
     this.lineY = this.at;
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
     const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;
+    if (!afterText && !statesLines(tspan)) return null;
     if (afterText && lines > 0) this.sample(moved ? this.at - from : 0, lines, glyphs);
     return lines;
+  }
+
+  /** Move the pen to a glyph no tspan's own `x` places, as {@link move} does, and answer as {@link startsLine} does.
+   *  It opens a line where it steps down to a new baseline and `atStart`, the `<text>`'s `x` list putting it back
+   *  where the line started. Elsewhere it stays on its line, moved off it, since a line opens at the box edge. */
+  stepsTo(y: number | undefined, dy: number, atStart: boolean, afterText: boolean): number | null {
+    const from = this.lineY;
+    this.move(y, dy);
+    if (!atStart || !afterText || (y === undefined && dy === 0) || this.at - from < 1e-9) return null;
+    this.lineY = this.at;
+    this.sample(this.at - from, 1, true);
+    return 1;
   }
 
   /** Count a step of `span` over `lines` toward the pitch, unless it goes up. */
@@ -257,7 +268,7 @@ export function joinLines(lines: StyledRun[][], leading = 0, seps: readonly stri
   };
   for (const line of lines) {
     if (line.length > 0) {
-      const [first, ...rest] = line;
+      const first = line[0]!;
       const head = breaks > 0 ? { ...first, text: breakText(breaks) + first.text } : first;
       const last = out[out.length - 1];
       if (breaks > 0 && last && sameStyle(last, head)) {
@@ -265,7 +276,7 @@ export function joinLines(lines: StyledRun[][], leading = 0, seps: readonly stri
       } else {
         out.push(head);
       }
-      out.push(...rest);
+      appendAll(out, line.slice(1));
       breaks = 0;
     }
     if (out.length > 0) breaks++;

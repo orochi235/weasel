@@ -42,10 +42,10 @@ describe('turned glyphs, read as rotate', () => {
     expect(node.runs?.map((r) => [r.text, r.letterSpacing, r.rotate])).toEqual([['a', 4, undefined], ['b', undefined, 15]]);
   });
 
-  it('reports a list that collapsing white space would move, and reads none of it', () => {
-    const { node, warnings } = text('<text x="0" y="20" rotate="10 20">a  b</text>');
-    expect(warnings).toEqual([expect.stringMatching(/<text rotate="10 20"> is not read: its text has white space/)]);
-    expect(node.runs?.some((r) => r.rotate !== undefined) ?? false).toBe(false);
+  it('counts a list by the characters collapsing white space keeps', () => {
+    const { node, warnings } = text('<text x="0" y="20" rotate="10 20 30">a  b</text>');
+    expect(warnings).toEqual([]);
+    expect(turns(node)).toEqual([['a', 10], [' ', 20], ['b', 30]]);
   });
 
   it('reads a list over white space xml:space="preserve" keeps', () => {

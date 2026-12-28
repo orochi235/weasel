@@ -100,10 +100,10 @@ describe('a tspan dx list read as letter spacing', () => {
     expect(own.node).toMatchObject({ x: text('<text x="0" y="20" dx="10">Label</text>').node.x });
   });
 
-  it('leaves a list unread, and says so, where collapsing white space would move its glyphs', () => {
-    const { node, warnings } = text('<text><tspan dx="0 2 2"> a  b</tspan></text>');
-    expect(node.text).toBe('a b');
-    expect(warnings).toEqual([expect.stringMatching(/dx="0 2 2"/)]);
+  it('counts a list by the characters collapsing white space keeps', () => {
+    const { node, warnings } = text('<text><tspan dx="0 2 3"> a  b</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(spacing(node)).toEqual([['a', 2], [' ', 3], ['b', undefined]]);
   });
 
   it('reads a list over white space xml:space="preserve" keeps, on a tspan or the text', () => {
@@ -224,6 +224,25 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(spacing(node)).toEqual([['B', 37], ['A', undefined]]);
   });
 
+  it('takes no kerning against the next chunk into a chunk it anchors, and keeps its letter spacing', () => {
+    // A advances 23, kerned to 22 before B: A spans 28.5 to 51.5, and B 89 to 111.
+    const { node } = text('<text font-family="inter" font-size="32" text-anchor="middle" x="40 100" y="40">AB</text>');
+    expect(node.x).toBeCloseTo(28.5);
+    expect(spacing(node)).toEqual([['A', 38.5], ['B', undefined]]);
+    const spaced = text('<text font-family="inter" font-size="32" letter-spacing="2" text-anchor="end" x="40 100" y="40">AB</text>');
+    expect(spaced.node.x).toBeCloseTo(15);
+  });
+
+  it('measures each line alone where one opens at a stated count and no step down', () => {
+    const line = (attrs: string) => text('<text font-family="inter" font-size="32" x="20" y="40" text-anchor="middle">'
+      + `BAB<tspan x="200" ${attrs}>A</tspan></text>`);
+    const flat = line('dy="0" data-weasel-lines="1"');
+    expect(flat.warnings).toEqual([]);
+    expect(flat.node.text).toBe('BAB\nA');
+    expect(flat.node.x).toBeCloseTo(line('dy="40"').node.x);
+    expect(perGlyph(flat.node)?.every((v) => v === undefined) ?? true).toBe(true);
+  });
+
   it('leaves a start anchor where it was', () => {
     const { node } = text('<text font-family="inter" font-size="32" x="40 100" y="40">BA</text>');
     expect(node.x).toBeCloseTo(40);
@@ -280,6 +299,40 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(node.text).toBe('AB\nBA');
     expect(spacing(node)).toEqual([['A', 8], ['B', undefined], ['\nB', 8], ['A', undefined]]);
   });
+
+  it('measures a tab at the size data-weasel-tab-size gives it', () => {
+    const tabbed = (attrs: string) => text(`<text font-family="inter" font-size="32" y="40" x="0 30 200" xml:space="preserve" ${attrs}>A&#9;B</text>`).node;
+    const saved = tabbed('tab-size="8" data-weasel-tab-size="2"');
+    expect(saved.style?.tabSize).toBe(2);
+    expect(perGlyph(saved)).toEqual(perGlyph(tabbed('tab-size="2"')));
+    expect(perGlyph(saved)).not.toEqual(perGlyph(tabbed('tab-size="8"')));
+  });
+
+  it('reads an em in the lists of a text of no size as nothing', () => {
+    const { node, warnings } = text('<text font-family="inter" font-size="0" x="1em 2em" y="40"><tspan font-size="32">AB</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(node.x).toBe(0);
+    expect(perGlyph(node)).toEqual(perGlyph(text('<text font-family="inter" font-size="0" x="0 0" y="40"><tspan font-size="32">AB</tspan></text>').node));
+  });
+
+  it.each([
+    ['opening', '  A<tspan>B</tspan>', 'A<tspan>B</tspan>'],
+    ['closing', 'A<tspan>B</tspan>\n', 'A<tspan>B</tspan>'],
+    ['doubled', 'A  <tspan>B</tspan>', 'A <tspan>B</tspan>'],
+    ['lone, between tspans', '<tspan>A</tspan> <tspan>B</tspan>', 'A <tspan>B</tspan>'],
+  ])('places the same glyphs over %s white space as over what it collapses to', (_, body, kept) => {
+    const read = (on: string, space: string, inner: string) => {
+      const list = 'x="0 30 70"';
+      return text(`<text font-family="inter" font-size="32" y="40"${space} ${on === 'text' ? list : ''}>`
+        + `${on === 'text' ? inner : `<tspan ${list}>${inner}</tspan>`}</text>`);
+    };
+    for (const on of ['text', 'tspan']) {
+      const { node, warnings } = read(on, '', body);
+      expect(warnings).toEqual([]);
+      expect(perGlyph(node)?.[0]).toBeGreaterThan(0);
+      expect(perGlyph(node)).toEqual(perGlyph(read(on, ' xml:space="preserve"', kept).node));
+    }
+  });
 });
 
 describe('a per-glyph x list with no face loaded', () => {
@@ -314,11 +367,10 @@ describe('a dx list on a text holding tspans', () => {
     expect(spacing(node)).toEqual([['a', 1], ['b', 5], ['c', 1], ['d', undefined]]);
   });
 
-  it('leaves the list unread, and says so, where collapsing white space would move its glyphs', () => {
+  it('counts the list by the characters collapsing white space keeps', () => {
     const { node, warnings } = text('<text dx="0 1">\n  <tspan>ab</tspan>\n</text>');
-    expect(node.text).toBe('ab');
-    expect(warnings).toEqual([expect.stringMatching(/<text dx="0 1"> is read only to its first value/)]);
-    expect(node.runs).toBeUndefined();
+    expect(warnings).toEqual([]);
+    expect(spacing(node)).toEqual([['a', 1], ['b', undefined]]);
   });
 });
 
@@ -417,6 +469,12 @@ describe('glyph lists in right-to-left text', () => {
     const { node, warnings } = text('<text font-family="inter" font-size="32" x="10" y="40"><tspan dx="0 0 2">Aאב</tspan></text>');
     expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 0 2"> is not read: .* every glyph reads left to right/)]);
     expect(node.runs).toBeUndefined();
+  });
+
+  it('says a left-to-right text\'s x list needs its glyphs to read left to right', () => {
+    unregister = registerBidi(bidi);
+    const { warnings } = text('<text direction="ltr" font-family="inter" font-size="32" x="10 30 50 70" y="40">AB<tspan>אב</tspan></text>');
+    expect(warnings).toEqual([expect.stringMatching(/in left-to-right text .* every glyph reads left to right/)]);
   });
 
   it('is left unread, and says so, with no bidi engine to say which way the glyphs read', () => {
