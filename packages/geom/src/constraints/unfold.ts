@@ -137,9 +137,18 @@ export function displacedStart(
   const free = anchors.filter((i) => mobility[2 * i] > 0 || mobility[2 * i + 1] > 0);
   const onPaths = group.filter((i) => constraints[i].kind === 'onPath' && constraintApplies(constraints[i], points));
   if (free.length === 0 && onPaths.length === 0) return null;
-  const xs = anchors.map((i) => out[i].x);
-  const ys = anchors.map((i) => out[i].y);
-  const extent = Math.max(1, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const i of anchors) {
+    const { x, y } = out[i];
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const extent = Math.max(1, Math.hypot(maxX - minX, maxY - minY));
   const moved = new Map<number, Place>();
   free.forEach((i, k) => {
     const angle = (k + 1) * GOLDEN;
