@@ -1,8 +1,8 @@
-import { seedReference } from './seedReference.ts';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { derivableAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type AxisDefs, type Varying } from '../model/axes.ts';
 import { isSafeTokenName, unsafeTokenName } from '../model/dtcg/types.ts';
 import { settle } from './entries.ts';
+import { seedReference } from './seedReference.ts';
 
 /** What a ramp or scale entry's step names are read against: the axes it varies on and the seeds its `steps` can name. */
 export interface StepScope {
@@ -74,7 +74,6 @@ export function alwaysDeclaredSteps(entry: unknown, scope?: StepScope): string[]
 export function declaredSteps(entry: unknown, scope?: StepScope): string[] {
   return [...new Set(stepLists(entry, scope).flat())];
 }
-
 
 /**
  * Every string a ramp or scale entry lists in `steps` in any branch, valid or not: the names a failed entry may have

@@ -155,13 +155,11 @@ function seedRefs(scale: Holder): Map<string, number> {
     const name = seedReference(value);
     if (name !== undefined) refs.set(name, (refs.get(name) ?? 0) + 1);
     else if (Array.isArray(value)) value.forEach(count);
-    else if (value !== null && typeof value === 'object') {
-      for (const [key, child] of Object.entries(value)) {
-        if (key !== 'description' && key !== 'describe' && key !== 'by') count(child);
-      }
+    else if (isByAxis(value)) {
+      for (const [key, child] of Object.entries(value)) if (key !== 'by') count(child);
     }
   };
-  count(scale);
+  for (const key of ['base', 'steps', ...Object.values(RULE_KEYS)]) count(getOwn(scale, key));
   return refs;
 }
 

@@ -1,7 +1,7 @@
-import { seedReference } from './seedReference.ts';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { enumerateAxisChoices, isByAxis, pick, type AxisChoice, type Varying } from '../model/axes.ts';
 import { refTarget } from '../model/dtcg/resolve.ts';
+import { seedReference } from './seedReference.ts';
 import type { PinValue, SemanticRule, ThemeDefinition } from '../model/definition.ts';
 import { foldChain, stepKey, type Lookup } from './merge.ts';
 import { pinAt } from './pinValues.ts';

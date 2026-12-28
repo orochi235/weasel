@@ -185,6 +185,7 @@ describe('CssVarsPanel', () => {
     fireEvent.focus(field);
     fireEvent.change(field, { target: { value: ' ' } });
     fireEvent.blur(field, { relatedTarget: filter });
+    await flush();
     expect(field).toHaveValue('');
     expect(token).toHaveAttribute('data-unset');
   });

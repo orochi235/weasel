@@ -1,4 +1,3 @@
-import { seedReference } from './seedReference.ts';
 /** Settling a definition entry's `by`s and seeds, and reading a ramp or scale entry into the values `derive` makes tokens of. */
 import { hasOwnKey, isPlainObject, setOwn, isFiniteNumber } from '@weasel-js/registry';
 import { isByAxis, pick, type AxisChoice } from '../model/axes.ts';
@@ -6,8 +5,8 @@ import { DEFAULT_CONSTRAINTS, type Anchor, type Constraints } from './color/gene
 import { solidHex } from './color/oklch.ts';
 import { categoricalRamp, lightnessRamp } from './ramps.ts';
 import { scale, type ScaleParams } from './scales.ts';
+import { seedReference } from './seedReference.ts';
 import type { Issue } from './types.ts';
-
 
 export interface SettleContext {
   readonly sel: AxisChoice;
