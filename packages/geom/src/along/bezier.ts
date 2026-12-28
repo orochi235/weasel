@@ -45,16 +45,17 @@ function unit(x: number, y: number, z: number): [number, number, number] | null 
   return l > 0 ? [x / l, y / l, z / l] : null;
 }
 
-function derivativeDirection(c: ArrayLike<number>, dim: number, t: number): [number, number, number] | null {
+export function derivativeDirection(c: ArrayLike<number>, dim: number, t: number, settle = 0): [number, number, number] | null {
   const n = c.length / dim - 1;
   const u = 1 - t;
   // The derivative is the degree-lower curve through the control points' differences.
   let x = 0, y = 0, z = 0;
   for (let k = 0; k < dim; k++) {
     const d0 = c[dim + k] - c[k];
-    const v = n === 1 ? d0
-      : n === 2 ? u * d0 + t * (c[2 * dim + k] - c[dim + k])
-        : u * u * d0 + 2 * u * t * (c[2 * dim + k] - c[dim + k]) + t * t * (c[3 * dim + k] - c[2 * dim + k]);
+    const d1 = n >= 2 ? c[2 * dim + k] - c[dim + k] : 0;
+    const d2 = n === 3 ? c[3 * dim + k] - c[2 * dim + k] : 0;
+    const v = n === 1 ? d0 : n === 2 ? u * d0 + t * d1 : u * u * d0 + 2 * u * t * d1 + t * t * d2;
+    if (Math.abs(v) <= settle * Math.max(Math.abs(d0), Math.abs(d1), Math.abs(d2))) continue;
     if (k === 0) x = v; else if (k === 1) y = v; else z = v;
   }
   return unit(x, y, z);
@@ -62,16 +63,18 @@ function derivativeDirection(c: ArrayLike<number>, dim: number, t: number): [num
 
 /** @internal The direction arriving at an interior `t` where the derivative is zero: just before it the derivative points
  *  against the second one, or along the third where that is zero too. */
-export function arrivingDirection(c: ArrayLike<number>, dim: number, t: number): [number, number, number] | null {
+export function arrivingDirection(c: ArrayLike<number>, dim: number, t: number, leaving = false): [number, number, number] | null {
   const n = c.length / dim - 1;
   if (n < 2) return null;
   // The second derivative reversed.
   const second: [number, number, number] = [0, 0, 0];
   const third: [number, number, number] = [0, 0, 0];
   for (let k = 0; k < dim; k++) {
-    const b0 = 2 * c[dim + k] - c[k] - c[2 * dim + k];
-    const b1 = n === 3 ? 2 * c[2 * dim + k] - c[dim + k] - c[3 * dim + k] : b0;
-    second[k] = (1 - t) * b0 + t * b1;
+    const d1 = c[2 * dim + k] - c[dim + k];
+    const b0 = c[dim + k] - c[k] - d1;
+    const b1 = n === 3 ? d1 - (c[3 * dim + k] - c[2 * dim + k]) : b0;
+    const v = (1 - t) * b0 + t * b1;
+    if (Math.abs(v) > 8 * Number.EPSILON * Math.max(Math.abs(b0), Math.abs(b1))) second[k] = leaving ? -v : v;
     third[k] = b0 - b1;
   }
   return unit(...second) ?? unit(...third);

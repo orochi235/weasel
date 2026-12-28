@@ -1,5 +1,5 @@
 import { lookupLength, lookupT } from './arcLookup';
-import { arrivingDirection, bezierDirection, bezierPoint } from './bezier';
+import { arrivingDirection, bezierDirection, bezierPoint, derivativeDirection } from './bezier';
 import { segmentArc, tableInternals, type LengthTable, type SegmentArc } from './lengthTable';
 import { lerp } from '../scalar';
 
@@ -39,29 +39,23 @@ export function pointOnSegment(t: LengthTable, r: number, i: number, len: number
   const arc = segmentArc(t, r, i);
   if (arc) {
     const u = segmentParam(t, r, i, len, arc);
-    return { point: bezierPoint(arc.coords, t.dim, u), tangent: cuspTangent(t, arc, r, i, len) ?? bezierDirection(arc.coords, t.dim, u) ?? tangentNear(t, r, i) };
+    return { point: bezierPoint(arc.coords, t.dim, u), tangent: dipTangent(t, arc, r, i, len, u) ?? bezierDirection(arc.coords, t.dim, u) ?? tangentNear(t, r, i) };
   }
   return { point: linePoint(t, r, i, len), tangent: tangentNear(t, r, i) };
 }
 
-/** A dip in speed narrower than this, in the curve's parameter, is a cusp. */
-const CUSP_WIDTH = 1e-9;
-/** How far off a solved station can be, as a share of the curve's length: twice what `lookupT` solves to. */
-const SOLVED_TO = 2e-10;
+/** The station comparison allows rounding in the sum and in the local arc quadrature. */
+function dipSide(t: LengthTable, arc: SegmentArc, start: number, end: number, len: number, u: number): number {
+  const station = start + lookupLength(arc.coords, t.dim, arc.lookup, u);
+  const round = 4 * Number.EPSILON * len + 1e-13 * (end - start);
+  return Math.abs(len - station) <= round ? 0 : Math.sign(len - station);
+}
 
-/**
- * The direction segment `i` arrives in at a cusp, when the station `len` is one: the curve doubles back there, so a
- * parameter solved a hair past it would answer the direction it leaves in. Null away from a cusp.
- */
-function cuspTangent(t: LengthTable, arc: SegmentArc, r: number, i: number, len: number): [number, number, number] | null {
-  const { coords, lookup } = arc;
-  for (const dip of lookup.dips) {
-    if (!(dip.width < CUSP_WIDTH)) continue;
-    const c = tableInternals(t).cum[r];
-    const off = len - c[i] - lookupLength(coords, t.dim, lookup, dip.t);
-    if (Math.abs(off) <= SOLVED_TO * (c[i + 1] - c[i]) + 4 * Number.EPSILON * len) return arrivingDirection(coords, t.dim, dip.t);
-  }
-  return null;
+function dipTangent(t: LengthTable, arc: SegmentArc, r: number, i: number, len: number, u: number): [number, number, number] | null {
+  if (!arc.lookup.dips.some((dip) => dip.t === u)) return null;
+  const c = tableInternals(t).cum[r];
+  return derivativeDirection(arc.coords, t.dim, u, 8 * Number.EPSILON) ??
+    arrivingDirection(arc.coords, t.dim, u, dipSide(t, arc, c[i], c[i + 1], len, u) > 0);
 }
 
 /** @internal {@link pointOnSegment}'s point alone, given the segment's `segmentArc` when the caller kept it, and
@@ -82,7 +76,15 @@ export function segmentParam(t: LengthTable, r: number, i: number, len: number, 
   const start = c[i], end = c[i + 1];
   if (len <= start) return 0;
   if (len >= end) return 1;
-  return arc ? lookupT(arc.coords, t.dim, arc.lookup, len - start) : (len - start) / (end - start);
+  if (!arc) return (len - start) / (end - start);
+  let u = lookupT(arc.coords, t.dim, arc.lookup, len - start);
+  for (const dip of arc.lookup.dips) {
+    if (!(dip.width < 1e-9) && derivativeDirection(arc.coords, t.dim, dip.t, 8 * Number.EPSILON)) continue;
+    const side = dipSide(t, arc, start, end, len, dip.t);
+    if (side === 0) return dip.t;
+    u = side < 0 ? Math.min(u, dip.t) : Math.max(u, dip.t);
+  }
+  return u;
 }
 
 function linePoint(t: LengthTable, r: number, i: number, len: number): [number, number, number] {
