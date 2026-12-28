@@ -2,11 +2,10 @@ import type { AxisChoice } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from 'react';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import type { TokenScale } from '@weasel-js/labkit';
 import { inForce, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEditResult } from './saveScales';
 import { applyTokenEdits, unpinTokens } from './saveTokens';
-import { editedScales, scaleTokens, type UnsavedScale } from './themeScales';
+import { editedScales, type UnsavedScale } from './themeScales';
 import { chainOf, fileOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
 import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
@@ -86,10 +85,11 @@ const scaleLabel = (name: string): string => `${name} scale`;
  * is a hand edit and is pinned. Scales are tried in turn on top of those already taken, so two needing different
  * values of one seed are caught, and then the tokens.
  */
-export function editsIn({ overrides, scales: edited }: VarsState, { chain, selection }: ShownTheme): ThemeEdits {
+export function editsIn({ overrides, scales: edited }: VarsState, theme: ShownTheme): ThemeEdits {
+  const { chain, selection } = theme;
   const leftOut: LeftOut[] = [];
   const named = Object.entries(overrides).filter(([name, value]) => name.startsWith(TOKEN_PREFIX) && !isUnset(value));
-  const scaled = editedScales(edited, overrides);
+  const scaled = editedScales(edited, overrides, theme);
   if (!chain) {
     const names = [...scaled.map((scale) => scaleLabel(scale.name)), ...named.map(([name]) => name)];
     return { scales: [], tokens: {}, leftOut: names.length > 0 ? [{ names, reason: 'this theme has no file to save to' }] : [] };
@@ -145,12 +145,11 @@ function withoutSaved({ scales, tokens }: ThemeEdits, before: VarsState): (state
   const names = [...scales.flatMap((scale) => scale.tokens), ...Object.keys(tokens).map((token) => `${TOKEN_PREFIX}${token}`)];
   const saved = new Map(names.map((name) => [name, getOwn(before.overrides, name)]));
   const savedGroups = new Set(scales.map((scale) => scale.group));
-  const asEdit = (scale: TokenScale | undefined) => scale && { base: scale.base, rule: scale.rule };
   return (state) => {
     const since = new Set(
-      Object.entries(state.scales).flatMap(([group, scale]) => (deepEqual(asEdit(scale), asEdit(getOwn(before.scales, group))) ? [] : [group])),
+      Object.entries(state.scales).flatMap(([group, scale]) => (deepEqual(scale, getOwn(before.scales, group)) ? [] : [group])),
     );
-    const steps = new Set([...since].flatMap(scaleTokens));
+    const steps = new Set([...since].flatMap((group) => getOwn(state.scales, group)?.tokens ?? []));
     return {
       overrides: Object.fromEntries(Object.entries(state.overrides).filter(([name, value]) => steps.has(name) || saved.get(name) !== value)),
       scales: Object.fromEntries(Object.entries(state.scales).filter(([group]) => since.has(group) || !savedGroups.has(group))),

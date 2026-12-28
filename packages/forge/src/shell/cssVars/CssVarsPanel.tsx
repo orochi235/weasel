@@ -78,14 +78,14 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const { tab, setTab, filter, setFilter } = view;
   const trialId = useTrialId();
   const frame = useTrialFrame(trialId);
-  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits();
+  const theme = useTrialTheme(themeName, globals);
+  const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(theme);
   const [folds, setFolds] = usePersistedState<Partial<Record<TokenCategory, boolean>>>(
     'fg-css-vars-folds',
     {},
     { scope: 'lab' },
   );
 
-  const theme = useTrialTheme(themeName, globals);
   const themeTokens = useThemeTokens(theme, frame.vars);
   const story = useStoryTokens(frame.vars);
   const tokens = tab === 'theme' ? themeTokens : story.tokens;

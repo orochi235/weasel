@@ -8,6 +8,8 @@ import { scaleValuesFor } from './themeScales';
 import { useVarsEdits, type VarsEdits } from './useVarsEdits';
 import type { VarsState } from './varsHistory';
 
+/** A theme with no definition, whose scales are taken to be weasel's. */
+const THEME = { chain: undefined, selection: {} };
 const factors = THEME_SOURCES.weasel?.scales?.['font-size']?.factors as number[];
 const fontScale = { tokens: [], base: 20, rule: { kind: 'factors' as const, factors } };
 const fontSteps = (scaleValuesFor('font', fontScale) ?? []).map(([name]) => name);
@@ -16,7 +18,7 @@ const fontSteps = (scaleValuesFor('font', fontScale) ?? []).map(([name]) => name
 async function mount(count: number, settings: { history?: { coalesceMs: number } } = {}) {
   const edits: VarsEdits[] = [];
   function Probe({ at }: { at: number }) {
-    edits[at] = useVarsEdits();
+    edits[at] = useVarsEdits(THEME);
     return null;
   }
   const wrap = (children: ReactNode) => (
@@ -41,7 +43,7 @@ const without = (...names: string[]) => (state: VarsState): VarsState => ({
 async function mountHidable() {
   const edits: VarsEdits[] = [];
   function Probe({ at }: { at: number }) {
-    edits[at] = useVarsEdits();
+    edits[at] = useVarsEdits(THEME);
     return null;
   }
   const storage = createMemoryAdapter();
@@ -106,7 +108,7 @@ describe('useVarsEdits', () => {
   it('reaches the trial’s live view from one that unmounted, as a save that lands after a remount does', async () => {
     const edits: VarsEdits[] = [];
     function Probe({ at }: { at: number }) {
-      edits[at] = useVarsEdits();
+      edits[at] = useVarsEdits(THEME);
       return null;
     }
     const storage = createMemoryAdapter();

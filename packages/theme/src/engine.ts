@@ -17,6 +17,6 @@ export { refTarget } from './model/dtcg/resolve.ts';
 export { checkProblem, ruleProblem } from './engine/ruleShape.ts';
 export { emitManifest } from './engine/emit/manifest.ts';
 export { emitThemes, type ThemesInput } from './engine/emit/themes.ts';
-export { alwaysDeclaredSteps, declaredSteps, type StepScope } from './engine/steps.ts';
+export { alwaysDeclaredSteps, declaredSteps, stepsAt, type StepScope } from './engine/steps.ts';
 export { generateTokens, type GeneratedTokens } from './engine/emit/tokens.ts';
 export { httpThemeApi, isStorableThemeName, serializeDefinition, type IssueReport, type PutResult, type StoredTheme, type ThemeApi } from './model/store.ts';

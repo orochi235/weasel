@@ -50,7 +50,7 @@ describe('scalesFor', () => {
   it('fits the rule to the steps of a theme with no definition, where they do not follow weasel’s', () => {
     const sizes = [9, 10, 11, 12, 16, 20];
     const values = new Map(tokens.map((name, i) => [name, `${sizes[i]}px`]));
-    const shown = scalesFor(values, {}, {}, { name: 'other', chain: undefined, selection: {} }).font!;
+    const shown = scalesFor(values, {}, {}, { chain: undefined, selection: {} }).font!;
     expect(shown.base).toBe(12);
     expect(scaleValuesFor('font', shown)).toEqual([...values]);
   });
@@ -60,7 +60,7 @@ describe('scalesFor under a theme whose definition does not settle a scale', () 
   it('fits the rule to the steps shown, as under a theme with no definition', () => {
     const values = new Map([9, 10, 11, 12, 15, 18].map((px, i) => [tokens[i]!, `${px}px`]));
     // No density, so the base's seed is not known.
-    const shown = scalesFor(values, {}, {}, { name: 'weasel', chain: chainOf(weasel, () => undefined), selection: { mode: 'dark' } }).font!;
+    const shown = scalesFor(values, {}, {}, { chain: chainOf(weasel, () => undefined), selection: { mode: 'dark' } }).font!;
     expect(scaleValuesFor('font', shown)).toEqual([...values]);
   });
 });

@@ -19,6 +19,7 @@ const chain = chainOf(weasel, () => undefined);
 const TOKENS = ['--wzl-gray-50', '--wzl-surface-sunken', '--wzl-accent-strong', '--wzl-danger', '--wzl-bevel-raised', '--wzl-radius-md'];
 const VALUES = ['#123456', '#abcdef', '3px', '#ff0000;', 'rgb(1, 2, 3', '', '{accent}'];
 const factors = weasel.scales?.['font-size']?.factors as number[];
+const fontSteps = (weasel.scales?.['font-size']?.steps as readonly string[]).map((step) => `--wzl-font-size-${step}`);
 const SELECTIONS = [
   { mode: 'dark', density: 'comfortable' },
   { mode: 'light', density: 'compact' },
@@ -45,7 +46,7 @@ describe('editsIn', () => {
         const overrides: Record<string, string> = { ...tokens };
         const scales: Record<string, never> = {};
         if (scale) {
-          const edit = { tokens: [], base: scale.base, rule: scale.ratio ? { kind: 'ratio' as const, ratio: 1.2 } : { kind: 'factors' as const, factors } };
+          const edit = { tokens: fontSteps, base: scale.base, rule: scale.ratio ? { kind: 'ratio' as const, ratio: 1.2 } : { kind: 'factors' as const, factors } };
           (scales as Record<string, unknown>).font = edit;
           (scaleValuesFor('font', edit) ?? []).forEach(([name, value], i) => {
             const how = scale.steps[i];

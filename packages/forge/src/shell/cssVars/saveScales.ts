@@ -1,6 +1,6 @@
 import type { TokenScaleRule } from '@weasel-js/labkit';
 import { isByAxis, type AxisDefs, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
-import { type Lookup, mergeChain, scale as generateScale } from '@weasel-js/theme/engine';
+import { type Lookup, mergeChain, scale as generateScale, stepsAt } from '@weasel-js/theme/engine';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 
@@ -233,10 +233,10 @@ function swapRule(scale: Holder, from: string | null, to: string, value: unknown
   if (from === null) setOwn(scale, to, value);
 }
 
-/** The steps `edit` generates for `scale`; undefined where its steps vary by axis. */
-function generated(scale: Holder, edit: ScaleEdit): Record<string, string> | undefined {
-  const steps = scale.steps;
-  if (!Array.isArray(steps) || !steps.every((step) => typeof step === 'string')) return undefined;
+/** The values `edit` generates for the steps `scale` has at `selection`; undefined where those are not known. */
+function generated(root: ThemeDefinition, scale: Holder, edit: ScaleEdit, selection: AxisChoice): Record<string, string> | undefined {
+  const steps = stepsAt(scale, selection, root);
+  if (steps === undefined) return undefined;
   const { rule } = edit;
   if (rule.kind === 'factors' && rule.factors.length !== steps.length) return undefined;
   const by = rule.kind === 'factors' ? { factors: rule.factors } : rule.kind === 'ratio' ? { ratio: rule.ratio } : { step: rule.step };
@@ -297,8 +297,8 @@ export function applyScaleEdits(
       const had = kindOf(scale);
       // At the edited base the definition's own rule already shows what the trial showed: it is kept, its values
       // still claimed so that another edit changing a seed it reads is refused.
-      const now = before && generated(scale, { base: edit.base, rule: before.rule });
-      const same = before !== undefined && now !== undefined && deepEqual(now, generated(scale, edit));
+      const now = before && generated(read, scale, { base: edit.base, rule: before.rule }, selection);
+      const same = before !== undefined && now !== undefined && deepEqual(now, generated(read, scale, edit, selection));
       const rule = same ? before.rule : edit.rule;
       if (had !== rule.kind) {
         const from = had ? RULE_KEYS[had] : null;

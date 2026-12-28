@@ -162,7 +162,7 @@ describe('what a save leaves out', () => {
   it('leaves out a scale edit the definition refuses, with its steps, and still saves a token edit', () => {
     const edit = { base: 14, rule: { kind: 'ratio' as const, ratio: 1.2 } };
     const overrides = { ...generatedBy(edit), '--wzl-danger': '#123456' };
-    const sorted = editsIn({ overrides, scales: { font: { tokens: [], ...edit } } }, { chain: chainOf(weasel, () => undefined), selection });
+    const sorted = editsIn({ overrides, scales: { font: { tokens: Object.keys(generatedBy(edit)), ...edit } } }, { chain: chainOf(weasel, () => undefined), selection });
     expect(sorted.scales).toEqual([]);
     expect(sorted.tokens).toEqual({ danger: '#123456' });
     expect(sorted.leftOut).toHaveLength(1);
@@ -173,7 +173,7 @@ describe('what a save leaves out', () => {
   it('never pins the generated steps of a scale with a step reset, and says why', () => {
     const edit = { base: 20, rule: { kind: 'factors' as const, factors } };
     const [reset, ...rest] = Object.entries(generatedBy(edit));
-    const sorted = editsIn({ overrides: Object.fromEntries(rest), scales: { font: { tokens: [], ...edit } } }, { chain: chainOf(weasel, () => undefined), selection });
+    const sorted = editsIn({ overrides: Object.fromEntries(rest), scales: { font: { tokens: Object.keys(generatedBy(edit)), ...edit } } }, { chain: chainOf(weasel, () => undefined), selection });
     expect(sorted.tokens).toEqual({});
     expect(sorted.scales).toEqual([]);
     expect(sorted.leftOut).toEqual([{ names: ['font-size scale', ...rest.map(([name]) => name)], reason: expect.stringContaining('reset or emptied') }]);
