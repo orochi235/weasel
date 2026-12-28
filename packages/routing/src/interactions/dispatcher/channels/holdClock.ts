@@ -8,7 +8,7 @@ import { after } from '@weasel-js/registry';
 import type { DispatchCore, SavedRoute } from '../dispatchCore';
 import { inSavedView } from './inView';
 
-export function holdClock(core: Pick<DispatchCore, 'routedView' | 'setRoutedView' | 'saveRoute' | 'restoreRoute'>): {
+export function holdClock(core: Pick<DispatchCore, 'saveRoute' | 'restoreRoute'>): {
   clock: RecognizerClock;
   /** Run `fn`, which fires a hold still pending, routed to the view its press went down in, or in the routed one with
    *  none pending. */

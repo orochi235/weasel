@@ -17,7 +17,7 @@ const whereOf = ({ affordance, bodyTarget, bodyKind }: UnderPointer): HoverWhere
   ...(bodyKind !== undefined ? { bodyKind } : {}),
 });
 
-type Core = Pick<DispatchCore, 'toWorld' | 'target' | 'dispatch' | 'routedView' | 'setRoutedView' | 'saveRoute' | 'restoreRoute'>;
+type Core = Pick<DispatchCore, 'toWorld' | 'target' | 'dispatch' | 'saveRoute' | 'restoreRoute'>;
 
 export function hoverReports(core: Core, pointersHeld: () => number) {
   const { toWorld, target, dispatch } = core;
@@ -41,7 +41,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     owed = null;
     if (!off) return;
     const last = to && sameRoute(to.view, off.view) ? to : off;
-    const routed = core.routedView();
+    const routed = core.saveRoute();
     if (!core.restoreRoute(off.view)) return;
     try {
       const { clientX, clientY } = last.at;
@@ -51,7 +51,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
         ...last.where, altKey: now.altKey, ctrlKey: now.ctrlKey, metaKey: now.metaKey, shiftKey: now.shiftKey,
         from: whereOf(off.where),
       });
-    } finally { core.setRoutedView(routed); }
+    } finally { core.restoreRoute(routed, true); }
   };
 
   const forget = (): void => {

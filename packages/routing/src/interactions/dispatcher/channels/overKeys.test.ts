@@ -1,8 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { SavedRoute } from '../dispatchCore';
 import type { Dispatcher } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import type { OngoingHandle } from '../../actions/invoker';
 import { followPointer, type HeldKey } from './overKeys';
+
+function withSavedRoutes<T extends {
+  dispatcherNow(): Dispatcher;
+  routedView(): string | null;
+  setRoutedView(view: string | null): unknown;
+}>(core: T) {
+  return {
+    ...core,
+    saveRoute: () => ({ id: core.routedView(), dispatcher: core.dispatcherNow() }),
+    restoreRoute: (route: SavedRoute) => {
+      core.setRoutedView(route.id);
+      return true;
+    },
+  };
+}
 
 function setup(inFlight: ReadonlyMap<string, OngoingHandle>) {
   const on = { inFlight: () => inFlight } as unknown as Dispatcher;
@@ -12,7 +28,7 @@ function setup(inFlight: ReadonlyMap<string, OngoingHandle>) {
   };
   const down = new Map([['Space', { key: ' ', code: 'Space', withCmd: false }]]);
   const held = new Map<string, HeldKey>([['Space', { key: ' ', code: 'Space', withCmd: false, on, view: null }]]);
-  const { arrive } = followPointer(core, down, held);
+  const { arrive } = followPointer(withSavedRoutes(core), down, held);
   arrive(new PointerEvent('pointerenter'));
   return dispatch;
 }
@@ -31,7 +47,7 @@ describe('followPointer', () => {
     const dispatch = vi.fn((): 'handled' | 'unhandled' => 'unhandled');
     const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
     const held = new Map<string, HeldKey>([['Space', { key: ' ', code: 'Space', withCmd: false, on, view: null }]]);
-    followPointer(core, new Map(), held).leave();
+    followPointer(withSavedRoutes(core), new Map(), held).leave();
     expect(held.size).toBe(0);
     expect(dispatch).not.toHaveBeenCalled();
   });
@@ -43,7 +59,7 @@ describe('followPointer.arrive', () => {
     const dispatch = vi.fn((): 'handled' | 'unhandled' => 'unhandled');
     const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
     const down = new Map([['F2', { key: 'F2', code: 'F2', withCmd: false, field: true }]]);
-    followPointer(core, down, new Map()).arrive(new PointerEvent('pointerenter'));
+    followPointer(withSavedRoutes(core), down, new Map()).arrive(new PointerEvent('pointerenter'));
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ key: 'F2' }), on, { held: false, over: true, field: true });
   });
 });
@@ -55,7 +71,7 @@ describe('followPointer.arrive for a key AltGr typed', () => {
     const core = { dispatch, dispatcherNow: () => on, routeAt: () => {}, routedView: () => null, setRoutedView: () => {} };
     const down = new Map([['KeyQ', { key: '@', code: 'KeyQ', withCmd: false, altGr: true }]]);
     const held = new Map<string, HeldKey>();
-    followPointer(core, down, held).arrive(new PointerEvent('pointerenter', { ctrlKey: true, altKey: true }));
+    followPointer(withSavedRoutes(core), down, held).arrive(new PointerEvent('pointerenter', { ctrlKey: true, altKey: true }));
     expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '@', ctrlKey: false, altKey: false }), on, { held: false, over: true });
     expect(held.has('KeyQ')).toBe(true);
   });
@@ -72,7 +88,7 @@ it('tries an unclaimed down key when entering a different view', () => {
   };
   const down = new Map([['Space', { key: ' ', code: 'Space', withCmd: false }]]);
   const held = new Map<string, HeldKey>();
-  const pointer = followPointer(core, down, held);
+  const pointer = followPointer(withSavedRoutes(core), down, held);
   pointer.arrive(new PointerEvent('pointerenter'));
   pointer.cross(new PointerEvent('pointermove'));
   expect(dispatch).toHaveBeenCalledOnce();
@@ -96,7 +112,7 @@ it('tries a declined key once per view entered, though a key-owned gesture from 
   const a = { key: 'a', code: 'KeyA', withCmd: false };
   const down = new Map([['KeyA', a], ['KeyB', { key: 'b', code: 'KeyB', withCmd: false }]]);
   const held = new Map<string, HeldKey>([['KeyA', { ...a, on, view: 'left' }]]);
-  const pointer = followPointer(core, down, held);
+  const pointer = followPointer(withSavedRoutes(core), down, held);
   for (const clientX of [10, 11, 12]) pointer.cross(new PointerEvent('pointermove', { clientX }));
   expect(presses.mock.calls).toEqual([['b']]);
   expect(held.has('KeyA')).toBe(true);
