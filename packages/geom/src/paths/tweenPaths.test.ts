@@ -136,3 +136,11 @@ describe('tweenPaths matching', () => {
   });
 });
 
+
+it('retains drawn dots at both tween endpoints', () => {
+  const a = pathFromD('M5 5 L5 5 M10 10 L20 10');
+  const b = pathFromD('M7 7 L7 7 M12 12 L22 12');
+  const tween = prepareTween(a, b);
+  expect(pathToD(tween.at(0))).toBe(pathToD(a));
+  expect(pathToD(tween.at(1))).toBe(pathToD(b));
+});
