@@ -318,3 +318,16 @@ describe("the axis move's layer", () => {
     expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp)).not.toBeNull();
   });
 });
+
+it('keeps an obtuse arrow from taking the pixel just behind its butt cap', () => {
+  const from = { x: 0, y: 0 };
+  const under: AxisHandle = {
+    axis: 'x', from, to: { x: 25, y: 0 }, color: '',
+    head: [{ x: 30, y: 0 }, { x: 25, y: 2 }, { x: 25, y: -2 }],
+  };
+  const over: AxisHandle = {
+    axis: 'z', from, to: { x: -15, y: 15 }, color: '',
+    head: [{ x: -20, y: 20 }, { x: -16, y: 14 }, { x: -14, y: 16 }],
+  };
+  expect(axisHandleAt([under, over], { x: 0.75, y: 0 })).toBe(under);
+});

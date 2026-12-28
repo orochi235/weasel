@@ -16,7 +16,7 @@ function arrowCommand(h: AxisHandle, color: string): DrawCommand {
   return {
     kind: 'group',
     children: [
-      { kind: 'path', path: polylineFromPoints([h.from, h.head[0]]), stroke: { paint: { color }, width: { px: SHAFT_PX } } },
+      { kind: 'path', path: polylineFromPoints([h.from, h.head[0]]), stroke: { paint: { color }, width: { px: SHAFT_PX }, cap: 'butt' } },
       { kind: 'path', path: polygonFromPoints(h.head), fill: { paint: { color } } },
     ],
   };
