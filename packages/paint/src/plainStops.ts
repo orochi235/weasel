@@ -38,7 +38,10 @@ export function straightBlend(space: ColorSpace): StopBlend {
 
 /** `from` and `to` with a fully transparent one wearing the other's color, which is all of it a premultiplied blend
  *  between them shows; black where both are. */
-export function lendColor(from: Rgba, to: Rgba): [from: Rgba, to: Rgba] {
+export function lendColor(
+  from: readonly [number, number, number, number],
+  to: readonly [number, number, number, number],
+): [from: readonly [number, number, number, number], to: readonly [number, number, number, number]] {
   if (from[3] === 0 && to[3] === 0) return [[0, 0, 0, 0], [0, 0, 0, 0]];
   if (from[3] === 0) return [[to[0], to[1], to[2], 0], to];
   return to[3] === 0 ? [from, [from[0], from[1], from[2], 0]] : [from, to];
@@ -46,7 +49,11 @@ export function lendColor(from: Rgba, to: Rgba): [from: Rgba, to: Rgba] {
 
 /** What {@link straightBlend} draws from `from` to `to`, as samples `t` of the way between them that {@link hexBlend}
  *  draws alike: the first and last are the two colors. */
-export function straightSamples(from: Rgba, to: Rgba, space: ColorSpace): RampSample<Rgba>[] {
+export function straightSamples(
+  from: readonly [number, number, number, number],
+  to: readonly [number, number, number, number],
+  space: ColorSpace,
+): RampSample<readonly [number, number, number, number]>[] {
   const ends = [{ t: 0, before: from, after: from }, { t: 1, before: to, after: to }];
   return followSamples(ends, straightBlend(space)(from, to), hexBlend(space), { span: 1, fixed: true });
 }
