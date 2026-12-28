@@ -718,3 +718,26 @@ describe('createSnap3dDep: a 3D insert', () => {
     expect(told).toEqual(['g']);
   });
 });
+
+it.each([9.5, -15])('drags a nested group with its origin at z = %s from its visible child', (z) => {
+  const vp = viewport(createCamera({ distance: 10, near: 1, far: 20, target: { x: 0, y: 2, z: 0 } }));
+  const parent = 'parent' as NodeId;
+  const nested = 'nested' as NodeId;
+  const pose = pose3({ x: 0, y: 0, z });
+  const scene = createScene<object, 'solids', Pose3>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],
+    initial: [
+      { id: parent, kind: 'group', layer: 'solids', pose, data: {} },
+      { id: nested, parent, kind: 'group', layer: 'solids', pose, data: {} },
+      { parent: nested, kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} },
+    ],
+  });
+  const world: W = { scene, viewport: () => vp };
+  const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+  const pointer = projectPoint({ x: 1, y: 0, z: 0 }, vp)!;
+  const node = scene.get(parent)!;
+  const descriptor = createPoseDescriptor(world).forNode!(node);
+  expect(descriptor.translate!(pose, pointer.x - press.x, 0).position.x).toBeCloseTo(1, 8);
+  const out = createSnap3dDep(world, { sources: [] }).begin({ gesture: 'move', ids: [parent], press }).at(pointer, FREE);
+  expect(landing3dOf(out.landing)?.to).toEqual({ x: expect.closeTo(1, 8), y: 0, z });
+});

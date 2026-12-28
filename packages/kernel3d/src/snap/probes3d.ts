@@ -1,7 +1,7 @@
 import { nodeAsShown, type SnapProbeAt } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { add, dot, scale, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
-import { boxAt, drawsItself, measuredBoxAt, withDescendants, worldPoses, type Node3d, type World3d } from '../world';
+import { dragBoxAt, drawnSubtreeBoxes, finiteUnion, worldPoses, type Node3d, type World3d } from '../world';
 
 /** What a 3D move drags, at press. */
 export interface Subject3d {
@@ -27,38 +27,12 @@ export function subjectOf<TData, TLayer extends string>(
   if (lead === undefined) return null;
   const leadPose = poseOf(lead as NodeId);
   const anchor = {
-    box: measuredBoxAt(world, nodeOf(lead)!, leadPose),
+    box: dragBoxAt(world, nodeOf(lead)!, leadPose, poseOf),
     height: dot(up, leadPose.position),
     position: leadPose.position,
   };
-  const draws = drawsItself(scene);
-  const boxes: Aabb[] = [];
-  for (const id of withDescendants(scene, ids)) {
-    const node = nodeOf(id);
-    const box = node && draws(node) ? boxAt(world, node, poseOf(node.id)) : null;
-    if (box) boxes.push(box);
-  }
+  const boxes = drawnSubtreeBoxes(world, ids, poseOf);
   return { box: finiteUnion(boxes.length > 0 ? boxes : [anchor.box], leadPose.position), anchor };
-}
-
-/** The union of `boxes`, finite whatever is unbounded among them: each axis is decided by the boxes bounded along it,
- *  with none by the finite ends there are, and with none of those by `at`. */
-function finiteUnion(boxes: readonly Aabb[], at: Vec3): Aabb {
-  const min = { ...at };
-  const max = { ...at };
-  for (const axis of ['x', 'y', 'z'] as const) {
-    const bounded = boxes.filter((b) => Number.isFinite(b.min[axis]) && Number.isFinite(b.max[axis]));
-    const lows = bounded.length > 0 ? bounded.map((b) => b.min[axis]) : finiteEnds(boxes, axis);
-    if (lows.length === 0) continue;
-    const highs = bounded.length > 0 ? bounded.map((b) => b.max[axis]) : lows;
-    min[axis] = lows.reduce((m, v) => Math.min(m, v));
-    max[axis] = highs.reduce((m, v) => Math.max(m, v));
-  }
-  return { min, max };
-}
-
-function finiteEnds(boxes: readonly Aabb[], axis: 'x' | 'y' | 'z'): number[] {
-  return boxes.flatMap((b) => [b.min[axis], b.max[axis]]).filter(Number.isFinite);
 }
 
 /** Corner `i` of `box`: bit 1 picks max x, bit 2 max y, bit 4 max z. */
