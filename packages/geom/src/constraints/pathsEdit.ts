@@ -200,12 +200,12 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     ...oriented.flatMap((o, i) => (o || misfit.has(i) ? [] : [i])),
   ].filter((i) => !replaced.has(i)));
   const turned = items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false)));
-  const remapped = remapThrough(all, {
-    wasAnchor, turned, nextBefore, nextAfter: nextAnchorsOver(items.map((it) => it.after)),
-  });
+  const nextAfter = nextAnchorsOver(items.map((it) => it.after));
+  const remapped = remapThrough(all, { wasAnchor, turned, nextBefore, nextAfter });
   const kept = remapped.map((r) => r.constraint);
   const from = remapped.map((r) => r.from);
-  const skip = from.flatMap((old, i) => (broken.has(old) ? [i] : []));
+  const missing = kept.flatMap((c, i) => (orientOnPath(c, nextAfter) ? [] : [i]));
+  const skip = [...missing, ...from.flatMap((old, i) => (broken.has(old) ? [i] : []))];
   const reference = wasAnchor.map((old, i) => {
     if (old === undefined) return undefined;
     const p = wasAll[old];
@@ -238,7 +238,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     storedFrom: nowFrom,
     referenceFrom,
   });
-  const failing = new Set(solved.unsatisfied);
+  const failing = new Set([...solved.unsatisfied, ...missing]);
 
   const outItems: ConstrainedPathsEdit['items'] = items.map((it, i) => ({
     path: withAnchorPoints(it.after, now[i], solved.points.slice(nowStart[i], nowStart[i + 1])),
@@ -275,7 +275,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   });
   // A replaced list has to hold whole: one of it left out of the solve, as a misfit or one the edit dropped, fails it.
   const lost = [...replaced].some((old) => misfit.has(old) || !keptAt.has(old));
-  return { items: outItems, links: outLinks, converged: solved.converged && !lost };
+  return { items: outItems, links: outLinks, converged: solved.converged && !lost && !missing.some((i) => replaced.has(from[i])) };
 }
 
 /**

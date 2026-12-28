@@ -374,3 +374,16 @@ it('carries rounding across a rebase that leaves both anchors where they are', (
   expect(r.converged).toBe(true);
   expect(r.items[0].unsatisfied).toEqual([]);
 });
+
+
+it('keeps an onPath that named no segment before an unrelated edit', () => {
+  const before = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(20, 0).lineTo(30, 0).build() as PolygonPath;
+  const edit = drag(before, 3, 0, 5);
+  const constraints: PathConstraint[] = [{ kind: 'onPath', anchor: 1, segment: [0, 2] }];
+  for (const replaces of [false, true]) {
+    const r = constrainPathsEdit([{ before, after: edit.path, origins: edit.origins, constraints, replaces }]);
+    expect(r.items[0].constraints).toEqual(constraints);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(!replaces);
+  }
+});

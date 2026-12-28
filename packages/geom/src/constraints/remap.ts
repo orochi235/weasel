@@ -8,6 +8,7 @@
 import type { PolygonPath } from '../path';
 import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
 import { anchorsBefore, nextAnchors } from './pathConstraints';
+import { orientOnPath } from './orient';
 import { constraintAnchors, mapConstraintAnchors, segmentSlots, type AnchorPair, type PathConstraint } from './types';
 
 /** What an edit did to the anchors constraints name. */
@@ -65,7 +66,10 @@ function followSegment(named: AnchorPair, copies: ReadonlyMap<number, readonly n
   return pick((pair) => ((turned[pair[0]] && turned[pair[1]]) === forward ? opposite(pair) : pair));
 }
 
-/** `constraints` after `edit`; one naming an anchor it removed, or an `onPath` whose segment it broke, is dropped. */
+/**
+ * `constraints` after `edit`. Drop constraints naming an anchor it removed or an
+ * `onPath` segment it broke. Renumber an `onPath` whose segment was already missing.
+ */
 export function remapThrough(constraints: readonly PathConstraint[], edit: AnchorEdit): RemappedConstraint[] {
   const copies = new Map<number, number[]>();
   edit.wasAnchor.forEach((old, i) => {
@@ -91,7 +95,7 @@ export function remapThrough(constraints: readonly PathConstraint[], edit: Ancho
     const constraint = mapConstraintAnchors(c, (a, slot) => bySlot.get(slot) ?? chosen.get(a) ?? copies.get(a)?.[0]);
     if (!constraint) return [];
     if (constraint.kind !== 'onPath') return [{ constraint, from, slots: slots.map((_, k) => k) }];
-    if (!run) return [];
+    if (!run) return orientOnPath(c, edit.nextBefore) ? [] : [{ constraint, from, slots: [0, 1, 2] }];
     const flipped = run[0] !== constraint.segment[0] || run[1] !== constraint.segment[1];
     return [{ constraint: { ...constraint, segment: run }, from, slots: flipped ? [0, 2, 1] : [0, 1, 2] }];
   });
@@ -104,7 +108,8 @@ export function remapThrough(constraints: readonly PathConstraint[], edit: Ancho
  * dropped, and so is an `onPath` whose segment it split. Where the edit copied
  * an anchor (opening a closed subpath there), each segment takes the copies
  * that still form it. An `onPath` segment comes back in the order `after` runs
- * it.
+ * it when a segment joins its ends. If its segment was already missing, the
+ * constraint is kept as long as its anchors survive.
  */
 export function remapConstraints(
   constraints: readonly PathConstraint[],
