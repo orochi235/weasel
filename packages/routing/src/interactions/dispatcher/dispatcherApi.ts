@@ -149,6 +149,7 @@ export interface ResolveOnlyResult {
  *    runs every binding that matches it: each that would run does.
  *  - `ineligible`  — the action's `eligible` rule evaluated false against the
  *    live `RuleCtx`. `reason` is the rule, serialized.
+ *  - `barred`      — the mode excludes the candidate or it already handed the drag off.
  *  - `disabled`    — `enabled()` returned a disabled reason, carried verbatim.
  *  - `cannot-run`  — `enabled()` passed, but the action's invoker does not run
  *    on this input: `wrong-stage` for a carry stage its timing does not run at,
@@ -174,6 +175,7 @@ export interface ResolvedCandidate {
   verdict:
     | { kind: 'would-fire' }
     | { kind: 'ineligible'; reason: string }
+    | { kind: 'barred'; reason: 'mode' | 'already-passed' }
     | { kind: 'disabled'; reason: string }
     | { kind: 'cannot-run'; reason: 'wrong-stage' | 'misbound' }
     | { kind: 'shadowed' };

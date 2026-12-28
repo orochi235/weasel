@@ -53,8 +53,12 @@ it('only checks the mode of a shadowed offhand binding when asked', () => {
   expect(dispatcher.resolveAll(event, ctx).map((c) => c.verdict))
     .toEqual([{ kind: 'would-fire' }, { kind: 'shadowed' }, { kind: 'shadowed' }]);
   expect(params).not.toHaveBeenCalled();
+  const refused = vi.fn();
+  const onKey = { ...offhand, defaultBinding: [{ spec: { kind: 'key' as const, key: 'a' }, opts: { params } }] };
+  expect(dispatcher.handleInput(keyAEvent, { ...ctx, actions: makeRegistry([onKey]), refused })).toBe('unhandled');
+  expect(refused).not.toHaveBeenCalled();
   expect(dispatcher.resolveAll(event, ctx, { evaluateShadowed: true }).map((c) => c.verdict))
-    .toEqual([{ kind: 'would-fire' }, { kind: 'disabled', reason: 'mode' }, { kind: 'disabled', reason: 'mode' }]);
+    .toEqual([{ kind: 'would-fire' }, { kind: 'barred', reason: 'mode' }, { kind: 'barred', reason: 'mode' }]);
 });
 
 describe('a hover, which every binding that matches it hears', () => {

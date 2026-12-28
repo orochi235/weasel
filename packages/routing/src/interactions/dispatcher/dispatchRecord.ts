@@ -110,6 +110,8 @@ export type WalkStep =
   /** Predicted records only: this candidate would fire, as each a hover would run does. Nothing was started,
    *  so an ongoing action here may still bail at `start()` for real. */
   | { kind: 'would-fire' }
+  /** Skipped before asking `enabled()`. */
+  | { kind: 'barred'; reason: 'mode' | 'already-passed' }
   /** `enabled()` returned this reason. */
   | { kind: 'declined'; reason: string }
   /** An ongoing action's `start()` returned an empty handle, or an

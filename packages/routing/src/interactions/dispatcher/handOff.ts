@@ -62,9 +62,7 @@ function handOff(
     const pressCtx = routedAgain(ctx, routed);
     const trace = ctx.trace?.recording() ? ctx.trace : null;
     const r = rank(press, pressCtx, engaged(), trace !== null);
-    const walked = walk(r, press, pressCtx, (match, action, deps, params) => (
-      taken.passed.has(action.id) ? 'empty-handle' : invoke(match, action, deps, params)
-    ), false);
+    const walked = walk(r, press, pressCtx, invoke, false, undefined, taken.passed);
     // The taker's by the set it was handed: a callback may have put another drag in the slot, or passed this one on again.
     const taker = inFlight.slotOf(gestureId);
     const took = taker?.by.record?.drag?.passed === taken.passed;
