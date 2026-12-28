@@ -75,7 +75,9 @@ export interface OutlineFaceInfo {
   readonly status: OutlineStatus;
 }
 
-interface FaceSlot extends OutlineFaceInfo {
+type FaceRegistration = OutlineFaceInfo & { readonly token: object };
+
+interface FaceSlot extends FaceRegistration {
   source: OutlineSource;
   cssSrc: string | undefined;
   parser: OutlineParser;
@@ -156,11 +158,11 @@ export function registerOutlineFace(
   variant: FontVariant,
   source: OutlineSource,
   opts: RegisterFontOutlinesOptions,
-): { registration: OutlineFaceInfo; release: () => void } {
+): { registration: FaceRegistration; release: () => void } {
   const { weight, style } = normalizeVariant(variant);
   const key = slotKey(family, weight, style);
   const slot: FaceSlot = {
-    family, weight, style, source,
+    family, weight, style, source, token: {},
     cssSrc: opts.cssSrc,
     parser: parserFor(opts),
     status: 'idle',
@@ -184,8 +186,17 @@ export function registerOutlineFace(
   if (isArrayBuffer(source)) announceBytes(slot, source);
   return {
     registration: slot,
-    release: () => { if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady(); },
+    release: releaseRegistration(key, slot.token),
   };
+}
+
+function releaseRegistration(key: string, token: object): () => void {
+  return () => { if (slots.get(key)?.token === token && dropSlot(key)) notifyGlyphReady(); };
+}
+
+/** The current registration's identity and status, for local font requests. */
+export function outlineRegistration(family: string, weight: number, style: FontStyle): FaceRegistration | undefined {
+  return slots.get(slotKey(family, weight, style));
 }
 
 /** Drop a registration. Glyphs already handed out stay valid — they are
