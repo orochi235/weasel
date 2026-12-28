@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  clampView, fitViewToPage, HOME_VIEW, useCommand, useEnteredGroup,
+  clampView, fitViewToPage, HOME_VIEW, pageInView, useCommand, useEnteredGroup,
   type ClampBounds, type NodeId, type PlacedPage, type Scene, type View,
 } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
@@ -20,7 +20,9 @@ const TURN = Math.PI / 12;
 
 interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
-  /** Sets the main canvas's view, which Stoat holds. */
+  /** The main canvas's view, which Stoat holds. */
+  view: View;
+  /** Sets that view. */
   onView: Dispatch<SetStateAction<View>>;
   /** The main canvas's size in CSS pixels, read from layout when called, so a command run straight after a resize
    *  sees the new size. */
@@ -45,7 +47,7 @@ interface CommandsOf {
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
 export function useCommands({
-  scene, onView, measureCanvas, panLimit, pages, shownPages, group, report, onDocument, clearGuides,
+  scene, view, onView, measureCanvas, panLimit, pages, shownPages, group, report, onDocument, clearGuides,
 }: CommandsOf): void {
   // What putting another document in the scene's place does, run by New, Open, and Open large document once the load
   // has happened, and by nothing that loads nothing. A load keeps the selected ids the new document has too, and every
@@ -94,8 +96,9 @@ export function useCommands({
   // still the last one seen.
   const inView = () => (pages.current === null || !pages.shown || !isShown(pages.shown) ? null : pages.shown);
   const viewing = () => {
-    if (pages.current === null || !pages.shown) return 'No page is in view';
-    return isShown(pages.shown) || 'The page is hidden';
+    if (inView()) return true;
+    // The frame's `current` passes over a hidden page, so the page under the view says which refusal this is.
+    return pageInView(pages.placed, view, measureCanvas()) ? 'The page is hidden' : 'No page is in view';
   };
   // SVG and PNG hold one page, the one in view; a PDF holds every page that is shown, and needs one.
   useCommand('stoat.export.svg', 'Page as SVG', () => {
