@@ -24,7 +24,7 @@ import { GLOBALS_KEY } from '../globals';
 import { LoupeTrialsContext } from '../loupe/captureContext';
 import { TrialThemeContext, useTrialGlobals } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
-import { overrideValue } from './overrides';
+import { isUnset, overrideValue } from './overrides';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor } from './themeScales';
@@ -111,7 +111,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
     () =>
       tokens.map((token) => {
         const override = getOwn(overrides, token.name);
-        return override === undefined ? token : { ...token, value: override, overridden: true };
+        return override === undefined ? token : { ...token, value: isUnset(override) ? '' : override, overridden: true };
       }),
     [tokens, overrides],
   );
