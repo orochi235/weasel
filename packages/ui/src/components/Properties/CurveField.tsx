@@ -1,12 +1,14 @@
 import { useElementSize } from '@weasel-js/routing/react';
-import { useMemo, useRef } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 import { snapToStep } from '@weasel-js/quantity';
+import { deepEqual } from '@weasel-js/registry';
 import { dlog } from '../../dlog';
 import { type ControlPoint, CurveEditor } from '../CurveEditor';
 import { CurveMarks, type CurveMark } from './CurveMarks';
 import s from './CurveField.module.css';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
+import { useResetFocus } from './resetFocus';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { useFieldControl } from '../Field/fieldSemantics';
 import { useControlEdits } from '../../useControlEdits';
@@ -26,7 +28,7 @@ export interface CurveFieldProps extends HoldProps {
   width?: number;
   /** Plot height in CSS px. Default 110. */
   height?: number;
-  /** Flat default curve. When provided, a Reset button restores it. */
+  /** Flat default curve. When provided, a Reset button restores it while the curve differs from it. */
   defaults?: readonly number[];
   /** The kit's edit protocol (`docs/conventions.md`, "Edit callbacks"): a drag, a flip and a reset are each one
    *  edit. Escape cancels a drag. */
@@ -77,6 +79,13 @@ function counterparts(next: readonly ControlPoint[], start: readonly ControlPoin
   const shorter = Math.min(next.length, start.length);
   while (at < shorter && next[at].x === start[at].x && next[at].y === start[at].y) at++;
   return next.map((_, i) => (i < at ? start[i] : shift > 0 ? (i === at ? undefined : start[i - 1]) : start[i + 1]));
+}
+
+/** The field's Reset, which leaves focus on the plot when it goes. */
+function CurveReset({ field, ...button }: { field: RefObject<HTMLElement | null>; className: string; onClick: () => void; disabled: boolean }) {
+  const own = useRef<HTMLButtonElement>(null);
+  useResetFocus(own, field);
+  return <button ref={own} type="button" {...button}>Reset</button>;
 }
 
 /**
@@ -174,15 +183,8 @@ export function CurveField({
         <button type="button" className={s.action} onClick={handleFlipVertical} disabled={disabled}>
           Flip vertically
         </button>
-        {defaults && (
-          <button
-            type="button"
-            className={s.action}
-            onClick={handleReset}
-            disabled={disabled}
-          >
-            Reset
-          </button>
+        {defaults && !deepEqual(shown, defaults) && (
+          <CurveReset className={s.action} onClick={handleReset} disabled={disabled} field={host} />
         )}
       </div>
     </div>

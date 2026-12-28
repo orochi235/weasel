@@ -74,10 +74,19 @@ export function prefFieldProps(
   return leaf.disabledReason === undefined ? { ...shown, disabled: true } : { ...shown, disabled: true, disabledReason: leaf.disabledReason };
 }
 
-/** `field` emptying to `undefined` where `leaf` is a clearable number. */
+/**
+ * `field` going back to `undefined` where that is a value the leaf may be left at: a clearable number emptied, and a
+ * leaf whose default is `undefined` put back there. Text does that by being emptied, and a checkbox by stepping past
+ * off, which stays a value of its own: what reads the leaf may take nothing as on.
+ */
 function clearable(leaf: PrefLeaf, state: PrefFieldState, field: PropertyControlProps | null): PropertyControlProps | null {
-  if (field?.kind !== 'number' || (leaf as PrefNumber).clearable !== true) return field;
-  return { ...field, onClear: () => state.setValue(undefined) };
+  const { setValue } = state;
+  const clear = (): void => setValue(undefined);
+  if (field?.kind === 'number' && (leaf as PrefNumber).clearable === true) return { ...field, onClear: clear };
+  if ((leaf as { default?: unknown }).default !== undefined) return field;
+  if (field?.kind === 'boolean' && (leaf as PrefBoolean).encoding === undefined) return { ...field, onClear: clear };
+  if (field?.kind === 'string') return { ...field, onChange: (next: string) => setValue(next === '' ? undefined : next) };
+  return field;
 }
 
 /** A `field` leaf as a select among the fields the surface draws. */
@@ -102,7 +111,12 @@ function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyCont
     typeof value === 'number' && (Number.isFinite(value) || endlessAllows(leaf.endless, value)) ? value : undefined;
   const bounds = prefDisplayBounds(leaf);
   const clamp = (n: number) => clampToBounds(n, bounds);
-  const stored = (n: number) => (unit ? unit.fromDisplay(clamp(n)) : clamp(n));
+  const stored = (n: number) => {
+    const at = clamp(n);
+    if (!unit) return at;
+    // The default as the schema wrote it, which converting what it shows can miss by a rounding: 105° of `7 * Math.PI / 12`.
+    return typeof leaf.default === 'number' && unit.toDisplay(leaf.default) === at ? leaf.default : unit.fromDisplay(at);
+  };
   const store = (n: number) => setValue(stored(n));
   const shown = leaf.display ?? unit?.display;
   // Each node moves from its own value; one holding none is left as it is.

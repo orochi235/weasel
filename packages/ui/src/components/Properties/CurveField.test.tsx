@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { assert, describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ vi.mock('../CurveEditor', async (importOriginal) => {
     ...real,
     CurveEditor: (props: Record<string, unknown>) => {
       editor.props = props;
-      return null;
+      return <div data-testid="plot" tabIndex={0} />;
     },
   };
 });
@@ -211,8 +211,9 @@ describe('CurveField', () => {
 
   it('disables its buttons while disabled', () => {
     render(
-      <CurveField values={[0, 0, 1, 1]} min={0} max={1} step={0.01} width={200} defaults={[0, 0, 1, 1]} onChange={() => {}} disabled />,
+      <CurveField values={[0, 0, 1, 1]} min={0} max={1} step={0.01} width={200} defaults={[0, 0.5, 1, 1]} onChange={() => {}} disabled />,
     );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Flip horizontally', 'Flip vertically', 'Reset']);
     for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
   });
 });
@@ -275,14 +276,50 @@ describe('CurveField edits its flat values, judged from where each edit began', 
     expect(onChange.mock.calls).toEqual([[[0, 0.75, 1, 0.25]]]);
   });
 
-  it('reports nothing for a flip or reset that leaves the curve as it was', () => {
+  it('reports nothing for a flip that leaves the curve as it was', () => {
     const onChange = vi.fn();
     const onInput = vi.fn();
     render(
-      <CurveField values={[0, 0.5, 1, 0.5]} min={0} max={1} step={0.1} width={200} defaults={[0, 0.5, 1, 0.5]} onChange={onChange} onInput={onInput} />,
+      <CurveField values={[0, 0.5, 1, 0.5]} min={0} max={1} step={0.1} width={200} onChange={onChange} onInput={onInput} />,
     );
-    for (const name of [/flip horizontally/i, /flip vertically/i, /reset/i]) screen.getByRole('button', { name }).click();
+    for (const name of [/flip horizontally/i, /flip vertically/i]) screen.getByRole('button', { name }).click();
     expect(onChange).not.toHaveBeenCalled();
     expect(onInput).not.toHaveBeenCalled();
+  });
+});
+
+describe('CurveField offers its Reset while the curve differs from `defaults`', () => {
+  const START = [0, 0, 1, 1];
+  function Owned() {
+    const [values, setValues] = useState(START);
+    return (
+      <>
+        <CurveField values={values} min={0} max={1} step={0.1} width={200} defaults={START} onInput={setValues} onChange={setValues} />
+        <button type="button" onClick={() => setValues(START)}>Undo</button>
+      </>
+    );
+  }
+  const reset = () => screen.queryByRole('button', { name: 'Reset' });
+  const settle = (y: number) => act(() => drag([], [{ x: 0, y }, { x: 1, y: 1 }]));
+
+  it('draws none at the default, and takes it away once the curve is dragged back or an undo puts it back', () => {
+    render(<Owned />);
+    expect(reset()).toBeNull();
+    settle(0.4);
+    expect(reset()).not.toBeNull();
+    settle(0);
+    expect(reset()).toBeNull();
+    settle(0.4);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(reset()).toBeNull();
+  });
+
+  it('leaves focus on the plot when the press that resets the curve takes the button away', async () => {
+    render(<Owned />);
+    settle(0.4);
+    act(() => reset()!.focus());
+    fireEvent.click(reset()!);
+    expect(reset()).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('plot')).toHaveFocus());
   });
 });

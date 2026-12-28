@@ -1,9 +1,9 @@
 // What "auto" and "reset" mean for a leaf, answered once for every surface that edits one: a store, a form, a
 // lab's controls.
 
-import { deepEqual } from '@weasel-js/registry';
 import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
 import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
+import { sameLeafValue } from './sameLeafValue';
 
 /** Whether a leaf can be auto: one holding a value that opts in by declaring `auto`. A leaf without it never is. */
 export function prefCanAuto(leaf: PrefLeaf): boolean {
@@ -46,13 +46,14 @@ export function prefStoredReset(leaf: PrefLeaf): unknown {
 /**
  * Whether `leaf` already is what a reset makes of it. `auto` is whether it is unpinned now, or `undefined` on a
  * surface that keeps no auto state, where nothing is auto and a reset leaves the leaf at its default; `value`
- * is the value it holds while pinned.
+ * is the value it holds while pinned, at its default in whatever form a control wrote it (`#ffffff` for `#fff`).
+ * A leaf that starts auto and is pinned at the value it reads as auto is not at its reset: a reset unpins it.
  */
 export function prefIsAtReset(leaf: PrefLeaf, state: { auto: boolean | undefined; value: unknown }): boolean {
-  if (state.auto === undefined) return deepEqual(state.value, leaf.default);
+  if (state.auto === undefined) return sameLeafValue(leaf, state.value, leaf.default);
   const reset = prefResetOf(leaf);
   if (reset.auto) return state.auto;
-  return !state.auto && deepEqual(state.value, reset.value);
+  return !state.auto && sameLeafValue(leaf, state.value, reset.value);
 }
 
 /** One leaf a reset reaches, at its path, with what the reset makes of it. */

@@ -120,7 +120,7 @@ schema editor read the same thing.
 |---|---|
 | `number(def?)` | A number; with no default it starts unset and is `clearable`. |
 | `boolean(def)`, `string(def)`, `color(def)` | A checkbox (`.switch()`), text (`.textarea()`), a hex color (`.alpha()` for `#rrggbbaa`). |
-| `enum(def, options)` | A fixed choice; the options' literals become the type with no `as const`. |
+| `enum(def, options)` | A fixed choice; the options' literals become the type with no `as const`. Handed a `def` of `undefined`, it starts unset and is `clearable`. |
 | `curve(def)` | y = f(x) over x in [0, 1], held flat as `[x0, y0, x1, y1, …]`; a drag along it is one undo step. |
 | `list`, `object`, `map`, `union(tag, variants)` | Compound values, each read and written whole at its key. `object` and `union` throw on a key holding `.` or a variant declaring the tag. |
 | `value(def)` | A leaf whose kind the rule chain decides. |
