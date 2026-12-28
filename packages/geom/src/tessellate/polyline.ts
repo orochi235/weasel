@@ -209,10 +209,14 @@ function allAtStart(points: readonly number[]): boolean {
 
 /** Whether the pen, at (`x`, `y`) once command `i` is drawn, draws nothing with length before its subpath ends open. */
 function endsOpenAfter({ commands, coords }: PolygonPath, i: number, coordIdx: number, x: number, y: number): boolean {
-  let at = coordIdx + pathCommandCoordCount(commands[i]);
+  const count = pathCommandCoordCount(commands[i]);
+  if (count === undefined) return false;
+  let at = coordIdx + count;
   for (let j = i + 1; j < commands.length && commands[j] !== PATH_M; j++) {
     if (commands[j] === PATH_Z) return false;
-    for (const end = at + pathCommandCoordCount(commands[j]); at < end; at += 2) {
+    const next = pathCommandCoordCount(commands[j]);
+    if (next === undefined) return false;
+    for (const end = at + next; at < end; at += 2) {
       if (coords[at] !== x || coords[at + 1] !== y) return false;
     }
   }

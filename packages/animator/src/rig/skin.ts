@@ -127,7 +127,9 @@ function scaleSkinCorners(path: PolygonPath, linear: Float64Array, total: Float6
   let ci = 0;
   for (const command of path.commands) {
     if (command === PATH_Z) continue;
-    ci += pathCommandCoordCount(command);
+    const count = pathCommandCoordCount(command);
+    if (count === undefined) throw new Error(`unknown path command ${command}`);
+    ci += count;
     const f = flat[k++]!;
     if (f >= 0 && !pointOf.has(f)) pointOf.set(f, (ci >> 1) - 1);
   }

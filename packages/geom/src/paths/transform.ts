@@ -35,7 +35,7 @@ function translatePolygonCopy(path: PolygonPath, dx: number, dy: number): Polygo
   const { commands, coords } = path;
   let reach = 0;
   forEachSegment(commands, coords, (cmd, ci) => {
-    for (let k = 0, len = pathCommandCoordCount(cmd); k < len; k += 2) {
+    for (let k = 0, len = pathCommandCoordCount(cmd) ?? 0; k < len; k += 2) {
       const x = coords[ci + k] + dx, y = coords[ci + k + 1] + dy;
       next[ci + k] = x;
       next[ci + k + 1] = y;

@@ -23,7 +23,7 @@ describe('entity', () => {
     const path = outlinePath('entity', BOX);
     if (path.kind !== 'polygon') throw new Error('expected a polygon path');
     const rule = path.commands.lastIndexOf(PATH_M);
-    const split = path.commands.slice(0, rule).reduce((n, c) => n + pathCommandCoordCount(c), 0);
+    const split = path.commands.slice(0, rule).reduce((n, c) => n + (pathCommandCoordCount(c) ?? NaN), 0);
     const circle = boundsOfPath({ ...path, commands: path.commands.slice(0, rule), coords: path.coords.slice(0, split) });
     expect(circle.y + circle.height).toBeCloseTo(path.coords[split + 1]!, 3);
   });

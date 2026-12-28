@@ -56,7 +56,9 @@ function authoredRuns(path: PolygonPath): LengthRun[] {
     } else if (cmd === PATH_Z) {
       if (run && !run.closed) close(run);
     } else if (run) {
-      const at = ci + pathCommandCoordCount(cmd) - 2;
+      const count = pathCommandCoordCount(cmd);
+      if (count === undefined) return;
+      const at = ci + count - 2;
       run.controls.push(at > ci ? Array.from(coords.subarray(ci, at)) : null);
       run.points.push(coords[at], coords[at + 1]);
       run.ids.push(anchor++);

@@ -3,7 +3,7 @@
  * that `editAnchorSetTracked` reported.
  */
 
-import { PATH_Z, forEachSegment, pathCommandCoordCount } from '../commands';
+import { forEachSegment, pathCommandCoordCount } from '../commands';
 import type { Path, PolygonPath } from '../path';
 import { heldBy, type PointOrigin } from './anchorOrigins';
 import { pathToAnchors } from './anchors';
@@ -13,7 +13,8 @@ import { lerp } from '../scalar';
 export function anchorPoints(path: PolygonPath): number[] {
   const out: number[] = [];
   forEachSegment(path.commands, path.coords, (cmd, ci) => {
-    if (cmd !== PATH_Z) out.push((ci + pathCommandCoordCount(cmd) - 2) >> 1);
+    const count = pathCommandCoordCount(cmd);
+    if (count) out.push((ci + count - 2) >> 1);
   }, { x: 0, y: 0 });
   return out;
 }
