@@ -170,6 +170,7 @@ export class LastOperationKeeper implements LastOperationStore {
     this.busy = true;
     let clean = true;
     let ran = true;
+    const releaseBranches = held.entry !== null && stack === held.history ? held.history.deferBranchLimit?.() : undefined;
     try {
       const undid = held.entry !== null;
       const back = held.restore ? held.takeSelection() : null;
@@ -196,7 +197,7 @@ export class LastOperationKeeper implements LastOperationStore {
         if (replaced !== null) retireReplaced(stack, held.history, replaced, watched);
       }
     } finally {
-      this.busy = false;
+      try { releaseBranches?.(); } finally { this.busy = false; }
     }
     if (!ran) {
       this.dismiss();

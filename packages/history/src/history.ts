@@ -219,6 +219,13 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
 
   const history: History = {
     ...createStackView(undoStack, redoStack),
+    deferBranchLimit: () => {
+      const release = forks.deferBranchLimit();
+      return () => {
+        release();
+        forks.takeEvictions()();
+      };
+    },
     apply(op, label) {
       journals.refuse();
       pushOrCoalesce([op], label ?? op.label ?? '', true);

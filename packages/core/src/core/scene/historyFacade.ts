@@ -215,6 +215,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     prune: dropping<[number]>('history.prune', (t) => engine.prune(t)),
     switchBranch: dropping<[number]>('history.switchBranch', (id) => engine.switchBranch(id)),
     dropBranch: dropping<[number]>('history.dropBranch', (id) => engine.dropBranch?.(id)),
+    ...(engine.deferBranchLimit ? { deferBranchLimit: engine.deferBranchLimit } : {}),
     dropRedo: dropping('history.dropRedo', () => engine.dropRedo()),
     restore: methods.restoreHistory,
     // Reads forward to the engine, `version` included: it counts history
