@@ -118,7 +118,7 @@ export interface ContributionChrome<TOverlay = KernelOverlay> {
    *  Routing never reads a layer — it collects the live ones and hands them
    *  back in scope order. `TOverlay` is what the consuming kernel draws;
    *  `@weasel-js/core` binds it to `RenderLayer<unknown>`. */
-  overlay?: TOverlay | TOverlay[];
+  overlay?: [Extract<TOverlay, readonly unknown[]>] extends [never] ? TOverlay | TOverlay[] : TOverlay[];
   /** Defaults to `'top'`. Applies to every layer in `overlay`. */
   overlayPosition?: OverlayPosition;
   presentation?: ToolPresentation;
