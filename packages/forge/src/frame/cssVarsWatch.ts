@@ -62,7 +62,7 @@ export function watchCssVars(
         });
   mutations?.observe(under, { subtree: true, childList: true, characterData: true, attributes: true });
   const head = doc.head;
-  if (head && !under.contains(head)) mutations?.observe(head, { subtree: true, childList: true, characterData: true });
+  if (head && !under.contains(head)) mutations?.observe(head, { subtree: true, childList: true, characterData: true, attributes: true });
   // A media query can change a custom property's value with no mutation at all.
   const view = doc.defaultView;
   const stylesheetLoaded = (event: Event) => {
