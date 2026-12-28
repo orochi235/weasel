@@ -8,8 +8,8 @@ afterEach(forgetWritten);
 it("shows a save that lands from another trial in a panel that is already mounted", () => {
   const weasel = THEME_SOURCES.weasel as ThemeDefinition;
   const { result } = renderHook(() => useTrialTheme(DEFAULT_THEME, {}));
-  expect(result.current.definition).toBe(weasel);
+  expect(result.current.chain?.definition).toBe(weasel);
   const next: ThemeDefinition = { ...weasel };
   act(() => noteGenerated(DEFAULT_THEME, next));
-  expect(result.current.definition).toBe(next);
+  expect(result.current.chain?.definition).toBe(next);
 });

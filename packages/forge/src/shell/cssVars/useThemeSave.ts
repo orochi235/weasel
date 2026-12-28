@@ -1,4 +1,4 @@
-import type { AxisChoice, ThemeDefinition } from '@weasel-js/theme';
+import type { AxisChoice } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from 'react';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
@@ -7,7 +7,7 @@ import { inForce, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEditResult } from './saveScales';
 import { applyTokenEdits, unpinTokens } from './saveTokens';
 import { editedScales, scaleTokens, type UnsavedScale } from './themeScales';
-import { fileOf, isKnown, noteGenerated, noteWritten, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
+import { chainOf, fileOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
 import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
 
@@ -80,33 +80,30 @@ const isEmpty = ({ scales, tokens }: ThemeEdits): boolean => scales.length === 0
 const scaleLabel = (name: string): string => `${name} scale`;
 
 /**
- * Sorts every theme edit in `state` into what a save writes into `definition` at `selection` and what it leaves out.
+ * Sorts every theme edit in `state` into what a save writes into the theme's own definition and what it leaves out.
  * An emptied field is no edit: the trial shows the theme's value there. A value the trial does not take is left out,
  * as is a scale the definition refuses, with the steps still holding what it generated; a step holding anything else
  * is a hand edit and is pinned. Scales are tried in turn on top of those already taken, so two needing different
  * values of one seed are caught, and then the tokens.
  */
-export function editsIn(
-  { overrides, scales: edited }: VarsState,
-  definition: ThemeDefinition | undefined,
-  selection: AxisChoice,
-): ThemeEdits {
+export function editsIn({ overrides, scales: edited }: VarsState, { chain, selection }: ShownTheme): ThemeEdits {
   const leftOut: LeftOut[] = [];
   const named = Object.entries(overrides).filter(([name, value]) => name.startsWith(TOKEN_PREFIX) && !isUnset(value));
   const scaled = editedScales(edited, overrides);
-  if (!definition) {
+  if (!chain) {
     const names = [...scaled.map((scale) => scaleLabel(scale.name)), ...named.map(([name]) => name)];
     return { scales: [], tokens: {}, leftOut: names.length > 0 ? [{ names, reason: 'this theme has no file to save to' }] : [] };
   }
   const refused = named.filter(([name, value]) => !inForce(name, value)).map(([name]) => name);
   if (refused.length > 0) leftOut.push({ names: refused, reason: 'the trial does not take the value, so it shows the theme’s' });
 
-  let root = definition;
+  const { lookup } = chain;
+  let root = chain.definition;
   const scales: UnsavedScale[] = [];
   const held = new Set<string>();
   for (const { refused: why, ...scale } of scaled) {
     for (const token of scale.tokens) held.add(token);
-    const tried = why === null ? applyScaleEdits(root, { [scale.name]: scale.edit }, selection) : null;
+    const tried = why === null ? applyScaleEdits(root, { [scale.name]: scale.edit }, selection, lookup) : null;
     if (tried?.ok) {
       root = tried.definition;
       scales.push(scale);
@@ -118,11 +115,11 @@ export function editsIn(
 
   const hand = named.filter(([name, value]) => inForce(name, value) && !held.has(name)).map(([name, value]) => [name.slice(TOKEN_PREFIX.length), value] as const);
   const tokens: Record<string, string> = {};
-  const all = applyTokenEdits(root, Object.fromEntries(hand), selection);
+  const all = applyTokenEdits(root, Object.fromEntries(hand), selection, lookup);
   if (all.ok) for (const [token, value] of hand) setOwn(tokens, token, value);
   else {
     for (const [token, value] of hand) {
-      const one = applyTokenEdits(root, { [token]: value }, selection);
+      const one = applyTokenEdits(root, { [token]: value }, selection, lookup);
       if (one.ok) setOwn(tokens, token, value);
       else leftOut.push({ names: [`${TOKEN_PREFIX}${token}`], reason: one.message.replace(/^Cannot save: /, '').replace(/\.$/, '') });
     }
@@ -130,14 +127,14 @@ export function editsIn(
   return { scales, tokens, leftOut };
 }
 
-/** `definition` with `edits` written into it. */
-export function applyEdits(definition: ThemeDefinition, { scales, tokens }: ThemeEdits, selection: AxisChoice): ScaleEditResult {
-  const scaled = applyScaleEdits(definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection);
+/** `chain`'s own definition with `edits` written into it at `selection`. */
+export function applyEdits({ definition, lookup }: ThemeChain, { scales, tokens }: ThemeEdits, selection: AxisChoice): ScaleEditResult {
+  const scaled = applyScaleEdits(definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection, lookup);
   if (!scaled.ok) return scaled;
   // A step pinned before the scale was edited would go back to its pin once the save clears its override.
   const generated = scales.flatMap((scale) => scale.tokens.map((name) => name.slice(TOKEN_PREFIX.length)));
-  const freed = unpinTokens(scaled.definition, generated, selection);
-  return freed.ok ? applyTokenEdits(freed.definition, tokens, selection) : freed;
+  const freed = unpinTokens(scaled.definition, generated, selection, lookup);
+  return freed.ok ? applyTokenEdits(freed.definition, tokens, selection, lookup) : freed;
 }
 
 /**
@@ -168,14 +165,15 @@ type Written = { readonly refused: string } | { readonly edits: ThemeEdits };
  * Writes the theme edits in `before` into `theme`'s file, sorted again against the definition read from it, naming
  * each stage as it starts to `at`.
  */
-async function writeEdits(api: ThemeApi, { name, selection }: TrialTheme, before: VarsState, at: (stage: Stage) => void): Promise<Written> {
+async function writeEdits(api: ThemeApi, { name, chain: shown, selection }: TrialTheme, before: VarsState, at: (stage: Stage) => void): Promise<Written> {
   const file = fileOf(name);
   const stored = await api.get(name);
   at('edit');
   if (!isKnown(name, stored.definition)) return { refused: `${file} has changed since this page loaded. Reload to edit against it.` };
-  const edits = editsIn(before, stored.definition, selection);
+  const chain = chainOf(stored.definition, (theme) => shown?.lookup(theme));
+  const edits = editsIn(before, { chain, selection });
   if (isEmpty(edits)) return { refused: `Nothing here has a place in ${file}.` };
-  const next = applyEdits(stored.definition, edits, selection);
+  const next = applyEdits(chain, edits, selection);
   if (!next.ok) return { refused: next.message };
   at('write');
   const result = await api.put(name, next.definition, stored.hash);
@@ -196,7 +194,7 @@ async function writeEdits(api: ThemeApi, { name, selection }: TrialTheme, before
  * trial's own, as every edit does under a theme with no definition file, and `leftOut` says why.
  */
 export function useThemeSave({ theme, themeApi, state, history, trialId = null }: ThemeSaveOptions): ThemeSave {
-  const sorted = useMemo(() => editsIn(state, theme.definition, theme.selection), [state, theme]);
+  const sorted = useMemo(() => editsIn(state, theme), [state, theme]);
   const own = useId();
   const key = trialId === null ? `panel:${own}` : trialSaveKey(trialId);
   const read = useCallback(() => saveRecordOf(key), [key]);
@@ -214,7 +212,7 @@ export function useThemeSave({ theme, themeApi, state, history, trialId = null }
     if (saveRecordOf(key)?.saving) return;
     const file = fileOf(theme.name);
     const before = history.committed();
-    if (isEmpty(editsIn(before, theme.definition, theme.selection))) return;
+    if (isEmpty(editsIn(before, theme))) return;
     startSave(key, theme.name);
     const report = (notice: Notice) => reportSave(key, notice, history.committed());
     let stage: Stage = 'read';
@@ -235,7 +233,7 @@ export function useThemeSave({ theme, themeApi, state, history, trialId = null }
     }
   };
 
-  const unsavable = theme.definition === undefined && sorted.leftOut.length > 0;
+  const unsavable = theme.chain === undefined && sorted.leftOut.length > 0;
   return {
     pending: !isEmpty(sorted),
     leftOut: sorted.leftOut,

@@ -10,10 +10,12 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { scaleValuesFor } from './themeScales';
+import { chainOf } from './trialTheme';
 import { applyEdits, editsIn } from './useThemeSave';
 
 const RUNS = 100;
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
+const chain = chainOf(weasel, () => undefined);
 const TOKENS = ['--wzl-gray-50', '--wzl-surface-sunken', '--wzl-accent-strong', '--wzl-danger', '--wzl-bevel-raised', '--wzl-radius-md'];
 const VALUES = ['#123456', '#abcdef', '3px', '#ff0000;', 'rgb(1, 2, 3', '', '{accent}'];
 const factors = weasel.scales?.['font-size']?.factors as number[];
@@ -52,7 +54,7 @@ describe('editsIn', () => {
             else if (how === 'hand') overrides[name] = '99px';
           });
         }
-        const sorted = editsIn({ overrides, scales }, weasel, selection);
+        const sorted = editsIn({ overrides, scales }, { chain, selection });
         const written = new Set([
           ...Object.keys(sorted.tokens).map((token) => `--wzl-${token}`),
           ...sorted.scales.flatMap((s) => [`${s.name} scale`, ...s.tokens]),
@@ -68,7 +70,7 @@ describe('editsIn', () => {
         if (written.size === 0) return;
         seen.count('written');
         if (sorted.scales.length > 0) seen.count('scale written');
-        const saved = applyEdits(weasel, sorted, selection);
+        const saved = applyEdits(chain, sorted, selection);
         expect(saved.ok).toBe(true);
         if (!saved.ok) return;
         const derived = derive(saved.definition, selection).tokens;

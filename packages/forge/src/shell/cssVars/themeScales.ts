@@ -90,14 +90,13 @@ function scaleValues(source: ScaleSource, next: TokenScale): [string, string][] 
 /** The px `scale` gives each of `source`'s steps. */
 const generatedAmounts = (source: ScaleSource, scale: TokenScale): number[] => scaleValues(source, scale).map(([, value]) => inPx(value));
 
-/** A scale as its theme's definition gives it, or read back from what its steps show where the definition does not say. */
+/** A scale as its theme's definitions give it, or read back from what its steps show where they do not say. */
 function standingScale(source: ScaleSource, amounts: readonly number[], theme: TrialTheme | undefined): TokenScale {
-  const given = theme?.definition && scaleAt(theme.definition, source.name, theme.selection);
+  const given = theme?.chain && scaleAt(theme.chain.merged, source.name, theme.selection);
   const scale = given && { tokens: source.tokens, ...given };
   if (fits(source, scale)) return scale;
   const read = readBack(source, amounts);
-  if (theme?.definition) return read;
-  // Another theme's steps need not follow this rule: where they do not, the rule is fitted to them.
+  // The steps need not follow the source's rule: where they do not, the rule is fitted to them.
   const follows = generatedAmounts(source, read).every((amount, i) => amount === amounts[i]);
   return follows ? read : refitScale(read, read.rule.kind, amounts);
 }

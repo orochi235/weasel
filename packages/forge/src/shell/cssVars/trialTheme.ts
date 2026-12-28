@@ -1,4 +1,5 @@
 import { type AxisChoice, type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
+import { type Lookup, mergeChain } from '@weasel-js/theme/engine';
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { StoryGlobals } from '../../protocol/messages';
@@ -50,18 +51,56 @@ export function forgetWritten(): void {
   generated.clear();
 }
 
-/** The theme a trial shows, and the axis values it shows it at. */
-export interface TrialTheme {
-  readonly name: string;
+/** A theme's definition and everything it extends. */
+export interface ThemeChain {
+  /** The theme's own definition, the one a save writes into. */
+  readonly definition: ThemeDefinition;
+  /** The own definition with everything it extends folded in: what the theme's values are read from. */
+  readonly merged: ThemeDefinition;
+  /** Finds each definition the chain holds. */
+  readonly lookup: Lookup;
+}
+
+export const chainOf = (definition: ThemeDefinition, lookup: Lookup): ThemeChain => ({ definition, merged: mergeChain(definition, lookup), lookup });
+
+const chains = new Map<string, { readonly held: ReadonlyMap<string, ThemeDefinition>; readonly chain: ThemeChain }>();
+
+/**
+ * The chain of `theme` its trials show, the same object until a definition in it changes. Undefined for a theme with
+ * no definition file, or one extending a theme with none.
+ */
+export function shownChain(theme: string): ThemeChain | undefined {
+  const held = new Map<string, ThemeDefinition>();
+  for (let name: string | null | undefined = theme; name; name = held.get(name)?.extends) {
+    const definition = shownDefinition(name);
+    if (definition === undefined || held.has(name)) return undefined;
+    held.set(name, definition);
+  }
+  const was = chains.get(theme);
+  if (was && was.held.size === held.size && [...held].every(([name, definition]) => was.held.get(name) === definition)) return was.chain;
+  const own = held.get(theme);
+  if (own === undefined) return undefined;
+  const chain = chainOf(own, (name) => held.get(name));
+  chains.set(theme, { held, chain });
+  return chain;
+}
+
+/** A theme's definitions, and the axis values it is shown at. */
+export interface ShownTheme {
   /** Undefined for a theme with no definition file, which nothing can be saved into. */
-  readonly definition: ThemeDefinition | undefined;
+  readonly chain: ThemeChain | undefined;
   readonly selection: AxisChoice;
+}
+
+/** The theme a trial shows, and the axis values it shows it at. */
+export interface TrialTheme extends ShownTheme {
+  readonly name: string;
 }
 
 /** The theme `name` as a trial rendering under `globals` shows it. */
 export function useTrialTheme(name: string, globals: StoryGlobals): TrialTheme {
-  const read = useCallback(() => shownDefinition(name), [name]);
-  const definition = useSyncExternalStore(generatedChanged.subscribe, read, read);
-  const selection = useTrialSelection(definition?.axes ?? NO_AXES, globals);
-  return useMemo(() => ({ name, definition, selection }), [name, definition, selection]);
+  const read = useCallback(() => shownChain(name), [name]);
+  const chain = useSyncExternalStore(generatedChanged.subscribe, read, read);
+  const selection = useTrialSelection(chain?.merged.axes ?? NO_AXES, globals);
+  return useMemo(() => ({ name, chain, selection }), [name, chain, selection]);
 }
