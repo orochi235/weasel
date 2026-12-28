@@ -188,10 +188,13 @@ export const paramsOfMatch = (match: MatchResult): Record<string, unknown> | und
  *  not to be read. */
 export function gateBar(
   r: Ranking, match: MatchResult, params?: () => Record<string, unknown> | undefined,
-): 'ineligible' | 'unregistered' | 'mode' | null {
+  passed?: ReadonlySet<string>,
+): 'ineligible' | 'unregistered' | 'mode' | 'already-passed' | null {
   if (!r.eligible(match)) return 'ineligible';
   const { actionId } = match.binding;
-  if (!r.actionMap.has(actionId)) return 'unregistered';
+  const action = r.actionMap.get(actionId);
+  if (!action) return 'unregistered';
+  if (passed?.has(actionId)) return 'already-passed';
   if (actionId !== TOOL_OFFHAND_ID || !params) return null;
   return offhandAllowed(r.ruleCtx?.allowedCapabilities, params()) ? null : 'mode';
 }
@@ -201,8 +204,8 @@ export function gateBar(
 function invocationOf(match: MatchResult, action: Action): unknown {
   const o = bindingOptionsOf(match.binding);
   if (action.invoker?.timing !== 'ongoing') return { roles: action.modifierRoles && o?.roles };
-  if (o === undefined) return undefined;
-  const { params: _resolvedSeparately, ...options } = o;
+  // `start` is handed the options whole, so any of them, its `id` included, may be what it declines on.
+  const { params: _resolvedSeparately, ...options } = o ?? {};
   return options;
 }
 
@@ -231,6 +234,7 @@ export function walk(
   attempt: Attempt | null,
   evaluateShadowed: boolean,
   tried: WalkMemo = createWalkMemo(),
+  passed?: ReadonlySet<string>,
 ): Walked {
   const steps: Walked['steps'] = [];
   let stop: Walked['stop'] = 'exhausted';
@@ -245,10 +249,10 @@ export function walk(
     // A params thunk is left unread past a winner, since it may read state the winner just changed.
     const unread = shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function';
     const readParams = once(() => paramsOfMatch(match));
-    const bar = gateBar(r, match, shadowed ? undefined : readParams);
+    const bar = gateBar(r, match, shadowed ? undefined : readParams, passed);
     if (bar === 'ineligible') continue;
+    if (bar === 'mode' || bar === 'already-passed') { push({ kind: 'barred', reason: bar }); continue; }
     if (unread) { push({ kind: 'not-asked' }); continue; }
-    if (bar === 'mode') { push({ kind: 'declined', reason: 'mode' }); continue; }
     const actionId = match.binding.actionId;
     const action = r.actionMap.get(actionId);
     if (!action) {
@@ -272,7 +276,7 @@ export function walk(
       deps = createActionDeps(action, ctx.depRegistry);
     } catch (err) {
       console.error(`weasel dispatcher: dependencies for action "${action.id}" threw`, err);
-      judged.settled = push({ kind: 'declined', reason: 'dependency-threw' });
+      judged.settled = push({ kind: 'barred', reason: 'dependency-threw' });
       continue;
     }
     const enabled = action.enabled && judged.ran.length === 0

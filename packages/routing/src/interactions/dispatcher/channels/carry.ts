@@ -33,7 +33,7 @@ export function carryInput(core: DispatchCore): () => void {
           ...(bodyKind !== undefined ? { bodyKind } : {}),
         };
       };
-      const routedNow = core.routedView();
+      const routedNow = core.saveRoute();
       try {
         const pin = pinned.get(pointerId);
         // An enter that mapped to nothing is made by the first move that maps.
@@ -64,7 +64,7 @@ export function carryInput(core: DispatchCore): () => void {
         if (!ending || !core.restoreRoute(pin.route)) return 'unhandled';
         return core.dispatch(fallback());
       } finally {
-        core.setRoutedView(routedNow);
+        core.restoreRoute(routedNow, true);
       }
     },
   });

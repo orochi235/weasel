@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDispatchCore, type DispatchCoreSources } from './dispatchCore';
+import { createDispatchCore, holdSurface, type DispatchCoreSources } from './dispatchCore';
+import { createDispatcher } from './dispatcher';
+import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
+import type { InputEvent } from './matcher';
 import type { ViewIdResolver } from './gestureDispatcherOptions';
 
 /** A resolver that pins a pressed pointer to `pinTo` and routes everything else to `elsewhere`. */
@@ -18,9 +21,10 @@ describe('a pointer pinned to a view', () => {
     const first = resolver('A', 'A');
     const second = resolver('B', 'B');
     let current = first;
-    const targets = [{ id: 'A' }, { id: 'B' }];
+    const targets = [{ id: 'A', dispatcher: createDispatcher() }, { id: 'B', dispatcher: createDispatcher() }];
     const core = createDispatchCore({
       canvas: null,
+      root: () => ({ id: null, dispatcher: createDispatcher() }),
       views: () => ({ targets: () => targets, resolver: current }),
     } as unknown as DispatchCoreSources);
     core.routeDown(1, 0, 0);
@@ -36,10 +40,12 @@ describe('a pointer pinned to a view', () => {
 
   it('stays with the root it went down in, and out of the resolver, when the host adds views before its release', () => {
     const added = resolver('A', 'A');
-    let views: { targets: () => { id: string }[]; resolver: ViewIdResolver } | undefined;
-    const core = createDispatchCore({ canvas: null, views: () => views } as unknown as DispatchCoreSources);
+    const root = createDispatcher();
+    let views: { targets: () => { id: string; dispatcher: ReturnType<typeof createDispatcher> }[]; resolver: ViewIdResolver } | undefined;
+    const core = createDispatchCore({ canvas: null, root: () => ({ id: null, dispatcher: root }), views: () => views } as unknown as DispatchCoreSources);
     core.routeDown(1, 0, 0);
-    views = { targets: () => [{ id: 'A' }], resolver: added };
+    const addedDispatcher = createDispatcher();
+    views = { targets: () => [{ id: 'A', dispatcher: addedDispatcher }], resolver: added };
     core.routeAt(1, 100, 0);
     expect(core.routedView()).toBeNull();
     core.routeRelease(1);
@@ -53,7 +59,7 @@ describe('a context taken for one view', () => {
   it("keeps that view's deps and rules after the routing moves to another view", () => {
     const canvas = document.createElement('canvas');
     const base = { register: vi.fn(), get: vi.fn(() => 'canvas') };
-    const view = (id: string) => ({ id, deps: () => ({ camera: `${id}-camera` }), getRuleCtx: () => ({ view: id }) });
+    const view = (id: string) => ({ id, dispatcher: createDispatcher(), deps: () => ({ camera: `${id}-camera` }), getRuleCtx: () => ({ view: id }) });
     const targets = [view('A'), view('B')];
     const core = createDispatchCore({
       canvas,
@@ -71,4 +77,99 @@ describe('a context taken for one view', () => {
     expect(ctx.getRuleCtx?.()).toEqual({ view: 'A' });
     expect(core.ctxNow().depRegistry.get('camera' as never)).toBe('B-camera');
   });
+});
+
+
+describe('view replacement during input', () => {
+  const mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+  const down = { kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods } satisfies InputEvent;
+  function setup() {
+    const root = { id: null, dispatcher: createDispatcher() };
+    const panel = { id: 'panel', dispatcher: createDispatcher() };
+    const targets = [panel];
+    const panelResolver = resolver('panel', 'panel');
+    const onEnd = vi.fn();
+    const context = makeCtx({ actions: makeRegistry([
+      ongoingAction('drag', { kind: 'drag' }, vi.fn(() => ({ onEnd }))),
+      ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, vi.fn(() => ({ onEnd }))),
+    ]) });
+    const src = {
+      canvas: null,
+      root: () => root,
+      views: () => ({ targets: () => targets, resolver: panelResolver }),
+      context: () => context,
+      clientToLocal: () => undefined,
+      uses: () => {},
+      disposed: () => false,
+    } as unknown as DispatchCoreSources;
+    return { core: createDispatchCore(src), root, panel, targets, onEnd };
+  }
+
+  it.each([false, true])('releases the original drag when its view is removed (replacement: %s)', (replace) => {
+    const { core, panel, targets, onEnd } = setup();
+    core.routeDown(1, 0, 0);
+    core.dispatch(down);
+    targets.splice(0, 1, ...(replace ? [{ id: 'panel', dispatcher: createDispatcher() }] : []));
+    core.routeAt(1, 20, 0);
+    expect(core.dispatch({ ...down, kind: 'pointerup', x: 20, clientX: 20 })).toBe('handled');
+    expect(panel.dispatcher.inFlight().size).toBe(0);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ viewId: 'panel' }), 'commit');
+  });
+
+  it('routes a buffered press to root when the pinned view was replaced before it opened', () => {
+    const { core, root, targets } = setup();
+    core.routeDown(1, 0, 0);
+    targets.splice(0, 1, { id: 'panel', dispatcher: createDispatcher() });
+    core.routeAt(1, 20, 0);
+    expect(core.dispatcherNow()).toBe(root.dispatcher);
+  });
+
+  it('invalidates a saved root route when its dispatcher changes', () => {
+    const { core, root } = setup();
+    const saved = core.saveRoute();
+    root.dispatcher = createDispatcher();
+    expect(core.restoreRoute(saved)).toBe(false);
+  });
+
+  it('falls back to root from a restored view that closed holding nothing', () => {
+    const { core, root, targets } = setup();
+    core.setRoutedView('panel');
+    core.restoreRoute(core.saveRoute());
+    targets.splice(0, 1);
+    expect(core.dispatcherNow()).toBe(root.dispatcher);
+  });
+
+  it('keeps the view context of a held key whose dispatcher is no longer live', () => {
+    const { core, panel, targets, onEnd } = setup();
+    core.setRoutedView('panel');
+    core.dispatch({ kind: 'keyHeld', phase: 'down', key: 'h', ...mods });
+    targets.splice(0, 1);
+    core.setRoutedView(null);
+    core.dispatch({ kind: 'keyHeld', phase: 'up', key: 'h', ...mods }, panel.dispatcher);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ viewId: 'panel' }), 'commit');
+  });
+});
+
+
+it('gives keys to the first keyboard-enabled dispatcher after a peer handles a wheel', () => {
+  const canvas = document.createElement('canvas');
+  const first = vi.fn();
+  const second = vi.fn();
+  const removeFirst = holdSurface(canvas, {}, first);
+  const removeSecond = holdSurface(canvas, { wheel: true }, second);
+  const core = createDispatchCore({
+    canvas,
+    actions: () => ({ activate: second }),
+    takeKeys: second,
+  } as unknown as DispatchCoreSources);
+  try {
+    const wheel = new WheelEvent('wheel');
+    core.activate(wheel);
+    core.activateHandled(wheel);
+    expect(second).toHaveBeenCalledOnce();
+    expect(first).toHaveBeenCalledOnce();
+  } finally {
+    removeSecond();
+    removeFirst();
+  }
 });

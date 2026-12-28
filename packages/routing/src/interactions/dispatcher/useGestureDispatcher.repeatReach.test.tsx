@@ -53,3 +53,27 @@ it('runs the focused canvas\'s binding on each repeat once the keys move to it',
   expect(run).toHaveBeenCalledOnce();
   expect(start).toHaveBeenCalledOnce();
 });
+
+
+it.each([false, true])('leaves a field its held chord unless inFields is set (%s)', (inFields) => {
+  const onEnd = vi.fn();
+  const start = vi.fn(() => ({ onEnd }));
+  const action: Action = {
+    id: 'hold', label: 'Hold',
+    defaultBinding: [{ spec: { kind: 'keyHeld', key: 'h', mods: { ctrl: true } }, opts: { inFields } }],
+    invoker: { timing: 'ongoing', start },
+  };
+  const { getByRole } = render(<Scope><Canvas name="a" action={action} /><input /></Scope>);
+  fire('a', 'pointerdown', { pointerId: 1 });
+  const chord = { key: 'h', code: 'KeyH', ctrlKey: true, cancelable: true, bubbles: true };
+  act(() => { window.dispatchEvent(new KeyboardEvent('keydown', chord)); });
+  expect(start).toHaveBeenCalledOnce();
+  const field = getByRole('textbox');
+  field.focus();
+  const repeat = new KeyboardEvent('keydown', { ...chord, repeat: true });
+  act(() => { field.dispatchEvent(repeat); });
+  expect(repeat.defaultPrevented).toBe(inFields);
+  expect(start).toHaveBeenCalledOnce();
+  act(() => { field.dispatchEvent(new KeyboardEvent('keyup', chord)); });
+  expect(onEnd).toHaveBeenCalledOnce();
+});

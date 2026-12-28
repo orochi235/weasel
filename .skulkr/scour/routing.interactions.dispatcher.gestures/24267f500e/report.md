@@ -1,11 +1,11 @@
 # routing.interactions.dispatcher.gestures: saturation
 
-Repeated blind reviews of the area `routing.interactions.dispatcher.gestures` (13 files, 1997 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.dispatcher.gestures` (14 files, 1997 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.24. `skulkr scour report routing.interactions.dispatcher.gestures` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D67 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.37. `skulkr ledger report routing.interactions.dispatcher.gestures` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -17,19 +17,24 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
 |   2 | codex  |       11 |  10 |       10 |   9 |   1 |       19.0 |    9.0 |    66.9% | $0.31 |    $0.03 |     2.0 |
-|   3 | codex  |       15 |   8 |       18 |  11 |   6 |       24.7 |    6.7 |    27.4% | $0.39 |    $0.04 |     2.5 |
-|   4 | codex  |       13 |   4 |       22 |  12 |   4 |       35.5 |   13.5 |    25.2% | $0.30 |    $0.05 |     2.0 |
-|   5 | codex  |       14 |   3 |       25 |  12 |   6 |       34.6 |    9.6 |    18.5% | $0.30 |    $0.05 |     2.1 |
-|   6 | codex  |        0 |   0 |       25 |  12 |   6 |       35.0 |   10.0 |    19.2% | $0.24 |    $0.06 |     0.4 |
-|   7 | codex  |       14 |  10 |       35 |  22 |   6 |       69.6 |   34.6 |    32.5% | $0.68 |    $0.06 |     3.4 |
-|   8 | codex  |       15 |   6 |       41 |  23 |  11 |       62.0 |   21.0 |    27.7% | $0.61 |    $0.07 |     2.9 |
-|   9 | codex  |       10 |   2 |       43 |  23 |   9 |       69.1 |   26.1 |    25.9% | $0.68 |    $0.08 |     2.8 |
-|  10 | codex  |       13 |   2 |       45 |  24 |   7 |       82.0 |   37.0 |    24.8% | $0.52 |    $0.09 |     2.3 |
-|  11 | codex  |        6 |   6 |       51 |  30 |   7 |      109.4 |   58.4 |    29.5% | $0.44 |    $0.09 |     1.6 |
-|  12 | codex  |        6 |   2 |       53 |  28 |  11 |       85.7 |   32.7 |    25.4% | $0.50 |    $0.09 |     1.9 |
-|  13 | codex  |        6 |   3 |       56 |  30 |  10 |       97.5 |   41.5 |    26.1% | $0.40 |    $0.10 |     1.5 |
-|  14 | codex  |        9 |   2 |       58 |  30 |  10 |       99.8 |   41.8 |    24.4% | $0.46 |    $0.10 |     1.9 |
-|  15 | codex  |        5 |   0 |       58 |  28 |  11 |       91.3 |   33.3 |    21.6% | $0.40 |    $0.11 |     1.6 |
+|   3 | codex  |       15 |   8 |       17 |  10 |   6 |       22.6 |    5.6 |    25.0% | $0.39 |    $0.04 |     2.5 |
+|   4 | codex  |       13 |   4 |       21 |  11 |   4 |       32.3 |   11.3 |    23.3% | $0.30 |    $0.05 |     2.0 |
+|   5 | codex  |       14 |   3 |       24 |  11 |   6 |       32.1 |    8.1 |    16.9% | $0.30 |    $0.05 |     2.1 |
+|   6 | codex  |        0 |   0 |       24 |  11 |   6 |       32.4 |    8.4 |    17.7% | $0.24 |    $0.06 |     0.4 |
+|   7 | codex  |       14 |  10 |       34 |  21 |   6 |       65.5 |   31.5 |    31.4% | $0.68 |    $0.07 |     3.4 |
+|   8 | codex  |       15 |   6 |       40 |  22 |  11 |       59.3 |   19.3 |    26.7% | $0.61 |    $0.07 |     2.9 |
+|   9 | codex  |       10 |   2 |       42 |  22 |   9 |       65.9 |   23.9 |    24.9% | $0.68 |    $0.08 |     2.8 |
+|  10 | codex  |       13 |   2 |       44 |  23 |   7 |       78.0 |   34.0 |    23.9% | $0.52 |    $0.09 |     2.3 |
+|  11 | codex  |        6 |   6 |       50 |  29 |   7 |      104.6 |   54.6 |    28.8% | $0.44 |    $0.09 |     1.6 |
+|  12 | codex  |        6 |   2 |       52 |  27 |  11 |       82.4 |   30.4 |    24.6% | $0.50 |    $0.10 |     1.9 |
+|  13 | codex  |        6 |   3 |       55 |  29 |  10 |       93.8 |   38.8 |    25.4% | $0.40 |    $0.10 |     1.5 |
+|  14 | codex  |        9 |   2 |       57 |  29 |  10 |       96.0 |   39.0 |    23.7% | $0.46 |    $0.10 |     1.9 |
+|  15 | codex  |        5 |   0 |       57 |  27 |  11 |       87.9 |   30.9 |    20.9% | $0.40 |    $0.11 |     1.6 |
+|  16 | codex  |       11 |  11 |       68 |  38 |  11 |      129.5 |   61.5 |    27.5% | $0.62 |    $0.10 |     2.6 |
+|  17 | codex  |        5 |   2 |       70 |  38 |  13 |      122.3 |   52.3 |    26.6% | $0.62 |    $0.11 |     2.2 |
+|  18 | codex  |        8 |   4 |       74 |  40 |  13 |      132.1 |   58.1 |    26.6% | $0.82 |    $0.11 |     3.5 |
+|  19 | codex  |        7 |   1 |       75 |  37 |  17 |      113.1 |   38.1 |    23.2% | $0.60 |    $0.12 |     2.9 |
+|  20 | codex  |        6 |   0 |       75 |  36 |  15 |      116.0 |   41.0 |    21.8% | $0.51 |    $0.13 |     2.2 |
 
 ## Estimates
 
@@ -38,7 +43,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        52 |       65 |       15.0 |   35.9 |    23.7% |       – |
+| codex       | Chao2     |         5 |       18 |       26.1 |    8.1 |    20.5% |       – |
+| all sources | Chao2     |        57 |       82 |       20.0 |   43.7 |    23.4% |       – |
 
 ## Defects
 
@@ -62,7 +68,7 @@ Each source's column counts the occasions that found the defect.
 | D14 | An outer surface can consume a wheel event meant for a surface inside a shadow root.                                                     | packages/routing/src/interactions/dispatcher/dispatchCore.ts:152 (landedNestedIn)                                    |     3 |     3 | medium   |
 | D15 | Replacing the view resolver abandons existing pointer pins.                                                                              | packages/routing/src/interactions/dispatcher/dispatchCore.ts:218 (createDispatchCore)                                |     3 |     1 | medium   |
 | D16 | Prediction reports an ordinary wheel binding for a wheel event claimed by a running drag.                                                | packages/routing/src/interactions/dispatcher/dispatcherApi.ts:200 (Dispatcher.resolveOnly)                           |     3 |     1 | low      |
-| D17 | A wheel event consumed by a gesture produces no dispatch trace.                                                                          | packages/routing/src/interactions/dispatcher/dispatcher.ts:103 (handleInput)                                         |     3 |     1 | low      |
+| D17 | A wheel event consumed by a gesture produces no dispatch trace.                                                                          | packages/routing/src/interactions/dispatcher/dispatcher.ts:103 (handleInput)                                         |     3 |     2 | low      |
 | D18 | Input-only cancellation can cancel a UI action as it starts.                                                                             | packages/routing/src/interactions/dispatcher/gestureRun.ts:126 (endAllGestures)                                      |     3 |     1 | low      |
 | D19 | A non-finite trace limit can make recording unbounded.                                                                                   | packages/routing/src/interactions/dispatcher/dispatchTrace.ts:52 (createTraceRing)                                   |     3 |     2 | low      |
 | D20 | A canceled deferred start that throws can remove its replacement drag from flight.                                                       | packages/routing/src/interactions/dispatcher/gestureRun.ts:292 (invokeAction)                                        |     4 |     1 | medium   |
@@ -112,3 +118,21 @@ Each source's column counts the occasions that found the defect.
 | D64 | A held key repeat can be consumed outside its binding's reach                                                                            | packages/routing/src/interactions/dispatcher/gestureRun.ts:179 (pumpGesture)                                         |    13 |     1 | low      |
 | D65 | Adding view routing during a root drag can reroute the held pointer                                                                      | packages/routing/src/interactions/dispatcher/dispatchCore.ts:204 (createDispatchCore)                                |    14 |     2 | medium   |
 | D66 | A deferred action turns a reentrant release into a cancellation                                                                          | packages/routing/src/interactions/dispatcher/deferredStart.ts:66 (deferredStart)                                     |    14 |     1 | low      |
+| D67 | A drag watch can redirect a move or release into a replacement gesture                                                                   | packages/routing/src/interactions/dispatcher/handOff.ts:25 (pumpDrag)                                                |    16 |     5 | medium   |
+| D68 | End-context mapping can cause a release to take a replacement handle                                                                     | packages/routing/src/interactions/dispatcher/gestureRun.ts:70 (endGesture)                                           |    16 |     5 | medium   |
+| D69 | A deferred drag can start on the location of an unseen release                                                                           | packages/routing/src/interactions/dispatcher/handOff.ts:32 (pumpDrag)                                                |    16 |     3 | medium   |
+| D70 | Removing a view can leave its pointer drag in flight after release                                                                       | packages/routing/src/interactions/dispatcher/dispatchCore.ts:280 (createDispatchCore.routeAt)                        |    16 |     2 | medium   |
+| D71 | A saved root route survives replacement of its dispatcher                                                                                | packages/routing/src/interactions/dispatcher/dispatchCore.ts:305 (createDispatchCore.restoreRoute)                   |    16 |     2 | medium   |
+| D72 | An explicit dispatch to an old view can report a different view's context                                                                | packages/routing/src/interactions/dispatcher/dispatchCore.ts:321 (createDispatchCore.dispatch)                       |    16 |     1 | low      |
+| D73 | Handoff traces report empty handles for actions that never ran                                                                           | packages/routing/src/interactions/dispatcher/handOff.ts:64 (handOff)                                                 |    16 |     2 | low      |
+| D74 | Mode filtering can emit an enabled-gate refusal without calling enabled                                                                  | packages/routing/src/interactions/dispatcher/dispatcher.ts:71 (firstRefusal)                                         |    16 |     1 | low      |
+| D75 | The hover channel switch is documented as independent but ignored with pointer enabled                                                   | packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:311 (UseGestureDispatcherOptions.channels)  |    16 |     1 | low      |
+| D76 | A held-key repeat can be claimed inside a text field by a binding excluded there                                                         | packages/routing/src/interactions/dispatcher/gestureRun.ts:120 (heldAgain)                                           |    16 |     3 | medium   |
+| D77 | A deferred handle can receive a reentrant move before the move that started it                                                           | packages/routing/src/interactions/dispatcher/deferredStart.ts:73 (deferredStart.onMove)                              |    16 |     3 | medium   |
+| D78 | Reusing a panel id can route a held pointer into its replacement panel                                                                   | packages/routing/src/interactions/dispatcher/dispatchCore.ts:281 (createDispatchCore)                                |    17 |     1 | medium   |
+| D79 | Channel switches promise to remove listeners that still activate keyboard scope                                                          | packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:311 (UseGestureDispatcherOptions.channels)  |    17 |     1 | low      |
+| D80 | A wheel can give the keys to the wrong dispatcher on a shared surface                                                                    | packages/routing/src/interactions/dispatcher/dispatchCore.ts:351 (activateHandled)                                   |    18 |     1 | medium   |
+| D81 | An end-only drag loses its last measured screen delta when the surface flattens                                                          | packages/routing/src/interactions/dispatcher/gestureRun.ts:108 (feedMove)                                            |    18 |     2 | medium   |
+| D82 | A three-finger gesture is predicted with the two-finger gesture still engaged                                                            | packages/routing/src/interactions/dispatcher/gestureRun.ts:180 (pumpGesture)                                         |    18 |     1 | medium   |
+| D83 | A replacement handle can hear a wheel it was opened during                                                                               | packages/routing/src/interactions/dispatcher/gestureRun.ts:189 (claimWheel)                                          |    18 |     1 | low      |
+| D84 | An exclusive claim that matched a keymap binding can be reported as matching nothing                                                     | packages/routing/src/interactions/dispatcher/dispatcher.ts:87 (tellUnhandled)                                        |    19 |     1 | low      |

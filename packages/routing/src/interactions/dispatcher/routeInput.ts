@@ -34,8 +34,9 @@ function firstRefusal(passes: readonly Pass[]): Refusal | null {
 function tellUnhandled(passes: readonly Pass[], event: InputEvent): void {
   const last = passes.at(-1);
   if (!last) return;
-  // A keymap's own pass is followed by the rest when it takes nothing, so only the last pass can find a claim dead.
-  if (last.r.deadClaim && last.ctx.keymapPass !== 'only') reportDeadClaim(event);
+  if (last.r.deadClaim && last.ctx.keymapPass !== 'only' && passes.every(({ r }) => r.ordered.length === 0)) {
+    reportDeadClaim(event);
+  }
   if (!last.ctx.refused || event.kind !== 'key' || event.repeat) return;
   const refusal = firstRefusal(passes);
   if (refusal) last.ctx.refused(refusal);
@@ -66,9 +67,9 @@ export function routeInput(
     fires: (ev) => firesInKeymap(ev, ctx, inFlight.engagedOwners()),
     cancelGesture: (offer) => {
       if (inFlight.handles.size === 0) return false;
-      const before = [...inFlight.handles];
+      const before = [...inFlight.handles.keys()].map((id) => [id, inFlight.slotOf(id)] as const);
       offer();
-      return before.some(([id, handle]) => inFlight.handles.get(id) !== handle);
+      return before.some(([id, slot]) => inFlight.slotOf(id) !== slot);
     },
   }) ?? walkPass(ctx);
   const record = (result: Outcome): void => {

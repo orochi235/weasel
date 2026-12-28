@@ -4,6 +4,8 @@
  "files": [
   "packages/routing/src/tools/defineTool.ts",
   "packages/routing/src/tools/describeShortcuts.ts",
+  "packages/routing/src/tools/optionPaths.ts",
+  "packages/routing/src/tools/placedOptions.ts",
   "packages/routing/src/tools/returnToModeDefault.ts",
   "packages/routing/src/tools/routeTypes.ts",
   "packages/routing/src/tools/routing/gestures.ts",
@@ -12,9 +14,11 @@
   "packages/routing/src/tools/routing/reflection/conflictTies.ts",
   "packages/routing/src/tools/routing/reflection/conflicts.ts",
   "packages/routing/src/tools/routing/reflection/index.ts",
+  "packages/routing/src/tools/routing/reflection/presses.ts",
   "packages/routing/src/tools/routing/reflection/registry.ts",
   "packages/routing/src/tools/routing/reflection/shadows.ts",
   "packages/routing/src/tools/routing/routeGrammar.ts",
+  "packages/routing/src/tools/takesUnrepaired.ts",
   "packages/routing/src/tools/toolGaps.ts"
  ],
  "occasions": [
@@ -138,6 +142,18 @@
    "at": "2026-12-22T22:29:02.686Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.7897164000000001,
+   "minutes": 3.711533333333333,
+   "at": "2026-12-27T08:59:07.789Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -989,14 +1005,21 @@
    "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:94 (findConflictsKeyed / tieComponents)",
    "severity": "low",
    "scenario": "three tools bind the same key: A with `views: ['x']`, B with `views: ['x','y']`, C with `views: ['y']`. A–B tie in view x and B–C tie in view y, but A and C are never live together (`viewsTie` is false). `tieComponents` takes the transitive closure, so one conflict reports `declared by A, B, C`, and `reportRouteConflicts` warns that \"two bindings declare the same … tuple in the same scope\". A host told A and C collide may change one of them for nothing. The same happens with `phasesTie` or exclusive `eligible` rules. Reporting the pairs (or maximal cliques) that really tie would be accurate.",
-   "size": "function",
+   "size": "design",
    "cause": "transitive closure over a non-transitive tie relation",
    "confidence": "sure",
    "fix": [
-    "packages/routing/src/tools/routing/reflection/conflicts.ts"
+    "packages/routing/src/tools/routing/reflection/conflicts.ts",
+    "packages/routing/src/tools/routing/reflection/conflictKeys.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
    "carried": {
     "area": "routing.tools",
     "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
@@ -1016,7 +1039,8 @@
      29,
      30
     ]
-   }
+   },
+   "firstOccasion": 12
   },
   {
    "id": "D36",
@@ -1294,14 +1318,16 @@
     7,
     9,
     10,
-    11
+    11,
+    12
    ],
    "sources": {
     "codex": [
      7,
      9,
      10,
-     11
+     11,
+     12
     ]
    }
   },
@@ -1705,6 +1731,205 @@
      11
     ]
    }
+  },
+  {
+   "id": "D66",
+   "claim": "A view-scoped hotkey action can shadow a tool only while that tool is held, and the scoped conflict check gets this case wrong",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:312 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "A Shift-held tool declares a click with no modifiers and no view restriction. A hotkey action declares Shift+click in detail. Holding Shift admits it on the tool's click, and preferViewScoped puts the action first in detail. The tie pass splits them by view, and the shadow pass compares the unheld click, which refuses Shift, so neither pass reports the overlap.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/shadows.ts"
+   ],
+   "size": "function",
+   "cause": "shadow pass compares only unheld forms",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Two tools held by the same Space key are reported as a drag tie",
+   "where": "packages/routing/src/tools/routing/reflection/conflicts.ts:300 (findScopedConflicts)",
+   "severity": "medium",
+   "scenario": "Give two tools hotkey: 'space' and otherwise identical drag specs for different actions. The generated tool.offhand bindings compete on Space, and the dispatcher starts one hold. There is no second Space press while the first hold is down. Reflection correctly warns about the competing Space bindings but also reports the two tools' drag bindings as live together.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "design",
+   "cause": "simultaneous holds inferred without checking trigger identity",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A numpad navigation key can hit a conflict the detector misses",
+   "where": "packages/routing/src/tools/routing/reflection/presses.ts:77 (candidatesOf)",
+   "severity": "medium",
+   "scenario": "Bind one action with key: '1', code: 'Numpad1' and another with key: 'End', in the same tier. With Num Lock off, the physical Numpad1 key emits key: 'End' and code: 'Numpad1', matching both bindings at equal rank. The modeled Numpad1 emits '1' or the unnamed sentinel, and the End binding generates no Numpad1 event, so their press buckets never meet.",
+   "fix": [
+    "packages/gestures/src/ui/codeKeys.ts"
+   ],
+   "size": "function",
+   "cause": "numpad navigation outputs absent from candidate enumeration",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Platform-copy suppression can hide a collision between bindings with different invocation options",
+   "where": "packages/routing/src/tools/routing/reflection/conflictKeys.ts:65 (sameOutcome)",
+   "severity": "medium",
+   "scenario": "Bind one tool's drag action with mod: true and with ctrl: true, using equal params but different opts.behaviors or dragThresholdPx. Off Mac both take Ctrl+drag at equal rank and declaration order chooses which options the action sees. sameOutcome treats them as equivalent, suppressing the one-platform report. The runtime walk explicitly distinguishes those invocation options.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts",
+    "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+   ],
+   "size": "function",
+   "cause": "outcome equality ignores invocation options",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Tool option action highlights keep their unplaced condition paths",
+   "where": "packages/routing/src/tools/placedOptions.ts:70 (withConditions)",
+   "severity": "medium",
+   "scenario": "A brush opts into a prefs action with activeIf: { path: 'enabled' }, beside an enabled option. Mount its options at tools as documented. showIf and enableIf are remapped, but activeIf still reads enabled at the host root and the control fails to highlight when tools.brush.enabled is true.",
+   "fix": [
+    "packages/routing/src/tools/placedOptions.ts"
+   ],
+   "size": "line",
+   "cause": "missing activeIf condition field",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A shared alias in tool options can point at an unrelated host setting",
+   "where": "packages/routing/src/tools/placedOptions.ts:39 (placedParts)",
+   "severity": "medium",
+   "scenario": "Share a brush's alias row while keeping its target size as a private brush option. The shared placement cannot supply a common target, so the alias keeps of: 'size'. Mounted under tools, it resolves a host root size setting if one exists, and edits that setting instead of the brush option. For one sharing tool there is a unique target, while multiple distinct private targets require handling an ambiguous alias.",
+   "fix": [
+    "packages/routing/src/tools/toolOptionPrefs.ts"
+   ],
+   "size": "design",
+   "cause": "unresolved local alias becomes a host-root reference",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Scalar defaults bypass validation for encoded fields in the lifted object",
+   "where": "packages/routing/src/tools/takesUnrepaired.ts:43 (fieldsAsWritten)",
+   "severity": "medium",
+   "scenario": "Use a shared object option whose fromScalar lifts a legacy dash string into { dash: value }, with dash an encoded enum as in toolOptionPrefs.test.ts. Give the host a default of 'doted'. repairPrefValue lifts it but preserves the scalar because the encoded enum passes through stored data. fieldsAsWritten skips the scalar entirely, so this invalid default passes even though { dash: 'doted' } is rejected.",
+   "fix": [
+    "packages/routing/src/tools/takesUnrepaired.ts"
+   ],
+   "size": "function",
+   "cause": "encoding checks skip the lifted representation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Opening the shortcut sheet can evaluate a pointer-only params thunk",
+   "where": "packages/routing/src/tools/describeShortcuts.ts:107 (rowsOf)",
+   "severity": "medium",
+   "scenario": "Give an action variants, a leftward keyboard binding, and a drag binding with the pointer-dependent params thunk demonstrated in actionShortcuts.test.ts. rowsOf asks boundVariant for the drag before filtering for the requested key kind, so a thunk that requires the pointer state throws while rendering the sheet. The same premature params read occurs in heldToolBindings for bindings whose kind is not keyHeld.",
+   "fix": [
+    "packages/routing/src/tools/describeShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "shortcut eligibility checked after evaluating params",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Tool-option placement rewrites custom renderer data as schema nodes",
+   "where": "packages/routing/src/tools/placedOptions.ts:46 (placedParts)",
+   "severity": "medium",
+   "scenario": "Register a custom pref kind whose renderer takes a variants array of selectable swatches. Give that pref to a tool and mount it through toolOptionsPrefs. Placement runs mapped on variants and replaces the array with a plain record of numbered entries. A renderer using variants.map then throws, even though the same pref works outside tool options. The prefs kernel's group-condition walker limits recursion to fields the node's kind defines as schema.",
+   "fix": [
+    "packages/routing/src/tools/placedOptions.ts"
+   ],
+   "size": "function",
+   "cause": "recursion follows field names without checking node kind",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -2029,7 +2254,7 @@
  },
  "lines": 1303,
  "firstArea": "routing.tools_1",
- "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "reviewAt": "6c59ac6b42857e1a1829e5807354869654e3229e",
  "fixMoves": [
   {
    "run": 340,
@@ -2046,6 +2271,13 @@
    "to": "bcd73b59d15859798cd71daad8688ce0bf486a72",
    "kept": 0.977,
    "gained": 1
+  },
+  {
+   "after": 11,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "6c59ac6b42857e1a1829e5807354869654e3229e",
+   "kept": 0.973,
+   "gained": 4
   }
  ],
  "spotFixes": [
@@ -2074,6 +2306,15 @@
    "after": 11,
    "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 12,
+   "from": "6c59ac6b42857e1a1829e5807354869654e3229e",
+   "to": "6c59ac6b42857e1a1829e5807354869654e3229e",
    "changed": false
   }
  ]

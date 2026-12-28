@@ -72,13 +72,10 @@ export interface ViewIdResolver {
 /** Per-channel switches for the listeners `useGestureDispatcher` attaches to
  *  the canvas element. Omitted or `true` attaches the channel. */
 export interface DispatcherChannels {
-  /** `pointerdown`, hover `pointermove`, `pointerleave` — press, drag, click,
-   *  long-press, multi-touch and the hover-cursor pump. */
+  /** Press, drag, click, long-press, and multitouch pointer gestures. */
   pointer?: boolean;
-  /** `hover` gestures and the hover-cursor pump without the rest of
-   *  `pointer`: no press opens a gesture or captures the pointer, so the
-   *  element's own clicks and drags are left alone. Omitted, it follows
-   *  `pointer`, which carries hovers whenever it is on. `'through'`, with
+  /** `hover` gestures and idle hover cursors. Omitted, it follows `pointer`.
+   *  Set it to `false` to keep pointer gestures with hover disabled. `'through'`, with
    *  `pointer` off: also hears a hover over a dispatcher surface nested in
    *  this one, which otherwise counts as having left it — for a watcher
    *  that tracks the pointer over everything inside it. */
@@ -310,9 +307,10 @@ export interface UseGestureDispatcherOptions {
   getRuleCtx?: () => import('../../eligibility').RuleCtx | undefined;
 
   /**
-   * Which of the canvas element's input channels to attach. Every one
-   * defaults to `true`; naming a channel `false` leaves its listeners
-   * unattached, so the element behaves as if the dispatcher were not there.
+   * Which gesture channels the canvas dispatches. Each defaults to `true`,
+   * with `hover` defaulting to the value of `pointer`. Scope activation
+   * on pointer presses and pointer presence tracking run independently of
+   * these switches.
    *
    * `contextMenu` suppresses the native menu unconditionally, and `ingest`
    * hears every paste on the window and probes the bindings on each
@@ -337,8 +335,9 @@ export interface UseGestureDispatcherOptions {
    * chooses. Omit for a single view — then every event runs on the record the
    * flat options above describe, which is what they are: view zero.
    *
-   * A resolved id with no live record falls back to the root, so a view that
-   * unmounts mid-gesture degrades instead of dropping the event.
+   * A pointer stays with the dispatcher it pressed in. Once its view is
+   * removed or its dispatcher replaced, the next input cancels any gesture
+   * still held there, and the pointer falls back to the root.
    *
    * Keyboard and paste have no coordinates to resolve; they run on the view
    * the last coordinate-bearing event resolved to.

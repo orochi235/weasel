@@ -22,7 +22,7 @@ export function keystrokeEvents(e: KeyboardEvent, mods: { altKey: boolean; ctrlK
 /** Dispatch `e` as both `key` and `keyHeld` with `mods` for its Alt and Ctrl, noting in `held` a key-held gesture it
  *  starts. True when either was handled. */
 export function pressKeystroke(
-  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'routedView' | 'setRoutedView' | 'restoreRoute'>,
+  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'restoreRoute'>,
   held: Map<string, HeldKey>,
   e: KeyboardEvent,
   mods: { altKey: boolean; ctrlKey: boolean },

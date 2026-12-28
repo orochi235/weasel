@@ -207,6 +207,66 @@
    "at": "2026-12-25T23:41:49.740Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5341402,
+   "minutes": 2.8034,
+   "at": "2026-12-27T09:45:28.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5165522,
+   "minutes": 2.745616666666667,
+   "at": "2026-12-27T09:48:18.758Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4978869,
+   "minutes": 2.3453000000000004,
+   "at": "2026-12-27T09:50:56.772Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.48564320000000005,
+   "minutes": 2.971,
+   "at": "2026-12-27T09:54:09.313Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5175838,
+   "minutes": 2.84645,
+   "at": "2026-12-27T09:57:22.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -400,23 +460,36 @@
    "id": "D9",
    "claim": "subjectOf reads the subject's boxes without the scene's shown overrides, unlike worldBoxes('shown')",
    "where": "packages/kernel3d/src/snap/probes3d.ts:33 (subjectOf)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`poseOf` is `worldPoses(scene, 'shown')`, but `boxAt(world, node, …)` gets the raw node, not `nodeAsShown(overrides, node)`. `worldBoxes(world, 'shown')` (world.ts:91-93) does apply that. Suppose a press lands while an override changes a node's data, for example a live preview or an animation that resizes it. `world.bounds` then measures the document shape at the shown pose, and the subject box and its probes are wrong. One question, \"the box of a node as shown\", gets two different answers.",
    "fix": [
-    "packages/kernel3d/src/snap/probes3d.ts"
+    "packages/kernel3d/src/snap/probes3d.ts",
+    "packages/kernel3d/src/world.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "hand-rolled shown reading skips nodeAsShown",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    18,
+    19,
+    20,
+    21,
+    22
    ],
    "sources": {
     "claude": [
      4,
      5
+    ],
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
     ]
    }
   },
@@ -1041,6 +1114,275 @@
      17
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "The solver discards a usable iterate when a slope sample crosses the near plane",
+   "where": "packages/kernel3d/src/rootNear.ts:30 (rootNear)",
+   "severity": "medium",
+   "scenario": "With a head-on camera two units from a centered unit cube, near and far distances of 1 and 5, and a centered 2× screen resize, remappedPose starts the solve at world scale 2. The front face is at the near plane and a positive log-scale sample crosses it. The solver aborts and returns the flat estimate, which draws 3× the original width and height. World scale 1.6 draws the requested 2× and can be reached by reading the scale slope from the shrinking side.",
+   "fix": [
+    "packages/kernel3d/src/rootNear.ts"
+   ],
+   "size": "function",
+   "cause": "invalid forward sample aborts the solve",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Translating a half-infinite box can move its screen center only half as far as requested",
+   "where": "packages/kernel3d/src/screenPose.ts:204 (nearestDepth)",
+   "severity": "medium",
+   "scenario": "With an 800-pixel-wide head-on viewport, a horizontal ray-shaped world box starting at the optical axis and extending to positive infinity at fixed depth draws from x=400 to x=800. Remap that outline 40 pixels right. The x coefficient of the near plane is zero and nearestDepth multiplies it by the infinite end, producing NaN. This disables the exact center solve and the fallback projects the finite end at x=440, moving the center by 20 pixels. The finite end could instead move to x=480 to move the center by all 40 pixels.",
+   "fix": [
+    "packages/kernel3d/src/screenPose.ts"
+   ],
+   "size": "line",
+   "cause": "zero depth coefficient multiplied by infinity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A probe just beyond the far plane cannot snap back to a visible target",
+   "where": "packages/kernel3d/src/snap/reach3d.ts:85 (coneAt)",
+   "severity": "medium",
+   "scenario": "Use a level camera at (0, 2, 10) looking toward negative z with far=10. Move a unit cube to an unsnapped center at (0, 1, 0.49). Its back bottom right probe at (0.5, 0.5, -0.01) is clipped, but a point box at (0.5, 0.5, 0.01) is visible and less than a pixel from the probe's projected position in a 600-pixel-tall viewport with a π/4 field of view. Snapping that probe moves the cube toward the camera and keeps the anchor within reach. boxSnapSource never offers the target for that probe because coneAt returns null before checking the target depth. The session's screen metric can measure both positions.",
+   "fix": [
+    "packages/kernel3d/src/snap/reach3d.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "function",
+   "cause": "target depth clipping also rejects the cone origin",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A mark hidden by a live override still offers its stored box as a snap target",
+   "where": "packages/kernel3d/src/snap/boxIndex.ts:37 (boxesOf)",
+   "severity": "medium",
+   "scenario": "In a world without LOD state, hide a target mark with scene.overrides.set(id, { hidden: true }) and drag a different mark near its stored position. drawnNodes3d leaves it out, but both the scan and the cached index offer its box to boxSnapSource and alignPlaneSource, so the move can hold to a mark the user cannot see. A visibility filter needs to see the current override even when the index retains document coordinates.",
+   "fix": [
+    "packages/kernel3d/src/snap/boxIndex.ts"
+   ],
+   "size": "function",
+   "cause": "snap target visibility uses stored flags",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Level reach accepts a constrained move that passes through the near plane",
+   "where": "packages/kernel3d/src/screenPose.ts:126 (inReach)",
+   "severity": "medium",
+   "scenario": "Move a cube along the ground with the axis modifier held, using an oblique camera a few units from the cube. Drag toward the eye along that axis, far enough that projecting the pointer's valid ground cast onto the axis puts the constrained result closer than the near plane. The raw ground cast stops at the clip boundary, but the constrained result passes inReach because it tests only the maximum depth. The session then fails to project the landing and falls back to the unsnapped path, losing the axis constraint. The constrained drag should stop where the axis crosses the near plane.",
+   "fix": [
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "function",
+   "cause": "reach check omits minimum visible depth",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A horizontal screen line can collapse to a point even when a box can fill it",
+   "where": "packages/kernel3d/src/screenPose.ts:296 (extentsCovering)",
+   "severity": "low",
+   "scenario": "With +y up and both yaw and pitch set to 30°, pass poseFromBounds a nonzero-width, zero-height rectangle whose screen y is the vanishing point of the world x-axis. A box with only an x extent can fill the line at the template depth. The flat estimate sets all extents to zero because x has a nonzero camera-up component, and poseFromBounds then gives rootNear no size variables. It returns a point for the whole line.",
+   "size": "function",
+   "cause": "flat seed excludes extents that perspective can project onto a line",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A partially visible box can refuse a screen remap",
+   "where": "packages/kernel3d/src/screenPose.ts:241 (remappedPose)",
+   "severity": "medium",
+   "scenario": "Use a level camera with near distance 1 and an axis-aligned box centered 0.75 units in front of the eye with depth 1. The far face is visible and the near-clipped screen box has area. Move that screen rectangle sideways. Both casts use the center plane at depth 0.75, behind every ray's origin, so the function returns the original pose. A sideways move at this depth is possible and keeps the same portion of the box clipped.",
+   "size": "function",
+   "cause": "clipped boxes use a center plane their screen rays cannot reach",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A visible off-center mesh can have no level drag anchor",
+   "where": "packages/kernel3d/src/screenPose.ts:78 (levelAnchor)",
+   "severity": "medium",
+   "scenario": "For a level camera at y=0 with near distance 1, take a node whose pose is at y=1 and depth 0.75 and whose world box spans y=-1 to 1 and depths 0.25 to 1.25. The level-projected center and the pose origin both lie behind the near plane. The clipped outline has a center on the horizon, so the last ray is parallel to the node's level plane. Dragging does nothing even though rays through the visible top of the box meet that plane and could anchor the drag.",
+   "size": "function",
+   "cause": "all three anchor samples can miss a level plane that visible parts of the box reach",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An area-preserving screen resize drops the scale constraint",
+   "where": "packages/kernel3d/src/screenPose.ts:256 (remappedPose)",
+   "severity": "medium",
+   "scenario": "Remap the bounds of a perspective cube off the optical axis with a screen map that doubles width and halves height, moving its screen center sideways. The geometric mean factor is 1, so the code freezes the world scale and solves only for the new center. Moving off axis changes the apparent width of the cube because its front and back move by different amounts on screen. The resulting geometric mean screen size changes even though the requested factor is 1.",
+   "size": "function",
+   "cause": "world scale frozen at a screen size ratio of one",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A visible group cannot start a snap move when its origin is clipped",
+   "where": "packages/kernel3d/src/snap/probes3d.ts:30 (subjectOf)",
+   "severity": "medium",
+   "scenario": "Select a group with no bounds of its own and a child translated in front of the camera, while the group's origin is behind the near plane. The child's box draws and contributes to subject.box, but the move session calls levelAnchor with subject.anchor.box, which is just the clipped group origin. The session cannot cast a drag from the visible selection and keeps returning its press landing. The descendants' drawn bounds could supply the cast anchor while retaining the group's position as the lead landing.",
+   "size": "design",
+   "cause": "cast anchor uses an empty group's origin instead of its drawn geometry",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/deps.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "Translating a box that straddles the near plane overshoots the requested screen move",
+   "where": "packages/kernel3d/src/screenPose.ts:185 (poseDrawing)",
+   "severity": "medium",
+   "scenario": "Look straight down -z with near = 1 at a unit cube centered at depth 1.25. Move its screen bounds 40 px horizontally with remapBounds, small enough that its clipped near face still supplies both horizontal extremes. The solver rejects every translated pose because the nearest corner stays at depth 0.75. The center-plane fallback moves the outline about 50 px, since the visible outline is at depth 1 and the fallback casts at depth 1.25. A 40 px translation at the same depth and scale is possible.",
+   "size": "function",
+   "cause": "reverse projection rejects already clipped geometry",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An unbounded side can disable reverse projection at any depth",
+   "where": "packages/kernel3d/src/screenPose.ts:205 (nearestDepth)",
+   "severity": "medium",
+   "scenario": "Supply custom bounds for a box infinite along x with finite height and depth, and look straight down -z. Move its screen bounds vertically while the box is fully between the clip planes. The depth coefficient for x is zero, so nearestDepth multiplies it by infinity and rejects every solver sample. The fallback casts at the center depth, while the vertical outline of a sufficiently small centered box is governed by its nearer face. The outline moves farther on screen than requested even though a vertical translation at unchanged depth can match the requested center.",
+   "size": "line",
+   "cause": "zero depth coefficient multiplies an infinite extent",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1064,13 +1406,20 @@
  },
  "lines": 826,
  "firstArea": "kernel3d_4",
- "reviewAt": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+ "reviewAt": "f242faeb512110975cb8f4933e7267e445110c15",
  "fixMoves": [
   {
    "run": 730,
    "after": 8,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "211d5b97612720fbb70d972dbeea559c767bcd7f",
+   "changed": true
+  },
+  {
+   "run": 1837,
+   "after": 17,
+   "from": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "to": "fa339899edd9c70e43deca7e3cbcc4f4f8c9084c",
    "changed": true
   }
  ],
@@ -1117,6 +1466,12 @@
    "to": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
    "kept": 1,
    "gained": 1
+  },
+  {
+   "after": 17,
+   "from": "fa339899edd9c70e43deca7e3cbcc4f4f8c9084c",
+   "to": "f242faeb512110975cb8f4933e7267e445110c15",
+   "kept": 1
   }
  ]
 }

@@ -36,3 +36,22 @@ it.each([
   expect(elsewhere).not.toHaveBeenCalled();
   expect(onEnd).not.toHaveBeenCalled();
 });
+
+it.each([false, true])('takes a repeat inside a field only with inFields (%s)', (inFields) => {
+  const onEnd = vi.fn();
+  const start = vi.fn(() => ({ onEnd }));
+  const event = { ...down, ctrlKey: true } as InputEvent;
+  const actions = makeRegistry([ongoingAction('hold', [{
+    spec: { kind: 'keyHeld', key: 'h', mods: { ctrl: true } }, opts: { inFields },
+  }], start)]);
+  const d = createDispatcher();
+  const ctx = makeCtx({ actions });
+  expect(d.handleInput(event, ctx)).toBe('handled');
+  const field = { ...ctx, keyReach: { ...FOCUSED, field: true } };
+  const outcome = inFields ? 'handled' : 'unhandled';
+  expect(d.explain(event, field).outcome).toBe(outcome);
+  expect(d.handleInput(event, field)).toBe(outcome);
+  expect(start).toHaveBeenCalledOnce();
+  d.handleInput({ ...event, kind: 'keyHeld', key: 'h', phase: 'up' }, ctx);
+  expect(onEnd).toHaveBeenCalledOnce();
+});

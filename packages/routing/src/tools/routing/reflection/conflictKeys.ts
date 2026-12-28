@@ -65,7 +65,8 @@ function resolveMod(mods: ParsedModifiers, platform: Platform): ParsedModifiers 
 export function sameOutcome(entries: readonly RegistryEntry[]): boolean {
   const first = entries[0];
   return entries.every((e) =>
-    e.ownerId === first.ownerId && e.actionId === first.actionId && sameParams(e.params, first.params));
+    e.ownerId === first.ownerId && e.actionId === first.actionId && sameParams(e.params, first.params)
+    && sameParams(e.invocation, first.invocation));
 }
 
 /** Each set of modifier keys, sorted, that `mods` accepts held on `platform`, with `mod` read as the key it resolves

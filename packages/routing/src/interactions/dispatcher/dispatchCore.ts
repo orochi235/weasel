@@ -9,20 +9,13 @@ import { containsComposed, flatParentOf } from '../elementAt';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { ActionsRegistry } from '../actions/registry';
 import type { Dispatcher, DispatcherContext, KeyReach } from './dispatcherApi';
-import type { DispatcherViewTarget, UseGestureDispatcherOptions, ViewIdResolver } from './gestureDispatcherOptions';
+import type { DispatcherViewTarget, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 import type { InputEvent } from './matcher';
-import { isMultiTouchGestureId, isPointerGestureId } from './gestureIds';
+import { pointerRouting, viewRouting, type SavedRoute } from './viewRouting';
 import type { KeymapStack } from '../../keymaps/keymapStack';
 import { contextForView } from './viewContext';
 
-/** A view to route to later, and the dispatcher it ran: a view that closes can leave its id to another. */
-export interface SavedRoute {
-  readonly id: string | null;
-  readonly dispatcher: Dispatcher;
-}
-
-/** Whether `a` and `b` are one view, not two that had the same id. */
-export const sameRoute = (a: SavedRoute, b: SavedRoute): boolean => a.id === b.id && a.dispatcher === b.dispatcher;
+export { sameRoute, type SavedRoute } from './viewRouting';
 
 /** What a channel reads and calls. Every member is a closure over the
  *  hook's effect, so a channel may destructure it. */
@@ -43,9 +36,9 @@ export interface DispatchCore {
   setRoutedView(id: string | null): void;
   /** The routed view, for an event that dispatches later to run on the view it landed in. */
   saveRoute(): SavedRoute;
-  /** Route to a saved view. False, and the routing left as it was, once that view has closed, though another has
-   *  its id; the root is always there. */
-  restoreRoute(route: SavedRoute): boolean;
+  /** Route to a saved view. False when its dispatcher is gone, including if its id was reused.
+   *  With `keepClosed`, a closed view's last target can still be used to finish its input. */
+  restoreRoute(route: SavedRoute, keepClosed?: boolean): boolean;
   dispatcherNow(): Dispatcher;
   ctxNow(): DispatcherContext;
   /** Client point to the routed view's world point, or null where it maps to nothing, as on a flattened canvas. */
@@ -114,6 +107,8 @@ export interface DispatchCoreSources {
   yieldsKeys?(): boolean;
   /** Whether the keyboard channel is on; with it off, activating leaves the keys where they are. */
   keys?: boolean;
+  /** The same key recipient that the surface registered. */
+  takeKeys?(): void;
   /** Told of the dispatcher each event is about to run on. A view's appears
    *  with no render of the hook, so this is where one is first seen. */
   uses(dispatcher?: Dispatcher): boolean | void;
@@ -131,7 +126,7 @@ const CHANNEL_SURFACES: Record<SurfaceChannel, WeakMap<Element, number>> = {
 const CHANNEL_OF: ReadonlyMap<string, SurfaceChannel> = new Map([['pointerdown', 'pointer'], ['wheel', 'wheel'], ['contextmenu', 'contextMenu']]);
 // The surface each event has activated a scope on, and the one it gave the keys to, so a second dispatcher there leaves them.
 const CLAIMED = new WeakMap<Event, Element | null>();
-const KEYED = new WeakMap<Event, Element | null>();
+const KEYED = new WeakMap<Event, () => void>();
 // What gives the keys to each keyboard-on dispatcher on a surface, in the order they attached.
 const KEY_TAKERS = new WeakMap<Element, ReadonlyArray<() => void>>();
 
@@ -157,9 +152,8 @@ export function holdSurface(
     if (channels[channel]) releases.push(counted(CHANNEL_SURFACES[channel], el));
   }
   if (takeKeys) {
-    const taker = () => { takeKeys(); };
-    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), taker]);
-    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== taker)); });
+    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), takeKeys]);
+    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== takeKeys)); });
   }
   const document = el.ownerDocument;
   surfaceChanges.emit(document);
@@ -218,36 +212,12 @@ function activatingSurface(event: Event): Element | null {
     ?? innermostSurface(target, SURFACES);
 }
 
-function holdsPointer(d: Dispatcher): boolean {
-  for (const id of d.inFlight().keys()) if (isPointerGestureId(id) || isMultiTouchGestureId(id)) return true;
-  return false;
-}
-
 export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCore {
   const { canvas } = src;
-  // An id rather than a record: the record is rebuilt every render, so holding
-  // one across events would dispatch through last render's lookups.
-  let routedId: string | null = null;
   let over = false;
-  // What routes each pressed pointer until its release, whatever the host does to its views meanwhile: the resolver it
-  // was pinned by, or `null` for the root, where it went down with no views.
-  const pinnedBy = new Map<number, ViewIdResolver | null>();
-  const resolverFor = (pointerId: number | null): ViewIdResolver | null => {
-    const pin = pointerId !== null ? pinnedBy.get(pointerId) : undefined;
-    return pin !== undefined ? pin : src.views()?.resolver ?? null;
-  };
-
-  const targetOf = (id: string | null): DispatcherViewTarget => {
-    if (id === null) return src.root();
-    // A resolved id with no live record falls back to the root.
-    return src.views()?.targets().find((t) => t.id === id) ?? src.root();
-  };
-  const target = (): DispatcherViewTarget => targetOf(routedId);
+  const views = viewRouting(src);
+  const { target, targetForDispatcher, ...routes } = views;
   const dispatcherNow = (): Dispatcher => target().dispatcher;
-  const routeTarget = (route: SavedRoute): DispatcherViewTarget | undefined => {
-    const live = targetOf(route.id);
-    return sameRoute(live, route) ? live : undefined;
-  };
   const toCanvasLocal = (cx: number, cy: number): { x: number; y: number } | null => {
     const own = src.clientToLocal();
     if (own) return own(cx, cy);
@@ -259,49 +229,18 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     const keymaps = src.context().keymaps;
     return keymaps ? keymaps.batch(fn) : fn();
   };
-  // Only a host's own mapping can scale: the element rect alone shifts a point and leaves a delta be.
-  // The view is the one routed now, so a dispatch an action makes into another view leaves this one's deps and rules.
+  const contextAt = (view: () => DispatcherViewTarget): DispatcherContext =>
+    contextForView(src.context, view, canvas, view().clientToLocal ?? src.clientToLocal());
   const ctxNow = (): DispatcherContext => {
-    const toLocal = src.clientToLocal();
-    const origin = target();
-    return contextForView(src.context, () => routeTarget(origin) ?? origin, canvas, toLocal);
+    const route = target();
+    return contextAt(() => targetForDispatcher(route.dispatcher, route.id));
   };
 
   return {
     canvas,
+    ...routes,
+    ...pointerRouting(src, views),
     target,
-    routeAt: (pointerId, clientX, clientY) => {
-      routedId = resolverFor(pointerId)?.at(pointerId, clientX, clientY).id ?? null;
-    },
-    routeDown: (pointerId, clientX, clientY) => {
-      const resolver = src.views()?.resolver ?? null;
-      pinnedBy.set(pointerId, resolver);
-      routedId = resolver?.begin(pointerId, clientX, clientY).id ?? null;
-    },
-    routeToHeld: () => {
-      if (holdsPointer(dispatcherNow())) return;
-      if (holdsPointer(src.root().dispatcher)) { routedId = null; return; }
-      const view = src.views()?.targets().find((t) => holdsPointer(t.dispatcher));
-      if (view) routedId = view.id;
-    },
-    routeRelease: (pointerId) => {
-      resolverFor(pointerId)?.end(pointerId);
-      pinnedBy.delete(pointerId);
-    },
-    routedView: () => routedId,
-    setRoutedView: (id) => { routedId = id; },
-    saveRoute: () => {
-      const { id, dispatcher } = target();
-      return { id, dispatcher };
-    },
-    restoreRoute: (route) => {
-      if (!routeTarget(route)) {
-        src.uses();
-        return false;
-      }
-      routedId = route.id;
-      return true;
-    },
     dispatcherNow,
     ctxNow,
     toWorld: (cx, cy) => {
@@ -317,7 +256,9 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       if (src.disposed()) return 'unhandled';
       const d = on ?? dispatcherNow();
       if (src.uses(d) === false) return 'unhandled';
-      return d.handleInput(ev, { ...ctxNow(), ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
+      const id = routes.routedView();
+      const context = on ? contextAt(() => targetForDispatcher(on, id)) : ctxNow();
+      return d.handleInput(ev, { ...context, ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
     }),
     batch,
     keymaps: () => src.context().keymaps,
@@ -335,6 +276,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
 function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activate' | 'activateHandled'> {
   const { canvas } = src;
   const keys = src.keys !== false;
+  const recipient = src.takeKeys ?? (() => { src.actions().activate({ keys: true }); });
   return {
     activate: (event) => {
       // The wheel listens in the capture phase, so an outer surface can hear an event before
@@ -347,17 +289,17 @@ function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activa
         // one with its keyboard off leaves the keys to the next.
         if (KEYED.has(event) || (!keys && CLAIMED.has(event))) return;
         CLAIMED.set(event, canvas);
-        if (keys) KEYED.set(event, canvas);
+        if (keys) KEYED.set(event, recipient);
       }
       src.actions().activate({ keys });
     },
     activateHandled: (event) => {
-      if (canvas === null || KEYED.get(event) === canvas) return;
+      if (canvas === null) return;
       const takeKeys = KEY_TAKERS.get(canvas)?.[0];
-      if (takeKeys) {
-        KEYED.set(event, canvas);
+      if (takeKeys && KEYED.get(event) !== takeKeys) {
+        KEYED.set(event, takeKeys);
         takeKeys();
-      } else if (CLAIMED.get(event) !== canvas) {
+      } else if (!takeKeys && CLAIMED.get(event) !== canvas) {
         src.actions().activate({ keys: false });
       }
       CLAIMED.set(event, canvas);

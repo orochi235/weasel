@@ -33,7 +33,7 @@ export interface KeysDown {
   releaseAll(): void;
 }
 
-export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView' | 'restoreRoute'>, keymaps: KeymapKeys, apple: boolean): KeysDown {
+export function keysDown(core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'restoreRoute'>, keymaps: KeymapKeys, apple: boolean): KeysDown {
   const held = new Map<string, HeldKey>();
   const down = new Map<string, DownKey>();
 

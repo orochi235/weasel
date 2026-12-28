@@ -4,9 +4,9 @@ import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
 
-const at = (kind: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number): InputEvent => ({
+const at = (kind: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number) => ({
   kind, x: clientX, y: 0, clientX, clientY: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
-} as InputEvent);
+} satisfies InputEvent);
 
 /** A drag action declaring `actionPx`, bound with `bindingOpts`, run through a dispatcher. */
 function setup(actionPx: number | undefined, bindingOpts?: BindingOptions) {
@@ -246,6 +246,14 @@ describe('a release that first crosses a drag threshold', () => {
     const ctx = makeCtx({ actions: makeRegistry([held, ongoingAction('taker', { kind: 'drag' }, vi.fn(() => taker))]) });
     return { startFirst, taker, dispatcher, send: (e: InputEvent) => dispatcher.handleInput(e, ctx) };
   };
+
+  it('does not start a deferred drag at the return point of an unseen release', () => {
+    const { startFirst, dispatcher, send } = pair({ onEnd: vi.fn() });
+    send(at('pointerdown', 100));
+    send({ ...at('pointerup', 120), kind: 'pointerup', unseen: true });
+    expect(startFirst.mock.calls).toHaveLength(0);
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
 
   it.each(['passes the move', 'declines'] as const)('goes to the next candidate, which commits, when the action it starts %s', (how) => {
     const passer = { onMove: vi.fn(() => 'pass' as const), onEnd: vi.fn() };

@@ -160,8 +160,6 @@ describe('the dispatcher with a keymap open', () => {
     stack.batch(() => pressKeystroke({
       dispatch: (event, _on, keyReach, refused) => d.handleInput(event, { ...inputCtx, keyReach, refused }),
       saveRoute: () => ({ id: null, dispatcher: d }),
-      routedView: () => null,
-      setRoutedView: () => {},
       restoreRoute: () => true,
     }, new Map(), e, { altKey: false, ctrlKey }, { held: true, over: false }, false));
     expect(start).toHaveBeenCalledOnce();

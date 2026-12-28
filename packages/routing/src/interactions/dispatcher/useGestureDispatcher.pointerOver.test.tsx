@@ -60,6 +60,23 @@ const pointer = (el: Element, type: string, pointerId: number, bubbles = type !=
   act(() => { el.dispatchEvent(new PointerEvent(type, { pointerId, bubbles, clientX: 5, clientY: 5 })); });
 };
 
+it('can disable hover dispatch and idle cursors while keeping pointer input', () => {
+  const hovered = vi.fn();
+  const peeking = vi.fn();
+  function One() {
+    const ref = useRef<HTMLCanvasElement | null>(null);
+    return <><Surface surface={ref} hovered={hovered} peeking={peeking} channels={{ pointer: true, hover: false }} /><canvas ref={ref} /></>;
+  }
+  render(<Root><One /></Root>);
+  const canvas = document.querySelector('canvas')!;
+  pointer(canvas, 'pointermove', 1);
+  expect(hovered).not.toHaveBeenCalled();
+  expect(canvas.style.cursor).toBe('');
+  alt('keydown');
+  expect(peeking).toHaveBeenCalledWith(true);
+  alt('keyup');
+});
+
 describe('one pointer leaving a canvas', () => {
   it('leaves an over binding engaged while another pointer is still over it', () => {
     const peeking = vi.fn();

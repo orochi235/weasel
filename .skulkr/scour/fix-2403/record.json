@@ -1,0 +1,301 @@
+{
+ "run": 2403,
+ "areas": [
+  {
+   "area": "kernel3d.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "111a11a849766ead2dc04bfac00fafa977da64ba",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/reach3d.ts",
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/rootNear.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/boxIndex.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/deps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Visible off-center box has no level drag anchor (scour) | fixed 30c8237bf9",
+       "sha": "30c8237bf9"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Clipped box overshoots a screen move (scour) | fixed 7b97419f08",
+       "sha": "7b97419f08"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Box with a clipped center refuses a screen remap (scour) | fixed 7b97419f08",
+       "sha": "7b97419f08"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Half-infinite box moves half the requested screen distance (scour) | fixed 42f4a3d478",
+       "sha": "42f4a3d478"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Unbounded sides disable reverse projection (scour) | fixed 42f4a3d478",
+       "sha": "42f4a3d478"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Area-preserving resize drops the scale constraint (scour) | fixed 3f6aa675b5",
+       "sha": "3f6aa675b5"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Perspective screen line collapses to a point (scour) | fixed 369722b1cc",
+       "sha": "369722b1cc"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Constrained drag crosses the near plane (scour) | fixed b5c5c0cfa3",
+       "sha": "b5c5c0cfa3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Probe past the far plane misses a visible target (scour) | fixed 79272bfb3f",
+       "sha": "79272bfb3f"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Invalid forward slope sample aborts the solve (scour) | fixed 26f1546272",
+       "sha": "26f1546272"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Live-hidden mark remains a snap target (scour) | fixed 84f6025cde",
+       "sha": "84f6025cde"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Group with a clipped origin cannot start a drag (scour) | fixed c43af8bb05",
+       "sha": "c43af8bb05"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2403-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/loupe/regions/LensRegion.stories.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3978825411764704,
+     "minutes": 17.923294117647057
+    }
+   ]
+  },
+  {
+   "area": "kernel3d.camera",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "111a11a849766ead2dc04bfac00fafa977da64ba",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/aim.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/session.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/handles.ts",
+        "packages/kernel3d/src/snap/session3d.ts",
+        "packages/kernel3d/src/axisMove/action.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/axisMove/layer.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/camera.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Far rectangle slips during an overview drag (scour) | fixed 929e2d6978. Pan plane recorded in `docs/unruled.md`.",
+       "sha": "929e2d6978"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Layout drop moves a selection off its gizmo axis (scour) | fixed 0fba02eb55. Axis translation behavior recorded in `docs/unruled.md`.",
+       "sha": "0fba02eb55"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Axis drag uses a different depth from its handle (scour) | fixed f1007d3b7f. Writable-source behavior recorded in `docs/unruled.md`.",
+       "sha": "f1007d3b7f"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Shaft claims pixels outside its painted cap (scour) | fixed d79338a1ec",
+       "sha": "d79338a1ec"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Infinite dolly stops short of its distance limit (scour) | fixed 1811025f9e. Updated the existing ruling and checked `NaN` and overflow with a throwaway script.",
+       "sha": "1811025f9e"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2403-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/loupe/regions/LensRegion.stories.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5824510588235293,
+     "minutes": 7.468039215686273
+    }
+   ]
+  }
+ ],
+ "commit": "111a11a849766ead2dc04bfac00fafa977da64ba",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T18:32:30.574Z"
+}

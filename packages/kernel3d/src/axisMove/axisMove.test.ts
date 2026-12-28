@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
+import { setPose } from '@weasel-js/core/ops';
 import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
-import { createOperandList, createSnapOutcomeStore, type SnapDep } from '@weasel-js/core/engine';
+import { createOperandList, createSnapOutcomeStore, type LayoutStrategy, type SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -317,4 +318,67 @@ describe("the axis move's layer", () => {
     expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp, hidden)).toBeNull();
     expect(layer.hitTest!(tip.x, tip.y, undefined, view, r.vp)).not.toBeNull();
   });
+});
+
+it('keeps an obtuse arrow from taking the pixel just behind its butt cap', () => {
+  const from = { x: 0, y: 0 };
+  const under: AxisHandle = {
+    axis: 'x', from, to: { x: 25, y: 0 }, color: '',
+    head: [{ x: 30, y: 0 }, { x: 25, y: 2 }, { x: 25, y: -2 }],
+  };
+  const over: AxisHandle = {
+    axis: 'z', from, to: { x: -15, y: 15 }, color: '',
+    head: [{ x: -20, y: 20 }, { x: -16, y: 14 }, { x: -14, y: 16 }],
+  };
+  expect(axisHandleAt([under, over], { x: 0.75, y: 0 })).toBe(under);
+});
+
+it('draws the handle at the depth of the writable sources of a derived selection', () => {
+  const ids = ['a', 'b', 'proxy'] as NodeId[];
+  const [a, b, proxy] = ids as [NodeId, NodeId, NodeId];
+  const r = rig([], undefined, createCamera({ distance: 10 }));
+  const scene = createScene<object, 'solids', Pose3>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],
+    initial: [
+      { id: a, kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: -10 }), data: {} },
+      { id: b, kind: 'mark', layer: 'solids', pose: pose3({ x: 2, y: 0, z: -10 }), data: {} },
+      { id: proxy, kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {},
+        dependsOn: [a, b], derivePose: () => pose3({ x: 0, y: 0, z: 0 }) },
+    ],
+  });
+  const world = { ...r.world, scene };
+  r.selection.set([proxy]);
+  const move = createAxisMove(world, { selection: r.selection });
+  const handle = move.handles(r.vp).find((h) => h.axis === 'x')!;
+  expect(handle.from.x).toBeCloseTo(projectPoint({ x: 1, y: 0, z: -10 }, r.vp)!.x, 8);
+  const press = { x: (handle.from.x + handle.to.x) / 2, y: handle.from.y };
+  dragFrom({ ...r, world, move, ids }, press, { ...press, x: press.x + 20 });
+  const next = move.handles(r.vp).find((h) => h.axis === 'x')!;
+  expect(next.from.x).toBeCloseTo(handle.from.x + 20, 8);
+});
+
+it.each([false, true])('commits an axis translation without layout drops (starts inside: %s)', (inside) => {
+  const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ distance: 10 }));
+  const { scene } = r.world;
+  const group = scene.add({ kind: 'group', layer: 'solids', pose: pose3({ x: 2, y: 0, z: 0 }), data: {} });
+  const dragged = inside ? scene.add({
+    kind: 'mark', layer: 'solids', parent: group, pose: pose3({ x: 0, y: 0, z: 0 }), data: {},
+  }) : r.ids[0]!;
+  r.selection.set([dragged]);
+  const slot = pose3({ x: 2, y: 1, z: 0 });
+  const getDropTargets = vi.fn(() => [{ pose: slot, origin: { x: 0, y: 0 } }]);
+  const releaseDrop = vi.fn(() => []);
+  const reflowPoses = vi.fn(() => new Map());
+  const strategy = {
+    childPoses: () => new Map(), contains: () => !inside, getDropTargets, releaseDrop, reflowPoses,
+    snap: { pickTarget: (targets: unknown[]) => targets[0] ?? null },
+    commitDrop: () => [setPose({ id: dragged, from: scene.get(dragged)!.pose, to: slot, label: 'Drop' })],
+  } as unknown as LayoutStrategy<unknown>;
+  dragAlong(r, 'x', 2, { layout: { getLayout: (id: string) => id === group ? strategy : null } });
+  const node = scene.get(dragged)!;
+  expect(node.parent ?? null).toBe(inside ? group : null);
+  expect(node.pose.position).toEqual({ x: expect.closeTo(2, 8), y: 0, z: 0 });
+  expect(getDropTargets).not.toHaveBeenCalled();
+  expect(releaseDrop).not.toHaveBeenCalled();
+  expect(reflowPoses).not.toHaveBeenCalled();
 });

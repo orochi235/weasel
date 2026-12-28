@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { held, key } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { buildToolOffhandBindings, createToolOffhandAction, TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
-import { describeShortcuts, type ShortcutTool } from './describeShortcuts';
+import { describeShortcuts, heldToolBindings, type ShortcutTool } from './describeShortcuts';
 import { TOOL_ACTIVATE_ID } from './toolShortcuts';
 import { toolSet } from './toolSet';
 import { defineTool } from './defineTool';
@@ -52,6 +52,19 @@ describe('describeShortcuts', () => {
       ['Arrange', ['Flip Horizontal']],
     ]);
     expect(d.tools).toEqual([]);
+  });
+
+  it('only reads binding params for shortcuts the sheet can display', () => {
+    const pointer = {
+      spec: { kind: 'drag' as const },
+      opts: { params: () => { throw new Error('requires a pointer'); } },
+    };
+    const flip = actions.find((action) => action.id === 'flip')!;
+    const defaultBinding = [{ spec: key('Shift+H'), opts: { params: { axis: 'x' } } }, pointer];
+    expect(describeShortcuts([{ ...flip, defaultBinding }]).commands[0]?.rows[0]?.label).toBe('Flip Horizontal');
+
+    const offhand = createToolOffhandAction(buildToolOffhandBindings([{ toolId: 'hand', key: ' ' }]));
+    expect(heldToolBindings(offhand, [pointer]).has('hand')).toBe(true);
   });
 
   it('lists held keys apart: a tool held on its key by name, and a keyHeld action', () => {

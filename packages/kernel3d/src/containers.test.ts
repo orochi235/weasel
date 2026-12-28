@@ -167,11 +167,12 @@ describe('a solid two containers deep', () => {
     }
   });
 
-  it('is what a move of its container drags, cast from the container', () => {
+  it('is what a move of its container drags, cast from its box and landed from the container', () => {
     const { scene, outer, deepBox } = nested();
     const subject = subjectOf(worldOf(scene), [outer], { x: 0, y: 1, z: 0 })!;
     expect(subject.box).toEqual(deepBox);
     expect(subject.anchor.height).toBe(1);
-    expect(subject.anchor.box).toEqual({ min: { x: 2, y: 1, z: -1 }, max: { x: 2, y: 1, z: -1 } });
+    expect(subject.anchor.position).toEqual({ x: 2, y: 1, z: -1 });
+    expect(subject.anchor.box).toEqual(deepBox);
   });
 });

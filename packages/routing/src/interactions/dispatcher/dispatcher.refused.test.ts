@@ -16,6 +16,23 @@ describe("a key's refusal", () => {
     expect(refused).toHaveBeenCalledWith(expect.objectContaining({ reason: 'busy' }));
   });
 
+  it('does not report dependency resolution errors as enabled refusals', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const refused = vi.fn();
+      const enabled = vi.fn(() => true as const);
+      const action = { ...keyA('probe', vi.fn(), enabled), requires: ['inputSurface' as const] };
+      const ctx = makeCtx({ actions: makeRegistry([action]), refused });
+      const depRegistry = { ...ctx.depRegistry, get: () => { throw new Error('input surface unavailable'); } };
+      expect(createDispatcher().handleInput(keyAEvent, { ...ctx, depRegistry })).toBe('unhandled');
+      expect(error).toHaveBeenCalledOnce();
+      expect(enabled).not.toHaveBeenCalled();
+      expect(refused).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('is not told when an action past its enabled gate passed the key on', () => {
     const refused = vi.fn();
     const passes = vi.fn((): 'pass' => 'pass');
