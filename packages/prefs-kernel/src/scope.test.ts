@@ -10,6 +10,7 @@ import {
   upgradeScope,
   weighScope,
   writeDeclared,
+  type PrefWeights,
 } from './scope';
 
 const MODE = 'look.mode';
@@ -39,7 +40,7 @@ describe('weighScope', () => {
     ]);
   });
 
-  it.each([{}, { [DENSITY]: { compact: 0 } }])('keeps the fallback weight in an unresolved branch', (inner) => {
+  it.each<PrefWeights>([{}, { [DENSITY]: { compact: 0 } }])('keeps the fallback weight in an unresolved branch', (inner) => {
     const weights = { ...inner, [MODE]: { dark: 1, light: 1 } };
     expect(weighScope(byMode(byDensity(4, 8), 30), weights, 10)).toEqual([
       { value: 10, weight: 1 },
