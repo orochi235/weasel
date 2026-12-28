@@ -204,6 +204,7 @@ function parseElement(
   if (IGNORED_TAGS.has(tag)) return null;
   if (tag === 'g' && el.hasAttribute('data-weasel-image')) {
     const image = parseCroppedImage(el, ctm, style, onWarn);
+    if (image?.hidden && !keepHidden) return null;
     if (image) {
       noteDropped(el, 'group');
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
@@ -251,6 +252,8 @@ function parseElement(
   const kind = tag === 'text' ? 'text' : tag === 'image' ? 'image' : 'shape';
   const clip = ownRaw(el, kind, 'clip-path') == null ? undefined : clipFor(el, kind, multiply(ctm, transformOf(el)), clips, onWarn);
   const leaf = parseLeaf(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
+  // One a singular transform leaves undrawn (`placeRead`).
+  if (leaf && !Array.isArray(leaf) && leaf.hidden && !keepHidden) return null;
   return clip && leaf ? clipWrapperOf(clip, leaf) : leaf;
 }
 

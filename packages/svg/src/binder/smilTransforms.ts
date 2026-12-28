@@ -7,7 +7,8 @@
  */
 import { createTarget, type Target } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
-import { invert, multiply, rotate, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
+import { invert, multiply, type Affine } from '@weasel-js/geom';
+import { poseMovedBy } from '../geometry/placeBox';
 import { parseTransform } from '../geometry/transform';
 import { cssTransformMatrix, cssTransformRest, isCssTransformType } from '../cssAnimation/cssTransformTrack';
 import type { AnimatedTransform } from '../types';
@@ -31,6 +32,9 @@ interface Leaf {
   readonly elements: Element[];
   /** A shape whose own transform is singular: its geometry through the transforms above it, which the leaf is drawn as. */
   unbaked?: Path;
+  /** Whether the node's pose is collapsed by a singular transform and `rest` is the one the transforms above that give it,
+   *  so that every element's change shows in it even at rest. */
+  collapsed?: true;
 }
 
 /** An element whose transform is animated: the values committed and shown for each type, and its depth in the document. */
@@ -45,20 +49,6 @@ interface Element {
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
 const quiet = (): void => {};
-
-/** `rest` moved by `by`, a map in its own frame's coordinates: its center carried and its linear part turned into its `transform`. */
-function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {
-  const cx = rest.x + rest.width / 2;
-  const cy = rest.y + rest.height / 2;
-  const [x, y] = transformPoint(by, cx, cy);
-  const turn = rest.rotation ? rotate(rest.rotation) : null;
-  const [a, b, c, d] = rest.transform ?? [1, 0, 0, 1];
-  let linear: Affine = multiply([by[0], by[1], by[2], by[3], 0, 0], turn ?? IDENTITY);
-  if (turn) linear = multiply(invert(turn)!, linear);
-  linear = multiply(linear, [a, b, c, d, 0, 0]);
-  const transform: PoseLinear = [linear[0], linear[1], linear[2], linear[3]];
-  return { ...rest, x: rest.x + x - cx, y: rest.y + y - cy, transform };
-}
 
 /** The matrix of one SMIL function's values. */
 const matrixOf = (type: string, v: number[]): Affine => parseTransform(`${type}(${v.join(' ')})`, quiet);
@@ -117,6 +107,8 @@ export interface TransformReach {
   frameOf(node: string): Affine | null;
   /** A node's geometry through the transforms above a singular one, where it holds it collapsed. */
   unbakedOf?(node: string): Path | undefined;
+  /** As `unbakedOf`, for a text's or an image's pose, in the document's coordinates. */
+  unbakedPoseOf?(node: string): SvgDraftPose | undefined;
 }
 
 const committedOf = (e: Element): ReadonlyMap<string, number[]> => e.committed;
@@ -136,7 +128,7 @@ function leafMotion(scene: SvgClipScene, placements: Placements) {
       if (!change) return null;
       by = multiply(by, change);
     }
-    return moved || leaf.unbaked ? by : null;
+    return moved || leaf.unbaked || leaf.collapsed ? by : null;
   };
   /** `by`, a change in the document's coordinates, in `leaf`'s frame. */
   const inFrame = (leaf: Leaf, by: Affine): Affine => multiply(leaf.frame, multiply(by, leaf.frameInverse));
@@ -203,7 +195,14 @@ function leafMotion(scene: SvgClipScene, placements: Placements) {
     scene.setPose(leaf.node, { ...n.pose, x: box.x, y: box.y, width: box.width, height: box.height });
   };
 
-  return { changeAt, reshow, moverOf, commit };
+  /** Starts `leaf` at `pose`, in the document's coordinates, under the change its elements make at rest. */
+  const startCollapsed = (leaf: Leaf, pose: SvgDraftPose): void => {
+    leaf.collapsed = true;
+    leaf.rest = poseMovedBy(pose, leaf.frame);
+    leaf.writtenBy = inFrame(leaf, changeAt(leaf, committedOf) ?? IDENTITY);
+  };
+
+  return { changeAt, reshow, moverOf, commit, startCollapsed };
 }
 
 /**
@@ -233,7 +232,7 @@ export function createTransformTargets(
     return leaf;
   };
 
-  const { changeAt, reshow, moverOf, commit } = leafMotion(scene, placements);
+  const { changeAt, reshow, moverOf, commit, startCollapsed } = leafMotion(scene, placements);
   return (element, name, record, reach) => {
     const key = `${element}\u0000${name}`;
     const held = targets.get(key);
@@ -254,6 +253,8 @@ export function createTransformTargets(
         else if (!placements.movers.has(id)) placements.movers.set(id, moverOf(leaf));
         leaf.elements.push(e);
         leaf.elements.sort((a, b) => a.depth - b.depth);
+        const collapsed = reach.unbakedPoseOf?.(id);
+        if (collapsed) startCollapsed(leaf, collapsed);
         e.leaves.push(leaf);
       }
       elements.set(element, e);

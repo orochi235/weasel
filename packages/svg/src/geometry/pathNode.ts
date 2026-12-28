@@ -44,9 +44,10 @@ export type SvgPathNode = {
     }
   | {
       /**
-       * The transform the path is drawn under, where it skews or scales unevenly and stretches the stroke
-       * or a radial gradient: SVG strokes and paints a path before its transform, so the stroke's width,
-       * ends, dashes and trim stretch with it, and a gradient's circle becomes an ellipse. `path` stays in
+       * The transform the path is drawn under, where it skews or scales unevenly and stretches the stroke, a
+       * rounded corner, or a radial gradient: SVG draws a path before its transform, so the stroke's width,
+       * ends, dashes, trim, and world-sized heads stretch with it, a corner's arc leaves its circle, and a gradient's
+       * circle becomes an ellipse. A `{ px }` stroke holding none of those lengths needs none. `path` stays in
        * the document's coordinates, and `fill` and `stroke` are the frame's own carried through it as a
        * group transform's are (`strokeThroughMatrix`: a width or a radius at the frame's mean scale), so a
        * reader that ignores the frame draws what one without it would. `framedContentOf` gives the path, fill

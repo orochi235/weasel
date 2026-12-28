@@ -10,6 +10,7 @@ import { NODE_LOSSES } from '../meta/sceneMetaFields';
 import type { SvgNode, SvgPaint, SvgStroke } from '../types';
 
 const ANIMATED = { inert: 'names what an imported animation moves, which its clip holds' } as const;
+const UNBAKED = { inert: 'the pose an imported animation moves, where the node holds the one it starts at' } as const;
 const COPY = { inert: 'names the node a copy repeats, which only an animation or a `decorate` reads' } as const;
 
 export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
@@ -23,12 +24,12 @@ export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
   },
   text: {
     x: 'kept', y: 'kept', width: 'kept', height: 'kept', text: 'kept', runs: 'kept', style: 'kept', verticalAlign: 'kept', fit: 'kept', fill: 'kept',
-    stroke: 'kept', held: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', transform: 'kept', hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
+    stroke: 'kept', held: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', transform: 'kept', unbaked: UNBAKED, hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
     runsAnimatedFrom: ANIMATED,
   },
   image: {
     href: 'kept', x: 'kept', y: 'kept', width: 'kept', height: 'kept', source: 'kept', flipX: 'kept', flipY: 'kept', sampling: 'kept', opacity: 'kept', rotation: 'kept',
-    transform: 'kept', hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
+    transform: 'kept', unbaked: UNBAKED, hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
   },
 };
 

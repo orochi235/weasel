@@ -19,7 +19,7 @@ import { holdsStill, inDocumentSpace, paintThroughMatrix, strokeThroughMatrix } 
 import { textPaintsThrough } from '../geometry/heldStill';
 import { mapTextPaints } from '../geometry/textPaints';
 import { carryUserScale } from '../geometry/userScale';
-import { needsFrame, withFrame } from '../geometry/framedPath';
+import { needsFrame, runKept, withFrame } from '../geometry/framedPath';
 import { invert, poseFrameInverseOf } from '@weasel-js/geom';
 
 /** The leaf data the kit's path, text and image painters read — what
@@ -89,9 +89,9 @@ export function svgImageFromKit(image: ImageNodeData['image'], pose: SvgKitPose)
  * An `'inherit'` fill or stroke is none here, with no container to read;
  * {@link svgNodesFromKit} resolves it first.
  *
- * A fill or stroke that paints nothing is written `none`. A path with a stroke
- * or a radial gradient under a pose `transform` that skews or scales unevenly
- * keeps the pose's frame as its `frame`, so both stretch with it as the canvas draws them.
+ * A fill or stroke that paints nothing is written `none`. A path with a stroke,
+ * a rounded corner, or a radial gradient under a pose `transform` that skews or scales unevenly
+ * keeps the pose's frame as its `frame`, so each stretches with it as the canvas draws it.
  */
 export function svgLeafFromKit(
   data: SvgKitLeafData,
@@ -164,7 +164,7 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   const held = heldStill(node.fill) || (stroke !== undefined && heldStill(stroke.paint));
   const frame = (poseLinearOf(pose) || (pose.rotation && (held || !turnsOnCenter(outline, pose)))) && poseFrameOf(pose);
   const moved = (p: SvgPaint): SvgPaint => (heldStill(p) ? { kind: 'none' } : p);
-  if (frame && needsFrame({ fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
+  if (frame && needsFrame({ path: node.path, fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
     // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them. A paint
     // placed in the document's space is held there, its coordinates kept, so the frame stretches it no more than
     // the canvas does.
@@ -172,20 +172,19 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
     const inFrame = (p: SvgPaint): SvgPaint => (!heldStill(p) ? p
       : p.kind === 'gradient' && holdsStill(p.paint) ? { ...p, held: back } : paintThroughMatrix(p, back));
     return withFrame({
-      ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
+      ...node, fill: inFrame(node.fill),
       ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),
     }, frame);
   }
   if (frame) {
-    const local = node.path;
-    // A rect goes through as a polygon, so a mirror cannot restart where a trim measures from.
-    node.path = pathThroughPoseFrame(stroke?.trim ? asPolygonPath(local) : local, pose);
+    const local = runKept(node.path, stroke, frame);
+    node.path = pathThroughPoseFrame(local, pose);
     node.fill = localPaintThrough(node.fill, frame);
     if (stroke) {
       const framed = strokeThroughMatrix(stroke, frame);
       const kept = heldStill(stroke.paint) ? carryUserScale(framed, { ...framed, paint: stroke.paint }) : framed;
       // The trim is measured on `local`, before the frame, so it goes in as written, not as the frame scaled it.
-      node.stroke = strokeTrimOnPath(stroke.trim === undefined ? kept : { ...kept, trim: stroke.trim }, local, node.path);
+      node.stroke = strokeTrimOnPath(stroke.trim === undefined ? kept : { ...kept, trim: stroke.trim }, asPolygonPath(local), node.path);
     }
   } else if (pose.rotation) node.rotation = pose.rotation;
   return node;

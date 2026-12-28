@@ -70,14 +70,14 @@ const ATTR = /\s([\w:-]+)="[^"]*"/g;
 /**
  * A leaf's markup fitted to the attributes `painted` names, which groups
  * above it set: on its first element, those of a paint it `inherits` are
- * dropped; on every element, those of a paint it does not inherit, or one the
+ * dropped, but for those `own` names; on every element, those of a paint it does not inherit, or one the
  * element itself states (an outlined stroke drawn as a fill states its own),
  * are stated at their initial value where it says nothing. A `<tspan>` stating neither takes its text's paint,
  * so only what it states itself is filled out.
  */
-export function fitLeafXml(xml: string, inherits: SvgInherits | undefined, painted: ReadonlySet<string>): string {
+export function fitLeafXml(xml: string, inherits: SvgInherits | undefined, painted: ReadonlySet<string>, own: readonly string[] = []): string {
   if (painted.size === 0 && !inherits) return xml;
-  const dropped = new Set<string>([...(inherits?.fill ? FILL_ATTRS : []), ...(inherits?.stroke ? STROKE_ATTRS : [])]);
+  const dropped = new Set<string>([...(inherits?.fill ? FILL_ATTRS : []), ...(inherits?.stroke ? STROKE_ATTRS.filter((n) => !own.includes(n)) : [])]);
   let first = true;
   return xml.replace(LEAF_TAG, (_tag, name: string, body: string, close: string) => {
     let attrs = body;
@@ -85,8 +85,8 @@ export function fitLeafXml(xml: string, inherits: SvgInherits | undefined, paint
     first = false;
     const has = new Set([...attrs.matchAll(ATTR)].map((m) => m[1]));
     // An element stating a paint's color paints it itself, so takes none of the rest of that paint from above.
-    const own = (n: PaintAttr): boolean => (FILL_ATTRS.includes(n) ? has.has('fill') : has.has('stroke'));
-    const resets = [...painted].filter((n): n is PaintAttr => hasOwnKey(INITIAL, n) && !has.has(n) && (own(n as PaintAttr) || (name !== 'tspan' && !dropped.has(n))));
+    const paintsItself = (n: PaintAttr): boolean => (FILL_ATTRS.includes(n) ? has.has('fill') : has.has('stroke'));
+    const resets = [...painted].filter((n): n is PaintAttr => hasOwnKey(INITIAL, n) && !has.has(n) && (paintsItself(n as PaintAttr) || (name !== 'tspan' && !dropped.has(n))));
     return `<${name}${attrs}${resets.map((n) => ` ${n}="${INITIAL[n]}"`).join('')}${close}>`;
   });
 }

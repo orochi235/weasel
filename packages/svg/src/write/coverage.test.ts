@@ -70,13 +70,13 @@ const TEXT_SAMPLES: Samples<Omit<SvgTextNode, 'kind'>> = {
   runs: { changes: [[{ text: 'Hi', bold: true }]] }, style: { changes: [{ fontSize: 20 }], same: [{}] }, verticalAlign: { changes: ['center', 'bottom'], same: ['top'] },
   fit: { changes: ['shrink'], same: [], given: { width: 4, height: 4, style: { fontSize: 40, fontFamily: 'bars' } } }, fill: { changes: [{ paint: RED }, null] },
   stroke: { changes: [{ paint: RED, width: 2 }], same: [{}] }, held: { changes: [[2, 0, 0, 1, 0, 0]], given: { fill: { paint: { ...RAMP, units: 'world' } } } },
-  inherits: { ...INHERITS, given: { fill: { paint: RED } } }, opacity: FADE, rotation: TURN, transform: LINEAR,
+  inherits: { ...INHERITS, given: { fill: { paint: RED } } }, opacity: FADE, rotation: TURN, transform: LINEAR, unbaked: { changes: [{ x: 1, y: 1, width: 5, height: 5 }] },
   runsAnimatedFrom: { changes: [[{ 'fill-opacity': { id: 'a', value: 0.5 } }]] },
 };
 const IMAGE_SAMPLES: Samples<Omit<SvgImageNode, 'kind'>> = {
   ...COMMON, href: { changes: ['b.png'] }, x: { changes: [5] }, y: { changes: [5] }, width: { changes: [60] }, height: { changes: [30] },
   source: { changes: [{ x: 0, y: 0, width: 0.5, height: 1 }] }, flipX: { changes: [true], same: [false] }, flipY: { changes: [true], same: [false] }, sampling: { changes: ['nearest'], same: ['linear'] },
-  opacity: FADE, rotation: TURN, transform: LINEAR,
+  opacity: FADE, rotation: TURN, transform: LINEAR, unbaked: { changes: [{ x: 1, y: 1, width: 5, height: 5 }] },
 };
 
 // A face to measure, without which no text shrinks to fit.

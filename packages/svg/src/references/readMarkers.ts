@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/core';
 import { asPolygonPath, boundsOfPath, joinPaths, pathFromD, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
 import { markerFromDrawing } from '@weasel-js/stroke';
-import { deepEqual } from '@weasel-js/registry';
+import { createPart, deepEqual } from '@weasel-js/registry';
 import { atFragment } from './fragment';
 import type { Matrix, SvgNode, SvgStroke, ScreenLength } from '../types';
 import { withoutInherited } from '../stroke/resolvedDashes';
@@ -33,7 +33,7 @@ import { isHiddenElement, isPassedOver } from '../read/hiddenElement';
 import { userLinearOf, userScaleOf } from '../geometry/userScale';
 import { drawingThrough, headTurn, type HeadTurn } from './markerThrough';
 import { tagOf } from '../read/svgTag';
-import { collectElementsByTag } from './elements';
+import { collectElementsByTag, type ElementTable } from './elements';
 
 /** A document's marker as a reference carries it. */
 interface DrawnMarker {
@@ -115,7 +115,7 @@ export function ingestMarkers(
       if (typeof ref !== 'string') continue;
       const el = atFragment(ref, (k) => defs.get(k));
       const id = el?.getAttribute('id') ?? ref;
-      if (getMarker(id) !== undefined && (!el || (ours && !keyedMarkerRef(el)))) {
+      if (namesKitMarker(id, el, ours)) {
         stroke[field] = id;
         continue;
       }
@@ -190,6 +190,28 @@ function keyedRefTo({ key, size: given, opacity }: KeyedRef, drawn: () => DrawnM
 }
 
 interface KeyedRef { key: string; size?: ScreenLength; opacity?: number }
+
+/** Whether a reference to `id`, which the document defines as `el` or not at all, is to the kit's own marker. */
+const namesKitMarker = (id: string, el: Element | undefined, ours: boolean): boolean =>
+  getMarker(id) !== undefined && (!el || (ours && !keyedMarkerRef(el)));
+
+/** Each document's `<marker>`s, as {@link namesWorldSizedMarker} found them: keyed by the root, which a parse lets go of. */
+const markerDefsOf = createPart((root: Element): ElementTable => collectElementsByTag(root, MARKER_TAGS));
+
+/** Whether a marker `stroke`, read off `at` and not yet through {@link ingestMarkers}, names has a size in user units,
+ *  which a transform stretches whatever holds the stroke's width. */
+export function namesWorldSizedMarker(at: Element, stroke: { markerStart?: unknown; markerMid?: unknown; markerEnd?: unknown }): boolean {
+  const refs = MARKER_FIELDS.map(([field]) => stroke[field]).filter((ref) => typeof ref === 'string');
+  const root = at.ownerDocument?.documentElement;
+  if (refs.length === 0 || !root) return false;
+  const defs = markerDefsOf(root);
+  return refs.some((ref) => {
+    const el = atFragment(ref, (k) => defs.get(k));
+    if (!el || namesKitMarker(el.getAttribute('id') ?? ref, el, declaresWeaselNamespace(root))) return false;
+    const keyed = keyedMarkerRef(el);
+    return keyed ? typeof keyed.size === 'number' : inUserSpace(el);
+  });
+}
 
 function declaresWeaselNamespace(el: Element): boolean {
   return Array.from(el.attributes).some((a) => a.name.startsWith('xmlns:') && a.value === WEASEL_NS);

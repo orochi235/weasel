@@ -123,14 +123,6 @@ describe('a <text> element\'s own transform', () => {
     );
     expect('transform' in node).toBe(false);
   });
-
-  it('still warns under a singular transform', () => {
-    const { node, warnings } = only<SvgTextNode>(
-      `<text transform="scale(0 1)" x="0" y="10" ${BOXED}>Hi</text>`,
-    );
-    expect(warnings).toEqual([expect.stringMatching(/singular transform/)]);
-    expect('transform' in node).toBe(false);
-  });
 });
 
 describe('an <image> element\'s own transform', () => {

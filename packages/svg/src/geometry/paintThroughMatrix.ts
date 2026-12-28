@@ -5,6 +5,7 @@
 import { isPatternPaint, paintToLocalUnits, placedPaintThrough, type Paint, type StrokeNib, type VertexWidth } from '@weasel-js/core';
 import { isNonUniform, multiply, uniformScaleOf, type Rect } from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix, type SvgPaint, type SvgStroke } from '../types';
+import { deepEqual } from '@weasel-js/registry';
 import { isIdentity } from './transform';
 import { scaleStroke } from './metricScale';
 import { carryUserScale } from './userScale';
@@ -12,18 +13,18 @@ import { headsThrough } from '../references/markerThrough';
 
 export { isNonUniform, uniformScaleOf };
 
-/** Whether `paint` is a gradient or pattern placed in coordinates (`units: 'world'` or `'local'`), which
+/** Whether `paint` is a gradient or pattern placed in coordinates, its node's or the document's, which
  *  a matrix moves, rather than one following the box it fills. */
 export function isPlacedInCoordinates(paint: Paint): boolean {
-  return 'units' in paint && (paint.units === 'world' || paint.units === 'local');
+  return inDocumentSpace(paint) || ('units' in paint && paint.units === 'local');
 }
 
 /** The box of the element a paint fills, in its own coordinates before `m`, where one is known. */
 export type BoxOf = () => Rect | null;
 
-/** A gradient or pattern placed in coordinates (`units: 'world'`, or
- *  `'local'` to its node) with its geometry mapped through `m`. A `'bounds'`
- *  one follows the box by itself under a positive scale along the axes, flips
+/** A gradient or pattern placed in coordinates ({@link isPlacedInCoordinates}), keeping its
+ *  `units`, with its geometry mapped through `m`. A `'bounds'`
+ *  one follows the box by itself under a positive scale along the axes, a pattern's tiles scaling with it, flips
  *  its fractions under a mirror or a quarter turn, and under any other turn or
  *  skew is placed on `box` and mapped as one in coordinates. `onWarn` hears
  *  what `m` does to one that the paint cannot hold. `scale` is what a radius
@@ -32,7 +33,13 @@ export function fillThroughMatrix(
   fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
 ): Paint {
   if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box, scale);
-  return placedPaintThrough(fill, m, { onWarn, scale });
+  if (!inDocumentSpace(fill)) return placedPaintThrough(fill, m, { onWarn, scale });
+  // `placedPaintThrough` holds a paint in `'screen'` units still, which SVG has none of.
+  const { units } = fill as { units?: string };
+  const mapped = { ...placedPaintThrough({ ...fill, units: 'world' } as Paint, m, { onWarn, scale }) } as { units?: string };
+  if (units === undefined) delete mapped.units;
+  else mapped.units = units;
+  return mapped as Paint;
 }
 
 /** Whether `paint` is a mesh gradient, a kind core registers rather than one of `Paint`'s own. */
@@ -69,15 +76,6 @@ export function needsBox(paint: Paint, m: Matrix): boolean {
   return !axial || (paint.kind !== 'linear-gradient' && paint.kind !== 'radial-gradient' && !isMesh(paint) && !(m[0] > 0 && m[3] > 0));
 }
 
-/** Whether `m` leaves `paint` as it is stated: one in no coordinates, or a `'bounds'` one whose box `m` moves and scales
- *  without a mirror or a turn. */
-export function staysUnder(paint: Paint, m: Matrix): boolean {
-  if (isIdentity(m)) return true;
-  if (!isBoxRelative(paint)) return !isPlacedInCoordinates(paint);
-  const at = boxFractionsThrough(m);
-  return at !== null && isIdentity(matrixOf(at));
-}
-
 /** Whether `m` makes an ellipse of `paint`, a radial gradient placed in coordinates or one it places there:
  *  a shape the paint cannot hold, so only a frame keeps it (`needsFrame`). */
 export function stretchesRadial(paint: Paint, m: Matrix): boolean {
@@ -89,12 +87,23 @@ function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn: ((message: string) 
     const at = boxFractionsThrough(m)!;
     if (fill.kind === 'linear-gradient') return { ...fill, from: at(fill.from), to: at(fill.to) };
     if (fill.kind === 'radial-gradient') return { ...fill, center: at(fill.center) };
+    // Only its box's corner follows by itself: its tiles, and how far its origin is from that corner, are lengths.
+    if (isPatternPaint(fill)) {
+      const linear: Matrix = [m[0], 0, 0, m[3], 0, 0];
+      return isIdentity(linear) ? fill : { ...placedPaintThrough({ ...fill, units: 'local' } as Paint, linear), units: 'bounds' } as Paint;
+    }
     // Read as placed in the unit box, whose fractions `at` maps.
     if (isMesh(fill)) return { ...placedPaintThrough({ ...fill, units: 'local' } as Paint, matrixOf(at)), units: 'bounds' } as Paint;
     return fill;
   }
   const frame = box?.();
   return frame ? fillThroughMatrix(paintToLocalUnits(fill, frame) as Paint, m, onWarn, undefined, scale) : fill;
+}
+
+/** Whether `paint` taken through `m` is another paint than `paint`: one that shapes on either side of `m` cannot share. */
+export function movesPaint(paint: Paint, m: Matrix): boolean {
+  if (isIdentity(m)) return false;
+  return isPlacedInCoordinates(paint) || needsBox(paint, m) || !deepEqual(fillThroughMatrix(paint, m), paint);
 }
 
 const GRADIENTS = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient', 'mesh-gradient']);
@@ -116,12 +125,7 @@ export const holdsStill = (paint: Paint): boolean => HOLDABLE.has(paint.kind ?? 
 /** A paint {@link inDocumentSpace} taken into the frame `back` maps the document into, keeping its
  *  `units`; any other paint as it is. */
 export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (message: string) => void): Paint {
-  if (!inDocumentSpace(paint)) return paint;
-  const units = (paint as { units?: string }).units;
-  const mapped = fillThroughMatrix({ ...paint, units: 'world' } as Paint, back, onWarn) as { units?: string };
-  if (units === undefined) delete mapped.units;
-  else mapped.units = units;
-  return mapped as Paint;
+  return inDocumentSpace(paint) ? fillThroughMatrix(paint, back, onWarn) : paint;
 }
 
 /** `paint`'s gradient or pattern through `m`; a paint of any other kind as it is. `box` answers the painted

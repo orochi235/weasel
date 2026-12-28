@@ -1,5 +1,5 @@
 /**
- * A path under a skew or an uneven scale that stretches its stroke or a radial gradient, kept in a
+ * A path under a skew or an uneven scale that stretches its stroke, a rounded corner, or a radial gradient, kept in a
  * frame of its own rather than baked into the document's coordinates. SVG strokes a path before its
  * transform, so the stroke's width, its caps, its dashes, and where a trim cuts it are all measured
  * there, and the transform then stretches them, as it stretches a radial gradient's circle into an
@@ -9,9 +9,11 @@
  * coordinates (`withFrame`, `framedContentOf`). A scene node draws in its pose's frame
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
-import { boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
-import { invert, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
+import { asPolygonPath, boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
+import { hasCorners, invert, multiply, transformPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
 import { isNonUniform, heldIn, heldStrokeIn, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { holdsWorldLength } from './metricScale';
+import { writtenSlack, type AxisSlack } from './writtenSlack';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from '../types';
 
@@ -51,12 +53,13 @@ export function storedFrameOf(world: Path, m: Affine): Affine | null {
  *  gradient is not stretched by its element's frame. */
 export const stretchesPaint = (paint: SvgPaint, m: Matrix): boolean => paint.kind === 'gradient' && !paint.held && stretchesRadial(paint.paint, m);
 
-/** Whether a path painted with `fill` and `stroke`, drawn under `m`, needs `m` kept as its frame: one with a
- *  stroke whose lengths scale with the drawing, or a radial gradient for either paint, under a skew or an
- *  uneven scale that has an inverse. */
-export function needsFrame({ fill, stroke }: Omit<PathContent, 'path'>, m: Matrix): boolean {
+/** Whether `content`, drawn under `m`, needs `m` kept as its frame: under a skew or an uneven scale that has an inverse,
+ *  one holding a length `m` scales one way along x and another along y (`holdsWorldLength`, a rounded corner's radius),
+ *  or a radial gradient for either paint. */
+export function needsFrame({ path, fill, stroke }: PathContent, m: Matrix): boolean {
   if (!isNonUniform(m) || invert(m) === null) return false;
-  return stretchesPaint(fill, m) || (stroke !== undefined && (typeof stroke.width === 'number' || stretchesPaint(stroke.paint, m)));
+  return (path.kind === 'polygon' && hasCorners(path)) || stretchesPaint(fill, m)
+    || (stroke !== undefined && (holdsWorldLength(stroke) || stretchesPaint(stroke.paint, m)));
 }
 
 /** A path node's path, fill and stroke, in one set of coordinates. */
@@ -66,12 +69,22 @@ export interface PathContent {
   stroke?: SvgStroke;
 }
 
+/** Whether `stroke` shows where its path starts and which way it runs. */
+const showsRun = ({ dash, trim, vertexWidths, markerStart, markerMid, markerEnd }: SvgStroke): boolean =>
+  !!dash?.length || trim !== undefined || !!vertexWidths?.length || (markerStart ?? markerMid ?? markerEnd) !== undefined;
+
+/** `path` to be carried through `m`: a rect as a polygon where `m` mirrors an axis and `stroke` shows how its path runs,
+ *  since a rect always starts at its upper left and runs clockwise. */
+export function runKept(path: Path, stroke: SvgStroke | undefined, m: Matrix): Path {
+  return path.kind === 'rect' && (m[0] < 0 || m[3] < 0) && stroke && showsRun(stroke) ? asPolygonPath(path) : path;
+}
+
 /** `content` carried through `m`: its path, its fill, and its stroke as a group transform carries them, their
  *  lengths at `scale`. A held gradient keeps its coordinates and takes `m` on in the map it holds. */
 function contentThrough(content: PathContent, m: Matrix, scale = uniformScaleOf(m)): PathContent {
   const box = () => boundsOfPath(content.path);
   return {
-    path: transformPath(content.path, m),
+    path: transformPath(runKept(content.path, content.stroke, m), m),
     fill: paintThroughMatrix(content.fill, m, undefined, box, scale),
     ...(content.stroke ? { stroke: strokeThroughMatrix(content.stroke, m, undefined, box, scale) } : {}),
   };
@@ -82,7 +95,7 @@ const backScaleOf = (frame: Matrix): number => 1 / uniformScaleOf(frame);
 
 /**
  * `node` drawn under `frame`, its path, fill and stroke given in the frame's own coordinates: those
- * carried into the document's, and `frame` kept where the fill or the stroke needs one
+ * carried into the document's, and `frame` kept where the path, the fill, or the stroke needs one
  * (`needsFrame`); else `node` baked through `frame` whole. A `rotation` is baked in with it.
  */
 export function withFrame(node: SvgPathNode, frame: Matrix): SvgPathNode {
@@ -126,9 +139,23 @@ export function boxContentIn(node: SvgPathNode, pose: SvgDraftPose): PathContent
 export function outlineIn(clip: Path, pose: SvgDraftPose): { path: Path; pose: SvgDraftPose } {
   const frame = poseFrameOf(pose);
   const to = frame && storedFrameOf(clip, frame);
-  const path = to ? transformPath(clip, to) : clip;
-  const { x, y, width, height } = boundsOfPath(path);
-  const same = [x - pose.x, y - pose.y, width - pose.width, height - pose.height]
-    .every((d) => Math.abs(d) <= 1e-5 * Math.max(1, Math.abs(pose.x), Math.abs(pose.y), pose.width, pose.height));
-  return { path, pose: same ? pose : { ...pose, x, y, width, height } };
+  const path = to ? transformPath(clip, to, { expandCorners: true }) : clip;
+  const box = boundsOfPath(path);
+  const { x, y, width, height } = box;
+  return { path, pose: boxesAlike(box, pose, slackIn(pose, frame)) ? pose : { ...pose, x, y, width, height } };
 }
+
+/** How far a box read back can be from `pose`'s along each of its own axes, where `frame` draws it: what the document's
+ *  coordinates can be off, taken back through the frame. */
+function slackIn(pose: SvgDraftPose, frame: Affine | null): AxisSlack {
+  const slack = writtenSlack(pose, frame);
+  const back = frame && invert(frame);
+  if (!back) return slack;
+  const [a, b, c, d] = back;
+  return { x: Math.abs(a) * slack.x + Math.abs(c) * slack.y, y: Math.abs(b) * slack.x + Math.abs(d) * slack.y };
+}
+
+/** Whether every edge of `a` is within `slack` of `b`'s. */
+export const boxesAlike = (a: Rect, b: Rect, slack: AxisSlack): boolean =>
+  Math.abs(a.x - b.x) <= slack.x && Math.abs(a.x + a.width - b.x - b.width) <= slack.x
+  && Math.abs(a.y - b.y) <= slack.y && Math.abs(a.y + a.height - b.y - b.height) <= slack.y;

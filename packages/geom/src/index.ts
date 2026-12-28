@@ -98,7 +98,7 @@ export {
   type CubicSegment,
 } from './paths/cubicContours';
 export { tweenPaths, prepareTween, type TweenPathsOptions, type PathTween } from './paths/tweenPaths';
-export { bendAlongPath, type BendAlongPathOptions } from './paths/bendAlongPath';
+export { DEFAULT_BEND_TOLERANCE, bendAlongPath, type BendAlongPathOptions } from './paths/bendAlongPath';
 export {
   repeatAlongPath, stationsAlongPath, type RepeatAlongPathOptions, type RepeatStation,
 } from './paths/repeatAlongPath';

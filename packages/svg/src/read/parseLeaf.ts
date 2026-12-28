@@ -1,9 +1,9 @@
 /**
  * One leaf element read: text, an image, or a shape lowered to a path. A shape's transforms are
  * collapsed into its geometry, except for a turn of its own, kept as its `rotation`, and a skew or
- * uneven scale its stroke or a radial gradient is drawn under, kept as its `frame`.
+ * uneven scale its stroke, a rounded corner, or a radial gradient is drawn under, kept as its `frame`.
  */
-import { boundsOfPath, transformPath } from '@weasel-js/core';
+import { boundsOfPath, transformPath, type Path } from '@weasel-js/core';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
 import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from '../geometry/transform';
 import { fontSizeOf } from '../properties/fontSize';
@@ -14,6 +14,8 @@ import { ownOf } from '../cascade/own';
 import { statedDashScale, withDashScale } from '../properties/statedLength';
 import { heldIn, heldStrokeIn, isNonUniform, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
 import type { GradientTable } from '../paint/readGradients';
+import { invert } from '@weasel-js/geom';
+import { namesWorldSizedMarker } from '../references/readMarkers';
 import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
 import { readPaint, readStroke, isNonScalingStroke } from '../paint/readPaint';
@@ -23,7 +25,7 @@ import { parseTextElement } from '../textRead/readText';
 import { inheritsFrom, leafBakeOf, type GroupPaintFrom } from '../paint/groupPaint';
 import { animatedFromOf, isAnimated, isTransformAnimated, noteDashScale, noteShape, noteUnbaked, unbakedOf } from '../smil/smilShapes';
 import { collectElementMeta } from '../meta/readMeta';
-import { needsFrame, stretchesPaint } from '../geometry/framedPath';
+import { needsFrame, runKept, stretchesPaint } from '../geometry/framedPath';
 
 const quiet = (): void => {};
 
@@ -72,23 +74,28 @@ function parseShape(
   // fall back to baking the full composed matrix into geometry (legacy
   // behavior) and warn if a rotation is present that we are about to lose.
   const leafStyle = deriveStyle(style, el);
-  let path = lowerLeaf(el, tag, ctm, onWarn, fontSizeOf(leafStyle));
-  if (!path) return null;
+  const lowered = lowerLeaf(el, tag, ctm, onWarn, fontSizeOf(leafStyle));
+  if (!lowered) return null;
   noteDropped(el, 'shape', leafStyle);
   let rotation: number | undefined;
   let baked = ctm;
   // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
   // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
   const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
-  noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
   const nonScaling = isNonScalingStroke(el, 'shape');
   const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true));
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
   const ownStroke = readOne && withDashScale(readOne, dashScale);
   const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn, true);
-  const unbaked = unbakedOf(el, (m) => lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle)), evenodd);
+  const through = (m: Matrix): Path | null => rectRunning(el, tag, m, ownStroke, fontSizeOf(leafStyle)) ?? lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle));
+  let path = rectRunning(el, tag, ctm, ownStroke, fontSizeOf(leafStyle)) ?? lowered;
+  noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
+  const unbaked = unbakedOf(el, through, evenodd);
   // SVG strokes and paints the shape before the transforms, which stretch both with it: the frame keeps them.
-  const framed = !unbaked && needsFrame({ fill: ownFill, stroke: ownStroke }, multiply(ctm, localTransform));
+  const whole = multiply(ctm, localTransform);
+  // A marker is still the id of its def here, so what size that has is asked of the document.
+  const framed = !unbaked && (needsFrame({ path, fill: ownFill, stroke: ownStroke }, whole)
+    || (ownStroke !== undefined && isNonUniform(whole) && invert(whole) !== null && namesWorldSizedMarker(el, ownStroke)));
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
@@ -104,7 +111,7 @@ function parseShape(
       rotation = angle;
     } else {
       // Bake the matrix in — match legacy behavior.
-      const moved = storable(transformPath(path, worldLocal), tag, onWarn);
+      const moved = storable(transformPath(runKept(path, ownStroke, worldLocal), worldLocal), tag, onWarn);
       if (!moved) return null;
       path = moved;
       baked = multiply(ctm, localTransform);
@@ -137,6 +144,14 @@ function parseShape(
   const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) node.meta = meta;
   return node;
+}
+
+/** `el`, a `<rect>` whose `stroke` shows how its path runs, through an `m` that mirrors it: running as it is drawn before
+ *  `m`. Null where it reads as `lowerLeaf` lowers it. */
+function rectRunning(el: Element, tag: string, m: Matrix, stroke: SvgStroke | undefined, fontSize: number): Path | null {
+  const own = tag === 'rect' ? lowerLeaf(el, tag, IDENTITY_MATRIX, quiet, fontSize) : null;
+  const run = own && runKept(own, stroke, m);
+  return run === own ? null : run && transformPath(run, m);
 }
 
 /** What `el`'s `pathLength` scales its dashes by, recorded for what animates them; warned of where the shape's own

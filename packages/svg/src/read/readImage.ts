@@ -6,7 +6,7 @@ import { multiply } from '../geometry/transform';
 import { geometryAttribute, transformOf } from '../cssAnimation/cssGeometry';
 import { noteDropped } from '../cascade/dropped';
 import { ownOf, ownRaw } from '../cascade/own';
-import { placeNode } from '../geometry/placeBox';
+import { placeRead } from './placeRead';
 import { readLength } from '../properties/lengths';
 import { declaredOf, deriveStyle, ownValue, type StyleContext } from '../cascade/cascade';
 import { fontSizeOf } from '../properties/fontSize';
@@ -81,7 +81,7 @@ function imageNodeAt(
   if (opacity != null) node.opacity = opacity;
   if (showsHardPixels(style['image-rendering'])) node.sampling = 'nearest';
   const localTransform = transformOf(ownerEl, onWarn);
-  placeNode(node, 'image', multiply(ctm, localTransform), true, onWarn);
+  placeRead(node, ownerEl, multiply(ctm, localTransform), onWarn);
   return node;
 }
 

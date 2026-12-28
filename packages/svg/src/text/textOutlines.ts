@@ -36,7 +36,7 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
     const raw = svgStrokeFromKit(part.stroke, box);
     const stroke = raw && { ...raw, paint: held(raw.paint) };
     // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
-    const framed = frame !== null && needsFrame({ fill, stroke }, frame);
+    const framed = frame !== null && needsFrame({ path: part.path, fill, stroke }, frame);
     return {
       kind: 'path', path: part.path, fill: heldIn(frame ? paintThroughMatrix(fill, frame) : fill, framed),
       ...(stroke ? { stroke: heldStrokeIn(frame ? strokeThroughMatrix(stroke, frame) : stroke, framed) } : {}),

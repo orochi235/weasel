@@ -4,7 +4,7 @@ import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/core';
 import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@weasel-js/geom';
 import { resolveTextStyle } from '@weasel-js/text';
 import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../properties/fontSize';
-import { withFramesWrapped } from '../geometry/framedWrite';
+import { withFramesWrapped, type FramedLeaf } from '../geometry/framedWrite';
 import { dimension } from '../properties/propertyLengths';
 import { strokesAsWritten } from '../write/pathForm';
 import { svgBoundsOf } from '../write/serializeBounds';
@@ -199,10 +199,11 @@ function inheritedBy(node: SvgNode, above: Moves): Moves {
   const { fill, stroke } = node.kind === 'group'
     ? { fill: !node.fill || node.inherits?.fill, stroke: !node.stroke || node.inherits?.stroke } : { fill: node.inherits?.fill, stroke: node.inherits?.stroke };
   const style = node.kind === 'text' ? node.style : undefined;
+  const stated = (node as FramedLeaf).ownStrokeAttrs;
   const takes = (key: string): boolean => {
     const prop = key.startsWith(ADDED) ? key.slice(ADDED.length) : key;
     return prop === 'fill' ? fill === true
-    : STROKE_PROPS.has(prop) ? stroke === true
+    : STROKE_PROPS.has(prop) ? stroke === true && !stated?.includes(prop)
     : prop === 'font-size' ? style?.fontSize == null
     : prop === 'letter-spacing' ? !style?.letterSpacing
     // A text node has no word spacing of its own, so it always takes its group's.

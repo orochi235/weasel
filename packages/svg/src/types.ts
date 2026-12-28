@@ -14,6 +14,7 @@ import type { Clip } from '@weasel-js/animator';
 import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './binder/animationTypes';
 import type { NamespaceMeta } from './meta/namespaceMeta';
 import type { SvgPathNode } from './geometry/pathNode';
+import type { SvgDraftPose } from './unpack/draftPose';
 
 export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './binder/animationTypes';
 
@@ -228,6 +229,10 @@ export interface SvgTextNode {
    *  With one, the element is written with its whole frame as a
    *  `transform="matrix(...)"`. */
   transform?: PoseLinear;
+  /** For one under an element whose animated `transform` is singular, such as `scale(0)`: its box, `rotation`, and
+   *  `transform` through the transforms above that element, which the element's samples move, where its own hold it
+   *  collapsed. */
+  unbaked?: SvgDraftPose;
   /** Kept by `ParseOptions.keepHidden` from content SVG does not render:
    *  `display="none"` here, or a leaf under `visibility="hidden"`. Written
    *  back as `display="none"`. */
@@ -295,6 +300,10 @@ export interface SvgImageNode {
    *  With one, the element is written with its whole frame as a
    *  `transform="matrix(...)"`. */
   transform?: PoseLinear;
+  /** For one under an element whose animated `transform` is singular, such as `scale(0)`: its box, `rotation`, and
+   *  `transform` through the transforms above that element, which the element's samples move, where its own hold it
+   *  collapsed. */
+  unbaked?: SvgDraftPose;
   /** Kept by `ParseOptions.keepHidden` from content SVG does not render:
    *  `display="none"` here, or a leaf under `visibility="hidden"`. Written
    *  back as `display="none"`. */

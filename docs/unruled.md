@@ -27,6 +27,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the fixer's call, scour fix 2347): a fill or stroke naming a paint in another file warns even where it takes its
   written fallback color, since the file may hold the paint, and `@supports` does not honor it. Taking the fallback in silence, as
   for an id the document lacks, was the alternative (`svg.paint~b2` D37).
+## Audit scour fix 2358 (2026-12-27): SVG geometry
+
+- 2026-12-27 (the ruling's direction, scour fix 2358): `parseSvg` leaves out a text or an image under a transform with no
+  inverse, or marks it `hidden` under `keepHidden`, and warns. By the fixer's call, one under an animated transform holds
+  its uncollapsed box in a new public field, `unbaked`. Keeping it at its full size was the alternative
+  (`svg.geometry~b1` D31).
+- 2026-12-27 (the fixer's call, scour fix 2358): a `userSpaceOnUse` marker on a `non-scaling-stroke` line gets a numeric
+  size, so it zooms with the drawing. Sizing it by the stroke's screen width was the alternative (`svg.geometry~b1` D39).
+- 2026-12-27 (the ruling's direction, scour fix 2358): a framed path states the stroke width, dash, and markers its frame
+  changes and takes the rest of its group's stroke, so an animated stroke color on the group reaches it and an animated
+  width does not. Converting the group's width track into the frame was the alternative (`svg.geometry~b1` D33).
+
 ## Audit scour fix 2331 (2026-12-27): effect pipelines
 
 - 2026-12-27 (the ruling's direction, scour fix 2331): `checkPipeline` reports `bad-split` for a `split` on a stage that
