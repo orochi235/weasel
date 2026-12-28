@@ -54,6 +54,16 @@ describe('svgNodesToKitDrafts on a text node with a background', () => {
     expect(seen).toEqual(['text', 'note']);
   });
 
+  it('reads one inside a group that states a fill and a stroke as the one text', () => {
+    const around: SvgGroupNode = {
+      kind: 'group', children: [svgLeafFromKit(NOTE, BOX)!], fill: { kind: 'solid', color: '#123456' },
+      stroke: { paint: { kind: 'solid', color: '#654321' }, width: 2 },
+    };
+    const drafts = svgNodesToKitDrafts(parseSvg(serializeSvg([around])), String);
+    expect(drafts.map((d) => d.kind)).toEqual(['group', 'mark']);
+    expect(drafts[1]!.data).toMatchObject({ text: 'hello', padding: 12, overflow: 'clip' });
+  });
+
   it('hands leaf the text with the group\'s metadata', () => {
     const seen: unknown[] = [];
     svgNodesToKitDrafts(throughFile(NOTE), String, {

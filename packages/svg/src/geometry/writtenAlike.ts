@@ -8,7 +8,7 @@ import { boundsOfPath, type Path } from '@weasel-js/core';
 import { getOwn } from '@weasel-js/registry';
 import { asPolygonPath, uniformScaleOf, worldCoords } from '@weasel-js/geom';
 import { withFrame } from './framedPath';
-import type { Matrix, SvgNode, SvgPathNode } from '../types';
+import type { Matrix, SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 
 /** Close enough that one is the other written to six places and read back, into float32 where a path holds it. */
 const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -17,8 +17,8 @@ const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-5 * Math.
 export function writtenAlike(written: SvgNode, read: SvgNode): boolean {
   if (written.kind !== read.kind || !close(written.opacity ?? 1, read.opacity ?? 1)) return false;
   if (written.kind === 'group' && read.kind === 'group') {
-    const { children: wk, opacity: _wo, ...w } = written;
-    const { children: rk, opacity: _ro, ...r } = read;
+    const { children: wk, opacity: _wo, ...w } = statedOf(written);
+    const { children: rk, opacity: _ro, ...r } = statedOf(read);
     return wk.length === rk.length && wk.every((c, i) => writtenAlike(c, rk[i]!)) && alike(w, r);
   }
   if (written.kind === 'path' && read.kind === 'path') {
@@ -29,6 +29,13 @@ export function writtenAlike(written: SvgNode, read: SvgNode): boolean {
   const { opacity: _wo, ...w } = written;
   const { opacity: _ro, ...r } = read;
   return alike(w, r);
+}
+
+/** `g` less the paint it takes from a group around it, which it does not write and each part of it states or takes for itself. */
+function statedOf(g: SvgGroupNode): SvgGroupNode {
+  if (!g.inherits) return g;
+  const { inherits, fill, stroke, ...rest } = g;
+  return { ...rest, ...(fill && !inherits.fill ? { fill } : {}), ...(stroke && !inherits.stroke ? { stroke } : {}) };
 }
 
 /** `n` with its `rotation` baked into its path and paints, as the element's `rotate(…)` about its path's box draws it. */
