@@ -94,6 +94,17 @@ describe('remappedPose about the box', () => {
 });
 
 describe('poseFromBounds', () => {
+  it('fills a horizontal line at a world axis vanishing point', () => {
+    const vp = { camera: createCamera({ distance: 12, yaw: Math.PI / 6, pitch: Math.PI / 6 }), width: 800, height: 600 };
+    const { up, forward } = cameraBasis(vp.camera);
+    const focal = vp.height / (2 * Math.tan(vp.camera.fov / 2));
+    const line = { x: 350, y: 300 - focal * up.x / forward.x, width: 100, height: 0 };
+    const pose = poseFromBounds(vp, line, pose3({ x: 0, y: 0, z: 0 }));
+    const back = screenOf(vp, aabbOfPose(pose));
+    expect(back.width).toBeCloseTo(line.width, 3);
+    expect(back.height).toBeCloseTo(0, 3);
+  });
+
   it('builds a box that draws as the rectangle, head on and under a three-quarter view', () => {
     for (const [pitch, yaw] of [[0, 0], [0.6, 0.8]] as const) {
       const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch, yaw }), width: 800, height: 600 };

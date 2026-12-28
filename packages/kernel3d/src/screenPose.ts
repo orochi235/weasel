@@ -258,17 +258,34 @@ export function poseFromBounds(vp: Viewport3d, bounds: ScreenRect, template: Pos
 
   const [c0, c1, c2, c3] = corners as [Vec3, Vec3, Vec3, Vec3];
   const middle = scaleBy(add(add(c0, c1), add(c2, c3)), 0.25);
-  const flat = extentsCovering(len(sub(c1, c0)), len(sub(c2, c0)), basis);
+  const width = len(sub(c1, c0));
+  const height = len(sub(c2, c0));
+  const flat = extentsCovering(width, height, basis);
   const [p, q, d] = axesFor(basis);
   // An extent of nothing stays so: only the others have a size to find.
   const sized = [p, q].filter((a) => flat[a] > 0);
-  const poseAt: PoseAt = (across, down, sizes) => {
-    const scale = { ...flat };
-    sized.forEach((a, i) => { scale[a] *= Math.exp(sizes[i] ?? 0); });
-    if (sizes.length > 0) scale[d] = Math.sqrt(scale[p] * scale[q]);
-    return { position: add(middle, sub(scaleBy(basis.right, across), scaleBy(basis.up, down))), rotation: quatIdentity(), scale };
+  const fit = (seed: Vec3, sized: WorldAxis[]) => {
+    const poseAt: PoseAt = (across, down, sizes) => {
+      const scale = { ...seed };
+      sized.forEach((a, i) => { scale[a] *= Math.exp(sizes[i] ?? 0); });
+      if (sizes.length > 0) scale[d] = Math.sqrt(scale[p] * scale[q]);
+      return { position: add(middle, sub(scaleBy(basis.right, across), scaleBy(basis.up, down))), rotation: quatIdentity(), scale };
+    };
+    const want = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    const solved = poseDrawing(vp, aabbOfPose, poseAt, { across: 0, down: 0, sizes: sized.length }, want,
+      (drawn) => [drawn.width - bounds.width, drawn.height - bounds.height]);
+    return { solved, fallback: () => poseAt(0, 0, []) };
   };
-  const want = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-  return poseDrawing(vp, aabbOfPose, poseAt, { across: 0, down: 0, sizes: sized.length }, want,
-    (drawn) => [drawn.width - bounds.width, drawn.height - bounds.height]) ?? poseAt(0, 0, []);
+  if ((width === 0) !== (height === 0)) {
+    const direction = width > 0 ? basis.right : basis.up;
+    for (const a of [p, q]) {
+      const extent = (width || height) / Math.abs(direction[a]);
+      if (!Number.isFinite(extent)) continue;
+      const seed = { x: 0, y: 0, z: 0, [a]: extent };
+      const { solved } = fit(seed, [a]);
+      if (solved) return solved;
+    }
+  }
+  const { solved, fallback } = fit(flat, sized);
+  return solved ?? fallback();
 }
