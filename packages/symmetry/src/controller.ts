@@ -2,7 +2,7 @@ import { createEmitter, deepEqual } from '@weasel-js/registry';
 import { ANY_MODS, hitPredicate, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
-  centerUnder, editSymmetries, isSymmetryGroup, poseAtCenter, symmetryOf, symmetrySpecOf, symmetryGroupOf,
+  centerUnder, editSymmetries, isSymmetryGroup, centerOfPose, symmetryOf, symmetrySpecOf, symmetryGroupOf,
   symmetryGroupSpec, type SymmetryReading,
 } from './group';
 import { keepContentsPut, reachFrom } from './frames';
@@ -126,7 +126,9 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     }
     const at = change.center && centerUnder(scene, change.center, node.parent);
     if (!at) return wrote;
-    const pose = { ...(node.pose as object), ...poseAtCenter(at) };
+    const { x, y } = centerOfPose(node.pose);
+    const box = node.pose as { x?: number; y?: number };
+    const pose = { ...box, x: (box.x ?? 0) + (at.x - x), y: (box.y ?? 0) + (at.y - y) };
     if (deepEqual(pose, node.pose)) return wrote;
     keepContentsPut(scene, id, () => scene.setPose(id, pose));
     return true;
