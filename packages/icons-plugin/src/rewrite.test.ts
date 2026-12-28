@@ -421,3 +421,44 @@ it('resolves parameter decorators outside the function and defaults inside it', 
     'core:constructor', 'core:method', 'core:pattern', 'core:rest',
   ]);
 });
+
+it('only shadows icon with a namespace that has value declarations', () => {
+  const source = `
+    import { icon } from './icons.gen';
+    namespace Types {
+      namespace icon.Nested { export interface Options {} export type Alias = Options; }
+      export const value = icon('type-only');
+    }
+    namespace Values {
+      namespace icon.Nested { export const option = 1; }
+      export const value = icon('value');
+    }
+    namespace Ambient {
+      declare namespace icon { function local(): void; }
+      export const value = icon('ambient');
+    }
+  `;
+  expect(collectIconRefs(rewriteIconCalls(source, 'namespaces.ts', ns)!.code, 'namespaces.ts')).toEqual(['core:type-only']);
+});
+
+it('resolves exported values across namespace blocks at the same path', () => {
+  const source = `
+    import { icon } from './icons.gen';
+    namespace Merged { export function icon(x: string) { return x; } }
+    namespace Merged { export const value = icon('merged'); }
+    namespace Merged.Child { export const value = icon('parent'); }
+    namespace Dotted.Inner { export var icon = local; }
+    namespace Dotted { export namespace Inner { export const value = icon('dotted'); } }
+    namespace Nested { export namespace Inner { export const icon = local; } }
+    namespace Nested { export namespace Inner { export const value = icon('nested'); } }
+    namespace Private { const icon = local; }
+    namespace Private { export const value = icon('private'); }
+    namespace TypeOnly { export interface icon {} }
+    namespace TypeOnly { export const value = icon('type-only'); }
+    namespace Separate { namespace Inner { export const icon = local; } }
+    namespace Separate { namespace Inner { export const value = icon('separate'); } }
+  `;
+  expect(collectIconRefs(rewriteIconCalls(source, 'namespaces.ts', ns)!.code, 'namespaces.ts')).toEqual([
+    'core:private', 'core:type-only', 'core:separate',
+  ]);
+});

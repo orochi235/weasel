@@ -1,10 +1,8 @@
 import type { Program } from 'oxc-parser';
 import { child, childKeys } from './walk.ts';
 
-interface Node {
-  readonly type: string;
-  readonly [key: string]: unknown;
-}
+import { namespaceName, namespaceScopes } from './namespaceScope.ts';
+import { declarationOf, isNode, type Node } from './scopeNodes.ts';
 
 type Scope = ReadonlySet<string>;
 
@@ -20,10 +18,7 @@ const FUNCTIONS = new Set([
 const VAR_BARRIERS = new Set([...FUNCTIONS, 'ClassBody', 'StaticBlock', 'TSModuleDeclaration']);
 /** Bodies that are a `var` scope of their own, as a function body is. */
 const VAR_SCOPES = new Set(['StaticBlock', 'TSModuleBlock']);
-const LEXICAL_DECLARATIONS = new Set(['ClassDeclaration', 'FunctionDeclaration', 'TSDeclareFunction', 'TSEnumDeclaration', 'TSModuleDeclaration', 'TSImportEqualsDeclaration']);
-
-const isNode = (value: unknown): value is Node =>
-  value !== null && typeof value === 'object' && typeof (value as { type?: unknown }).type === 'string';
+const LEXICAL_DECLARATIONS = new Set(['ClassDeclaration', 'FunctionDeclaration', 'TSDeclareFunction', 'TSEnumDeclaration', 'TSImportEqualsDeclaration']);
 
 /** Every name a binding pattern declares. */
 function bindingNames(pattern: unknown, out: string[] = []): string[] {
@@ -62,10 +57,12 @@ const declaratorNames = (decl: Node, isLoader: IsLoader) =>
 function lexicalNames(statements: readonly Node[], isLoader: IsLoader): string[] {
   const out: string[] = [];
   for (const statement of statements) {
-    const exported = statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration';
-    const s = exported && isNode(statement.declaration) ? statement.declaration : statement;
+    const s = declarationOf(statement);
     if (s.type === 'VariableDeclaration' && s.kind !== 'var') out.push(...declaratorNames(s, isLoader));
-    else if (LEXICAL_DECLARATIONS.has(s.type) && isNode(s.id) && s.id.type === 'Identifier') out.push(s.id.name as string);
+    else if (s.type === 'TSModuleDeclaration') {
+      const name = namespaceName(s);
+      if (name !== undefined) out.push(name);
+    } else if (LEXICAL_DECLARATIONS.has(s.type) && s.importKind !== 'type' && isNode(s.id) && s.id.type === 'Identifier') out.push(s.id.name as string);
   }
   return out;
 }
@@ -195,12 +192,17 @@ export function unshadowedUses(
   global = false,
 ): void {
   const isLoader = loaderIn(program);
+  const namespaces = namespaceScopes((body) => [...lexicalNames(body, isLoader), ...varNames(body, isLoader)]);
   const scope = (outer: Scope, declared: readonly string[]): Scope => {
     const hidden = declared.filter((n) => names.has(n) && !outer.has(n));
     return hidden.length === 0 ? outer : new Set([...outer, ...hidden]);
   };
   const children = (node: Node, hidden: Scope, skip?: ReadonlySet<string>) => {
     for (const key of childKeys(node.type)) if (!skip?.has(key)) visit(child(node, key), hidden);
+  };
+  const visitBody = (body: Node[], hidden: Scope) => {
+    namespaces.enter(body);
+    visit(body, hidden);
   };
   const visit = (value: unknown, hidden: Scope): void => {
     if (Array.isArray(value)) {
@@ -225,7 +227,7 @@ export function unshadowedUses(
       }
       const body = node.body as Node | null;
       if (body?.type === 'BlockStatement') {
-        visit(body.body, scope(params, [...varNames(body.body, isLoader), ...lexicalNames(body.body as Node[], isLoader)]));
+        visitBody(body.body as Node[], scope(params, [...varNames(body.body, isLoader), ...lexicalNames(body.body as Node[], isLoader)]));
       } else visit(body, params);
       return;
     }
@@ -255,12 +257,15 @@ export function unshadowedUses(
       case 'TSModuleBlock': {
         const body = node.body as Node[];
         const vars = VAR_SCOPES.has(node.type) ? varNames(body, isLoader) : [];
-        return visit(body, scope(hidden, [...vars, ...lexicalNames(body, isLoader)]));
+        const merged = node.type === 'TSModuleBlock' ? namespaces.visible(node) : [];
+        return visitBody(body, scope(hidden, [...merged, ...vars, ...lexicalNames(body, isLoader)]));
       }
       case 'SwitchStatement': {
         visit(node.discriminant, hidden);
         const cases = node.cases as Node[];
-        return visit(cases, scope(hidden, lexicalNames(cases.flatMap((c) => c.consequent as Node[]), isLoader)));
+        const body = cases.flatMap((c) => c.consequent as Node[]);
+        namespaces.enter(body);
+        return visit(cases, scope(hidden, lexicalNames(body, isLoader)));
       }
       case 'ForStatement':
       case 'ForInStatement':
@@ -280,5 +285,5 @@ export function unshadowedUses(
     if (LABELED.has(node.type)) return children(node, hidden, one('label'));
     children(node, hidden);
   };
-  visit(program.body, scope(new Set(), global ? moduleNames(program, isLoader) : []));
+  visitBody(program.body as unknown as Node[], scope(new Set(), global ? moduleNames(program, isLoader) : []));
 }
