@@ -56,7 +56,8 @@ export function sectionLeavesUnchecked(members: PrefSection['members']): [key: s
 /** Throws for a key a value path would hold that begins as a section's path does (`prefSectionPath`), which no
  *  value path may equal. */
 function refuseSectionMark(key: string): void {
-  if (key.startsWith('#')) throw new Error(`[prefs] schema key "${key}" starts with "#", which marks a section's path`);
+  const marked = key.split('.').find((segment) => segment.startsWith('#'));
+  if (marked !== undefined) throw new Error(`[prefs] schema key "${key}" has segment "${marked}" starting with "#", which marks a section's path`);
 }
 
 /** Throws for a field anywhere in `leaf`'s value whose key begins as a section's path does. */
