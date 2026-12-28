@@ -1,0 +1,377 @@
+{
+ "run": 2344,
+ "areas": [
+  {
+   "area": "svg.textRead",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "325a3c9e20d15bcd694a7d64135ec49bfebdc504",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/textWhitespace.ts",
+        "packages/svg/src/textRead/glyphTurns.ts",
+        "packages/svg/src/textRead/glyphRises.ts",
+        "packages/svg/src/textRead/glyphShifts.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/nestedTspans.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/glyphShifts.ts",
+        "packages/svg/src/textRead/glyphRises.ts",
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/textRead/glyphTurns.ts",
+        "packages/svg/src/textRead/textWhitespace.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/textWhitespace.ts",
+        "packages/svg/src/text/tspanLines.ts",
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/glyphRises.ts",
+        "packages/svg/src/textRead/glyphTurns.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/glyphRises.ts",
+        "packages/svg/src/textRead/glyphShifts.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/glyphShifts.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/textRead/glyphRises.ts",
+        "packages/svg/src/textRead/glyphShifts.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/glyphTurns.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/textRead/readText.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] surviving white space disables positioning lists (scour): fixed f326db4d06. White space is now settled once over the whole `<text>`, before any list is sliced, measured, or placed, and the \"read only to its first value\" warnings are gone. The four tests that expected them now expect the list to be read.",
+       "sha": "f326db4d06"
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "- [D54] a nested tspan leaves stale white space state for its siblings (scour): not a defect (the reported input already gave B 30 and C 40 degrees on the original code). The recursive walk takes the child's text from the shared counter, so the counter does move past the child. I kept the scenario as a test because f326db4d06 replaces that counter.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a nested stretch drops `dx` on a space that survives (scour): fixed f326db4d06",
+       "sha": "f326db4d06"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] nested rotation values sliced against different characters than placement (scour): fixed f326db4d06",
+       "sha": "f326db4d06"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] preserved leading spaces fail to establish the text's position (scour): fixed f326db4d06",
+       "sha": "f326db4d06"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] large positioning lists throw during run expansion (scour): fixed a47f4f09ae. A 200,000-character text in plain node came back empty, with a \"nests too deeply\" warning, for each of `dx`, `y`, and `rotate`. All three now import whole.",
+       "sha": "a47f4f09ae"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] large glyph-positioned labels exceed the argument limit (scour): fixed a47f4f09ae",
+       "sha": "a47f4f09ae"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] the x-list warning names the wrong direction for left-to-right text (scour): fixed 6a50bae7b7",
+       "sha": "6a50bae7b7"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] font-relative positions use two sizes when the text has `font-size` zero (scour): fixed 4a9442a2c4. This also covers `baseline-shift` on the text, which broke the same rule.",
+       "sha": "4a9442a2c4"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] nesting changes how a `rotate` list is tokenized (scour): fixed cd6ef02014",
+       "sha": "cd6ef02014"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] the fallback width ignores tracking (scour): fixed c0a18b034f",
+       "sha": "c0a18b034f"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] a hidden subtree supplies the scale for visible text (scour): fixed 9e20ba693e. A tspan holding no text is now passed over too.",
+       "sha": "9e20ba693e"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] glyph measurement ignores the saved tab size (scour): fixed eecf7e4382",
+       "sha": "eecf7e4382"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] the fallback box undercounts lines at hard breaks other than LF (scour): fixed b813d7188a",
+       "sha": "b813d7188a"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2344-svg.textRead-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 900,
+       "total": 900
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.2819444,
+     "minutes": 35.97943333333333
+    },
+    {
+     "n": 2,
+     "on": "6a1e50098918082227f167bf131756a0e998d569",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/nestedTspans.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/text/tspanLines.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/textRead/readRuns.ts",
+        "packages/svg/src/text/serializeText.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/textRead/glyphShifts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] An outer tspan's line count is lost when its first glyph is in an inner tspan (scour): fixed bf81e840cd",
+       "sha": "bf81e840cd"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] A flattened hidden link paints its text (scour): fixed e4be3e6518. A hidden part of a visible link was painted too, and is now unpainted.",
+       "sha": "e4be3e6518"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A tspan with an unreadable baseline shift drops the text's shift (scour): fixed dcbca9272b. Tested with `calc(1px + 2px)` and `top`. `unset` now resets the shift the way `initial` does.",
+       "sha": "dcbca9272b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] Wrapping a glyph in an unstyled tspan changes how the text's own `x` and `y` lists import (scour): fixed 4ddd4be086. The choice is recorded in `docs/unruled.md`. \"Back at the line's start\" counts the glyph's `dx`.",
+       "sha": "4ddd4be086"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] Measurement treats a stated zero-pitch line as a continuation (scour): fixed 4ddd4be086. I departed from the ruling in one way: a stated count of `0`, a line the layout wrapped onto, adds no break but is still measured as its own line. Otherwise weasel's own wrapped output would be folded into the line before.",
+       "sha": "4ddd4be086"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] A nested superscript in smaller text rises by the root font size (scour): fixed d19d574d6f",
+       "sha": "d19d574d6f"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] A tspan's `font-family: initial` does not reset the inherited face (scour): fixed ac07ebcc5b. This was D30 again. `ownRead` now accepts only properties that have an entry in the initial-value table, so a missing one fails to compile.",
+       "sha": "ac07ebcc5b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] An empty `xml:lang` on a tspan leaves Turkish casing active (scour): fixed b64dd227c2. `serializeSvg` writes the empty one back where the text states a language.",
+       "sha": "b64dd227c2"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] Absolute `x` chunks are anchored using kerning from the next chunk (scour): fixed 00839b4359. The code also covers text set by a shaping engine, but only the unshaped case has a test.",
+       "sha": "00839b4359"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2344-svg.textRead-b2",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 900,
+       "total": 900
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 7.8727996000000005,
+     "minutes": 47.06185
+    }
+   ]
+  }
+ ],
+ "commit": "325a3c9e20d15bcd694a7d64135ec49bfebdc504",
+ "on": "main",
+ "started": "2026-12-27T23:15:25.482Z"
+}
