@@ -4,49 +4,29 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Hand batch 39: landings stopped again, the queue merged by hand (2026-12-27 night, msb account), start here
+## Hand batch 39 is on `main`, and the fix drain is still paused (2026-12-27 night, msb account), start here
 
-Mike, word for word, ~22:20: "let's stop all the landings and just do it manually again"; before it, "tidy and resume"; ~22:50:
-"2128, 2272, and 2323 also look like they might be orphaned" (they were, and are in the batch). **The number to move:** finished fix
-runs not on `main`: `git branch --no-merged main | grep -c scour`, read again after the leftovers below are deleted.
-
-**Branch `batch/2026-12-28-hand39`, worktree `.worktrees/batch-hand39`: everything is merged, nothing has landed.** It holds fix runs 2337
-(svg.export), 2356 (svg.references), 2358 (svg.geometry), 2323 (forge.shell.tree), 2272 (forge.vite.watch), 2128 (hud.loupe), and 2364 (forge.shell.cssVars_2), with
-`next-lanes`, `reset-at-default`, `geom-warp-lane`, `animator-five`, and `ci-linux`. Logs and scripts are in
-`~/.local/state/weasel-hand39/`.
-
-- **Passed on the fleet at `0534de8700`:** eslint on svg, stroke, loupe, hud's loupe, and forge's vite; svg and stroke's tests; loupe, hud, forge
-  vite, and labkit loupe tests.
-- **At `128b2fab0b`: the gate project passes** (`hand39-gate2.log`), and so do the font, hud loupe, forge shell, and labkit state tests. Its first gate
-  run found two causes, both fixed: a loupe test's surface lacked `inLens`, and `packages/font/src/domFace.ts` (from `ci-linux`) kept a `WeakMap`.
-- **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`), and even
-  with it only a vitest start corrects the path. It failed `barArgs.test.tsx` that way here.
+Mike, word for word, ~22:20: "let's stop all the landings and just do it manually again"; before it, "tidy and resume". The queue was merged by
+hand and its full batch run passed at `12416848e1`. The seven fix runs (2128, 2272, 2323, 2337, 2356, 2358, and 2364) are recorded. Not pushed: that
+needs Mike's word.
 
 **Next, in order:**
 
-1. The second batch run is out at `12416848e1`: `hand39-batch.log` ends `=== batch39 at 12416848e1 exited 0` when green. The first (`hand39-batch1.log`) failed only `test:smoke:consumer`, which stopped the suite partway with no test failed: the consumers sat under a tree whose `node_modules` had `earcut` (fixed, 465393a16a, and that step passes alone). `booking-fraction` joined after it. It is a full run, and
-   `batch39.sh` starts it again. Rerun each failure on its own before another.
-2. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app` consumers, the bundle smoke script, and
-   `check:unnameable`. Check that the postbuild's log names them.
-3. If `main` moved, merge it in. Triage records alone need no new run.
-4. Green: fast-forward `main`, then `skulkr fix record`. Message "Keyed clip weights and blits-backed clock entries" the sha: it branches D42, D45, and D51
-   from it. **Do not push without Mike's word.**
-5. `skulkr fix resume` only when he says so. The fix drain is paused, and icons-plugin_1 (run 2365) holds after its first batch. Resuming brings the
-   automatic landings back.
-6. Finish the tidy. Show Mike the list before deleting. Proposed: every branch and worktree this batch lands; `hand/*`; the
-   `audit-scour-fix*` and `batch-*-scour*` worktrees; and `batch/2026-12-27-scour1881` and `batch/2026-12-26-scour1996`, whose code is on `main` already.
+1. The tidy. Mike was shown the list of branches and worktrees to delete; delete only what he names, with `-d`.
+2. `skulkr fix resume` only when he says so. icons-plugin_1 (run 2365, branch `scour2365-icons-plugin_1-b1`) is held alive after its first batch.
+   Resuming brings the automatic landings back.
 
-**Calls made in the merges, for the report:**
+**Calls made in the merges:**
 
 - `main` and svg.references had each fixed two drawings under one marker key. `main`'s rule stands: the second drawing's reference takes the key it is
   listed under (`key-hash`). The branch's test in `markerSerialize.test.ts` was changed to say so.
-- `movesPaint` replaced `staysUnder` in svg, and text's held gradients moved with `placeTextNode` into `placeBoxNode.ts`.
-- svg.geometry's run was stopped during a repair of one gate failure, a `WeakMap` cache `ci-checks` refuses. The merge makes that repair (`createPart` in
-  `readMarkers.ts`).
+- The smoke consumers install in a temp folder of their own (`465393a16a`): under the bundle tree they could load packages they never declared.
 
-**Left out:** 2219 (labkit.loupe.lite), since a later run put the same fixes on `main`; 2018, dropped from batch 38 and not looked at again;
+**Not in it:** 2219 (labkit.loupe.lite), since a later run put the same fixes on `main`; 2018, dropped from batch 38 and not looked at again;
 `landing-harness`, which skulkr's `docs/HANDOFF.md` calls ready to land (its worktree, and the `pass-on.md` in it, are gone); and `prefs-lineage`,
 still being built. `docs/HANDOFF.md` holds the only note of how `prefs-lineage` merges over `reset-at-default`: keep it.
+
+**Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
 ## GitHub CI is red on Linux: three causes fixed, five left (2026-12-27 evening, msb account)
 
@@ -55,7 +35,7 @@ Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --
 browser tests in 8 files, and 1 visual spec in both visual jobs. The first 10 browser tests failed alike in three runs, so
 they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
 
-**Branch `ci-linux` is in hand batch 39 (above).** Its commits:
+**Branch `ci-linux` is on `main` with hand batch 39, unpushed, so GitHub CI has not run it.** Its commits:
 - `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
 - `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
 - `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
