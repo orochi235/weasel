@@ -1,0 +1,349 @@
+{
+ "run": 2321,
+ "areas": [
+  {
+   "area": "ui.components.Bar",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f067470e1792f63e4a6ffe0bb0ef6770f703dbb2",
+     "defects": [
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barOnce.tsx"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarOverflow.tsx",
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/BarOverflow.tsx"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barOrder.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarFold.ts",
+        "packages/ui/src/components/Bar/useBarOverflow.ts",
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.tsx"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] (scour): fixed 221f7196c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "221f7196c5"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] (scour): fixed 221f7196c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "221f7196c5"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] (scour): fixed 221f7196c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "221f7196c5"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] (scour): fixed 221f7196c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "221f7196c5"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] (scour): fixed b23c23cac6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b23c23cac6"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] (scour): fixed 04adc3917c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "04adc3917c"
+      },
+      {
+       "id": "D102",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] (scour): fixed f07c58a543 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f07c58a543"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] (scour): fixed f07c58a543 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f07c58a543"
+      },
+      {
+       "id": "D119",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] (scour): fixed 57d6a7597a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "57d6a7597a"
+      },
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "[D116] (scour): fixed 879faa8b34 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "879faa8b34"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2321-ui.components.Bar-b1",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2183,
+       "total": 2183
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.223166666666664
+    },
+    {
+     "n": 2,
+     "on": "14c7317f5df669a9d3f886e25e081bf0d15b8b2a",
+     "defects": [
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barOrder.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/FitLabel/FitLabel.tsx",
+        "packages/ui/src/components/FitLabel/fitRoom.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] A fitted menu bar takes its flex sibling's space before trying shorter labels (scour): fixed da1e3b570c. Framed, band, and segmented strips had the same fault and are fixed too.",
+       "sha": "da1e3b570c"
+      },
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] The reorder marker is on the wrong side in a straight bar made right-to-left only by CSS (scour): fixed e3b7126888. `data-bar-drop` now holds `left`, `right`, `top`, or `bottom` instead of `before` or `after`.",
+       "sha": "e3b7126888"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] A left-to-right curved bar inherits right-to-left drop indicators (scour): fixed e3b7126888",
+       "sha": "e3b7126888"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] The first reorder starts from a different order than the one on screen (scour): fixed 1651619cb5. One test expectation of mine was corrected in b6bb86a5ea.",
+       "sha": "1651619cb5"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Keyboard reordering stops at the visible prefix of an overflowing bar (scour): fixed 1651619cb5",
+       "sha": "1651619cb5"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] A wrapped bar leaves a divider stranded at a row boundary (scour): fixed c11f6fdac6. A divider at either end of a line is hidden but keeps its box, so row breaks don't move. In a vertical wrapping strip, a cell within a divider's room of the full column height can still scroll by those few px.",
+       "sha": "c11f6fdac6"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] A fitted vertical menu bar keeps abbreviated labels after its height recovers (scour): fixed da1e3b570c",
+       "sha": "da1e3b570c"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] A vertical scrolling bar fits its labels against its width instead of its height (scour): fixed da1e3b570c. `useFitScope` gains a public `axis` option (`FitAxis` is exported), with a `minor` changeset.",
+       "sha": "da1e3b570c"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] A straight bar's More menu opens on the default side inside a directional run (scour): fixed 7f0202a33d",
+       "sha": "7f0202a33d"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2321-ui.components.Bar-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2183,
+       "total": 2183
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 5.568683600000001,
+     "minutes": 22.689116666666667
+    }
+   ]
+  }
+ ],
+ "commit": "f067470e1792f63e4a6ffe0bb0ef6770f703dbb2",
+ "on": "main",
+ "started": "2026-12-27T21:41:09.796Z"
+}

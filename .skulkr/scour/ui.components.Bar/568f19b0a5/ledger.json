@@ -19,6 +19,7 @@
   "packages/ui/src/components/Bar/BarOverflow.tsx",
   "packages/ui/src/components/Bar/BarPopover.stories.tsx",
   "packages/ui/src/components/Bar/BarPopover.tsx",
+  "packages/ui/src/components/Bar/barCell.tsx",
   "packages/ui/src/components/Bar/barFrames.module.css",
   "packages/ui/src/components/Bar/barItems.tsx",
   "packages/ui/src/components/Bar/barLabel.module.css",
@@ -26,12 +27,15 @@
   "packages/ui/src/components/Bar/barLines.ts",
   "packages/ui/src/components/Bar/barMarks.ts",
   "packages/ui/src/components/Bar/barMenuRoot.ts",
+  "packages/ui/src/components/Bar/barOnce.tsx",
+  "packages/ui/src/components/Bar/barOpened.tsx",
   "packages/ui/src/components/Bar/barOrder.ts",
   "packages/ui/src/components/Bar/barParts.module.css",
   "packages/ui/src/components/Bar/barParts.tsx",
   "packages/ui/src/components/Bar/barSide.ts",
   "packages/ui/src/components/Bar/barTurn.module.css",
   "packages/ui/src/components/Bar/index.ts",
+  "packages/ui/src/components/Bar/layoutStub.fixtures.ts",
   "packages/ui/src/components/Bar/popFace.tsx",
   "packages/ui/src/components/Bar/renderBarLeaf.tsx",
   "packages/ui/src/components/Bar/useBarFold.ts",
@@ -401,6 +405,66 @@
    "at": "2026-12-25T23:59:42.157Z",
    "matcher": "claude-opus-5-6",
    "findings": 14
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.7079714,
+   "minutes": 3.8550999999999997,
+   "at": "2026-12-27T12:27:29.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.7901910000000001,
+   "minutes": 4.2712666666666665,
+   "at": "2026-12-27T12:31:50.247Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 35,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/35-codex.md",
+   "costUsd": 0.6304124,
+   "minutes": 2.951416666666667,
+   "at": "2026-12-27T12:34:52.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 36,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/36-codex.md",
+   "costUsd": 0.5794342,
+   "minutes": 2.3452666666666664,
+   "at": "2026-12-27T12:37:20.158Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 37,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/37-codex.md",
+   "costUsd": 0.6433433,
+   "minutes": 3.24695,
+   "at": "2026-12-27T12:40:39.294Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -835,7 +899,8 @@
     22,
     23,
     25,
-    26
+    26,
+    33
    ],
    "sources": {
     "codex": [
@@ -843,7 +908,8 @@
      22,
      23,
      25,
-     26
+     26,
+     33
     ]
    },
    "fix": [
@@ -944,11 +1010,13 @@
    "confidence": "sure",
    "firstOccasion": 21,
    "sightings": [
-    21
+    21,
+    35
    ],
    "sources": {
     "codex": [
-     21
+     21,
+     35
     ]
    }
   },
@@ -2667,6 +2735,539 @@
      32
     ]
    }
+  },
+  {
+   "id": "D98",
+   "claim": "A vertical Bar with one folded control understates the space the More button needs",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:110 (useBarOverflow)",
+   "severity": "medium",
+   "scenario": "Put a short control such as a one-line readout in a vertical menu bar and give the bar less height than that control. It folds into a taller More button, yet the dock's minimum remains the short readout height after More has been measured. A dock using that minimum can allocate less height than the only visible button needs.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts"
+   ],
+   "size": "line",
+   "cause": "single-item minimum ignores the active overflow trigger",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    37
+   ],
+   "sources": {
+    "codex": [
+     33,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Two default-open menus in a group consume the same default",
+   "where": "packages/ui/src/components/Bar/barOnce.tsx:72 (useBarOnce)",
+   "severity": "medium",
+   "scenario": "Put two independently keyed BarMenus in the same Bar.Group. Open and close the first, while the second has defaultOpen and is still waiting for its first action row. Fold the group into More and mount it again there after the action is registered. The second menu reads the first menu's spent bit and never opens automatically.",
+   "fix": [
+    "packages/ui/src/components/Bar/barOnce.tsx"
+   ],
+   "size": "design",
+   "cause": "one spent bit per outer cell rather than per default",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34,
+    35,
+    36
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34,
+     35,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A fitted menu bar can take its flex sibling's space before trying shorter labels",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:28 (.bar fit-room rule)",
+   "severity": "medium",
+   "scenario": "In a 300 px flex row, put a 120 px nonshrinkable control alongside a Bar with fit and overflow=\"menu\" whose full labels need 240 px. A 180 px allocation would let the label and overflow policies work. Once the fit scope records the full width, the bar's min-inline-size instead resolves against the whole 300 px host and forces the bar to at least 240 px even after the labels shorten. The row overflows and the fit or fold decision can be based on space the bar cannot use without overrunning the row.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css"
+   ],
+   "size": "design",
+   "cause": "fit width floor bypasses flex shrink",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34,
+    35,
+    36,
+    37
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34,
+     35,
+     36,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A fitted vertical menu bar can keep abbreviated labels after its height recovers",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:60 (BarLine)",
+   "severity": "medium",
+   "scenario": "Give a vertical overflow=\"menu\" bar a fixed width and height, with fit enabled and a FitLabel inside a sideways button so shorter forms save height. Shrink the height until the label abbreviates, then restore the original height without changing width. The menu predicate measures height, but the fit scope records and compares the root's inline width before it retries full forms. The label stays abbreviated despite the restored height.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/FitLabel/FitLabel.tsx",
+    "packages/ui/src/components/FitLabel/fitRoom.ts"
+   ],
+   "size": "design",
+   "cause": "overflow axis differs from recovery axis",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34,
+    35,
+    36,
+    37
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34,
+     35,
+     36,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Resizing a menu bar can drop keyboard focus out of the bar",
+   "where": "packages/ui/src/components/Bar/useBarFold.ts:58 (useBarFold)",
+   "severity": "medium",
+   "scenario": "Tab to the last button of a straight menu bar and shrink the window until that button folds. React unmounts the focused line copy, and the new copy sits in the inert measurement lane. The only handoff to More runs after a keyboard reorder, so the resize leaves focus at the document instead of moving it to the visible More trigger.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+   ],
+   "size": "design",
+   "cause": "focus handoff covers reorder only",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34,
+    36
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34,
+     36
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Folding a cell into the More menu discards uncontrolled field edits",
+   "where": "packages/ui/src/components/Bar/BarOverflow.tsx:54 (BarLane)",
+   "severity": "medium",
+   "scenario": "Put a native input with defaultValue or a button with local toggle state in a keyed Bar.Item. Edit it on the line, then resize until it folds. Opening More mounts the item under a different parent and shows its initial state. Widening the bar remounts it again. The item key tracks measurement and reorder but cannot preserve its React state across these parents.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarOverflow.tsx",
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "overflow moves controls by unmounting and remounting them",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    35
+   ],
+   "sources": {
+    "codex": [
+     33,
+     35
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "BarField accepts an inline paint control and silently draws a swatch",
+   "where": "packages/ui/src/components/Bar/BarField.tsx:21 (BarFieldProps)",
+   "severity": "low",
+   "scenario": "Pass kind=\"paint\" and control=\"inline\" to BarField. The shared PropertyControlProps admits the combination and the inline mode is a real PropertyControl option, but the paint branch always supplies control=\"swatch\". The bar's documented swatch-only policy needs to be reflected in the accepted props.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarField.tsx"
+   ],
+   "size": "design",
+   "cause": "inherited props admit an unsupported control variant",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Giving a fitted bar slightly more room can close its open More menu",
+   "where": "packages/ui/src/components/Bar/useBarFold.ts:59 (useBarFold)",
+   "severity": "medium",
+   "scenario": "Open More on a horizontal fit bar that has shortened its labels and folded several cells. Increase its width by a few pixels, leaving too little room for another cell. The fit scope retries full labels and BarLine temporarily holds folding while it fits them again. This produces an empty rest for that render and clears open, so More ends up closed with the same items still folded.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarFold.ts",
+    "packages/ui/src/components/Bar/useBarOverflow.ts",
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "design",
+   "cause": "temporary fit probe is treated as a settled empty overflow",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A straight bar's overflow menu opens to the default side even inside a directional run",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:89 (BarLine)",
+   "severity": "low",
+   "scenario": "A vertical Bar in a RunScope with side=\"right\" has a BarPopover that opens right on the line. Squeeze the same bar into overflow and More opens on the default popover side because BarLine supplies no side to it. The curved path passes its run side explicitly, and regular popover cells use the inherited side.",
+   "size": "line",
+   "cause": "missing run side on the straight overflow trigger",
+   "confidence": "likely",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Keyboard reordering stops at the visible prefix of an overflowing bar",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:178 (useBarReorderKeys)",
+   "severity": "medium",
+   "scenario": "A, B, and C are three equal-width keyed buttons, and the bar has room for A, B and More, with C folded. Alt+Right on B consumes the event but leaves the order A, B, C. The next unit in the container's list is C, so the order should become A, C, B and focus should land on More when B folds.",
+   "size": "function",
+   "cause": "keyboard neighbor lookup only considers mounted line units",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "A vertical scrolling bar fits its labels against its width instead of its height",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:60 (BarLine)",
+   "severity": "medium",
+   "scenario": "In a height-constrained framed vertical bar with fit enabled, place a text-only toggle with a short form that saves height once turned to read along the bar. The bar scrolls as soon as the full form overflows vertically. useFitScope receives no overflow predicate in scroll mode and tests scrollWidth against clientWidth, so the height shortage never triggers shortening.",
+   "size": "function",
+   "cause": "scroll mode uses the default inline-axis overflow test for a column bar",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    37
+   ],
+   "sources": {
+    "codex": [
+     34,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Dividers prevent reordering a container's units across its nested runs",
+   "where": "packages/ui/src/components/Bar/barOrder.ts:80 (orderUnits)",
+   "severity": "medium",
+   "scenario": "A PrefsBar section called text draws text.size, an inner section text.spacing with its own dividers and a gap field, then text.weight. Shift-reordering the spacing group before size writes the order spacing, size, weight for text. The order is recursively applied to three separate text runs because the divider entries break the run, so it cannot change those units' positions.",
+   "size": "design",
+   "cause": "unkeyed dividers split a container before its order is resolved",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Opening the More menu can close it again when the folded cells have FitLabels",
+   "where": "packages/ui/src/components/Bar/useBarFold.ts:60 (useBarFold)",
+   "severity": "medium",
+   "scenario": "Use fit and overflow=\"menu\" with two multi-form labels. Constrain the bar until both labels are at their shortest forms and one is in the lane. Opening More drops that item's measuring copy and renders it outside the bar's fit scope, changing the registered label depths. The fit scope resets to step zero, which makes the bar hold folding while it shortens again. With no folded items during that pass, useBarFold clears open, so More closes even though the user just opened it.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "design",
+   "cause": "opening the menu removes labels from the fit scope that controls the menu's existence",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    35,
+    37
+   ],
+   "sources": {
+    "codex": [
+     34,
+     35,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "A wrapped bar can leave a divider stranded at a row boundary",
+   "where": "packages/ui/src/components/Bar/barFrames.module.css:76 (wrap rule)",
+   "severity": "low",
+   "scenario": "A horizontal bar with wrap and divided draws 50px cells with an 8px gap in a 65px host. Flexbox puts the 1px divider after the first cell on row one and wraps the next cell, leaving a rule with nothing beside it on that row. BarDivider promises no rule at either end of a line.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "design",
+   "cause": "dividers are independent flex items and are trimmed only at the unwrapped list boundaries",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Mounting a sibling nested bar can erase another bar's default-open history",
+   "where": "packages/ui/src/components/Bar/barOnce.tsx:41 (BarOnceScope)",
+   "severity": "medium",
+   "scenario": "Put a nested bar with a keyed default-open View menu inside an outer Bar.Group. After View opens and is closed, add a second nested bar in that group with a different set of keys. Its scope prunes the shared record using the same group prefix, dropping View's record. Folding the group and opening More mounts View again and unexpectedly reopens it.",
+   "size": "design",
+   "cause": "sibling nested bars share one pruning namespace",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    37
+   ],
+   "sources": {
+    "codex": [
+     34,
+     37
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ]
+  },
+  {
+   "id": "D113",
+   "claim": "A left-to-right curved bar can inherit right-to-left drop indicators",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:141 (BarAlong)",
+   "severity": "low",
+   "scenario": "Inside a right-to-left curved toolbar cell, render another curved toolbar with rootAttrs.dir set to ltr and its own reorder handler. Drag an inner cell before an upright inner neighbor. The inner bar reads its order as LTR but leaves --bar-run unset, so the drop indicator inherits -1 from the outer curved bar and appears after the neighbor.",
+   "size": "line",
+   "cause": "only RTL roots set the inherited drop-direction variable",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "The default boolean bar field silently drops the clear operation",
+   "where": "packages/ui/src/components/Bar/BarField.tsx:100 (BarField)",
+   "severity": "medium",
+   "scenario": "Use a three-state Grid field like the clearable PropertyField story, with value, onChange and onClear, and omit control when moving it to BarField. The bar forces the two-state toggle and drops the ability to go from off to unset. The accepted props should preserve the clear operation or require the caller to select a compatible control.",
+   "size": "design",
+   "cause": "forced toggle accepts checkbox-only callback",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "On a straight bar made right-to-left only by CSS, the reorder marker is drawn on the opposite side from where the drop lands",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:386 (straight reorder drop marker)",
+   "severity": "low",
+   "scenario": "Give a straight bar direction: rtl through its className or a host stylesheet, leaving the HTML dir unchanged. The cells lay out right to left and the descending midpoints give the correct insertion gap. The marker uses :dir(rtl), which follows document directionality, so it draws on the opposite physical side of the target from the drop.",
+   "size": "function",
+   "cause": "indicator and layout resolve direction differently",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A control mounted inside an existing cell misses the reorder shortcut annotation",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:117 (useBarReorderKeys)",
+   "severity": "low",
+   "scenario": "A keyed toolbar cell mounts its action button when its own asynchronous data arrives, without rerendering the bar. In a scroll bar the Alt+arrow handler immediately finds the new button's unit and moves it, but the button receives no aria-keyshortcuts until an unrelated bar render. The discoverability annotation should appear when the command becomes available on that control.",
+   "size": "function",
+   "cause": "annotations update only on a bar commit",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "The first reorder can start from a different order than the one on screen",
+   "where": "packages/ui/src/components/Bar/Bar.tsx:114 (Bar)",
+   "severity": "medium",
+   "scenario": "Render keyed children C, B, A with keysOf returning the schema sequence A, B, C, no initial order, and onReorder storing the result. The bar draws C, B, A. With focus on C, Alt+Right targets B but writes A, B, C because C already follows B in the supplied key list. The resulting visible order should be B, C, A.",
+   "fix": [
+    "packages/ui/src/components/Bar/barOrder.ts"
+   ],
+   "size": "function",
+   "cause": "display and reorder derive their initial order independently",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A newly folded cell is mounted twice while the More menu is open",
+   "where": "packages/ui/src/components/Bar/useBarFold.ts:60 (useBarFold)",
+   "severity": "medium",
+   "scenario": "Open More, then add a keyed cell among the folded controls. Until it has been measured, the cell is in both rest and lane. A custom control mounted there with a mount callback or a fixed input id runs the callback twice or produces duplicate IDs for that render. The visible cell and its measurement need to share one mount or avoid simultaneous live copies.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/Bar/BarOverflow.tsx"
+   ],
+   "size": "design",
+   "cause": "newly folded items are rendered in both the interactive and measuring lists",
+   "confidence": "sure",
+   "firstOccasion": 37,
+   "sightings": [
+    37
+   ],
+   "sources": {
+    "codex": [
+     37
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Folded cells are no longer observed for size changes after moving into the measurement lane",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:71 (useBarOverflow)",
+   "severity": "medium",
+   "scenario": "A straight menu bar in a fixed-size host folds one or more cells. With the menu closed, line and lane together still list the same keys in the same order and settled remains true. The rewatch effect therefore keeps its observations on the old elements after React remounts those cells in the lane. If a folded control subsequently becomes narrower while the root and remaining controls keep their sizes, the bar can leave it folded even though it now fits.",
+   "size": "line",
+   "cause": "observer dependencies flatten away the boundary between line and lane",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 37,
+   "sightings": [
+    37
+   ],
+   "sources": {
+    "codex": [
+     37
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Curved bar menus open on the wrong side after a host rotation",
+   "where": "packages/ui/src/components/Bar/barSide.ts:14 (sideAtRun)",
+   "severity": "low",
+   "scenario": "Rotate an Along host by 90 degrees with CSS. A BarMenu whose local outward normal points up still requests top placement, although the outward normal now points to the side of the screen. Where there's room for the requested placement, the portaled menu follows that wrong screen side. More and BarPopover receive the same untransformed placement.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "local curve normal is compared with viewport axes",
+   "confidence": "likely",
+   "firstOccasion": 37,
+   "sightings": [
+    37
+   ],
+   "sources": {
+    "codex": [
+     37
+    ]
+   }
   }
  ],
  "lines": 2937,
@@ -2750,7 +3351,7 @@
    "changed": false
   }
  ],
- "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+ "reviewAt": "616592659507112a773f0d9ace03a741ef58a47b",
  "drifts": [
   {
    "after": 19,
@@ -2765,6 +3366,13 @@
    "to": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
    "kept": 0.981,
    "gained": 3
+  },
+  {
+   "after": 32,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "616592659507112a773f0d9ace03a741ef58a47b",
+   "kept": 1,
+   "gained": 4
   }
  ]
 }
