@@ -123,6 +123,90 @@
    "at": "2026-12-22T23:21:25.945Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5851525,
+   "minutes": 3.3235333333333337,
+   "at": "2026-12-27T13:29:39.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.47424140000000004,
+   "minutes": 2.8644166666666666,
+   "at": "2026-12-27T13:32:43.643Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4981285,
+   "minutes": 3.1057,
+   "at": "2026-12-27T13:35:52.641Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4911308,
+   "minutes": 2.6635,
+   "at": "2026-12-27T13:38:39.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.661448,
+   "minutes": 3.6848,
+   "at": "2026-12-27T13:42:28.648Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5410301000000001,
+   "minutes": 3.1846166666666664,
+   "at": "2026-12-27T13:45:59.513Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.42025819999999997,
+   "minutes": 2.32565,
+   "at": "2026-12-27T13:48:25.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -942,13 +1026,15 @@
    "sightings": [
     6,
     8,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      6,
      8,
-     10
+     10,
+     11
     ]
    }
   },
@@ -1263,23 +1349,26 @@
    "where": "packages/forge/src/vite/typedoc/json.ts:161 (indexProject)",
    "severity": "medium",
    "scenario": "A component's props type targets the reflection ID of a re-export → links resolve through exportOf, but the props collector's byId lookup misses that same ID and cannot collect the underlying declaration's props.",
-   "size": "function",
+   "size": "design",
    "cause": "re-export chains populate only the link index",
    "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
     8,
-    9
+    9,
+    11
    ],
    "sources": {
     "codex": [
      8,
-     9
+     9,
+     11
     ]
    },
    "fix": [
     "packages/forge/src/vite/typedoc/json.ts",
-    "packages/forge/src/vite/typedoc/collect.ts"
+    "packages/forge/src/vite/typedoc/collect.ts",
+    "packages/forge/src/vite/typedoc/index.ts"
    ]
   },
   {
@@ -1447,6 +1536,643 @@
    "sources": {
     "codex": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A standalone probe can exit before it answers or removes its directory",
+   "where": "packages/forge/src/vite/watchProbe.ts:104 (fileEventsArrive)",
+   "severity": "medium",
+   "scenario": "A Node diagnostic script uses top-level `await fileEventsArrive()` with no other active handles. The filesystem watch, rewrite interval, and deadline are all unreferenced. Node can exit with the await unsettled and the temporary directory still present. The standalone call should get its answer and complete cleanup.",
+   "size": "function",
+   "cause": "all probe handles are unreferenced",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Passing the documented probe explicitly switches it to testing the temp filesystem",
+   "where": "packages/forge/src/vite/watchProbe.ts:154 (warnWhenWatchIsSilent)",
+   "severity": "low",
+   "scenario": "On a dev server rooted on a mounted filesystem, `watchProbe({ probe: fileEventsArrive })` tests the OS temp filesystem even though the plugin documents this function as its default. It can report healthy events from temp while the project mount misses them. The warning also treats this exact callback as the built-in probe.",
+   "size": "line",
+   "cause": "built-in callback identity is checked only for warning text",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A plugin that loads a file before recovery's load hook can prevent recovery from tracking that file",
+   "where": "packages/forge/src/vite/watchRecovery.ts:244 (watchRecovery load hook)",
+   "severity": "medium",
+   "scenario": "An earlier Vite plugin with a pre-ordered load hook reads a real source file and returns its code, such as a custom loader for Markdown. Vite stops calling load hooks after that result. Recovery reaches transform without a pending read and never stamps the module, leaving edits missed by the watcher undiscoverable in both requests and sweeps.",
+   "size": "design",
+   "cause": "tracking depends on a short-circuiting load hook",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Request-only recovery leaves server-rendered modules stale",
+   "where": "packages/forge/src/vite/watchRecovery.ts:261 (watchRecovery transform hook)",
+   "severity": "medium",
+   "scenario": "With the documented `watchRecovery({ quietMs: Infinity })`, an SSR page loads a module through `server.ssrLoadModule('/data.ts')`, then an edit goes unreported. Subsequent renders can keep the cached value. Sweeps are off, and the only request check is client URL middleware, which the SSR module load never traverses.",
+   "size": "design",
+   "cause": "request checks run only in client middleware",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Recovery replays changes while a configured write-settle delay is still running",
+   "where": "packages/forge/src/vite/watchServed.ts:6 (WATCH_LATENCY_MS)",
+   "severity": "medium",
+   "scenario": "A project uses Vite's `server.watch.awaitWriteFinish: true`, which chokidar gives a two-second stability threshold. After a normal save, a module request at one second replays a synthetic change, and the working watcher later reports the same save. A write still being assembled can therefore be served early, and one save can cause two updates.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts",
+    "packages/forge/src/vite/watchServed.ts"
+   ],
+   "size": "design",
+   "cause": "fixed latency ignores configured watcher delays",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Learning dependencies can forget imports from an invalidated stylesheet variant",
+   "where": "packages/forge/src/vite/watchRecovery.ts:51 (pulledInBy)",
+   "severity": "medium",
+   "scenario": "Vite has served a CSS file both as a JS import and as a direct stylesheet. A change invalidates both variants, and one variant finishes a transform with a different set of asset imports, for example when a CSS plugin branches on the direct request. Dependency learning replaces the entire file's dependency set from only the finished variant, dropping the other variant's still-relevant imports. A missed edit to one of those dependencies can go unrecovered until that variant transforms again.",
+   "fix": [
+    "packages/forge/src/vite/watchServed.ts"
+   ],
+   "size": "design",
+   "cause": "partial module snapshots replace the file-wide dependency set",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The first look at a CSS dependency can accept a missed edit as already served",
+   "where": "packages/forge/src/vite/watchServed.ts:93 (depStampOf)",
+   "severity": "medium",
+   "scenario": "Vite serves `sheet.css` with an inlined `@import './part.css'` and recovery has not learned the dependency yet. Before the first sweep or repeat request, a copy with preserved timestamps replaces `part.css` with different contents and an older mtime. Recovery adopts that mtime as its initial stamp because it predates the importer read. Later checks see no discrepancy and keep serving the old inlined CSS.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "design",
+   "cause": "a post-transform stat assumes older timestamps predate the read",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Closing a dev server leaves its startup watch probe running",
+   "where": "packages/forge/src/vite/watchProbe.ts:179 (watchProbe configureServer hook)",
+   "severity": "low",
+   "scenario": "A middleware-mode dev server is restarted or closed just after startup on a volume whose events are silent. The old probe keeps its filesystem watch and rewrite interval until the five-second deadline. It can also log about the closed server after a replacement has started its own probe. Closing the old server should cancel its probe and clean up its directory.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "design",
+   "cause": "probe lifetime is detached from server teardown",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Dropping an import forgets that a deleted dependency was also served directly",
+   "where": "packages/forge/src/vite/watchServed.ts:170 (servedFiles setDeps)",
+   "severity": "low",
+   "scenario": "A browser loads `part.css` directly, and `sheet.css` also inlines it. Recovery handles the deletion of `part.css`, replacing its module stamps with `'gone'`. While it is missing, the user removes the import from `sheet.css`. Relearning that sheet's dependencies drops the tombstone even though Vite had served `part.css` independently. If the file is recreated without an event, the sweep cannot push its return to the page.",
+   "size": "design",
+   "cause": "deletion tombstones discard direct-module ownership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A raw stylesheet request can hide a missed edit to its inlined dependency",
+   "where": "packages/forge/src/vite/watchServed.ts:182 (stamp)",
+   "severity": "medium",
+   "scenario": "Serve `sheet.css` with `@import './part.css'`, edit `part.css` without a watcher event, and have the server-side module runner import `sheet.css?raw` before the first sweep learns the CSS import. The server-side read bypasses HTTP recovery and replaces the file-wide read time. The first sweep uses that newer time to stamp `part.css` as current even though the served CSS still contains its old text.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "design",
+   "cause": "dependency baseline shared across module variants",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The default watch probe cannot check a read-only cache directory",
+   "where": "packages/forge/src/vite/watchProbe.ts:137 (probeDirOf)",
+   "severity": "low",
+   "scenario": "Point Vite's cache at an existing read-only cache directory while serving a writable workspace. The probe selects the cache if it is on the same device, or aborts if creating or statting it throws. The warning then says the check could not run, even though the source root can host the probe on the relevant filesystem.",
+   "size": "function",
+   "cause": "cache directory failure has no root fallback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A standalone stylesheet load hides a missed edit to the same stylesheet inlined elsewhere",
+   "where": "packages/forge/src/vite/watchServed.ts:197 (pulledIn)",
+   "severity": "medium",
+   "scenario": "Serve `sheet.css` with `@import './part.css'`. Before the first quiet sweep, save `part.css` without an event and load its URL directly. That standalone load sees the new content and stamps the file. The sweep then learns the inline dependency but skips stamping it because it already has a stamp. The old copy in `sheet.css` is never refreshed.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "design",
+   "cause": "standalone stamps suppress inline dependency baselines",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A preserved modification time can cause a second event for a healthy watch",
+   "where": "packages/forge/src/vite/watchServed.ts:67 (provesAge)",
+   "severity": "low",
+   "scenario": "Restore a previously modified source file using `cp -p` or rename an older saved copy over it, then request its module before the genuine event arrives. Its old modification time makes recovery replay the change immediately. The genuine event is processed when it arrives, so Vite and watcher listeners handle the same replacement twice.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "design",
+   "cause": "source modification time treated as the age of a replacement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A TypeDoc link to an entry-point module never reaches the href callback",
+   "where": "packages/forge/src/vite/typedoc/json.ts:134 (indexProject)",
+   "severity": "low",
+   "scenario": "Generate TypeDoc for multiple entry points and use a comment link targeting one of the named entry-point modules. TypeDoc supplies the module reflection's numeric ID. The module branch walks its children without registering the module ID, so Forge renders the label as code even when the caller can supply a URL for the entry point.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/print.ts",
+    "apps/forge/vite.config.ts"
+   ],
+   "size": "function",
+   "cause": "module reflections omitted from the link index",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Namespace links in Forge point to missing reference pages",
+   "where": "packages/forge/src/vite/typedoc/json.ts:144 (indexProject)",
+   "severity": "low",
+   "scenario": "A component prop's TypeDoc comment links by reflection ID to an exported namespace such as ui's motifs. Forge records the namespace as a symbol and apps/forge's href callback makes a symbol route for motifs. The reference builder's listedIn expands namespaces into their members and emits no symbol for the namespace itself, so the generated link has no destination. A link to the namespace should use an existing reference destination or render as text.",
+   "fix": [
+    "apps/forge/vite.config.ts",
+    "scripts/lib/reference/project.ts"
+   ],
+   "size": "design",
+   "cause": "namespace indexing assumes a symbol page exists",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The first failed edit to a stylesheet can make its CSS partials unrecoverable",
+   "where": "packages/forge/src/vite/watchRecovery.ts:253 (watchRecovery transform hook)",
+   "severity": "medium",
+   "scenario": "On a fresh server, request a stylesheet whose imported partial has a CSS syntax error. Vite's CSS transform throws before it records its dependency graph, and recovery's pre-transform hook has only stamped the parent stylesheet. Fix just the partial while OS events are silent. The quiet sweep has no entry to check for the partial, even though this is the edit that can clear the error overlay. Recovery needs to retain the dependency paths read by failed stylesheet transforms as well.",
+   "fix": [
+    "packages/forge/src/vite/watchServed.ts"
+   ],
+   "size": "design",
+   "cause": "dependency discovery requires a successful transform",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Explicit code links lose their code formatting when the label contains a backtick",
+   "where": "packages/forge/src/vite/typedoc/print.ts:196 (inlineTag)",
+   "severity": "low",
+   "scenario": "Write a prop doc with an explicit `@linkcode` to a formatting helper and use a template literal as its display label. The literal's backticks send the label through the same inline-markdown path as `@linkplain`, so the backticks are interpreted as markup or the label renders as ordinary text. The explicit code tag should render the full literal label as code, including its backticks.",
+   "fix": [
+    "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+   ],
+   "size": "design",
+   "cause": "backtick heuristic overrides explicit linkcode tag",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A source alias can hide genuine story wrappers reached through a built entry",
+   "where": "packages/forge/src/vite/wrappers.ts:96 (forgeKinds)",
+   "severity": "low",
+   "scenario": "In a Vite setup that aliases `@weasel-js/forge` to its source entry, import meta as usual and use a linked helper that re-exports story from the same package's built entry by file path. The runtime accepts the built wrapper through the shared brand. Forge's fallback recognizes the built declaration as belonging to the forge package, but resolves the bare specifier again under the same global alias and compares against the source declaration a second time. The built callee is never identified as forge's story, so an otherwise valid story can be omitted from the index.",
+   "size": "design",
+   "cause": "fallback reuses aliased resolution instead of checking the reached installation",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "An unversioned unscoped package can supply another package's component docs",
+   "where": "packages/forge/src/vite/typedoc/json.ts:136 (indexProject)",
+   "severity": "low",
+   "scenario": "Generate TypeDoc JSON in packages mode for an unscoped package named widgets with version metadata omitted. A consumer asks for docs for its own Button in src/Button.tsx, while the JSON only documents widgets' Button at that same package-relative path. The top-level widgets module does not populate packageOf, so exportIn accepts the sole suffix match and displays the other package's docs. Identifying widgets as the documented package would let exportIn reject the match.",
+   "fix": [
+    "packages/forge/src/vite/typedoc/index.ts"
+   ],
+   "size": "design",
+   "cause": "package ownership inferred only from version metadata or scoped names",
+   "confidence": "likely",
+   "recurs": "D25",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A default before a required tuple rest element is printed as omittable",
+   "where": "packages/forge/src/vite/typedoc/print.ts:153 (signatureParts)",
+   "severity": "low",
+   "scenario": "TypeDoc documents a handle method implemented as set(mode: string = 'auto', ...args: [id: number]): void. The caller must pass a mode or an explicit undefined before the id. The method signature is printed with mode?: string because the entire rest parameter is skipped when computing the last required position. The signature should show mode: string | undefined in that position.",
+   "size": "function",
+   "cause": "rest parameters assumed to have no required arguments",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "An asynchronous watcher failure can leave a long-running probe pending forever",
+   "where": "packages/forge/src/vite/watchProbe.ts:38 (watchDir)",
+   "severity": "low",
+   "scenario": "Use fileEventsArrive with the documented Infinity deadline and a probe filesystem whose native watcher starts but later emits a terminal error while probe writes still succeed. The error handler ignores the failure, leaving no watcher capable of answering and no deadline. The probe keeps rewriting its file and never cleans up. A watcher that fails after startup should settle and release the probe, as a synchronous startup failure does.",
+   "size": "function",
+   "cause": "asynchronous watcher errors discarded",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "First request through a module alias can serve a stale transform",
+   "where": "packages/forge/src/vite/watchRecovery.ts:193 (startRecovery)",
+   "severity": "medium",
+   "scenario": "With request-only recovery enabled, first serve `/entry.ts`, then edit it without a watcher event and wait out the watcher latency. Request the same module for the first time as `/entry`, which Vite resolves to the existing module. Recovery checks only known URL aliases before serving, so Vite can return the old cached transform or a 304. The finish callback learns the alias only after that response.",
+   "size": "function",
+   "cause": "URL resolution comes after freshness checking",
+   "confidence": "likely",
+   "recurs": "D24",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Printing a conditional infer constraint drops required parentheses",
+   "where": "packages/forge/src/vite/typedoc/print.ts:8 (typeText)",
+   "severity": "low",
+   "scenario": "Document a method overload that uses a type such as `T extends [infer V extends (Mode extends 'text' ? string : number)] ? V : never`. TypeDoc serializes the constraint as a conditional. Forge emits `infer V extends Mode extends 'text' ? string : number` inside the tuple, which TypeScript cannot parse there as that constraint.",
+   "size": "line",
+   "cause": "infer constraint printed without conditional grouping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "FSEvents detection ignores Chokidar's watcher limit",
+   "where": "packages/forge/src/vite/watchSettle.ts:35 (watchBackend)",
+   "severity": "low",
+   "scenario": "A macOS process already has 128 FSEvents watcher entries in Vite's bundled Chokidar and starts another Vite server with default watch settings. Chokidar's `canUse()` rejects FSEvents at that limit and defaults the new watcher to polling. Forge still says FSEvents because the module loads, skips write settling and runs an OS-event probe for a polling server.",
+   "fix": [
+    "packages/forge/src/vite/watchProbe.ts"
+   ],
+   "size": "design",
+   "cause": "backend detection models module availability without Chokidar capacity",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Request-time recovery confuses modules selected by URL query",
+   "where": "packages/forge/src/vite/watchRecovery.ts:66 (requestPathOf)",
+   "severity": "medium",
+   "scenario": "A Vite resolver uses `?theme=light` and `?theme=dark` to map one URL pathname to two separate local files. Request both, then edit the first file without a watcher event with `quietMs: Infinity`. Both transform stamps use one pathname key and the second request overwrites the first file's mapping. A new request for the light theme checks the dark source and can return stale light output.",
+   "size": "function",
+   "cause": "query removal collapses distinct module identities",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Reusing the same recovery plugin instance twice leaves its first timer running",
+   "where": "packages/forge/src/vite/watchRecovery.ts:238 (watchRecovery.configureServer)",
+   "severity": "medium",
+   "scenario": "Compose Vite plugin arrays that both include the same `watchRecovery()` instance. Both configure hooks pass the comparison with `self` and install middleware, listeners and a sweep timer. The second recovery replaces the first in the environment map, so closing the server stops only the last recovery and leaves the first timer retaining the old server.",
+   "size": "function",
+   "cause": "duplicate selection by identity without idempotent setup",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Failed loads keep their pending stamps beyond the stated expiry",
+   "where": "packages/forge/src/vite/watchServed.ts:26 (pendingReads.set)",
+   "severity": "low",
+   "scenario": "A Vite load plugin throws for source modules after recovery's pre-load hook, as in the no-transform case covered by the stamp tests. If the editor leaves that failed page idle, the saved module IDs and stamps remain for the life of the server. The one-minute expiry runs only inside a subsequent `set`, so a large failed batch is retained indefinitely while idle.",
+   "fix": [
+    "packages/forge/src/vite/watchRecovery.ts"
+   ],
+   "size": "function",
+   "cause": "pending-read expiry is tied to another load",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Request-time recovery replays edits before a configured polling watcher can report them",
+   "where": "packages/forge/src/vite/watchRecovery.ts:157 (startRecovery.check)",
+   "severity": "low",
+   "scenario": "Configure Vite with `server.watch: { usePolling: true, interval: 1000 }` and request a previously served module just over 500 ms after editing it immediately after a poll. Recovery emits a synthetic change while the healthy polling watcher is still within its configured interval. When that watcher polls and sees the same edit, it emits another change, so Vite and Forge can handle one save twice and the first warning incorrectly attributes it to a missed event.",
+   "fix": [
+    "packages/forge/src/vite/watchServed.ts"
+   ],
+   "size": "design",
+   "cause": "the fixed replay latency ignores the watcher's detection interval",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -1742,7 +2468,7 @@
  },
  "lines": 892,
  "firstArea": "forge.vite.part2_3",
- "reviewAt": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+ "reviewAt": "2fea15745b6e8ffb311083bdfc57eadfb5d988b9",
  "fixMoves": [
   {
    "run": 678,
@@ -1759,6 +2485,12 @@
    "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
    "kept": 0.946,
    "gained": 1
+  },
+  {
+   "after": 10,
+   "from": "333317b583c26578d9efccebf4cf32c7063f0bb4",
+   "to": "2fea15745b6e8ffb311083bdfc57eadfb5d988b9",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1779,6 +2511,15 @@
    "from": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
    "to": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
    "changed": false
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "d04273b2ce8b98c66c2ae90ed282437260d144f5",
+   "to": "333317b583c26578d9efccebf4cf32c7063f0bb4",
+   "changed": true
   }
  ]
 }

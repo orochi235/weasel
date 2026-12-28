@@ -11,6 +11,7 @@
  * the browser's own face for the name.
  */
 
+import { createPart } from '@weasel-js/registry';
 import type { FontStyle } from './fontStyle';
 import { cssFamilyName, cssString, cssUnescape } from './cssFamily';
 import { resolveFontVariant } from './resolveFontVariant';
@@ -29,10 +30,7 @@ interface Loaded {
 /** Private CSS family per registered outline variant, keyed `family|weight|style`: each holds that one face, so
  *  CSS has only the variant the canvas resolved to match. */
 const names = new Map<string, string>();
-/** Faces added to each document's font set, keyed `family|weight|style`. A document matches only the faces in its own
- *  set, so text in an iframe needs its own. */
-const facesOf = new WeakMap<Document, Map<string, Loaded>>();
-/** The documents `facesOf` has faces for, held weakly so an iframe's goes with its frame. */
+/** The documents {@link facesIn} has made a map for, held weakly so an iframe's goes with its frame. */
 const documents = new Set<WeakRef<Document>>();
 const warned = new Set<string>();
 
@@ -45,15 +43,12 @@ function faceClassFor(doc: Document | undefined): typeof FontFace | undefined {
   return typeof FontFace === 'undefined' ? undefined : FontFace;
 }
 
-function facesIn(doc: Document): Map<string, Loaded> {
-  let faces = facesOf.get(doc);
-  if (!faces) {
-    faces = new Map();
-    facesOf.set(doc, faces);
-    documents.add(new WeakRef(doc));
-  }
-  return faces;
-}
+/** Faces added to a document's font set, keyed `family|weight|style`. A document matches only the faces in its own
+ *  set, so text in an iframe needs its own. */
+const facesIn = createPart((doc: Document): Map<string, Loaded> => {
+  documents.add(new WeakRef(doc));
+  return new Map();
+});
 
 /** Every document still alive that DOM text was asked for in. */
 function liveDocuments(): Document[] {
@@ -228,10 +223,10 @@ function ensureFace(doc: Document, family: string, weight: number, style: FontSt
 /** @internal Test seam — module state. */
 export function _resetDomFacesForTests(): void {
   for (const doc of liveDocuments()) {
-    for (const { face } of facesIn(doc).values()) if (face) doc.fonts?.delete(face);
-    facesOf.delete(doc);
+    const faces = facesIn(doc);
+    for (const { face } of faces.values()) if (face) doc.fonts?.delete(face);
+    faces.clear();
   }
-  documents.clear();
   names.clear();
   warned.clear();
 }

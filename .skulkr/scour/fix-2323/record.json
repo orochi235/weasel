@@ -376,5 +376,17 @@
  ],
  "commit": "f067470e1792f63e4a6ffe0bb0ef6770f703dbb2",
  "on": "main",
- "started": "2026-12-27T21:46:13.792Z"
+ "started": "2026-12-27T21:46:13.792Z",
+ "landing": "main merged 565424a4bb by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 0,
+   "ok": false,
+   "why": "its last gate names no failure of its own",
+   "at": "2026-12-27T23:49:16.657Z"
+  }
+ ],
+ "finished": "2026-12-27T23:49:17.381Z",
+ "landedAt": "2026-12-27T23:18:05.000Z"
 }

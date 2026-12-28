@@ -1,19 +1,26 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import type { VarsState } from './varsHistory';
+import type { TrialTheme } from './trialTheme';
+import type { VarsState } from './varsState';
+import type { AxisChoice } from '@weasel-js/theme';
 
 export type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 
+/** What a save was attempted from: the theme and the axis values it writes into, and the committed edits it writes. */
+export interface SaveAttempt {
+  readonly theme: string;
+  readonly selection: AxisChoice;
+  readonly committed: VarsState;
+}
+
 /**
- * A trial's last save: whether one is in flight, what it reported, and the theme and committed state it reported it
- * for. It is kept with the trial rather than with a panel, so a save landing while another trial is focused is still
+ * A trial's last save: whether one is in flight, what it reported, and what the report is about. It is kept with the trial rather than with a panel, so a save landing while another trial is focused is still
  * reported when this one is shown again.
  */
 export interface SaveRecord {
   readonly saving: boolean;
   readonly notice: Notice | null;
-  readonly theme: string;
-  /** The committed state the notice is about; null while saving. */
-  readonly committed: VarsState | null;
+  /** The attempt; for one that saved, with the committed state it left. */
+  readonly about: SaveAttempt;
 }
 
 const records = new Map<string, SaveRecord>();
@@ -24,22 +31,21 @@ export const subscribeSaveRecords = changed.subscribe;
 export const saveRecordOf = (key: string): SaveRecord | undefined => records.get(key);
 
 /** Starts a save for `key`, which a closed trial's later answer finds gone. */
-export function startSave(key: string, theme: string): void {
-  records.set(key, { saving: true, notice: null, theme, committed: null });
+export function startSave(key: string, about: SaveAttempt): void {
+  records.set(key, { saving: true, notice: null, about });
   changed.emit();
 }
 
-/** Reports a save of `key`, unless its trial closed since it started. */
-export function reportSave(key: string, notice: Notice, committed: VarsState): void {
-  const was = records.get(key);
-  if (!was) return;
-  records.set(key, { ...was, saving: false, notice, committed });
+/** Reports a save of `key`, unless its trial closed since it started. `about` is what the notice stands for. */
+export function reportSave(key: string, notice: Notice, about: SaveAttempt): void {
+  if (!records.has(key)) return;
+  records.set(key, { saving: false, notice, about });
   changed.emit();
 }
 
-/** Whether `record`'s notice is about `theme` as it is now committed. */
-export const isCurrent = (record: SaveRecord, theme: string, committed: VarsState): boolean =>
-  record.theme === theme && record.committed !== null && deepEqual(record.committed, committed);
+/** Whether `shown` is the theme, at the axis values, `about` was attempted from. */
+export const isSameTheme = (about: SaveAttempt, shown: Pick<TrialTheme, 'name' | 'selection'>): boolean =>
+  about.theme === shown.name && deepEqual(about.selection, shown.selection);
 
 /** Drops the record of `key`. */
 export function dropSave(key: string): void {

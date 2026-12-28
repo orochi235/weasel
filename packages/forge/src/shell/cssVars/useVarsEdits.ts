@@ -1,12 +1,14 @@
-import { type TokenScale, usePersistedState } from '@weasel-js/labkit';
+import type { TokenScale } from '@weasel-js/labkit';
 import type { TokenChange } from '@weasel-js/ui/components/TokenPanel';
-import { useMemo } from 'react';
-import { type CssOverrides, useCssOverrides } from './overrides';
-import { liveScales, scaleValuesFor } from './themeScales';
-import { SCALES_VALUE, type VarsChange, useVarsHistory, type VarsHistory, type VarsState } from './varsHistory';
+import type { CssOverrides } from './overrides';
+import { scaleValuesFor } from './themeScales';
+import type { ShownTheme } from './trialTheme';
+import { useVarsHistory, type VarsHistory } from './varsHistory';
+import { mergeChanges, type VarsChange } from './varsState';
 
 /** The CSS variable edits of the trial this is rendered inside, and how to make one. */
 export interface VarsEdits {
+  /** The overrides the trial shows, previews included, as `edited` does. */
   readonly overrides: CssOverrides;
   /** The scale each edited group's overrides were generated from. */
   readonly edited: Readonly<Record<string, TokenScale>>;
@@ -23,54 +25,36 @@ export interface VarsEdits {
   cancelPreview(): void;
 }
 
-/** Overrides each of `changes`' variables, or drops its override for `null`. */
-function written(changes: readonly TokenChange[]): VarsChange {
-  const changed = new Set(changes.map((change) => change.name));
-  const set = changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]));
-  return {
-    tokens: [...changed],
-    apply: (now) => ({ ...now, overrides: Object.fromEntries([...Object.entries(now.overrides).filter(([name]) => !changed.has(name)), ...set]) }),
-  };
-}
+/** Overrides each of `changes`' variables, or drops its override for `null`, the last change to a variable winning. */
+const written = (changes: readonly TokenChange[]): VarsChange => ({
+  overrides: Object.fromEntries(changes.map(({ name, value }) => [name, value])),
+  scales: {},
+});
 
-/** Regenerates `group`'s steps from `next`; null where the group has no scale. */
-function scaled(group: string, next: TokenScale): VarsChange | null {
-  const values = scaleValuesFor(group, next);
+/** Regenerates every step `group`'s scale has in `theme` from `next`; null where the group has no scale. */
+function scaled(group: string, next: TokenScale, theme: ShownTheme): VarsChange | null {
+  const values = scaleValuesFor(group, next, theme);
   if (!values) return null;
-  return {
-    tokens: values.map(([name]) => name),
-    apply: (now) => ({ overrides: { ...now.overrides, ...Object.fromEntries(values) }, scales: { ...now.scales, [group]: next } }),
-  };
+  // Kept with the edit, so a save can tell whether the scale it lands in still has these steps.
+  const tokens = values.map(([name]) => name);
+  return { overrides: Object.fromEntries(values), scales: { [group]: { ...next, tokens } } };
 }
 
-/** The trial's variable overrides and scale edits, each change one undoable step. The trial's views follow the overrides. */
-export function useVarsEdits(): VarsEdits {
-  const [overrides, setOverrides] = useCssOverrides();
-  const [edited, setEdited] = usePersistedState<Readonly<Record<string, TokenScale>>>(SCALES_VALUE, {}, { scope: 'trial' });
-  const state = useMemo<VarsState>(() => ({ overrides, scales: edited }), [overrides, edited]);
-  const opened = useVarsHistory(state, (to) => {
-    setOverrides(to.overrides);
-    setEdited(to.scales);
-  });
-  // A scale edit no step shows any more is dropped with the last of its overrides, by an edit or a save alike.
-  const live = (next: VarsState): VarsState => ({ ...next, scales: liveScales(next.scales, next.overrides) });
-  const history: VarsHistory = {
-    ...opened,
-    commit: (change, key) => opened.commit({ tokens: change.tokens, apply: (state) => live(change.apply(state)) }, key),
-    settle: (before, clean) => opened.settle(before, (state) => live(clean(state))),
-  };
+/**
+ * The trial's variable overrides and scale edits, each change one undoable step. The trial's views follow the
+ * overrides. A scale edit generates the steps the scale has in `theme`, the one the trial shows.
+ */
+export function useVarsEdits(theme: ShownTheme): VarsEdits {
+  const { state, history } = useVarsHistory();
   const write = (changes: readonly TokenChange[]) => history.commit(written(changes), `token:${changes.map((change) => change.name).join(' ')}`);
   const editScale = (group: string, next: TokenScale) => {
-    const change = scaled(group, next);
+    const change = scaled(group, next, theme);
     if (change) history.commit(change, `scale:${group}`);
   };
   const previewWrite = (changes: readonly TokenChange[]) => history.preview(written(changes));
-  const previewScale = (group: string, next: TokenScale, steps?: readonly TokenChange[]) => {
-    const change = scaled(group, next);
-    if (!change) return;
-    if (!steps) return history.preview(change);
-    const over = written(steps);
-    history.preview({ tokens: [...change.tokens, ...over.tokens], apply: (state) => over.apply(change.apply(state)) });
+  const previewScale = (group: string, next: TokenScale, steps: readonly TokenChange[] = []) => {
+    const change = scaled(group, next, theme);
+    if (change) history.preview(mergeChanges(change, written(steps)));
   };
-  return { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview: history.cancel };
+  return { overrides: state.overrides, edited: state.scales, history, write, editScale, previewWrite, previewScale, cancelPreview: history.cancel };
 }

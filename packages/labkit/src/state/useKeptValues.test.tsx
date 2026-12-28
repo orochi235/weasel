@@ -40,6 +40,41 @@ it('reads and updates a kept value after its component unmounts, and makes none 
   expect(seen).toBe(2);
 });
 
+it('gives every component of a trial one object, which sets a value and hears one change or go', async () => {
+  const kept: (KeptValues | null)[] = [];
+  function Probe({ at }: { at: number }) {
+    kept[at] = useKeptValues();
+    return null;
+  }
+  render(
+    <Persistence storageKey="kept-shared" storage={createMemoryAdapter()}>
+      <TrialIdContext.Provider value="t1">
+        <Probe at={0} />
+        <Probe at={1} />
+      </TrialIdContext.Provider>
+      <TrialIdContext.Provider value="t2">
+        <Probe at={2} />
+      </TrialIdContext.Provider>
+    </Persistence>,
+  );
+  await waitFor(() => expect(kept).toHaveLength(3));
+  const [values, same, other] = kept as [KeptValues, KeptValues, KeptValues];
+  expect(same).toBe(values);
+  expect(other).not.toBe(values);
+
+  let heard = 0;
+  const stop = values.subscribe('n', () => (heard += 1));
+  other.set('n', 5);
+  values.set('m', 5);
+  expect(heard).toBe(0);
+  values.set('n', 1);
+  expect(values.read('n')).toBe(1);
+  expect(heard).toBe(1);
+  stop();
+  values.set('n', 2);
+  expect(heard).toBe(1);
+});
+
 it('is null with nothing above it to keep values', () => {
   let kept: KeptValues | null | undefined;
   function Probe() {

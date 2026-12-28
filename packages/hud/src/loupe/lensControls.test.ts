@@ -333,7 +333,7 @@ it('puts a canceled pin drag back on the content the pin held, though the camera
 
 it.each(['follow', 'glass'] as const)('puts a canceled pin drag from %s back in that mode, aimed where it was', (aimMode) => {
   const surface: LoupeSurface = {
-    lens: () => B, covers: () => false, sample: () => null, hidden: () => false, gone: () => false, changed: () => {},
+    lens: () => B, inLens: () => true, covers: () => false, sample: () => null, hidden: () => false, gone: () => false, changed: () => {},
   };
   const model = createLoupeModel({ surface, aimMode });
   model.aimAt({ x: 300, y: 250 });

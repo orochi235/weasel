@@ -7,7 +7,7 @@ import { createTrialFrames, TrialFramesContext } from './trialFrames';
 import { TrialHost } from './TrialHost';
 
 const persisted = vi.hoisted(() => ({ value: { '--wzl-accent': 'red' } as Record<string, string> }));
-vi.mock('./cssVars/overrides', () => ({ useCssOverrides: () => [persisted.value] }));
+vi.mock('./cssVars/useCssOverrides', () => ({ useCssOverrides: () => persisted.value }));
 
 afterEach(() => {
   for (const el of Array.from(document.head.querySelectorAll('[data-fg-globals], [data-fg-overrides]'))) el.remove();

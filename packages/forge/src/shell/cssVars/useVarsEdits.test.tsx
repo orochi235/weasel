@@ -5,9 +5,12 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { THEME_SOURCES } from '@weasel-js/theme';
 import { scaleValuesFor } from './themeScales';
+import { useCssOverrides } from './useCssOverrides';
 import { useVarsEdits, type VarsEdits } from './useVarsEdits';
-import type { VarsState } from './varsHistory';
+import type { VarsState } from './varsState';
 
+/** A theme with no definition, whose scales are taken to be weasel's. */
+const THEME = { chain: undefined, selection: {} };
 const factors = THEME_SOURCES.weasel?.scales?.['font-size']?.factors as number[];
 const fontScale = { tokens: [], base: 20, rule: { kind: 'factors' as const, factors } };
 const fontSteps = (scaleValuesFor('font', fontScale) ?? []).map(([name]) => name);
@@ -16,7 +19,7 @@ const fontSteps = (scaleValuesFor('font', fontScale) ?? []).map(([name]) => name
 async function mount(count: number, settings: { history?: { coalesceMs: number } } = {}) {
   const edits: VarsEdits[] = [];
   function Probe({ at }: { at: number }) {
-    edits[at] = useVarsEdits();
+    edits[at] = useVarsEdits(THEME);
     return null;
   }
   const wrap = (children: ReactNode) => (
@@ -41,7 +44,7 @@ const without = (...names: string[]) => (state: VarsState): VarsState => ({
 async function mountHidable() {
   const edits: VarsEdits[] = [];
   function Probe({ at }: { at: number }) {
-    edits[at] = useVarsEdits();
+    edits[at] = useVarsEdits(THEME);
     return null;
   }
   const storage = createMemoryAdapter();
@@ -91,6 +94,14 @@ describe('useVarsEdits', () => {
     expect(edits[0]!.overrides).toEqual({});
   });
 
+  it('ends a batch that changes one variable twice at its last change, a reset too', async () => {
+    const edits = await mount(1);
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '8px' }, { name: '--wzl-a', value: null }]));
+    expect(edits[0]!.overrides).toEqual({});
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: null }, { name: '--wzl-a', value: '8px' }]));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '8px' });
+  });
+
   it('drops a scale edit once none of its steps is overridden', async () => {
     const edits = await mount(1);
     expect(fontSteps.length).toBeGreaterThan(1);
@@ -106,7 +117,7 @@ describe('useVarsEdits', () => {
   it('reaches the trial’s live view from one that unmounted, as a save that lands after a remount does', async () => {
     const edits: VarsEdits[] = [];
     function Probe({ at }: { at: number }) {
-      edits[at] = useVarsEdits();
+      edits[at] = useVarsEdits(THEME);
       return null;
     }
     const storage = createMemoryAdapter();
@@ -126,7 +137,7 @@ describe('useVarsEdits', () => {
     act(() => edits[1]!.write([{ name: '--wzl-b', value: 'blue' }]));
     await act(async () => {});
 
-    const now = gone.current();
+    const now = gone.committed();
     expect(now.overrides).toEqual({ '--wzl-a': 'red', '--wzl-b': 'blue' });
     act(() => gone.settle(now, without('--wzl-a')));
     expect(edits[1]!.overrides).toEqual({ '--wzl-b': 'blue' });
@@ -303,6 +314,54 @@ describe('a commit that changes nothing', () => {
     expect(edits[0]!.overrides).toEqual({});
   });
 
+  /** `--wzl-a` at 12px, a step nothing later merges into, with a coalesce window that stays open. */
+  async function atTwelve() {
+    const edits = await mount(1, { history: { coalesceMs: 60_000 } });
+    const write = (name: string, value: string) => act(async () => edits[0]!.write([{ name, value }]));
+    await write('--wzl-a', '12px');
+    act(() => edits[0]!.history.step('undo'));
+    act(() => edits[0]!.history.step('redo'));
+    return { edits, write };
+  }
+
+  it('leaves no step for an edit changed back within the coalesce window, and starts a new one after it', async () => {
+    const { edits, write } = await atTwelve();
+    await write('--wzl-b', 'red');
+    await write('--wzl-b', 'blue');
+    act(() => edits[0]!.history.step('undo'));
+    await write('--wzl-a', '13px');
+    await write('--wzl-a', '12px');
+    expect(edits[0]!.history.canRedo).toBe(false);
+    await write('--wzl-a', '14px');
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '12px' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+
+  it('leaves no step for commits in one tick that end where they began', async () => {
+    const { edits } = await atTwelve();
+    await act(async () => {
+      edits[0]!.write([{ name: '--wzl-a', value: '13px' }]);
+      edits[0]!.write([{ name: '--wzl-a', value: '12px' }]);
+    });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+  });
+
+  it('leaves no step for an edit changed back beside an open drag, which stays open', async () => {
+    const { edits, write } = await atTwelve();
+    await act(async () => edits[0]!.previewWrite([{ name: '--wzl-c', value: '1px' }]));
+    await write('--wzl-b', 'red');
+    await act(async () => edits[0]!.write([{ name: '--wzl-b', value: null }]));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '12px', '--wzl-c': '1px' });
+    act(() => edits[0]!.cancelPreview());
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '12px' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+  });
+
   it('lets go of a drag released where it began, with no step', async () => {
     const edits = await mount(1, { history: { coalesceMs: 0 } });
     act(() => edits[0]!.write([{ name: '--wzl-a', value: '6px' }]));
@@ -314,5 +373,104 @@ describe('a commit that changes nothing', () => {
     act(() => edits[0]!.history.step('undo'));
     expect(edits[0]!.overrides).toEqual({});
     expect(edits[0]!.history.canUndo).toBe(false);
+  });
+});
+
+describe('two views of one trial', () => {
+  const twoViews = () => mount(2, { history: { coalesceMs: 0 } });
+
+  for (const [dragging, committing] of [[0, 1], [1, 0]] as const) {
+    it(`keeps a commit in view ${committing} when the drag held in view ${dragging} is canceled, and out of its step`, async () => {
+      const edits = await twoViews();
+      act(() => edits[dragging]!.previewWrite([{ name: '--wzl-a', value: '20px' }]));
+      await act(async () => {});
+      expect(edits[committing]!.overrides).toEqual({ '--wzl-a': '20px' });
+      expect(edits[committing]!.history.committed().overrides).toEqual({});
+      act(() => edits[committing]!.write([{ name: '--wzl-b', value: 'red' }]));
+      await act(async () => {});
+      expect(edits[dragging]!.overrides).toEqual({ '--wzl-a': '20px', '--wzl-b': 'red' });
+
+      act(() => edits[dragging]!.cancelPreview());
+      expect(edits[committing]!.overrides).toEqual({ '--wzl-b': 'red' });
+      act(() => edits[dragging]!.history.step('undo'));
+      expect(edits[committing]!.overrides).toEqual({});
+      expect(edits[committing]!.history.canUndo).toBe(false);
+    });
+
+    it(`leaves the drag held in view ${dragging} open when view ${committing} cancels, steps, or commits the same variable`, async () => {
+      const edits = await twoViews();
+      act(() => edits[dragging]!.previewWrite([{ name: '--wzl-a', value: '20px' }]));
+      await act(async () => {});
+      act(() => edits[committing]!.cancelPreview());
+      expect(edits[dragging]!.overrides).toEqual({ '--wzl-a': '20px' });
+      act(() => edits[committing]!.write([{ name: '--wzl-a', value: '5px' }]));
+      await act(async () => {});
+      expect(edits[dragging]!.overrides).toEqual({ '--wzl-a': '20px' });
+      act(() => edits[committing]!.history.step('undo'));
+      expect(edits[dragging]!.overrides).toEqual({ '--wzl-a': '20px' });
+      act(() => edits[committing]!.history.step('redo'));
+      act(() => edits[dragging]!.cancelPreview());
+      expect(edits[committing]!.overrides).toEqual({ '--wzl-a': '5px' });
+    });
+  }
+
+  it('keeps edits both make in one tick, and undoes them', async () => {
+    const edits = await twoViews();
+    act(() => {
+      edits[0]!.write([{ name: '--wzl-a', value: 'red' }]);
+      edits[1]!.write([{ name: '--wzl-b', value: 'blue' }]);
+    });
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': 'red', '--wzl-b': 'blue' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[1]!.overrides).toEqual({});
+    expect(edits[1]!.history.canUndo).toBe(false);
+  });
+});
+
+describe('a drag nobody ends', () => {
+  /** A view of trial `t1` over `storage`, the overrides its trial shows beside it, and what hides or closes them. */
+  async function open(storage: ReturnType<typeof createMemoryAdapter>) {
+    const seen: { edits?: VarsEdits; shown?: unknown } = {};
+    function View() {
+      seen.edits = useVarsEdits(THEME);
+      return null;
+    }
+    function Trial() {
+      seen.shown = useCssOverrides();
+      return null;
+    }
+    const tree = (view: boolean) => (
+      <Persistence storageKey="vars-test" storage={storage}>
+        <TrialIdContext.Provider value="t1">
+          {view ? <View /> : null}
+          <Trial />
+        </TrialIdContext.Provider>
+      </Persistence>
+    );
+    const { rerender, unmount } = render(tree(true));
+    await waitFor(() => expect(seen.edits).toBeDefined());
+    return { seen, hide: () => rerender(tree(false)), close: () => act(async () => unmount()) };
+  }
+
+  it('shows in the trial while it is held, and goes with its view', async () => {
+    const { seen, hide } = await open(createMemoryAdapter());
+    act(() => seen.edits!.write([{ name: '--wzl-a', value: '1px' }]));
+    act(() => seen.edits!.previewWrite([{ name: '--wzl-a', value: '20px' }]));
+    expect(seen.shown).toEqual({ '--wzl-a': '20px' });
+    hide();
+    expect(seen.shown).toEqual({ '--wzl-a': '1px' });
+  });
+
+  it('is not kept for the next page, which has the edits before it and their steps', async () => {
+    const storage = createMemoryAdapter();
+    const first = await open(storage);
+    act(() => first.seen.edits!.write([{ name: '--wzl-a', value: '1px' }]));
+    act(() => first.seen.edits!.previewScale('font', fontScale));
+    await first.close();
+    const { seen } = await open(storage);
+    expect(seen.edits!.overrides).toEqual({ '--wzl-a': '1px' });
+    expect(seen.edits!.edited).toEqual({});
+    act(() => seen.edits!.history.step('undo'));
+    expect(seen.shown).toEqual({});
   });
 });

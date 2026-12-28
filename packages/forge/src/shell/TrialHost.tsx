@@ -21,7 +21,7 @@ import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import type { A11yOutcome, StoryGlobals, StoryLayout, ToFrame } from '../protocol/messages';
-import { useCssOverrides } from './cssVars/overrides';
+import { useCssOverrides } from './cssVars/useCssOverrides';
 import { createHighlightHold } from './highlightHold';
 import { useHostReveal } from './hostReveal';
 import { GLOBALS_KEY } from './globals';
@@ -92,7 +92,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
   const globals = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], storyGlobals, copy?.globals);
-  const [persisted] = useCssOverrides();
+  const persisted = useCssOverrides();
   const reactId = useId();
   const hostId = copy?.id ?? trialId ?? reactId;
   const [host, setHost] = useState<HTMLDivElement | null>(null);

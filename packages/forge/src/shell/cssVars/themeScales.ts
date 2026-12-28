@@ -1,17 +1,17 @@
 import { refitScale, type TokenScale, type TokenScaleRule } from '@weasel-js/labkit';
-import { THEME_SOURCES, TOKEN_MANIFEST } from '@weasel-js/theme';
-import { scale as generateScale } from '@weasel-js/theme/engine';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { THEME_SOURCES, TOKEN_MANIFEST, tokenGroupOf } from '@weasel-js/theme';
+import { type ScaleDef, scale as generateScale, stepsAt } from '@weasel-js/theme/engine';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { overrideValue } from './overrides';
 import { scaleAt, type ScaleEdit } from './saveScales';
-import { DEFAULT_THEME, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
+import { DEFAULT_THEME, type ShownTheme, TOKEN_PREFIX } from './trialTheme';
 
 const MANIFEST = new Map(TOKEN_MANIFEST.map((token) => [token.name, token]));
 
-interface ScaleSource {
+export interface ScaleSource {
   readonly name: string;
   readonly group: string;
-  readonly steps: readonly string[];
+  /** The tokens of its steps, in the order its rule gives them. */
   readonly tokens: readonly string[];
   /** The definition's rule, or its kind alone when a parameter is a reference or varies by axis. */
   readonly rule: TokenScaleRule | TokenScaleRule['kind'];
@@ -19,45 +19,55 @@ interface ScaleSource {
 
 const literal = (v: unknown): v is number => typeof v === 'number';
 
-/** The weasel theme's scales, as the panel can regenerate them. */
-const SCALE_SOURCES: readonly ScaleSource[] = Object.entries(THEME_SOURCES[DEFAULT_THEME]?.scales ?? {}).flatMap(([name, def]) => {
-  if (!Array.isArray(def.steps)) return [];
-  const steps = def.steps as readonly string[];
-  const tokens = steps.map((step) => `${TOKEN_PREFIX}${name}-${step}`);
-  const group = MANIFEST.get(tokens[0] ?? '')?.group;
-  if (!group) return [];
-  const factors = Array.isArray(def.factors) && def.factors.every(literal) ? (def.factors as number[]) : null;
-  const rule: ScaleSource['rule'] =
-    def.factors !== undefined
-      ? factors
-        ? { kind: 'factors', factors }
-        : 'factors'
-      : def.ratio !== undefined
-        ? literal(def.ratio)
-          ? { kind: 'ratio', ratio: def.ratio }
-          : 'ratio'
-        : literal(def.step)
-          ? { kind: 'step', step: def.step }
-          : 'step';
-  return [{ name, group, steps, tokens, rule }];
-});
+/**
+ * The scales `theme` has at the axis values it is shown at, as the panel can regenerate them, or weasel's for a theme
+ * with no definition. A scale whose steps differ by an axis that is not known is left out.
+ */
+export function scaleSources(theme?: ShownTheme): ScaleSource[] {
+  const definition = theme?.chain?.merged ?? THEME_SOURCES[DEFAULT_THEME];
+  const selection = theme?.selection ?? {};
+  const byGroup = new Map<string, ScaleSource>();
+  for (const [name, def] of Object.entries(definition?.scales ?? {})) {
+    const steps = stepsAt(def, selection, definition ?? {});
+    const group = tokenGroupOf(`${name}-`);
+    if (!steps?.length || byGroup.has(group)) continue;
+    byGroup.set(group, { name, group, tokens: steps.map((step) => `${TOKEN_PREFIX}${name}-${step}`), rule: ruleOf(def) });
+  }
+  return [...byGroup.values()];
+}
+
+function ruleOf(def: ScaleDef): ScaleSource['rule'] {
+  if (def.factors !== undefined) {
+    return Array.isArray(def.factors) && def.factors.every(literal) ? { kind: 'factors', factors: def.factors as number[] } : 'factors';
+  }
+  if (def.ratio !== undefined) return literal(def.ratio) ? { kind: 'ratio', ratio: def.ratio } : 'ratio';
+  return literal(def.step) ? { kind: 'step', step: def.step } : 'step';
+}
+
+const sourceOf = (group: string, theme: ShownTheme | undefined): ScaleSource | undefined => scaleSources(theme).find((source) => source.group === group);
 
 /**
- * Each of the tokens of `group`'s scale and the value `next` gives it, or `undefined` when the theme has no such scale
- * or `next` does not fit it.
+ * Each of the tokens of `group`'s scale in `theme` and the value `next` gives it, or `undefined` when the theme has no
+ * such scale or `next` has not one factor for each.
  */
-export function scaleValuesFor(group: string, next: TokenScale): [string, string][] | undefined {
-  const source = SCALE_SOURCES.find((sc) => sc.group === group);
-  return source && fits(source, next) ? scaleValues(source, next) : undefined;
+export function scaleValuesFor(group: string, next: TokenScale, theme?: ShownTheme): [string, string][] | undefined {
+  const source = sourceOf(group, theme);
+  return source && scaleValues(source.tokens, next);
 }
 
-/** Whether `edit` can generate `source`'s steps: an edit persisted before the theme's steps changed may not. */
-function fits(source: ScaleSource, edit: TokenScale | undefined): edit is TokenScale {
-  return edit !== undefined && (edit.rule.kind !== 'factors' || edit.rule.factors.length === source.steps.length);
-}
+/** Whether `edit` was made of `source`'s steps: one made before the theme changed may name others, or another order. */
+const fits = (source: ScaleSource, edit: TokenScale | undefined): edit is TokenScale =>
+  edit !== undefined && deepEqual(edit.tokens, source.tokens) && scaleValues(source.tokens, edit) !== undefined;
 
-/** `value` in px, which the theme's scales are in, and which a zero needs no unit for; otherwise NaN. */
-const inPx = (value: string): number => Number(/^([+-]?[\d.]+(?:e[+-]?\d+)?)px$/i.exec(value.trim())?.[1] ?? (/^[+-]?0+$/.test(value.trim()) ? 0 : NaN));
+/** A CSS number, and `px` where it has that unit. */
+const PX = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)(px)?$/i;
+
+/** `value` in px, which the theme's scales are in, and which a zero, however written, needs no unit for; otherwise NaN. */
+function inPx(value: string): number {
+  const [, number, unit] = PX.exec(value.trim()) ?? [];
+  const amount = Number(number ?? NaN);
+  return amount === 0 ? 0 : unit === undefined ? NaN : amount;
+}
 
 /** What a step showing `value` counts as: its px, the theme's own for an amount in another unit, or NaN for no amount. */
 function stepAmount(name: string, value: string): number {
@@ -66,31 +76,24 @@ function stepAmount(name: string, value: string): number {
   return Number.isNaN(px) ? inPx(MANIFEST.get(name)?.defaultValue ?? '') : px;
 }
 
-/** Each of a scale's tokens and the value `next` gives it. */
-function scaleValues(source: ScaleSource, next: TokenScale): [string, string][] {
-  const { rule } = next;
-  const values = generateScale(source.steps, {
-    base: next.base,
-    ...(rule.kind === 'factors' ? { factors: rule.factors } : rule.kind === 'ratio' ? { ratio: rule.ratio } : { step: rule.step }),
-  });
-  return source.steps.flatMap((step, i) => {
-    const value = getOwn(values, step);
-    const name = source.tokens[i];
-    return value !== undefined && name !== undefined ? [[name, value]] : [];
-  });
+/** Each of `tokens` and the value `next` gives it, or undefined when it has not one factor for each. */
+function scaleValues(tokens: readonly string[], { base, rule }: TokenScale): [string, string][] | undefined {
+  if (rule.kind === 'factors' && rule.factors.length !== tokens.length) return undefined;
+  const by = rule.kind === 'factors' ? { factors: rule.factors } : rule.kind === 'ratio' ? { ratio: rule.ratio } : { step: rule.step };
+  return Object.entries(generateScale(tokens, { base, ...by }));
 }
 
 /** The px `scale` gives each of `source`'s steps. */
-const generatedAmounts = (source: ScaleSource, scale: TokenScale): number[] => scaleValues(source, scale).map(([, value]) => inPx(value));
+const generatedAmounts = (source: ScaleSource, scale: TokenScale): number[] =>
+  (scaleValues(source.tokens, scale) ?? []).map(([, value]) => inPx(value));
 
-/** A scale as its theme's definition gives it, or read back from what its steps show where the definition does not say. */
-function standingScale(source: ScaleSource, amounts: readonly number[], theme: TrialTheme | undefined): TokenScale {
-  const given = theme?.definition && scaleAt(theme.definition, source.name, theme.selection);
+/** A scale as its theme's definitions give it, or read back from what its steps show where they do not say. */
+function standingScale(source: ScaleSource, amounts: readonly number[], theme: ShownTheme | undefined): TokenScale {
+  const given = theme?.chain && scaleAt(theme.chain.merged, source.name, theme.selection);
   const scale = given && { tokens: source.tokens, ...given };
   if (fits(source, scale)) return scale;
   const read = readBack(source, amounts);
-  if (theme?.definition) return read;
-  // Another theme's steps need not follow this rule: where they do not, the rule is fitted to them.
+  // The steps need not follow the source's rule: where they do not, the rule is fitted to them.
   const follows = generatedAmounts(source, read).every((amount, i) => amount === amounts[i]);
   return follows ? read : refitScale(read, read.rule.kind, amounts);
 }
@@ -118,10 +121,10 @@ export function scalesFor(
   values: ReadonlyMap<string, string>,
   overrides: Readonly<Record<string, string>>,
   edited: Readonly<Record<string, TokenScale>>,
-  theme?: TrialTheme,
+  theme?: ShownTheme,
 ): Record<string, TokenScale> {
   const out: Record<string, TokenScale> = {};
-  for (const source of SCALE_SOURCES) {
+  for (const source of scaleSources(theme)) {
     const amounts = source.tokens.map((name) => stepAmount(name, values.get(name) ?? ''));
     if (amounts.some(Number.isNaN)) continue;
     const own = source.tokens.some((name) => overrideValue(overrides, name) !== undefined) ? getOwn(edited, source.group) : undefined;
@@ -130,20 +133,13 @@ export function scalesFor(
   return out;
 }
 
-/** The tokens of `group`'s scale; none when the theme has no such scale. */
-export const scaleTokens = (group: string): readonly string[] => SCALE_SOURCES.find((source) => source.group === group)?.tokens ?? [];
-
 /** `edited` without the edit of a group none of whose steps is overridden any more, which no step shows. */
 export function liveScales(
   edited: Readonly<Record<string, TokenScale>>,
   overrides: Readonly<Record<string, string>>,
 ): Readonly<Record<string, TokenScale>> {
-  const idle = SCALE_SOURCES.filter(
-    (source) => getOwn(edited, source.group) !== undefined && source.tokens.every((name) => overrideValue(overrides, name) === undefined),
-  );
-  if (idle.length === 0) return edited;
-  const groups = new Set(idle.map((source) => source.group));
-  return Object.fromEntries(Object.entries(edited).filter(([group]) => !groups.has(group)));
+  const live = Object.entries(edited).filter(([, { tokens }]) => tokens.some((name) => overrideValue(overrides, name) !== undefined));
+  return live.length === Object.keys(edited).length ? edited : Object.fromEntries(live);
 }
 
 /** An edited scale, and the steps of it that still hold what its edit generated. */
@@ -167,28 +163,35 @@ export interface EditedScale extends UnsavedScale {
  * by hand after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value, or
  * emptied, is refused, since the step would then show the edit's value where the trial showed the theme's; so is one
  * no step of which holds what it generated, whose base and seeds would change tokens the trial never showed changed,
- * and one whose steps no longer match the theme's.
+ * and one whose steps are not those `theme` has now, in name and order.
  */
-export function editedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): EditedScale[] {
-  return SCALE_SOURCES.flatMap((source): EditedScale[] => {
-    const edit = getOwn(edited, source.group);
-    if (edit === undefined) return [];
-    const { name, group } = source;
-    const asEdit = { base: edit.base, rule: edit.rule };
-    if (!fits(source, edit)) return [{ name, group, tokens: [], edit: asEdit, refused: 'its steps no longer match the theme’s' }];
-    const tokens = scaleValues(source, edit)
+export function editedScales(
+  edited: Readonly<Record<string, TokenScale>>,
+  overrides: Readonly<Record<string, string>>,
+  theme?: ShownTheme,
+): EditedScale[] {
+  return Object.entries(edited).map(([group, edit]): EditedScale => {
+    const source = sourceOf(group, theme);
+    const tokens = (scaleValues(edit.tokens, edit) ?? [])
       .filter(([token, value]) => overrideValue(overrides, token) === value)
       .map(([token]) => token);
-    const refused = !source.tokens.every((token) => overrideValue(overrides, token) !== undefined)
-      ? 'a step of it was reset or emptied, which the scale would then change'
-      : tokens.length === 0
-        ? 'every step of it was edited by hand since'
-        : null;
-    return [{ name, group, tokens, edit: asEdit, refused }];
+    const refused =
+      !source || !fits(source, edit)
+        ? 'its steps no longer match the theme’s'
+        : !source.tokens.every((token) => overrideValue(overrides, token) !== undefined)
+          ? 'a step of it was reset or emptied, which the scale would then change'
+          : tokens.length === 0
+            ? 'every step of it was edited by hand since'
+            : null;
+    return { name: source?.name ?? group, group, tokens, edit: { base: edit.base, rule: edit.rule }, refused };
   });
 }
 
 /** The edited scales a save can write as far as the trial's overrides go: {@link editedScales} less those refused. */
-export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): UnsavedScale[] {
-  return editedScales(edited, overrides).flatMap(({ refused, ...scale }) => (refused === null ? [scale] : []));
+export function unsavedScales(
+  edited: Readonly<Record<string, TokenScale>>,
+  overrides: Readonly<Record<string, string>>,
+  theme?: ShownTheme,
+): UnsavedScale[] {
+  return editedScales(edited, overrides, theme).flatMap(({ refused, ...scale }) => (refused === null ? [scale] : []));
 }

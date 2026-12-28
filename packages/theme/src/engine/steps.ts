@@ -36,7 +36,10 @@ function axesIn(v: unknown, into: Record<string, { default: string; values: Reco
   return into;
 }
 
-/** The step names `derive` gives an entry at a full selection, or undefined where it gives it none. */
+/**
+ * The step names `derive` gives a ramp or scale entry at `sel`, or undefined where it gives it none or `sel` leaves out
+ * an axis they differ by.
+ */
 export function stepsAt(entry: unknown, sel: AxisChoice, scope: StepScope): string[] | undefined {
   const picked = pick(entry, sel);
   if (!picked.ok || typeof picked.value !== 'object' || picked.value === null) return undefined;

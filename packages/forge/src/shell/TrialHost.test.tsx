@@ -10,7 +10,7 @@ import { createTrialFrames, TrialFramesContext } from './trialFrames';
 import { TrialHost } from './TrialHost';
 
 const persisted = vi.hoisted(() => ({ value: {} as Record<string, string> }));
-vi.mock('./cssVars/overrides', () => ({ useCssOverrides: () => [persisted.value] }));
+vi.mock('./cssVars/useCssOverrides', () => ({ useCssOverrides: () => persisted.value }));
 
 afterEach(() => {
   persisted.value = {};
