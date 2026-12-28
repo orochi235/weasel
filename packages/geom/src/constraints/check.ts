@@ -18,6 +18,11 @@ export function residualSize(r: ArrayLike<number>, at: number, rows: number): nu
   return rows === 1 ? Math.abs(r[at]) : Math.hypot(r[at], r[at + 1]);
 }
 
+function withinRounding(residual: ArrayLike<number>, slack: ArrayLike<number>, rows: number, tolerance: number): boolean {
+  const excess = (k: number) => Math.max(0, Math.abs(residual[k]) - slack[k]);
+  return (rows === 1 ? excess(0) : Math.hypot(excess(0), excess(1))) <= tolerance;
+}
+
 /** The length of `p`'s handle `h` as `map` reads it. */
 const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined, map?: ConstraintProjections[number]) => {
   if (!h) return 0;
@@ -150,7 +155,7 @@ export function unsatisfiedConstraints(
     }), param);
     if (rounding) byCoordinate.forEach((row, k) => { for (const [v, d] of row) slack[k] += Math.abs(d) * rounding(v); });
     const rows = residualRows(c);
-    if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
+    if (!withinRounding(r, slack, rows, tolerance)) out.push(i);
   });
   return out;
 }

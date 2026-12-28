@@ -242,3 +242,10 @@ it.each([1, -1])('composes intended meetings through translated readings at scal
     { kind: 'horizontal', segment: [0, 2] },
   ], new Set(), [[undefined, view(scale, 1, -10 * scale)], [undefined, view(scale, 1, 10)]])).toEqual([]);
 });
+
+
+it('checks storage rounding in each coincidence residual axis', () => {
+  expect(unsatisfiedConstraints([P(0, 32768), P(Math.fround(0.003), 32768)], [
+    { kind: 'coincident', anchors: [0, 1] },
+  ], { float32: true })).toEqual([0]);
+});
