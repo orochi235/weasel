@@ -146,9 +146,11 @@ const FN_WRAPS = new WeakMap<object, (...args: unknown[]) => unknown>();
 
 function wrapParams<F extends (...args: never[]) => unknown>(fn: F | undefined, tunings: readonly ActionTuning[], at: number): F | undefined {
   if (!fn) return fn;
-  const inner = FN_WRAPS.get(fn) ?? fn as (...args: unknown[]) => unknown;
+  const inner = FN_WRAPS.get(fn) ?? fn as unknown as (...args: unknown[]) => unknown;
   const wrapped = function (this: unknown, ...args: unknown[]): unknown {
-    setOwn(args, at, tunedParams(tunings, getOwn(args, at) as Record<string, unknown> | undefined));
+    const params = tunedParams(tunings, args.at(at) as Record<string, unknown> | undefined);
+    args.length = Math.max(args.length, at + 1);
+    args.splice(at, 1, params);
     return inner.apply(this, args);
   } as unknown as F;
   FN_WRAPS.set(wrapped, inner);
@@ -239,7 +241,7 @@ export function tuneAction(action: Action, tunings: readonly ActionTuning[]): Ac
   const layers = [...prior, ...added];
   const params = layers.flatMap((t) => t.params ? [t.params] : []);
   const out = added.reduce(tuneOnce, action);
-  const enabled = layers.findLast((t) => t.enabled)?.enabled ?? action.enabled;
+  const enabled = layers.reduce((gate, t) => t.enabled ?? gate, action.enabled);
   const original = action.invoker && WRAPS.get(action.invoker);
   const invoker = original?.params ? original.inner : action.invoker;
   const tuned: TunedAction = {
