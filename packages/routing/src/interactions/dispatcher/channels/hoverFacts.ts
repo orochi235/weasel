@@ -36,31 +36,33 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
 
   /** Send the hover-off owed, if any, for a pointer now at `now`, holding its modifiers: from where `to` found it, in the
    *  same view, or else where the hover did. `crossed` for another view on the surface. A view that closed hears none. */
-  const settle = (now: Hover, to: Facts | null, how: { crossed?: true } = {}): void => {
+  const settle = (now: Hover, to: Facts | null, how: { crossed?: true } = {}): boolean => {
     const off = owed;
     owed = null;
-    if (!off) return;
+    if (!off) return false;
     const last = to && sameRoute(to.view, off.view) ? to : off;
     const routed = core.routedView();
-    if (!core.restoreRoute(off.view)) return;
+    if (!core.restoreRoute(off.view)) return false;
     try {
       const { clientX, clientY } = last.at;
       const w = toWorld(clientX, clientY) ?? last.world;
-      dispatch({
+      return dispatch({
         kind: 'hover', off: true, ...how, x: w.x, y: w.y, clientX, clientY,
         ...last.where, altKey: now.altKey, ctrlKey: now.ctrlKey, metaKey: now.metaKey, shiftKey: now.shiftKey,
         from: whereOf(off.where),
-      });
+      }) === 'handled';
     } finally { core.setRoutedView(routed); }
   };
 
-  const settleCrossing = (at: Hover): boolean => {
+  const settleCrossing = (at: Hover) => {
     const route = core.saveRoute();
-    if (owed && !sameRoute(owed.view, route)) settle(at, null, { crossed: true });
-    if (!sample || sameRoute(sample.view, route)) return false;
-    sample = null;
-    stale = false;
-    return true;
+    const crossed = sample !== null && !sameRoute(sample.view, route);
+    if (crossed) {
+      sample = null;
+      stale = false;
+    }
+    const handled = owed !== null && !sameRoute(owed.view, route) && settle(at, null, { crossed: true });
+    return { crossed, handled };
   };
 
   const forget = (): void => {
@@ -73,22 +75,23 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     /** What was last found under `at`, if it was found there in the view routed now. */
     whereAt: (at: Hover): UnderPointer | undefined => (sample?.at === at && sameRoute(sample.view, core.saveRoute()) ? sample.where : undefined),
     /** Report a hover at `at`. */
-    hover(at: Hover): void {
-      settleCrossing(at);
+    hover(at: Hover): boolean {
+      const { handled } = settleCrossing(at);
       const next = factsAt(at);
-      if (!next) return;
+      if (!next) return handled;
       const w = next.world;
       const from = sample && sameRoute(sample.view, next.view) ? { from: whereOf(sample.where) } : {};
       const held = pointersHeld() > 0 ? { held: true } : {};
       sample = owed = next;
       stale = false;
-      dispatch({ kind: 'hover', x: w.x, y: w.y, clientX: at.clientX, clientY: at.clientY, ...next.where, ...from, ...held });
+      const result = dispatch({ kind: 'hover', x: w.x, y: w.y, clientX: at.clientX, clientY: at.clientY, ...next.where, ...from, ...held });
+      return handled || result === 'handled';
     },
     /** The pointer moved under a press no binding hears. */
     unheard(): void { if (sample) stale = true; },
     /** The pointer let go at `at`: the next hover's `from` is there, not where it was pressed. */
     released(at: Hover): void {
-      const crossed = settleCrossing(at);
+      const { crossed } = settleCrossing(at);
       if (!crossed && !stale && sample?.at.clientX === at.clientX && sample.at.clientY === at.clientY) return;
       sample = factsAt(at);
       stale = false;

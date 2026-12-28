@@ -243,9 +243,12 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   };
 
   const reportMove = (at: Hover): void => {
-    if (heard()) reports.hover(at);
-    else reports.unheard();
-    paint.refresh(true);
+    if (!heard()) {
+      reports.unheard();
+      paint.refresh(true);
+      return;
+    }
+    paint.refresh(!reports.hover(at));
   };
 
   const leave = (pointerId?: number, mods?: Mods): void => {
