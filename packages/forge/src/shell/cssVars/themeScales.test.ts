@@ -28,6 +28,14 @@ describe('scalesFor', () => {
     expect(scalesFor(new Map([...stock, [tokens[at]!, '1rem']]), {}, {}).font).toEqual(ruled);
   });
 
+  it('counts a zero as zero however it is written, with or without a unit', () => {
+    const space = weasel.scales?.space?.steps as readonly string[];
+    for (const zero of ['0', '0.0', '.0', '-0', '0e3', '0px']) {
+      const shown = new Map(space.map((step, i) => [`--wzl-space-${step}`, i === 0 ? zero : `${i * 2}px`]));
+      expect([zero, scalesFor(shown, {}, {}).space?.base]).toEqual([zero, 0]);
+    }
+  });
+
   it('shows the base and rule the theme defines, whatever a step is pinned or overridden to', () => {
     const font = weasel.scales?.['font-size'];
     const base = (weasel.seeds?.['ui-base'] as unknown as Record<string, number>).comfortable!;

@@ -56,8 +56,15 @@ function fits(source: ScaleSource, edit: TokenScale | undefined): edit is TokenS
   return edit !== undefined && (edit.rule.kind !== 'factors' || edit.rule.factors.length === source.steps.length);
 }
 
-/** `value` in px, which the theme's scales are in, and which a zero needs no unit for; otherwise NaN. */
-const inPx = (value: string): number => Number(/^([+-]?[\d.]+(?:e[+-]?\d+)?)px$/i.exec(value.trim())?.[1] ?? (/^[+-]?0+$/.test(value.trim()) ? 0 : NaN));
+/** A CSS number, and `px` where it has that unit. */
+const PX = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)(px)?$/i;
+
+/** `value` in px, which the theme's scales are in, and which a zero, however written, needs no unit for; otherwise NaN. */
+function inPx(value: string): number {
+  const [, number, unit] = PX.exec(value.trim()) ?? [];
+  const amount = Number(number ?? NaN);
+  return amount === 0 ? 0 : unit === undefined ? NaN : amount;
+}
 
 /** What a step showing `value` counts as: its px, the theme's own for an amount in another unit, or NaN for no amount. */
 function stepAmount(name: string, value: string): number {
