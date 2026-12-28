@@ -1,0 +1,1611 @@
+{
+ "area": "svg.write",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/write/coverage.ts",
+  "packages/svg/src/write/decorateXml.ts",
+  "packages/svg/src/write/idPrefix.ts",
+  "packages/svg/src/write/pathForm.ts",
+  "packages/svg/src/write/prettyXml.ts",
+  "packages/svg/src/write/serialize.ts",
+  "packages/svg/src/write/serializeBounds.ts",
+  "packages/svg/src/write/serializeOptions.ts",
+  "packages/svg/src/write/strokeAttrs.ts",
+  "packages/svg/src/write/warm.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6002425,
+   "minutes": 3.2723,
+   "at": "2026-12-26T22:51:42.445Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4814542,
+   "minutes": 2.3396166666666667,
+   "at": "2026-12-26T22:54:06.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6663759,
+   "minutes": 3.3679,
+   "at": "2026-12-26T22:57:34.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5317778,
+   "minutes": 2.9680166666666667,
+   "at": "2026-12-26T23:00:44.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6824052,
+   "minutes": 4.196666666666666,
+   "at": "2026-12-26T23:05:05.261Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The automatic viewBox crops live text that overflows its box.",
+   "where": "packages/svg/src/serializeBounds.ts:24 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "Export an unwrapped text node with a 20-unit-wide box and a 100-unit-wide line without specifying viewBox. The SVG draws the whole line, but the fallback viewBox ends at the box edge and crops it.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "bounds use the text layout box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D2",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Adding a display decoration to a hidden node produces invalid XML.",
+   "where": "packages/svg/src/serialize.ts:176 (nodeXml)",
+   "severity": "medium",
+   "scenario": "Serialize an identified hidden node with decorate.attrsOf returning { display: \"none\" }. The markup gets display from the decoration and then gets a second display attribute from the hidden flag, so the generated SVG fails to parse.",
+   "size": "function",
+   "cause": "hidden attribute injected after attribute deduplication",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D29",
+    "sightings": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A stroke-only trim exports with the original untrimmed framing.",
+   "where": "packages/svg/src/serialize.ts:61 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "A 1000-unit unfilled line trimmed to its final 10 units is written as that short segment, but the automatic viewBox still spans the full 1000 units because it measures the supplied tree. The trimmed ink should fill the same framing as an equivalent short line exported directly.",
+   "size": "function",
+   "cause": "bounds measured before trim lowering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D36",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The automatic viewBox can crop a non-scaling stroke when a group scales its geometry down.",
+   "where": "packages/svg/src/serializeBounds.ts:30 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "A path with a 10-pixel non-scaling stroke is inside a group with scale(0.1), and output width equals the resulting viewBox width. The bounds walk scales the stroke expansion by 0.1 along with the path. The emitted stroke still extends five pixels on each side, leaving ink outside the document.",
+   "size": "function",
+   "cause": "screen stroke expansion computed before group transform",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D42",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A decorated stylesheet containing a CDATA terminator makes the serialized SVG malformed.",
+   "where": "packages/svg/src/serialize.ts:95 (serializeSvg)",
+   "severity": "low",
+   "scenario": "The supplied style includes a quoted selector attribute value containing \"]]>\". The serializer escapes ampersands and less-than signs, but writes the forbidden sequence directly in XML character data, making the whole SVG fail to parse.",
+   "size": "line",
+   "cause": "incomplete XML text escaping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D47",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The automatic viewBox ignores clipping imposed by ancestors.",
+   "where": "packages/svg/src/serializeBounds.ts:20 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "A 1,000-unit-wide path clipped by its group to a 100-unit-wide rectangle gives the exported document a 1,000-unit-wide viewBox. The visible 100-unit region should determine the automatic framing.",
+   "size": "function",
+   "cause": "group clips ignored by bounds walk",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D48",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The automatic viewBox can crop text converted to outlines.",
+   "where": "packages/svg/src/serialize.ts:61 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "Export an outlined text node whose unwrapped line extends past its declared box. The exported path follows the entire line, but auto framing reads only the original text box width and crops the overflow.",
+   "size": "line",
+   "cause": "bounds calculated before text-to-path conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D49",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Decoration can rename the element ID that associates SVG content with its animations.",
+   "where": "packages/svg/src/serialize.ts:166 (nodeXml)",
+   "severity": "medium",
+   "scenario": "A caller decorates a node of id=\"shape\" with an attrsOf result containing id=\"other\". The serializer silently writes id=\"other\", leaving existing references to shape unresolved and potentially duplicating another node's id.",
+   "size": "function",
+   "cause": "decoration can replace the reserved id",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D53",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The automatic viewBox crops visible text stroke extending beyond the text box.",
+   "where": "packages/svg/src/serializeBounds.ts:31 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "Serialize live text with a thick outline and a box fitted to the glyphs. The viewBox uses the text box alone, so the portion of the outline outside the box is clipped despite serializeSvg promising to include strokes.",
+   "size": "function",
+   "cause": "ink expansion runs only for path nodes",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D59",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Pretty export can remove the opening delimiter of a valid XML comment",
+   "where": "packages/svg/src/prettyXml.ts:28 (prettyXml)",
+   "severity": "low",
+   "scenario": "A registered paint's toSvg returns a pattern ending in ``, with only closing tags after it in the compact output → TOKEN expects a closing quote and skips the opening `<` of the comment. The pretty output contains literal character data `!-- separator \" -->` where the compact SVG has a comment.",
+   "size": "function",
+   "cause": "tokenizer applies attribute quote rules to XML comments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D94",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D32",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Pretty serialization adds whitespace character data inside elements under xml:space=\"preserve\"",
+   "where": "packages/svg/src/prettyXml.ts:50 (prettyXml)",
+   "severity": "low",
+   "scenario": "Serialize document metadata containing a custom element with xml:space=\"preserve\" and two child elements. The compact form has no intervening character data, while pretty mode inserts indentation text nodes that the metadata consumer is directed to preserve. The preserved subtree should retain its character data.",
+   "fix": [
+    "packages/svg/src/prettyXml.ts"
+   ],
+   "size": "function",
+   "cause": "formatting protects existing direct text but ignores XML whitespace preservation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D102",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D40",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Pretty export corrupts valid XML that the decoration hook supplies",
+   "where": "packages/svg/src/prettyXml.ts:2 (prettyXml)",
+   "severity": "medium",
+   "scenario": "Export a group with pretty enabled and a childrenOf hook returning `<desc><![CDATA[hello]]></desc>`. The formatter treats the CDATA as an opening element, then inserts newlines and indentation around it inside desc. The description's textContent should remain exactly \"hello\".",
+   "size": "function",
+   "cause": "XML tokenization ignores CDATA boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D41",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pretty printing inserts whitespace text into empty metadata elements",
+   "where": "packages/svg/src/prettyXml.ts:38 (prettyXml)",
+   "severity": "low",
+   "scenario": "Serialize document metadata containing an empty `<m:value></m:value>` with pretty enabled. The closing tag counts as a tag, so the formatter puts it on a separate indented line. An XML consumer reading the element's textContent gets whitespace instead of the empty string it gets from compact output.",
+   "size": "line",
+   "cause": "empty elements enter the multiline branch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Pretty printing reformats mixed content whose first child is an element, changing its text",
+   "where": "packages/svg/src/prettyXml.ts:38 (prettyXml)",
+   "severity": "medium",
+   "scenario": "`decorate.childrenOf` returns `<desc><tspan>First</tspan>second</desc>`. Pretty export adds newlines and spaces before and after the child and before the closing description tag. Its text content changes from `Firstsecond`, despite the pretty option promising to preserve content-bearing elements.",
+   "size": "function",
+   "cause": "only the first token is checked for character data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D142",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D25",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Generated definition IDs are not reserved against authored node IDs, producing duplicate IDs and ambiguous fragment references on export",
+   "where": "packages/svg/src/serialize.ts:47",
+   "severity": "medium",
+   "scenario": "A node with id grad0 or clip0 is serialized in a document that also generates a gradient or clip definition; both get the same id",
+   "fix": [
+    "packages/svg/src/serialize.ts",
+    "packages/svg/src/markerDefs.ts"
+   ],
+   "size": "function",
+   "cause": "definition registry ignores node IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D205",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [
+      8
+     ],
+     "from": {
+      "area": "svg.part2",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D1",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pretty printing can insert spaces into prefixed SVG text",
+   "where": "packages/svg/src/prettyXml.ts:55 (prettyXml)",
+   "severity": "low",
+   "scenario": "A caller supplies raw decoration children containing an SVG-prefixed text element with its text wholly in two tspans. The unprefixed text special case does not match and the parent has no direct character data yet. Pretty output inserts whitespace between the spans, which can render as a space between words that were adjacent in compact output.",
+   "size": "line",
+   "cause": "text detection compares qualified names literally",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D242",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Export prefixes geometry IDs but leaves metadata IDs shared",
+   "where": "packages/svg/src/serializeOptions.ts:72 (SerializeOptions.idPrefix)",
+   "severity": "low",
+   "scenario": "Inline two SVG exports of a paged document with different idPrefix values as documented. Both carry the same wzs:page id because serializeSvg writes document metadata unscoped, producing duplicate IDs despite the option's promise to begin every written ID.",
+   "fix": [
+    "packages/svg/src/serializeOptions.ts",
+    "packages/svg/src/serialize.ts",
+    "packages/svg/src/metaXml.ts",
+    "packages/svg/src/write/serializeOptions.ts"
+   ],
+   "size": "design",
+   "cause": "scoping excludes metadata",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D247",
+    "sightings": [
+     9
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "Stylesheet-only animation silently leaves outlined strokes behind",
+   "where": "packages/svg/src/serialize.ts:198 (nodeXml)",
+   "severity": "medium",
+   "scenario": "Serialize an identified path with a nib stroke and a decorate.style rule that animates the path's opacity by its id. The id goes on the source path and the visible stroke is a sibling. The path fades without its stroke, and the split-element warning only runs for attrsOf or childrenOf decoration.",
+   "fix": [
+    "packages/svg/src/strokeOutlineSvg.ts"
+   ],
+   "size": "design",
+   "cause": "one SVG id names only the first sibling of a drawn node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D260",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Bounds retain invisible geometry on a trimmed stroke-only path",
+   "where": "packages/svg/src/serializeBounds.ts:87 (inked)",
+   "severity": "medium",
+   "scenario": "Serialize a long open path with fill none and a stroke trimmed to its first quarter. With no explicit viewBox, the measured box still includes the path's unpainted far endpoint, because inked always unions the full path bounds into its result. The fallback viewBox includes the blank three quarters.",
+   "fix": [
+    "packages/svg/src/serializeBounds.ts"
+   ],
+   "size": "function",
+   "cause": "authored geometry is counted independently of fill",
+   "confidence": "sure",
+   "recurs": "D36",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D261",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Inline SVG decoration can crop content outside its resting view box",
+   "where": "packages/svg/src/serialize.ts:66 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "Serialize a rectangle with a translate animation supplied by decorate.childrenOf and omit viewBox. The writer fits the root to the resting rectangle, so the rectangle is clipped as it moves past that box. The same issue occurs if the documented decorate.attrsOf supplies a static translate that moves all the ink outside the measured bounds.",
+   "size": "design",
+   "cause": "bounds measured before decoration",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D262",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A non-scaling stroke makes the view box omit its correctly scaled marker",
+   "where": "packages/svg/src/serializeBounds.ts:46 (leafBox)",
+   "severity": "medium",
+   "scenario": "Export a path with a non-scaling stroke and a numeric marker size under a scaled group. The marker definition uses user-space units and therefore scales with the group. Bounds first transform the path and then reuse the original numeric marker size in root space, so a large marker can be cropped by the inferred view box.",
+   "size": "function",
+   "cause": "screen stroke bounds also treat world marker sizes as screen sizes",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D266",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A stored dash offset is lost when a solid stroke later animates its dash pattern",
+   "where": "packages/svg/src/strokeAttrs.ts:123 (dashAttrs)",
+   "severity": "medium",
+   "scenario": "Export a path with `dashOffset: 3` and no static dash list, plus an animation that supplies a dash list and leaves the offset alone. The writer drops the static offset, so SVG draws every animated pattern at phase zero. The offset can be stored on a solid stroke and should take effect when the animated dash list appears.",
+   "size": "function",
+   "cause": "dash offset emission gated on a static dash list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D18",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Text strokes silently lose their calligraphic nib",
+   "where": "packages/svg/src/strokeAttrs.ts:69 (coreStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "A styled text run uses a stroke with a non-circular nib. The renderer tessellates the glyph strokes using that nib, but SVG save emits a uniform stroke and no nib metadata. Reopening the saved document also loses the nib.",
+   "fix": [
+    "packages/svg/src/serializeText.ts",
+    "packages/svg/src/alignedTextStroke.ts"
+   ],
+   "size": "design",
+   "cause": "text stroke export omits variable-width stroke geometry and metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D33",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Live SVG warming misses the font face used to place text on its first baseline.",
+   "where": "packages/svg/src/warm.ts:31 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "A live text node names a lazily loaded font and has no runs, shrink-to-fit, or textLayout callback. warmSvg omits the font. serializeSvg then asks halfLeadingFor for its metrics and omits the baseline adjustment when the face is cold, so the same text moves after an unrelated operation loads the font.",
+   "size": "function",
+   "cause": "dependency collection omits live baseline metrics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D3",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Failed outline loads are not reported to the warming diagnostic sink.",
+   "where": "packages/svg/src/warm.ts:79 (warmSvg)",
+   "severity": "medium",
+   "scenario": "Warm an outline export for an outline-only family with a broken font file and provide a report callback. The outline loader records failed status and resolves, so the callback receives no font diagnostic even though the text cannot be exported as that face's outlines.",
+   "fix": [
+    "packages/text/src/textToPath.ts",
+    "packages/font/src/warmFonts.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostics observe promise rejection while outline failures resolve as statuses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Warm-up can reject on a paint that the serializer removes from the output",
+   "where": "packages/svg/src/warm.ts:24 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "Give a path a stroke with a lazy gradient paint kind and a non-finite dash entry. The serializer drops the entire stroke in `withDashesResolved` before registering paint servers. Warm-up registers the raw stroke, invokes its loader, and can reject when that loader fails even though export has no use for it.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "warm-up runs the paint pre-pass on a different tree from export",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D18",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A resolved outline face that fails to load can pass SVG warm-up without a diagnostic.",
+   "where": "packages/svg/src/warm.ts:100 (loadOutlinesOf)",
+   "severity": "medium",
+   "scenario": "Export outlined text requesting a bold variant from a custom family registered only at regular weight. Its regular atlas loads and font resolution chooses the regular variant, but that variant's registered outline loader fails. loadTextOutlines settles the failed load. warmSvg then checks the exact requested bold slot, which has no registration, and resolves without reporting the failure of the selected regular outlines.",
+   "size": "function",
+   "cause": "outline status checked on requested variant only",
+   "confidence": "sure",
+   "recurs": "D11",
+   "fix": [
+    "packages/svg/src/warm.ts",
+    "packages/text/src/textToPath.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D33",
+    "sightings": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A group with a non-finite dash reads back as a different stroke",
+   "where": "packages/svg/src/strokeAttrs.ts:140 (dashAttrs)",
+   "severity": "low",
+   "scenario": "Serialize the group stroke from the inherited-text case in packages/svg/src/dashes.test.ts, with `dash: [4, NaN]`. The leaf is correctly suppressed, but the group itself is written with `stroke-dasharray=\"4 0\"` because trimNumber maps NaN to zero. The parsed group stroke now has a finite dash and draws a line if applied to a new child, whereas the authored stroke suppresses the shaft.",
+   "fix": [
+    "packages/svg/src/groupPaintXml.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "size": "design",
+   "cause": "native dash export coerces non-finite group entries to zero",
+   "confidence": "sure",
+   "recurs": "D34",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D81",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A text stroke with a no-line dash exports a solid line",
+   "where": "packages/svg/src/strokeAttrs.ts:90 (coreStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "A text node with a painted stroke and dash [Infinity, 4] writes the dash as a regular SVG attribute. A viewer ignores the invalid list and draws a solid stroke. This dash pattern denotes no line, as the path exporter already handles by moving the list to private metadata.",
+   "fix": [
+    "packages/svg/src/strokeOutlineSvg.ts"
+   ],
+   "size": "function",
+   "cause": "text export emits a non-finite dash as native SVG",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D87",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A zero-width text stroke disappears on SVG round-trip",
+   "where": "packages/svg/src/strokeAttrs.ts:78 (coreStrokeAttrs)",
+   "severity": "low",
+   "scenario": "Serialize a text node that has a red stroke with width 0, then parse the result and increase that text's stroke width. The serialized text carries no stroke attributes, so the red stroke and its width are lost. Keeping the zero-width stroke attributes would retain the editable paint while drawing no stroke.",
+   "size": "line",
+   "cause": "invisible width causes omission of the stroke record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D94",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A same-name tag inside a comment misplaces another node's decoration",
+   "where": "packages/svg/src/write/decorateXml.ts:30 (closeOf)",
+   "severity": "medium",
+   "scenario": "Give a child group a raw decoration containing the valid XML comment ``, then give its parent group an animation child. The closing-tag search counts the comment's fake start tag, never finds the parent's close, and drops the parent's animation. Comments should have no effect on where the child is inserted.",
+   "fix": [
+    "packages/svg/src/write/decorateXml.ts",
+    "packages/svg/src/write/prettyXml.ts"
+   ],
+   "size": "function",
+   "cause": "closing-tag scanner interprets comments as markup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A copied group's paint decoration bleeds into children with their own paints",
+   "where": "packages/svg/src/write/serialize.ts:297 (groupXml)",
+   "severity": "medium",
+   "scenario": "Decorate a source group with a `fill-opacity` animation, declare that property only in the source's `paintedOf`, and serialize a named copy whose child has its own opaque fill. The copy takes the source's animation through the `childrenOf` fallback, but its child gets no `fill-opacity=\"1\"` reset and fades with the group. That child should behave like its counterpart under the source.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/write/serializeOptions.ts"
+   ],
+   "size": "function",
+   "cause": "copied markup fallback omits the associated paint declarations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The default viewBox clips baked pixel-width outlines under scaled groups",
+   "where": "packages/svg/src/write/serializeBounds.ts:54 (leafBox)",
+   "severity": "medium",
+   "scenario": "Put a horizontal unfilled path with a 4 px stroke and a round nib under a group scaled by 3. The writer warns that it bakes the nib stroke to a filled outline, which makes the emitted outline 12 units thick. The bounds still measure a 4-unit non-scaling stroke and the default viewBox clips both sides of the outline.",
+   "fix": [
+    "packages/svg/src/write/serializeBounds.ts",
+    "packages/svg/src/write/pathForm.ts",
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "bounds choose the stroke's authored units before checking its emitted form",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An unused open subpath can dominate the default viewBox",
+   "where": "packages/svg/src/write/serializeBounds.ts:47 (leafBox)",
+   "severity": "medium",
+   "scenario": "Serialize a filled closed square and a distant open segment in the same polygon path, with no stroke and the fill restricted to closed subpaths. The body writes only the square after `pathDrawn`, but the viewBox includes the distant invisible segment and makes the visible drawing tiny.",
+   "fix": [
+    "packages/svg/src/write/serializeBounds.ts",
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/write/pathForm.ts"
+   ],
+   "size": "design",
+   "cause": "bounds measure the path before the fill/marker decomposition",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A group's paint reset can erase an explicit text opacity on wrapped runs",
+   "where": "packages/svg/src/write/serialize.ts:182 (nodeXml)",
+   "severity": "medium",
+   "scenario": "Place text with its own colored fill at opacity 0.5 in a group declaring a fill at opacity 0.25. Supply a plain styled run that takes the text's fill. `fitLeafXml` correctly leaves 0.5 on the text, but injects `fill-opacity=\"1\"` onto the tspan because the outer group declares that property. The run draws fully opaque instead of taking 0.5 from the text.",
+   "fix": [
+    "packages/svg/src/paint/groupPaintXml.ts"
+   ],
+   "size": "function",
+   "cause": "leaf paint fitting resets descendants without tracking intervening paint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Trim splitting drops the source decoration of a copied path",
+   "where": "packages/svg/src/write/pathForm.ts:15 (strokesAsWritten)",
+   "severity": "medium",
+   "scenario": "Serialize a named copied path with a fill and a centered stroke trimmed to half the perimeter. A decoration supplied for the source id is inherited by the untrimmed copy, but splitting it into fill and stroke through `withTrimDrawn` uses `drawsAsGroup`, which keeps the id and loses `copyOf` before `nodeXml` reads it. The copy loses the source's decoration as soon as the trim starts cutting.",
+   "fix": [
+    "packages/svg/src/stroke/openSubpathFill.ts"
+   ],
+   "size": "line",
+   "cause": "replacement group drops copy provenance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Warming live SVG skips run fonts that its default viewBox measures",
+   "where": "packages/svg/src/write/warm.ts:36 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "Register a lazy custom font and name it on a long ordinary run in a narrow live text node with wrapping disabled. Call `warmSvg` and `serializeSvg` with default options. The run's font is skipped because there is no explicit layout, outline mode, shrink fit, or script override, but the default viewBox measures the runs via `textInkBox` and `layoutTextPose`. It can be narrower than the line drawn by a viewer with the specified font, when the real metrics were available to warm.",
+   "fix": [
+    "packages/svg/src/write/warm.ts",
+    "packages/svg/src/write/serializeBounds.ts",
+    "packages/svg/src/write/serializeOptions.ts"
+   ],
+   "size": "design",
+   "cause": "resource discovery omits the implicit bounds layout",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An inherited mid marker is drawn on both the rounded shaft and the marker carrier",
+   "where": "packages/svg/src/write/serialize.ts:211 (leafInherits)",
+   "severity": "medium",
+   "scenario": "Put a path with a rounded interior corner under a group whose stroke declares an opaque mid marker. Give the child that resolved stroke and set `inherits.stroke`, as for a styled SVG group. The writer puts the mid marker on a separate carrier, but still lets the shaft inherit the group's native `marker-mid`. SVG draws extra heads on the shaft's rounded-corner vertices as well as the authored head on the carrier.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/paint/groupPaintXml.ts"
+   ],
+   "size": "function",
+   "cause": "moving mid markers apart does not clear stroke inheritance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A reduced output size can clip a non-scaling stroke in the default viewBox",
+   "where": "packages/svg/src/write/serialize.ts:65 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "Export a 100-by-40 filled rectangle and a 100-unit horizontal path along its top with a 10 px butt-cap stroke. Request output dimensions of 50 by 22.5 and use the default viewBox. The writer chooses `0 -5 100 45`, so the line's center lands 2.5 px below the viewport edge, but its stroke reaches 5 px above its center. The upper 2.5 px are clipped. The same viewport can contain all the ink if the framing accounts for the requested scale.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/write/serializeBounds.ts"
+   ],
+   "size": "design",
+   "cause": "default bounds ignore the output viewport's scale",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A custom namespace can displace the writer's private SVG namespace",
+   "where": "packages/svg/src/write/serialize.ts:79 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "Serialize a conic-filled path with metadata from a document that uses the prefix `wzl` for its own URI. Passing that namespace through is allowed by the options. The root binds the custom URI and the writer reuses that binding for its conic gradient element. The reader classifies that element as foreign and fails to restore the conic gradient.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/write/serializeOptions.ts",
+    "packages/svg/src/read/svgTag.ts"
+   ],
+   "size": "design",
+   "cause": "fixed internal prefix collides with a caller's namespace binding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Decoration can duplicate a valid namespaced attribute whose local name contains a period",
+   "where": "packages/svg/src/write/decorateXml.ts:21 (withDecoration)",
+   "severity": "medium",
+   "scenario": "Serialize a named group with declared metadata `app:export.version=\"1\"` and use `attrsOf` to set `app:export.version` to `2`. A period is legal in an XML local name, but the replacement regex skips the original attribute. The duplicate expanded attribute name makes the exported SVG fail to parse.",
+   "fix": [
+    "packages/svg/src/write/decorateXml.ts"
+   ],
+   "size": "function",
+   "cause": "attribute matching uses an incomplete XML name grammar",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Clip bounding boxes admit artwork the SVG fully clips out into the automatic viewBox",
+   "where": "packages/svg/src/write/serializeBounds.ts:27 (svgBoundsOf)",
+   "severity": "medium",
+   "scenario": "Clip a small square at (85, 85) to a right triangle with vertices (0, 0), (100, 0), and (0, 100), and export alongside visible artwork near the origin. The clipped square adds space to the automatic viewBox even though it is outside the triangle and draws no ink.",
+   "size": "design",
+   "cause": "clip geometry replaced with its axis-aligned box",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/write/serializeBounds.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Outlined paths suppress warnings for unregistered markers",
+   "where": "packages/svg/src/write/serialize.ts:341 (pathXml)",
+   "severity": "low",
+   "scenario": "Export a nib stroke with `markerEnd: 'custom-arrow'` before registering that marker and supply `onWarn`. The outline and shaft omit the head and the callback receives no missing-marker warning. The same missing marker on a plain stroke produces a warning.",
+   "fix": [
+    "packages/svg/src/write/strokeAttrs.ts"
+   ],
+   "size": "function",
+   "cause": "alignment warning suppression also discards marker diagnostics",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Warming skips lazy paint used by an outlined marker",
+   "where": "packages/svg/src/write/warm.ts:26 (svgNeeds)",
+   "severity": "medium",
+   "scenario": "Give a marker an independently painted fill of a lazy registered paint kind, then attach it to a stroke drawn as an outline, such as a nib stroke. `await warmSvg(nodes)` sees only the stroke and node paints. During serialization the outlined head registers its own paint, whose loader was skipped, so its vector definition is missing.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/stroke/strokeOutlineSvg.ts"
+   ],
+   "size": "function",
+   "cause": "paint pre-pass omits marker parts drawn in the body",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A missing separate mid-marker path drops the shaft's opacity",
+   "where": "packages/svg/src/write/serialize.ts:371 (pathXml)",
+   "severity": "medium",
+   "scenario": "Export a rounded-corner polyline at opacity 0.5 with an unregistered `markerMid` key. The corner makes `drawsMidApart` true, so the shaft omits its opacity in anticipation of a wrapper. Since the key has no drawing, `midSitesPath` returns null, the wrapper is skipped, and the shaft renders at full opacity.",
+   "size": "function",
+   "cause": "opacity deferred to a wrapper that may not be written",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stroke/midMarks.ts",
+    "packages/svg/src/write/pathForm.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Rotating a circular path expands its automatic viewBox",
+   "where": "packages/svg/src/write/serializeBounds.ts:55 (leafBox)",
+   "severity": "medium",
+   "scenario": "Export a filled circular path of radius 50 with a 45-degree rotation. Its visible bounds are still 100 by 100, but the writer rotates the four corners of the circle's bounding square and returns a viewBox about 141 by 141, giving the circle excess padding.",
+   "size": "design",
+   "cause": "transforms the local bounding rectangle instead of the path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/write/serializeBounds.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Measuring a stretched rounded path redraws its corners",
+   "where": "packages/svg/src/write/serializeBounds.ts:77 (nonScalingBox)",
+   "severity": "medium",
+   "scenario": "Export a filled diamond with rounded corners and a centered pixel-width stroke under `matrix(4 0 0 1 0 0)`. The SVG stretches the already rounded diamond, while the bounds transform the sharp anchors and recompute the corners from a single scaled radius. The sharper transformed right and left tips are cut back farther in the measurement, so the automatic viewBox can crop the visible tips.",
+   "size": "function",
+   "cause": "corner specs survive nonuniform bounds transforms",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Pretty printing changes the ordered metadata that parses back",
+   "where": "packages/svg/src/write/prettyXml.ts:63 (prettyXml)",
+   "severity": "low",
+   "scenario": "Round-trip a document with metadata `<m:list><m:a/><m:b/><m:a/></m:list>` in a declared namespace. Read and write with `pretty: true`, then read again. The importer needs an ordered content list because `a` occurs on both sides of `b`. It stores the formatter's new indentation as text entries in that list, so the metadata read from the pretty export differs from the compact export.",
+   "fix": [
+    "packages/svg/src/meta/readMeta.ts"
+   ],
+   "size": "function",
+   "cause": "element-only metadata indentation becomes ordered text content",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A name on the SVG root can collide with a minted paint or clip ID",
+   "where": "packages/svg/src/write/serialize.ts:55 (serializeSvg)",
+   "severity": "medium",
+   "scenario": "Serialize a gradient-filled shape with namespaces set to { xml: 'http://www.w3.org/XML/1998/namespace' } and documentMeta set to { xml: { attrs: { id: 'grad0' } } }. The root gets xml:id=\"grad0\" and the first gradient gets id=\"grad0\", leaving the paint reference ambiguous. The writer should reserve the root's existing ID before minting definitions, just as it does for IDs on metadata children.",
+   "fix": [
+    "packages/svg/src/meta/metaXml.ts"
+   ],
+   "size": "function",
+   "cause": "ID collection skips metadata attributes on the owning element",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Text loses the retained width and dash of a stroke with no paint",
+   "where": "packages/svg/src/write/strokeAttrs.ts:79 (coreStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Save live text whose stroke is { width: 6, dash: [4, 2] } after turning its stroke paint off. The Stroke type documents retaining these settings for the next paint, and TEXT_STROKE_COVERAGE marks them kept. The writer emits no stroke attributes, so reopening and turning on the paint loses the settings.",
+   "fix": [
+    "packages/svg/src/textRead/readText.ts",
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/paint/readPaint.ts"
+   ],
+   "size": "design",
+   "cause": "paint absence discards the entire stroke record",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A fully trimmed path still emits an empty wrapper when it has a frame",
+   "where": "packages/svg/src/write/serialize.ts:292 (groupXml)",
+   "severity": "low",
+   "scenario": "Give a framed, identified, stroke-only path an empty trim window. Path classification returns `nothing`, but the trim pass leaves an empty frame group and the writer emits an anonymous transformed `<g></g>` for a nonidentity frame. The same trim on an unframed path emits nothing.",
+   "fix": [
+    "packages/svg/src/stroke/trimmedStroke.ts"
+   ],
+   "size": "function",
+   "cause": "empty synthetic frame survives removal of its only child",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Coverage declares shrink-to-fit round-tripped although the writer bakes it away",
+   "where": "packages/svg/src/write/coverage.ts:24 (NODE_COVERAGE)",
+   "severity": "low",
+   "scenario": "Export a text node with `fit: 'shrink'` and reopen the SVG. The text mode pass removes fit and writes the fitted font sizes. The reopened node lacks the fit behavior when its box changes, despite coverage marking fit as kept.",
+   "fix": [
+    "packages/svg/src/text/textModes.ts",
+    "packages/svg/src/text/serializeText.ts",
+    "packages/svg/src/write/serializeOptions.ts"
+   ],
+   "size": "design",
+   "cause": "coverage equates settled geometry with preserved fitting behavior",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A zero-width path can still draw a user-sized marker",
+   "where": "packages/svg/src/write/strokeAttrs.ts:141 (strokeAttrsFor)",
+   "severity": "medium",
+   "scenario": "Set a path stroke's width to zero and give it an explicitly sized end marker with its own solid fill. The kit suppresses the marker at zero width, as the outlined-stroke path already does. The native-stroke branch leaves a normal marker-end reference to a userSpaceOnUse marker, so SVG still draws it.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "native path marker attributes ignore zero stroke width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "svg.smil",
+  "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+  "reviewAt": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008716799999999999,
+    "minutes": 0.14726666666666666,
+    "at": "2026-12-06T01:42:33.718Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.6600152,
+    "minutes": 4.743033333333334,
+    "at": "2026-12-06T01:47:19.539Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 34
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5376943999999999,
+    "minutes": 3.1711666666666662,
+    "at": "2026-12-06T01:50:30.162Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 25
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7962764,
+    "minutes": 4.9737,
+    "at": "2026-12-06T01:55:28.955Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.7666316,
+    "minutes": 4.433216666666667,
+    "at": "2026-12-06T01:59:55.290Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5667384,
+    "minutes": 2.98625,
+    "at": "2026-12-06T02:02:56.267Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 33
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7586520000000001,
+    "minutes": 2.262016666666667,
+    "at": "2026-12-24T00:22:17.641Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6918907999999999,
+    "minutes": 2.2483833333333334,
+    "at": "2026-12-24T00:24:39.943Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.8376519,
+    "minutes": 2.257,
+    "at": "2026-12-24T00:26:59.036Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 1.2620606,
+    "minutes": 4.9379333333333335,
+    "at": "2026-12-24T00:32:09.911Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 19
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.8676303000000001,
+    "minutes": 2.8580833333333335,
+    "at": "2026-12-24T00:35:07.774Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.9051098000000001,
+    "minutes": 3.2356166666666666,
+    "at": "2026-12-24T00:38:29.605Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   }
+  ],
+  "after": 12,
+  "lines": 5052
+ },
+ "reviewAt": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+   "kept": 1
+  }
+ ],
+ "lines": 1258
+}
