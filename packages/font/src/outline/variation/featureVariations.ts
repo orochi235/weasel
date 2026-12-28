@@ -9,8 +9,8 @@ const HEADER = 10;
 interface Feature { tag: string; at: number; record: number }
 
 /**
- * `layout`, a `GSUB` or `GPOS` table, with each feature the instance at `coords` replaces replaced, and the conditions
- * gone. Only when neither the existing list nor a relocated list can reach every feature does the matching
+ * `layout`, a `GSUB` or `GPOS` table, with the features selected at `coords` in its base feature list.
+ * Only when neither the existing list nor a relocated list can reach every feature does the matching
  * substitution remain as an unconditional record.
  */
 export function withFeaturesAt(layout: Uint8Array, coords: readonly number[]): Uint8Array {
@@ -63,7 +63,7 @@ function withFeatureList(
     return { tag: tagAt(v, record), at: swaps.get(i) ?? list + v.getUint16(record + 4), record };
   });
   const copies = new Map<string, { offset: number; bytes: Uint8Array }>();
-  for (const { at, tag } of features.toSorted((a, b) => b.at - a.at)) {
+  for (const { at, tag } of [...features].sort((a, b) => b.at - a.at)) {
     if (at + size - HEADER <= 0xffff) break;
     const key = `${at}:${tag}`;
     if (copies.has(key)) continue;

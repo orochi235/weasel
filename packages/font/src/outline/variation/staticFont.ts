@@ -205,4 +205,3 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
     viewOf(post).setInt32(4, Math.round(Math.max(-90, Math.min(90, coordinates.slnt)) * 65536));
   }
 }
-
