@@ -17,8 +17,8 @@ word for word, 2026-12-28: "yes to all". **Not approved, so ask first:** a real 
    command borrows this one's (`scripts/link-workspaces.mjs`).
 3. **Waits on Mike:** the first real promotion, then `--enable`. Put these to him: onto's `docs/TODO.md` entry on reverting an innocent commit; the
    `after:` step commits load-failure entries to `docs/TODO.md` on `main`; and those commits or a revert make skulkr hold its own pushes.
-4. skulkr's plan 3, the lander that lands each branch alone: branch `land-single` in skulkr, Tasks 1 to 4. Review it before it merges, since the live
-   drain runs from skulkr's `main`. skulkr's `main` is not pushed.
+4. **Done:** skulkr's lander that lands each branch alone is on skulkr's `main` (`07a7d5ed`), not pushed and off until a config turns it on. Its
+   `docs/HANDOFF.md` lists what weasel's config needs first.
 5. weasel's config to `land: { mode: 'single' }`, and `pages.yml` to `stable`.
 
 The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
