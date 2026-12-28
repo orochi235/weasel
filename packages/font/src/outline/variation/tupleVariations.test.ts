@@ -68,3 +68,9 @@ it('uses the metric component even when the composite varies', () => {
   expect(instance.glyph(1)).toMatchObject({ components: [{ args: [2, 0] }] });
   expect(instance.advanceDelta(1)).toBe(20);
 });
+
+it('varies the advance of a header-only zero-contour glyph', () => {
+  const base = words(0, 0, 0, 0, 0);
+  const variation = gvar([tuples([[3, 0, 20, 0, 0, 0x83]]), []]);
+  expect(glyfInstance(glyphFont(base, [], variation), [1])!.advanceDelta(0)).toBe(20);
+});

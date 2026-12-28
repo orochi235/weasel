@@ -106,7 +106,8 @@ function parseSimple(v: DataView, contours: number): Glyph {
   const ends = Array.from({ length: contours }, (_, i) => v.getUint16(10 + i * 2));
   if (ends.some((end, i) => i > 0 && end <= ends[i - 1]!)) throw new RangeError('a glyph\'s contours are out of order');
   let at = 10 + contours * 2;
-  const instructions = bytesAt(v, at + 2, v.getUint16(at));
+  const instructions = contours === 0 && v.byteLength === at
+    ? new Uint8Array(0) : bytesAt(v, at + 2, v.getUint16(at));
   at += 2 + instructions.length;
   const count = (ends.at(-1) ?? -1) + 1;
   const flags = new Uint8Array(count);
