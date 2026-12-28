@@ -26,8 +26,8 @@ function setup(options: CreateHistoryOptions = {}) {
     const op = (d: number): Op => ({ apply: () => { doc.width += d; }, invert: () => op(-d) });
     (history.activeJournal?.() ?? history).applyOps([op(by)], 'Grow');
   };
-  const send = (event: object): void => {
-    dispatcher.handleInput({ ...NO_MODS, ...event } as InputEvent, makeCtx({ actions: node.registry, depRegistry: deps }));
+  const send = (event: object, routedDeps = deps): void => {
+    dispatcher.handleInput({ ...NO_MODS, ...event } as InputEvent, makeCtx({ actions: node.registry, depRegistry: routedDeps, viewId: 'view' }));
   };
   return { doc, history, node, registry: node.registry, grow, send };
 }
@@ -61,6 +61,58 @@ describe('keeping an operation under a history limit', () => {
 });
 
 describe('adjusting a gesture', () => {
+  it.each(['drop', 'paste'] as const)('keeps the %s items for ongoing and immediate replay gates', (kind) => {
+    const { doc, node, registry, grow, send } = setup();
+    const enabled: Action['enabled'] = (_deps, _at, carried) => carried?.items.some((item) => item.mime === 'image/png') ?? false;
+    const event = { kind, x: 4, y: 5, items: [{ kind: 'file', mime: 'image/png', file: new File(['x'], 'x.png') }] };
+    const binding = { kind };
+    const release = registry.register(heldGrow(grow, { defaultBinding: binding, enabled }));
+    send(event);
+    expect(node.lastOperation.adjust({ by: 4 })).toBe(true);
+    expect(doc.width).toBe(4);
+    release();
+    registry.register({
+      id: 'grow', label: 'Grow', params: PARAMS, defaultBinding: binding, enabled,
+      invoker: { timing: 'immediate', run: (_deps, params) => { grow(byOf(params)); } },
+    });
+    send(event);
+    expect(node.lastOperation.adjust({ by: 3 })).toBe(true);
+    expect(doc.width).toBe(7);
+  });
+
+  it('gates an adjusted double-click at the press position', () => {
+    const { doc, node, registry, grow, send } = setup();
+    registry.register({
+      id: 'grow', label: 'Grow', params: PARAMS, defaultBinding: { kind: 'doubleClick' },
+      enabled: (_deps, point) => point?.x === 3,
+      invoker: { timing: 'immediate', run: (_deps, params) => { grow(byOf(params)); } },
+    });
+    send({ kind: 'doubleclick', x: 5, y: 5, pressX: 3, pressY: 5 });
+    expect(node.lastOperation.adjust({ by: 4 })).toBe(true);
+    expect(doc.width).toBe(4);
+  });
+
+  it('reads the view’s history and rechecks its live dependency during adjustment', () => {
+    const { node, registry, history, send } = setup();
+    const viewHistory = createHistory({});
+    const viewDeps = createDepRegistry();
+    const historyName = 'history' as DepName;
+    let allowed = true;
+    viewDeps.register(historyName, () => viewHistory as never);
+    const noop: Op = { apply: () => {}, invert: () => noop };
+    registry.register(heldGrow(() => { viewHistory.applyOps([noop], 'Grow'); }, {
+      requires: [historyName],
+      enabled: (deps) => allowed && deps?.history === viewHistory,
+    }));
+    hold((event) => { send(event, viewDeps); });
+    expect(history.undoDepth()).toBe(0);
+    expect(node.lastOperation.get()?.id).toBe('grow');
+    expect(node.lastOperation.adjust({ by: 4 })).toBe(true);
+    allowed = false;
+    expect(node.lastOperation.adjust({ by: 5 })).toBe(false);
+    expect(viewHistory.undoDepth()).toBe(1);
+  });
+
   it('asks a held key again with no point, as its press was', () => {
     const { doc, node, registry, grow, send } = setup();
     registry.register(heldGrow(grow, { enabled: (_d, at) => (at ? 'not under a pointer' : true) }));

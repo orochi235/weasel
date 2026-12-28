@@ -41,8 +41,8 @@ describe('deferred peers', () => {
     surface.addEventListener('keydown', (e) => {
       if (e !== original) return;
       passOn(surface, 'key', undefined, e);
-      surface.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'b' }));
       if (stopped) e.stopPropagation();
+      else surface.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'b' }));
     });
     try {
       surface.dispatchEvent(original);
