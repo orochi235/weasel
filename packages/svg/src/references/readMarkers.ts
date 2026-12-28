@@ -1,18 +1,18 @@
 /** Ingesting `<marker>` defs the kit has no entry for. */
 
 import {
-  type PolygonPath,
   getMarker,
   resolveMarkerSize,
   type MarkerDrawing,
   type MarkerEntry,
   type MarkerRef,
 } from '@weasel-js/core';
-import { asPolygonPath, boundsOfPath, joinPaths, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
+import { asPolygonPath, boundsOfPath, joinPaths, pathFromD, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
 import { markerFromDrawing } from '@weasel-js/stroke';
 import { deepEqual } from '@weasel-js/registry';
 import { atFragment } from './fragment';
-import type { Matrix, SvgNode, ScreenLength } from '../types';
+import type { Matrix, SvgNode, SvgStroke, ScreenLength } from '../types';
+import { withoutInherited } from '../stroke/resolvedDashes';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { noteDropped } from '../cascade/dropped';
@@ -29,7 +29,8 @@ import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, writtenBoxOf } from '../r
 import { parseViewBoxAttr } from '../read/viewBox';
 import { shortHash } from './markerDefs';
 import { isHiddenElement, isPassedOver } from '../read/hiddenElement';
-import { userScaleOf } from '../geometry/userScale';
+import { userLinearOf, userScaleOf } from '../geometry/userScale';
+import { drawingThrough, headTurn, type HeadTurn } from './markerThrough';
 import { tagOf } from '../read/svgTag';
 import { collectElementsByTag } from './elements';
 
@@ -43,9 +44,9 @@ interface DrawnMarker {
 
 type MarkerRole = 'start' | 'mid' | 'end';
 
-/** How a stroke uses a marker: where, how long one marker unit is drawn, and how many user units a
- *  `userSpaceOnUse` marker's own content gives that unit. */
-interface MarkerUse { role: MarkerRole; unit: number; userUnits: number }
+/** How a stroke uses a marker: where, how long one marker unit is drawn, how many user units a
+ *  `userSpaceOnUse` marker's own content gives that unit, and what the transforms baked into the stroke do to it. */
+interface MarkerUse { role: MarkerRole; unit: number; userUnits: number; turn: HeadTurn | null }
 
 const inUserSpace = (el: Element): boolean => el.getAttribute('markerUnits') === 'userSpaceOnUse';
 const MARKER_TAGS: ReadonlySet<string> = new Set(['marker']);
@@ -114,11 +115,12 @@ export function ingestMarkers(
         continue;
       }
       const keyed = keyedMarkerRef(el);
+      const turn = headTurn(markerOrient(el.getAttribute('orient')).orient, userLinearOf(stroke));
       if (keyed) {
         // An unregistered key comes along as the def's geometry in marker
         // units: a sized def is drawn in user space at one unit per resolved size.
         const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
-        const drawn = getMarker(keyed.key) === undefined ? mint(el, id, { role, unit, userUnits: unit }, keyed.key) : undefined;
+        const drawn = getMarker(keyed.key) === undefined ? mint(el, id, { role, unit, userUnits: unit, turn }, keyed.key) : undefined;
         const size = typeof keyed.size === 'number' ? keyed.size * s : keyed.size;
         if (drawn === null) delete stroke[field];
         else if (drawn === undefined && size === undefined) stroke[field] = keyed.key;
@@ -126,26 +128,28 @@ export function ingestMarkers(
         continue;
       }
       const size = inUserSpace(el) ? s : undefined;
-      const drawn = mint(el, id, { role, unit: size ?? w, userUnits: 1 });
+      const drawn = mint(el, id, { role, unit: size ?? w, userUnits: 1, turn });
       if (drawn) stroke[field] = { key: drawn.key, ...(size !== undefined ? { size } : {}), drawing: drawn.drawing } satisfies MarkerRef;
       else delete stroke[field];
     }
   };
 
-  const visit = (n: SvgNode): void => {
-    if (n.kind === 'group') {
-      if (n.stroke) resolve(n.stroke, n.stroke.width);
-      n.children.forEach(visit);
+  const visit = (n: SvgNode, around?: Heads): void => {
+    if (n.kind === 'image') return;
+    if (n.stroke) resolve(n.stroke, n.stroke.width);
+    if (n.inherits?.stroke && around && n.stroke && !sameHeads(n.stroke, around)) {
+      const inherits = withoutInherited(n.inherits, 'stroke');
+      if (inherits) n.inherits = inherits;
+      else delete n.inherits;
     }
-    else if (n.kind === 'path' && n.stroke) resolve(n.stroke, n.stroke.width);
+    if (n.kind === 'group') n.children.forEach((child) => visit(child, n.stroke ?? around));
     else if (n.kind === 'text') {
-      if (n.stroke) resolve(n.stroke, n.stroke.width);
       for (const run of n.runs ?? []) {
         if (run.stroke) resolve(run.stroke, run.stroke.width ?? n.stroke?.width);
       }
     }
   };
-  nodes.forEach(visit);
+  nodes.forEach((n) => visit(n));
 
   const out = new Map<string, MarkerEntry>();
   for (const drawn of byDrawing.values()) {
@@ -153,6 +157,18 @@ export function ingestMarkers(
     out.set(key, markerFromDrawing(key, drawn.drawing));
   }
   return [...out.values()];
+}
+
+type Heads = Pick<SvgStroke, 'markerStart' | 'markerMid' | 'markerEnd'>;
+
+/** Whether two strokes draw the same heads, at the size each stroke's own scale gives them: a transform of its own can
+ *  turn a leaf's head from its group's. */
+function sameHeads(a: Heads, b: Heads): boolean {
+  return MARKER_FIELDS.every(([field]) => {
+    const [x, y] = [a[field], b[field]];
+    if (typeof x !== 'object' || typeof y !== 'object') return x === y;
+    return x.key === y.key && x.drawing === y.drawing;
+  });
 }
 
 /** The reference a def this package wrote under an id other than its key
@@ -197,7 +213,7 @@ function markerInsetAttr(el: Element): number {
 function drawnMarkerFrom(
   el: Element,
   id: string,
-  { role, unit, userUnits }: MarkerUse,
+  { role, unit, userUnits, turn: bakedTurn }: MarkerUse,
   gradients: GradientTable,
   onWarn: (m: string) => void,
 ): DrawnMarker | null {
@@ -268,28 +284,26 @@ function drawnMarkerFrom(
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }
 
-  const joined: PolygonPath = joinPaths(parts.map((p) => p.path));
-  const commands = joined.commands;
-  const coords = worldCoords(joined);
+  const joined = joinPaths(parts.map((p) => p.path));
   const fillRule = styleValue(first, 'fill-rule') ?? parts[0].path.fillRule ?? 'nonzero';
-
   const inset = markerInsetAttr(el);
+  return named(id, drawingThrough({
+    d: pathToD(joined),
+    ...(fillRule !== 'nonzero' ? { fillRule } : {}),
+    fill,
+    ...(outline ? { outline } : {}),
+    orient,
+    ...(inset !== 0 ? { inset } : {}),
+  }, bakedTurn, place.unit));
+}
+
+/** `drawing` under the key `id` and a hash of what it draws. */
+function named(id: string, drawing: MarkerDrawing): DrawnMarker {
+  const { d, fillRule = 'nonzero', fill, outline = false, orient, inset } = drawing;
+  const path = pathFromD(d);
   const round = (v: number): number => Math.round(v * 1e4) / 1e4 + 0;
   const hash = shortHash(JSON.stringify([
-    Array.from(commands), Array.from(coords, round), fillRule, fill, outline, orient, ...(inset !== 0 ? [inset] : []),
+    Array.from(path.commands), Array.from(worldCoords(path)), fillRule, fill, outline, orient, ...(inset ? [inset] : []),
   ], (_, v: unknown) => (typeof v === 'number' ? round(v) : v)));
-  const key = id.endsWith(`-${hash}`) ? id : `${id}-${hash}`;
-
-  return {
-    key,
-    hash,
-    drawing: {
-      d: pathToD(joined),
-      ...(fillRule !== 'nonzero' ? { fillRule } : {}),
-      fill,
-      ...(outline ? { outline } : {}),
-      orient,
-      ...(inset !== 0 ? { inset } : {}),
-    },
-  };
+  return { key: id.endsWith(`-${hash}`) ? id : `${id}-${hash}`, hash, drawing };
 }

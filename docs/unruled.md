@@ -11174,6 +11174,9 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` reads a `userSpaceOnUse` marker as a sized reference,
   so its entry in `ParseResult.markers` is in the marker's user units and needs a `size` to draw as the document did. By
   the renderer's rule for every head, one on a line of zero width still draws nothing (`svg.references~b2` D65).
+- 2026-12-27 (the fixer's call, scour fix 2356): a marker at a fixed angle that names a registered key, in a document
+  weasel wrote and something else then turned, keeps the registry's angle. Reading it as a drawing of its own, cut loose
+  from the registry, was the alternative (`svg.references~b2` D57).
 - 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` takes a pattern's picture to fill its tile only at the
   pattern's own `x` and `y`, so an image pattern `serializeSvg` wrote earlier at an origin is dropped with a warning.
   Reading those files as before was the alternative (`svg.references~b1` D55).
