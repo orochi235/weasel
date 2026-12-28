@@ -1,10 +1,10 @@
 import { composedParentOf } from '@weasel-js/gestures';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { closeOf, tokenAt } from '@weasel-js/svg';
-import { varRefs } from '../../frame/cssVarUse';
+import { varRefs } from '../../frame/cssVarSyntax';
 import type { ColorAt } from './paintedColor';
-import { compareMatch, type Match, matching, type Reach, reachesOf } from './styleMatch';
-import { type StyleRule, type StyleScope, styleRulesOf, type Target, targetOf } from './styleRules';
+import { compareMatch, type Match, matching, type Reach, reachesOf } from '../../styles/styleMatch';
+import { type StyleRule, type StyleScope, styleRulesOf, type Target, targetOf } from '../../styles/styleRules';
 
 /** One declaration in a chain: what `property` is declared as, by which rule, on which element. */
 export interface ChainLink {

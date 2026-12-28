@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cssRulesOf } from '../../frame/cssVarUse';
+import { cssRulesOf } from '../../styles/styleSheets';
 import { tokenChain } from './tokenChain';
 
 // jsdom's CSSOM parses no nesting, so the sheet's rules are stood in as Chromium reports them: declarations written
 // after a nested rule are a `CSSNestedDeclarations` child of type 0, holding a `style` and no rules of its own.
-vi.mock('../../frame/cssVarUse', async (original) => {
-  const actual = await original<typeof import('../../frame/cssVarUse')>();
+vi.mock('../../styles/styleSheets', async (original) => {
+  const actual = await original<typeof import('../../styles/styleSheets')>();
   return { ...actual, cssRulesOf: vi.fn(actual.cssRulesOf) };
 });
 

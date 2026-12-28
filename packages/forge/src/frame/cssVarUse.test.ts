@@ -116,3 +116,43 @@ describe('usedCssVars', () => {
     expect(tVars(usedCssVars(document, root))).toEqual(['--t-both', '--t-escaped', '--t-quoted']);
   });
 });
+
+it('reads var functions through comments and skips quoted examples', () => {
+  const root = mount(`<span style='content: "var(--t-example)"; color: var(/* foreground */ --t-ink)'></span>`);
+  expect(tVars(usedCssVars(document, root))).toEqual(['--t-ink']);
+});
+
+it('reads uppercase VAR functions in inline styles', () => {
+  expect(tVars(usedCssVars(document, mount('<span style="color: VAR(--t-ink)"></span>')))).toEqual(['--t-ink']);
+});
+
+it('keeps quoted state names in attribute selectors', () => {
+  addStyle('[data-selector=":hover"] { color: var(--t-ink); }');
+  expect(tVars(usedCssVars(document, mount('<span data-selector=":hover"></span>')))).toEqual(['--t-ink']);
+});
+
+it('keeps a state-only branch in a selector list', () => {
+  addStyle('.t-chip:is(:hover, .selected) { color: var(--t-ink); }');
+  expect(tVars(usedCssVars(document, mount('<span class="t-chip"></span>')))).toEqual(['--t-ink']);
+});
+
+it('keeps a state-only descendant compound', () => {
+  addStyle('.t-page :hover { color: var(--t-ink); }');
+  expect(tVars(usedCssVars(document, mount('<span></span>')))).toEqual(['--t-ink']);
+});
+
+it('treats an inline alias after a comment as a definition', () => {
+  expect(tVars(usedCssVars(document, mount('<span style="/* alias */ --t-unused: var(--t-ink)"></span>')))).toEqual([]);
+});
+
+it('reads declarations after a quoted brace in the selector', () => {
+  addStyle('[aria-label="{"] { --t-unused: var(--t-ink); }');
+  expect(tVars(usedCssVars(document, mount('<span aria-label="{"></span>')))).toEqual([]);
+});
+
+it('counts a scoped declaration only inside its start and limit', () => {
+  addStyle('@scope (.preview) to (.limit) { button { color: var(--t-ink); } }');
+  expect(tVars(usedCssVars(document, mount('<button></button>')))).toEqual([]);
+  expect(tVars(usedCssVars(document, mount('<div class="preview"><div class="limit"><button></button></div></div>')))).toEqual([]);
+  expect(tVars(usedCssVars(document, mount('<div class="preview"><button></button></div>')))).toEqual(['--t-ink']);
+});

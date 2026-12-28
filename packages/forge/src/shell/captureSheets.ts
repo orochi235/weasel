@@ -1,6 +1,7 @@
 import { closeOf, closerOf, cssTokens, isDelim, splitTopLevel } from '@weasel-js/svg';
-import { cssRulesOf, sheetsOf, varRefs } from '../frame/cssVarUse';
-import { nestedSelector } from '../frame/nestedSelector';
+import { varRefs } from '../frame/cssVarSyntax';
+import { nestedSelector } from '../styles/nestedSelector';
+import { cssRulesOf, sheetsOf } from '../styles/styleSheets';
 import { loadable, replaceUrls } from './captureEmbed';
 import { FLAT_PSEUDOS } from './captureFlat';
 

@@ -1,5 +1,5 @@
-import { cssRulesOf, sheetsOf } from '../../frame/cssVarUse';
-import { nestedSelector } from '../../frame/nestedSelector';
+import { cssRulesOf, sheetsOf } from './styleSheets';
+import { nestedSelector } from './nestedSelector';
 
 const STYLE_RULE = 1;
 /** The type of every rule newer than the numbered ones; a keyframe and a font face, which hold a `style` too, have their own. */
@@ -53,26 +53,35 @@ function applies(rule: CSSRule, doc: Document): boolean {
 
 const isScope = (rule: CSSRule): rule is CSSScopeRule => 'start' in rule && 'end' in rule;
 
-function collect(rules: CSSRuleList, doc: Document, host: Element, into: StyleRule[], within: Block | null = null): void {
+interface RuleScan {
+  readonly doc: Document;
+  readonly out: StyleRule[];
+  readonly allConditions?: boolean;
+  readonly keyframes?: (rule: CSSKeyframesRule) => void;
+}
+
+function collect(rules: CSSRuleList, host: Element, scan: RuleScan, within: Block | null = null): void {
   for (const rule of Array.from(rules)) {
-    if (!applies(rule, doc)) continue;
+    if (!scan.allConditions && !applies(rule, scan.doc)) continue;
     const imported = (rule as CSSRule & { styleSheet?: CSSStyleSheet | null }).styleSheet;
     if (imported) {
       const inner = cssRulesOf(imported);
-      if (inner) collect(inner, doc, host, into);
+      if (inner) collect(inner, imported.ownerNode?.parentElement ?? host, scan);
       continue;
     }
     const children = (rule as CSSRule & { cssRules?: CSSRuleList }).cssRules;
-    if (rule.type === STYLE_RULE) {
+    if (rule.type === 7) {
+      scan.keyframes?.(rule as CSSKeyframesRule);
+    } else if (rule.type === STYLE_RULE) {
       const own = rule as CSSStyleRule;
-      into.push({ rule, style: own.style, selector: own.selectorText, within });
-      if (children) collect(children, doc, host, into, { kind: 'style', rule: own, within });
+      scan.out.push({ rule, style: own.style, selector: own.selectorText, within });
+      if (children) collect(children, host, scan, { kind: 'style', rule: own, within });
     } else if (children) {
-      collect(children, doc, host, into, isScope(rule) ? { kind: 'scope', rule, within, host } : within);
+      collect(children, host, scan, isScope(rule) ? { kind: 'scope', rule, within, host } : within);
     } else if (within && rule.type === NESTED_DECLARATIONS) {
       // Declarations written after a nested rule (`CSSNestedDeclarations`) are the block's around them.
       const { style } = rule as CSSRule & { style?: CSSStyleDeclaration };
-      if (style) into.push({ rule, style, within });
+      if (style) scan.out.push({ rule, style, within });
     }
   }
 }
@@ -87,14 +96,15 @@ export function scopeOf(el: Element): StyleScope {
 }
 
 /** Every block of declarations `scope` applies to its own elements, in source order. */
-export function styleRulesOf(scope: StyleScope): StyleRule[] {
+export function styleRulesOf(scope: StyleScope, options?: Pick<RuleScan, 'allConditions' | 'keyframes'>): StyleRule[] {
   const doc = scope.nodeType === Node.DOCUMENT_NODE ? (scope as Document) : (scope as ShadowRoot).ownerDocument;
   const top = scope.nodeType === Node.DOCUMENT_NODE ? doc.documentElement : (scope as ShadowRoot).host;
   const out: StyleRule[] = [];
+  const scan: RuleScan = { doc, out, ...options };
   for (const sheet of sheetsOf(scope)) {
-    if (!mediaHolds(sheet.media, doc)) continue;
+    if (!scan.allConditions && !mediaHolds(sheet.media, doc)) continue;
     const rules = cssRulesOf(sheet);
-    if (rules) collect(rules, doc, sheet.ownerNode?.parentElement ?? top, out);
+    if (rules) collect(rules, sheet.ownerNode?.parentElement ?? top, scan);
   }
   return out;
 }
