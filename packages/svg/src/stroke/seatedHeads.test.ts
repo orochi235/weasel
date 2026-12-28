@@ -236,3 +236,13 @@ it('keeps node opacity when a rounded mid marker is missing', () => {
   }]);
   expect(attr(elements(svg)[0], 'opacity')).toBe('0.4');
 });
+
+it('keeps the mid-marker tangent at large translated coordinates', () => {
+  const path = {
+    ...pathFromD('M100000000 100000000L100000100 100000000L100000100 100000100'),
+    corners: [null, { shape: 'round', radius: 20 }, null],
+  } as PolygonPath;
+  const svg = serializeSvg([{ kind: 'path', path, fill: { kind: 'none' }, stroke: { paint: INK, width: 2, markerMid: 'dot' } }]);
+  const d = pathFromD(attr(elements(svg)[1], 'd')!);
+  expect(Math.atan2(d.coords[3] - d.coords[1], d.coords[2] - d.coords[0])).toBeCloseTo(Math.PI / 4, 4);
+});

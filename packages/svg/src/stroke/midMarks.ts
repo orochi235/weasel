@@ -33,7 +33,7 @@ export function midSitesPath(path: Path, stroke: SvgStroke): Path | null {
   const pts = sites.map(({ x, y, angle }) => ({
     x: x + (o?.x ?? 0), y: y + (o?.y ?? 0), ux: Math.cos(angle), uy: Math.sin(angle),
   }));
-  const b = new PathBuilder().setOrigin(0, 0);
+  const b = new PathBuilder();
   const first = pts[0]!;
   b.moveTo(first.x - first.ux, first.y - first.uy).lineTo(first.x, first.y);
   for (let k = 1; k < pts.length; k++) {
