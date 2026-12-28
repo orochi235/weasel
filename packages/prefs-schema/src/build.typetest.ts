@@ -44,7 +44,7 @@ paintLeaf(null);
 paintLeaf('#cc8844');
 is<Same<PrefValueOf<PrefPaint>, Paint | null>>();
 
-const optionalEncoding = (opts: { encoding?: typeof encoding }) => pref.enum('Style', 'normal', ['normal', 'italic'], opts);
-is<Same<PrefValueOf<ReturnType<typeof optionalEncoding>>, Style | 0 | 1 | undefined>>();
-const optionalAuto = (opts: { auto?: { on: true } }) => pref.number('Width', 10, opts);
-is<Same<PrefValueOf<ReturnType<typeof optionalAuto>>, number | undefined>>();
+const _optionalEncoding = (opts: { encoding?: typeof encoding }) => pref.enum('Style', 'normal', ['normal', 'italic'], opts);
+is<Same<PrefValueOf<ReturnType<typeof _optionalEncoding>>, Style | 0 | 1 | undefined>>();
+const _optionalAuto = (opts: { auto?: { on: true } }) => pref.number('Width', 10, opts);
+is<Same<PrefValueOf<ReturnType<typeof _optionalAuto>>, number | undefined>>();
