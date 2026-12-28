@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getMarker, pathFromD, registerMarker, type MarkerDrawing, type MarkerEntry, type Paint, type PolygonPath } from '@weasel-js/core';
+import { getMarker, pathFromD, registerMarker, transformPath, type MarkerDrawing, type MarkerEntry, type Paint, type PolygonPath } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
 import { svgNeeds } from '../write/warm';
 import { parseSvg } from '../read/parse';
@@ -274,7 +274,7 @@ describe('a marker that leaves its open contours unfilled', () => {
   const RED = { kind: 'solid' as const, color: '#ff0000' };
   const shapesOf = (d: string, extra: Partial<MarkerEntry> = {}): string[] => {
     const path = { ...(pathFromD(d) as PolygonPath), openFill: 'none' as const };
-    const unregister = registerMarker({ id: 'app-open', reads: [], path: () => path, fill: RED, outline: { width: 1, paint: { kind: 'solid', color: '#000000' } }, ...extra });
+    const unregister = registerMarker({ id: 'app-open', reads: [], path: ({ size }) => transformPath(path, [size, 0, 0, size, 0, 0]), fill: RED, outline: { width: 1, paint: { kind: 'solid', color: '#000000' } }, ...extra });
     try {
       return /<marker id="app-open"[^>]*>(.*?)<\/marker>/.exec(serializeSvg(line({ markerEnd: 'app-open' })))![1].match(/<path [^>]*>/g)!;
     } finally {
