@@ -16,9 +16,10 @@ const seconds = (t) => `${((performance.now() - t) / 1000).toFixed(1)} s`;
  * The run's plan. `changed` is undefined for a run of everything (main, a bare commit, `--full`); `skip`
  * is false under `--full` or `--no-ledger`, which ignore the ledger, though a run of either still records
  * its passes. `first`, the files the branch's last run failed in, run whatever the ledger says. `tests`
- * is the list the marker carries, or undefined when the run sends every test.
+ * is the list the marker carries, or undefined when the run sends every test. `named` are the files `--tests` names, which
+ * the run sends in place of its selection.
  */
-export const planRun = ({ tree, commit, changed, lockScope, skip, first = [], say, env = process.env }) => {
+export const planRun = ({ tree, commit, changed, lockScope, skip, first = [], named, say, env = process.env }) => {
   const dir = ledgerDir(env);
   const read = (path) => readFileSync(join(tree, path), 'utf8');
   const files = treeFiles(tree, commit);
@@ -40,7 +41,7 @@ export const planRun = ({ tree, commit, changed, lockScope, skip, first = [], sa
     ? `ledger: skipping ${skipped.length} of ${sel.selected.length} with a pass on record under the same fingerprint (${seconds(t1)}); --no-ledger runs them`
     : `ledger: not skipping (${seconds(t1)}); passes still go on record`);
   if (ledger.pruned > 0) say(`ledger: pruned ${ledger.pruned} week file(s) older than two weeks from ${dir}`);
-  const tests = sel.everything && skipped.length === 0 ? undefined : run;
+  const tests = named ?? (sel.everything && skipped.length === 0 ? undefined : run);
   say(tests ? `sending ${tests.length} test file(s), plus the gate and the tree readers` : 'sending every test file');
   return { tests, fingerprints, ledger, collector: passCollector(commit), commit };
 };
