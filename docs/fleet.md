@@ -85,6 +85,10 @@ results from that log. It runs typecheck, lint and every check at once, so it ru
 fleet run. `npm run checks:gate` runs the same list, read the same way, outside vitest, for a job
 already on a fleet node (a skulk fixer); it skips nothing for an unchanged input.
 
+**`npm run test:fleet -- HEAD --tests <name>…` runs those names alone**, each as a `fleet-fail:` line prints it: a test
+file, or a gate check by its npm script. It ignores the pass ledger, and refuses a name that is neither. `onto promote`
+retests a red tip's failures with it (`.onto/promote`).
+
 **On a branch run the gate skips `check:needs`, `check:first-publish`,
 `audit:jsdoc` and `check:test-projects` when the branch changes none of the paths each reads**,
 listed in `scripts/lib/gate-inputs.mjs`; the log shows each as skipped, with a `gate: skipped` line
