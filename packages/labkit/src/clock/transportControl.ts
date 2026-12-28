@@ -79,6 +79,12 @@ export function transportControl(
     clock.heading !== null && clock.heading.to !== 0
       ? { speed: Math.abs(clock.rate) || kept.speed, backward: directionOf(clock) < 0 }
       : kept;
+  /** The speed and direction Play comes back to: where a ramp it cuts short was heading, else the hold's. A ramp to 0
+   *  heads nowhere to play at, and comes back to the hold. */
+  const bound = (): { speed: number; backward: boolean } => {
+    const to = clock.heading?.to ?? 0;
+    return to === 0 ? kept : { speed: Math.abs(to), backward: to < 0 };
+  };
   /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
   const restart = (): void => {
     if (!clock.seekable) startOver?.(1);
@@ -102,7 +108,7 @@ export function transportControl(
     scrubs,
     touch,
     play() {
-      keep(going());
+      keep(bound());
       if (playedOut(clock, kept.backward)) {
         restart();
         if (playedOut(clock, kept.backward)) return;
@@ -110,7 +116,7 @@ export function transportControl(
       clock.rate = signed(kept.speed, kept.backward);
     },
     pause() {
-      keep(going());
+      keep(bound());
       clock.rate = 0;
     },
     toggle() {
