@@ -222,3 +222,23 @@ describe('unsatisfiedConstraints on a tangent read through a view', () => {
     expect(collapsedBy([was], [now], tangent, new Set(), [[fourfold]])).toEqual([]);
   });
 });
+
+const view = (sx: number, sy: number, dx = 0): ConstraintProjection =>
+  ({ scale: { x: sx, y: sy }, offset: { x: dx, y: 0 } });
+
+
+it('does not infer a world meeting along a flattened axis', () => {
+  expect(collapsedBy([P(0, 0), P(0, 10)], [P(0, 0), P(0, 0)], [
+    { kind: 'coincident', anchors: [0, 1] },
+    { kind: 'horizontal', segment: [0, 1] },
+  ], new Set(), [[view(1, 0), view(1, 0)]])).toEqual([1]);
+});
+
+
+it.each([1, -1])('composes intended meetings through translated readings at scale %s', (scale) => {
+  expect(collapsedBy([P(0, 0), P(10, 0), P(2, 0)], [P(0, 0), P(10, 0), P(0, 0)], [
+    { kind: 'coincident', anchors: [0, 1] },
+    { kind: 'length', length: 0, segment: [1, 2] },
+    { kind: 'horizontal', segment: [0, 2] },
+  ], new Set(), [[undefined, view(scale, 1, -10 * scale)], [undefined, view(scale, 1, 10)]])).toEqual([]);
+});

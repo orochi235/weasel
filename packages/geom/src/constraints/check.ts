@@ -4,7 +4,8 @@
  */
 
 import { constraintApplies, pack, type ConstraintPoint } from './points';
-import { projectionKey, projectPoint, type ConstraintProjections } from './projection';
+import { meetings, type NamedAnchor } from './meetings';
+import { projectPoint, type ConstraintProjections } from './projection';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
 import { storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
@@ -24,44 +25,6 @@ const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefine
   return Math.hypot(b.x - a.x, b.y - a.y);
 };
 
-/** For each key, a representative shared by every key joined to it, directly or through others. */
-class Joins<K> {
-  private readonly parent = new Map<K, K>();
-
-  find(a: K): K {
-    let r = a;
-    for (let p = this.parent.get(r); p !== undefined && p !== r; p = this.parent.get(r)) r = p;
-    for (let at = a; at !== r;) {
-      const next = this.parent.get(at) ?? r;
-      this.parent.set(at, r);
-      at = next;
-    }
-    return r;
-  }
-
-  join(a: K, b: K): void {
-    const [ra, rb] = [this.find(a), this.find(b)];
-    if (ra !== rb) this.parent.set(ra, rb);
-  }
-}
-
-/** An anchor as a constraint names it: its index, and what {@link projectionKey} calls the map it is read through. */
-type NamedAnchor = readonly [anchor: number, map: string];
-
-/**
- * Whether two named anchors are meant to meet, given the pairs that are. Two
- * read through one map meet in the world, and so through any map; two read
- * through different maps meet only as they are read.
- */
-function meetings(pairs: readonly (readonly [NamedAnchor, NamedAnchor])[]): (a: NamedAnchor, b: NamedAnchor) => boolean {
-  const world = new Joins<number>();
-  for (const [[a, ma], [b, mb]] of pairs) if (ma === mb) world.join(a, b);
-  const read = new Joins<string>();
-  const key = ([a, map]: NamedAnchor) => `${world.find(a)}|${map}`;
-  for (const [a, b] of pairs) if (a[1] !== b[1]) read.join(key(a), key(b));
-  return (a, b) => read.find(key(a)) === read.find(key(b));
-}
-
 /**
  * Constraints the solve satisfied only by shrinking what they measure to a
  * point — horizontal and vertical on one segment both hold once its ends
@@ -78,12 +41,12 @@ export function collapsedBy(
   projections?: UnsatisfiedConstraintsOptions['projections'],
 ): number[] {
   const takes = (c: PathConstraint, i: number) => !skipped.has(i) && constraintApplies(c, from);
-  const named = (anchor: number, i: number, slot: number): NamedAnchor => [anchor, projectionKey(projections?.[i]?.[slot])];
+  const named = (anchor: number, i: number, slot: number): NamedAnchor => [anchor, projections?.[i]?.[slot]];
   const meet = meetings(constraints.flatMap((c, i) => {
     if (!takes(c, i)) return [];
     const pair = c.kind === 'coincident' ? c.anchors : c.kind === 'length' && c.length <= CONSTRAINT_TOLERANCE ? c.segment : null;
     return pair ? [[named(pair[0], i, 0), named(pair[1], i, 1)] as const] : [];
-  }));
+  }), CONSTRAINT_TOLERANCE);
   const shrank = (was: number, now: number) => was > CONSTRAINT_TOLERANCE && now <= CONSTRAINT_TOLERANCE;
   const out: number[] = [];
   constraints.forEach((c, i) => {
