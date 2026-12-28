@@ -72,7 +72,9 @@ function startVoices(
   ctx: AnimationContext, s: TargetState, o: Omit<SpringVoicesOptions, 'behind'>,
   move: Along, start: Along, velocity: Along, coast: boolean, replaces: string | undefined,
 ): { voices: SpringVoices; behind: Behind } {
-  const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(move.length).fill(1));
+  const behind = goBehind(s, {
+    own: () => voices.moved(), left: () => voices.moved(), leaving: () => voices.leaving(), share: new Array<number>(move.length).fill(1), tag: o.tag,
+  });
   const voices = createSpringVoices(ctx.codec, s, { ...o, behind });
   const top = restOffset(s.axes, start, move);
   const moves = !isZeroOffset(s.axes, move);

@@ -35,6 +35,8 @@ export interface TweenVoices {
   own(): number[];
   /** What is left of the move. */
   moved(): number[];
+  /** The velocity of what is left of the move. */
+  leaving(): number[];
   /** Whether every voice, played backward, has got back to its start. */
   rewound(): boolean;
   /** Stops every voice, taking out what those among the target's own counted since the frame. */
@@ -77,6 +79,7 @@ export function createTweenVoices(codec: Codec, s: TargetState, o: TweenVoicesOp
   return {
     own: () => wholeOffset(ax, of(resting), of(moving)),
     moved: () => of(moving),
+    leaving: () => (moving >= 0 ? codec.own(moving)?.velocity : undefined) ?? new Array<number>(ax.count).fill(0),
     rewound: () => all.every((id) => codec.rewound(id)),
     stop() {
       for (const id of all) {

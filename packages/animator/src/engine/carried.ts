@@ -15,8 +15,9 @@ export function showingOfMove(s: TargetState, b: Behind): number[] {
 /**
  * How fast what holds `key` moves `s`, as blits read it at the last frame: the voices tagged with
  * the key on `s`'s own subject where `own` says so, those on its row's moves, which run on subjects
- * of their own and count for as much of each move as shows past the holds, and a run handed to the compositor under the key, through its blits motion. Null
- * where none of them moves it. A spring that `replaces` the key reads its own subject itself.
+ * of their own, and a run handed to the compositor under the key, through its blits motion. Null
+ * where none of them moves it. Of each move it counts what shows past the holds, so where the move is
+ * among the target's own voices, what the holds hide comes off, whoever reads those. A spring that `replaces` the key reads its own subject itself.
  */
 export function velocityFor(codec: Pick<Codec, 'velocity'>, s: TargetState, key: string, own: boolean): number[] | null {
   const found: number[][] = [];
@@ -25,8 +26,13 @@ export function velocityFor(codec: Pick<Codec, 'velocity'>, s: TargetState, key:
   };
   if (own) add(codec.velocity(s, key));
   for (const b of s.behind) {
-    const v = b.move ? codec.velocity(b, key) : null;
-    if (v) add(scaleVelocityBy(s.axes, b.left(), v, showingOfMove(s, b)));
+    const showing = showingOfMove(s, b);
+    if (b.move) {
+      const v = codec.velocity(b, key);
+      if (v) add(scaleVelocityBy(s.axes, b.left(), v, showing));
+    } else if (b.tag === key && showing.some((w) => w !== 1)) {
+      add(scaleVelocityBy(s.axes, b.left(), b.leaving(), showing.map((w) => w - 1)));
+    }
   }
   if (s.handoff) add(s.handoff.velocity(key));
   if (found.length < 2) return found[0] ?? null;
