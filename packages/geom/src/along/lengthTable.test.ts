@@ -333,3 +333,26 @@ describe('pointAtLength beside a segment with no length', () => {
     expect(tangent[1]).toBeCloseTo(0, 9);
   });
 });
+
+it('counts a zero-length authored closing edge in curve queries', () => {
+  const path = pathFromD('M0 0 L0 0 Z');
+  for (const table of [pathLengthTable(path), lengthTable(extractPolylines(path), 2)]) {
+    expect(runSegments(table, 0)).toBe(1);
+    expect(table.segments).toBe(1);
+    expect(lengthAtAnchor(table, 1)).toBe(0);
+  }
+});
+
+it('preserves every closing anchor when measuring flattened paths', () => {
+  const d = 'M0 0 L10 0 L0 0 L0 0 Z';
+  const closed = pathFromD(d);
+  const flat = lengthTable(extractPolylines(closed), 2);
+  expect(flat.segments).toBe(3);
+  expect(lengthAtSegmentFraction(flat, 0.5)).toBe(15);
+  const following = pathFromD(d + ' M1 1 L4 5');
+  const sources = Uint32Array.from([0, 1, 2, 3, 4, 5]);
+  const table = lengthTable(extractPolylines(following), 2, sources);
+  const direct = pathLengthTable(following);
+  expect(table.segments).toBe(direct.segments);
+  for (const id of sources) expect(lengthAtAnchor(table, id)).toBe(lengthAtAnchor(direct, id));
+});

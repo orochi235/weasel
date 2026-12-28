@@ -21,6 +21,8 @@ export interface LengthRun {
   readonly anchorT?: ArrayLike<number>;
   /** A closed run's last anchor when it sat on the first point and was dropped, as `Polyline` carries it. */
   readonly closeAnchor?: number;
+  /** The anchors dropped at a closed run's end, in authored order. */
+  readonly closeAnchors?: readonly number[];
   /** Per segment, from point `i` to the next (a closed run's closing edge last), the control
    *  points of the curve between them, `dim` components each: one for a quadratic, two for a
    *  cubic; empty, null or absent where the segment is straight. `lengthTable` throws on any
@@ -201,9 +203,9 @@ const checkControls = (dim: number) => (run: LengthRun, r: number): void => {
   });
 };
 
-/** Whether `run`, of `n` points, has a closing edge: a lone point closes only through a curve back to itself. */
+/** Whether `run`, of `n` points, has a closing edge: including a zero-length edge to a dropped anchor. */
 const wraps = (run: LengthRun, n: number): boolean =>
-  run.closed && (n >= 2 || (n === 1 && (run.controls?.[0]?.length ?? 0) > 0));
+  run.closed && (n >= 2 || (n === 1 && ((run.controls?.[0]?.length ?? 0) > 0 || droppedAnchors(run, n).length > 0)));
 
 function runLengths(run: LengthRun, dim: 2 | 3, base: number): Float64Array {
   const p = run.points;
@@ -253,7 +255,7 @@ function anchorBreakpoints(
     // there: held at the anchor the run before ended on, so the ids stay ascending.
     for (let k = 0; k < folded.ids.length && folded.ids[k] < floor; k++) folded.ids[k] = floor;
     let last = folded.ids[folded.ids.length - 1];
-    const close = closingAnchorOf(run, n);
+    const close = droppedAnchors(run, n).at(-1);
     const hasClosingEndpoint = close !== undefined && last === (sources?.[close] ?? close);
     if (wraps(run, n) && !hasClosingEndpoint) {
       last += 1;
@@ -287,7 +289,8 @@ function addStations(stations: number[], run: LengthRun, breaks: readonly number
 
 /** The first anchor a run after `run` numbers its points from when it names none, `next` being the one `run` had. */
 function anchorAfter(run: LengthRun, n: number, next: number): number {
-  const { anchorA: A, anchorB: B, closeAnchor = -1 } = run;
+  const { anchorA: A, anchorB: B } = run;
+  const closeAnchor = droppedAnchors(run, n).reduce((last, id) => Math.max(last, id), -1);
   if (!A || !B) return Math.max(next + n, closeAnchor + 1);
   let last = Math.max(next - 1, closeAnchor);
   for (let i = 0; i < n; i++) if (B[i] !== IMPLICIT_ANCHOR) last = Math.max(last, B[i]);
@@ -300,15 +303,16 @@ function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number
   const { anchorA: A, anchorB: B } = run;
   if (!A || !B) {
     for (let i = 0; i < n; i++) { ids.push(next + i); lens.push(c[i]); }
-    return { ids, lens };
+  } else {
+    for (let i = 0; i < n; i++) {
+      // A path's implicit start is no authored anchor, so the table has no position for it.
+      if (A[i] === B[i] && A[i] !== IMPLICIT_ANCHOR) { ids.push(A[i]); lens.push(c[i]); }
+    }
   }
-  for (let i = 0; i < n; i++) {
-    // A path's implicit start is no authored anchor, so the table has no position for it.
-    if (A[i] === B[i] && A[i] !== IMPLICIT_ANCHOR) { ids.push(A[i]); lens.push(c[i]); }
+  for (const dropped of droppedAnchors(run, n)) {
+    ids.push(dropped);
+    lens.push(c[c.length - 1]);
   }
-  // A last anchor dropped as a duplicate of the first point ends the closing edge's drawn part.
-  const dropped = closingAnchorOf(run, n);
-  if (dropped !== undefined) { ids.push(dropped); lens.push(c[c.length - 1]); }
   return { ids, lens };
 }
 
@@ -319,14 +323,15 @@ function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number
  * ends at the run's first anchor. `dim` is the run's components per point.
  */
 export function closingAnchor(run: LengthRun, dim: 2 | 3 = 2): number | undefined {
-  return closingAnchorOf(run, Math.floor(run.points.length / dim));
+  return droppedAnchors(run, Math.floor(run.points.length / dim))[0];
 }
 
-function closingAnchorOf(run: LengthRun, n: number): number | undefined {
+function droppedAnchors(run: LengthRun, n: number): readonly number[] {
   const { anchorA: A, anchorB: B } = run;
-  if (!run.closed || n === 0) return undefined;
-  if (run.closeAnchor !== undefined) return run.closeAnchor;
-  return A && B && A[n - 1] !== B[n - 1] ? B[n - 1] : undefined;
+  if (!run.closed || n === 0) return [];
+  if (run.closeAnchors) return run.closeAnchors;
+  if (run.closeAnchor !== undefined) return [run.closeAnchor];
+  return A && B && A[n - 1] !== B[n - 1] ? [B[n - 1]] : [];
 }
 
 function foldToAuthored(

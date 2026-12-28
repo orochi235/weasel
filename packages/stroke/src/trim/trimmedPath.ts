@@ -105,7 +105,6 @@ function writeRun(
   for (let k = lo.segment; k <= hi.segment; k++) {
     const ctl = controls?.[k];
     const cmd = !ctl || ctl.length === 0 ? PATH_L : ctl.length === 2 ? PATH_Q : PATH_C;
-    if (whole && cmd === PATH_L && k === n - 1) break;
     const j = (k + 1) % n;
     const seg = [points[k * 2], points[k * 2 + 1], ...(ctl ? Array.from(ctl) : []), points[j * 2], points[j * 2 + 1]];
     const piece = subSegment(cmd, seg, k === lo.segment ? lo.t : 0, k === hi.segment ? hi.t : 1);
@@ -113,6 +112,7 @@ function writeRun(
       commands.push(PATH_M);
       coords.push(piece[0], piece[1]);
     }
+    if (whole && cmd === PATH_L && k === n - 1) break;
     commands.push(cmd);
     for (let i = 2; i < piece.length; i++) coords.push(piece[i]);
   }
