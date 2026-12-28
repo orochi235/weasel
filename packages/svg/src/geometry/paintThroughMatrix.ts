@@ -11,17 +11,17 @@ import { carryUserScale } from './userScale';
 
 export { isNonUniform, uniformScaleOf };
 
-/** Whether `paint` is a gradient or pattern placed in coordinates (`units: 'world'` or `'local'`), which
+/** Whether `paint` is a gradient or pattern placed in coordinates, its node's or the document's, which
  *  a matrix moves, rather than one following the box it fills. */
 export function isPlacedInCoordinates(paint: Paint): boolean {
-  return 'units' in paint && (paint.units === 'world' || paint.units === 'local');
+  return inDocumentSpace(paint) || ('units' in paint && paint.units === 'local');
 }
 
 /** The box of the element a paint fills, in its own coordinates before `m`, where one is known. */
 export type BoxOf = () => Rect | null;
 
-/** A gradient or pattern placed in coordinates (`units: 'world'`, or
- *  `'local'` to its node) with its geometry mapped through `m`. A `'bounds'`
+/** A gradient or pattern placed in coordinates ({@link isPlacedInCoordinates}), keeping its
+ *  `units`, with its geometry mapped through `m`. A `'bounds'`
  *  one follows the box by itself under a positive scale along the axes, flips
  *  its fractions under a mirror or a quarter turn, and under any other turn or
  *  skew is placed on `box` and mapped as one in coordinates. `onWarn` hears
@@ -31,7 +31,13 @@ export function fillThroughMatrix(
   fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
 ): Paint {
   if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box, scale);
-  return placedPaintThrough(fill, m, { onWarn, scale });
+  if (!inDocumentSpace(fill)) return placedPaintThrough(fill, m, { onWarn, scale });
+  // `placedPaintThrough` holds a paint in `'screen'` units still, which SVG has none of.
+  const { units } = fill as { units?: string };
+  const mapped = { ...placedPaintThrough({ ...fill, units: 'world' } as Paint, m, { onWarn, scale }) } as { units?: string };
+  if (units === undefined) delete mapped.units;
+  else mapped.units = units;
+  return mapped as Paint;
 }
 
 /** Whether `paint` is a mesh gradient, a kind core registers rather than one of `Paint`'s own. */
@@ -100,12 +106,7 @@ export function inDocumentSpace(paint: Paint): boolean {
 /** A paint {@link inDocumentSpace} taken into the frame `back` maps the document into, keeping its
  *  `units`; any other paint as it is. */
 export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (message: string) => void): Paint {
-  if (!inDocumentSpace(paint)) return paint;
-  const units = (paint as { units?: string }).units;
-  const mapped = fillThroughMatrix({ ...paint, units: 'world' } as Paint, back, onWarn) as { units?: string };
-  if (units === undefined) delete mapped.units;
-  else mapped.units = units;
-  return mapped as Paint;
+  return inDocumentSpace(paint) ? fillThroughMatrix(paint, back, onWarn) : paint;
 }
 
 /** `paint`'s gradient or pattern through `m`; a paint of any other kind as it is. `box` answers the painted
