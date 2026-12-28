@@ -10,9 +10,8 @@ export { carryPose, type BoxPose } from './carry';
 export interface BakeResult {
   /** The plain group that replaced the symmetry group. */
   group: NodeId;
-  /** Nodes that kept their place but whose copies were not made: a leaf
-   *  whose pose is not a box, and one on another parallax plane than the
-   *  group, whose live copies move with the camera. */
+  /** Nodes whose copies could not be stored: unsupported poses, paint on another parallax plane,
+   *  and paint under a clip on another plane. */
   skipped: NodeId[];
 }
 

@@ -1,6 +1,6 @@
 import type { Affine, Point } from '@weasel-js/geom';
 import {
-  definesFrame, planeKey, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
+  DRAWS_SELF, definesFrame, findNodeShape, nodeGates, ownClipOf, planeKey, sceneDerivedPathOf, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { carryPose, isBox, type BoxPose } from './carry';
 import { localPoseUnder } from './frames';
@@ -78,54 +78,79 @@ export function addInstance(scene: AnyScene, group: SceneNode<unknown, string, u
   });
 }
 
-/** Copy each of `ids` and everything under it, carried through `run.m`, under `parent`: each copy that derives from an
- *  id list follows the copies made with it, and a copy of a locked node is locked once its children are in. */
+type SourceNode = SceneNode<unknown, string, unknown>;
+
+interface CopyPlan {
+  node: SourceNode;
+  world: unknown;
+  proxy: boolean;
+  children: CopyPlan[];
+}
+
+function drawsOwnPaint(node: SourceNode): boolean {
+  if (node.kind === 'mark' || findNodeShape(node) !== undefined) return true;
+  const data = node.data as { background?: unknown; border?: unknown; label?: unknown } | null | undefined;
+  return Boolean(data?.background || data?.border || data?.label);
+}
+
+function planCopies(scene: AnyScene, ids: readonly NodeId[], run: CopyRun): CopyPlan[] {
+  const parts = nodeGates(scene).parts;
+  const derivedPath = sceneDerivedPathOf(scene);
+  function plan(id: NodeId, cut: boolean): CopyPlan[] {
+    const node = scene.get(id);
+    if (!node) return [];
+    const proxy = !samePlane(scene, node.layer, run.layer);
+    const world = worldPoseOf(scene, id, 'shown');
+    const draws = drawsOwnPaint(node) && (parts(node) & DRAWS_SELF) !== 0;
+    const clipped = proxy && ownClipOf(node, world, () => derivedPath(node)) !== null;
+    if ((cut || proxy) && draws) run.skipped.push(id);
+    if (!cut && !proxy && !isBox(world) && !(node.dependsOn !== undefined && node.derivePose !== undefined)) {
+      run.skipped.push(id);
+      return [];
+    }
+    const children = scene.childrenOf(id).flatMap((child) => plan(child, cut || clipped));
+    return cut || clipped || (proxy && children.length === 0) ? [] : [{ node, world, proxy, children }];
+  }
+  return ids.flatMap((id) => plan(id, false));
+}
+
+/** Copy each reproducible node under `parent`, preserving the hierarchy through structural proxies. */
 export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId, run: CopyRun): void {
   const copyOf = new Map<NodeId, NodeId>();
-  for (const id of ids) copySubtree(scene, id, parent, run, copyOf);
+  for (const plan of planCopies(scene, ids, run)) copySubtree(scene, plan, parent, run, copyOf);
   followCopies(scene, copyOf);
   for (const [from, sub] of copyOf) if (scene.get(from)?.locked === true) scene.setLocked(sub, true);
 }
 
-/**
- * Add `id` and everything under it, carried through `run.m`, under `parent`, noting each copy in `copyOf`. Each
- * copy keeps its node's kind, data, stated fields and derivations, so a declared clip, a
- * unit scope and a mark's own children come with it; its pose goes through
- * {@link carryPose} from where it shows, which carries what the node clips to as well, since a
- * clip is drawn in its node's pose. A node whose pose derives from its
- * children keeps that derivation and is placed by them, or at its carried pose when it has none.
- */
-function copySubtree(scene: AnyScene, id: NodeId, parent: NodeId, run: CopyRun, copyOf: Map<NodeId, NodeId>): void {
-  const node = scene.get(id);
-  if (!node) return;
-  if (!samePlane(scene, node.layer, run.layer)) {
-    run.skipped.push(id);
-    return;
-  }
-  const derived = node.dependsOn !== undefined && node.derivePose !== undefined;
-  const world = worldPoseOf(scene, id, 'shown');
-  // A derived pose is placed by what it derives from, and falls back to the carried one when that gives none.
+function copySubtree(scene: AnyScene, plan: CopyPlan, parent: NodeId, run: CopyRun, copyOf: Map<NodeId, NodeId>): void {
+  const { node, world, proxy, children } = plan;
+  const derived = !proxy && node.dependsOn !== undefined && node.derivePose !== undefined;
   const carried = isBox(world) ? localPoseUnder(scene, unshown(carryPose(world, run.m), run.shift), parent) : null;
-  if (!derived && carried === null) {
-    run.skipped.push(id);
+  if (!proxy && !derived && carried === null) {
+    run.skipped.push(node.id);
     return;
   }
+  const fields = withoutLock(statedFields(node));
+  const { clip: _clip, consumesChildren: _consumes, lod: _lod, ...structural } = fields;
+  const { fill, stroke, opacity } = (node.data ?? {}) as { fill?: unknown; stroke?: unknown; opacity?: unknown };
   const sub = scene.add({
-    kind: node.kind,
-    layer: node.layer,
+    kind: proxy ? 'group' : node.kind,
+    layer: proxy ? scene.get(parent)!.layer : node.layer,
     pose: carried ?? node.pose,
-    data: node.data,
+    data: proxy ? { fill, stroke, opacity } : node.data,
     parent,
-    // Locked once its children are in, as core's copyOps does.
-    ...withoutLock(statedFields(node)),
-    ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
-    ...(node.derivePose ? { derivePose: node.derivePose } : {}),
-    ...(node.derivePath ? { derivePath: node.derivePath } : {}),
-    ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
-    ...(node.layout ? { layout: node.layout } : {}),
+    ...(proxy ? structural : {
+      ...fields,
+      ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
+      ...(node.derivePose ? { derivePose: node.derivePose } : {}),
+      ...(node.derivePath ? { derivePath: node.derivePath } : {}),
+      ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
+      ...(node.layout ? { layout: node.layout } : {}),
+    }),
   });
-  copyOf.set(id, sub);
-  for (const c of scene.childrenOf(id)) copySubtree(scene, c, sub, run, copyOf);
+  if (!proxy) copyOf.set(node.id, sub);
+  for (const child of children) copySubtree(scene, child, sub, run, copyOf);
+  if (proxy && node.locked === true) scene.setLocked(sub, true);
 }
 
 function withoutLock<T extends { locked?: boolean }>(fields: T): Omit<T, 'locked'> {

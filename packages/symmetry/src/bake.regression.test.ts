@@ -39,3 +39,21 @@ it('copies across equivalent parallax settings', () => {
   expect(result.skipped).toEqual([]);
   expect(scene.childrenOf(result.group)).toHaveLength(2);
 });
+
+it('copies through a structural group on a different plane', () => {
+  const { scene, group, bake, shown } = setup();
+  const parent = scene.add({ kind: 'group', layer: 'near', parent: group, pose: box(30), data: {} });
+  const mark = scene.add({ kind: 'mark', layer: 'top', parent, pose: box(20), data: {} });
+  expect(bake().skipped).toEqual([]);
+  const copy = [...scene.nodes.values()].find((n) => n.kind === 'mark' && n.id !== mark)!;
+  expect(shown(copy.id).x).toBe(-60);
+});
+
+it('reports paint cut by a clip on another plane', () => {
+  const { scene, group, bake } = setup();
+  const parent = scene.add({ kind: 'group', layer: 'near', parent: group, pose: box(30), data: {}, clip: 'outline' });
+  const mark = scene.add({ kind: 'mark', layer: 'top', parent, pose: box(0), data: {} });
+  const result = bake();
+  expect(result.skipped).toEqual([mark]);
+  expect(scene.childrenOf(result.group)).toEqual([parent]);
+});
