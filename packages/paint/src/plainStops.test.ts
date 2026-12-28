@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ease } from '@msb235/blits';
 import { rgbaToHex } from './color';
 import { BLENDS, HARD_PAIRS, NAMED_EASES, ROUGH_EASES, worstApart } from './pbt.fixture';
-import { hexBlend, plainSamples } from './plainStops';
+import { hexBlend, lendColor, plainSamples, straightBlend, straightSamples } from './plainStops';
 import { colorSampler, type ColorRamp } from './ramp';
 import { rampSamples } from './rampSamples';
 import { followSamples } from './strays';
@@ -78,6 +78,29 @@ describe('plainSamples', () => {
     for (const length of [2000, 1e5]) {
       const ease: Ease = { linear: Array.from({ length }, (_, i) => i % 2) };
       expect(plainSamples({ stops: ['#000', { offset: 1, color: '#fff', ease }] }, hexBlend('rgb')).length).toBeLessThan(1300);
+    }
+  });
+});
+
+describe('a target that blends color and alpha apart', () => {
+  const [RED, FAINT_BLUE] = [[1, 0, 0, 1], [0, 0, 1, 0.25]] as const;
+
+  it('draws halfway between both, whatever their alphas', () => {
+    expect(straightBlend('rgb')(RED, FAINT_BLUE)(0.5)).toEqual([0.5, 0, 0.5, 0.625]);
+  });
+
+  it('is given a clear end in the other\'s color', () => {
+    expect(lendColor(RED, [0, 1, 0, 0])).toEqual([RED, [1, 0, 0, 0]]);
+    expect(lendColor([0, 1, 0, 0], RED)).toEqual([[1, 0, 0, 0], RED]);
+    expect(lendColor(RED, FAINT_BLUE)).toEqual([RED, FAINT_BLUE]);
+  });
+
+  it('is followed by samples the kit blends alike', () => {
+    for (const space of ['rgb', 'srgb-linear'] as const) {
+      const samples = straightSamples(RED, FAINT_BLUE, space);
+      const stops = samples.map(({ t, before }) => ({ offset: t, color: rgbaToHex(before) }));
+      expect(worstApart(colorSampler({ stops, interpolate: space }), straightBlend(space)(RED, FAINT_BLUE), [], 300)).toBeLessThanOrEqual(2);
+      expect(stops.length).toBeLessThan(40);
     }
   });
 });

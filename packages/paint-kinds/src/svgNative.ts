@@ -16,8 +16,10 @@ export function nativeSvgKind(kind: string): boolean {
 }
 
 /** Whether a gradient interpolating through `space` blends the same in every
- *  SVG renderer — only sRGB, the default. A perceptual space still exports,
- *  but renderers other than weasel blend it in sRGB. */
+ *  SVG renderer — only sRGB, the default, and there only between stops of one
+ *  opacity or one color, since SVG blends the two apart and the kit weighs a
+ *  color by its alpha. A perceptual space still exports, but renderers other
+ *  than weasel blend it in sRGB. */
 export function nativeSvgSpace(space: string | null | undefined): boolean {
   return !space || space === 'rgb';
 }

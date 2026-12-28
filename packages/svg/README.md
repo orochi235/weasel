@@ -141,10 +141,18 @@ gradient — it just blends the stops in sRGB, which moves the midpoint rather
 than losing the paint. A space there is none of is dropped on import rather than
 carried through, and so, with a warning, is a `wzl:ease` that cannot be read.
 
-A stop past 0 or 1 has no place in SVG, so the ramp is cut there. Where the span
-cut has an `ease`, or its hue goes the longer way around, the whole gradient is
-written as sampled stops in its own space instead, as many as keep it within about
-two 8-bit levels of the ramp the kit draws, though an `ease` that turns many
+SVG blends a stop's color and its opacity apart, where the kit weighs each color by
+its alpha. So between two stops that differ in both, in sRGB or linear RGB, the
+writer adds the stops SVG needs to draw the same ramp, marked `wzl:added`, and gives
+a transparent stop its neighbor's color, keeping its own as `wzl:color`. Such a
+gradient states its `wzl:interpolate` even for `rgb`, and reads back with the stops it
+had. A gradient that states no `wzl:interpolate` is read as SVG blends it, with
+stops added where the kit needs them.
+
+A stop past 0 or 1 has no place in SVG, so the ramp is cut there, and the span cut is
+written as sampled stops in its own space where two do not draw what is left of it.
+Where the hue of a span cut goes the longer way around, every span is sampled. There are
+as many stops as keep the ramp within about two 8-bit levels of the one the kit draws, though an `ease` that turns many
 times or overshoots far can stray further.
 
 ## Scene nodes, both ways
@@ -236,6 +244,7 @@ The cost is that other renderers draw the line under a hollow head.
 | `'arrow'` | `arrow` | `markerUnits="strokeWidth"` |
 | `{ key: 'arrow', size: 3 }` | `arrow-s3` | `markerUnits="userSpaceOnUse"`, `wzl:key="arrow"`, `wzl:size="3"` |
 | `{ key: 'arrow', size: { px: 6 } }` | `arrow-s6px` | the same, drawn at 6 user units, `wzl:size="6px"` |
+| `{ key: 'app-pin', opacity: 0.5 }` | `app-pin--o0.5` | its own paints at half opacity, `wzl:key="app-pin"`, `wzl:opacity="0.5"` |
 
 Any entry with a nonzero inset adds `wzl:inset` in marker units, and the root
 declares the `wzl` namespace whenever one of these attributes appears. `orient`
@@ -246,9 +255,11 @@ reference to a key nothing registered, with no drawing of its own, writes no
 attribute. Two markers under one key get a def each, the second under a key
 with a hash of what it draws.
 
+An opacity over a marker painted only in the line's paint shows nowhere, and writes the plain def.
+
 On import, `url(#id)` naming a registered key reads back as that key, so an
 unsized built-in needs no def. A def with `wzl:key` and `wzl:size` reads back
-as that sized reference, carrying the def's geometry if nothing is registered
+as that sized reference, and one with `wzl:opacity` as a faded one, carrying the def's geometry if nothing is registered
 under the key. Any other `<marker>` is read into the stroke's reference as its
 `drawing`, keyed by its id plus a hash of what it draws, so it lasts as long
 as the stroke does and registers nothing. `ParseResult.markers` lists an entry

@@ -68,6 +68,15 @@ export function needsBox(paint: Paint, m: Matrix): boolean {
   return !axial || (paint.kind !== 'linear-gradient' && paint.kind !== 'radial-gradient' && !isMesh(paint) && !(m[0] > 0 && m[3] > 0));
 }
 
+/** Whether `m` leaves `paint` as it is stated: one in no coordinates, or a `'bounds'` one whose box `m` moves and scales
+ *  without a mirror or a turn. */
+export function staysUnder(paint: Paint, m: Matrix): boolean {
+  if (isIdentity(m)) return true;
+  if (!isBoxRelative(paint)) return !isPlacedInCoordinates(paint);
+  const at = boxFractionsThrough(m);
+  return at !== null && isIdentity(matrixOf(at));
+}
+
 /** Whether `m` makes an ellipse of `paint`, a radial gradient placed in coordinates or one it places there:
  *  a shape the paint cannot hold, so only a frame keeps it (`needsFrame`). */
 export function stretchesRadial(paint: Paint, m: Matrix): boolean {

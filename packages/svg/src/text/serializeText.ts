@@ -36,10 +36,12 @@ const NO_FAMILIES: ReadonlyMap<string, string> = new Map();
  * An auto direction that resolves to `rtl` writes `direction="rtl"`, which SVG needs, beside
  * `data-weasel-direction="auto"`, so weasel's reader keeps the direction auto; under it a `start` or `end`
  * alignment goes in `data-weasel-align`, as `justify` does.
+ *
+ * `strokedAbove` says a group around it sets a stroke, which a run whose stroke paints nothing has to turn off.
  */
 export function textXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-  given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES,
+  given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES, strokedAbove = false,
 ): string {
   const layout = usableLayout(given, node.text);
   const resolved = resolveTextStyle(node.style);
@@ -137,7 +139,7 @@ export function textXml(
   if (frame) attrs.push(frame);
 
   const pieces = node.runs && node.runs.length > 0
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, strokes, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
+    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, strokes, strokedAbove, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
     : [{ text: node.text, attrs: null, tspan: pin }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
@@ -166,6 +168,7 @@ function runAttrs(
   style: SvgTextNode['style'],
   nodeFillOpacity: number | undefined,
   nodeStrokes: readonly string[],
+  strokedAbove: boolean,
   registry: PaintServerRegistry,
   warn: Warn,
   families: ReadonlyMap<string, string>,
@@ -220,7 +223,7 @@ function runAttrs(
   const strokes = coreStrokeAttrs(run.stroke, registry, warn);
   attrs.push(...strokes);
   if (run.stroke && strokes.length > 0) attrs.push(...resetAttrs(attrNames(nodeStrokes), strokes));
-  else if (run.stroke && nodeStrokes.length > 0) attrs.push('stroke="none"');
+  else if (run.stroke && (strokedAbove || nodeStrokes.length > 0)) attrs.push('stroke="none"');
   // `none` included: on a run it overrides a transform the node would pass down.
   if (run.textTransform) attrs.push(`style="text-transform:${run.textTransform}"`);
   // One value turns every glyph of the tspan: a glyph past a list's end takes its last.

@@ -21,6 +21,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the fixer's call, scour fix 2364): a step a theme adds to a scale is listed in the panel's Theme tab,
   though weasel's manifest lacks it, so its scale can be edited whole (`forge.shell.cssVars_2~b1` D49).
 
+## Audit scour fix 2347 (2026-12-27): SVG gradients and markers
+
+- 2026-12-27 (the ruling's direction, scour fix 2347): an imported radial gradient with a negative `r` reads it as SVG's default 50%,
+  with a warning, as a negative `markerWidth` reads as its default. Dropping the gradient for the fill's fallback color was the
+  alternative (`svg.paint~b1` D39).
+- 2026-12-27 (the ruling's direction, scour fix 2347): SVG blends a stop's color and opacity apart and the kit weighs a color
+  by its alpha, so export and import convert between the two with added stops, marked `wzl:added` on export so a weasel file
+  reads back unchanged. Copying the stops across, and documenting the shift, was the alternative. A weasel file from before
+  this, holding an `rgb` ramp between stops that differ in both, is read as other viewers drew it (`svg.paint~b1` D30, D32).
+- 2026-12-27 (the ruling's direction, scour fix 2347): where a paint kind overrides a built-in gradient and writes its own def, a
+  document-space paint under a frame is that def with the frame's transform added to its opening tag, outside any of its own; an
+  element that takes no transform warns and is stretched. Writing the kit's own gradient there was the alternative (`svg.paint~b1` D28).
+- 2026-12-27 (the ruling's direction, scour fix 2347): `MarkerRef` takes an `opacity`, which multiplies the marker's own paints and
+  never the line's, and an element's opacity reaches a registered marker through it. Baking the registered marker into the stroke
+  as a drawing was the alternative, and cuts it off from the registry (`svg.paint~b1` D27).
+- 2026-12-27 (the fixer's call, scour fix 2347): a fill or stroke naming a paint in another file warns even where it takes its
+  written fallback color, since the file may hold the paint, and `@supports` does not honor it. Taking the fallback in silence, as
+  for an id the document lacks, was the alternative (`svg.paint~b2` D37).
 ## Audit scour fix 2331 (2026-12-27): effect pipelines
 
 - 2026-12-27 (the ruling's direction, scour fix 2331): `checkPipeline` reports `bad-split` for a `split` on a stage that

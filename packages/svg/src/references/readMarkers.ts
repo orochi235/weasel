@@ -22,6 +22,7 @@ import { WEASEL_NS, weaselAttr } from '../read/svgTag';
 import type { GradientTable } from '../paint/readGradients';
 import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { markerSide } from '../properties/lengths';
+import { readRatio } from '../properties/propertyLengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
 import { clipsOverflow, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from '../read/lowerLeaf';
@@ -36,6 +37,8 @@ import { collectElementsByTag } from './elements';
 interface DrawnMarker {
   key: string;
   drawing: MarkerDrawing;
+  /** Of what it draws, its coordinates rounded. */
+  hash: string;
 }
 
 type MarkerRole = 'start' | 'mid' | 'end';
@@ -66,8 +69,31 @@ export function ingestMarkers(
 ): MarkerEntry[] {
   const defs = collectElementsByTag(root, MARKER_TAGS);
   const minted = new Map<string, DrawnMarker | null>();
+  const listed = new Set<DrawnMarker>();
   // A document this package wrote names a kit marker by its key; any other document's def of that id is its own.
   const ours = declaresWeaselNamespace(root.ownerDocument?.documentElement ?? root);
+
+  /** What the def `el` draws for one reference, read once for all that come out alike. */
+  const mint = (el: Element, id: string, role: MarkerRole, w: number, s: number): DrawnMarker | null => {
+    const at = `${id}\u0000${role}\u0000${w}\u0000${s}`;
+    if (!minted.has(at)) minted.set(at, drawnMarkerFrom(el, id, role, w, gradients, onWarn, s));
+    return minted.get(at)!;
+  };
+
+  // Each drawing that defs written for one kit key hold: a marker drawn from its stroke has a def per drawing.
+  const byKey = new Map<string, DrawnMarker[]>();
+  /** `drawn` named by the kit key its def was written for, or by one of its own where that names another drawing. */
+  const own = (key: string, drawn: DrawnMarker | null): DrawnMarker | null => {
+    if (!drawn) return null;
+    const held = byKey.get(key) ?? [];
+    byKey.set(key, held);
+    const same = held.find((one) => one.hash === drawn.hash);
+    if (same) return same;
+    const named = { ...drawn, key: held.length === 0 ? key : `${key}-${drawn.hash}` };
+    held.push(named);
+    listed.add(named);
+    return named;
+  };
 
   const resolve = (
     stroke: { markerStart?: unknown; markerMid?: unknown; markerEnd?: unknown },
@@ -92,25 +118,21 @@ export function ingestMarkers(
       }
       const keyed = keyedMarkerRef(el);
       if (keyed) {
-        // An unregistered key comes along as the def's geometry in marker
-        // units: a sized def is drawn in user space at one unit per resolved size.
-        if (getMarker(keyed.key) === undefined && !minted.has(keyed.key)) {
+        const ref = keyedRefTo(keyed, () => {
+          // An unregistered key comes along as the def's geometry in marker
+          // units: a sized def is drawn in user space at one unit per resolved size.
           const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
-          const drawn = drawnMarkerFrom(el, id, role, unit, gradients, onWarn);
-          minted.set(keyed.key, drawn && { ...drawn, key: keyed.key });
-        }
-        const drawn = minted.get(keyed.key);
-        const size = typeof keyed.size === 'number' ? keyed.size * s : keyed.size;
-        if (drawn === null) delete stroke[field];
-        else if (drawn === undefined && size === undefined) stroke[field] = keyed.key;
-        else stroke[field] = { key: keyed.key, ...(size !== undefined ? { size } : {}), ...(drawn ? { drawing: drawn.drawing } : {}) } satisfies MarkerRef;
+          return own(keyed.key, mint(el, id, role, unit, 1));
+        }, s);
+        if (ref) stroke[field] = ref;
+        else delete stroke[field];
         continue;
       }
-      const cacheKey = `${id}\u0000${role}\u0000${w}\u0000${s}`;
-      if (!minted.has(cacheKey)) minted.set(cacheKey, drawnMarkerFrom(el, id, role, w, gradients, onWarn, s));
-      const drawn = minted.get(cacheKey)!;
-      if (drawn) stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
-      else delete stroke[field];
+      const drawn = mint(el, id, role, w, s);
+      if (drawn) {
+        listed.add(drawn);
+        stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
+      } else delete stroke[field];
     }
   };
 
@@ -130,26 +152,41 @@ export function ingestMarkers(
   nodes.forEach(visit);
 
   const out = new Map<string, MarkerEntry>();
-  for (const drawn of minted.values()) if (drawn) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
+  for (const drawn of listed) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
   return [...out.values()];
 }
 
-/** The reference a def this package wrote under an id other than its key
- *  stands for, read off the private namespace: its key, and its size when it
- *  has one. */
+/** The reference `keyed` stands for: to the marker registered under its key, or carrying the one `drawn` reads, `null` where that
+ *  draws nothing. */
+function keyedRefTo({ key, size: given, opacity }: KeyedRef, drawn: () => DrawnMarker | null, userScale: number): MarkerRef | null {
+  const size = typeof given === 'number' ? given * userScale : given;
+  const sized = size !== undefined ? { size } : {};
+  if (getMarker(key) !== undefined) return size === undefined && opacity === undefined ? key : { key, ...sized, ...(opacity !== undefined ? { opacity } : {}) };
+  // The def draws its paints faded already, so the drawing read from it is.
+  const marker = drawn();
+  return marker && { key: marker.key, ...sized, drawing: marker.drawing };
+}
+
+interface KeyedRef { key: string; size?: ScreenLength; opacity?: number }
+
 function declaresWeaselNamespace(el: Element): boolean {
   return Array.from(el.attributes).some((a) => a.name.startsWith('xmlns:') && a.value === WEASEL_NS);
 }
 
-function keyedMarkerRef(el: Element): { key: string; size?: ScreenLength } | undefined {
+/** The reference a def this package wrote under an id other than its key
+ *  stands for, read off the private namespace: its key, and its size and opacity
+ *  when it has them. */
+function keyedMarkerRef(el: Element): KeyedRef | undefined {
   const key = weaselAttr(el, 'key');
   if (!key) return undefined;
   const raw = weaselAttr(el, 'size')?.trim();
-  if (!raw) return { key };
+  const opacity = readRatio(weaselAttr(el, 'opacity')?.trim() ?? '');
+  const faded = opacity === undefined ? {} : { opacity };
+  if (!raw) return { key, ...faded };
   const px = raw.endsWith('px');
   const n = parseFloat(px ? raw.slice(0, -2) : raw);
   if (!Number.isFinite(n) || n <= 0) return undefined;
-  return { key, size: px ? { px: n } : n };
+  return { key, size: px ? { px: n } : n, ...faded };
 }
 
 /** How far a line stops short of the marker, in marker units — written by
@@ -264,6 +301,7 @@ function drawnMarkerFrom(
 
   return {
     key,
+    hash,
     drawing: {
       d: pathToD(joined),
       ...(fillRule !== 'nonzero' ? { fillRule } : {}),

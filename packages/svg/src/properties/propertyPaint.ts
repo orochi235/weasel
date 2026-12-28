@@ -17,6 +17,9 @@ export function readPaint(v: string, warn: Warn, prop: string): PaintValue | und
   if (parsed?.kind === 'ref' && !parsed.fallback && parseUrlRef(v)?.rest) {
     warn(`${prop} "${v}": its fallback is not read; the reference is taken without one`);
   }
+  if (parsed?.kind === 'ref' && parsed.id === null) {
+    warn(`${prop} "${v}": a paint outside this document is not read; painted as ${parsed.fallback ? 'its fallback' : 'none'}`);
+  }
   return parsed ?? undefined;
 }
 
@@ -39,7 +42,7 @@ export function readSolidColor(v: string, warn: Warn, prop: string): { color: st
 export function readMarkerRef(v: string): string | null | undefined {
   if (v.toLowerCase() === 'none') return null;
   const url = parseUrlRef(v);
-  return url && url.rest === '' ? url.id : undefined;
+  return url?.rest === '' ? url.id ?? undefined : undefined;
 }
 
 export function readLinecap(v: string, warn: Warn): 'butt' | 'round' | 'square' | undefined {
@@ -69,5 +72,5 @@ export function readColor(v: string): string | undefined {
 export function readClipRef(v: string): { id: string } | 'none' | undefined {
   if (v.toLowerCase() === 'none') return 'none';
   const url = parseUrlRef(v);
-  return url && url.rest === '' ? { id: url.id } : undefined;
+  return url?.rest === '' && url.id !== null ? { id: url.id } : undefined;
 }

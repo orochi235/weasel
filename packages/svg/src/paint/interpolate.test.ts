@@ -104,6 +104,35 @@ describe('an interpolation space inherited through href', () => {
   });
 });
 
+describe('which of the spaces a file states a gradient blends in', () => {
+  const LINEAR = 'wzl:interpolate="srgb-linear" color-interpolation="linearRGB"';
+  const read = (template: string, derived: string, rules = ''): unknown => paintOf(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzl="urn:weasel-js:svg"><style>${rules}</style><defs>`
+    + `<linearGradient id="t" ${template}><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>`
+    + `<linearGradient id="g" href="#t" ${derived}/></defs><rect width="10" height="10" fill="url(#g)"/></svg>`,
+  ).interpolate;
+
+  it("is a derived gradient's own color-interpolation over its template's private space", () => {
+    expect(read(LINEAR, 'color-interpolation="sRGB"')).toBeUndefined();
+    expect(read(LINEAR, '', '#g { color-interpolation: sRGB }')).toBeUndefined();
+    expect(read('wzl:interpolate="oklch"', 'color-interpolation="linearRGB"')).toBe('srgb-linear');
+  });
+
+  it("is its template's private space where it states neither", () => {
+    expect(read(LINEAR, '')).toBe('srgb-linear');
+    expect(read('wzl:interpolate="oklch"', '')).toBe('oklch');
+  });
+
+  it('is not a color-interpolation the template alone states', () => {
+    expect(read('color-interpolation="linearRGB"', '')).toBeUndefined();
+  });
+
+  it('is the native space where the private one is not known', () => {
+    expect(read('', 'wzl:interpolate="lab" color-interpolation="linearRGB"')).toBe('srgb-linear');
+    expect(read('wzl:interpolate="oklch"', 'wzl:interpolate="lab"')).toBe('oklch');
+  });
+});
+
 describe('a gradient blended in linear RGB', () => {
   it('is written with SVG\'s own color-interpolation beside the private space', () => {
     const svg = serializeSvg(square({ ...LINEAR_OKLCH, interpolate: 'srgb-linear' }));

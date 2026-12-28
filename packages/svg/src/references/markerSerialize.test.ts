@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getMarker, pathFromD, registerMarker } from '@weasel-js/core';
+import { getMarker, pathFromD, registerMarker, type MarkerRef } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
 import type { SvgNode } from '../types';
@@ -242,6 +242,22 @@ describe('a marker whose drawing reads its stroke', () => {
     }
   });
 
+  it('is a def per fill rule where two strokes draw the same outline under different ones', () => {
+    const unregister = registerMarker({
+      id: 'app-rule-reader', reads: ['cap'],
+      path: ({ size, stroke }) => ({
+        ...pathFromD(`M0 0H${-4 * size}V${4 * size}H0ZM${-size} ${size}H${-3 * size}V${3 * size}H${-size}Z`),
+        fillRule: stroke.cap === 'round' ? 'evenodd' : 'nonzero',
+      }),
+    });
+    const svg = serializeSvg(twoLines({ markerEnd: 'app-rule-reader', cap: 'round' }, { markerEnd: 'app-rule-reader', cap: 'butt' }));
+    unregister();
+    const rules = [...svg.matchAll(/<marker .*?<\/marker>/g)].map(([def]) => def.includes('fill-rule="evenodd"'));
+    expect(rules).toEqual([true, false]);
+    const heads = parseSvg(svg).nodes.map((n) => (n as { stroke: { markerEnd: Exclude<MarkerRef, string> } }).stroke.markerEnd);
+    expect(heads.map((head) => head.drawing!.fillRule)).toEqual(['evenodd', undefined]);
+  });
+
   it('keeps one def where the entry says it reads no stroke field', () => {
     const unregister = registerMarker({ id: 'app-plain', reads: [], path: ({ size }) => pathFromD(`M0 0L${-2 * size} 0`) });
     try {
@@ -249,5 +265,29 @@ describe('a marker whose drawing reads its stroke', () => {
     } finally {
       unregister();
     }
+  });
+});
+
+describe('a registered marker that draws a path per stroke cap, through a file', () => {
+  const stubby = () => registerMarker({
+    id: 'app-capped', reads: ['cap'], path: ({ size, stroke }) => pathFromD(stroke.cap === 'round' ? `M0 0L${-size} ${size}Z` : `M0 0H${-3 * size}V${size}Z`),
+  });
+  const lines = [...line({ markerEnd: 'app-capped', cap: 'round' }), ...line({ markerEnd: 'app-capped', cap: 'butt' }), ...line({ markerEnd: 'app-capped', cap: 'round' })];
+  const refs = (nodes: SvgNode[]) => nodes.map((n) => (n as { stroke: { markerEnd: MarkerRef } }).stroke.markerEnd);
+
+  it('keeps each drawing where nothing is registered under its key', () => {
+    const unregister = stubby();
+    const svg = serializeSvg(lines, { idPrefix: 'art-' });
+    expect(refs(parseSvg(svg).nodes)).toEqual(['app-capped', 'app-capped', 'app-capped']);
+    unregister();
+    const back = parseSvg(svg);
+    const [round, butt, again] = refs(back.nodes) as Exclude<MarkerRef, string>[];
+    expect(round!.key).toBe('app-capped');
+    expect(butt!.key).not.toBe(round!.key);
+    expect(butt!.drawing!.d).not.toBe(round!.drawing!.d);
+    expect(again).toEqual(round);
+    expect(back.markers?.map((m) => m.id)).toEqual([round!.key, butt!.key]);
+    const drawn = (list: MarkerRef[]) => list.map((ref) => (ref as Exclude<MarkerRef, string>).drawing);
+    expect(drawn(refs(parseSvg(serializeSvg(back.nodes)).nodes))).toEqual(drawn([round!, butt!, again!]));
   });
 });

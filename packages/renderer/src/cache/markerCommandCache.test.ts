@@ -36,6 +36,17 @@ describe('cachedMarkerHeads', () => {
     expect(at4).not.toBe(at1);
   });
 
+  it('draws a head again at the opacity its reference takes', () => {
+    const dispose = registerMarker({ ...getMarker('arrow')!, id: 'red-tip', fill: { color: '#f00' } });
+    try {
+      const at = (opacity: number): CommandStroke => ({ ...STROKE, markerEnd: { key: 'red-tip', opacity } });
+      const fill = (opacity: number) => cachedMarkerCommands(LINE, at(opacity), at(opacity), 2, undefined)[0]![0]!.cmd.fill;
+      expect(fill(1)).not.toEqual(fill(0.25));
+    } finally {
+      dispose();
+    }
+  });
+
   it('moves its heads as the trim changes, building none', () => {
     const at = (end: number) => ({ ...STROKE, trim: { end } });
     const short = cachedMarkerHeads(LINE, at(0.4), at(0.4), 2, undefined);

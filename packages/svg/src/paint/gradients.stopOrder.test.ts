@@ -28,11 +28,11 @@ describe('gradient stop offsets, as SVG resolves them', () => {
 });
 
 describe('gradient stops as written, read back as the kit paints them', () => {
-  const roundTrip = (stops: { offset: number; color: string }[]): unknown => {
+  const roundTrip = (stops: { offset: number; color: string }[], length = 10): unknown => {
     const svg = serializeSvg([{
       kind: 'path',
       path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 },
-      fill: { kind: 'gradient', paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, stops } },
+      fill: { kind: 'gradient', paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: length, y: 0 }, stops } },
     }] as SvgNode[]);
     return (parseSvg(svg).nodes[0] as { fill: { paint: { stops: unknown[] } } }).fill.paint.stops;
   };
@@ -49,7 +49,14 @@ describe('gradient stops as written, read back as the kit paints them', () => {
     expect(stops).toEqual([
       { offset: 0, color: '#808080' },
       { offset: 1, color: '#ffffff' },
-      { offset: 1, color: '#ffffff' },
     ]);
+  });
+
+  it('writes a line with no length in the color at its start, as the canvas draws one', () => {
+    const [red, green, blue] = ['#ff0000', '#00ff00', '#0000ff'];
+    const flat = (color: string) => [{ offset: 0, color }, { offset: 1, color }];
+    expect(roundTrip([{ offset: 0, color: red }, { offset: 1, color: blue }], 0)).toEqual(flat(red));
+    expect(roundTrip([{ offset: 0, color: red }, { offset: 0, color: green }, { offset: 1, color: blue }], 0)).toEqual(flat(green));
+    expect(roundTrip([{ offset: 0.5, color: red }, { offset: 1, color: blue }], 0)).toEqual(flat(red));
   });
 });
