@@ -164,7 +164,20 @@ describe('aimSpace3d', () => {
   it('unprojects to null where the ray runs parallel to the ground', () => {
     expect(aimSpace3d(VP, 'p').unproject(MID)).toBeNull();
   });
-  it('declines to pan when either point misses the ground', () => {
+  it('declines to pan when the destination ray is parallel to the grabbed point\'s level plane', () => {
     expect(aimOf3d(VP, 'p').pannedIn(aimSpace3d(VP, 'p'), MID, MID)).toBeNull();
   });
+});
+
+it('pans the drawn far rectangle at its depth in a 3D overview', () => {
+  const source = { ...VP, camera: createCamera({ distance: 10, pitch: MAX_PITCH, far: 20 }) };
+  const overview = { ...VP, camera: createCamera({ distance: 30, pitch: MAX_PITCH }) };
+  const space = aimSpace3d(overview, 'overview');
+  const aim = aimOf3d(source, 'source');
+  const from = aim.outlineIn(space)![0]!;
+  const to = { x: from.x + 40, y: from.y };
+  const moved = aim.pannedIn(space, from, to)!;
+  const got = moved.outlineIn(space)![0]!;
+  expect(got.x).toBeCloseTo(to.x, 5);
+  expect(got.y).toBeCloseTo(to.y, 5);
 });

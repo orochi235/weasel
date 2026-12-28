@@ -8,7 +8,7 @@ import type { AimOutline, AimPoint, AimSpace, ViewAim } from '@weasel-js/core/en
 import { add, dot, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor, type Camera3d } from './camera';
 import { fromAimPoint, groundAxes, groundHit, toAimPoint, type GroundAxes } from './ground';
-import { projectPoint, rayAt, rectOf, type Viewport3d } from './project';
+import { castOntoPlane, projectPoint, rayAt, rectOf, type Viewport3d } from './project';
 
 /** The frustum a camera shows: its eye, and its near and far rectangles, corners clockwise from the top-left as seen. */
 export interface Frustum3d {
@@ -102,6 +102,22 @@ function projectAll(space: AimSpace, points: readonly AimPoint[]): AimOutline | 
   return out;
 }
 
+const AIM_VIEWPORT = Symbol('aim viewport');
+type AimSpace3d = AimSpace & { readonly [AIM_VIEWPORT]: Viewport3d };
+
+function panIn3d(
+  source: Viewport3d, target: Viewport3d, far: Vec3, up: Vec3,
+  from: { x: number; y: number }, to: { x: number; y: number },
+): Vec3 | null {
+  const { x, y } = rectOf(target);
+  const cast = (point: typeof from, normal: Vec3, offset: number) =>
+    castOntoPlane(target, { x: point.x + x, y: point.y + y }, normal, offset);
+  const { forward } = cameraBasis(source.camera, source.up);
+  const grabbed = cast(from, forward, dot(forward, far));
+  const landed = grabbed && cast(to, up, dot(up, grabbed));
+  return grabbed && landed ? sub(landed, grabbed) : null;
+}
+
 /**
  * The aim of view `viewId` (`null`: a surface's root): the frustum `viewport`'s camera sees. Drawn into a 2D view, it
  * outlines its footprint on the ground, the ground's two axes carrying the 2D world's x and y.
@@ -121,11 +137,17 @@ export function aimOf3d(given: Viewport3d, viewId: string | null, opts: Aim3dOpt
       return onGround && projectAll(space, onGround);
     },
     pannedIn(space, from, to) {
-      const a = space.unproject(from);
-      const b = space.unproject(to);
-      if (!a || !b) return null;
+      let delta: Vec3 | null;
+      if (space.kind === '3d' && AIM_VIEWPORT in space) {
+        delta = cast ? panIn3d(viewport, (space as AimSpace3d)[AIM_VIEWPORT], extent.far[0], up, from, to) : null;
+      } else {
+        const a = space.unproject(from);
+        const b = space.unproject(to);
+        delta = a && b ? sub(fromAimPoint(b, axes), fromAimPoint(a, axes)) : null;
+      }
+      if (!delta) return null;
       const { camera } = viewport;
-      const target = add(camera.target, sub(fromAimPoint(b, axes), fromAimPoint(a, axes)));
+      const target = add(camera.target, delta);
       return aimOf3d({ ...viewport, camera: { ...camera, target } }, viewId, opts);
     },
   };
@@ -141,6 +163,7 @@ export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3d
   return {
     viewId,
     kind: '3d',
+    [AIM_VIEWPORT]: viewport,
     size: { width: viewport.width, height: viewport.height },
     project(p) {
       const s = projectPoint(fromAimPoint(p, axes), viewport);
@@ -151,7 +174,7 @@ export function aimSpace3d(given: Viewport3d, viewId: string | null, opts: Aim3d
       // On the ground by construction: rounding left in a near-axis `up` is no height.
       return hit && { ...toAimPoint(hit, axes), z: 0 };
     },
-  };
+  } satisfies AimSpace3d;
 }
 
 /** The camera an aim was read from, which is what a by-value source's writer sets. */

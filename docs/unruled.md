@@ -11400,3 +11400,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   while it tries to start. When it declines, the key half follows the keymap's unbound-input rule, including
   the normal reach of Ctrl and Cmd chords, bare modifiers, and Tab. The alternative was spending the key half
   as soon as the held binding passed its gate (routing.interactions.dispatcher.matching~b1 D84).
+
+## Audit scour fix 2403 (2026-12-28): 3D snaps and camera
+
+- 2026-12-28 (the ruling's direction): a drag on a 3D aim in another kernel3d view grabs its far rectangle and pans on the level plane through the grab. The ground remains the reference for 2D aims.
