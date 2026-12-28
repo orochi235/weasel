@@ -115,6 +115,8 @@ export interface DispatchCoreSources {
   yieldsKeys?(): boolean;
   /** Whether the keyboard channel is on; with it off, activating leaves the keys where they are. */
   keys?: boolean;
+  /** The same key recipient that the surface registered. */
+  takeKeys?(): void;
   /** Told of the dispatcher each event is about to run on. A view's appears
    *  with no render of the hook, so this is where one is first seen. */
   uses(dispatcher: Dispatcher): void;
@@ -132,7 +134,7 @@ const CHANNEL_SURFACES: Record<SurfaceChannel, WeakMap<Element, number>> = {
 const CHANNEL_OF: ReadonlyMap<string, SurfaceChannel> = new Map([['pointerdown', 'pointer'], ['wheel', 'wheel'], ['contextmenu', 'contextMenu']]);
 // The surface each event has activated a scope on, and the one it gave the keys to, so a second dispatcher there leaves them.
 const CLAIMED = new WeakMap<Event, Element | null>();
-const KEYED = new WeakMap<Event, Element | null>();
+const KEYED = new WeakMap<Event, () => void>();
 // What gives the keys to each keyboard-on dispatcher on a surface, in the order they attached.
 const KEY_TAKERS = new WeakMap<Element, ReadonlyArray<() => void>>();
 
@@ -158,9 +160,8 @@ export function holdSurface(
     if (channels[channel]) releases.push(counted(CHANNEL_SURFACES[channel], el));
   }
   if (takeKeys) {
-    const taker = () => { takeKeys(); };
-    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), taker]);
-    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== taker)); });
+    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), takeKeys]);
+    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== takeKeys)); });
   }
   const document = el.ownerDocument;
   surfaceChanges.emit(document);
@@ -367,6 +368,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
 function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activate' | 'activateHandled'> {
   const { canvas } = src;
   const keys = src.keys !== false;
+  const recipient = src.takeKeys ?? (() => { src.actions().activate({ keys: true }); });
   return {
     activate: (event) => {
       // The wheel listens in the capture phase, so an outer surface can hear an event before
@@ -379,17 +381,17 @@ function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activa
         // one with its keyboard off leaves the keys to the next.
         if (KEYED.has(event) || (!keys && CLAIMED.has(event))) return;
         CLAIMED.set(event, canvas);
-        if (keys) KEYED.set(event, canvas);
+        if (keys) KEYED.set(event, recipient);
       }
       src.actions().activate({ keys });
     },
     activateHandled: (event) => {
-      if (canvas === null || KEYED.get(event) === canvas) return;
+      if (canvas === null) return;
       const takeKeys = KEY_TAKERS.get(canvas)?.[0];
-      if (takeKeys) {
-        KEYED.set(event, canvas);
+      if (takeKeys && KEYED.get(event) !== takeKeys) {
+        KEYED.set(event, takeKeys);
         takeKeys();
-      } else if (CLAIMED.get(event) !== canvas) {
+      } else if (!takeKeys && CLAIMED.get(event) !== canvas) {
         src.actions().activate({ keys: false });
       }
       CLAIMED.set(event, canvas);

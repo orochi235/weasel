@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDispatchCore, type DispatchCoreSources } from './dispatchCore';
+import { createDispatchCore, holdSurface, type DispatchCoreSources } from './dispatchCore';
 import { createDispatcher } from './dispatcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
 import type { InputEvent } from './matcher';
@@ -139,4 +139,28 @@ describe('view replacement during input', () => {
     core.dispatch({ kind: 'keyHeld', phase: 'up', key: 'h', ...mods }, panel.dispatcher);
     expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ viewId: 'panel' }), 'commit');
   });
+});
+
+
+it('gives keys to the first keyboard-enabled dispatcher after a peer handles a wheel', () => {
+  const canvas = document.createElement('canvas');
+  const first = vi.fn();
+  const second = vi.fn();
+  const removeFirst = holdSurface(canvas, {}, first);
+  const removeSecond = holdSurface(canvas, { wheel: true }, second);
+  const core = createDispatchCore({
+    canvas,
+    actions: () => ({ activate: second }),
+    takeKeys: second,
+  } as unknown as DispatchCoreSources);
+  try {
+    const wheel = new WheelEvent('wheel');
+    core.activate(wheel);
+    core.activateHandled(wheel);
+    expect(second).toHaveBeenCalledOnce();
+    expect(first).toHaveBeenCalledOnce();
+  } finally {
+    removeSecond();
+    removeFirst();
+  }
 });

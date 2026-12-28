@@ -112,6 +112,7 @@ function bindInput(
   let disposed = false;
   let cursor: HoverCursorInput | null = null;
   const tracked = trackDispatchers(src, () => { if (!disposed) cursor?.changed(); }, () => disposed);
+  const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
   const core = createDispatchCore({
     canvas,
     root: src.root,
@@ -121,6 +122,7 @@ function bindInput(
     actions: src.actions,
     yieldsKeys: () => src.yieldKeys && heldByCanvas(src.actions(), win),
     keys: channels.keyboard !== false,
+    ...(takeKeys ? { takeKeys } : {}),
     uses: tracked.uses,
     disposed: () => disposed,
   });
@@ -185,7 +187,6 @@ function bindInput(
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
   const offCarry = channels.carry ? carryInput(core) : null;
-  const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
   const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
 
   const unfollow = presence?.follow(through, (sample) => followPresence(core, keys, sample, !channels.pointer && !channels.hover));
