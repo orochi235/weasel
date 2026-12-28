@@ -226,16 +226,19 @@ export function writeDeclared(
   overridesOf?: PrefOverridesLookup, held = true,
 ): unknown {
   const [by, ...inner] = selectors;
+  if (!held && next === undefined) return stored;
   if (by === undefined) return next;
   let scope: PrefScope;
   if (isPrefScope(stored) && stored.$by === by) scope = stored;
   else {
     const shared = isPrefScope(stored) ? prefScopeValue(stored, now, absent, overridesOf) : stored;
-    scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared } : { $by: by, $in: {} };
+    scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared } : { $by: by, $in: proposedHeld(by, absent, overridesOf) };
   }
   const option = getOwn(under, by);
   if (option === undefined || shares(scope, option, overridesOf)) {
-    return withRest(scope, writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasRest(scope)));
+    const hasShared = hasRest(scope);
+    const shared = writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasShared);
+    return !hasShared && shared === undefined ? scope : withRest(scope, shared);
   }
   const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
   const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf) : next;

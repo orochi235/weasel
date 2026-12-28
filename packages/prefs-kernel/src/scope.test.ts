@@ -93,7 +93,7 @@ describe('weighScope', () => {
     expect(prefScopeValue({ $by: MODE, $in: {} }, {}, fallback)).toBe(fallback);
   });
 
-  it('has no members where the selector has no weight', () => {
+  it('uses the fallback where the selector has no weight', () => {
     expect(weighScope(byMode(4, 8), {}, 0)).toEqual([{ value: 0, weight: 1 }]);
   });
 });
@@ -102,6 +102,17 @@ describe('prefScopeValue and writeDeclared', () => {
   const order = [MODE, DENSITY];
   const shared = (by: string, value: unknown, own: Record<string, unknown> = {}) => ({ $by: by, $in: own, [PREF_ELSE]: value });
   const dark = { [MODE]: 'dark', [DENSITY]: 'compact' };
+
+  it('preserves untouched proposals when creating a shared scope', () => {
+    const stored = { $by: MODE, $in: {} };
+    const selection = { [DENSITY]: 'roomy' };
+    const other = { [DENSITY]: 'compact' };
+    const list = (by: string) => by === DENSITY ? { compact: 20, roomy: 50 } : undefined;
+    expect(writeDeclared(stored, order, selection, selection, undefined, 10, list)).toBe(stored);
+    const edited = writeDeclared(stored, order, selection, selection, 30, 10, list);
+    expect(prefScopeValue(edited, selection, 10, list)).toBe(30);
+    expect(prefScopeValue(edited, other, 10, list)).toBe(prefScopeValue(stored, other, 10, list));
+  });
 
   it('reads the value a selection names, at any depth', () => {
     expect(prefScopeValue(byMode(byDensity(4, 8), 6), { [MODE]: 'dark', [DENSITY]: 'roomy' }, 0)).toBe(8);
