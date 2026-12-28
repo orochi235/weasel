@@ -29,7 +29,9 @@ function mergedSpecs(callers: OffhandCallers): ToolOffhandBindingSpec[] {
   const out: Hold[] = [];
   for (const specs of [...callers.specs.values()].reverse()) {
     for (const s of specs) {
-      if (!out.some((prior) => prior.toolId === s.toolId && (matchKey(prior.key, s.key) || matchKey(s.key, prior.key)))) {
+      if (!out.some((prior) => prior.toolId === s.toolId
+        && (matchKey(prior.key, s.key) || matchKey(s.key, prior.key))
+        && (prior.capabilities ?? []).every((tag) => s.capabilities?.includes(tag)))) {
         out.push(s);
       }
     }
