@@ -400,3 +400,10 @@ it("discovers an unlinked workspace member's installed icon dependency", () => {
   writeFileSync(join(dep, 'built.json'), JSON.stringify({ namespace: 'ui', owner: 'icons', icons: {} }));
   expect(reachableTables(root).tables.map(({ table }) => table.namespace)).toEqual(['ui']);
 });
+
+it('finds a TSX generator for a JavaScript specifier when the bundler has no answer', () => {
+  const root = temp();
+  const gen = join(root, 'icons.gen.tsx');
+  writeFileSync(gen, '');
+  expect(genFile('./icons.gen.js', join(root, 'main.ts'))).toBe(gen);
+});

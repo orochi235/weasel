@@ -338,10 +338,10 @@ function dependenciesOf(from: readonly string[], unreadable?: Unreadable): strin
 
 const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 
-/** The icons.gen source file an import specifier names, relative to its importer: a `.js`
- *  specifier names its `.ts` source too, as a TypeScript importer writes one. */
+/** The on-disk generator a relative or absolute specifier can name without a bundler resolution. */
 export function genFile(specifier: string, importer: string): string | undefined {
   const base = resolve(dirname(importer), specifier);
   const source = base.replace(/\.([cm]?)js(x?)$/, '.$1ts$2');
-  return [...EXTENSIONS.map((e) => base + e), base, source].find((f) => existsSync(f) && /\.[cm]?[jt]sx?$/.test(f));
+  const tsx = base.replace(/\.js$/, '.tsx');
+  return [base, source, tsx, ...EXTENSIONS.map((e) => base + e)].find((f) => /\.[cm]?[jt]sx?$/.test(f) && existsSync(f));
 }
