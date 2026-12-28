@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup } from './groups';
+import { prefValueAt } from './helpers';
 import { prefJudge, prefReader } from './judge';
 import type { PrefLeaf, PrefObject } from './schema';
 import type { PrefUnion } from './union';
@@ -80,4 +81,23 @@ it('compares strings at the same length their controls display', () => {
   expect(judge({ path: 'group.name', is: 'Draf' }, 'showIf')).toBe(true);
   expect(judge({ path: 'rows.0.name', is: 'abc' }, 'showIf')).toBe(true);
   expect(prefJudge(root, (path) => path === 'name' ? values.name : undefined)({ path: 'name', is: 'Draf' }, 'showIf')).toBe(true);
+});
+
+it('does not decode a field under an object that cannot be lifted', () => {
+  const body = object({ flag: toggle((stored) => stored === undefined) });
+  const nested = object({ body });
+  const shape: PrefUnion = {
+    kind: 'union', name: '', description: '', tag: 'type', default: undefined, variants: { solid: object({ body }) },
+  };
+  const rows = { kind: 'list', name: '', description: '', default: [], item: nested } as const;
+  const schema: PrefGroup = { name: '', children: { body, nested, shape, rows } };
+  const values = { body: 1, nested: 1, shape: { type: 'solid', body: 1 }, rows: [1] };
+  for (const read of [prefReader(schema, values), (path: string) => prefValueAt(values, path)]) {
+    const judge = prefJudge(schema, read);
+    for (const path of ['body.flag', 'nested.body.flag', 'shape.body.flag', 'rows.0.body.flag']) {
+      expect(judge({ path, is: null }, 'showIf')).toBe(true);
+    }
+  }
+  expect(isOn(schema, { body: {} }, 'body.flag')).toBe(true);
+  expect(isOn(schema, {}, 'body.flag')).toBe(true);
 });

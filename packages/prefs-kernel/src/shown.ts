@@ -6,6 +6,7 @@ import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, type PrefHeld } from './holding';
 import { isPlainObject } from '@weasel-js/registry';
+import { prefValueAbsent } from './leafValue';
 import { prefKindOf } from './kinds';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefStringHeld } from './repair';
@@ -64,8 +65,14 @@ export function shownReaderOver(
     const context: PrefConditionReader = from !== 'item' && holder === over && readOver ? (at) => readOver(at) : read;
     /** What describes the value at `at` as things are held: its variants and its entries all there. */
     const activeAt = (at: string): PrefHeld | undefined => {
-      const hasEntry = (collection: string, key: string) => holdsKey(context(collection, from), key);
-      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at, hasEntry) : prefLeavesHolding(holder, at, hasEntry);
+      const holding = {
+        hasEntry: (collection: string, key: string) => holdsKey(context(collection, from), key),
+        readsObject: (path: string, leaf: PrefObject) => {
+          const value = context(path, from);
+          return prefValueAbsent(leaf, value) || prefObjectOf(leaf, value) !== undefined;
+        },
+      };
+      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at, holding) : prefLeavesHolding(holder, at, holding);
       if (!Array.isArray(found)) return undefined;
       return found.find(({ variants = [] }) => variants.every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
     };

@@ -61,26 +61,33 @@ export function fieldHolding(fields: [key: string, leaf: PrefLeaf][], path: stri
   return found;
 }
 
-type HoldsEntry = (at: string, key: string) => boolean;
+interface HoldingContext {
+  hasEntry: (at: string, key: string) => boolean;
+  readsObject: (at: string, leaf: PrefObject) => boolean;
+}
 
-function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: string | undefined, holds?: HoldsEntry): PrefLeavesFound {
+function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: string | undefined, context?: HoldingContext): PrefLeavesFound {
   const found = fieldHolding(fields, path);
   if (found === undefined) return undefined;
   const [key, leaf] = found;
   if (key === path) return [{ leaf, ...(at === undefined ? {} : { within: at }) }];
-  return insideLeaf(leaf, path.slice(key.length + 1), under(at ?? '', key), holds);
+  return insideLeaf(leaf, path.slice(key.length + 1), under(at ?? '', key), context);
 }
 
-function insideLeaf(leaf: PrefLeaf, rest: string, at: string, holds?: HoldsEntry): PrefLeavesFound {
+function insideLeaf(leaf: PrefLeaf, rest: string, at: string, context?: HoldingContext): PrefLeavesFound {
   if (prefLeafLacks(leaf) !== undefined) return undefined;
-  if (leaf.kind === 'object') return amongFields(sectionLeavesUnchecked(prefChildrenOf(leaf as PrefObject)), rest, at, holds);
+  if (leaf.kind === 'object') {
+    const object = leaf as PrefObject;
+    if (context && !context.readsObject(at, object)) return undefined;
+    return amongFields(sectionLeavesUnchecked(prefChildrenOf(object)), rest, at, context);
+  }
   if (leaf.kind === 'union') {
     const { tag, variants } = leaf as PrefUnion;
     if (rest === tag) return [{ leaf: prefTagLeafOf(leaf as PrefUnion), within: at }];
     // Variants may each describe the same field differently, so each one's is kept.
     const out: PrefHeld[] = [];
     for (const [key, variant] of Object.entries(variants)) {
-      const found = amongFields(sectionLeavesUnchecked(prefChildrenOf(variant)), rest, at, holds);
+      const found = amongFields(sectionLeavesUnchecked(prefChildrenOf(variant)), rest, at, context);
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
       for (const each of held) out.push({ ...each, variants: [{ at, tag, key }, ...(each.variants ?? [])] });
     }
@@ -93,11 +100,11 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string, holds?: HoldsEntry
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return UNSEEN;
     const out: PrefHeld[] = [];
-    const splits = holds ? [prefHeldEntrySplit(leaf, rest, (key) => holds(at, key))] : prefEntrySplits(leaf, rest);
+    const splits = context ? [prefHeldEntrySplit(leaf, rest, (key) => context.hasEntry(at, key))] : prefEntrySplits(leaf, rest);
     for (const split of splits) {
       if (split === undefined) continue;
       const [key, inner] = split;
-      const found = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, prefEntryStep(key)), holds);
+      const found = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, prefEntryStep(key)), context);
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
       for (const each of held) out.push({ ...each, entries: [{ at, key }, ...(each.entries ?? [])] });
     }
@@ -169,12 +176,12 @@ const unescapeEntry = (key: string): string => key.replace(/\\([\\.])/g, '$1');
  * order a read tries them. The first whose variants and entries are held
  * describes the value.
  */
-export function prefLeavesHolding(schema: PrefGroup | PrefSection, path: string, holds?: HoldsEntry): PrefLeavesFound {
-  if (isPrefSection(schema)) return amongFields(sectionLeavesUnchecked(schema.members), path, undefined, holds);
+export function prefLeavesHolding(schema: PrefGroup | PrefSection, path: string, context?: HoldingContext): PrefLeavesFound {
+  if (isPrefSection(schema)) return amongFields(sectionLeavesUnchecked(schema.members), path, undefined, context);
   const steps = path.split('.');
   let node: PrefLeaf | PrefGroup = schema;
   for (let i = 0; i < steps.length; i++) {
-    if (isPrefLeaf(node)) return insideLeaf(node, steps.slice(i).join('.'), steps.slice(0, i).join('.'), holds);
+    if (isPrefLeaf(node)) return insideLeaf(node, steps.slice(i).join('.'), steps.slice(0, i).join('.'), context);
     if (!Object.hasOwn(node.children, steps[i]!)) return undefined;
     node = node.children[steps[i]!]!;
   }
@@ -182,8 +189,8 @@ export function prefLeavesHolding(schema: PrefGroup | PrefSection, path: string,
 }
 
 /** {@link prefLeavesHolding} inside one entry of a list or a map whose `item` this is; the empty path is the entry itself. */
-export function prefLeavesHoldingIn(item: PrefLeaf, path: string, holds?: HoldsEntry): PrefLeavesFound {
-  return path === '' ? [{ leaf: item }] : insideLeaf(item, path, '', holds);
+export function prefLeavesHoldingIn(item: PrefLeaf, path: string, context?: HoldingContext): PrefLeavesFound {
+  return path === '' ? [{ leaf: item }] : insideLeaf(item, path, '', context);
 }
 
 /**
