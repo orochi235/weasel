@@ -11406,3 +11406,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): a drag on a 3D aim in another kernel3d view grabs its far rectangle and pans on the level plane through the grab. The ground remains the reference for 2D aims.
 - 2026-12-28 (the ruling's direction): axis handles surround the writable move sources of a derived selection. The
   snap session measures the drag at the same sources' depth.
+- 2026-12-28 (the ruling's direction): an axis handle commits a translation along its axis. Layout drop and release
+  strategies do not take that drag, and the host's reflow transition still settles any caught glides.

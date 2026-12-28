@@ -107,11 +107,15 @@ export function createAxisMove<TData, TLayer extends string>(
         if (!axis || inner?.timing !== 'ongoing') return {};
         const snap = alongAxis(AXIS_DIRECTIONS[axis], viewId, ctx.deps.snap, unsourced);
         const { operands: host } = ctx.deps;
+        const layout = ctx.deps.layout && {
+          getLayout: () => null,
+          get reflow() { return ctx.deps.layout?.reflow ?? null; },
+        };
         const operands: OperandsDep = {
           get: () => opts.selection.get(),
           set: (ids) => host?.set(ids),
         };
-        return inner.start({ ...ctx, deps: { ...ctx.deps, snap, operands } }, binding);
+        return inner.start({ ...ctx, deps: { ...ctx.deps, snap, operands, ...(layout ? { layout } : {}) } }, binding);
       },
     },
     enabled: () => true,

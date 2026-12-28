@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
+import { setPose } from '@weasel-js/core/ops';
 import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
-import { createOperandList, createSnapOutcomeStore, type SnapDep } from '@weasel-js/core/engine';
+import { createOperandList, createSnapOutcomeStore, type LayoutStrategy, type SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -354,4 +355,30 @@ it('draws the handle at the depth of the writable sources of a derived selection
   dragFrom({ ...r, world, move, ids }, press, { ...press, x: press.x + 20 });
   const next = move.handles(r.vp).find((h) => h.axis === 'x')!;
   expect(next.from.x).toBeCloseTo(handle.from.x + 20, 8);
+});
+
+it.each([false, true])('commits an axis translation without layout drops (starts inside: %s)', (inside) => {
+  const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ distance: 10 }));
+  const { scene } = r.world;
+  const group = scene.add({ kind: 'group', layer: 'solids', pose: pose3({ x: 2, y: 0, z: 0 }), data: {} });
+  const dragged = inside ? scene.add({
+    kind: 'mark', layer: 'solids', parent: group, pose: pose3({ x: 0, y: 0, z: 0 }), data: {},
+  }) : r.ids[0]!;
+  r.selection.set([dragged]);
+  const slot = pose3({ x: 2, y: 1, z: 0 });
+  const getDropTargets = vi.fn(() => [{ pose: slot, origin: { x: 0, y: 0 } }]);
+  const releaseDrop = vi.fn(() => []);
+  const reflowPoses = vi.fn(() => new Map());
+  const strategy = {
+    childPoses: () => new Map(), contains: () => !inside, getDropTargets, releaseDrop, reflowPoses,
+    snap: { pickTarget: (targets: unknown[]) => targets[0] ?? null },
+    commitDrop: () => [setPose({ id: dragged, from: scene.get(dragged)!.pose, to: slot, label: 'Drop' })],
+  } as unknown as LayoutStrategy<unknown>;
+  dragAlong(r, 'x', 2, { layout: { getLayout: (id: string) => id === group ? strategy : null } });
+  const node = scene.get(dragged)!;
+  expect(node.parent ?? null).toBe(inside ? group : null);
+  expect(node.pose.position).toEqual({ x: expect.closeTo(2, 8), y: 0, z: 0 });
+  expect(getDropTargets).not.toHaveBeenCalled();
+  expect(releaseDrop).not.toHaveBeenCalled();
+  expect(reflowPoses).not.toHaveBeenCalled();
 });
