@@ -117,7 +117,7 @@ describe('exportDocumentSvg on a mark with no shape', () => {
       scene.add({ ...box('gone', 50, 6, { data: { fill: solidFill('#ff0000') } }), dependsOn: [id('plain')], derivePath: none } as never);
     });
     const paths = pathsIn(await exportDocumentSvg(scene));
-    expect(paths.map((p) => [p.id, boundsOfPath(p.path)])).toEqual([['plain', { x: 5, y: 6, width: 10, height: 10 }]]);
+    expect(paths.map((p) => [p.id, boundsOfPath(p.path)])).toEqual([['plain', { kind: 'rect', x: 5, y: 6, width: 10, height: 10 }]]);
   });
 });
 

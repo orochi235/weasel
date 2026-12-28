@@ -128,7 +128,7 @@ describe('regionSvgNodes on a container', () => {
       box('a', 0, 0, { parent: id('c') }, 60, 60),
     ], { derivePath: { square } });
     expect(clipsIn(regionSvgNodes(scene, ALL)).map(boundsOfPath)).toEqual([PAGE_BOX, { kind: 'rect', x: 5, y: 5, width: 20, height: 20 }]);
-    expect(clipsIn(svgNodesFromKit(scene)).map(boundsOfPath)).toEqual([{ x: 5, y: 5, width: 20, height: 20 }]);
+    expect(clipsIn(svgNodesFromKit(scene)).map(boundsOfPath)).toEqual([PAGE_BOX, { kind: 'rect', x: 5, y: 5, width: 20, height: 20 }]);
   });
 
   it('clips to the silhouette of a painter that claims the node by its id', () => {

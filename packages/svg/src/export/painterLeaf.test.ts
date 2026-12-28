@@ -175,6 +175,6 @@ it("hands a painter only the paint its node inherits, as the canvas does", () =>
     g: { kind: 'group', data: { fill: blue, stroke: { ...blue, width: 2 } }, pose: BOX },
     none: taker({ name: 'none' }), fill: taker({ name: 'fill', fill: 'inherit' }),
   };
-  svgNodesFromKit({ roots: ['g'], childrenOf: (id) => (id === 'g' ? ['none', 'fill'] : []), get: (id) => nodes[id] });
+  svgNodesFromKit<string>({ roots: ['g'], childrenOf: (id) => (id === 'g' ? ['none', 'fill'] : []), get: (id) => nodes[id] });
   expect(seen).toEqual({ none: undefined, fill: { fill: blue, stroke: null } });
 });
