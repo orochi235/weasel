@@ -3,6 +3,8 @@
  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
  "files": [
   "packages/symmetry/src/bake.ts",
+  "packages/symmetry/src/bakeCopies.ts",
+  "packages/symmetry/src/carry.ts",
   "packages/symmetry/src/controller.ts",
   "packages/symmetry/src/frames.ts",
   "packages/symmetry/src/group.ts",
@@ -11,7 +13,9 @@
   "packages/symmetry/src/index.ts",
   "packages/symmetry/src/kinds.ts",
   "packages/symmetry/src/pbt.fixture.ts",
+  "packages/symmetry/src/react.ts",
   "packages/symmetry/src/settings.ts",
+  "packages/symmetry/src/useSymmetrySession.ts",
   "packages/symmetry/src/wallpaper.ts"
  ],
  "occasions": [
@@ -180,6 +184,66 @@
    "at": "2026-12-05T17:50:15.335Z",
    "matcher": "gpt-6.2-sol",
    "findings": 17
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5767486,
+   "minutes": 4.827466666666666,
+   "at": "2026-12-27T00:52:48.817Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6269216,
+   "minutes": 5.6637,
+   "at": "2026-12-27T01:00:23.055Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.590697,
+   "minutes": 4.894316666666667,
+   "at": "2026-12-27T01:06:51.990Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5272239999999999,
+   "minutes": 4.068616666666666,
+   "at": "2026-12-27T01:11:36.075Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5841872,
+   "minutes": 4.225783333333333,
+   "at": "2026-12-27T01:16:40.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
   }
  ],
  "defects": [
@@ -1057,6 +1121,670 @@
      15
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "Replacing the scene can transfer an active symmetry session to another document",
+   "where": "packages/symmetry/src/useSymmetrySession.ts:52 (useSymmetrySession)",
+   "severity": "medium",
+   "scenario": "Hold a symmetry group, then replace the scene prop with a separately loaded scene containing a symmetry group with the same saved node ID. The new controller activates that group and can rewrite its spec immediately. The session is supposed to turn off on scene replacement. If the ID is absent, the active controller clears but the returned held ID still stays set until a scene event or a toggle.",
+   "size": "function",
+   "cause": "held ID has no scene identity and the effects never reset it on scene replacement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/useSymmetrySession.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "An equivalent spec object can reset an axis dragged on the canvas",
+   "where": "packages/symmetry/src/useSymmetrySession.ts:66 (useSymmetrySession)",
+   "severity": "medium",
+   "scenario": "Pass an inline vertical mirror spec, drag the guide to turn the mirror, then rerender the parent for an unrelated UI change with a fresh vertical mirror spec object. The layout effect compares against the edited scene angle and resets it, adding an undo step. The hook promises that a fresh object with the same kind and angle changes nothing.",
+   "size": "function",
+   "cause": "the synchronization effect depends on spec object identity",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/useSymmetrySession.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Baking places a derived copy back on its external inputs",
+   "where": "packages/symmetry/src/bakeCopies.ts:138 (followCopies)",
+   "severity": "medium",
+   "scenario": "Put a mark with a pose derived from an ID list inside a vertical mirror group, with the referenced source outside that group. For a derivation that returns the source pose, the live reflection draws on the other side of the axis. Baking stores a reflected fallback pose but leaves its dependency pointing to the outside source, so effective pose resolution places the real copy over the original.",
+   "size": "design",
+   "cause": "copied derivation can override the carried pose using inputs that were never carried",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/bakeCopies.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "The lattice search can discard valid points well below the copy cap",
+   "where": "packages/symmetry/src/wallpaper.ts:114 (latticePoints)",
+   "severity": "medium",
+   "scenario": "Use angle 0, spacing and row spacing 120, and drag the row nearly parallel to the step, to a row angle near 0.001 radians, with the default extent. Both index axes are budgeted together as a square, giving a search radius near 61. Valid points such as index (1, 0) at (120, 0) are discarded even though far fewer than 4097 points lie inside that radius. The cap should retain the nearest valid points up to the copy limit.",
+   "size": "design",
+   "cause": "a conservative index rectangle budgets empty space in the skew lattice",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/wallpaper.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Baking a clip factory can clip the reflected instance on the wrong side",
+   "where": "packages/symmetry/src/bakeCopies.ts:77 (addInstance)",
+   "severity": "medium",
+   "scenario": "Bake the vertical mirror and clipLeft factory from bake.keeps.test.ts. The live renderer evaluates the clip at the source pose and mirrors the resulting left-half path along with the rectangle, so the copy shows on the right. Baking calls the same factory on the mirrored pose, but the factory uses only x and y and still returns the left half. Both baked instances show on the left.",
+   "fix": [
+    "packages/symmetry/src/bake.ts",
+    "packages/symmetry/src/bakeCopies.ts"
+   ],
+   "size": "design",
+   "cause": "a world-space clip factory is treated as equivariant under the copy affine",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Equivalent parallax settings cause bake to skip reproducible copies",
+   "where": "packages/symmetry/src/bakeCopies.ts:26 (samePlane)",
+   "severity": "medium",
+   "scenario": "Put the symmetry group on an ordinary layer and its mark on a second layer configured with parallax pan 1 and default zoom. Core treats both layers as following the camera identically. Bake compares the configuration objects, reports the mark in skipped, and removes its live copies despite being able to store them exactly.",
+   "size": "function",
+   "cause": "raw parallax settings are compared instead of their effective plane",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A structural group on another plane can hide copyable descendants from bake",
+   "where": "packages/symmetry/src/bakeCopies.ts:101 (copySubtree)",
+   "severity": "medium",
+   "scenario": "Under a symmetry group on the main layer, put an unclipped, unpainted group on a parallax layer and a mark within it back on the main layer. The live traversal maps the symmetry directly into the mark's own plane, which is already the symmetry group's plane. Bake returns at the structural group and never makes or reports the mark's missing copy.",
+   "size": "design",
+   "cause": "a plane mismatch on a container prunes all its descendants",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Baking a scrolled symmetry group loses the scroll through a derived envelope",
+   "where": "packages/symmetry/src/bake.ts:74 (bakeInBatch)",
+   "severity": "medium",
+   "scenario": "Scroll a symmetry group in a composing scene with an ordinary union-of-children group directly inside it and a mark inside that envelope. The mark takes its frame and scroll from the symmetry group. Bake captures shown poses only for direct children and writes the envelope's fallback pose, which the derivation overrides and which supplies no child frame. Both the original mark and its baked copy lose the scroll displacement.",
+   "size": "function",
+   "cause": "shown pose capture stops at the direct-child level even through derived envelopes",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/bakeCopies.ts",
+    "packages/symmetry/src/bake.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Locking a group during a guide drag prevents cancellation from restoring it",
+   "where": "packages/symmetry/src/frames.ts:79 (restorer)",
+   "severity": "medium",
+   "scenario": "Preview an angle drag, lock the group or its layer while the drag is held, then cancel. Restoring the previous angle calls scene.update on the locked node and throws. The preview remains in the scene without an undo step.",
+   "fix": [
+    "packages/symmetry/src/frames.ts",
+    "packages/symmetry/src/handleDrag.ts"
+   ],
+   "size": "function",
+   "cause": "preview rollback writes the group through the normal edit lock",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A second preview can make cancel erase an intervening edit to the dragged field",
+   "where": "packages/symmetry/src/frames.ts:75 (restorer)",
+   "severity": "medium",
+   "scenario": "Move an angle handle, call controller.update to set a different angle while the drag is held, move the handle again, and cancel. The second preview overwrites the intervening angle, and cancel restores the press-time angle because it only saved the latest output of the preview. The intervening committed update should survive cancel.",
+   "fix": [
+    "packages/symmetry/src/frames.ts",
+    "packages/symmetry/src/handleDrag.ts"
+   ],
+   "size": "design",
+   "cause": "the rollback baseline never absorbs edits between previews",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Activating a saved locked group can throw from the session layout effect",
+   "where": "packages/symmetry/src/useSymmetrySession.ts:65 (useSymmetrySession)",
+   "severity": "medium",
+   "scenario": "Reopen a document with a locked horizontal symmetry group and a vertical symmetry preference, then toggle symmetry on. The hook selects the saved group and attempts controller.update from its layout effect. Core throws on the locked update, so toggling can fail at the React boundary.",
+   "size": "function",
+   "cause": "automatic session spec synchronization does not check the target's editability",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A flattened group can emit a guide path with NaN coordinates",
+   "where": "packages/symmetry/src/guide.ts:151 (clipToBox)",
+   "severity": "low",
+   "scenario": "Use the singular frame [0, 0, 0, 1] from the bake tests, a horizontal mirror axis, and a center on screen. Projection collapses the guide's direction to (0, 0). Both slab tests accept the stationary point and leave the interval at negative and positive infinity, then multiply infinity by zero to build the endpoints. The guide should have a finite axis consistent with the singular-frame fallback used by the live copies.",
+   "size": "function",
+   "cause": "a zero direction reaches unbounded line clipping",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/group.ts",
+    "packages/symmetry/src/handleDrag.ts",
+    "packages/symmetry/src/guide.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Editing one axis preset can change it for every symmetry session",
+   "where": "packages/symmetry/src/settings.ts:31 (symmetrySpecFor)",
+   "severity": "low",
+   "scenario": "An app takes symmetrySpecFor('vertical') and sets its angle to a custom starting angle before passing it to controller.create. The return type permits assigning angle. Later calls requesting the vertical preference receive the custom angle because the function exposes the shared preset object.",
+   "size": "line",
+   "cause": "mutable shared preset returned by reference",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/settings.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Canceling a center drag shifts content inserted while the drag was held",
+   "where": "packages/symmetry/src/frames.ts:66 (restorer)",
+   "severity": "medium",
+   "scenario": "Preview a center move from x=100 to x=140, insert a child at world x=180 into the active group, then cancel the drag. The new child is stored in the previewed frame at local x=40. Cancel restores the group to x=100, and the press-time child list excludes the insertion, so the committed child jumps to x=140. The center preview should roll back while the insertion keeps its world location.",
+   "size": "function",
+   "cause": "the rollback only accounts for children present at press time",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The canvas guide and drag use camera coordinates for groups on parallax layers",
+   "where": "packages/symmetry/src/controller.ts:176 (symmetryContribution)",
+   "severity": "medium",
+   "scenario": "Activate a symmetry group on a layer with half-speed pan, then pan the camera. The content and its symmetry axis follow the layer view, but the guide projects the layer's center through the camera view, putting the handles and axis elsewhere. The action also treats camera-world pointer displacement as layer-world displacement when editing the group.",
+   "fix": [
+    "packages/symmetry/src/controller.ts",
+    "packages/symmetry/src/guide.ts",
+    "packages/symmetry/src/handleDrag.ts"
+   ],
+   "size": "design",
+   "cause": "the guide and drag omit the layer-to-camera coordinate conversion",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Changing the center resets the size of a resized or clipped symmetry group",
+   "where": "packages/symmetry/src/controller.ts:129 (createSymmetry write)",
+   "severity": "medium",
+   "scenario": "Give a symmetry group a 100×80 pose and a clip based on that box. Read its center and write back the same center through update, or drag the center handle. The controller replaces width and height with zero, changing or collapsing the clip even for the write of the unchanged center. The center edit should translate the existing box with its size intact.",
+   "size": "function",
+   "cause": "center editing uses the zero-size constructor",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/controller.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "Carrying a pose can erase a field the return type promises",
+   "where": "packages/symmetry/src/carry.ts:44 (carryPose)",
+   "severity": "low",
+   "scenario": "Pass an ordinary box literal with rotation: 0 and an identity or translation affine. The generic return type promises a required numeric rotation, so reading result.rotation.toFixed() typechecks. The returned object has no rotation property because the identity-linear branch strips it and returns early.",
+   "size": "design",
+   "cause": "generic subtype returned after removing frame fields",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/carry.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Baking drops repeats drawn by a nested mark with children",
+   "where": "packages/symmetry/src/bake.ts:113 (descendantGroups)",
+   "severity": "medium",
+   "scenario": "Add a mark with a child and a copiesFromPose callback under a symmetry group. The renderer reads copiesFromPose on any node that draws children. Baking only expands nested nodes of kind group, and copySubtree omits copiesFromPose. The baked outer instances lose the mark's repeated children.",
+   "fix": [
+    "packages/symmetry/src/bakeCopies.ts"
+   ],
+   "size": "design",
+   "cause": "the nested copier scan tests node kind instead of whether the node draws copies",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Creating symmetry under a higher-layer parent fails when the layer is omitted",
+   "where": "packages/symmetry/src/controller.ts:149 (create)",
+   "severity": "medium",
+   "scenario": "With two visible unlocked layers, call create({center, parent}) with a parent on the second layer. The controller chooses the first layer as if the node were a root, and scene.add rejects a child below its parent. The ordinary child insertion path can place a child on the parent's layer with no explicit layer.",
+   "size": "line",
+   "cause": "applying the root-layer default to a parented insertion",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/symmetry/src/controller.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "A copied child can receive the same translation twice when its parent derives from another copied node",
+   "where": "packages/symmetry/src/bakeCopies.ts:108 (copySubtree)",
+   "severity": "medium",
+   "scenario": "In a composing scene, make a group derive its frame from a sibling at world x=10, with a child at local x=5. Put both siblings in a repeat with a 100-unit step. The copied group initially derives from the original sibling at x=10, so the child targeting world x=115 is stored at x=105. followCopies then points the group at the copied sibling at x=110, and the child draws at x=215.",
+   "size": "design",
+   "cause": "rebasing into a derived frame before its dependencies are remapped",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Canceling a drag adds a symmetry spec to data that originally omitted it",
+   "where": "packages/symmetry/src/frames.ts:82 (restorer)",
+   "severity": "low",
+   "scenario": "Open a group recognized by its registered copies function whose data is { label: 'Sketch' }. The group reads the default mirror spec. Preview an angle drag and cancel it without another edit. The angle is restored, but the document now contains { label: 'Sketch', symmetry: {} } and a save retains it. Cancel should return the original data, including the absence of the property.",
+   "fix": [
+    "packages/symmetry/src/frames.ts"
+   ],
+   "size": "function",
+   "cause": "empty and missing stored specs are normalized to the same rollback baseline",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Moving a group with its own singular transform drags its originals along",
+   "where": "packages/symmetry/src/controller.ts:131 (createSymmetry.write)",
+   "severity": "low",
+   "scenario": "Put a symmetry group at the root with transform [0, 0, 0, 1] and a child rect. Move the center 100 units along x. centerUnder accepts the root coordinate and setPose moves the group; the new frame cannot express any child pose that keeps the rect at its previous x. keepContentsPut reports the unplaced child, but the controller discards that result and commits the displaced original.",
+   "fix": [
+    "packages/symmetry/src/controller.ts"
+   ],
+   "size": "function",
+   "cause": "the center write ignores failed child rebases",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Center drag cancellation restores poses into the wrong parent frame after a reparent",
+   "where": "packages/symmetry/src/frames.ts:91 (restorer)",
+   "severity": "medium",
+   "scenario": "With composed box poses, preview moving a symmetry center from x=100 to x=150, so a child's stored x changes from 20 to -30. During the drag use scene.move to move the child to a different framed parent without writing its pose. Cancel restores that child's x to 20 under the new parent, displacing it by 50 px. The cancellation should preserve the reparent and the child's current placement in the new frame.",
+   "size": "function",
+   "cause": "saved pose compared without its parent frame",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A drag commit overwrites a later edit to the same symmetry field",
+   "where": "packages/symmetry/src/handleDrag.ts:135 (createSymmetryHandleAction)",
+   "severity": "medium",
+   "scenario": "Drag an angle to 30 degrees, then set the angle to 60 degrees through the symmetry controls or controller before releasing, with no intervening move. The restore correctly leaves the newer value alone, but commit reapplies the whole last preview and changes it back to 30. The newer edit should survive as the restorer contract describes.",
+   "fix": [
+    "packages/symmetry/src/frames.ts",
+    "packages/symmetry/src/handleDrag.ts"
+   ],
+   "size": "function",
+   "cause": "commit ignores which preview fields are still current",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An in-flight handle drag can edit a replacement node with the same id",
+   "where": "packages/symmetry/src/handleDrag.ts:124 (createSymmetryHandleAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a symmetry handle, then load a document into the same scene with a symmetry group of the same id, and move or release the pointer. The captured id still resolves, so the drag overwrites the replacement's symmetry using the first group's press state. The scene exposes incarnation tokens for this exact replacement case, but the action keeps only the id.",
+   "fix": [
+    "packages/symmetry/src/handleDrag.ts",
+    "packages/symmetry/src/frames.ts"
+   ],
+   "size": "function",
+   "cause": "drag target identified by reusable id alone",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The session can overwrite fields outside the kind and angle it owns",
+   "where": "packages/symmetry/src/useSymmetrySession.ts:65 (useSymmetrySession)",
+   "severity": "low",
+   "scenario": "Turn on a session for a saved group with a custom extent, and pass a full SymmetrySpec such as DEFAULT_SYMMETRY as the hook's kind-and-angle argument. A full spec structurally satisfies the declared Pick type. If the saved group's kind or angle differs, the effect forwards the whole object to controller.update and replaces unrelated fields, including the extent. If the kind and angle already match, the effect leaves all those fields alone.",
+   "size": "line",
+   "cause": "type projection is not a runtime projection",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 1441,
@@ -1107,5 +1835,23 @@
    "changed": false
   }
  ],
- "reviewAt": "d7242f6e0a939cab0666a98b32bb28fd5934d408"
+ "reviewAt": "ff46b560be8e632a55eda158fd6f6b840d102461",
+ "fixMoves": [
+  {
+   "run": 347,
+   "after": 15,
+   "from": "d7242f6e0a939cab0666a98b32bb28fd5934d408",
+   "to": "f958ff9406633436536334f95de118b4c5a32d36",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 15,
+   "from": "f958ff9406633436536334f95de118b4c5a32d36",
+   "to": "ff46b560be8e632a55eda158fd6f6b840d102461",
+   "kept": 0.948,
+   "gained": 4
+  }
+ ]
 }

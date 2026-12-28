@@ -1,11 +1,11 @@
 # symmetry: saturation
 
-Repeated blind reviews of the area `symmetry` (11 files, 1441 lines) at the frozen commit
+Repeated blind reviews of the area `symmetry` (15 files, 1441 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.51. `skulkr scour report symmetry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr ledger report symmetry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -19,17 +19,22 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   2 | claude |        3 |   3 |        5 |   5 |   0 |       10.0 |    5.0 |    66.7% | $1.72 |    $0.39 |     4.7 |
 |   3 | claude |        4 |   3 |        8 |   7 |   1 |       15.0 |    7.0 |    68.1% | $1.40 |    $0.42 |     4.4 |
 |   4 | claude |        1 |   1 |        9 |   8 |   1 |       19.5 |   10.5 |    73.8% | $1.42 |    $0.53 |     5.2 |
-|   5 | claude |        3 |   2 |       11 |   9 |   2 |       27.2 |   16.2 |    62.3% | $1.19 |    $0.54 |     4.2 |
-|   6 | claude |        2 |   0 |       11 |   8 |   1 |       22.7 |   11.7 |    47.6% | $1.37 |    $0.67 |     4.2 |
-|   7 | claude |        5 |   4 |       15 |  12 |   0 |       71.6 |   56.6 |    55.5% | $1.67 |    $0.60 |     7.2 |
-|   8 | claude |        3 |   0 |       15 |  11 |   1 |       39.1 |   24.1 |    42.9% | $1.20 |    $0.68 |     4.7 |
-|   9 | claude |        2 |   0 |       15 |   9 |   3 |       27.0 |   12.0 |    30.8% | $1.38 |    $0.77 |     6.1 |
-|  10 | claude |        4 |   2 |       17 |   9 |   5 |       24.3 |    7.3 |    25.8% | $1.16 |    $0.75 |     4.2 |
-|  11 | claude |        3 |   0 |       17 |   9 |   4 |       26.2 |    9.2 |    23.6% | $1.09 |    $0.81 |     4.0 |
-|  12 | codex  |        1 |   0 |       17 |   8 |   5 |       22.9 |    5.9 |    20.0% | $0.01 |    $0.81 |     0.1 |
-|  13 | codex  |       13 |   9 |       26 |  15 |   5 |       46.8 |   20.8 |    29.0% | $0.36 |    $0.55 |     2.7 |
-|  14 | codex  |       18 |   6 |       32 |  14 |   9 |       42.1 |   10.1 |    19.0% | $0.47 |    $0.46 |     3.4 |
-|  15 | codex  |       17 |   5 |       37 |  16 |   7 |       54.1 |   17.1 |    17.9% | $0.35 |    $0.41 |     2.8 |
+|   5 | claude |        3 |   2 |        9 |   7 |   2 |       18.8 |    9.8 |    55.7% | $1.19 |    $0.66 |     4.2 |
+|   6 | claude |        2 |   0 |        9 |   6 |   1 |       15.3 |    6.3 |    40.2% | $1.37 |    $0.81 |     4.2 |
+|   7 | claude |        5 |   4 |       13 |  10 |   0 |       51.6 |   38.6 |    50.8% | $1.67 |    $0.69 |     7.2 |
+|   8 | claude |        3 |   0 |       13 |   9 |   1 |       28.8 |   15.8 |    37.9% | $1.20 |    $0.78 |     4.7 |
+|   9 | claude |        2 |   0 |       13 |   8 |   2 |       27.2 |   14.2 |    31.4% | $1.38 |    $0.89 |     6.1 |
+|  10 | claude |        4 |   2 |       15 |   8 |   4 |       22.2 |    7.2 |    25.7% | $1.16 |    $0.85 |     4.2 |
+|  11 | claude |        3 |   0 |       15 |   8 |   3 |       24.7 |    9.7 |    23.3% | $1.09 |    $0.92 |     4.0 |
+|  12 | codex  |        1 |   0 |       15 |   7 |   4 |       20.6 |    5.6 |    19.2% | $0.01 |    $0.92 |     0.1 |
+|  13 | codex  |       13 |   9 |       24 |  15 |   3 |       58.6 |   34.6 |    32.3% | $0.36 |    $0.59 |     2.7 |
+|  14 | codex  |       18 |   6 |       30 |  14 |   8 |       41.4 |   11.4 |    20.8% | $0.47 |    $0.49 |     3.4 |
+|  15 | codex  |       17 |   5 |       35 |  16 |   7 |       52.1 |   17.1 |    19.3% | $0.35 |    $0.43 |     2.8 |
+|  16 | codex  |       15 |  15 |       50 |  31 |   7 |      114.4 |   64.4 |    32.4% | $0.58 |    $0.31 |     4.8 |
+|  17 | codex  |       16 |   2 |       52 |  19 |  21 |       60.1 |    8.1 |    15.3% | $0.63 |    $0.31 |     5.7 |
+|  18 | codex  |       16 |   3 |       55 |  22 |   8 |       83.6 |   28.6 |    16.9% | $0.59 |    $0.31 |     4.9 |
+|  19 | codex  |       15 |   2 |       57 |  20 |  12 |       72.8 |   15.8 |    13.4% | $0.53 |    $0.30 |     4.1 |
+|  20 | codex  |       14 |   4 |       61 |  24 |  11 |       85.9 |   24.9 |    14.9% | $0.58 |    $0.29 |     4.2 |
 
 ## Estimates
 
@@ -38,8 +43,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        15 |       37 |       15.0 |   17.1 |    31.6% |       – |
-| codex × claude | Chapman   |         – |       37 |       54.1 |   17.1 |        – |       8 |
+| codex          | Chao2     |         5 |       26 |       32.4 |    6.4 |     8.4% |       – |
+| all sources    | Chao2     |        20 |       61 |       20.0 |   48.0 |    44.0% |       – |
+| codex × claude | Chapman   |         – |       61 |      109.0 |   48.0 |        – |       6 |
 
 ## Defects
 
@@ -84,3 +90,29 @@ Each source's column counts the occasions that found the defect.
 | D35 | Baking a symmetry group can delete nodes outside the group.                                                                                                                                    | packages/symmetry/src/bake.ts:105 (bakeInBatch)                                                                         |    15 |     1 |      0 | medium   |
 | D36 | Baking discards the original group's layout strategy.                                                                                                                                          | packages/symmetry/src/bake.ts:87 (bakeInBatch)                                                                          |    15 |     1 |      0 | low      |
 | D37 | Repeat and wallpaper guides emit invalid geometry when their steps are nonfinite.                                                                                                              | packages/symmetry/src/guide.ts:66 (guideHandles)                                                                        |    15 |     1 |      0 | low      |
+| D38 | Replacing the scene can transfer an active symmetry session to another document                                                                                                                | packages/symmetry/src/useSymmetrySession.ts:52 (useSymmetrySession)                                                     |    16 |     5 |      0 | medium   |
+| D39 | An equivalent spec object can reset an axis dragged on the canvas                                                                                                                              | packages/symmetry/src/useSymmetrySession.ts:66 (useSymmetrySession)                                                     |    16 |     5 |      0 | medium   |
+| D40 | Baking places a derived copy back on its external inputs                                                                                                                                       | packages/symmetry/src/bakeCopies.ts:138 (followCopies)                                                                  |    16 |     4 |      0 | medium   |
+| D41 | The lattice search can discard valid points well below the copy cap                                                                                                                            | packages/symmetry/src/wallpaper.ts:114 (latticePoints)                                                                  |    16 |     5 |      0 | medium   |
+| D42 | Baking a clip factory can clip the reflected instance on the wrong side                                                                                                                        | packages/symmetry/src/bakeCopies.ts:77 (addInstance)                                                                    |    16 |     5 |      0 | medium   |
+| D43 | Equivalent parallax settings cause bake to skip reproducible copies                                                                                                                            | packages/symmetry/src/bakeCopies.ts:26 (samePlane)                                                                      |    16 |     4 |      0 | medium   |
+| D44 | A structural group on another plane can hide copyable descendants from bake                                                                                                                    | packages/symmetry/src/bakeCopies.ts:101 (copySubtree)                                                                   |    16 |     3 |      0 | medium   |
+| D45 | Baking a scrolled symmetry group loses the scroll through a derived envelope                                                                                                                   | packages/symmetry/src/bake.ts:74 (bakeInBatch)                                                                          |    16 |     5 |      0 | medium   |
+| D46 | Locking a group during a guide drag prevents cancellation from restoring it                                                                                                                    | packages/symmetry/src/frames.ts:79 (restorer)                                                                           |    16 |     5 |      0 | medium   |
+| D47 | A second preview can make cancel erase an intervening edit to the dragged field                                                                                                                | packages/symmetry/src/frames.ts:75 (restorer)                                                                           |    16 |     2 |      0 | medium   |
+| D48 | Activating a saved locked group can throw from the session layout effect                                                                                                                       | packages/symmetry/src/useSymmetrySession.ts:65 (useSymmetrySession)                                                     |    16 |     4 |      0 | medium   |
+| D49 | A flattened group can emit a guide path with NaN coordinates                                                                                                                                   | packages/symmetry/src/guide.ts:151 (clipToBox)                                                                          |    16 |     4 |      0 | low      |
+| D50 | Editing one axis preset can change it for every symmetry session                                                                                                                               | packages/symmetry/src/settings.ts:31 (symmetrySpecFor)                                                                  |    16 |     4 |      0 | low      |
+| D51 | Canceling a center drag shifts content inserted while the drag was held                                                                                                                        | packages/symmetry/src/frames.ts:66 (restorer)                                                                           |    16 |     3 |      0 | medium   |
+| D52 | The canvas guide and drag use camera coordinates for groups on parallax layers                                                                                                                 | packages/symmetry/src/controller.ts:176 (symmetryContribution)                                                          |    16 |     4 |      0 | medium   |
+| D53 | Changing the center resets the size of a resized or clipped symmetry group                                                                                                                     | packages/symmetry/src/controller.ts:129 (createSymmetry write)                                                          |    17 |     2 |      0 | medium   |
+| D54 | Carrying a pose can erase a field the return type promises                                                                                                                                     | packages/symmetry/src/carry.ts:44 (carryPose)                                                                           |    17 |     2 |      0 | low      |
+| D55 | Baking drops repeats drawn by a nested mark with children                                                                                                                                      | packages/symmetry/src/bake.ts:113 (descendantGroups)                                                                    |    18 |     1 |      0 | medium   |
+| D56 | Creating symmetry under a higher-layer parent fails when the layer is omitted                                                                                                                  | packages/symmetry/src/controller.ts:149 (create)                                                                        |    18 |     2 |      0 | medium   |
+| D57 | A copied child can receive the same translation twice when its parent derives from another copied node                                                                                         | packages/symmetry/src/bakeCopies.ts:108 (copySubtree)                                                                   |    18 |     1 |      0 | medium   |
+| D58 | Canceling a drag adds a symmetry spec to data that originally omitted it                                                                                                                       | packages/symmetry/src/frames.ts:82 (restorer)                                                                           |    19 |     1 |      0 | low      |
+| D59 | Moving a group with its own singular transform drags its originals along                                                                                                                       | packages/symmetry/src/controller.ts:131 (createSymmetry.write)                                                          |    19 |     1 |      0 | low      |
+| D60 | Center drag cancellation restores poses into the wrong parent frame after a reparent                                                                                                           | packages/symmetry/src/frames.ts:91 (restorer)                                                                           |    20 |     1 |      0 | medium   |
+| D61 | A drag commit overwrites a later edit to the same symmetry field                                                                                                                               | packages/symmetry/src/handleDrag.ts:135 (createSymmetryHandleAction)                                                    |    20 |     1 |      0 | medium   |
+| D62 | An in-flight handle drag can edit a replacement node with the same id                                                                                                                          | packages/symmetry/src/handleDrag.ts:124 (createSymmetryHandleAction)                                                    |    20 |     1 |      0 | medium   |
+| D63 | The session can overwrite fields outside the kind and angle it owns                                                                                                                            | packages/symmetry/src/useSymmetrySession.ts:65 (useSymmetrySession)                                                     |    20 |     1 |      0 | low      |

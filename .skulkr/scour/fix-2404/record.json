@@ -1,0 +1,411 @@
+{
+ "run": 2404,
+ "areas": [
+  {
+   "area": "symmetry",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/controller.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/controller.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/controller.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/controller.ts",
+        "packages/symmetry/src/guide.ts",
+        "packages/symmetry/src/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/frames.ts",
+        "packages/symmetry/src/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "packages/symmetry/src/frames.ts",
+        "packages/symmetry/src/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/frames.ts",
+        "packages/symmetry/src/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/group.ts",
+        "packages/symmetry/src/handleDrag.ts",
+        "packages/symmetry/src/guide.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/handleDrag.ts",
+        "packages/symmetry/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/symmetry/src/useSymmetrySession.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/useSymmetrySession.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/useSymmetrySession.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/symmetry/src/useSymmetrySession.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Center edits reset the group box size (scour) | fixed 4bba76e1c0",
+       "sha": "4bba76e1c0"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Singular group frames displace originals on center moves (scour) | fixed f8524369f0",
+       "sha": "f8524369f0"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Nested groups default to the wrong layer (scour) | fixed e772fb12f9",
+       "sha": "e772fb12f9"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Guides and drags ignore layer parallax (scour) | fixed f93d4819bc",
+       "sha": "f93d4819bc"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Canceling a center drag shifts newly inserted content (scour) | fixed 435bcf5f37",
+       "sha": "435bcf5f37"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Canceling after a second preview erases an intervening edit (scour) | fixed 435bcf5f37",
+       "sha": "435bcf5f37"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] A mid-drag lock prevents cancellation (scour) | fixed 435bcf5f37",
+       "sha": "435bcf5f37"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Canceling adds a missing symmetry spec (scour) | fixed 435bcf5f37",
+       "sha": "435bcf5f37"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Canceling writes poses into the wrong parent frame (scour) | fixed 435bcf5f37",
+       "sha": "435bcf5f37"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Release overwrites an edit made after the last preview (scour) | fixed 435bcf5f37",
+       "sha": "435bcf5f37"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A flattened group emits nonfinite guide coordinates (scour) | fixed caa046fab2",
+       "sha": "caa046fab2"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] A drag edits a replacement group with the same ID (scour) | fixed 7853b3dec4",
+       "sha": "7853b3dec4"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Scene replacement transfers an active session (scour) | fixed 31c6b518ad",
+       "sha": "31c6b518ad"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Activating a saved locked group throws (scour) | fixed 4fc313d26f",
+       "sha": "4fc313d26f"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Session preferences overwrite unrelated spec fields (scour) | fixed 6d9fba6d6a",
+       "sha": "6d9fba6d6a"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Equivalent preferences reset a canvas-edited axis (scour) | fixed 6d9fba6d6a",
+       "sha": "6d9fba6d6a"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2404-symmetry-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3552,
+       "total": 3552
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9865219000000001,
+     "minutes": 9.41715
+    },
+    {
+     "n": 2,
+     "on": "ea33d762041188a34f8d1615347592a8be67057a",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/symmetry/src/bakeCopies.ts",
+        "packages/symmetry/src/bake.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/bakeCopies.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/bakeCopies.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/symmetry/src/bake.ts",
+        "packages/symmetry/src/bakeCopies.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/bakeCopies.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/bakeCopies.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/bakeCopies.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/carry.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/symmetry/src/settings.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/symmetry/src/wallpaper.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Scroll through derived envelopes (scour) | fixed b4beabf360",
+       "sha": "b4beabf360"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Repeats drawn by nested marks (scour) | fixed 62e1dac1a0",
+       "sha": "62e1dac1a0"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Equivalent parallax settings (scour) | fixed e07c0713a8",
+       "sha": "e07c0713a8"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Reflected clip factories (scour, ruling recorded) | fixed fca97a8a90",
+       "sha": "fca97a8a90"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Copyable descendants inside cross-plane groups (scour) | fixed 95928f5396",
+       "sha": "95928f5396"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Child placement in a copied derived frame (scour, ruling recorded) | fixed ab5bb63143",
+       "sha": "ab5bb63143"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Copy derivations with external sources (scour, ruling recorded) | fixed ab5bb63143",
+       "sha": "ab5bb63143"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Carried pose return type (scour, ruling recorded, coordinate types corrected in 05e341dfb3) | fixed 4c9b84cb89",
+       "sha": "4c9b84cb89"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Shared axis preset mutation (scour) | fixed 9bb78de1b4",
+       "sha": "9bb78de1b4"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Skewed lattice search drops valid points (scour) | fixed f5caab590e",
+       "sha": "f5caab590e"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2404-symmetry-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3552,
+       "total": 3552
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.9921908,
+     "minutes": 15.101083333333333
+    }
+   ]
+  }
+ ],
+ "commit": "7e6bd8d4ce2be06a16e9f2c18ba961eb1ce6857d",
+ "on": "main",
+ "started": "2026-12-28T19:18:20.270Z"
+}
