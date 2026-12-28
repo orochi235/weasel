@@ -256,3 +256,20 @@ it('allows storage rounding at a fixed reference', () => {
     float32: true, reference: [P(32768.0015, 0)],
   })).toEqual([]);
 });
+
+
+it.each([false, true])('counts physical controls once in onPath rounding (cubic %s)', (cubic) => {
+  const y = cubic ? 1e6 : 40000;
+  const a = cubic ? { ...P(0, y), outHandle: P(25, y) } : P(0, y);
+  const b = cubic ? { ...P(100, y), inHandle: P(75, y) } : P(100, y);
+  expect(unsatisfiedConstraints([a, b, P(50, y + (cubic ? 0.125 : 0.0078125))], [
+    { kind: 'onPath', anchor: 2, segment: [0, 1] },
+  ], { float32: true })).toEqual([0]);
+});
+
+
+it('allows a tangent miss caused by storing its handles far from the origin', () => {
+  expect(unsatisfiedConstraints([{
+    ...P(0, 1e6), inHandle: P(-10, 1e6 - 0.125), outHandle: P(20, 1e6 + 0.3125),
+  }], [{ kind: 'tangent', anchor: 0 }], { float32: true })).toEqual([]);
+});

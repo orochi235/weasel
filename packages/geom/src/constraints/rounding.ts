@@ -12,11 +12,29 @@ type At = { x: number; y: number } | undefined;
 
 const along = (p: At, k: number) => (p ? (k === 0 ? p.x : p.y) : 0);
 
+function handleCoordinate(points: readonly ConstraintPoint[], v: number) {
+  const offset = v - 2 * points.length;
+  const anchor = Math.floor(offset / 4);
+  const side = offset % 4 < 2 ? 'inHandle' : 'outHandle';
+  return { anchor, handle: points[anchor][side] };
+}
+
+/** Sum residual derivatives in the coordinates the path stores. */
+export function addStoredDerivative(points: readonly ConstraintPoint[], row: Map<number, number>, v: number, d: number): void {
+  const add = (coordinate: number, value: number) => row.set(coordinate, (row.get(coordinate) ?? 0) + value);
+  if (v >= 2 * points.length) {
+    const { anchor, handle } = handleCoordinate(points, v);
+    if (!handle) return;
+    add(2 * anchor + v % 2, -d);
+  }
+  add(v, d);
+}
+
 /** The most rounding stored coordinate `v` of `x` can hold, for one constraint. */
 type Rounding = (v: number) => number;
 
 /**
- * For each constraint, how far each packed coordinate in `x` can sit from what
+ * For each constraint, how far each stored coordinate can sit from what
  * was meant, given where its path measures from. An anchor's coordinates round
  * once where they are stored now. One the constraint's other anchors moved
  * with, by one translation off their references, brings along the rounding it
@@ -28,9 +46,6 @@ export function storedRounding(
   { reference, referenceFrom, storedFrom }: UnsatisfiedConstraintsOptions,
 ): (c: PathConstraint, maps: ConstraintProjections | undefined) => Rounding {
   const n = points.length;
-  // An anchor's own coordinate, or a handle's: the anchor's and the handle's, each stored, their difference read.
-  const size = (at: number, offset: number | undefined, from: number) =>
-    Math.abs(at - from) + (offset === undefined ? 0 : Math.abs(at + offset - from));
   const together = (c: PathConstraint, maps: ConstraintProjections | undefined): boolean => {
     if (!reference || !referenceFrom) return false;
     const anchors = constraintAnchors(c);
@@ -49,12 +64,12 @@ export function storedRounding(
   return (c, maps) => {
     const carried = c.kind !== 'fixed' && together(c, maps);
     return (v) => {
-      const handle = v >= 2 * n;
-      const [a, k] = [handle ? Math.floor((v - 2 * n) / 4) : v >> 1, v % 2];
-      const offset = handle ? x[v] : undefined;
-      const now = size(x[2 * a + k], offset, along(storedFrom?.[a], k));
-      const was = along(reference?.[a], k);
-      const before = carried && was !== x[2 * a + k] ? size(was, offset, along(referenceFrom?.[a], k)) : 0;
+      const { anchor, handle } = v >= 2 * n ? handleCoordinate(points, v) : { anchor: v >> 1, handle: undefined };
+      const k = v % 2;
+      const offset = handle ? x[v] : 0;
+      const now = Math.abs(along(handle ?? points[anchor], k) - along(storedFrom?.[anchor], k));
+      const was = along(reference?.[anchor], k);
+      const before = carried && was !== x[2 * anchor + k] ? Math.abs(was + offset - along(referenceFrom?.[anchor], k)) : 0;
       return ((now + before) * FLOAT32_EPSILON) / 2;
     };
   };

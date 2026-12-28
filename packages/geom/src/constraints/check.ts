@@ -7,7 +7,7 @@ import { constraintApplies, pack, type ConstraintPoint } from './points';
 import { meetings, type NamedAnchor } from './meetings';
 import { projectPoint, type ConstraintProjections } from './projection';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
-import { storedRounding } from './rounding';
+import { addStoredDerivative, storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
@@ -155,7 +155,7 @@ export function unsatisfiedConstraints(
     // so an anchor read through two views of its path cancels where its two readings do.
     for (const row of byCoordinate) row.clear();
     writeResiduals(c, x, spaceOf(i), r, 0, rounding && ((k, v, d) => {
-      if (v < param) byCoordinate[k].set(v, (byCoordinate[k].get(v) ?? 0) + d);
+      if (v < param) addStoredDerivative(points, byCoordinate[k], v, d);
     }), param);
     if (rounding) byCoordinate.forEach((row, k) => { for (const [v, d] of row) slack[k] += Math.abs(d) * rounding(v); });
     const rows = residualRows(c);
