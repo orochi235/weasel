@@ -3,7 +3,7 @@ import type { IconGlyph, IconTable } from '@weasel-js/icons';
 import { splitIconRef } from '../../icons/src/names.ts';
 import { dirname, isAbsolute } from 'node:path';
 import { declaredTables, packageDirFinder, readTables, staleBeside, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
-import { USED, admits, subset, type VariantFilter } from './virtual.ts';
+import { USED, admits, subset, type Variant, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
 export interface ModuleUse {
@@ -112,7 +112,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
    */
   const add = (ctx: object, { file, table }: TableFile, rank = 0): boolean => {
     const { namespace } = table;
-    if (namespace === 'all' || namespace === USED) {
+    if (namespace === 'all' || namespace === '') {
       fail(ctx, `${table.owner}'s icon namespace "${namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
     }
     if (Object.hasOwn(variants, namespace)) {
@@ -177,7 +177,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       }
     },
     /** The tables a variant holds; in dev the used variant holds every table. */
-    variant(ctx: object, variant: string, dev: boolean): IconTable[] {
+    variant(ctx: object, variant: Variant, dev: boolean): IconTable[] {
       const all = [...tables.values()];
       if (variant === USED) return dev ? all : subset(all, (ns, name) => refs.has(`${ns}:${name}`));
       if (variant === 'all') return all;

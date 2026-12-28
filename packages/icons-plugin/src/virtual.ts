@@ -4,7 +4,8 @@ import type { IconTable } from '@weasel-js/icons';
 export const PREFIX = 'virtual:weasel-icons';
 const RESOLVED = '\0' + PREFIX;
 /** The default module's variant: the glyphs the build names. */
-export const USED = '';
+export const USED = Symbol('used');
+export type Variant = string | typeof USED;
 
 /** `name` with each code unit outside `[A-Za-z0-9_-]` written as `mark` and four hex digits, which {@link decode} reads back whole. */
 const encode = (name: string, mark: string) => name.replace(/[^\w-]/g, (c) => mark + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -21,7 +22,7 @@ export function resolvedId(id: string): string | undefined {
 }
 
 /** The variant a resolved virtual id names, or `undefined` for any other id. */
-export function variantOf(id: string): string | undefined {
+export function variantOf(id: string): Variant | undefined {
   if (id === RESOLVED) return USED;
   return id.startsWith(RESOLVED + '/') ? decode(id.slice(RESOLVED.length + 1), '~') : undefined;
 }
@@ -36,13 +37,13 @@ export function variantOf(id: string): string | undefined {
 export function variantMarker(tag = `__WEASEL_ICONS_${randomBytes(8).toString('hex')}__`) {
   return {
     tag,
-    moduleFor: (variant: string) => `export default JSON.parse("${tag}:${encode(variant, '%u')}");`,
-    pattern: new RegExp(`(["'\`])${tag}:([\\w%-]*)\\1`, 'g'),
+    moduleFor: (variant: Variant) => `export default JSON.parse("${tag}:${variant === USED ? '' : `/${encode(variant, '%u')}`}");`,
+    pattern: new RegExp(`(["'\`])${tag}:(?:/([\\w%-]*))?\\1`, 'g'),
   };
 }
 
 /** The variant name a marker's `pattern` match names. */
-export const markedVariant = (m: RegExpMatchArray): string => decode(m[2]!, '%u');
+export const markedVariant = (m: RegExpMatchArray): Variant => m[2] === undefined ? USED : decode(m[2], '%u');
 
 /** Which glyphs a custom variant holds. Each listed field narrows; a glyph needs one of the listed tags. */
 export interface VariantFilter {
