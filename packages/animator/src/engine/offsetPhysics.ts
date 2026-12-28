@@ -5,7 +5,7 @@ import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehi
 import { applyOffset, isZeroOffset, offsetBetween, restOffset, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
-import { velocityFor } from './carried';
+import { showingOfMove, velocityFor } from './carried';
 
 const any = (a: readonly number[]): boolean => a.some((x) => x !== 0);
 
@@ -63,16 +63,6 @@ function restWaits(
       queued = null;
     },
   };
-}
-
-/** How much of the move of `b`, an animation on `s`, shows on each axis: what its holds leave of
- *  it, and what a hold released over it kept. */
-function showingOfMove(s: TargetState, b: Behind): number[] {
-  const h = s.holds;
-  const n = s.axes.count;
-  const out = new Array<number>(n);
-  for (let i = 0; i < n; i++) out[i] = (1 - (h ? h.store.cover[h.row * n + i]! : 0)) * (b.kept ? b.kept[i]! : 1);
-  return out;
 }
 
 /** The voices a spring or a coast starts with: `move` behind the target's holds, all of its
