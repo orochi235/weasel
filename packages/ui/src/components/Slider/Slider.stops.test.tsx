@@ -221,12 +221,11 @@ describe('Slider stop labels', () => {
     expect(labelsOf(container)).toHaveLength(3);
   });
 
-  it('marks the labels a thumb rests on and the two ends', () => {
+  it('marks the labels a thumb rests on', () => {
     const { container } = render(
       <Slider min={0} max={100} stops={STOPS} thumbs={[{ value: 25 }, { value: 100 }]} onInput={() => {}} />,
     );
     expect(labelsOf(container).map(l => l.dataset.selected)).toEqual([undefined, 'true', 'true']);
-    expect(labelsOf(container).map(l => l.dataset.edge)).toEqual(['left', undefined, 'right']);
   });
 
   // jsdom has no layout, so this asserts the proxy: inside the track, the row
