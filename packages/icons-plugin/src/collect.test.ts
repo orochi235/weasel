@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectIconRefs } from './collect';
+import { readGens } from './gens';
 
 describe('collectIconRefs', () => {
   it('finds annotated literals in either quote style, and nothing else', () => {
@@ -38,4 +39,14 @@ describe('collectIconRefs', () => {
     expect(collectIconRefs(code)).toEqual(['ui:${badge}', 'ui:${badge}']);
     expect(collectIconRefs(`${code} const = ;`)).toEqual(['ui:${badge}', 'ui:${badge}']);
   });
+});
+
+it('scans CommonJS source with script-only syntax and a top-level return', () => {
+  const code = `
+    var await = "/* @icon */ 'missed:false'";
+    require('./icons.gen.cjs');
+    return use(/* @icon */ 'core:undo');
+  `;
+  expect(readGens(code, 'entry.cjs')).toMatchObject({ uses: [{ kind: 'require-call', spec: './icons.gen.cjs' }] });
+  expect(collectIconRefs(code, 'entry.cjs')).toEqual(['core:undo']);
 });

@@ -12,7 +12,7 @@ export function langOf(id: string): Lang {
 type Parsed = ParseResult | { error: string };
 
 /** `code` as the first of `sourceTypes` and `langs` to parse it cleanly, or the error the first of them gave. */
-function parseAs(code: string, id: string, langs: readonly Lang[], sourceTypes: readonly ('module' | 'script')[]): Parsed {
+function parseAs(code: string, id: string, langs: readonly Lang[], sourceTypes: readonly ('module' | 'commonjs' | 'script')[]): Parsed {
   let first: string | undefined;
   for (const sourceType of sourceTypes) {
     for (const lang of langs) {
@@ -27,9 +27,9 @@ function parseAs(code: string, id: string, langs: readonly Lang[], sourceTypes: 
 /** The grammars to try for an id whose build names none. JS may hold JSX its build leaves for a later step. */
 const guesses = (id: string): readonly Lang[] => (langOf(id) === 'js' ? ['js', 'jsx'] : [langOf(id)]);
 
-/** `code` parsed as an ES module, in `lang` where the build names one, or the first of several to fit, or the first error when it does not parse cleanly. */
+/** `code` parsed as an ES or CommonJS module, in `lang` where the build names one, or the first of several to fit, or the first error when it does not parse cleanly. */
 export const parseModule = (code: string, id: string, lang?: Lang | readonly Lang[]): Parsed =>
-  parseAs(code, id, lang ? [lang].flat() : guesses(id), ['module']);
+  parseAs(code, id, lang ? [lang].flat() : guesses(id), ['module', 'commonjs']);
 
 /** A bundled chunk parsed as whatever it holds: an ES module, else a script, as a CommonJS or UMD chunk can be. */
 export const parseChunk = (code: string, id: string): Parsed => parseAs(code, id, guesses(id), ['module', 'script']);
