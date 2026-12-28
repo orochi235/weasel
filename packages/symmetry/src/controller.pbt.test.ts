@@ -110,11 +110,10 @@ describe('the controller, against a model of its history', () => {
             break;
           }
           case 'drag': {
-            const origin = read();
             const end = o.end && clean(o.end);
             write(end ?? {}, () => {
               for (const f of o.frames) sym.preview(group, clean(f));
-              sym.preview(group, origin);
+              sym.preview(group, null);
               if (end) sym.update(group, end, 'Move symmetry guide');
             });
             break;

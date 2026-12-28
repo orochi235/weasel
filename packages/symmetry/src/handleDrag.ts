@@ -4,7 +4,7 @@ import {
 } from '@weasel-js/core';
 import type { SymmetryChange, SymmetryController } from './controller';
 import { inverseLinearFrame } from './group';
-import { restorer } from './frames';
+import { changeStillCurrent, createPreview, readDragBaseline } from './preview';
 import type { SymmetryHandlePress } from './guide';
 import type { SymmetrySpec } from './kinds';
 import type { Point, PoseLinear } from '@weasel-js/geom';
@@ -101,8 +101,7 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
         const origin = ctrl.read(id);
         // A lock set since the press was offered refuses the drag, as it refuses every edit of the group.
         if (!origin || ctrl.scene.isLocked(id)) return {};
-        const incarnation = ctrl.scene.incarnation(id);
-        const sameTarget = () => ctrl.scene.incarnation(id) === incarnation;
+        const preview = createPreview(ctrl.scene, id);
         const from = { x: ctx.world.x, y: ctx.world.y };
         const c = origin.center;
         // A row's steps are measured from the step axis, as it lies in the world.
@@ -119,24 +118,25 @@ export function createSymmetryHandleAction(ctrl: SymmetryController): Action & {
           return session ? session.angle(stepped, mods).theta : stepped;
         };
         let last: SymmetryChange | null = null;
-        const restore = restorer(ctrl.scene, id);
+        let baseline: ReturnType<typeof readDragBaseline> | undefined;
         return {
           kind: 'symmetry-guide',
           onMove(move: InvocationCtx): void {
-            if (!sameTarget()) return;
+            if (!preview.current() || ctrl.scene.isLocked(id)) return;
             const mods = snapMods(move);
             last = symmetryHandleChange(press, origin, from, move.world, {
               point: (p) => (session ? session.at(p, mods).point : p),
               angle: (theta) => angleAt(theta, mods),
             });
-            ctrl.preview(id, last);
-            restore.wrote(last);
+            baseline = readDragBaseline(ctrl.scene, id);
+            preview.show(last);
           },
           onEnd(_end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             try {
-              if (!sameTarget()) return;
-              restore.restore();
-              if (reason === 'commit' && last) ctrl.update(id, last, 'Move symmetry guide');
+              preview.drop();
+              if (reason === 'commit' && preview.current() && !ctrl.scene.isLocked(id) && last && baseline) {
+                ctrl.update(id, changeStillCurrent(ctrl.scene, id, last, baseline), 'Move symmetry guide');
+              }
             } finally {
               session?.end();
             }

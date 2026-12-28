@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, RECT_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, RECT_POSE_COMPOSITION, worldPoseOf, type RectPose } from '@weasel-js/core';
 import { rectPath } from '@weasel-js/geom';
 import { createSymmetry } from './controller';
-import { reachFrom, restorer } from './frames';
+import { reachFrom } from './frames';
 import { symmetryRegistry } from './group';
 import { VERTICAL_AXIS } from './kinds';
 
@@ -23,11 +23,10 @@ function composedWithLockedLeaf() {
 describe('moving the center of a group holding a locked shape', () => {
   it('keeps the locked shape where it drew through a preview, a cancel and an update', () => {
     const { scene, sym, group, leaf } = composedWithLockedLeaf();
-    const restore = restorer(scene as never, group);
     sym.preview(group, { center: { x: 130, y: 0 } });
-    restore.wrote({ center: { x: 130, y: 0 } });
-    expect(scene.get(leaf)!.pose).toMatchObject({ x: -10, y: 10 });
-    restore.restore();
+    expect(worldPoseOf(scene, leaf)).toMatchObject({ x: 120, y: 10 });
+    expect(scene.get(leaf)!.pose).toMatchObject({ x: 20, y: 10 });
+    sym.preview(group, null);
     expect(scene.get(leaf)!.pose).toMatchObject({ x: 20, y: 10 });
     sym.update(group, { center: { x: 150, y: 0 } });
     expect(scene.get(leaf)!.pose).toMatchObject({ x: -30, y: 10 });

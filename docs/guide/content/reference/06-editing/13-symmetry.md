@@ -172,10 +172,10 @@ guide shows, and whether new shapes are drawn into it. Every center it reads or 
 | `drawsInto()` | Whether new shapes go into the active group. `true` until set. |
 | `setDrawsInto(on)` | Sets it. Off, a shape lands where it would with no symmetry, and the active group keeps its guide and handles. |
 | `subscribe(listener)` | Hears a change of the active group or of anything about it, undo and redo included. While anyone listens it listens to the scene and its scroll. |
-| `create({ center, symmetry?, layer?, parent? })` | Adds an empty group, one undo step, and makes it active. `layer` defaults to the scene's first layer. `center` is stored under `parent`; under a singular frame it is stored as given. Answers the id. |
+| `create({ center, symmetry?, layer?, parent? })` | Adds an empty group, one undo step, and makes it active. `layer` defaults to the parent’s layer or the top-level insertion layer. `center` is stored under `parent`; under a singular frame it is stored as given. Answers the id. |
 | `read(id)` | `symmetryOf(scene, id)`. |
 | `update(id, change, label?)` | Applies a `SymmetryChange` as one undo step, labeled `'Change symmetry'` by default. |
-| `preview(id, change)` | Applies it untracked, with no undo step, for a drag's frames. |
+| `preview(id, change)` | Shows an ephemeral drag frame. Pass `null` to release the preview. |
 | `bake(id)` | `bakeSymmetry(scene, id)`. |
 | `contribution` | The canvas entry, built once. |
 
@@ -186,7 +186,7 @@ A `SymmetryChange` is `{ spec?: Partial<SymmetrySpec>; center?: Point }`. Rules 
   the file had them. It is written only when the repaired result differs.
 - **A center move keeps the contents put.** The group's pose moves to the new center, and in a scene that
   composes frames every node in its frame is re-stored where it drew; a locked node is moved too, since staying put
-  is not an edit of it. A center under a singular parent frame is not written.
+  is not an edit of it. A center stays put if its parent frame is singular or moving it would displace its contents.
 
 ### The contribution
 
@@ -285,10 +285,9 @@ group's frame, so a turned, mirrored, or scaled group keeps the knob under the p
 pointer back on its press point answers the group's own values, not the pressed point's. Without a `snap` dep
 nothing snaps.
 
-Each frame previews through `ctrl.preview`. On release the previews are put back, then a commit writes the last
-change as one undo step, labeled `'Move symmetry guide'`; a cancel leaves the group as it was. Putting back touches
-only the spec keys and poses the previews wrote, and only where they still hold what was written, so an edit made
-mid-drag by something else survives.
+Each drag frame uses the same scene overrides as `ctrl.preview` and leaves the stored symmetry settings and poses alone. Release
+drops the preview. A commit writes the fields still current as one undo step labeled `'Move symmetry guide'`.
+Edits made during the drag survive cancellation, and edits made after the last preview take precedence on commit.
 
 ## Baking
 

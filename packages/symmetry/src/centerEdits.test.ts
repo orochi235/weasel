@@ -1,10 +1,10 @@
-import { createScene, RECT_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
+import { createScene, RIGID_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
 import { createSymmetry } from './controller';
 
 function setup() {
   const scene = createScene<unknown, 'base' | 'upper', RectPose>({
-    systemLayers: [{ id: 'base' }, { id: 'upper' }], composition: RECT_POSE_COMPOSITION,
+    systemLayers: [{ id: 'base' }, { id: 'upper' }], composition: RIGID_POSE_COMPOSITION,
   });
   return { scene, sym: createSymmetry(scene as never) };
 }

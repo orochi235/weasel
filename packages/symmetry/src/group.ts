@@ -1,6 +1,6 @@
 import { invert, multiply, poseFrameOf, translate, type Affine, type Point, type PoseLinear, type Rect } from '@weasel-js/geom';
 import {
-  clipNothing, scenePoseFrame, worldPoses, type AddNodeSpec, type CopiesFromPoseFn, type NodeId, type Scene, type SceneRegistry,
+  clipNothing, nodeAsShown, scenePoseFrame, worldPoses, type AddNodeSpec, type CopiesFromPoseFn, type NodeId, type Scene, type SceneRegistry,
 } from '@weasel-js/core';
 import {
   DEFAULT_SYMMETRY, SYMMETRY_KINDS, symmetryTransforms, type SymmetryExtent, type SymmetrySpec, type WallpaperCell,
@@ -174,7 +174,7 @@ export interface SymmetryReading {
  *  inside a frame as well as at the top of the scene. */
 export function symmetryOf(scene: Scene<unknown, string, unknown>, id: NodeId | string | null): SymmetryReading | null {
   if (!isSymmetryGroup(scene, id)) return null;
-  const node = scene.get(id as NodeId)!;
+  const node = nodeAsShown(scene.overrides, scene.get(id as NodeId)!);
   const pose = worldPoses(scene, 'shown')(node.id);
   const frame = frameOfPose(pose);
   return { spec: symmetrySpecOf(node.data), center: centerOfPose(pose), ...(frame ? { frame } : {}) };

@@ -11431,3 +11431,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction, scour fix 2404): a symmetry center move that cannot keep its contents in place
   leaves the center as stored and still applies an accompanying spec edit. An empty group can move through its own
   singular frame when its parent frame admits the new center (symmetry~b1 D59).
+
+## Symmetry guide previews
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): `SymmetryController.preview` shows a frame through scene
+  overrides. Passing null releases it. Cancellation leaves document edits made during the drag in place, and
+  a release commits only fields whose stored values still match the last preview’s baseline (symmetry~b1 D46, D47,
+  D51, D58, D60, and D61).
