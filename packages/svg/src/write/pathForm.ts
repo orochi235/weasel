@@ -1,4 +1,5 @@
 /** How the writer draws a path node: the passes its stroke goes through, and what elements it is then written as. */
+import { resolveScreenLength } from '@weasel-js/paint';
 import { headsEatShaft } from '../stroke/seatCut';
 import { midsNeedOwnPath } from '../stroke/midMarks';
 import { isFrameGroup, withFramesWrapped } from '../geometry/framedWrite';
@@ -25,10 +26,14 @@ export function pathDrawn(node: SvgPathNode): SeatedPathNode | SvgGroupNode {
 export const drawsOutline = (node: SeatedPathNode): boolean =>
   writesOutlineOn(node.path, node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
 
+export function hasZeroWidth(node: SeatedPathNode): boolean {
+  return node.stroke !== undefined && resolveScreenLength(node.stroke.width, 1) === 0;
+}
+
 /** Whether `node`'s mid markers are drawn by a path of their own after it (`midSitesPath`): a cut shaft's
  *  (`withSeatedHeads`), and a line whose cut corners would put two on one vertex. */
 export const drawsMidApart = (node: SeatedPathNode): boolean =>
-  !drawsOutline(node) && node.stroke !== undefined
+  !drawsOutline(node) && !hasZeroWidth(node) && node.stroke !== undefined
   && (node.seat?.midApart === true || midsNeedOwnPath(node.path, node.stroke));
 
 /** Whether elements after `node`'s own `<path>` draw its stroke, or part of it. */

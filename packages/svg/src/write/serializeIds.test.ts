@@ -7,7 +7,7 @@ import type { SvgNode, SvgPathNode } from '../types';
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 
 function idsAndRefs(xml: string): { ids: string[]; refs: string[] } {
-  const ids = [...xml.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]!);
+  const ids = [...xml.matchAll(/\s(?:xml:)?id="([^"]*)"/g)].map((m) => m[1]!);
   const refs = [...xml.matchAll(/url\(#([^)\s]+)\)/g)].map((m) => m[1]!);
   return { ids, refs };
 }
@@ -103,7 +103,25 @@ describe('the ids serializeSvg mints beside metadata', () => {
 
   it('step aside from one nested in documentMeta, and from an xml:id', () => {
     const documentMeta = { app: { elements: { list: [{ attrs: {}, children: { record: [{ attrs: { 'xml:id': 'grad0' } }] } }] } } };
-    unique(serializeSvg([gradient()], { namespaces: ns, documentMeta }).replace('xml:id=', 'id='));
+    unique(serializeSvg([gradient()], { namespaces: ns, documentMeta }));
+  });
+
+  it.each(['root', 'nested node', 'decoration'])('reserve an xml:id on the %s', (owner) => {
+    const namespaces = { xml: 'http://www.w3.org/XML/1998/namespace' };
+    const documentMeta = { xml: { attrs: { id: 'grad0' } } };
+    const nodes: SvgNode[] = [{
+      kind: 'group', clip: { kind: 'rect', x: 0, y: 0, width: 5, height: 5 },
+      children: [
+        { ...gradient(), id: 'shape', copyOf: 'source', ...(owner === 'nested node' ? { meta: { xml: { attrs: { id: 'clip0' } } } } : {}) },
+      ],
+    }];
+    const xml = serializeSvg(nodes, {
+      namespaces,
+      ...(owner === 'root' ? { documentMeta } : {}),
+      ...(owner === 'decoration' ? { decorate: { attrsOf: (id: string) => id === 'source' ? { 'xml:id': 'grad0' } : undefined } } : {}),
+    });
+    expect(xml).toContain(`xml:id="${owner === 'nested node' ? 'clip0' : 'grad0'}"`);
+    unique(xml);
   });
 
   it('step aside from one equal to a marker key', () => {

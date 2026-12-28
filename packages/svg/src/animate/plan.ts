@@ -419,7 +419,7 @@ export function serializeAnimated(
   };
   return serializeSvg(nodes, {
     ...opts,
-    viewBox: opts.viewBox ?? framedOverPlan(asWritten, plan, opts.textLayout, warn),
+    viewBox: opts.viewBox ?? framedOverPlan(asWritten, plan, opts.textLayout, warn, opts),
     decorate: {
       ...own,
       ...(style ? { style } : {}),

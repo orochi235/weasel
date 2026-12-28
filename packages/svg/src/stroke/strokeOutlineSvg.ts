@@ -254,6 +254,11 @@ export function isStrokeOutline(el: Element): boolean {
   return role === OUTLINE || role === MARKS;
 }
 
+/** Preserve marker references on a shaft whose width leaves them invisible. */
+export function privateMarkerAttrs(strokeAttrs: readonly string[]): string[] {
+  return strokeAttrs.map((a) => MARKER_ATTR.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a);
+}
+
 /** `strokeAttrs` with their `marker-mid` kept in the private namespace, where no viewer draws it: the
  *  attributes of a shaft whose mid markers a {@link strokeMarksXml} path draws. */
 export function privateMidMarker(strokeAttrs: readonly string[]): string[] {

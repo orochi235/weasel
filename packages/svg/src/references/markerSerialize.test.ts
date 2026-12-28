@@ -21,9 +21,9 @@ describe('marker serialization', () => {
     expect(out.indexOf('<defs>')).toBeLessThan(out.indexOf('marker-end='));
   });
 
-  it('says so when it leaves out a marker no registry entry backs', () => {
+  it.each([{}, { nib: { angle: 0.5, ratio: 0.25 } }])('warns when it omits an unregistered marker (%j)', (extra) => {
     const warnings: string[] = [];
-    const out = serializeSvg(line({ markerEnd: 'never-registered' }), { onWarn: (m) => warnings.push(m) });
+    const out = serializeSvg(line({ ...extra, markerEnd: 'never-registered' }), { onWarn: (m) => warnings.push(m) });
     expect(out).not.toContain('marker-end');
     expect(warnings).toEqual(['marker "never-registered" is not registered, so the stroke is written without it']);
   });
