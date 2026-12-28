@@ -65,7 +65,7 @@ type Params = BindingOptions['params'];
 /** Each wrapped invoker's inner one, and the params of every tuning it applies, in order: none for a wrapper that
  *  adds none. A tuning wrapper's inner invoker is never another tuning wrapper. */
 const WRAPS = new WeakMap<Invoker, { inner: Invoker; params?: readonly ActionParams[] }>();
-const RESOLVED_LAYERS = new WeakMap<Record<string, unknown>, ReadonlySet<ActionParams>>();
+const RESOLVED = new WeakSet<Record<string, unknown>>();
 
 /** Record that `outer` runs `inner` and adds no params, so {@link invokedParams} reads through it to the tunings
  *  `inner` carries. */
@@ -120,13 +120,17 @@ export function invokedParams(action: Action, given?: Record<string, unknown>): 
 export function withInvocationSnapshot<T>(
   action: Action, given: Record<string, unknown>, invoke: (params: Record<string, unknown>) => T,
 ): T {
-  const tunings = actionTunings(action);
-  const resolved = tunedParams(tunings, given);
-  if (tunings.length) RESOLVED_LAYERS.set(resolved, new Set(tunings.flatMap(({ params }) => params ? [params] : [])));
+  return withResolvedParams(invokedParams(action, given), invoke);
+}
+
+/** Pass a bag already resolved for this invocation through every tuning wrapper unchanged. */
+export function withResolvedParams<T>(params: Record<string, unknown>, invoke: (params: Record<string, unknown>) => T): T {
+  if (RESOLVED.has(params)) return invoke(params);
+  RESOLVED.add(params);
   try {
-    return invoke(resolved);
+    return invoke(params);
   } finally {
-    RESOLVED_LAYERS.delete(resolved);
+    RESOLVED.delete(params);
   }
 }
 
@@ -182,9 +186,9 @@ export function tunedParams(
   given?: Record<string, unknown>,
 ): Record<string, unknown> {
   let out: Record<string, unknown> = {};
-  const resolved = given && tunings.length ? RESOLVED_LAYERS.get(given) : undefined;
+  if (given && RESOLVED.has(given)) return given;
   for (const t of tunings) {
-    if (!t.params || resolved?.has(t.params)) continue;
+    if (!t.params) continue;
     out = laidOver(out, resolveParams(t.params as Params));
   }
   return laidOver(out, given);

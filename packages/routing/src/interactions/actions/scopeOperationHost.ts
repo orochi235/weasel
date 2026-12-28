@@ -11,7 +11,7 @@ import type { ActionDeps } from './invoker';
 import { eligibleViewFor, enabledFor } from './runGates';
 import { eligibleNow } from '../dispatcher/ranking';
 import type { GestureWhere, LastOperationHost } from './lastOperation';
-import { bindKeeps, keepParams, tunedParams, type ActionTuning } from './tuning';
+import { bindKeeps, keepParams, tunedParams, withResolvedParams, type ActionTuning } from './tuning';
 
 /** The deps an action is invoked with: its declared `requires`, as the dispatcher builds them. */
 export function depsFor(a: Action, r: DepRegistry | null): ActionDeps {
@@ -29,8 +29,7 @@ export interface OperationScope {
 
 /** How the last operation reads and reruns what ran in `scope`. */
 export function createScopeOperationHost(scope: OperationScope): LastOperationHost {
-  const admits = (id: string, params: Record<string, unknown>, where?: GestureWhere): boolean => {
-    const a = scope.resolve(id);
+  const admits = (a: Action | undefined, params: Record<string, unknown>, where?: GestureWhere): boolean => {
     if (!a?.invoker) return false;
     const r = scope.deps();
     if (!eligibleNow(a, r?.get('ruleCtx'), where ? where.viewId : eligibleViewFor(a, params))) return false;
@@ -41,12 +40,14 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
     history: () => (scope.deps()?.get('history' as DepName) as History | undefined) ?? null,
     takeSelection: () => scope.deps()?.get('selectionSnapshot')?.take() ?? null,
     paramsOf: (id, given) => tunedParams(scope.tuningsOf(id), given),
-    admits,
+    admits: (id, params, where) => withResolvedParams(params, (resolved) => admits(scope.resolve(id), resolved, where)),
     registered: (id) => scope.registrant(id),
     rerun: (id, params) => {
       const a = scope.resolve(id);
-      if (a?.invoker?.timing !== 'immediate' || !admits(id, params)) return false;
-      return a.invoker.run(depsFor(a, scope.deps()), params) !== 'pass';
+      const invoker = a?.invoker;
+      if (!a || invoker?.timing !== 'immediate') return false;
+      return withResolvedParams(params, (resolved) => admits(a, resolved)
+        && invoker.run(depsFor(a, scope.deps()), resolved) !== 'pass');
     },
     keep: (id, params) => keepParams(scope.tuningsOf(id), params),
     bindKeep: (id) => bindKeeps(scope.tuningsOf(id)),
