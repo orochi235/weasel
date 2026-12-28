@@ -48,7 +48,7 @@ were different experiments. Use one probe across the whole range.
 **A browser test file that loads no tests, beside `weasel-request … net::ERR_NETWORK_CHANGED`
 lines, lost its imports to the node's network and not to the change under test.** Chromium on
 macOS drops every request in flight when the network changes, those to vite on localhost included;
-headless Chromium has no switch to ignore it, and vitest retries tests, never a file's import. On studio
+headless Chromium has no switch to ignore it, and vitest never runs a file's import again. On studio
 on 2026-10-28, 66 ms after configd logged `IPMonitor] network changed`, 376 module requests failed and one
 file loaded no tests (measured). `scripts/vitest-overlap.mjs` runs such files once more when the run logged
 `ERR_NETWORK_CHANGED` (`scripts/lib/load-reruns.mjs`), and their second run's verdict stands in for the first
@@ -60,6 +60,42 @@ write fails, one of them never loads. The in-memory cache takes entries up to 6.
 and a 1 MiB chunk has failed, so it shows on a loaded node and never alone (measured 2026-12-27; CDP's
 `Memory.simulatePressureNotification` at `critical` reproduces it). `scripts/vitest-browser-cache.ts` sends a worker's
 modules `no-store` in both browser projects; a server a test starts for itself needs the same.
+
+**What a timeout does depends on what runs vitest.** Under `scripts/vitest-overlap.mjs` (`npm run test:fleet`,
+`npm test`, `npm run test:browser`), which sets `WEASEL_RERUNS=1`, it is contained and its file is run again, as the next three
+entries say. In a vitest called directly (CI, skulkr's verifies, `npx vitest run`, the other `test:*` scripts) nothing
+would run the file again, so the test is retried once in its worker, nothing is contained, a pass is reported as
+`passed on retry`, and more than ten timeouts fail the run at its end with 1. `onTimeout` in
+`scripts/vitest-timeout-retries.ts` decides, and `vitest.config.ts` asks it once.
+
+**A timeout fails more than its own test, so its file runs again whole.** The tests behind the stuck
+one fail by containment (below). `scripts/vitest-overlap.mjs` reruns each file where a test or a hook timed out,
+with one worker, and takes that verdict where nothing outside those files failed. Each file that passes alone prints
+`weasel: load-failure <file> > <test name>` for each test that failed for itself the first time, not by containment, or
+`weasel: load-failure <file>` where none did, as when a `beforeAll` timed out. It does so even where the run stays red
+for something else. `npm run test:fleet` records these lines, and
+`npm run load-failures` lists the tests that keep printing them (`docs/fleet.md`).
+
+**A timed-out test fails the rest of its file at once, and its leftover body stops at its next wait.**
+`scripts/vitest-timeout-contain.setup.ts`, in every project's `setupFiles` under the launcher, fails each later test in a file where a
+test, or a `describe`'s `beforeAll` or `afterAll`, timed out, before its own hooks run, with one error:
+`weasel: contained: an earlier test in this file timed out (<its full name>)`. It wraps Testing Library's
+`asyncWrapper` and `eventWrapper` to throw the same error, so the body vitest left running stops at its next
+`findBy*`, `waitFor`, `fireEvent`, or user-event call instead of acting in a test it was never part of. A timed-out
+file then shows one timeout and its contained tests, rather than a dozen failures each reading like a bug of its
+own, and the rerun above decides it. No project retries a timeout in its worker there (`retry: 0`): a retry runs beside
+its own attempt's leftover body. A test given a `retry` of its own is contained by its first timeout too, so its retry
+fails at once. A contained test carries no timeout error, so it counts toward neither the run's
+timeout budget (`scripts/vitest-timeout-retries.ts`) nor a rerun of its own. A test marked `fails` that times out
+contains nothing, and a test already running beside the one that timed out (`it.concurrent`, as the gate's checks are)
+is not contained. A leftover body that drives the page through `vitest/browser` rather than Testing Library is not
+stopped, though the tests after it are still contained. Containment ends with its file, and `forge-stories` runs its
+files in one page (`isolate: false`), so a leftover body there can go on into the next file, where nothing stops it.
+
+**More than ten tests timing out stops the run at once, as too loaded to trust.** The eleventh cancels its vitest
+process, which prints `weasel: too-loaded: …` and exits 75 (`scripts/vitest-timeout-retries.ts`).
+`scripts/vitest-overlap.mjs` then stops the process beside it and reruns nothing, and `npm run test:fleet` places the
+whole run again, once (`docs/fleet.md`).
 
 **Run vitest with `--reporter=default` to see a passing test's console output.** The
 reporter vitest picks on its own when an agent runs it drops stderr from passing tests, so
@@ -98,11 +134,11 @@ not dirty the surface, so the loop reports zero uploads as though the caches had
 the work, and a cache that does nothing scores the same as one that works. Count draw
 calls alongside whatever else the loop counts.
 
-**A timed-out test keeps running, and its retry gets its aborted `signal`.** vitest 5.0.2 moves on at
+**A timed-out test keeps running, and a retry gets its aborted `signal`.** vitest 5.0.2 moves on at
 the timeout without stopping the test body, so whatever it still posts reaches the next test's
 mounts: in `Lab.messages.test.tsx` that read as a play rate of 0 and one state report too many
-(2026-10-27). The retry is handed the attempt's already-aborted `context.signal`, so guarding on it
-fails every retry at once; guard on a per-test fixture that ends with the attempt instead: labkit's
+(2026-10-27). A test given a `retry` of its own is handed the attempt's already-aborted `context.signal`, so guarding
+on it fails every retry at once; guard on a per-test fixture that ends with the attempt instead: labkit's
 `live` (`packages/labkit/src/testing/liveTest.ts`), which also logs the stack of each step a failed
 test was still waiting on.
 
@@ -156,7 +192,11 @@ tile left transparent by a repeated multisample resolve, and seams four levels a
 to address 0 under `PromiseConstructor` during another worker's full GC) until `vmMemoryLimit: '1gb'` made vitest
 replace each vm worker about once a run (2026-10-22); vitest's default limit never recycles one, since it reads
 `heapUsed` without a GC. Nothing leaks (a worker over 319 files held a flat ~200 MB), and the cause was not hunted
-(ruled 2026-11-07), so raising or removing the limit brings the crash back.
+(ruled 2026-11-07), so raising or removing the limit brings the crash back. The cap made it rarer and did not end it:
+teitou crashed the same way under it on 2026-12-22, on 2026-12-23 twice, on 2026-12-24, and on 2026-12-26. The process
+dies with no summary and no failed test. `scripts/vitest-overlap.mjs` prints `weasel: vitest-crashed: SIGSEGV in <part>` and
+exits 70, and `npm run test:fleet` places the run again, once; a second crash is its exit status (`docs/fleet.md`). A
+vitest called directly just dies.
 
 **jsdom keeps every Document a `DOMParser` makes, though not a tree taken out of it.** A deep run of svg's
 exporter properties died on teitou at the 4 GB heap limit ("ineffective mark-compacts", 2026-11-10). Measured

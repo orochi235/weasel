@@ -119,7 +119,8 @@ test run shares its `dist`. It took 3.4–5.0 min wall on 2026-10-21.
 
 **A batch runs `npm run test:batch -- <ref>`**: `test:fleet` and `test:fleet:postbuild` at once, the
 postbuild alongside, with one exit status and a closing `test-batch:`
-line naming which failed. Either failing stops the other, onto jobs included.
+line naming which failed. Either failing stops the other, onto jobs included. The status is 0 when both pass, 75 or 70
+(below) when nothing in it failed any other way, and 1 otherwise.
 
 **A rerun starts with what failed last time, and stops if it fails again (2026-11-20).** `test:fleet` keeps each
 branch's failed test files in the repository's common git directory (`scripts/lib/fleet-first.mjs`) and lists them in
@@ -128,6 +129,36 @@ the next run's tree marker. There the sequencer (`scripts/vitest-first-sequencer
 is stopped with it. A passing run clears the branch's list. A file that is red on `main` too aborts every rerun of the
 branch the same way; clear the list by hand
 (`node --input-type=module -e 'import {recordFailed} from "./scripts/lib/fleet-first.mjs"; recordFailed(process.cwd(), "<branch>", [])'`).
+
+A run stopped short (below) leaves the list as it was, and a file whose rerun alone passed is not put on it. A listed file
+that only times out again does not abort: its rerun decides.
+
+**A run whose node was too loaded to trust, or whose vitest crashed, is stopped and placed again, once.** Neither says
+anything of the commit. Either way the other vitest process or job is stopped, naming why; nothing is rerun on that
+node; the part records no passes; and `test:fleet` prints `fleet-test: <why>; placing the run again (once)`. onto picks the
+second placement. There are two in all, whatever stopped each, and stopping a second time is the run's exit status.
+
+| Exit | What happened | The line that says so |
+|---|---|---|
+| 75 | an eleventh test timed out, and vitest was cancelled (`scripts/vitest-timeout-retries.ts`) | `weasel: too-loaded: …` |
+| 70 | a vitest process died by a signal nobody sent it (`scripts/lib/overlap-verdict.mjs`) | `weasel: vitest-crashed: <signal> in <part>` |
+
+A part's 75 or 70 is the run's status even where the other part had failed. onto exits 75 too, for a job its node lost;
+the run is placed again then as well, and with no `too-loaded` line the reason says only that the part exited 75.
+
+**Only `scripts/vitest-overlap.mjs` contains and reruns a timeout; any other vitest retries it.** `test:fleet`, `npm test`,
+and `npm run test:browser` go through that launcher, which sets `WEASEL_RERUNS=1` on each vitest it spawns: a timeout there
+fails the rest of its file, and the file runs again whole, alone (`docs/traps/testing.md`). CI, skulkr's verifies, and
+every other `test:*` script call vitest directly. There a timed-out test is retried once in its worker, and more than ten
+timeouts fail the run at its end with 1, never 75.
+
+**A test that fails under load goes on record.** `test:fleet` appends each `weasel: load-failure` line to
+`~/.local/state/weasel/load-failures.jsonl` (`$WEASEL_LOAD_RECORD`), with the commit and branch. A test there at three
+commits or more is a repeat offender: `npm run load-failures` lists them, and `npm run load-failures -- --todo
+<checkout>` files each one that checkout's `docs/TODO.md` does not name yet, committing that file alone. Filing a test,
+or finding it named there already, starts its count again, so an entry retired after a fix is not filed again from old
+failures. Run by `onto promote`,
+with `ONTO_PROMOTE_LOAD` and `ONTO_PROMOTE_TESTED` set, it first records each of those test paths at that commit.
 
 **onto places every part, and picks its tree.** The browser project runs as its own job (suite scope `browser`)
 beside a job running the rest (scope `full-rest` or `branch-rest`), and the postbuild as a third; no part is pinned to a

@@ -11,6 +11,11 @@
 // A fleet run that sends the browser project to a node of its own (`scripts/fleet-test.mjs`) names
 // each job's part in onto's suite scope: `browser` runs only that project, a scope ending `-rest`
 // everything else.
+//
+// A file where something timed out, or whose import a network change dropped, runs once more, and its second verdict
+// stands in where nothing else failed (`scripts/lib/load-reruns.mjs`). WEASEL_RERUNS=1 on each vitest says so: only
+// there does a timeout fail the rest of its file and go without a retry (`scripts/vitest-timeout-retries.ts`). A run
+// too loaded to trust exits 75, and one a vitest process of which crashed exits 70; neither runs anything again.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,10 +23,11 @@ import { cpus, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { mergeProgress } from './lib/merge-progress.mjs';
+import { isRunTotal, mergeProgress } from './lib/merge-progress.mjs';
 import { roomToOverlap, sampleLoad } from './lib/node-load.mjs';
 import { browserShape } from './lib/browser-shape.mjs';
-import { rerunPlan } from './lib/load-reruns.mjs';
+import { LAST_RUN_ENV, mustRun, RERUNS_ENV, rerunArgs } from './lib/load-reruns.mjs';
+import { endsOf, nextStep } from './lib/overlap-verdict.mjs';
 import { cli } from './lib/help.mjs';
 
 const { positionals, rest: passed } = cli(import.meta.url, {
@@ -71,17 +77,20 @@ let browserEnv = {};
 const room = part === 'all' ? await overlap() : { ok: false };
 if (part === 'browser') {
   console.log('vitest-overlap: running only the browser project; the rest runs on another node');
-  runs.push([...common, ...browser, '--passWithNoTests']);
+  runs.push({ part: 'the browser part', argv: [...common, ...browser, '--passWithNoTests'] });
 } else if (part === 'rest') {
   console.log('vitest-overlap: running everything but the browser project, which runs on another node');
-  runs.push([...common, ...rest]);
-} else if (!room.ok) runs.push(args);
+  runs.push({ part: 'the rest part', argv: [...common, ...rest] });
+} else if (!room.ok) runs.push({ part: 'the suite', argv: args });
 else {
   const count = process.env.WEASEL_JSDOM_WORKERS || room.jsdomWorkers || '50%';
   const workers = common.some((a) => a.startsWith('--maxWorkers')) ? [] : [`--maxWorkers=${count}`];
   const shape = browserShape(cpus().length, process.env, { beside: true });
   // --passWithNoTests: a branch run can select no browser file at all.
-  runs.push([...common, ...rest, ...workers], [...common, ...browser, '--passWithNoTests']);
+  runs.push(
+    { part: 'the rest part', argv: [...common, ...rest, ...workers] },
+    { part: 'the browser part', argv: [...common, ...browser, '--passWithNoTests'] },
+  );
   browserEnv = { WEASEL_BROWSER_CHROMIUMS: String(shape.chromiums), WEASEL_BROWSER_TABS: String(shape.tabs) };
 }
 
@@ -97,44 +106,67 @@ const emit = (line) => {
 
 // The suite's last total is the whole run's, not any one child's: each child estimates its own share.
 const expected = Number(process.env.ONTO_EXPECT_TESTS) || 0;
-const env = { ...process.env, ONTO_EXPECT_TESTS: '' };
+const env = { ...process.env, ONTO_EXPECT_TESTS: '', [RERUNS_ENV]: '1' };
 const merge = mergeProgress(runs.length, expected);
 
 const reports = mkdtempSync(join(tmpdir(), 'weasel-load-'));
-const reportOf = (i) => join(reports, `${i}.json`);
-const exited = (child) => new Promise((resolve) => child.on('close', (code, signal) => resolve(signal ? 1 : (code ?? 1))));
-
-const children = runs.map((argv, i) => {
-  const own = { ...(i === 1 ? { ...env, ...browserEnv } : env), WEASEL_LOAD_REPORT: reportOf(i) };
-  const child = spawn(process.execPath, [VITEST, ...argv], { env: own, stdio: ['inherit', 'inherit', 'inherit', 'pipe'] });
-  createInterface({ input: child.stdio[3] }).on('line', (text) => merge.line(i, text).forEach(emit));
-  return child;
-});
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => children.forEach((c) => c.kill(signal)));
-
-const codes = await Promise.all(children.map(exited));
-merge.finish().forEach(emit);
-
-// Files a macOS network change kept from loading run once more, and their run's verdict stands in for
-// the first one's where nothing else failed (`scripts/lib/load-reruns.mjs`).
-const readReport = (i) => {
+const readReport = (path) => {
   try {
-    return JSON.parse(readFileSync(reportOf(i), 'utf8'));
+    return JSON.parse(readFileSync(path, 'utf8'));
   } catch {
     return null;
   }
 };
-const plan = rerunPlan(runs.map((_, i) => readReport(i)));
-rmSync(reports, { recursive: true, force: true });
-if (plan.files.length) {
-  console.log(`\nvitest-overlap: the network changed and ${plan.files.length} file(s) loaded no tests; running them again:`);
-  for (const f of plan.files) console.log(`  ${f}`);
-  const again = spawn(process.execPath, [VITEST, ...args, ...plan.files], {
-    env: { ...env, ...browserEnv, WEASEL_LOAD_REPORT: '' },
-    stdio: ['inherit', 'inherit', 'inherit', 'ignore'],
+
+const live = new Set();
+let toldToStop = false;
+/** Starts vitest on `argv`, handing `onLine` its lines for onto; `end` resolves to how it ended (`overlap-verdict.mjs`). */
+const start = (part, argv, own, name, onLine) => {
+  const report = join(reports, `${name}.json`);
+  const child = spawn(process.execPath, [VITEST, ...argv], { env: { ...own, WEASEL_LOAD_REPORT: report }, stdio: ['inherit', 'inherit', 'inherit', 'pipe'] });
+  createInterface({ input: child.stdio[3] }).on('line', onLine);
+  let told = false;
+  const started = {
+    part,
+    stop: (signal) => {
+      told = true;
+      child.kill(signal);
+    },
+    end: new Promise((resolve) => child.on('close', (code, signal) => {
+      live.delete(started);
+      resolve({ part, code, signal, told, report: readReport(report) });
+    })),
+  };
+  live.add(started);
+  return started;
+};
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    toldToStop = true;
+    live.forEach((started) => started.stop(signal));
   });
-  children.push(again);
-  for (const i of plan.settles) codes[i] = 0;
-  codes.push(await exited(again));
 }
-process.exit(codes.find((c) => c !== 0) ?? 0);
+// On a line of its own, even after a vitest that left one open.
+const say = (line) => console.log(`\n${line}`);
+
+const envOf = (i) => (i === 1 ? { ...env, ...browserEnv } : env);
+const first = runs.map(({ part: name, argv }, i) => start(name, argv, envOf(i), i, (text) => merge.line(i, text).forEach(emit)));
+const ends = await endsOf(first, (started) => started.end, say);
+merge.finish().forEach(emit);
+
+const reruns = [];
+for (;;) {
+  const step = nextStep({ runs: ends, reruns, toldToStop });
+  step.print.forEach((line) => console.log(line));
+  if (step.status !== undefined) {
+    rmSync(reports, { recursive: true, force: true });
+    process.exit(step.status);
+  }
+  const { files, process: i } = step.rerun;
+  const own = i === undefined ? { ...env, ...browserEnv } : envOf(i);
+  const argv = i === undefined ? [...mustRun(args), ...files] : rerunArgs(runs[i].argv, files);
+  const name = i === undefined ? 'the rerun after a network change' : `the rerun of ${runs[i].part}`;
+  // A rerun's totals would stand for the whole run's, which are already out; its other lines go through.
+  const again = start(name, argv, { ...own, [LAST_RUN_ENV]: '1' }, `again-${reruns.length}`, (text) => isRunTotal(text) || emit(text));
+  reruns.push(...(await endsOf([again], (started) => started.end, say)));
+}

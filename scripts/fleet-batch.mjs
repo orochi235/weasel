@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * A batch's whole fleet run: `test:fleet` and `test:fleet:postbuild` on one commit at once, each on
- * its own node, with one exit status. Either failing stops the other.
+ * its own node, with one exit status. Either failing stops the other. The status is 0 when both pass, 75 or 70 when a
+ * run stopped short (`scripts/lib/too-loaded.mjs`) and none failed for another reason, and 1 otherwise.
  *
  *   npm run test:batch                 # HEAD
  *   npm run test:batch -- <commit>     # any commit; further flags go to test:fleet
@@ -13,6 +14,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { batchStatus } from './lib/fleet-parts.mjs';
 import { cli } from './lib/help.mjs';
 
 const { positionals, rest } = cli(import.meta.url, {
@@ -86,5 +88,4 @@ await tests.exit;
 
 const verdict = (v) => (v === 0 ? 'passed' : typeof v === 'number' ? `failed (${v})` : v);
 say(`test:fleet ${verdict(outcome.tests)}, test:fleet:postbuild ${verdict(outcome.postbuild)}`);
-const failed = [outcome.tests, outcome.postbuild].some((v) => v !== 0);
-process.exit(failed ? 1 : 0);
+process.exit(batchStatus([outcome.tests, outcome.postbuild]));

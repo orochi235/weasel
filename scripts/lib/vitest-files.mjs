@@ -7,6 +7,7 @@ export const NOT_VITEST = [
   ['tests/perf/', 'playwright — npm run test:perf; vitest bench — npm run perf:bench (lib/ is vitest and stays in scope)'],
   ['apps/draw/tests-e2e/', 'playwright — npm run test:e2e:draw'],
   ['apps/forge/a11y.', 'the browser project with WEASEL_A11Y=1 — npm run test:a11y (a11y.shards is vitest and stays in scope)'],
+  ['scripts/fixtures/', 'a vitest of their own, spawned by the test that reads them (scripts/vitest-timeout-contain.test.ts)'],
 ];
 
 /** Vitest directories inside a NOT_VITEST suite. */

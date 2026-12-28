@@ -792,6 +792,32 @@ these entries are what is left of them.
   now reports a failed step's exit code and signal. Closes when it fails that way again and those say why, or
   after five more full runs without it.
 
+- **(P3) [waiting] Node crashes in a vm worker about one teitou fleet run a day** (2026-12-26). A `vmThreads`
+  WorkerThread jumps to address 0 in JIT code and takes the vitest process with it, by SIGSEGV: 2026-12-22 10:16,
+  2026-12-23 09:47 and 16:55, 2026-12-24 10:47, and 2026-12-26 21:31, all under `vmMemoryLimit: '1gb'`
+  (`~/Library/Logs/DiagnosticReports/node-*.ips` on teitou; `docs/traps/testing.md`, "A vm worker that lives a whole run
+  can segfault V8"). Ruled not to be hunted (2026-11-07); a run it kills exits 70 and is placed again once. Closes when 20
+  full fleet runs in a row on teitou print no `weasel: vitest-crashed`, as after a Node upgrade, or the maintainer
+  rules to hunt it.
+
+- **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
+  - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so
+    the test reads as failing for itself (`scripts/vitest-timeout-contain.setup.ts`, `loadReport` in
+    `scripts/lib/load-reruns.mjs`). A timed-out test's `afterEach` can do the same, and where the file is on the branch's
+    first-list, the run is canceled before the rerun that would settle it (`abortOn` in `scripts/vitest-fleet-fail.mjs`).
+  - A `beforeAll` or `afterAll` that times out does not count toward the timeout budget, which reads test cases only
+    (`scripts/vitest-timeout-retries.ts`), so a node that times out thirty of them reruns thirty files.
+  - `scripts/vitest-timeout-contain.test.ts` never kills a vitest that hangs, and its fixture's `cacheDir` is one
+    directory in the node's tmp for every pooled tree. Kill it, and give each run its own.
+  - A record whose last line was cut short takes the next entry on that line and loses it (`appendLoadFailures` in
+    `scripts/lib/load-record.mjs`).
+  - `npm run load-failures -- --todo` on a checkout that is not a git repository prints git's raw message rather than a
+    `weasel:` reason.
+  - `test:fleet` stopped by a signal records none of the load failures its log had shown (`scripts/fleet-test.mjs`).
+  - An offender that is a whole file counts as filed when the TODO has its path in backticks anywhere (`fileTodo`).
+
+  Closes when each is fixed with a test, or ruled not worth fixing.
+
 - **(P3) [waiting] `workerRender.browser.test.tsx` "dims a node by the alpha the page computes" read a null pixel
   once under the full suite** at `b7ed8c10f` (2026-11-11), then passed 3 of 3 runs alone. Waiting on a second
   sighting under load.

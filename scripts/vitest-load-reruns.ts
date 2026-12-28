@@ -1,12 +1,12 @@
 /**
  * Writes this vitest process's {@link loadReport} to `$WEASEL_LOAD_REPORT` when the run ends, for
- * `scripts/vitest-overlap.mjs` to rerun the files a network change kept from loading.
+ * `scripts/vitest-overlap.mjs` to rerun the files a network change kept from loading and those that timed out.
  */
 import { writeFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import type { Reporter, TestModule, Vitest } from 'vitest/node';
+import type { Reporter, TestModule, TestRunEndReason, Vitest } from 'vitest/node';
 import { loadReport, networkChanged } from './lib/load-reruns.mjs';
-import { timedOut, timeoutReport } from './vitest-timeout-retries.ts';
+import { timedOut, TIMEOUT_BUDGET } from './vitest-timeout-retries.ts';
 
 class LoadReporter implements Reporter {
   constructor(
@@ -14,12 +14,13 @@ class LoadReporter implements Reporter {
     private readonly out: string,
   ) {}
 
-  onTestRunEnd(modules: readonly TestModule[], unhandledErrors: readonly unknown[]): void {
+  onTestRunEnd(modules: readonly TestModule[], unhandledErrors: readonly unknown[], reason: TestRunEndReason): void {
     const report = loadReport(modules, {
       root: this.vitest.config.root,
       networkChanged: networkChanged(),
       unhandledErrors: unhandledErrors.length,
-      timeoutBudgetSpent: Boolean(timeoutReport(timedOut(modules.flatMap((m) => [...m.children.allTests()])))?.error),
+      interrupted: reason === 'interrupted',
+      timeoutBudgetSpent: timedOut(modules.flatMap((m) => [...m.children.allTests()])).length > TIMEOUT_BUDGET,
     });
     writeFileSync(this.out, JSON.stringify(report));
   }

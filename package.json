@@ -93,6 +93,7 @@
     "check:timers": "tsx scripts/check-timers.ts",
     "check:property-awaits": "tsx scripts/check-property-awaits.ts",
     "check:audio-worklet": "node packages/audio/scripts/gen-worklet.mjs --check",
+    "load-failures": "node scripts/load-failures.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:proto-index": "node scripts/check-proto-index.mjs",
     "checks:gate": "node scripts/checks-gate.mjs",
