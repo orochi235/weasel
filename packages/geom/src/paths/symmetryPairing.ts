@@ -2,12 +2,13 @@
  * Which anchor of a path each anchor lands on under a transform, and whether the
  * path runs the other way through it there: the search behind `anchorSymmetry`.
  */
-import { transformPoint, type Affine } from '../affine';
+import { multiply, transformPoint, type Affine } from '../affine';
 import type { AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
 import { paramAtLength, pointAt, segLength, type Seg } from './cornerSegments';
 import { cornerShapeK } from './cornerShape';
 import type { Point } from './cubicMath';
+import { reciprocalMatching } from './reciprocalMatching';
 
 function near(a: Point | undefined, b: Point | undefined, tol: number): boolean {
   if (!a || !b) return a === b;
@@ -118,7 +119,9 @@ function lands(m: Affine, a: Subpath, b: Subpath, how: Alignment, tol: number): 
 }
 
 /** The way `a` lands on `b` that gives its anchors the lowest partners in turn, the same direction where the two tie, or null. */
-function alignmentOf(m: Affine, a: Subpath, b: Subpath, tol: number): Alignment | null {
+function alignmentOf(
+  m: Affine, a: Subpath, b: Subpath, tol: number, accepts: (how: Alignment) => boolean = () => true,
+): Alignment | null {
   const n = a.anchors.length;
   if (b.anchors.length !== n || a.closed !== b.closed) return null;
   // An open subpath lands end on end.
@@ -127,7 +130,7 @@ function alignmentOf(m: Affine, a: Subpath, b: Subpath, tol: number): Alignment 
     const backwardLower = partnerOf({ offset: k, flip: true }, 1, n) < partnerOf({ offset: k, flip: false }, 1, n);
     for (const flip of a.closed && backwardLower ? [true, false] : [false, true]) {
       const how = { offset: !a.closed && flip ? n - 1 : k, flip };
-      if (lands(m, a, b, how, tol)) return how;
+      if (accepts(how) && lands(m, a, b, how, tol)) return how;
     }
   }
   return null;
@@ -166,6 +169,45 @@ function assignDistinct(options: readonly (readonly number[])[]): number[] | nul
   return targetOf;
 }
 
+function inverse(how: Alignment, n: number): Alignment {
+  return how.flip ? how : { offset: (n - how.offset) % n, flip: false };
+}
+
+function involution(m: Affine): boolean {
+  const square = multiply(m, m);
+  const [a, b, c, d, x, y] = m;
+  const linear = 16 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d)) ** 2;
+  const translation = 16 * Number.EPSILON * Math.max(1, Math.abs(a * x), Math.abs(c * y), Math.abs(b * x), Math.abs(d * y), Math.abs(x), Math.abs(y));
+  return Math.abs(square[0] - 1) <= linear && Math.abs(square[1]) <= linear
+    && Math.abs(square[2]) <= linear && Math.abs(square[3] - 1) <= linear
+    && Math.abs(square[4]) <= translation && Math.abs(square[5]) <= translation;
+}
+
+function reciprocalWays(
+  m: Affine, subpaths: readonly Subpath[], ways: readonly Map<number, Alignment>[], tol: number,
+): { targets: number[]; ways: Map<number, Alignment>[] } | null {
+  const paired = ways.map(() => new Map<number, Alignment>());
+  for (let i = 0; i < subpaths.length; i++) {
+    const a = subpaths[i], n = a.anchors.length;
+    for (const j of ways[i].keys()) {
+      if (j < i || !ways[j].has(i)) continue;
+      const b = subpaths[j];
+      const how = alignmentOf(m, a, b, tol, (candidate) => {
+        const back = inverse(candidate, n);
+        return i === j ? back.offset === candidate.offset : lands(m, b, a, back, tol);
+      });
+      if (!how) continue;
+      paired[i].set(j, how);
+      paired[j].set(i, inverse(how, n));
+    }
+  }
+  const targets = reciprocalMatching(
+    paired.map((row, i) => [...row.keys()].filter((j) => j !== i)),
+    paired.map((row, i) => row.has(i)),
+  );
+  return targets ? { targets, ways: paired } : null;
+}
+
 /**
  * A pairing that makes `set` its own image under `m`, or null when there is none: each
  * anchor lands on a distinct anchor, and every segment on a segment. Neighbors land on
@@ -183,12 +225,13 @@ export function pairAnchors(set: AnchorSet, m: Affine, tol: number): { partners:
     if (onto.size === 0) return null;
     ways.push(onto);
   }
-  const targets = assignDistinct(ways.map((onto) => [...onto.keys()]));
+  const reciprocal = involution(m) ? reciprocalWays(m, subpaths, ways, tol) : null;
+  const targets = reciprocal?.targets ?? assignDistinct(ways.map((onto) => [...onto.keys()]));
   if (!targets) return null;
   const partners: number[] = [];
   const flips: boolean[] = [];
   subpaths.forEach((a, k) => {
-    const how = ways[k].get(targets[k])!;
+    const how = (reciprocal?.ways ?? ways)[k].get(targets[k])!;
     const n = a.anchors.length;
     for (let i = 0; i < n; i++) {
       partners.push(subpaths[targets[k]].first + partnerOf(how, i, n));
