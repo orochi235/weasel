@@ -39,7 +39,8 @@ export interface PrefActionBase extends PrefBase<'action', undefined> {
  *
  * It fires one of two things. `action` names an action the host registered,
  * by key, which keeps the leaf plain data: it survives JSON, so a layout
- * holding it can be saved and exported. `run` is code the schema carries.
+ * holding it can be saved and exported. Forms, panels, and bars call the schema’s `run`. A menu draws a
+ * leaf with only `run` as a disabled row. Name a registered `action` for a leaf used in a menu.
  * A leaf with both fires `action`. While a promise `run` returned is
  * pending, the button is disabled, as it is on a leaf left with neither, whose
  * `run` JSON dropped.
@@ -55,7 +56,7 @@ export type PrefAction = PrefActionBase & (
   }
   | {
     action?: never;
-    /** What to call when no `action` is named. */
+    /** What a form, panel, or bar calls when no `action` is named. */
     run: (ctx: PrefActionContext) => void | Promise<void>;
   }
 );
