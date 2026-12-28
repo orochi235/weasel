@@ -110,7 +110,10 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
   /** The record of a split leaf stored as `record` once the value `under` names is `value`, already encoded. */
   const editedRecordOf = (leaf: PrefLeaf, record: LeafRecord, value: unknown, under: PrefSelection, now: PrefSelection): unknown => {
     const had = baseOf(leaf, record);
-    const next = writeDeclared(had, writtenSelectorsOf(source, leaf), under, now, value, encodeMember(leaf, prefStoredDefault(leaf)), storedOverridesOf(leaf), had !== undefined);
+    const defaults = value === undefined && leaf.defaultScope !== undefined ? unsetScope(leaf) : undefined;
+    const next = writeDeclared(
+      had, writtenSelectorsOf(source, leaf), under, now, value, encodeMember(leaf, prefStoredDefault(leaf)), storedOverridesOf(leaf), had !== undefined, defaults,
+    );
     if (value !== undefined) return recordOf(next);
     return holdsNothing(leaf, next) ? nothingOf(leaf) : clearedRecordOf(leaf, next);
   };

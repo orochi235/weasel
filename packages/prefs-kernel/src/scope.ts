@@ -225,7 +225,7 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  */
 export function writeDeclared(
   stored: unknown, selectors: readonly string[], under: PrefSelection, now: PrefSelection, next: unknown, absent: unknown,
-  overridesOf?: PrefOverridesLookup, held = true,
+  overridesOf?: PrefOverridesLookup, held = true, defaults?: unknown,
 ): unknown {
   const [by, ...inner] = selectors;
   if (!held && next === undefined) return stored;
@@ -237,18 +237,23 @@ export function writeDeclared(
     scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared } : { $by: by, $in: proposedHeld(by, absent, overridesOf) };
   }
   const option = getOwn(under, by);
+  const declared = isPrefScope(defaults) && defaults.$by === by ? defaults : undefined;
   if (option === undefined || shares(scope, option, overridesOf)) {
     const hasShared = hasRest(scope);
-    const shared = writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasShared);
+    const shared = writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasShared, declared?.[PREF_ELSE]);
     return !hasShared && shared === undefined ? scope : withRest(scope, shared);
   }
   const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
   if (!isPrefScope(own) || own.$by !== inner[0]) return { ...scope, $in: { ...scope.$in, [option]: next } };
-  const proposed = next === undefined ? proposedMember(by, option, overridesOf) : PREF_NO_MEMBER;
+  const hasDefault = declared !== undefined && Object.hasOwn(declared.$in, option);
+  const proposed = next === undefined && !hasDefault ? proposedMember(by, option, overridesOf) : PREF_NO_MEMBER;
   const kept = isPrefScope(proposed) && proposed.$by === own.$by
     ? restoreProposed(own, proposed, under, overridesOf)
-    : writeDeclared(own, inner, under, now, next, absent, overridesOf);
-  return { ...scope, $in: { ...scope.$in, [option]: deepEqual(kept, proposed) ? undefined : kept } };
+    : writeDeclared(own, inner, under, now, next, absent, overridesOf, true, declared && getOwn(declared.$in, option));
+  const $in = { ...scope.$in };
+  if (proposed !== PREF_NO_MEMBER && deepEqual(kept, proposed)) Reflect.deleteProperty($in, option);
+  else setOwn($in, option, kept);
+  return { ...scope, $in };
 }
 
 /** Restores one selection of a copied proposal, retaining edits to its other selections. */
