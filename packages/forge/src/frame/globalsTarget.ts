@@ -47,14 +47,15 @@ export function createGlobalsTarget(
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (style) {
-        style.remove();
-        style = null;
-        onStyled?.();
-      }
-      const ran = undos;
+      const sheet = style;
+      style = null;
+      const releases = undos.reverse();
       undos = [];
-      releaseAll(ran.reverse(), 'Globals disposal failed');
+      if (sheet) releases.unshift(() => {
+        sheet.remove();
+        onStyled?.();
+      });
+      releaseAll(releases, 'Globals disposal failed');
     },
   };
 }
