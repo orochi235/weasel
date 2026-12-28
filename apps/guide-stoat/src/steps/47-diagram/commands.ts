@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  HOME_VIEW, fitViewToPage, pageAt, useCommand, type NodeId, type PlacedPage, type Scene, type View,
+  HOME_VIEW, fitViewToPage, pageAt, pageInView, useCommand, type NodeId, type PlacedPage, type Scene, type View,
 } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
@@ -26,7 +26,9 @@ const TURN = Math.PI / 12;
 
 interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
-  /** Sets the main canvas's view, which Stoat holds. */
+  /** The main canvas's view, which Stoat holds. */
+  view: View;
+  /** Sets that view. */
   onView: Dispatch<SetStateAction<View>>;
   /** The main canvas's size in CSS pixels, read from layout when a command runs: the size Stoat last rendered with can
    *  be a task behind a resize. */
@@ -44,7 +46,7 @@ interface CommandsOf {
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, measureCanvas, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({ scene, view, onView, measureCanvas, pages, group, report, onDocument }: CommandsOf): void {
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
@@ -77,7 +79,12 @@ export function useCommands({ scene, onView, measureCanvas, pages, group, report
   // The page in view: the one the canvas shows most of, and none while it shows only the pasteboard. `pages.shown` is
   // a page to go back to, the last one seen, so only Fit page, which goes back to it, reads it.
   const inView = () => (pages.current === null ? null : pages.shown);
-  const viewing = () => inView() !== null || 'No page is in view';
+  // The page the view is on, hidden or not: the frame's `current` passes over a hidden page, and a refusal names it.
+  const viewed = () => inView() ?? pageInView(pages.placed, view, measureCanvas());
+  const viewing = () => {
+    if (inView()) return true;
+    return viewed() ? 'The page is hidden' : 'No page is in view';
+  };
   // SVG and PNG hold one page, the one in view; a PDF holds every page, and needs one.
   useCommand('stoat.export.svg', 'Page as SVG', () => {
     const page = inView();
@@ -91,10 +98,11 @@ export function useCommands({ scene, onView, measureCanvas, pages, group, report
     if (pages.placed.length > 0) download('pdf', pages.placed);
   }, { enabled: () => pages.placed.length > 0 || 'The document has no pages' });
   // The page a chart goes on: from a context menu, the one under the point it opened at, which either canvas's menu
-  // passes as `world`; from anywhere else, or off every page, the page in view.
+  // passes as `world`; from anywhere else, or off every page, the page the view is on. A hidden one is
+  // among them, so the refusal says why.
   const chartPage = (params?: Readonly<Record<string, unknown>>): PlacedPage | null => {
     const world = params?.world as { x: number; y: number } | undefined;
-    return (world ? pageAt(pages.placed, world) : null) ?? inView();
+    return (world ? pageAt(pages.placed, world) : null) ?? viewed();
   };
   // A chart in the middle of that page: its root, holding the spec, and the marks under it, in one entry. It refuses
   // a locked or hidden page, and the boxes layer locked, which exporting a page does not, since it writes nothing.
@@ -104,7 +112,7 @@ export function useCommands({ scene, onView, measureCanvas, pages, group, report
   }, {
     enabled: (params) => {
       const page = chartPage(params);
-      return page ? canAddChart(scene, page) : viewing();
+      return page ? canAddChart(scene, page) : 'No page is in view';
     },
   });
   // --8<-- [start:auto-layout-command]

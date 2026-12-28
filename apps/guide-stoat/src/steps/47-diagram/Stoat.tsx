@@ -261,7 +261,7 @@ function StoatEditor() {
   // laying out the page, each an action. New, Open, and Auto layout report what they did to the status line, and a
   // document put in the scene's place counts, so the view goes to its first page.
   useCommands({
-    scene, onView: setView, measureCanvas, pages, group: ID.group, report: setFileStatus,
+    scene, view, onView: setView, measureCanvas, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1),
   });
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.
