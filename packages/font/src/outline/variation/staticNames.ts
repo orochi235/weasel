@@ -37,12 +37,11 @@ export function settleNames(tables: Map<string, Uint8Array>, fvar: DataView | nu
   for (const locale of locales.values()) {
     const values = id == null ? null : styleNames(v, locale, id, instance.postScriptName, legacy, italic);
     const first = locale.values().next().value!;
-    const encoded = values && [...values.values()].every((value) => isWide(first) || /^[\x00-\x7f]*$/.test(value));
-    const edits = encoded ? values : new Map<number, string>();
-    if (encoded) styled = true;
+    const edits = values ?? new Map<number, string>();
+    if (values) styled = true;
     if (/^[\x21-\x7e]+$/.test(instance.postScriptName)) edits.set(6, instance.postScriptName);
     for (const record of locale.values()) {
-      if (!edits.has(record.id) && !(encoded && legacy && (record.id === 16 || record.id === 17))) {
+      if (!edits.has(record.id) && !(values && legacy && (record.id === 16 || record.id === 17))) {
         names.push({ ...record, offset: record.at - storage });
       }
     }
@@ -84,13 +83,14 @@ function styleNames(
   const familyRecord = locale.get(16) ?? locale.get(1);
   const styleRecord = locale.get(id);
   if (!familyRecord || !styleRecord) return null;
-  const family = decodeName(v, familyRecord).trim();
-  const style = decodeName(v, styleRecord).trim();
+  if (!decodeName(v, familyRecord).trim() || !decodeName(v, styleRecord).trim()) return null;
+  const family = storedName(v, familyRecord);
+  const style = storedName(v, styleRecord);
   if (!family || !style) return null;
   const full = `${family} ${style}`;
   const unique = locale.get(3);
-  const identifier = unique && decodeName(v, unique);
-  const upright = style.replace(/\s*\b(?:Italic|Oblique)\b/gi, '').trim();
+  const identifier = unique && storedName(v, unique);
+  const upright = style.replace(/(?:^|[ \t])(?:Italic|Oblique)(?=[ \t]|$)/gi, '').replace(/^[ \t]+|[ \t]+$/g, '');
   const result = new Map<number, string>([
     [1, legacy || !upright ? family : `${family} ${upright}`],
     [2, legacy ? style : italic ? 'Italic' : 'Regular'],
@@ -102,6 +102,14 @@ function styleNames(
     result.set(17, style);
   }
   return result;
+}
+
+// Keep legacy name bytes in their original encoding while adding ASCII separators and style words.
+function storedName(v: DataView, record: NameRecord): string {
+  if (isWide(record)) return decodeName(v, record).trim();
+  let bytes = '';
+  for (let i = 0; i < record.length; i++) bytes += String.fromCharCode(v.getUint8(record.at + i));
+  return bytes.replace(/^[ \t]+|[ \t]+$/g, '');
 }
 
 function encode(text: string, wide: boolean): Uint8Array {
