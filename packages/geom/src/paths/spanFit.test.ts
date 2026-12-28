@@ -93,3 +93,15 @@ describe('fitCubicThroughDeletion', () => {
     expect(c2.y).toBeGreaterThan(5);
   });
 });
+
+it('recovers a split cubic whose nonzero handle is short relative to its chord', () => {
+  const p0 = { x: 0, y: 0 }, p1 = { x: 0, y: 0.01 }, p2 = { x: 50000, y: 5000 }, p3 = { x: 100000, y: 0 };
+  const { left, right } = splitCubicPoints(p0, p1, p2, p3, 0.5);
+  const { c1, c2 } = fitCubicThroughDeletion(
+    { ...p0, outHandle: left[1] },
+    { ...left[3], inHandle: left[2], outHandle: right[1] },
+    { ...p3, inHandle: right[2] },
+  );
+  expect(c1.y).toBeCloseTo(p1.y, 8);
+  expect(c2).toEqual(p2);
+});

@@ -133,6 +133,16 @@ export function fitCubicWithTangents(
   tEnd: Point,
   opts: { params?: ReadonlyArray<number>; passes?: number } = {},
 ): { cp1: Point; cp2: Point } {
+  const { cp1, cp2 } = fitCubicAtParameters(samples, tStart, tEnd, opts);
+  return { cp1, cp2 };
+}
+
+export function fitCubicAtParameters(
+  samples: readonly Point[],
+  tStart: Point,
+  tEnd: Point,
+  opts: { params?: readonly number[]; passes?: number },
+): CubicFit {
   if (samples.length === 0) throw new RangeError('fitCubicWithTangents: no samples to fit');
   if (opts.params && opts.params.length !== samples.length) {
     throw new RangeError(`fitCubicWithTangents: params holds ${opts.params.length} values for ${samples.length} samples`);
@@ -141,8 +151,7 @@ export function fitCubicWithTangents(
   if (!(Number.isInteger(passes) && passes >= 0)) {
     throw new RangeError(`fitCubicWithTangents: passes must be a whole number of at least 0, not ${passes}`);
   }
-  const { cp1, cp2 } = fitWithTangents(samples, tStart, tEnd, passes, opts.params);
-  return { cp1, cp2 };
+  return fitWithTangents(samples, tStart, tEnd, passes, opts.params);
 }
 
 function fitWithTangents(
