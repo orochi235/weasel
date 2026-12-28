@@ -22,8 +22,8 @@ export type PrefBuiltLeaf<L, R> =
 /** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
  *  whatever a wider `rest` holds. Nor is it `clearable`, which would leave that default unread. */
 export const builtLeaf = <L>(kind: PrefLeaf['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L => {
-  const { clearable: _clearable, ...kept } = (rest ?? {}) as { clearable?: unknown };
-  return Object.assign({ kind, name, description: '', default: def }, kept, { kind, name, default: def }, own) as L;
+  const { clearable: _clearable, description, ...kept } = (rest ?? {}) as { clearable?: unknown; description?: string };
+  return Object.assign({ kind, name, description: description ?? '', default: def }, kept, { kind, name, default: def }, own) as L;
 };
 
 /** The label of an enum option given as its value alone: the value with its first letter raised. */

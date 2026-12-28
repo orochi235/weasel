@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS } from '@weasel-js/quantity';
 import { filterPrefSubtree, flattenPrefValues, nestPrefValues, prefLeafAt, prefLeaves, prefSectionLeaves, prefValueAt, VERSION_RECORD, visiblePrefSubtree } from './index';
+import { pref } from './build';
 import { assignPrefValueAt } from './internal';
 import { prefDisplayBounds } from './index';
 import type { PrefGroup } from './index';
@@ -463,4 +464,10 @@ describe('paths through names every object inherits', () => {
     expect(prefValueAt(tree, '__proto__.probe')).toBe(3);
     expect(prefValueAt(tree, 'constructor.prototype.probe')).toBe(4);
   });
+});
+
+it('fills builder defaults when optional options are undefined', () => {
+  expect(pref.number('Size', 4, { description: undefined }).description).toBe('');
+  expect(pref.label('Help', { description: undefined }).description).toBe('');
+  expect(pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { control: undefined }).control).toBe('select');
 });
