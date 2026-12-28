@@ -4,7 +4,7 @@
  * action all ask here, so a button and its press agree.
  */
 import type { Action } from './action';
-import { checkEnabled, type ActionEnabledResult } from './actionEnabled';
+import { checkEnabledWith, type ActionEnabledResult } from './actionEnabled';
 import type { ActionDeps } from './invoker';
 import type { ImmediateParams } from '../dispatcher/inputFacts';
 import { invokedParams } from './tuning';
@@ -14,14 +14,10 @@ import { invokedParams } from './tuning';
 export function enabledFor(
   a: Action, deps: ActionDeps | undefined, params: Readonly<Record<string, unknown>> | undefined,
 ): ActionEnabledResult {
-  const { enabled } = a;
-  if (!enabled) return { enabled: true };
-  // Resolved inside the gate, where a tuning's thunk that throws reads as disabled.
-  const asked: Action['enabled'] = () => {
+  return checkEnabledWith(a, () => {
     const { world, viewId } = invokedParams(a, params) as ImmediateParams;
-    return enabled(deps, world, undefined, params, viewId);
-  };
-  return checkEnabled({ ...a, enabled: asked }, deps);
+    return [deps, world, undefined, params, viewId];
+  });
 }
 
 /** The view to ask `a`'s `eligible` rule about for a run handed `params`: the one they or `a`'s tunings name, if any.

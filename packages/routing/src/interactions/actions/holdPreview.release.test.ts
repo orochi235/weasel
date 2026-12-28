@@ -5,7 +5,8 @@ import type { RuleCtx } from '../../eligibility';
 import type { DepName } from '../../index';
 import { createDispatcher, type DispatcherContext } from '../dispatcher/dispatcher';
 import type { InputEvent } from '../dispatcher/matcher';
-import type { Action } from './action';
+import { ActionDisabledReason, type Action } from './action';
+import { checkEnabled } from './actionEnabled';
 import { dynamicActionId } from './actionIds';
 import { ActionsNode } from './ActionsProvider';
 import { createDepRegistry } from './depNode';
@@ -28,7 +29,12 @@ function rig(action: Action, opts: { viewId?: string; params?: Record<string, un
   const send = (phase: 'down' | 'up') => dispatcher.handleInput({
     kind: 'keyHeld', phase, key: 'u', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
   } as InputEvent, ctx);
-  return { deps, registry: node.registry, target, press: () => send('down'), release: () => send('up') };
+  return {
+    deps, registry: node.registry, target, press: () => send('down'), release: () => send('up'),
+    key: () => dispatcher.handleInput({
+      kind: 'key', key: 'k', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+    } as InputEvent, ctx),
+  };
 }
 
 const immediate = (run: (...args: unknown[]) => void, rest: Partial<Action> = {}): Action =>
@@ -99,4 +105,19 @@ describe('holdPreview release', () => {
     expect(enabled).toHaveBeenLastCalledWith(expect.anything(), undefined, undefined, { viewId: 'minimap' }, 'minimap');
     expect(run).toHaveBeenCalledWith('dep');
   });
+});
+
+it('calls an enabled method on its action through checks, triggers, and holds', () => {
+  const run = vi.fn();
+  const action = immediate(run, {
+    enabled() { return this.id === 'a' ? true : ActionDisabledReason.NotApplicable; },
+    defaultBinding: { spec: { kind: 'key', key: 'k' } },
+  });
+  const r = rig(action);
+  expect(checkEnabled(action).enabled).toBe(true);
+  r.registry.trigger(dynamicActionId('a'));
+  r.key();
+  r.press();
+  r.release();
+  expect(run).toHaveBeenCalledTimes(3);
 });

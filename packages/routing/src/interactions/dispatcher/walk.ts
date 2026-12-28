@@ -266,9 +266,8 @@ export function walk(
     // winner's invoke reuses the same bag. Shared with
     // `ActionsRegistry.trigger`, including the dev undeclared-read guard.
     const deps = createActionDeps(action, ctx.depRegistry);
-    const gate = action.enabled;
-    const enabled = gate && judged.ran.length === 0
-      ? gateEnabled(action, () => gate(deps, gatePointOf(event), carriedBy(event), params, ctx.viewId))
+    const enabled = action.enabled && judged.ran.length === 0
+      ? gateEnabled(action, () => [deps, gatePointOf(event), carriedBy(event), params, ctx.viewId])
       : true;
     if (enabled !== true) { judged.settled = push({ kind: 'declined', reason: String(enabled) }); continue; }
     const fit = invokerFit(event, action);

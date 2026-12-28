@@ -67,7 +67,7 @@ function holding(action: Action, from?: HeldIn): Pick<Action, 'label' | 'require
   return {
     label: action.label,
     ...(action.requires ? { requires: action.requires } : {}),
-    ...(action.enabled ? { enabled: action.enabled } : {}),
+    ...(action.enabled ? { enabled: (...args: Parameters<NonNullable<Action['enabled']>>) => action.enabled!(...args) } : {}),
     ...(action.eligible ? { eligible: action.eligible } : {}),
     invoker: {
       timing: 'ongoing',

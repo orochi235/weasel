@@ -40,13 +40,15 @@ export function warnThrew(which: keyof typeof threwWarned, action: Action, e: un
 }
 
 /**
- * `ask()`, the call of `action.enabled` a caller makes with its own arguments, or the disabled reason a
+ * Call `action.enabled` with the caller’s arguments, or return the disabled reason a
  * throw reads as, warned of once per action in dev. The dispatcher's gate and {@link checkEnabled} both
  * read the predicate through this.
  */
-export function gateEnabled(action: Action, ask: () => true | ActionUnavailable): true | ActionUnavailable {
+type EnabledArgs = Parameters<NonNullable<Action['enabled']>>;
+
+export function gateEnabled(action: Action, args: () => EnabledArgs): true | ActionUnavailable {
   try {
-    return ask();
+    return action.enabled?.(...args()) ?? true;
   } catch (e) {
     warnThrew('enabled', action, e, 'disabled');
     return ActionDisabledReason.PredicateThrew;
@@ -79,14 +81,17 @@ export function checkEnabledCarrying(
   params?: Readonly<Record<string, unknown>>,
   viewId?: string | null,
 ): ActionEnabledResult {
+  return checkEnabledWith(action, () => [deps, at, carried, params, viewId]);
+}
+
+export function checkEnabledWith(action: Action, args: () => EnabledArgs): ActionEnabledResult {
   if (!action.enabled) return { enabled: true };
   const dev = isDev();
   const now = (typeof performance !== 'undefined' && typeof performance.now === 'function')
     ? () => performance.now()
     : () => Date.now();
   const start = dev ? now() : 0;
-  const { enabled } = action;
-  const result = gateEnabled(action, () => enabled(deps, at, carried, params, viewId));
+  const result = gateEnabled(action, args);
   if (dev) {
     const elapsed = now() - start;
     if (elapsed > ENABLED_BUDGET_MS) {
