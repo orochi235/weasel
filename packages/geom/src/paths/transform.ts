@@ -10,6 +10,7 @@
 import { rectToRect } from '../affine';
 import { forEachSegment, pathCommandCoordCount } from '../commands';
 import { boundsOfPath } from './bounds';
+import { preserveClosingAnchors } from './preserveClosingAnchors';
 import { ORIGIN_THRESHOLD } from './pathOrigin';
 import { drawsBeforeMove, transformPath } from './transformPath';
 import type { Path, PolygonPath, RectPath } from '../path';
@@ -44,7 +45,7 @@ function translatePolygonCopy(path: PolygonPath, dx: number, dy: number): Polygo
   }, { x: 0, y: 0 });
   // Past the threshold the float32 copy has lost the fraction; pick an origin as transformPath does.
   if (reach >= ORIGIN_THRESHOLD) return transformPath(path, [1, 0, 0, 1, dx, dy]) as PolygonPath;
-  return { ...path, coords: next };
+  return { ...path, coords: preserveClosingAnchors(path, next) };
 }
 
 /**

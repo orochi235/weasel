@@ -4,6 +4,7 @@ import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { Path, PolygonPath, RectPath } from '../path';
 import { resolveCorners } from './corners';
 import { hasCorners, scaleCorners } from './cornerSpec';
+import { preserveClosingAnchors } from './preserveClosingAnchors';
 import { coordsFrom, originFor } from './pathOrigin';
 
 /** A rotation or shear term moving a rect's edge by less than this fraction of
@@ -106,15 +107,15 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
       ? (m[4] !== 0 || m[5] !== 0 ? { x: m[4], y: m[5] } : undefined)
       : (opts.autoOrigin !== false ? originFor(mapped) : undefined);
     return picked
-      ? { ...scaled, coords: coordsFrom(picked, mapped), origin: picked }
-      : { ...scaled, coords: Float32Array.from(mapped) };
+      ? { ...scaled, coords: preserveClosingAnchors(source, coordsFrom(picked, mapped)), origin: picked }
+      : { ...scaled, coords: preserveClosingAnchors(source, Float32Array.from(mapped)) };
   }
   // The translation moves the origin, in doubles; the coords take only the
   // linear part, so they stay offsets from it.
   const [a, b, c, d, e, f] = m;
   return {
     ...scaled,
-    coords: Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords)),
+    coords: preserveClosingAnchors(source, Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords))),
     origin: { x: a * o.x + c * o.y + e, y: b * o.x + d * o.y + f },
   };
 }

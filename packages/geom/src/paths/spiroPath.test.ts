@@ -6,6 +6,8 @@ import { eulerPointAt } from './eulerSpiral';
 import { solveSpiro, type SpiroKind, type SpiroPoint } from './spiro';
 import { spiroContoursFromControl, spiroContoursOf, spiroControlPath, spiroToPath, type SpiroContour } from './spiroPath';
 import { transformPath } from './transformPath';
+import { fitPathToRect } from './transform';
+
 
 const pts = (kind: SpiroKind, ...xy: [number, number][]): SpiroPoint[] => xy.map(([x, y]) => ({ x, y, kind }));
 const wave = (): SpiroContour => ({ points: pts('smooth', [0, 0], [80, 70], [170, 10], [260, 100], [300, 220]), closed: false });
@@ -177,4 +179,12 @@ describe('spiroContoursFromControl', () => {
     const added = [before[0], before[1], before[1], before[2]];
     expect(kindsOf(added, before, 'corner')).toEqual(['smooth', 'right', 'corner', 'smooth']);
   });
+});
+
+it('reads closed Spiro points after a resize collapses the closing edge', () => {
+  const points = [...pts('left', [0, 0]), ...pts('corner', [100, 0], [0, 50])];
+  const { path, at } = spiroToPath([{ points, closed: true }]);
+  const resized = fitPathToRect(path, { kind: 'rect', x: 0, y: 0, width: 100, height: 0 }) as typeof path;
+  expect(spiroContoursOf(resized, points.map(({ kind }) => kind), at)?.[0].points).toHaveLength(3);
+  expect(resized.commands).toEqual(path.commands);
 });
