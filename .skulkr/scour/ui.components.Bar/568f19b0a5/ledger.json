@@ -34,16 +34,21 @@
   "packages/ui/src/components/Bar/barParts.tsx",
   "packages/ui/src/components/Bar/barSide.ts",
   "packages/ui/src/components/Bar/barTurn.module.css",
+  "packages/ui/src/components/Bar/closesMenu.ts",
   "packages/ui/src/components/Bar/index.ts",
   "packages/ui/src/components/Bar/layoutStub.fixtures.ts",
   "packages/ui/src/components/Bar/popFace.tsx",
   "packages/ui/src/components/Bar/renderBarLeaf.tsx",
+  "packages/ui/src/components/Bar/useBarCells.tsx",
   "packages/ui/src/components/Bar/useBarFold.ts",
   "packages/ui/src/components/Bar/useBarOverflow.ts",
   "packages/ui/src/components/Bar/useBarReorder.ts",
   "packages/ui/src/components/Bar/useBarReorderKeys.ts",
   "packages/ui/src/components/Bar/useMenuLeast.ts",
   "packages/ui/src/components/Bar/useRedrawOnChange.ts",
+  "packages/ui/src/components/Bar/useReorderShortcuts.ts",
+  "packages/ui/src/components/Bar/useRunSides.ts",
+  "packages/ui/src/components/Bar/useStrandedDividers.ts",
   "packages/ui/src/components/Bar/useTurnToFit.ts"
  ],
  "occasions": [
@@ -3349,9 +3354,27 @@
    "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
    "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
    "changed": false
+  },
+  {
+   "id": "D100",
+   "run": null,
+   "verdict": "fixed",
+   "after": 37,
+   "from": "72037a72a7b1e84d19adf1a63900d849209dbc0b",
+   "to": "ff7b3600e81f70b5e7678e0df82f66909d84aa5c",
+   "changed": false
+  },
+  {
+   "id": "D101",
+   "run": null,
+   "verdict": "fixed",
+   "after": 37,
+   "from": "ff7b3600e81f70b5e7678e0df82f66909d84aa5c",
+   "to": "ff7b3600e81f70b5e7678e0df82f66909d84aa5c",
+   "changed": false
   }
  ],
- "reviewAt": "616592659507112a773f0d9ace03a741ef58a47b",
+ "reviewAt": "ff7b3600e81f70b5e7678e0df82f66909d84aa5c",
  "drifts": [
   {
    "after": 19,
@@ -3373,6 +3396,15 @@
    "to": "616592659507112a773f0d9ace03a741ef58a47b",
    "kept": 1,
    "gained": 4
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 2321,
+   "after": 37,
+   "from": "616592659507112a773f0d9ace03a741ef58a47b",
+   "to": "72037a72a7b1e84d19adf1a63900d849209dbc0b",
+   "changed": true
   }
  ]
 }

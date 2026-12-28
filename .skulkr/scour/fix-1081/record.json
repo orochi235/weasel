@@ -1,0 +1,636 @@
+{
+ "run": 1081,
+ "areas": [
+  {
+   "area": "ui.components.Bar",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "713869e1041b1379e9a465edbd462fc1ba3078fb",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts",
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts",
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 0,
+     "branch": null,
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 8.645283333333333
+    },
+    {
+     "n": 2,
+     "on": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useTurnToFit.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useTurnToFit.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useTurnToFit.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Stale layout during a pointer reorder (scour) | fixed `d932f81d2f`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Curved reorder targets clipped controls (scour) | question (The defect still applies. The pointer and the visible units need to use the same curved-run coordinates.)",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Removed sibling appears in the drop order (scour) | fixed `d932f81d2f`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "question",
+       "line": "[D51] Closed-run reorder compares positions from different laps (scour) | question (The defect still applies. The curved layout needs to supply unwrapped unit centers while preserving pointer continuity across the seam.)",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Removed units retain reorder marks (scour) | fixed `d932f81d2f`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Icon-only controls lose their names in reorder announcements (scour) | fixed `0e505fd633`",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Group reorder announces the first control’s name (scour) | fixed `0e505fd633`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "question",
+       "line": "[D18] Keyboard reorder loses focus when a control folds into More (scour) | question (The defect still applies. Focus restoration must survive the overflow measurement pass and distinguish folding from removal.)",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Remounted group focuses its first control after reorder (scour) | fixed `dc1a3bf073`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Later group controls omit reorder shortcuts (scour) | fixed `1257b19559`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Reorder shortcuts overwrite updated control shortcuts (scour) | fixed `1257b19559`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Keyboard reorder announces a declined move (scour) | fixed `309f30ebf3`, `c67170bcb3`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Percentage sidebar caps are read as pixels (scour) | question (The defect still applies. The cap needs percentage resolution against its CSS containing block.)",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Scaled ancestors change the vertical field fit decision (scour) | fixed `2c46c4464c`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A narrower sidebar cap leaves a field upright (scour) | fixed `2c46c4464c`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Disabled textarea trigger drops the disabled reason (scour) | fixed `1ad20cd11e`",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1081-ui.components.Bar-b2",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1100,
+       "total": 1100
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.42965309999999995,
+     "minutes": 4.5099833333333335
+    },
+    {
+     "n": 3,
+     "on": "d0fc364e69f77a4c88703192676635b377abce44",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barFrames.module.css"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarMenu.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarOverflow.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useMenuLeast.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Trailing spacers can open an empty More popup (scour) | fixed `1ef7cf7c78`, `e2322d7080`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Curved spacers fail to push controls to the far end (scour, ruling recorded in `docs/unruled.md`) | fixed `611aeda6fa`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Iterable children collapse into one cell (scour) | fixed `1798dca6f3`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Repeated child keys collide in fallback slots (scour) | fixed `094b1047f8`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Explicit item IDs collide with generated slot keys (scour) | fixed `094b1047f8`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Colon-delimited keys collide in generated divider keys (scour) | fixed `094b1047f8`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Framed strips scroll on the wrong axis or fail to shrink (scour) | fixed `1a9af5061d`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A pending default-open menu ignores newly visible rows (scour) | fixed `9772b644d3`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] More remains operable when its Bar is disabled (scour) | fixed `ca3da851f4`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A scaled BarMenu reports a screen-space dock minimum (scour) | fixed `cef22a0cc7`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1081-ui.components.Bar-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1100,
+       "total": 1100
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.5639483,
+     "minutes": 12.89765
+    }
+   ]
+  }
+ ],
+ "commit": "713869e1041b1379e9a465edbd462fc1ba3078fb",
+ "on": "main",
+ "started": "2026-12-23T01:51:41.140Z",
+ "landing": "main merged 8bec4cadb0 by hand",
+ "finished": "2026-12-23T07:10:28.530Z",
+ "landedAt": "2026-12-23T18:25:30.000Z"
+}
