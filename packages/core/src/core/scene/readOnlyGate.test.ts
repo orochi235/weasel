@@ -28,7 +28,7 @@ const SCENE_OPEN = [
   'registerOp',
 ];
 const HISTORY_OPEN = [
-  'undoDepth', 'redoDepth', 'entries', 'heldEntryIds', 'timestampAt', 'depthAt', 'branches', 'getVersion', 'subscribe', 'observe',
+  'undoDepth', 'redoDepth', 'entries', 'heldEntryIds', 'timestampAt', 'depthAt', 'branches', 'getVersion', 'subscribe', 'observe', 'observeJournal',
   'serialize', 'allForwardOps', 'nextEntryId',
 ];
 
@@ -70,6 +70,14 @@ describe('what a read-only session refuses', () => {
     viewer.history.undo();
     viewer.history.redo();
     expect([scene.canUndo(), scene.canRedo()]).toEqual([true, true]);
+  });
+
+  it("leaves the shared history's branch limit in force", () => {
+    const { scene } = makeScene();
+    const defer = vi.spyOn(scene.history, 'deferBranchLimit');
+    const viewer = createEditingSession(scene, { readOnly: true });
+    viewer.history.deferBranchLimit!()();
+    expect(defer).not.toHaveBeenCalled();
   });
 
   it('refuses a batch of ops as an edit is refused, and answers every node as locked', () => {

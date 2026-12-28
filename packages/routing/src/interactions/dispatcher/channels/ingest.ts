@@ -1,15 +1,14 @@
 /**
  * External-content ingestion: an OS drop on the canvas.
  * Items are materialized during the event, since a DataTransfer is only live
- * on the event stack; dispatch happens when materialization resolves.
+ * on the event stack.
  */
 import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
-import { isNode, type CarriedItem, type IngestItem } from '@weasel-js/gestures';
+import { isNode, type CarriedItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
-import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
-import { inSavedView } from './inView';
 
 /** Toggled on the canvas while an OS drag hovers it; consumers style it. */
 export const DROPOVER_CLASS = 'weasel-dropover';
@@ -43,7 +42,11 @@ export function ingestInput(core: DispatchCore): {
   const { canvas, routeAt, toWorld, dispatch } = core;
   const preview = dropPreview();
   const self = {};
-  const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
+  let accepted = false;
+  const dropOver = (on: boolean): void => {
+    accepted = on;
+    showDropOver(canvas, self, on);
+  };
 
   // Routes to the point, so the routed view is the one under the drag after.
   const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
@@ -102,45 +105,26 @@ export function ingestInput(core: DispatchCore): {
     leaveAll();
   };
 
-  // No stopPropagation: handled-ness is only known after the async
-  // materialization microtask, so a conditional stop (wheel-style) is
-  // impossible; an unconditional one would swallow drops the kit doesn't
-  // dispatch. A surface around this one leaves a drop taken here instead.
   const onDrop = (e: DragEvent) => {
+    const wasAccepted = accepted;
     leaveAll();
     const dt = e.dataTransfer;
-    // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script,
-    // which starts out that way.
+    // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script.
     if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
-    const failed = (err: unknown) => { console.error('weasel dispatcher: a drop failed', err); };
-    let read: Promise<IngestItem[]>;
-    let dropView: SavedRoute;
-    let landed: Extract<InputEvent, { kind: 'drop' }>;
+    if (wasAccepted) {
+      takeEvent(e);
+      e.preventDefault();
+    }
     try {
-      const drop = captureDrop(dt);
-      const drag = resolveDrag(e, drop.items);
+      const drag = resolveDrag(e, captureDrop(dt));
       if (drag && !drag.winner) return;
       e.preventDefault();
-      // Dropped where it maps to nothing: it lands nowhere, but the browser must not open it in place of the page.
       if (!drag) return;
-      const { event } = drag;
       takeEvent(e);
-      dropView = core.saveRoute();
-      landed = event;
-      read = drop.read();
+      if (!core.disposed()) dispatch(drag.event);
     } catch (err) {
-      failed(err);
-      return;
+      console.error('weasel dispatcher: a drop failed', err);
     }
-    void read.then((items) => {
-      if (core.disposed() || items.length === 0) return;
-      // The routed view is whatever moved under the cursor since; the drop
-      // runs on the one it landed in, dispatcher and context both.
-      inSavedView(core, dropView, (closed) => {
-        // A view closed meanwhile takes the drop with it: its point means nothing to another.
-        if (!closed) dispatch({ ...landed, items });
-      });
-    }).catch(failed);
   };
 
   return { onDragOver, onDragEnter, onDragLeave, onDrop, end: leaveAll };

@@ -219,6 +219,13 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
 
   const history: History = {
     ...createStackView(undoStack, redoStack),
+    deferBranchLimit: () => {
+      const release = forks.deferBranchLimit();
+      return () => {
+        release();
+        forks.takeEvictions()();
+      };
+    },
     apply(op, label) {
       journals.refuse();
       pushOrCoalesce([op], label ?? op.label ?? '', true);
@@ -298,6 +305,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       return session.handle;
     },
     activeJournal: journals.active,
+    observeJournal: journals.observeJournal,
     resumeJournal: (journal) => journals.resume(history, journal),
     restore(serialized: SerializedHistory, restoreOptions: RestoreOptions = {}): HistoryRestoreReport {
       // A suspended journal's edits are already in a snapshot saved while it was open; kept open over the restored

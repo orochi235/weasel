@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { ActionsContext } from './ActionsProvider';
@@ -23,13 +23,52 @@ function fakeRegistry(name: string, log: string[]): ActionsRegistry {
   } as unknown as ActionsRegistry;
 }
 
-function Control({ grab }: { grab: (edit: OngoingAction) => void }): null {
-  const edit = useOngoingAction('fill');
+function Control({ grab, onEnded }: { grab: (edit: OngoingAction) => void; onEnded?: () => void }): null {
+  const edit = useOngoingAction('fill', { onEnded });
   useLayoutEffect(() => { grab(edit); });
   return null;
 }
 
 describe('useOngoingAction', () => {
+  it('keeps a newer control when a reentrant begin supersedes the outer begin', () => {
+    const log: string[] = [];
+    const live = fakeRegistry('inner', log);
+    let edit!: OngoingAction;
+    const begin = vi.fn<ActionsRegistry['begin']>();
+    begin.mockImplementationOnce(() => { edit.input({}); return null; })
+      .mockImplementationOnce(live.begin);
+    const registry = { begin } as unknown as ActionsRegistry;
+    render(<ActionsContext.Provider value={registry}><Control grab={(value) => { edit = value; }} /></ActionsContext.Provider>);
+    expect(edit.input({})).toBe(true);
+    edit.cancel();
+    expect(log).toEqual(['inner:begin fill', 'inner:cancel']);
+  });
+
+  it('does not commit the edit opened when a final update cancels the old edit', async () => {
+    const log: string[] = [];
+    const live = fakeRegistry('inner', log);
+    let edit!: OngoingAction;
+    let active = true;
+    let ended: (() => void) | undefined;
+    const ctrl: UiOngoingControl = {
+      gestureId: 'fill',
+      get active() { return active; },
+      update: () => { active = false; ended?.(); },
+      end: () => {},
+      onEnded: (fn) => { ended = fn; },
+    };
+    const begin = vi.fn<ActionsRegistry['begin']>();
+    begin.mockReturnValueOnce(ctrl).mockImplementationOnce(live.begin);
+    const registry = { begin } as unknown as ActionsRegistry;
+    const view = render(<ActionsContext.Provider value={registry}><Control grab={(value) => { edit = value; }} onEnded={() => { edit.input({}); }} /></ActionsContext.Provider>);
+    expect(edit.input({})).toBe(true);
+    edit.commit({});
+    expect(log).toEqual(['inner:begin fill']);
+    view.unmount();
+    await Promise.resolve();
+    expect(log).toEqual(['inner:begin fill', 'inner:commit']);
+  });
+
   it('commits an edit open in a registry the control left, and opens the next input in the new one', () => {
     const log: string[] = [];
     const a = fakeRegistry('a', log);

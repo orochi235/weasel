@@ -93,6 +93,7 @@ function evictTree(forks: Map<number, Entry[][]>, entries: Entry[], collect: (en
 
 export function createForks(env: ForksEnv) {
   const { undoStack, redoStack, branching, branchLimit, onEvict, logger } = env;
+  let deferrals = 0;
   /** Futures a push set aside, by the id of the entry they fork from (the floor's for the oldest
    *  reachable state), each in time order. Only a branching history adds to it. */
   const forks = new Map<number, Entry[][]>();
@@ -148,8 +149,20 @@ export function createForks(env: ForksEnv) {
     return retired;
   }
 
+  const capBranches = () => { if (deferrals === 0) evictBranchesPast(forks, branchLimit, evict); };
+
   return {
     forkPoint,
+    deferBranchLimit(): () => void {
+      deferrals++;
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        deferrals--;
+        capBranches();
+      };
+    },
     /** Hear every eviction from now, or none with `undefined`. */
     setTap(listener: typeof tap): void {
       tap = listener;
@@ -168,7 +181,7 @@ export function createForks(env: ForksEnv) {
     /** Evict the oldest undo entries past `limit`, reporting each, then the oldest branches past the branch cap. */
     evictPast(limit: number): void {
       while (undoStack.length > limit) evictFloor([undoStack.shift()!]);
-      evictBranchesPast(forks, branchLimit, evict);
+      capBranches();
     },
     /** Evict the undo entries older than `t`, and return them. */
     evictBefore(t: number): Entry[] {
@@ -197,7 +210,7 @@ export function createForks(env: ForksEnv) {
       if (kept.length > 0) forks.set(at, kept);
       else forks.delete(at);
       refill(redoStack, [...chosen!].reverse());
-      evictBranchesPast(forks, branchLimit, evict);
+      capBranches();
       return chosen;
     },
     /** Take entry `id` and those after it out of the kept branch holding it, wherever that forks from, evicting them

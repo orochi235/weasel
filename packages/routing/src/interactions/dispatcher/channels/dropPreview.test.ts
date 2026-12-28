@@ -22,6 +22,20 @@ function setup() {
 }
 
 describe('dropPreview', () => {
+  it.each([true, false])('honors a newer request made during preview cleanup: %s', (replace) => {
+    const { preview, winner, ctx, shown } = setup();
+    const stopNewest = vi.fn();
+    preview.mockImplementationOnce(() => () => {
+      if (replace) shown.show(event, winner({ fill: 'green' }), ctx);
+      else shown.end();
+    }).mockImplementationOnce(() => stopNewest);
+    shown.show(event, winner({ fill: 'red' }), ctx);
+    shown.show(event, winner({ fill: 'blue' }), ctx);
+    expect(preview).toHaveBeenCalledTimes(replace ? 2 : 1);
+    shown.end();
+    expect(stopNewest).toHaveBeenCalledTimes(replace ? 1 : 0);
+  });
+
   it('asks again when the resolved params change under a stationary drag', () => {
     const { preview, winner, ctx, shown } = setup();
     shown.show(event, winner({ fill: 'red' }), ctx);

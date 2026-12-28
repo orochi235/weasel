@@ -144,6 +144,7 @@ export { actionItems, actionItemTitle } from './interactions/actions/actionItems
 export { actionSettingsParams, readActionSettings } from './interactions/actions/actionSettings';
 export type { ActionSettings, ActionSettingsState } from './interactions/actions/actionSettings';
 export type { GestureWhere, LastOperation, LastOperationStore, SelectionSnapshotDep } from './interactions/actions/lastOperation';
+export type { InvocationOrigin, PressScope } from './interactions/actions/pressScope';
 export type { ActionItem } from './interactions/actions/actionItems';
 export { actionItemShortcuts, actionShortcuts, keySpecShortcut, keySpecShortcuts } from './interactions/actions/actionShortcuts';
 export type { ActionShortcut } from './interactions/actions/actionShortcuts';

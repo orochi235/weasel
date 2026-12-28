@@ -6,21 +6,18 @@ import {
 /** Minimal DataTransferItem stand-in (jsdom has no DataTransfer constructor). */
 function fileItem(name: string, type: string) {
   const file = new File(['x'], name, { type });
-  return { kind: 'file' as const, type, getAsFile: () => file, getAsString: () => {} };
+  return { kind: 'file' as const, type, getAsFile: () => file };
 }
 function stringItem(type: string, text: string) {
-  return {
-    kind: 'string' as const, type,
-    getAsFile: () => null,
-    getAsString: (cb: (s: string) => void) => setTimeout(() => cb(text), 0),
-  };
+  return { kind: 'string' as const, type, text };
 }
-function dt(items: unknown[], files: File[] = []) {
-  return { items, files } as unknown as DataTransfer;
+function dt(items: (ReturnType<typeof fileItem> | ReturnType<typeof stringItem>)[], files: File[] = []) {
+  const text = new Map(items.flatMap((i) => i.kind === 'string' ? [[i.type, i.text] as const] : []));
+  return { items, files, getData: (type: string) => text.get(type) ?? '' } as unknown as DataTransfer;
 }
 
 describe('itemsFromDataTransfer', () => {
-  it('materializes files and strings (strings read async)', async () => {
+  it('materializes files and strings', async () => {
     const out = await itemsFromDataTransfer(dt([
       fileItem('a.png', 'image/png'),
       stringItem('text/plain', 'hello'),
@@ -47,43 +44,22 @@ describe('itemsFromDataTransfer', () => {
     expect(out[0]).toMatchObject({ mime: 'application/octet-stream' });
   });
 
-  it('kicks off getAsString reads synchronously (while DataTransfer is live)', async () => {
-    let kickedOff = false;
-    const syncCheckItem = {
-      kind: 'string' as const,
-      type: 'text/plain',
-      getAsFile: () => null,
-      getAsString: (cb: (s: string) => void) => {
-        kickedOff = true;
-        setTimeout(() => cb('sync-test'), 0);
-      },
-    };
-    const promise = itemsFromDataTransfer(dt([syncCheckItem]));
-    expect(kickedOff).toBe(true);
-    const out = await promise;
-    expect(out).toEqual([{ kind: 'string', mime: 'text/plain', text: 'sync-test' }]);
+  it('reads strings synchronously while the transfer is live', async () => {
+    const transfer = dt([stringItem('text/plain', 'sync-test')]);
+    const promise = itemsFromDataTransfer(transfer);
+    transfer.getData = () => { throw new Error('transfer is no longer readable'); };
+    expect(await promise).toEqual([{ kind: 'string', mime: 'text/plain', text: 'sync-test' }]);
   });
 
-  it('preserves item order regardless of callback resolution order', async () => {
-    // Item 0 (plain) delivers LATE, item 1 (html) delivers immediately —
-    // output must still be plain first (item order), not html first
-    // (resolution order). This is what the slot-reservation guarantees.
-    const slowPlain = {
-      kind: 'string' as const,
-      type: 'text/plain',
-      getAsFile: () => null,
-      getAsString: (cb: (s: string) => void) => setTimeout(() => cb('plain-slow'), 0),
-    };
-    const fastHtml = {
-      kind: 'string' as const,
-      type: 'text/html',
-      getAsFile: () => null,
-      getAsString: (cb: (s: string) => void) => cb('<b>fast</b>'),
-    };
-    const out = await itemsFromDataTransfer(dt([slowPlain, fastHtml]));
-    expect(out).toHaveLength(2);
-    expect(out[0]).toMatchObject({ kind: 'string', mime: 'text/plain', text: 'plain-slow' });
-    expect(out[1]).toMatchObject({ kind: 'string', mime: 'text/html', text: '<b>fast</b>' });
+  it('preserves string item order', async () => {
+    const out = await itemsFromDataTransfer(dt([
+      stringItem('text/html', '<b>first</b>'),
+      stringItem('text/plain', 'second'),
+    ]));
+    expect(out).toEqual([
+      { kind: 'string', mime: 'text/html', text: '<b>first</b>' },
+      { kind: 'string', mime: 'text/plain', text: 'second' },
+    ]);
   });
 
   it('normalizes MIME parameters and case (bare type/subtype)', async () => {

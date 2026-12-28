@@ -12,7 +12,7 @@ function twoViews(pointersHeld: () => number = () => 0) {
   const sent: { ev: InputEvent; view: string | null }[] = [];
   const open = new Map<string | null, Dispatcher>([['A', {} as Dispatcher], ['B', {} as Dispatcher]]);
   const core = {
-    toWorld: (x: number, y: number) => ({ x: routed === 'B' ? x - 100 : x, y }),
+    toWorld: (x: number, y: number) => x === 199 ? null : ({ x: routed === 'B' ? x - 100 : x, y }),
     target: () => ({
       id: routed, classifyTarget: (w: { x: number }) => ({ bodyTarget: w.x < 50 ? 'unselected-body' : 'empty' }),
     }) as unknown as DispatcherViewTarget,
@@ -42,6 +42,23 @@ describe('hoverReports', () => {
     reports.hover(at(150));
     expect(sent.map(({ ev, view }) => [view, 'off' in ev && ev.off === true, 'from' in ev])).toEqual([['A', true, true], ['B', false, false]]);
     expect(sent[0]!.ev).toMatchObject({ crossed: true });
+  });
+
+  it('settles the previous view when the new view cannot map the point', () => {
+    const { reports, sent, at } = twoViews();
+    reports.hover(at(10));
+    reports.hover(at(199));
+    expect(sent.map(({ view }) => view)).toEqual(['A', 'A']);
+    expect(sent.at(-1)!.ev).toMatchObject({ off: true, crossed: true });
+  });
+
+  it('settles the previous view and samples a release with no intervening move', () => {
+    const { reports, sent, at } = twoViews();
+    reports.hover(at(10));
+    reports.released(at(180));
+    reports.hover(at(110));
+    expect(sent[1]!.ev).toMatchObject({ off: true, crossed: true });
+    expect(sent[2]!.ev).toMatchObject({ from: { bodyTarget: 'empty' } });
   });
 
   it('marks only a hover-off for crossing into another view as crossed, not one for leaving the surface', () => {
