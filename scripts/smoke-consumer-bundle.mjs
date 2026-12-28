@@ -58,11 +58,14 @@ const PACKAGES = (await readdir(join(repoRoot, 'packages'), { withFileTypes: tru
   .sort();
 
 let workDir = null;
+/** Where the installed consumers go: not under `workDir`, whose node_modules would answer for what they never declared. */
+let consumersDir = null;
 const keep = values.keep;
 const cleanUp = () => {
   if (!workDir) return;
-  if (keep) console.log(`[smoke] consumer tree left at ${workDir}`);
-  else rmSync(workDir, { recursive: true, force: true });
+  const dirs = [workDir, consumersDir].filter(Boolean);
+  if (keep) console.log(`[smoke] consumer trees left at ${dirs.join(' and ')}`);
+  else for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 };
 const fail = (msg, detail) => {
   console.error(`[smoke] ${msg}\n`);
@@ -585,5 +588,6 @@ console.log('[smoke] consumer typecheck OK — .d.ts cross-package types resolve
 await smokeDeclarations({ repoRoot, workDir, nodeModules, manifests, fail });
 
 // ── Phase 6: small consumers installed from the tarballs, typechecked, and run ──
-await smokeInstalledConsumers({ repoRoot, workDir, tarballDir, fail });
+consumersDir = await mkdtemp(join(tmpdir(), 'weasel-smoke-consumers-'));
+await smokeInstalledConsumers({ repoRoot, workDir: consumersDir, tarballDir, fail });
 cleanUp();
