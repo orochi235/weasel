@@ -193,36 +193,36 @@ function evaluateSelector(s: Selector, ctx: RuleCtx): boolean {
  *  makes termination unconditional. */
 const MAX_RULE_DEPTH = 10;
 
-const SELECTOR_KEYS = {
-  selection: true, mode: true, capability: true, gesturing: true, actionIs: true,
-  modifierHeld: true, focused: true, hovering: true, hoveringSelected: true, zoomAtLeast: true,
-  editingAnchors: true, resizable: true, coarsePointer: true, canHover: true,
-} satisfies Record<keyof Selector, true>;
+function definedTests(tests: Readonly<Record<string, unknown>>, authored: object): Record<string, unknown> {
+  const ordered = new Set([...Object.keys(authored), ...Object.keys(tests)]);
+  const entries = Array.from(ordered, (key) => [key, getOwn(tests, key)] as const);
+  return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
+}
 
-function selectorValue(s: Selector, key: keyof Selector): unknown {
-  // Selector contracts admit prototype getters as well as own properties.
-  const value: unknown = Reflect.get(s, key);
-  if (value === undefined) return undefined;
-  if (key === 'selection') {
-    const { is, atLeast, empty } = value as NonNullable<Selector['selection']>;
-    return {
-      ...(is !== undefined ? { is } : {}),
-      ...(atLeast !== undefined ? { atLeast } : {}),
-      ...(empty !== undefined ? { empty } : {}),
-    };
-  }
-  if ((key === 'mode' || key === 'capability') && typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    return objectKeys(value);
-  }
-  return value;
+function setTests(value: Selector['mode'] | Selector['capability']): unknown {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? objectKeys(value) : value;
 }
 
 /** The tests evaluation sees, projected onto own keys for diagnostics and proofs. */
 export function selectorTests(s: Selector): Selector {
-  const keys = Object.keys(SELECTOR_KEYS) as (keyof Selector)[];
-  const ordered = new Set([...Object.keys(s).filter((key) => getOwn(SELECTOR_KEYS, key)), ...keys]);
-  const entries = Array.from(ordered, (key) => [key, selectorValue(s, key as keyof Selector)] as const);
-  return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
+  const selection = s.selection;
+  const tests = {
+    selection: selection && definedTests({ is: selection.is, atLeast: selection.atLeast, empty: selection.empty }, selection),
+    mode: setTests(s.mode),
+    capability: setTests(s.capability),
+    gesturing: s.gesturing,
+    actionIs: s.actionIs,
+    modifierHeld: s.modifierHeld,
+    focused: s.focused,
+    hovering: s.hovering,
+    hoveringSelected: s.hoveringSelected,
+    zoomAtLeast: s.zoomAtLeast,
+    editingAnchors: s.editingAnchors,
+    resizable: s.resizable,
+    coarsePointer: s.coarsePointer,
+    canHover: s.canHover,
+  } satisfies Record<keyof Selector, unknown>;
+  return definedTests(tests, s);
 }
 
 /** Render a selector's value side. Capability arrays AND, so they join with `+`; an `in` list matches any one of
