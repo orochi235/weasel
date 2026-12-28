@@ -4,6 +4,49 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Hand batch 39: landings stopped again, the queue merged by hand (2026-12-27 night, msb account), start here
+
+Mike, word for word, ~22:20: "let's stop all the landings and just do it manually again"; before it, "tidy and resume"; ~22:50:
+"2128, 2272, and 2323 also look like they might be orphaned" (they were, and are in the batch). **The number to move:** finished fix
+runs not on `main`: `git branch --no-merged main | grep -c scour`, read again after the leftovers below are deleted.
+
+**Branch `batch/2026-12-28-hand39`, worktree `.worktrees/batch-hand39`: everything is merged, nothing has landed.** It holds fix runs 2337
+(svg.export), 2356 (svg.references), 2358 (svg.geometry), 2323 (forge.shell.tree), 2272 (forge.vite.watch), 2128 (hud.loupe), and 2364 (forge.shell.cssVars_2), with
+`next-lanes`, `reset-at-default`, `geom-warp-lane`, `animator-five`, and `ci-linux`. Logs and scripts are in
+`~/.local/state/weasel-hand39/`.
+
+- **Passed on the fleet at `0534de8700`:** eslint on svg, stroke, loupe, hud's loupe, and forge's vite; svg and stroke's tests; loupe, hud, forge
+  vite, and labkit loupe tests.
+- **Typecheck: no valid result yet.** Plain `npm run typecheck` on msb-uai and on teitou read that node's own weasel checkout (`docs/fleet.md`, "A
+  typecheck sent by hand"), so its 300-odd errors mean nothing. `gate39.sh` runs the whole gate project through vitest, which rewrites the file at
+  fault; `hand39-gate.log` ends `=== gate39 at <sha> exited 0` when good.
+
+**Next, in order:**
+
+1. Read `hand39-gate.log`, and fix what it finds.
+2. forge.shell.cssVars_2 (run 2364) is merged in too, all 24 fixes, its run stopped before it verified. Nothing has tested it yet: the batch run does.
+3. Merge `main` in again, then one `npm run test:batch` from the worktree, detached with setsid to a log of its own. The batch touches
+   `vitest.config.ts`, so it is a full run. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app`
+   consumers, the bundle smoke script, and `check:unnameable`.
+4. Green: fast-forward `main`, then `skulkr fix record`. Message "Keyed clip weights and blits-backed clock entries" the sha: it branches D42, D45, and D51
+   from it. **Do not push without Mike's word.**
+5. `skulkr fix resume` only when he says so. The fix drain is paused, and icons-plugin_1 (run 2365) holds after its first batch. Resuming brings the
+   automatic landings back.
+6. Finish the tidy. Show Mike the list before deleting. Proposed: every branch and worktree this batch lands; `hand/*`; the
+   `audit-scour-fix*` and `batch-*-scour*` worktrees; and `batch/2026-12-27-scour1881` and `batch/2026-12-26-scour1996`, whose code is on `main` already.
+
+**Calls made in the merges, for the report:**
+
+- `main` and svg.references had each fixed two drawings under one marker key. `main`'s rule stands: the second drawing's reference takes the key it is
+  listed under (`key-hash`). The branch's test in `markerSerialize.test.ts` was changed to say so.
+- `movesPaint` replaced `staysUnder` in svg, and text's held gradients moved with `placeTextNode` into `placeBoxNode.ts`.
+- svg.geometry's run was stopped during a repair of one gate failure, a `WeakMap` cache `ci-checks` refuses. The merge makes that repair (`createPart` in
+  `readMarkers.ts`).
+
+**Left out:** 2219 (labkit.loupe.lite), since a later run put the same fixes on `main`; 2018, dropped from batch 38 and not looked at again;
+`landing-harness`, which skulkr's `docs/HANDOFF.md` calls ready to land (its worktree, and the `pass-on.md` in it, are gone); and `prefs-lineage`,
+still being built. `docs/HANDOFF.md` holds the only note of how `prefs-lineage` merges over `reset-at-default`: keep it.
+
 ## GitHub CI is red on Linux: three causes fixed, five left (2026-12-27 evening, msb account)
 
 Mike, word for word, ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual
@@ -11,7 +54,7 @@ Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --
 browser tests in 8 files, and 1 visual spec in both visual jobs. The first 10 browser tests failed alike in three runs, so
 they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
 
-**Branch `ci-linux`, worktree `.worktrees/ci-linux`, not merged.** It goes in the next batch. Its commits:
+**Branch `ci-linux` is in hand batch 39 (above).** Its commits:
 - `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
 - `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
 - `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
@@ -41,13 +84,8 @@ scripts and `fonts.conf` at the root. That image and volume are on this Mac, who
 run here. Studio has Docker Desktop installed with its daemon off; teitou has none. **Waiting on Mike:** start Docker on
 studio, or push `ci-linux` to GitHub and let CI run it.
 
-## Hand batch 38: the landing trains were killed and the whole queue merged by hand (2026-12-26 night, msb account)
+## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 
-Mike, word for word, ~21:05: "yeah i've been trying to beat this out of you for weeks. just kill all the landing gates and merge the whole thing by hand now". Earlier, ~20:18: "can we fucking land?"; ~20:55: "don't run it on keiei. keiei is very slow".
-
-- **Landed (Mike, ~22:45: "for fuck's sake just merge and then we'll fix it"): main fast-forwarded to `2f59a46b31`, pushed with `1d5848b303`.** It holds batch 2016, train scour2017's 13 runs, 2053, and the lanes batch; 2018 was dropped. `skulkr fix record` recorded all 15; weasel's fix drain is unpaused; worktrees and merged branches removed. Kouhai t-1561 settled.
-- **What merged unconfirmed:** the since-run on `1c27fc88e7` failed one browser test, the Replay "Stop replay" test, which raced a real 1.5 s pause under load. Fixed in `3f5726e1cd` (the tape now opens with a minute's pause, by a skewed `performance.now` while recording); 16/16 three times on a GUI node.
-- **`flaky-cssvars-audio` landed 2026-12-27** with the move-drop lane. CssVarsPanel's two-trial tests are still slow under load (no race found; 1.3–1.5 s of rendering per trial).
 - **Owed: kouhai t-1560, written but not yet tested.** skulkr branch `conflict-narrow-verify` (worktree `~/src/skulkr/.worktrees/conflict-narrow-verify`, uncommitted): a conflict repair's job no longer runs the verify; its resolution is checked by `checks.verify.conflict.command` (else `repair.command`) over the files the repair's commits change plus the conflicting paths, then the GUI part only where the probe lists a browser test those reach (`conflict.mjs`, `repair.mjs` `scope.extra`, `verify.mjs` `conflictCommand`, `briefs/conflict.md`, docs/rounds.md "Batching", a new test in `src/conflict.test.ts`). Left: run `src/conflict.test.ts` and `src/repair.test.ts` on the fleet (a local run was cut off by a 120 s timeout under load), commit, then add `conflict: { command }` to weasel's `.skulkr/config.mjs` (`repair.command` plus `${CHECKS} -t 'npm run typecheck$'`). The "Rethink skulkr landing" session owns landing changes: tell it before merging.
 - **Keyboard (Mike, ~22:20: "something running headless chrome just fucked my keyboard"):** no session launched a local browser that evening. The headless Chrome on CDP 9222 is the launchd service `tech.michaelbaker.shared-chrome` (KeepAlive; it respawned at 22:22:34). Stopping it is `launchctl bootout gui/501/tech.michaelbaker.shared-chrome`, his call. Two Chrome for Testing orphans from 2026-12-22 21:03 (likely skulkr session dae5dd63's Playwright MCP) are gone.
 - **Traps found tonight:** onto starves big top-priority batch jobs behind small verifies (the skulkr landing rethink's plan 2 adds a free-cores minimum); keiei's refusal of weasel had gone missing and was set again (`onto set keiei --refuse repo:orochi235/weasel`); a transient `.git/index.lock` in the main checkout fails skulkr landings and holds the triage drain until deleted (check `lsof .git/index.lock` first).
