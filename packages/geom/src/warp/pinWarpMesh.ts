@@ -44,15 +44,23 @@ interface Region {
   inner: MeshPoint[];
 }
 
+interface Outline {
+  flat: FlattenedContours;
+  rings: Ring[];
+  /** Whether a ring wound `w` times is fill. */
+  filled: (w: number) => boolean;
+}
+
 /** `path`'s outline as rings that do not cross, nested, and which windings are fill; as the renderer resolves it. */
-function ringsOf(path: PolygonPath, tolerance: number): { flat: FlattenedContours; rings: Ring[]; filled: (w: number) => boolean } {
+function ringsOf(path: PolygonPath, tolerance: number): Outline {
   const flat = flattenPolygon(path, tolerance);
   addOrigin(path, flat.coords);
   const nonzero = (w: number) => w !== 0;
   if (path.fillRule === 'evenodd') {
     const direct = evenOddContours(flat);
     if (direct) return { flat: direct.contours, rings: direct.rings, filled: nonzero };
-    const resolved = resolveEvenOdd(flat);
+    // No stencil draws this fill, so its crossings are resolved however many there are.
+    const resolved = resolveEvenOdd(flat, Infinity);
     if (resolved) return { flat: resolved, rings: nestRings(resolved), filled: nonzero };
     return { flat, rings: nestRings(flat), filled: (w) => w % 2 !== 0 };
   }
@@ -78,8 +86,8 @@ function resample(coords: number[], start: number, end: number, h: number): Mesh
   });
 }
 
-function regionsOf(path: PolygonPath, tolerance: number, h: number): { regions: Region[]; area: number } {
-  const { flat, rings, filled } = ringsOf(path, tolerance);
+/** The filled pieces of `outline`, their edges no longer than `h`, and how much they cover. */
+function regionsOf({ flat, rings, filled }: Outline, h: number): { regions: Region[]; area: number } {
   const regions = new Map<number, Region>();
   let area = 0;
   rings.forEach((r, i) => {
@@ -208,10 +216,10 @@ export function pinWarpMesh(path: PolygonPath, pins: readonly Point[], opts: Pin
   const size = Math.max(box.width, box.height);
   const empty = { vertices: new Float64Array(0), triangles: new Uint32Array(0), pinVertex: new Int32Array(pins.length).fill(-1) };
   if (!(size > 0)) return empty;
-  const tolerance = size / 1000;
-  const rough = regionsOf(drawn, tolerance, size);
-  const h = Math.max(Math.sqrt(Math.max(rough.area, 0) / (opts.vertices ?? 400)), size / 400);
-  const { regions } = regionsOf(drawn, tolerance, h);
+  const outline = ringsOf(drawn, size / 1000);
+  const { area } = regionsOf(outline, size);
+  const h = Math.max(Math.sqrt(Math.max(area, 0) / (opts.vertices ?? 400)), size / 400);
+  const { regions } = regionsOf(outline, h);
   if (regions.length === 0) return empty;
   pins.forEach((p, k) => placePin(regions, p, k, h));
   const vertices: number[] = [];
@@ -225,9 +233,9 @@ export function pinWarpMesh(path: PolygonPath, pins: readonly Point[], opts: Pin
     for (const ring of region.rings) { if (at > 0) holes.push(at); at += ring.length; }
     const offset = vertices.length / 2;
     const coords = points.flatMap((p) => [p.x, p.y]);
-    const outline = earcut(coords.slice(0, 2 * at), holes.length > 0 ? holes : undefined);
+    const cut = earcut(coords.slice(0, 2 * at), holes.length > 0 ? holes : undefined);
     const held = new Uint8Array(points.length);
-    for (const t of refineTriangulation(coords, outline)) { held[t] = 1; triangles.push(t + offset); }
+    for (const t of refineTriangulation(coords, cut)) { held[t] = 1; triangles.push(t + offset); }
     // A pin whose point no triangle holds is left unplaced, as one off every region is.
     points.forEach((p, i) => { if (held[i]) for (const k of p.pins) pinVertex[k] = offset + i; });
     vertices.push(...coords);

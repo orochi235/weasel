@@ -339,3 +339,37 @@ it('follows a change of the default open fill, for a path that names no rule', (
   }
   close(pinWarpMap(triangle, pins)(p), filled);
 });
+
+describe('an even-odd outline too long for the tessellator to resolve', () => {
+  /** A bow tie `size` across, each side split into 300, its lobes meeting at its middle, measured from `origin`. */
+  const bowTie = (size: number, origin?: Point) => {
+    const corners = [[0, 0], [1, 1], [1, 0], [0, 1]];
+    const b = new PathBuilder();
+    for (let i = 0; i < 1200; i++) {
+      const [p, q] = [corners[Math.floor(i / 300)], corners[(Math.floor(i / 300) + 1) % 4]], t = (i % 300) / 300;
+      const at = [size * (p[0] + (q[0] - p[0]) * t), size * (p[1] + (q[1] - p[1]) * t)] as const;
+      if (i) b.lineTo(...at); else b.moveTo(...at);
+    }
+    return { ...b.close().build(), fillRule: 'evenodd' as const, ...(origin && { origin }) };
+  };
+
+  it.each([
+    [100, undefined], [0.01, undefined], [1e6, undefined], [100, { x: 1e5, y: -1e5 }],
+  ])('meshes both lobes of a bow tie %f across from %o', (size, origin) => {
+    const { vertices: V, triangles: T } = pinWarpMesh(bowTie(size, origin), []);
+    const lobes = [0, 0];
+    for (let t = 0; t < T.length; t += 3) {
+      const [a, b, c] = [T[t], T[t + 1], T[t + 2]];
+      const area = Math.abs((V[2 * b] - V[2 * a]) * (V[2 * c + 1] - V[2 * a + 1]) - (V[2 * c] - V[2 * a]) * (V[2 * b + 1] - V[2 * a + 1])) / 2;
+      lobes[(V[2 * a] + V[2 * b] + V[2 * c]) / 3 - (origin?.x ?? 0) < size / 2 ? 0 : 1] += area;
+    }
+    for (const lobe of lobes) expect(lobe / (size * size)).toBeCloseTo(0.25, 5);
+  });
+
+  it('warps one lobe about its pins and leaves the other to its own', () => {
+    const still = [{ x: 90, y: 50 }, { x: 70, y: 50 }].map((p) => ({ from: p, to: p }));
+    const map = pinWarpMap(bowTie(100), [...still, { from: { x: 10, y: 50 }, to: { x: 10, y: 80 } }]);
+    close(map({ x: 80, y: 50 }), { x: 80, y: 50 });
+    close(map({ x: 10, y: 50 }), { x: 10, y: 80 });
+  });
+});

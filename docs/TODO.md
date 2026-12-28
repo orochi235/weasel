@@ -1093,10 +1093,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
   caught mid-resize and dragged commits at the size it was held at.
-- **(P3) [agent] pinWarpMesh's ringsOf (geom warp) passes a self-crossing contour straight to nesting once it exceeds
-  the crossing resolver's work cap, so a large even-odd bow tie's lobes cancel and the pin warp degenerates to a
-  translation.** Resolve crossings with a resolver whose cost scales (sweep based) instead of falling back to
-  unresolved contours. Closes when a bow tie with each side split into 300 segments meshes both lobes.
 - **(P3) [agent] Off the mesh, meshLocator (geom warp/meshMap.ts) extends whichever triangle is nearest, so between
   disjoint pieces that move apart the pin map jumps at the equidistant line and a stroke crossing the gap gets a
   step.** Blend the pieces' extrapolants continuously outside the fill, for example by inverse distance to each piece.
