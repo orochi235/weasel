@@ -3,7 +3,8 @@
  * leaves whose data has no opacity of its own. Where a fill and a stroke
  * overlap this is not SVG's group compositing, which flattens first.
  */
-import type { MarkerDrawing, MarkerPaint, MarkerRef, Paint, Stroke } from '@weasel-js/core';
+import { markerOf, type MarkerRef, type Paint, type Stroke } from '@weasel-js/core';
+import { headDrawnApart } from '@weasel-js/stroke';
 import type { StyledRun } from '@weasel-js/text';
 import type { SvgKitLeafData } from '../export/fromKit';
 
@@ -26,22 +27,15 @@ function holderTo<T extends { paint?: Paint }>(held: T, base: unknown, k: number
   return held.paint ? { ...held, paint: paintTo(held.paint, (base as T | null | undefined)?.paint, k) } : held;
 }
 
-/** A marker paint that is its own. The line's already carries the line's fade. */
-const ownPaint = (paint: MarkerPaint | undefined): Paint | undefined => (isObject(paint) ? paint : undefined);
+const refOpacity = (ref: MarkerRef | undefined): number => (typeof ref === 'object' ? ref.opacity ?? 1 : 1);
 
-const drawingOf = (ref: MarkerRef | undefined): MarkerDrawing | undefined => (typeof ref === 'object' ? ref.drawing : undefined);
-
+/** `ref` with the paints its marker has of its own at `k` times the opacity `base` gives them. The line's paint, which others
+ *  draw in, already carries the line's fade. */
 function markerTo(ref: MarkerRef, base: MarkerRef | undefined, k: number): MarkerRef {
-  const drawing = drawingOf(ref);
-  const from = drawingOf(base);
-  const fill = ownPaint(drawing?.fill);
-  const outline = ownPaint(drawing?.outline?.paint);
-  if (typeof ref !== 'object' || !drawing || (!fill && !outline)) return ref;
-  return { ...ref, drawing: {
-    ...drawing,
-    ...(fill ? { fill: paintTo(fill, ownPaint(from?.fill), k) } : {}),
-    ...(outline ? { outline: { ...drawing.outline!, paint: paintTo(outline, ownPaint(from?.outline?.paint), k) } } : {}),
-  } };
+  const entry = markerOf(ref);
+  const opacity = refOpacity(base) * k;
+  if (!entry || !headDrawnApart(entry) || opacity === refOpacity(ref)) return ref;
+  return { ...(typeof ref === 'string' ? { key: ref } : ref), opacity };
 }
 
 /** `stroke` with its line at `line` times the opacity `base`'s has, and its markers' own paints at `whole` times theirs. */

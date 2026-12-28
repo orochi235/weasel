@@ -1,10 +1,9 @@
 /** Reading an element's fill and stroke off the cascade. */
 
-import { atFragment } from '../references/fragment';
 import type { SvgPaint, SvgStroke } from '../types';
 import type { Fill, Paint, Stroke } from '@weasel-js/core';
 import type { Coverage } from '@weasel-js/registry';
-import { heldMapOf, type GradientTable } from './readGradients';
+import { gradientAt, type GradientTable } from './readGradients';
 import { settledPaint } from '../geometry/paintThroughMatrix';
 import { namesCurrentColor, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from '../cascade/cascade';
 import { ownOf, type ElementKind, type OwnRead } from '../cascade/own';
@@ -39,9 +38,8 @@ export function readPaint(
   // Outside a marker there is no context element, and SVG paints `none`.
   if (parsed.kind === 'none' || parsed.kind === 'context') return { kind: 'none' };
   if (parsed.kind === 'ref') {
-    const paint = atFragment(parsed.id, (id) => gradients.get(id));
-    const map = atFragment(parsed.id, (id) => heldMapOf(gradients, id));
-    if (!paint) {
+    const found = parsed.id === null ? undefined : gradientAt(gradients, parsed.id);
+    if (!found) {
       // A fallback color beside the reference is the author saying what to
       // paint when it cannot be resolved, so taking it is the documented
       // behavior rather than a recovery — nothing to warn about.
@@ -53,9 +51,10 @@ export function readPaint(
         return flat;
       }
       // SVG paints an unresolvable reference with no fallback as `none`.
-      onWarn(`${attr} references unknown gradient #${parsed.id}; painted as none`);
+      if (parsed.id !== null) onWarn(`${attr} references unknown gradient #${parsed.id}; painted as none`);
       return { kind: 'none' };
     }
+    const { paint, held: map } = found;
     // A pattern's picture may carry its own opacity, which `fill-opacity` multiplies.
     const out: SvgPaint = { kind: 'gradient', paint: opacity != null ? { ...paint, opacity: opacity * (paint.opacity ?? 1) } : paint, ...(map ? { held: map } : {}) };
     // A gradient held in the document's space (`SvgPaint.held`) is kept so where `held` asks; else it is placed in

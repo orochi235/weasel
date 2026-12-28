@@ -50,6 +50,7 @@ const isDrawing = holds<MarkerDrawing>({
 const isMarkerObject = holds<Exclude<MarkerRef, string>>({
   key: need(isKey),
   size: maybe((v) => isLength(v) || (isPlainObject(v) && isLength(v.px))),
+  opacity: maybe((v) => isLength(v) && (v as number) <= 1),
   drawing: maybe(isDrawing),
 });
 

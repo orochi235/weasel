@@ -13,15 +13,23 @@ import { rgbaToHex, tryParseColor } from '@weasel-js/core';
 export type ParsedColor =
   | { kind: 'none' }
   | { kind: 'solid'; color: string; alpha: number }
-  | { kind: 'ref'; id: string; fallback?: { kind: 'none' } | { kind: 'solid'; color: string; alpha: number } };
+  /** `id` is null for a reference to anything but an element of this document. */
+  | { kind: 'ref'; id: string | null; fallback?: { kind: 'none' } | { kind: 'solid'; color: string; alpha: number } };
+
+const LOCAL_URL = /^url\(\s*(?:"#([^"]+)"|'#([^']+)'|#([^)\s"']+))\s*\)([\s\S]*)$/i;
+const ANY_URL = /^url\(\s*(?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|(?:[^\s"'()\\]|\\[\s\S])*)\s*\)([\s\S]*)$/i;
 
 /**
  * The id a same-document `url(#id)` names, its id bare or quoted, and the text
- * after it; null for any other value.
+ * after it. The id is null for a `url()` naming anything else, such as another
+ * file; the whole is null for any other value.
  */
-export function parseUrlRef(s: string): { id: string; rest: string } | null {
-  const m = /^url\(\s*(?:"#([^"]+)"|'#([^']+)'|#([^)\s"']+))\s*\)([\s\S]*)$/i.exec(s.trim());
-  return m ? { id: (m[1] ?? m[2] ?? m[3]) as string, rest: m[4].trim() } : null;
+export function parseUrlRef(s: string): { id: string | null; rest: string } | null {
+  const v = s.trim();
+  const local = LOCAL_URL.exec(v);
+  if (local) return { id: (local[1] ?? local[2] ?? local[3]) as string, rest: local[4].trim() };
+  const other = ANY_URL.exec(v);
+  return other && { id: null, rest: other[1].trim() };
 }
 
 /**
@@ -40,7 +48,7 @@ export function parsePaintAttr(raw: string | null | undefined): ParsedColor | nu
   if (s.toLowerCase() === 'currentcolor') {
     return { kind: 'solid', color: '#000000', alpha: 1 };
   }
-  // url(#id) reference, optionally followed by the fallback paint SVG's own
+  // url() reference, optionally followed by the fallback paint SVG's own
   // grammar allows — what a renderer takes when it cannot resolve the
   // reference. A mesh gradient or any other paint outside this package's
   // vocabulary arrives that way. A fallback that is not `none` or a color

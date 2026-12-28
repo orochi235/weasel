@@ -22,10 +22,13 @@ export type MarkerKey = KitMarkerKey | (string & {});
  * `markerUnits="strokeWidth"`; given, it is `userSpaceOnUse`. A `{ px }` size
  * holds its screen size through a zoom, as a `{ px }` stroke width does.
  *
+ * `opacity`, 1 where it is left out, multiplies the opacity of each paint the marker has of its own. What it draws in
+ * the line's paint takes the line's alone.
+ *
  * `drawing` is the marker itself, carried by the reference: it is drawn
  * whatever the marker registry holds under `key`, which then only names it.
  */
-export type MarkerRef = MarkerKey | { key: MarkerKey; size?: ScreenLength; drawing?: MarkerDrawing };
+export type MarkerRef = MarkerKey | { key: MarkerKey; size?: ScreenLength; opacity?: number; drawing?: MarkerDrawing };
 
 /** What a marker's fill or outline is painted in. `'line'` means the stroke's own paint — SVG 2's
  *  `context-stroke`, as the default rather than an opt-in. */

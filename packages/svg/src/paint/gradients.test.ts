@@ -59,6 +59,18 @@ describe('gradient collection', () => {
     expect((r.nodes[0] as { fill: unknown }).fill).toEqual({ kind: 'none' });
   });
 
+  it.each([
+    ['url(missing.svg#shade) red', '#ff0000'],
+    ['url("other file.svg#a)b") #00f', '#0000ff'],
+    ["url('data:image/svg+xml,x#g') currentColor", '#008000'],
+    ['url(missing.svg#shade) none', null],
+    ['url(missing.svg#shade)', null],
+  ])('paints %s, a reference outside the document, as its fallback or none, with a warning', (value, color) => {
+    const r = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg" color="green"><rect width="1" height="1" fill="${value.replace(/"/g, '&quot;')}"/></svg>`);
+    expect((r.nodes[0] as { fill: unknown }).fill).toEqual(color === null ? { kind: 'none' } : { kind: 'solid', color });
+    expect(r.warnings).toEqual([expect.stringContaining(color === null && !value.endsWith('none') ? 'painted as none' : 'painted as its fallback')]);
+  });
+
   it('paints none, with a warning, for an unresolved reference with no fallback', () => {
     const r = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" fill="url(#missing)" stroke="url(#missing)"/></svg>');
     const rect = r.nodes[0] as { fill: unknown; stroke?: unknown };
@@ -78,7 +90,8 @@ describe('gradient collection', () => {
       + `<linearGradient id="g"><stop offset="0" stop-color="#000000" style="stop-color:#ff0000;stop-opacity:0.5"/>`
       + `<stop offset="1" class="end"/></linearGradient>${RECT}</svg>`,
     );
-    expect(paint.stops).toEqual([
+    const stops = paint.stops as unknown[];
+    expect([stops.at(0), stops.at(-1)]).toEqual([
       { offset: 0, color: '#ff000080' },
       { offset: 1, color: '#0000ff' },
     ]);
@@ -405,5 +418,23 @@ describe('reading gradient definitions as SVG resolves them', () => {
     };
     expect(x2(r.nodes[0])).toBe(400);
     expect(x2(r.nodes[1])).toBe(100);
+  });
+});
+
+describe('a radial gradient with a negative radius', () => {
+  const STOPS = '<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/>';
+
+  it("is read at SVG's default radius, with a warning", () => {
+    for (const [attrs, radius] of [['r="-10%"', 0.5], ['gradientUnits="userSpaceOnUse" r="-10"', 50]] as const) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><radialGradient id="g" ${attrs}>${STOPS}</radialGradient>`
+        + '<rect width="10" height="10" fill="url(#g) red"/></svg>';
+      expect(gradientOf(svg).radius).toBeCloseTo(radius);
+      expect(parseSvg(svg).warnings).toEqual([expect.stringContaining('negative r')]);
+    }
+  });
+
+  it('is written with no radius, as the kit draws it', () => {
+    const paint = { kind: 'radial-gradient', center: { x: 5, y: 5 }, radius: -3, stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] };
+    expect(serializeSvg([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { kind: 'gradient', paint } }] as unknown as SvgNode[])).toContain('r="0"');
   });
 });

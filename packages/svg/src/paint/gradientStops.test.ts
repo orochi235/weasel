@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { colorSampler, type GradStop } from '@weasel-js/paint';
-import { writtenRamp } from './gradientStops';
+import { writtenRamp } from './writtenRamp';
 import { parseSvg } from '../read/parse';
 
 const RED = '#ff0000';
@@ -37,5 +37,22 @@ describe('a stop whose color cannot be read', () => {
     expect(warnings).toEqual([expect.stringContaining('nonesuch')]);
     const stops = (nodes[0] as unknown as { fill: { paint: { stops: GradStop[] } } }).fill.paint.stops;
     expect(stops[0]!.color).toBe('#00000040');
+  });
+});
+
+describe("a stop's offset", () => {
+  const offsets = (...written: string[]): number[] => {
+    const stops = written.map((offset) => `<stop offset="${offset}" stop-color="#ffffff"/>`).join('');
+    const { nodes } = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><linearGradient id="g">${stops}</linearGradient><rect width="10" height="10" fill="url(#g)"/></svg>`);
+    return (nodes[0] as unknown as { fill: { paint: { stops: GradStop[] } } }).fill.paint.stops.map((s) => s.offset);
+  };
+
+  it('is a number or a percentage', () => {
+    expect(offsets('0', ' 50% ', '.75', '120%')).toEqual([0, 0.5, 0.75, 1]);
+  });
+
+  it('is the earlier stop\'s where it is neither, as an unwritten one is', () => {
+    expect(offsets('0', '0.5px', '1')).toEqual([0, 0, 1]);
+    expect(offsets('0.25', 'half', '1')).toEqual([0.25, 0.25, 1]);
   });
 });

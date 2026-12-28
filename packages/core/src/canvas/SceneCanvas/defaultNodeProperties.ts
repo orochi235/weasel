@@ -79,7 +79,7 @@ const DRAWN_MARKER = ' drawn';
 /** `Stroke.markerStart` / `markerMid` / `markerEnd` — a `MarkerRef` — read and
  *  written as its key, with the empty string standing for no marker and
  *  `DRAWN_MARKER` for one that carries its own drawing. A marker held with a
- *  `size` keeps it when another key is chosen. */
+ *  `size` or an `opacity` keeps it when another key is chosen. */
 function markerEncoding(field: MarkerField): PrefEnumEncoding {
   return {
     read: (ref) => {
@@ -92,8 +92,9 @@ function markerEncoding(field: MarkerField): PrefEnumEncoding {
       if (value === '') return undefined;
       const held = stroke?.[field];
       if (value === DRAWN_MARKER) return held;
-      const size = held && typeof held === 'object' ? (held as { size?: unknown }).size : undefined;
-      return size === undefined ? value : { key: value, size };
+      const { size, opacity } = (held && typeof held === 'object' ? held : {}) as { size?: unknown; opacity?: unknown };
+      if (size === undefined && opacity === undefined) return value;
+      return { key: value, ...(size === undefined ? {} : { size }), ...(opacity === undefined ? {} : { opacity }) };
     },
   };
 }

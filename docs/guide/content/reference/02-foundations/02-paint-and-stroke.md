@@ -273,7 +273,7 @@ to 0..1, and `NaN` reads as 1, a round nib. A nib multiplies `vertexWidths` wher
 ### Markers
 
 A marker is stroke style: `markerStart`, `markerMid`, and `markerEnd` each hold a `MarkerRef`, which is a
-`MarkerKey` or `{ key, size?, drawing? }`.
+`MarkerKey` or `{ key, size?, opacity?, drawing? }`.
 
 - **`markerStart`** sits at the first vertex of each open subpath and points back along the line.
   **`markerEnd`** sits at the last. A closed subpath takes neither.
@@ -281,6 +281,8 @@ A marker is stroke style: `markerStart`, `markerMid`, and `markerEnd` each hold 
   directions, and never insets the stroke.
 - **`size`** is the length of one marker unit, a `ScreenLength`. Omitted, one unit is the resolved stroke
   width. Given, it replaces the stroke width; it does not multiply it.
+- **`opacity`** multiplies the opacity of the paints the marker has of its own. A part in the line's paint takes the
+  line's opacity alone.
 - **The line stops short of the head** by the head's `inset`, a property of the shape and not a setting
   on the stroke.
 
@@ -312,7 +314,7 @@ stroke. A `MarkerDrawing` is plain data, in marker units:
 | Spaces | `srgbU8ToOklab`, `srgbFloatToOklab`, `oklabToSrgbU8`, `linearSrgbToOklab`, `oklabToLinearSrgb`, `oklabToOklch`, `oklchToOklab`, `srgbToLinear`, `linearToSrgb`, `hslToSrgb`, `srgbToHsl`, `oklchDegToHex`, `hexToOklchDeg` |
 | Blending | `lerpOklab`, `lerpOklch`, `lerpColorArray(from, to, t, space = 'rgb')`, `interpolateSrgb(from, to, t, space = 'oklch', hue = 'shorter')`, `lerpHueDeg`, `wrapDeg` |
 | Mixing | `mixRgba(a, b, p, space = 'oklch', hue = 'shorter')`, `mixOklab`, `mixRgbaWeighted(members, space?, hue?)` |
-| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `colorRampKey(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
+| Ramps | `rampColor(from, to, t, options?)`, `colorRamp(from, to, steps, options?)`, `colorSampler(ramp)`, `sampleColorRamp(ramp, t)`, `placedStops(stops)`, `rampBlend(ramp)`, `colorRampKey(ramp)`, `isEase(value)`, `plainEase(ease)`, `colorRampCss(ramp, to = 'right')`, `chromaAt(L, curve)`, `plainSamples(ramp, blend, span?, steps?)`, `hexBlend(space)`, `straightBlend(space)`, `lendColor(from, to)`, `straightSamples(from, to, space)`, `rampBreaks(stops)`, `rampSamples`, `sampledCssStops` |
 | Contrast | `relativeLuminance`, `luminanceContrast`, `contrastRatio(foreground, background)`, `wcagLevels(ratio, largeText)`, `contrastLineColor(background, strength)` |
 | Palettes | `resolvePaletteColor`, `resolvePaletteColors`, `paletteColorAt`, `colorLiteralToHex`, `colorLiteralToCss`, `cssColorNotation`, `cssColorLiteral`, `hexToColorLiteral`, `sequenceItemAt` |
 
@@ -353,7 +355,9 @@ whose `offset` is not finite. `interpolate` defaults to `'rgb'` and `hue` to `'s
   would stray, so it draws the ramp to within about two 8-bit levels. The way between two stops gets a limited number of
   samples, so an `ease` that turns many times, or overshoots far in a polar space, can stray further. One that turns back
   more than 256 times is drawn by even samples alone, and loses its finer turns. `blend` is what the target draws between two samples:
-  `hexBlend(space)` for hex stops in SVG or CSS.
+  `hexBlend(space)` for hex stops in CSS, or `straightBlend(space)` for a target that blends color and alpha each on its own,
+  as SVG and PDF do. `lendColor(from, to)` gives a fully transparent end the other's color, as such a target needs.
+  `straightSamples(from, to, space)` goes the other way: what such a target draws, as samples the kit blends alike.
 - **`colorRampCss(ramp, to)`** writes a `linear-gradient()` the browser blends, so a `var()` color follows its
   theme. CSS has no easing between stops, so a ramp with an `ease` is written as many stops along each segment,
   and a segment with a `var()` in it as `color-mix()`es.

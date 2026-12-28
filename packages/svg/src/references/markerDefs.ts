@@ -23,6 +23,8 @@ export interface MarkerDef {
   key: string;
   entry: MarkerEntry;
   size?: ScreenLength;
+  /** The opacity of a reference that fades its marker's own paints, and the marker `entry` is, faded. */
+  fade?: { opacity: number; of: MarkerEntry };
   seated: boolean;
   /** The stroke the marker belongs to, its width resolved, which the entry's `path` is given. */
   stroke?: Stroke;
@@ -38,7 +40,7 @@ export const drawsPerStroke = (entry: MarkerEntry): boolean => !entry.toSvg && !
 /** What `def` draws, in its marker's units: the entry's path for its stroke, at the marker unit a sized reference
  *  resolves to, or for an unsized one at the stroke's width, then taken back to one stroke width per unit as
  *  `markerUnits="strokeWidth"` scales it, so a length the drawing takes from the stroke lands right. */
-export function markerDrawing(def: MarkerDef): Path {
+function markerDrawing(def: MarkerDef): Path {
   const { key, entry, size } = def;
   const stroke = def.stroke ?? NO_STROKE;
   if (size !== undefined) return entry.path({ size: resolveMarkerSize({ key, size }, 1), stroke });
@@ -46,6 +48,12 @@ export function markerDrawing(def: MarkerDef): Path {
   const at = w > 0 && Number.isFinite(w) ? w : 1;
   const drawn = entry.path({ size: at, stroke });
   return at === 1 ? drawn : transformPath(drawn, [1 / at, 0, 0, 1 / at, 0, 0]);
+}
+
+/** {@link markerDrawing} as its `<path>` says it: the path data, and the fill rule where it is not SVG's own. */
+export function markerPathAttrs(def: MarkerDef): { d: string; rule: string } {
+  const path = markerDrawing(def);
+  return { d: `d="${pathToD(path)}"`, rule: path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '' };
 }
 
 /** Whether `entry`'s def carries `wzl:inset`: SVG has no way to say how far
@@ -60,10 +68,14 @@ export function seats(ref: MarkerRef): boolean {
   return writesInset(markerOf(ref));
 }
 
+/** What `ref` draws at full opacity, however faded the reference has it. */
+export const unfadedMarkerOf = (ref: MarkerRef): MarkerEntry | undefined =>
+  markerOf(typeof ref === 'string' ? ref : { ...ref, opacity: undefined });
+
 /**
  * The def `ref`, which draws `entry`, is written as under `key`, and its id. An unsized reference's seated id
  * is the marker key itself: `parseSvg` reads `url(#key)` back as the key when
- * the registry knows it. A sized one is suffixed with `--s` and its size, and an
+ * the registry knows it. A sized one is suffixed with `--s` and its size, a faded one with `--o` and its opacity, and an
  * unseated def of a seating entry with `--tip`.
  */
 export function markerDefOf(
@@ -73,8 +85,12 @@ export function markerDefOf(
   const asSeated = seated && seats(ref);
   const base = idOfKey(key);
   const sized = size === undefined ? base : `${base}--s${typeof size === 'number' ? trimNumber(size) : `${trimNumber(size.px)}px`}`;
-  const id = !asSeated && seats(ref) ? `${sized}--tip` : sized;
-  return { id, def: { key, entry, ...(size === undefined ? {} : { size }), seated: asSeated } };
+  // An opacity over a marker with no paint of its own shows nowhere, so its def is the plain one.
+  const of = unfadedMarkerOf(ref);
+  const fade = typeof ref === 'string' || ref.opacity === undefined || !of || of === entry ? undefined : { opacity: ref.opacity, of };
+  const faded = fade ? `${sized}--o${trimNumber(fade.opacity)}` : sized;
+  const id = !asSeated && seats(ref) ? `${faded}--tip` : faded;
+  return { id, def: { key, entry, ...(size === undefined ? {} : { size }), ...(fade ? { fade } : {}), seated: asSeated } };
 }
 
 /** FNV-1a, for a key that tells apart two documents' same-named markers. */
@@ -106,15 +122,13 @@ function idOfKey(key: string): string {
  *  marker unit is one stroke width, as the kit draws it. A sized reference is
  *  drawn in user space at `resolveMarkerSize`'s reading of its size, and
  *  records its key and size in the private namespace for the parser, as an
- *  unseated def of a seating entry records its key. The inset goes there too,
+ *  unseated def of a seating entry records its key, and a faded one its key and opacity. The inset goes there too,
  *  in marker units either way, and a seated def says it is seated, so the
  *  parser can move its reference point back to the tip. */
 export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) => void): string {
-  const { key, entry, size, seated } = def;
+  const { key, entry, size, fade, seated } = def;
   const unit = size === undefined ? 1 : resolveMarkerSize({ key, size }, 1);
-  const path = markerDrawing(def);
-  const d = pathToD(path);
-  const rule = path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
+  const { d, rule } = markerPathAttrs(def);
   const fill = markerPaintAttrs('fill', entry.fill, id, onWarn) + rule;
   const outline = entry.outline
     ? ` ${markerPaintAttrs('stroke', entry.outline.paint, id, onWarn)} stroke-width="${trimNumber(entry.outline.width * unit)}"`
@@ -129,6 +143,7 @@ export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) =>
   const keyed = size !== undefined
     ? ` ${WZL}:key="${escapeAttr(key)}" ${WZL}:size="${typeof size === 'number' ? trimNumber(size) : `${trimNumber(size.px)}px`}"`
     : id !== key ? ` ${WZL}:key="${escapeAttr(key)}"` : '';
+  const faded = fade ? ` ${WZL}:opacity="${trimNumber(fade.opacity)}"` : '';
   const inset = writesInset(entry) ? ` ${WZL}:inset="${trimNumber(entry.inset!)}"` : '';
   const seat = seated ? ` ${WZL}:seated="true"` : '';
   // The head's back, `inset` behind its tip along its own axis, sits on the cut end, whichever way `orient` turns it.
@@ -136,9 +151,9 @@ export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) =>
   // `overflow="visible"` overrides the UA default of `hidden`, which would
   // otherwise clip the arrowhead to the marker's viewport.
   return (
-    `<marker id="${id}" ${units}${keyed}${inset}${seat}` +
+    `<marker id="${id}" ${units}${keyed}${faded}${inset}${seat}` +
     ` refX="${refX}" refY="0" orient="${orient}" overflow="visible">` +
-    `<path d="${d}" ${fill}${outline}/></marker>`
+    `<path ${d} ${fill}${outline}/></marker>`
   );
 }
 

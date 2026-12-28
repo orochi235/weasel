@@ -7,7 +7,7 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from '../read/lowerLeaf';
 import { resolveCurrentColor, setsOwn, type StyleContext } from '../cascade/cascade';
-import { isNonScalingStroke, readStroke } from '../paint/readPaint';
+import { isNonScalingStroke, readPaint, readStroke } from '../paint/readPaint';
 import { scaleStroke } from '../geometry/metricScale';
 import { withDashScale } from '../properties/statedLength';
 import { styleAt } from '../cascade/styleAt';
@@ -20,8 +20,7 @@ import { contentOffset } from '../references/contentOffset';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { tagOf } from '../read/svgTag';
 import { idOf } from '../read/elementId';
-import { atFragment } from '../references/fragment';
-import type { GradientTable } from '../paint/readGradients';
+import { gradientAt, type GradientTable } from '../paint/readGradients';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -153,17 +152,16 @@ function colorAlphaOf(el: Element, attr: 'fill' | 'stroke', gradients: GradientT
   const paint = raw == null ? undefined : readProperty(attr, raw);
   if (paint?.kind === 'solid') return paint.alpha;
   if (paint?.kind !== 'ref') return 1;
-  const server = gradients && atFragment(paint.id, (id) => gradients.get(id));
+  const server = gradients && paint.id !== null && gradientAt(gradients, paint.id)?.paint;
   if (server) return server.opacity ?? 1;
   return paint.fallback?.kind === 'solid' ? paint.fallback.alpha : 1;
 }
 
-/** The stroke `el` would draw in a color, its lengths times `scale` and its dashes `dashScale` too, where its `stroke` is `none`; undefined where it
- *  paints one already. */
-function latentStrokeOf(el: Element, scale: number, dashScale: number): SvgLatentStroke | undefined {
+/** The stroke `el` would draw in a color, its lengths times `scale` and its dashes `dashScale` too, where its `stroke` paints nothing; undefined
+ *  where it paints one already. */
+function latentStrokeOf(el: Element, scale: number, dashScale: number, gradients: GradientTable = new Map()): SvgLatentStroke | undefined {
   const style = styleAt(el);
-  const paint = readProperty('stroke', style['stroke'] ?? 'none');
-  if (paint !== undefined && paint.kind !== 'none') return undefined;
+  if (readPaint(style, 'stroke', gradients, () => {}, true).kind !== 'none') return undefined;
   const colored: StyleContext = { ...style, stroke: 'black' };
   const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el, tagOf(el) === 'text' ? 'text' : 'shape'));
   if (!stroke) return undefined;
@@ -212,7 +210,7 @@ function fromOf(el: Element, props: readonly SvgAnimatedPaint[]): SvgAnimatedFro
         const dashScale = watch.dashes.get(el) ?? 1;
         const dashes = prop === 'stroke-dasharray' || prop === 'stroke-dashoffset';
         out ??= {};
-        const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1, dashScale) : undefined;
+        const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1, dashScale, watch.gradients) : undefined;
         out[prop] = {
           id: idOf(at), value, ...(color ? { alpha: colorAlphaOf(el, color, watch.gradients) } : {}), ...(scale !== undefined ? { scale } : {}),
           ...(dashes && dashScale !== 1 ? { dashScale } : {}), ...(latent ? { latent } : {}),

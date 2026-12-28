@@ -33,7 +33,7 @@ describe('isDeclarationHonored', () => {
   });
 
   it.each([
-    ['fill', 'bogus'], ['color', 'url(#g)'], ['stop-color', 'bogus'],
+    ['fill', 'bogus'], ['fill', 'url(a.svg#g) red'], ['color', 'url(#g)'], ['stop-color', 'bogus'],
     ['stroke-linejoin', 'arcs'], ['stroke-linecap', 'triangle'], ['fill-rule', 'odd'],
     ['stroke-width', '2vw'], ['stroke-width', 'thick'], ['stroke-dasharray', '4 -2'], ['stroke-miterlimit', '0.5'],
     ['opacity', '0.5x'], ['font-style', 'oblique'], ['stroke-linejoin', 'miter-clip'], ['letter-spacing', '0.1vw'], ['font-size', '1vw'], ['font-weight', 'heavy'], ['stroke-width', '-2'], ['font-size', '-1em'],
