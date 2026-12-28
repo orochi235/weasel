@@ -11359,3 +11359,8 @@ Calls the lanes made without a ruling:
 
 The resting mode has no session to leave. Neither mode shortcut factory binds an exit, discard, commit, or cancel
 shortcut declared on it. This includes using its exit or cancel shortcut to return to its default tool.
+
+## Empty passes in dispatch records
+
+A dispatch record lists the ranking passes the walk reached, including a pass with no surviving candidates.
+Each dropped candidate names its pass. A record skipped before the walk has an empty pass list.

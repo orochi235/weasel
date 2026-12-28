@@ -10,7 +10,7 @@ import { Stoat } from './Stoat';
 /** A handled input no binding matched: what the tests vary. */
 const RECORD: DispatchRecord = {
   kind: 'dispatch', ts: 0, input: { eventKind: 'key', modifiers: { alt: false, ctrl: false, meta: false, shift: false }, viewId: null },
-  matched: [], dropped: [], ranked: [], predicted: false, fired: null, outcome: 'handled',
+  matched: [], dropped: [], passes: ['all'], ranked: [], predicted: false, fired: null, outcome: 'handled',
 };
 
 /** A binding that matched. */

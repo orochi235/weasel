@@ -18,6 +18,8 @@ export interface DispatchRecord {
    *  those a filter then dropped. */
   matched: readonly RecordCandidate[];
   dropped: readonly DroppedCandidate[];
+  /** The passes walked, in order, including passes without ranked candidates. Empty when skipped. */
+  passes: readonly RankedPass[];
   /** The candidates that survived both filters, best first within each pass, the passes in the order they were
    *  walked. Each candidate's `pass` says which ranking it belongs to, and each pass ranks from `first`. */
   ranked: readonly RankedCandidate[];
@@ -81,9 +83,9 @@ export interface RecordCandidate {
 export type DroppedCandidate =
   /** An exclusive claim on the input barred bindings that do not read the
    *  claim's affordance. */
-  | { candidate: RecordCandidate; filter: 'claim'; owner?: string }
+  | { candidate: RecordCandidate; pass: RankedPass; filter: 'claim'; owner?: string }
   /** The action's `eligible` rule does not hold. */
-  | { candidate: RecordCandidate; filter: 'ineligible'; rule: string };
+  | { candidate: RecordCandidate; pass: RankedPass; filter: 'ineligible'; rule: string };
 
 /** One field of the `specificity` tuple, in the order it is compared. */
 export type SpecificityPart = 'target' | 'mods' | 'phase' | 'exact';

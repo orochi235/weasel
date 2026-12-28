@@ -60,7 +60,8 @@ export function buildDispatchRecord(
       ...(first?.ruleCtx !== undefined ? { mode: first.ruleCtx.mode } : {}),
     },
     matched: passes.flatMap(({ r }) => r.matched.map((m) => candidateOf(r, m))),
-    dropped: passes.flatMap(({ r }) => droppedOf(r, (m) => candidateOf(r, m))),
+    dropped: passes.flatMap(({ r, ctx: passCtx }) => droppedOf(r, rankedPassOf(passCtx.keymapPass), (m) => candidateOf(r, m))),
+    passes: skipped === undefined ? passes.map(({ ctx: passCtx }) => rankedPassOf(passCtx.keymapPass)) : [],
     ranked: passes.flatMap(({ r, walked, ctx: passCtx }) =>
       rankedOf(r, walked, rankedPassOf(passCtx.keymapPass), view, (m) => candidateOf(r, m))),
     ...(skipped !== undefined ? { skipped } : {}),
@@ -71,16 +72,17 @@ export function buildDispatchRecord(
 }
 
 /** What a pass's claim and eligibility filters removed. */
-function droppedOf(r: Ranking, candidateOf: (m: MatchResult) => RecordCandidate): DroppedCandidate[] {
+function droppedOf(r: Ranking, pass: RankedPass, candidateOf: (m: MatchResult) => RecordCandidate): DroppedCandidate[] {
   const dropped: DroppedCandidate[] = r.barred.map((m): DroppedCandidate => ({
     candidate: candidateOf(m),
+    pass,
     filter: 'claim',
     ...(r.claimOwner !== undefined ? { owner: r.claimOwner } : {}),
   }));
   for (const m of r.ordered) {
     if (r.eligible(m)) continue;
     const c = candidateOf(m);
-    dropped.push({ candidate: c, filter: 'ineligible', rule: c.eligible ?? '' });
+    dropped.push({ candidate: c, pass, filter: 'ineligible', rule: c.eligible ?? '' });
   }
   return dropped;
 }
