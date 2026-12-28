@@ -1098,16 +1098,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
   pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
   removing its node, with a core test of both hooks under nesting.
-- **(P2) [agent] [scour] `foldPlotText` and `foldSequenceText` decide that the text editor wrote an entry by comparing
-  text with a fresh compile, so whenever the two differ for another reason (another measure, a stale mark, a write
-  refused on a locked node) they undo someone else's edit.** (2026-12-22; scour area plot.editing, D25; D1, D6 and D24
-  were earlier cases.) Only the editor knows whether it wrote. Give text-tools' `useSceneTextEdit` `onEnd` a second
-  argument saying whether this edit wrote to the scene (`packages/text-tools/src/editor/useSceneTextEdit.ts`);
-  `foldPlotText` (`packages/plot/src/editing/textEdit.ts`) and `foldSequenceText`
-  (`packages/diagram/src/sequence/commit.ts`) take that answer, and `foldPlotText` drops `compiledText` and its
-  `measure` parameter; apps/chart's `endTextEdit` (`ChartWorkspace.tsx`) passes it to both. Reading it back from
-  history is not sound (an open journal's edits, a zero history limit, a restyle). Closes when neither fold function
-  infers a write from text, with a test where the text differs from a fresh compile but the editor did not write.
 - **(P2) [agent] [scour] A scoped unit's offset is added to sizes as well as positions: `resolveScoped`
   (`packages/quantity/src/scope.ts`) and `resolveUnit` always add the offset, and prefs' `unitScopedPrefUnit` adds it
   to every `measure: 'length'` leaf, width as well as x.** (2026-12-22; scour area quantity.units, D52.) Add a length

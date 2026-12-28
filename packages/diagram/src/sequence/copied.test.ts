@@ -33,7 +33,7 @@ describe('a copied sequence', () => {
     expect(sequenceDeletes(scene as never, [nodes.get('msg:m1')!]).edits.map((e) => e.id)).toEqual([copy]);
     const text = nodes.get('head:b/text')!;
     scene.update(text as never, { data: { ...(scene.get(text as never)!.data as object), text: 'Robert' } });
-    foldSequenceText(scene, text, (edit) => commitSequence(scene, edit.id, edit.data, edit.label));
+    foldSequenceText(scene, text, true, (edit) => commitSequence(scene, edit.id, edit.data, edit.label));
     const label = (id: string) => sequenceRootOf(scene.get(id as never)!)!.sequence.participants[1]!.label;
     expect([label('seq'), label(copy)]).toEqual(['Bob', 'Robert']);
   });

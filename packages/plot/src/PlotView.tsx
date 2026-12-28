@@ -134,7 +134,7 @@ function Inner(props: PlotViewProps): ReactElement {
   const ambient = useMemo(() => [editing], [editing]);
   const textEditor = usePlotTextEdit(scene as never, (edit) => replacePlotData(scene, edit.rootId, edit.data, {
     label: edit.label, ...(measure ? { measure } : {}),
-  }), measure);
+  }));
 
   // Read on each scene change, so an edit or a new size that makes the chart summarize, or stop, is seen.
   const summarizing = () => plotSummarizes(scene.get(rootId as never), { ...(measure ? { measure } : {}), pixelRatio: pixelRatio() });

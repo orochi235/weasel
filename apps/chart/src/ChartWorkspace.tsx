@@ -58,10 +58,10 @@ const isPlainText = (data: ChartData): boolean => isSequenceText(data) || isPlot
 const isEdgeLabel = (node: { data: unknown }): boolean => diagramLabelOf(node) !== null;
 
 /** What closing a text edit writes besides the text: a sequence's or a chart's text folded into its data. */
-function endTextEdit(scene: ChartScene, id: string): void {
+function endTextEdit(scene: ChartScene, id: string, wrote: boolean): void {
   const loose = scene as never;
-  foldSequenceText(loose, id, (edit) => commitSequence(loose, edit.id, edit.data, edit.label, { measure: rendererMeasure }));
-  foldPlotText(loose, id, (edit) => replacePlotData(scene, edit.rootId, edit.data, { label: edit.label }));
+  foldSequenceText(loose, id, wrote, (edit) => commitSequence(loose, edit.id, edit.data, edit.label, { measure: rendererMeasure }));
+  foldPlotText(loose, id, wrote, (edit) => replacePlotData(scene, edit.rootId, edit.data, { label: edit.label }));
 }
 // --8<-- [end:delete-and-text]
 
@@ -129,7 +129,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const [themeOpen, setThemeOpen] = useState(false);
 
   const textEdit = useSceneTextEdit(scene, host, {
-    escape: 'commit', isText: isEditableText, isPlain: isPlainText, dropEmpty: isEdgeLabel, onEnd: (id) => endTextEdit(scene, id),
+    escape: 'commit', isText: isEditableText, isPlain: isPlainText, dropEmpty: isEdgeLabel, onEnd: (id, wrote) => endTextEdit(scene, id, wrote),
   });
   const editingId = textEdit.editingId;
   const alphaFor = useCallback((id: string) => (id === editingId ? 0 : 1), [editingId]);

@@ -40,12 +40,15 @@ export function sceneTextDrafts<TData extends DefaultTextData, TLayer extends st
 ): {
   draft: (id: string, draft: TextEditDraft) => void;
   commit: (id: string, data: TData) => void;
-  end: (id: string) => void;
+  /** Answers whether the edit of `id` changed the scene: false for one canceled, left as it was, or refused. */
+  end: (id: string) => boolean;
   /** Let any open edit's draft go, as an unmount must: the overlay goes without an `end`. */
   close: () => void;
 } {
   /** The open edit's claim on the scene's overrides, with the scene it was made on. */
   let held: { id: string; scene: Scene<TData, TLayer, TPose>; hold: PoseHold<TPose, TData> } | null = null;
+  /** The node the open edit's commit has written to. */
+  let wrote: string | null = null;
   const release = (id: string): void => {
     if (held?.id !== id) return;
     held.hold.drop();
@@ -62,11 +65,18 @@ export function sceneTextDrafts<TData extends DefaultTextData, TLayer extends st
     },
     commit: (id, data) => {
       const scene = sceneRef.current;
+      const before = scene.get(asNodeId(id))?.data;
       scene.batch('Edit text', () => scene.update(asNodeId(id), { data }), textEditJoin(id));
+      if (scene.get(asNodeId(id))?.data !== before) wrote = id;
       // After the write, so no frame shows the text from before the edit in between.
       release(id);
     },
-    end: release,
+    end: (id) => {
+      release(id);
+      const did = wrote === id;
+      wrote = null;
+      return did;
+    },
     close: () => {
       if (held !== null) release(held.id);
     },
