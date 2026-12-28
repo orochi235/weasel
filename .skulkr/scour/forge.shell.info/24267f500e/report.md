@@ -1,11 +1,11 @@
 # forge.shell.info: saturation
 
-Repeated blind reviews of the area `forge.shell.info` (10 files, 831 lines) at the frozen commit
+Repeated blind reviews of the area `forge.shell.info` (9 files, 831 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D26 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report forge.shell.info` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D41 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.44. `skulkr ledger report forge.shell.info` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        5 |   3 |       35 |  18 |   5 |       63.4 |   28.4 |    24.5% | $0.36 |    $0.11 |     1.5 |
 |   9 | codex  |        4 |   2 |       37 |  19 |   6 |       63.7 |   26.7 |    24.5% | $0.41 |    $0.11 |     1.8 |
 |  10 | codex  |        5 |   3 |       40 |  21 |   7 |       68.3 |   28.4 |    25.4% | $0.36 |    $0.12 |     1.5 |
+|  11 | codex  |        7 |   7 |       47 |  28 |   7 |       97.9 |   50.9 |    31.7% | $0.45 |    $0.11 |     2.2 |
+|  12 | codex  |        4 |   2 |       49 |  28 |   9 |       88.9 |   39.9 |    30.1% | $0.46 |    $0.11 |     2.3 |
+|  13 | codex  |        5 |   0 |       49 |  24 |  12 |       71.2 |   22.2 |    23.8% | $0.45 |    $0.12 |     2.5 |
+|  14 | codex  |        6 |   2 |       51 |  25 |  11 |       77.4 |   26.4 |    23.7% | $0.42 |    $0.13 |     2.0 |
+|  15 | codex  |        7 |   0 |       51 |  25 |   7 |       92.7 |   41.7 |    22.7% | $0.43 |    $0.13 |     2.4 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       31.1 |   16.1 |    44.0% |       – |
-| all sources | Chao2     |        11 |       40 |       10.0 |   28.6 |    25.2% |       – |
+| codex       | Chao2     |         5 |       11 |       15.8 |    4.8 |    11.8% |       – |
+| all sources | Chao2     |        16 |       51 |       15.0 |   41.9 |    22.5% |       – |
 
 ## Defects
 
@@ -82,3 +87,14 @@ Each source's column counts the occasions that found the defect.
 | D38 | An explicitly chosen app option is replaced by the chrome value                                                                                                | packages/forge/src/shell/globals.ts:90 (followApp)                                               |    10 |     1 | low      |
 | D39 | Get Info lists an alias arg whose target is hidden                                                                                                             | packages/forge/src/shell/info/dossier.ts:70 (shownAt)                                            |    10 |     1 | low      |
 | D40 | Closing Get Info leaves its schema evaluation and answer subscription active                                                                                   | packages/forge/src/shell/info/StoryInfoDialog.tsx:39 (StoryInfoDialog)                           |    10 |     1 | low      |
+| D41 | A whole-config story write can create Forge-owned fields                                                                                                       | packages/forge/src/shell/globals.ts:204 (writeStoryConfig)                                       |    11 |     5 | medium   |
+| D42 | A delayed globals style write can recreate a disposed stylesheet                                                                                               | packages/forge/src/shell/hostConditions.ts:25 (applyScopedGlobals)                               |    11 |     4 | medium   |
+| D43 | Get Info prints binary buffers and views as empty objects                                                                                                      | packages/forge/src/shell/info/StoryDossier.tsx:50 (written)                                      |    11 |     4 | low      |
+| D44 | Get Info drops its exit transition when focus moves to a trial without an index entry                                                                          | packages/forge/src/shell/info/StoryInfoDialog.tsx:51 (StoryInfoDialog)                           |    11 |     1 | low      |
+| D45 | An ordinary Lab option cannot be pinned                                                                                                                        | packages/forge/src/shell/globals.ts:170 (effectiveGlobals)                                       |    11 |     3 | medium   |
+| D46 | A global declared under a nested global disappears from the toolbar                                                                                            | packages/forge/src/shell/globals.ts:31 (GlobalDeclaration)                                       |    11 |     1 | low      |
+| D47 | A dotted global key works in the workshop but cannot be pinned in a trial                                                                                      | packages/forge/src/shell/globals.ts:220 (withGlobals)                                            |    11 |     3 | medium   |
+| D48 | labGlobals' fallback can stop before the set of offered options is stable, leaving a global on an option that is no longer offered                             | packages/forge/src/shell/globals.ts:133 (labGlobals)                                             |    12 |     3 | low      |
+| D49 | A cycle in one arg value makes Get Info hide the unrelated contents of that arg                                                                                | packages/forge/src/shell/info/StoryDossier.tsx:67 (printed)                                      |    12 |     3 | low      |
+| D50 | A global keeps a disabled value when every enabled option is hidden                                                                                            | packages/forge/src/shell/globals.ts:150 (settledValue)                                           |    14 |     1 | medium   |
+| D51 | An explicit CSS override scope also changes content outside that scope                                                                                         | packages/forge/src/shell/hostConditions.ts:67 (useHostConditions)                                |    14 |     1 | medium   |

@@ -1,0 +1,365 @@
+{
+ "run": 2393,
+ "areas": [
+  {
+   "area": "forge.shell.cssVars_1",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/cssVarsChrome.ts",
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+        "packages/forge/src/shell/loupe/readouts.tsx",
+        "packages/forge/src/shell/cssVars/cssVarsChrome.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/cssVarsChrome.ts",
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/trialTheme.ts",
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveScales.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveScales.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/themeScales.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveScales.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/chrome/LabChrome.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVars.ts",
+        "packages/forge/src/frame/safeOverride.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Save notices consume the token viewport (scour) | fixed 1b67d0c0b6",
+       "sha": "1b67d0c0b6"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Whitespace-only edits fail to display as unset (scour) | fixed 9dee87c918",
+       "sha": "9dee87c918"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Closing a trial with CSS Vars hidden retains its save record (scour) | fixed 7b56f443c5",
+       "sha": "7b56f443c5"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A pending reveal follows focus to another trial (scour) | fixed 7b56f443c5",
+       "sha": "7b56f443c5"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] A reveal opens CSS Vars in other workshops (scour) | fixed 7b56f443c5",
+       "sha": "7b56f443c5"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] One workshop can remove another workshop’s save record (scour) | fixed 7b56f443c5",
+       "sha": "7b56f443c5"
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "[D21] Save notices survive an axis selection change (scour) | not a defect (no longer applies). Save records already store the attempted selection, and notice visibility compares it with the current selection.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Scale branching drops inherited axis values (scour) | not a defect (no longer applies). Scale branching, token saves, and trial selection already use the merged theme axes.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] The scale saver rejects padded seed references (scour) | fixed 7d8116672e",
+       "sha": "7d8116672e"
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Equivalent rules replace the authored rule when steps vary (scour) | not a defect (no longer applies). The saver already compares generated values using the step list settled for the selected axes.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Scale edits spill into variants with different step lists (scour) | fixed ab68d04fc7",
+       "sha": "ab68d04fc7"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Changing rule kind can write the wrong number of factors (scour) | fixed ab68d04fc7",
+       "sha": "ab68d04fc7"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] A reveal leaves the outer CSS Vars section folded (scour) | fixed 29193d9f3f",
+       "sha": "29193d9f3f"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] Inline `!important` is counted as an active override (scour) | not a defect (no longer applies). The shared override filter already rejects top-level priority markers, with regression coverage.",
+       "sha": null
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2393-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 669,
+       "total": 669
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3287860090909092,
+     "minutes": 14.385286363636366
+    }
+   ]
+  },
+  {
+   "area": "forge.shell.info",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/globals.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/globals.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/info/StoryDossier.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/info/StoryDossier.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/checkShellConfig.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/globalsTarget.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/hostConditions.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/info/StoryInfoDialog.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Dependent globals stop settling before reaching a stable choice (scour) | fixed 6b6af8b579",
+       "sha": "6b6af8b579"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Whole-config story writes can create Forge-owned fields (scour) | fixed 5b9f36c793",
+       "sha": "5b9f36c793"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Get Info prints binary buffers and views as empty objects (scour) | fixed aba4c0f3f7",
+       "sha": "aba4c0f3f7"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A cycle hides unrelated contents of an argument (scour) | fixed aba4c0f3f7",
+       "sha": "aba4c0f3f7"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A disabled global remains effective when every enabled option is hidden (scour) | fixed 183b9459f2",
+       "sha": "183b9459f2"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A delayed globals write recreates a disposed stylesheet (scour) | fixed 33182d4f22",
+       "sha": "33182d4f22"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Explicit CSS override scopes affect siblings outside the scope (scour) | fixed c93ca75a8e",
+       "sha": "c93ca75a8e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Get Info loses its exit transition when the focused entry disappears (scour) | fixed 3c953ff32e",
+       "sha": "3c953ff32e"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2393-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 669,
+       "total": 669
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.759306290909091,
+     "minutes": 8.220163636363637
+    }
+   ]
+  }
+ ],
+ "commit": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T15:32:54.924Z"
+}
