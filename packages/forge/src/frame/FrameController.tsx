@@ -1,3 +1,4 @@
+import { receiveFrameMessages } from './receiveFrameMessages';
 import type { IconTable } from '@weasel-js/icons';
 import { createKitRoot } from '../kitIcons';
 import type { Channel } from '../protocol/channel';
@@ -55,6 +56,7 @@ export interface StartFrameOptions {
 export function startFrame({ story, channel, container, setup = {} }: StartFrameOptions): () => void {
   const { send } = channel;
   const declared = story.globals && Object.keys(story.globals).length > 0 ? { globals: story.globals } : {};
+  const inbox = receiveFrameMessages(channel);
   send({ type: 'ready', schema: describeSchema(story.config), layout: story.layout, viewport: story.viewport, ...declared });
 
   const doc = container.ownerDocument;
@@ -77,7 +79,7 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
 
   const audit = async (id: string) => send({ type: 'a11y', id, ...(await auditElement(auditRoot)) });
 
-  const off = channel.on((msg) => {
+  inbox.handle((msg) => {
     if (services.handle(msg)) return;
     switch (msg.type) {
       case 'init':
@@ -97,7 +99,7 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
 
   return () =>
     releaseAll(
-      [off, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
+      [inbox.dispose, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
       'Frame disposal failed',
     );
 }

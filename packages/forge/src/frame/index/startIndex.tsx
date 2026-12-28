@@ -1,3 +1,4 @@
+import { receiveFrameMessages } from '../receiveFrameMessages';
 import { f } from '@weasel-js/labkit/config';
 import { Component, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -52,6 +53,7 @@ class PageBoundary extends Component<{ onError: (error: unknown) => void; childr
 export function startIndex(options: StartIndexOptions): () => void {
   const { channel, container, setup = {} } = options;
   const { send } = channel;
+  const inbox = receiveFrameMessages(channel);
   send({ type: 'ready', schema: describeSchema(f.schema({})), layout: 'fullscreen', viewport: null });
 
   const doc = container.ownerDocument;
@@ -93,7 +95,7 @@ export function startIndex(options: StartIndexOptions): () => void {
     );
   };
 
-  const off = channel.on((msg) => {
+  inbox.handle((msg) => {
     if (services.handle(msg)) return;
     switch (msg.type) {
       case 'init':
@@ -130,7 +132,7 @@ export function startIndex(options: StartIndexOptions): () => void {
 
   return () =>
     releaseAll(
-      [off, () => cancelAnnounce?.(), globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
+      [inbox.dispose, () => cancelAnnounce?.(), globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
       'Index disposal failed',
     );
 }
