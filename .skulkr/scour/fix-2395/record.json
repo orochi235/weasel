@@ -1,0 +1,314 @@
+{
+ "run": 2395,
+ "areas": [
+  {
+   "area": "geom.constraints",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "16029706555105d622172d04ad5e1707ca006fd8",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/projection.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/rounding.ts",
+        "packages/geom/src/constraints/residuals.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsCheck.ts",
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsCheck.ts",
+        "packages/geom/src/constraints/orient.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/remap.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/rounding.ts",
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/system.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/system.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/system.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Flattened views hide world-space collapse (scour) — fixed `7c877fbb32`",
+       "sha": null
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Translated coincidences fail to compose (scour) — fixed `7c877fbb32`",
+       "sha": null
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Fixed anchors miss float32 rounding allowance (scour) — fixed `bdbff8050b`",
+       "sha": null
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Straight segments budget rounding for absent handles (scour) — fixed `853ae96f50`",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Cubic checks count anchor rounding twice (scour) — fixed `853ae96f50`",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Rounding on one axis hides errors on another (scour) — fixed `48484b59fb`",
+       "sha": null
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Corner treatment leaves `onPath` segment semantics unclear (scour) — fixed `1f15abd239` by documenting the authored, untrimmed segment",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Edit solver accepts segment ends from separate path entries (scour) — fixed `7c98ff273a`. Recorded the same-entry requirement in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Reversed self-loop accepts endpoints from separate views (scour) — fixed `7c98ff273a`",
+       "sha": null
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] A rebased edit borrows rounding from an unchanged endpoint (scour) — fixed `e1392fd785`",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] An edited tangent inherits old handle rounding (scour) — fixed `e1392fd785`",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Reversal marks an untouched handle as edited (scour) — fixed `3bb4ad0289`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Unrelated edits drop already-broken `onPath` constraints (scour) — fixed `311a2feabb`",
+       "sha": null
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Chained slides depend on hold order (scour) — fixed `9b033da163`",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Sliding a mirrored endpoint overshoots (scour) — fixed `9b033da163`",
+       "sha": null
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Sliding through a flattened view deforms the segment (scour) — fixed `9b033da163`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2395-geom.constraints-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6497,
+       "total": 6497
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7766371999999999,
+     "minutes": 9.310816666666666
+    },
+    {
+     "n": 2,
+     "on": "790460b89a9f3c4e3e2e42ec640cebf1833e60a5",
+     "defects": [
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathConstraints.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathConstraints.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Stored-path rounding (scour) | fixed 28b5f665b1",
+       "sha": "28b5f665b1"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Skipped undrawn segments (scour) | fixed f57e6600c3",
+       "sha": "f57e6600c3"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Large constraint groups overflow the call stack (scour) | fixed 2894495c59. A temporary 200,000-constraint probe reproduced the overflow and verified that the solver now returns the failing index.",
+       "sha": "2894495c59"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2395-geom.constraints-b2",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6497,
+       "total": 6497
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.30395340000000004,
+     "minutes": 5.125066666666667
+    }
+   ]
+  }
+ ],
+ "commit": "16029706555105d622172d04ad5e1707ca006fd8",
+ "on": "main",
+ "started": "2026-12-28T16:07:44.763Z"
+}
