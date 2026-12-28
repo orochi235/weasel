@@ -7,7 +7,8 @@ import { loadTextOutlines, numericWeight, resolveTextStyle } from '@weasel-js/te
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode, SvgTextNode } from '../types';
 import { PaintServerRegistry } from '../paint/paintServers';
-import { strokesAsWritten } from './pathForm';
+import { drawsOutline, pathDrawn, strokesAsWritten } from './pathForm';
+import { drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { registerPaintServers } from './serialize';
 import { scriptSizeFace } from '../text/serializeText';
 import { renderedFace, requestedFaces } from '../text/textModes';
@@ -25,15 +26,15 @@ import { renderedFace, requestedFaces } from '../text/textModes';
  */
 export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions, 'textLayout' | 'text' | 'viewBox'> = {}): RenderNeeds {
   const registry = new PaintServerRegistry();
-  registerPaintServers(strokesAsWritten(nodes), registry);
+  const written = strokesAsWritten(nodes);
+  registerPaintServers(written, registry);
   const fonts = new Map<string, FontRequest>();
   const kinds = new Set(registry.paintKinds());
-  const addHeads = (stroke: Heads | null | undefined) => markerPaintKinds(stroke).forEach((kind) => kinds.add(kind));
+  const addHeads = (stroke: Heads | null | undefined, outlined = false) => markerPaintKinds(stroke, outlined).forEach((kind) => kinds.add(kind));
   const add = (face: Required<FontRequest>) => fonts.set(`${face.family}|${face.weight}|${face.style}`, face);
   const walk = (list: readonly SvgNode[], visible = true) => {
     for (const n of list) {
       const shown = visible && !n.hidden;
-      if (n.kind !== 'image') addHeads(n.stroke);
       if (n.kind === 'group') walk(n.children, shown);
       else if (n.kind === 'text') {
         const base = baseFaceOf(n);
@@ -41,24 +42,36 @@ export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions,
         if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n, true).forEach(add);
         else if (!opts.viewBox && shown) requestedFaces(n, true).filter((face) => !isGenericFamily(face.family)).forEach(add);
         for (const run of n.runs ?? []) {
-          addHeads(run.stroke);
           const face = scriptSizeFace(run, n.style);
           if (face) add(face);
         }
       }
     }
   };
+  const walkHeads = (list: readonly SvgNode[]): void => {
+    for (const n of list) {
+      if (n.kind === 'group') {
+        addHeads(n.stroke);
+        walkHeads(n.children);
+      } else if (n.kind === 'path') {
+        const drawn = pathDrawn(n);
+        if (drawn.kind === 'group') walkHeads(drawn.children);
+        else addHeads(drawn.stroke, drawsOutline(drawn) && !drawsAlignedCopy(drawn.stroke));
+      }
+    }
+  };
   walk(nodes);
+  walkHeads(written);
   return { fonts: [...fonts.values()], paintKinds: [...kinds] };
 }
 
 type Heads = Partial<Pick<Stroke, 'markerStart' | 'markerMid' | 'markerEnd'>>;
 
 /** The kinds of the paint servers `stroke`'s heads are written with: their own, where the marker's def is written here. */
-function markerPaintKinds(stroke: Heads | null | undefined): string[] {
+function markerPaintKinds(stroke: Heads | null | undefined, outlined: boolean): string[] {
   return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].flatMap((ref) => {
     const entry = markerOf(ref);
-    if (!entry || entry.toSvg) return [];
+    if (!entry || (entry.toSvg && !outlined)) return [];
     return [entry.fill, entry.outline ? entry.outline.paint : undefined]
       .flatMap((paint) => (typeof paint === 'object' && !isSolidPaint(paint) ? [paint.kind] : []));
   });
