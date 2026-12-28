@@ -5,35 +5,49 @@
 // from the main checkout's, and every other dependency still resolves from the main checkout's
 // install. Refused when the two lockfiles differ.
 //
+// A worktree elsewhere, as `onto promote`'s is, has no ancestor to resolve those from, so each is linked too.
+//
 // The links are per package inside a directory of the worktree's own, never the directory itself:
 // npm in the worktree renames a package it replaces out of the way first, and through a linked
 // directory that rename lands in the main checkout's install, which then lost font's opentype.js
 // and forge's @babel/parser (2026-11-16). A link to the package is renamed itself instead.
 //
 //   node scripts/link-workspaces.mjs [worktree]      default: the current directory
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 import { cli } from './lib/help.mjs';
 import { MODULE_CACHE_ROOT } from './lib/module-cache.mjs';
 
 const { positionals } = cli(import.meta.url, {
   summary:
-    "Gives a worktree nested in the main checkout an install of its own without `npm ci`, by linking each workspace package and each package-level node_modules from the main checkout's install. Refused when the two lockfiles differ.",
+    "Gives a worktree an install of its own without `npm ci`, by linking each workspace package and each package-level node_modules from the main checkout's install, and every other package too where the worktree is not nested in it. Refused when the two lockfiles differ.",
   positionals: '[<worktree>]',
   notes: 'worktree defaults to the current directory.',
 });
 const root = resolve(positionals[0] ?? '.');
 const read = (p) => readFileSync(p, 'utf8');
 
+const hasInstall = (dir) => existsSync(join(dir, 'node_modules', '@weasel-js', 'core'));
 let host = null;
 for (let dir = dirname(root); dir !== dirname(dir); dir = dirname(dir)) {
-  if (existsSync(join(dir, 'node_modules', '@weasel-js', 'core'))) {
+  if (hasInstall(dir)) {
     host = dir;
     break;
   }
 }
+const nestedInHost = host !== null;
 if (!host) {
-  console.error(`no ancestor of ${root} has an install to borrow; run \`npm ci\` there instead.`);
+  try {
+    const list = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const main = list.split('\n')[0].replace(/^worktree /, '');
+    if (hasInstall(main) && realpathSync(main) !== realpathSync(root)) host = main;
+  } catch {
+    // Not a git checkout.
+  }
+}
+if (!host) {
+  console.error(`neither an ancestor of ${root} nor its main checkout has an install to borrow; run \`npm ci\` there instead.`);
   process.exit(1);
 }
 // What the host installed: every lockfile entry under a `node_modules` that is not a workspace link.
@@ -57,14 +71,14 @@ const isLink = (path) => {
   }
 };
 
-/** Links each package in `from`, a `node_modules`, into `to`, a new directory; a scope's packages
- *  one by one. Dot entries (`.bin`, npm's own records) stay behind. */
-const linkPackages = (from, to) => {
+/** Links each package in `from`, a `node_modules`, that `to` lacks into `to`; a scope's packages
+ *  one by one. Dot entries (`.bin`, npm's own records) stay behind, as does one `skip` answers true for. */
+const linkPackages = (from, to, skip = () => false) => {
   mkdirSync(to, { recursive: true });
   for (const entry of readdirSync(from)) {
     if (entry.startsWith('.')) continue;
-    if (entry.startsWith('@')) linkPackages(join(from, entry), join(to, entry));
-    else symlinkSync(join(from, entry), join(to, entry), 'dir');
+    if (entry.startsWith('@')) linkPackages(join(from, entry), join(to, entry), skip);
+    else if (!existsSync(join(to, entry)) && !skip(join(from, entry))) symlinkSync(join(from, entry), join(to, entry), 'dir');
   }
 };
 
@@ -96,6 +110,15 @@ for (const pattern of JSON.parse(read(join(root, 'package.json'))).workspaces) {
 const alpo = join('node_modules', '@msb235', 'alpo');
 const alpoCopied = !existsSync(join(root, alpo)) && existsSync(join(host, alpo));
 if (alpoCopied) cpSync(join(host, alpo), join(root, alpo), { recursive: true });
+if (!nestedInHost) {
+  // A workspace package of the host's that this worktree lacks is left out, not borrowed.
+  const packages = realpathSync(host) + sep;
+  const installs = join(realpathSync(host), 'node_modules') + sep;
+  linkPackages(join(host, 'node_modules'), join(root, 'node_modules'), (path) => {
+    const real = realpathSync(path);
+    return real.startsWith(packages) && !real.startsWith(installs);
+  });
+}
 // These caches hold imports already resolved, and are cleared only when the host's lockfile changes, so a
 // run from before a link existed keeps its old resolution (font's opentype.js 1.3.4 in place of its 2.0.0).
 if (linked + nestedLinked > 0 || alpoCopied) {
@@ -105,5 +128,5 @@ if (linked + nestedLinked > 0 || alpoCopied) {
   rmSync(join(root, MODULE_CACHE_ROOT), { recursive: true, force: true });
 }
 console.log(
-  `linked ${linked} workspace packages and ${nestedLinked} package node_modules into ${root}${alpoCopied ? ', copied alpo' : ''}; the rest resolves from ${host}`,
+  `linked ${linked} workspace packages and ${nestedLinked} package node_modules into ${root}${alpoCopied ? ', copied alpo' : ''}; the rest ${nestedInHost ? 'resolves' : 'is linked'} from ${host}`,
 );

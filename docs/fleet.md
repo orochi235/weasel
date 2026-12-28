@@ -87,7 +87,8 @@ already on a fleet node (a skulk fixer); it skips nothing for an unchanged input
 
 **`npm run test:fleet -- HEAD --tests <name>…` runs those names alone**, each as a `fleet-fail:` line prints it: a test
 file, or a gate check by its npm script. It ignores the pass ledger, and refuses a name that is neither. `onto promote`
-retests a red tip's failures with it (`.onto/promote`).
+retests a red tip's failures with it (`.onto/promote`). Its checkout is outside this one and starts each command with no install, so each
+first borrows the main checkout's with `scripts/link-workspaces.mjs`.
 
 **On a branch run the gate skips `check:needs`, `check:first-publish`,
 `audit:jsdoc` and `check:test-projects` when the branch changes none of the paths each reads**,
