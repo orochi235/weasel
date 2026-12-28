@@ -32,6 +32,7 @@ describe('isEmptyOngoingHandle', () => {
     ['cursor', { cursor: () => 'ew-resize' }],
     ['subscribe', { subscribe: () => () => {} }],
     ['previewData', { previewData: () => null }],
+    ['previewRemoves', { previewRemoves: () => ['node'] }],
     ['previewOpaqueIds', { previewOpaqueIds: () => null }],
     ['kind', { kind: 'scrub' }],
   ])('counts a handle with only %s as engaged', (_name, handle) => {

@@ -25,21 +25,20 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
-import { reportDeadClaim, type InputEvent } from './matcher';
-import { buildDispatchRecord } from './buildDispatchRecord';
+import type { InputEvent } from './matcher';
+import { routeInput } from './routeInput';
 import type { PassedOn } from './gestureRecord';
 import { endAllGestures, pumpGesture, type GestureRun } from './gestureRun';
 import { pumpDrag } from './handOff';
 import { invokeAction } from './startGesture';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, firesInKeymap, keymapSettledRecord, predictions } from './predict';
-import { createWalkMemo, rank, walk, type Attempt } from './walk';
-import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
-import { ruleCtxOf, type Ranking, type Walked } from './ranking';
+import { predictions } from './predict';
+import { rank, walk, type Attempt } from './walk';
+import type { KeymapRouted } from './keymapRoute';
+import { ruleCtxOf } from './ranking';
 import { createActionDeps } from '../actions/buildDeps';
 import type { PressScope } from '../actions/pressScope';
-import type { Refusal } from '../actions/refusal';
 
 import type { CancelAllOptions, Dispatcher, DispatcherContext } from './dispatcherApi';
 import { isUiGestureId } from './gestureIds';
@@ -58,37 +57,6 @@ const scopeOf = (ctx: DispatcherContext): PressScope => ({
   depsOf: (action) => createActionDeps(action, ctx.depRegistry),
   ruleCtx: () => ruleCtxOf(ctx),
 });
-
-/** One walk of an input's candidates: the whole input's, or one keymap pass's. */
-interface Pass {
-  r: Ranking;
-  walked: Walked;
-  ctx: DispatcherContext;
-}
-
-/** The first action the walks asked whose `enabled` refused, and its answer; `null` when an action they reached passed
- *  its gate (and declined to run), since then not every action reached refused. */
-function firstRefusal(passes: readonly Pass[]): Refusal | null {
-  const steps = passes.flatMap(({ r, walked }) => walked.steps.map((s) => ({ r, ...s })));
-  if (steps.some(({ step }) => step.kind === 'empty-handle')) return null;
-  for (const { r, match, step } of steps) {
-    if (step.kind !== 'declined') continue;
-    const action = r.actionMap.get(match.binding.actionId);
-    if (action) return { action, reason: step.reason };
-  }
-  return null;
-}
-
-/** Say why an input its walks left unhandled went so: a key's refusal to the host, a dead claim to the developer. */
-function tellUnhandled(passes: readonly Pass[], event: InputEvent): void {
-  const last = passes.at(-1);
-  if (!last) return;
-  // A keymap's own pass is followed by the rest when it takes nothing, so only the last pass can find a claim dead.
-  if (last.r.deadClaim && last.ctx.keymapPass !== 'only') reportDeadClaim(event);
-  if (!last.ctx.refused || event.kind !== 'key' || event.repeat) return;
-  const refusal = firstRefusal(passes);
-  if (refusal) last.ctx.refused(refusal);
-}
 
 /** Build a dispatcher. Input is matched against the `DispatcherContext`'s registry; `getAction`
  *  resolves the ids `beginUiOngoing` starts, and without it that warns and returns `null`. */
@@ -124,11 +92,11 @@ export function createDispatcher(opts?: {
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
-  function handleInput(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
+  function inContext<T>(ctx: DispatcherContext, runInput: () => T): T {
     const outer = routed;
     routed = ctx;
     try {
-      return handleRouted(event, ctx);
+      return runInput();
     } finally {
       routed = outer;
     }
@@ -143,33 +111,7 @@ export function createDispatcher(opts?: {
 
     if (event.kind === 'hover') return hover(event, ctx);
 
-    return route(event, ctx);
-  }
-
-  /** Rank and walk an input no gesture in flight took, through any open keymap's passes, and record it once, from
-   *  every pass walked and the outcome the routing settled on. */
-  function route(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
-    const trace = ctx.trace?.recording() ? ctx.trace : null;
-    const passes: Pass[] = [];
-    // A keymap's pass and the passes after it are one input: an action one of them asked, the rest do not ask again.
-    const tried = createWalkMemo();
-    const walkPass = (passCtx: DispatcherContext): 'handled' | 'unhandled' => {
-      const r = rank(event, passCtx, inFlight.engagedOwners(), trace !== null);
-      const walked = walk(r, event, passCtx, invoking(event, keymapRoutedOf(passCtx)), false, tried);
-      passes.push({ r, walked, ctx: passCtx });
-      return walked.stop === 'fired' ? 'handled' : 'unhandled';
-    };
-    const outcome = routeThroughKeymap(event, ctx, {
-      run: (pass) => walkPass({ ...ctx, keymapPass: pass }),
-      binds: (ev) => bindsInKeymap(ev, ctx, inFlight.engagedOwners()),
-      fires: (ev) => firesInKeymap(ev, ctx, inFlight.engagedOwners()),
-      engaged: () => inFlight.handles.size > 0,
-    }) ?? walkPass(ctx);
-    trace?.push(passes.length > 0
-      ? buildDispatchRecord(passes, event, ctx, false, outcome)
-      : keymapSettledRecord(event, ctx, inFlight.engagedOwners(), false, outcome));
-    if (outcome === 'unhandled') tellUnhandled(passes, event);
-    return outcome;
+    return routeInput(event, ctx, inFlight, invoking, (resume) => notifying(() => inContext(ctx, resume)));
   }
 
   /** A hover goes through no keymap, and untraced: one arrives per mouse event. */
@@ -188,14 +130,14 @@ export function createDispatcher(opts?: {
   // loop) so a start, a pump, and an end each fire exactly one notify. An
   // event with nothing in flight on either side changed nothing a subscriber
   // reads, and hover sends one per mouse move.
-  const handleInputWithNotify: typeof handleInput = (event, ctx) => {
+  function notifying<T>(runInput: () => T): T {
     const before = inFlight.handles.size;
     try {
-      return handleInput(event, ctx);
+      return runInput();
     } finally {
       if (before > 0 || inFlight.handles.size > 0) notify();
     }
-  };
+  }
   const cancelAllWithNotify: typeof cancelAll = (reason, opts) => {
     const before = inFlight.handles.size;
     try {
@@ -206,7 +148,7 @@ export function createDispatcher(opts?: {
   };
 
   return {
-    handleInput: handleInputWithNotify,
+    handleInput: (event, ctx) => notifying(() => inContext(ctx, () => handleRouted(event, ctx))),
     ...predictions(run),
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,

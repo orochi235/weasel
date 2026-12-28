@@ -113,7 +113,9 @@ export interface HeldPointerFeed {
  *  coordinates and hit targets bindings match against. */
 export interface UseGestureDispatcherOptions {
   /**
-   * Take the keyboard on mount, as a press in the canvas would. Keys that
+   * Take the keyboard when a canvas first gets an element or gets one back,
+   * as a press in the canvas would. A host without an element activates its
+   * scope without taking the keyboard. Keys that
    * reach the page go to the canvas last pressed or scrolled in and to none
    * before that; an app whose canvas is the page sets this so its shortcuts
    * work before the first click, or after a selection made in the app's
@@ -190,14 +192,14 @@ export interface UseGestureDispatcherOptions {
    * contextmenu channels stay live. `<SceneCanvas>` wires this to
    * `enableKeybindings`.
    *
-   * Every dispatcher hears keys on `window`, and a keystroke one of them
+   * Dispatchers normally hear keys on `window`. A keystroke one of them
    * claims — or anything else calls `preventDefault` on — is not dispatched by
    * the rest. `'first'` listens in the capture phase, so this dispatcher gets
    * the keystroke ahead of every dispatcher listening normally, whatever the
    * mount order: the shape for chrome that owns a key only when it can act.
-   * `'page'` listens on the document instead, so it too comes ahead of every
-   * dispatcher on `window`, but only after the focused element's own handlers
-   * have had the key: chrome whose keys a focused widget may take first.
+   * `'page'` listens on the document in the bubble phase, after `'first'`
+   * dispatchers and the focused element's own handlers, and ahead of
+   * dispatchers listening in the window's bubble phase.
    */
   keyboard?: boolean | 'first' | 'page';
   /**
@@ -346,7 +348,7 @@ export interface UseGestureDispatcherOptions {
   views?: {
     targets: () => readonly DispatcherViewTarget[];
     resolver: ViewIdResolver;
-    /** Hear that `targets` may answer differently. Without it, a view's dispatcher is watched for redraws only once an event has dispatched on it. */
+    /** Hear target changes between renders so redraw subscriptions follow them before the next input. */
     subscribe?: (listener: () => void) => () => void;
   };
 }

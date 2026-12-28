@@ -2,11 +2,11 @@
 import type { ActionDeps, InvocationCtx, OngoingHandle } from '../actions/invoker';
 import type { PressScope } from '../actions/pressScope';
 import type { DispatcherContext, KeyReach } from './dispatcherApi';
-import { turnFingers, type GestureFacts } from './gestureFacts';
+import { measureFingers, type GestureFacts } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import type { GestureRecord, OpenedDrag, PassedOn } from './gestureRecord';
 import type { InFlightGestures } from './inFlightGestures';
-import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
+import { buildInvocationCtx, dragScreenDelta, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent } from './matcher';
 
 /** What one dispatcher's gestures run against. */
@@ -105,13 +105,16 @@ export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermo
   const gestureId = gestureIdFor(event);
   const handle = handles.get(gestureId);
   const record = recordOf(gestureId);
-  if (!handle?.onMove) return 'unhandled';
+  if (!handle) return 'unhandled';
   const said = feed(gestureId, 'onMove', () => {
-    const ctx = ctxFor(run, event, {}, record?.facts);
-    // Kept for an ending the host can no longer map (`DispatcherContext.toLocal` answering null).
-    if (ctx.drag?.screenDelta && record) record.facts.screenDelta = ctx.drag.screenDelta;
-    return handle.onMove!(ctx);
+    const ctx = handle.onMove ? ctxFor(run, event, {}, record?.facts) : undefined;
+    if (record) {
+      const delta = ctx ? ctx.drag?.screenDelta : dragScreenDelta(event, record.facts, run.toLocal());
+      if (delta) record.facts.screenDelta = delta;
+    }
+    return ctx ? handle.onMove?.(ctx) : undefined;
   });
+  if (!handle.onMove) return 'unhandled';
   // The pass is the drag's that heard the move, not that of one its callback opened in the same slot.
   return said === 'pass' && record?.drag && recordOf(gestureId) === record ? 'pass' : 'handled';
 }
@@ -225,7 +228,7 @@ function pumpSettled(run: GestureRun, event: InputEvent): void {
         return;
       }
       const facts = inFlight.recordOf(gestureId)?.facts;
-      if (facts) turnFingers(facts, event);
+      if (facts) measureFingers(facts, event);
       move();
     }
   }

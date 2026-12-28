@@ -59,7 +59,6 @@ function mount() {
 const viewsOf = (targets: DispatcherViewTarget[]) => ({
   targets: () => targets,
   resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
-  subscribe: () => () => {},
 });
 type Views = NonNullable<UseGestureDispatcherOptions['views']>;
 

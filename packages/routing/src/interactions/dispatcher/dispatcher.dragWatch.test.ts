@@ -29,6 +29,20 @@ function setup(handle: OngoingHandle, thresholdPx?: number) {
 }
 
 describe("an ongoing action's drag watch", () => {
+  it.each(['watch', 'sampled'])('spends the press when %s cancels it', (phase) => {
+    const dispatcher = createDispatcher();
+    const start = vi.fn(() => ({ onEnd: vi.fn() }));
+    const action = ongoingAction('probe', { kind: 'drag' }, start);
+    (action.invoker as OngoingInvoker).watch = () => {
+      if (phase === 'watch') dispatcher.cancelAll('cancel');
+      return { sampled: () => { if (phase === 'sampled') dispatcher.cancelAll('cancel'); } };
+    };
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    expect(dispatcher.handleInput(at('pointerdown', 100), ctx)).toBe('handled');
+    expect(start).not.toHaveBeenCalled();
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
+
   it('opens at the press, before a threshold starts the action, and hears every sample to the release', () => {
     const { told, opened, start, send, watch } = setup({ onEnd: vi.fn() }, 8);
     send(at('pointerdown', 100));

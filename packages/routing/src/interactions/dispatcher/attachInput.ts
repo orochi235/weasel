@@ -1,7 +1,7 @@
 /**
  * One listener set for `useGestureDispatcher`: builds the input channels over a
  * shared dispatch core, binds the DOM listeners the enabled channels need, and
- * returns the teardown.
+ * returns its dispatcher reach and teardown.
  */
 import { heldPointers } from '@weasel-js/gestures';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
@@ -53,12 +53,17 @@ export interface InputChannels {
   carry: boolean;
 }
 
+interface AttachedInput {
+  reach(): Set<Dispatcher>;
+  detach(): void;
+}
+
 export function attachInput(
   canvas: HTMLElement | null,
   src: InputSources,
   channels: InputChannels,
   keysWindow?: Window | null,
-): () => void {
+): AttachedInput {
   // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
   const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   let disposed = false;
@@ -138,7 +143,7 @@ export function attachInput(
   const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
   const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
 
-  return () => {
+  const detach = (): void => {
     if (channels.pointer) src.heldPointer()?.(null);
     listeners.removeAll();
     tracked.unsubscribe();
@@ -160,6 +165,7 @@ export function attachInput(
     tracked.stop();
     src.context().keymaps?.closeAll();
   };
+  return { reach: tracked.reach, detach };
 }
 
 /** The key channel's listeners: keydown where `keyboard` says, keyup on the window. */
@@ -169,7 +175,7 @@ function listenKeys(
   keyboard: true | 'first' | 'page',
   keys: { onKeyDown: (e: KeyboardEvent) => void; onKeyUp: (e: KeyboardEvent) => void },
 ): void {
-  // The document's bubble phase: after the focused element's own handlers, before every listener on window.
+  // The document's bubble phase: after window capture and the focused element's own handlers, before window bubble.
   listeners.on(keyboard === 'page' ? win.document : win, 'keydown', keys.onKeyDown, keyboard === 'first');
   listeners.on(win, 'keyup', keys.onKeyUp, true);
 }

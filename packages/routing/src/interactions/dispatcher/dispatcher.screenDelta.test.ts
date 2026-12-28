@@ -19,6 +19,19 @@ function drag(toLocal?: (cx: number, cy: number) => { x: number; y: number }) {
 }
 
 describe("a drag's screenDelta", () => {
+  it.each([false, true])('keeps the last surface delta on cancellation (onMove=%s)', (moves) => {
+    const onEnd = vi.fn();
+    const action = ongoingAction('probe', { kind: 'drag' }, vi.fn(() => ({ onEnd, ...(moves ? { onMove: vi.fn() } : {}) })));
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([action]), toLocal: (x, y) => ({ x: x / 2, y: y / 2 }) });
+    dispatcher.handleInput(at('pointerdown', 100, 100), ctx);
+    dispatcher.handleInput(at('pointermove', 140, 120), ctx);
+    dispatcher.handleInput({ kind: 'pointercancel', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, ctx);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({
+      drag: expect.objectContaining({ screenDelta: { x: 20, y: 10 } }),
+    }), 'cancel');
+  });
+
   it('is the client difference when the host maps nothing', () => {
     expect(drag()).toEqual({ x: 40, y: 20 });
   });
