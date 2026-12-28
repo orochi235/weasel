@@ -3714,6 +3714,7 @@
     "placeOnPages": "function",
     "placedPage": "function",
     "placedPagesOf": "function",
+    "planeKey": "function",
     "planeMap": "function",
     "planeMatrix": "function",
     "planeToPlane": "function",
