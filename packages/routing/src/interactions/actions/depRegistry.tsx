@@ -57,8 +57,9 @@ export function useDepSource<K extends DepName>(name: K, source: DepSource<K>) {
   }, [name, registry, sourceRef]);
 }
 
-/** Every dep source registered beneath it joins the registry in scope at `rank` (see
- *  {@link DepRegisterOptions.rank}), unless a nearer `<DepRank>` or the registration names another. */
+/** Dep sources registered in the current registry inherit `rank` (see {@link DepRegisterOptions.rank})
+ *  unless a nearer `<DepRank>` or the registration names another. A new registry, including the one
+ *  created by `<InputScope>`, starts with its own default rank. */
 export function DepRank({ rank, children }: { rank: number; children: ReactNode }) {
   const registry = useDepRegistry();
   const ranked = useMemo(() => rankedDepRegistry(registry, rank), [registry, rank]);
