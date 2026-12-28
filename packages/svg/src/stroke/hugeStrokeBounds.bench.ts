@@ -3,7 +3,7 @@
  * 1e30 to 1e37, the fallback viewBox the path-data property tests drew
  * unstroked because of it, against the same paths unstroked and at a page's
  * size. Each case is a handful of curves and lines, 1 wide.
- * Run: `npx tsx packages/svg/src/hugeStrokeBounds.bench.ts --label <what changed>`.
+ * Run: `npx tsx packages/svg/src/stroke/hugeStrokeBounds.bench.ts --label <what changed>`.
  * Prints each case as it finishes and appends every run's raw timings, with
  * the machine and its load, to `hugeStrokeBounds.bench.runs.jsonl` beside this file.
  */
