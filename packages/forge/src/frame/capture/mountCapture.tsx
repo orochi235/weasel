@@ -64,7 +64,6 @@ export function mountCapture(options: MountCaptureOptions): void {
   const prepared = new Map<string, Promise<Loaded>>();
   let graph: Promise<ComponentGraph | null> | null = null;
   let renders = 0;
-  /** Rejects the render still waiting to paint, which the next render's view replaces before it can. */
   let supersede: (() => void) | null = null;
 
   const importOf = (file: string): Promise<Record<string, unknown>> => {
@@ -110,38 +109,35 @@ export function mountCapture(options: MountCaptureOptions): void {
     async render(payload) {
       const request = ++renders;
       supersede?.();
-      supersede = null;
-      const subject = await subjectOf(payload.story);
-      const deps = subject.kind === 'index' ? await graphOf() : null;
-      if (request !== renders) throw new Error(`A later capture replaced the render of "${payload.story}" before it painted`);
-      await new Promise<void>((resolve, reject) => {
-        const own = () => reject(new Error(`A later capture replaced the render of "${payload.story}" before it painted`));
-        supersede = own;
-        const done = () => {
-          if (supersede === own) supersede = null;
-        };
-        // Keyed per render, so a payload never inherits the last one's clock or state.
-        root.render(
-          <CaptureBoundary key={request} onError={(error) => {
-            done();
-            reject(error);
-          }}>
-            <LibrariesContext.Provider value={libraries}>
-              <CaptureView
-                subject={subject}
-                graph={deps}
-                payload={payload}
-                setup={setup}
-                labTheme={labTheme}
-                onRendered={() => {
-                  done();
-                  resolve();
-                }}
-              />
-            </LibrariesContext.Provider>
-          </CaptureBoundary>,
-        );
-      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          supersede = () => reject(new Error(`A later capture replaced the render of "${payload.story}" before it painted`));
+          const prepareAndRender = async () => {
+            const subject = await subjectOf(payload.story);
+            if (request !== renders) return;
+            const deps = subject.kind === 'index' ? await graphOf() : null;
+            if (request !== renders) return;
+            // Keyed per render, so a payload never inherits the last one's clock or state.
+            root.render(
+              <CaptureBoundary key={request} onError={reject}>
+                <LibrariesContext.Provider value={libraries}>
+                  <CaptureView
+                    subject={subject}
+                    graph={deps}
+                    payload={payload}
+                    setup={setup}
+                    labTheme={labTheme}
+                    onRendered={resolve}
+                  />
+                </LibrariesContext.Provider>
+              </CaptureBoundary>,
+            );
+          };
+          void prepareAndRender().catch(reject);
+        });
+      } finally {
+        if (request === renders) supersede = null;
+      }
     },
   };
 }

@@ -126,6 +126,40 @@ describe('mountCapture', () => {
     await expect(second).resolves.toBeUndefined();
   });
 
+  it('rejects a replaced request while its story preparation is still pending', async () => {
+    let start!: () => void;
+    let finish!: () => void;
+    const started = new Promise<void>((resolve) => { start = resolve; });
+    const preparation = new Promise<void>((resolve) => { finish = resolve; });
+    const capture = mount({
+      prepare: (loaded) => {
+        if (loaded.exportName !== 'Slow') return;
+        start();
+        return preparation;
+      },
+    }, {
+      index: [
+        { id: ID, title: 'ui/A', name: 'Only', exportName: 'Only', file: FILE },
+        { id: 'ui-a--slow', title: 'ui/A', name: 'Slow', exportName: 'Slow', file: FILE },
+      ],
+      importers: { [FILE]: async () => ({
+        default: meta({ title: 'ui/A' }),
+        Only: story({ render: () => <p>only</p> }),
+        Slow: story({ render: () => <p>slow</p> }),
+      }) },
+    });
+    const stale = capture.render({ ...payload, story: 'ui-a--slow' }).catch((error: Error) => error.message);
+    try {
+      await started;
+      await capture.render(payload);
+      await expect(Promise.race([stale, Promise.resolve('still pending')])).resolves.toContain('A later capture replaced');
+      expect(document.querySelector('[data-fg-capture]')?.textContent).toBe('only');
+    } finally {
+      finish();
+      await stale;
+    }
+  });
+
   it('rejects an index id no story of the index belongs to', async () => {
     const capture = mount();
     await expect(capture.render({ ...payload, story: indexId('ui/B') })).rejects.toThrow('No component with index');
