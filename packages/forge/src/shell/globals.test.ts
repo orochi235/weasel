@@ -335,3 +335,16 @@ it('settles dependent global choices through every offered level', () => {
     second: { ...level, shows: (value, globals) => value === globals.first },
   }, {})).toEqual({ first: '8', second: '8' });
 });
+
+it('keeps a global on an enabled option when all enabled options are hidden', () => {
+  const declarations: GlobalDeclarations = {
+    level: {
+      label: 'Level',
+      default: 'legacy',
+      options: [{ value: 'legacy', label: 'Legacy', disabled: true }, { value: 'current', label: 'Current' }],
+      shows: () => false,
+    },
+  };
+  expect(labGlobals(declarations, {})).toEqual({ level: 'current' });
+  expect(labGlobals(declarations, { level: 'legacy' })).toEqual({ level: 'current' });
+});

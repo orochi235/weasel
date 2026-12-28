@@ -97,7 +97,8 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
 /**
  * The lab's values from what was stored: declared keys only. A value no option offers falls back to the default, and
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
- * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app. Declarations resolve in
+ * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app, or the nearest enabled option
+ * even if hidden. Declarations resolve in
  * order, each `shows` asked with the values resolved so far, and again until none moves, so a value that falls back is
  * what every later `shows` sees, as the toolbar and menu do. Where the `shows` never settle that way, the values go on
  * from where they stand, each moved only while its own option is hidden or disabled. `shows` is asked with each `App`
@@ -151,12 +152,13 @@ function isEnabledOption(declaration: GlobalDeclaration, value: unknown): boolea
 /** What `declaration` holds at `asked` for the offered `value`: it, or the nearest option shown and enabled. */
 function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
   if (value === FOLLOW_APP && declaration.follows) return value;
-  const shown = shownOptions(declaration, asked).filter((option) => isEnabledOption(declaration, option.value));
-  if (shown.some((option) => option.value === value)) return value;
-  if (shown.length === 0) return declaration.follows ? FOLLOW_APP : value;
+  const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
+  if (shown.length === 0 && declaration.follows) return FOLLOW_APP;
+  const choices = shown.length > 0 ? shown : declaration.options.filter((option) => !option.disabled);
+  if (choices.length === 0 || choices.some((option) => option.value === value)) return value;
   const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
   const from = at(value);
-  return shown.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))
+  return choices.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))
     .value;
 }
 
