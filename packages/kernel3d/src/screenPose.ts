@@ -249,17 +249,18 @@ export function remappedPose(
   const after = onPlane(vp, plane, to);
   if (!before || !after) return pose;
 
-  const k = src.width === dst.width && src.height === dst.height ? 1 : uniformFactor(src, kx, ky);
+  const onlyMoves = src.width === dst.width && src.height === dst.height;
+  const k = onlyMoves ? 1 : uniformFactor(src, kx, ky);
   // Scaling about the position carries the center's offset from it by k; take the excess back off.
   const moved = sub(sub(after, before), scaleBy(sub(center, pose.position), k - 1));
   const start = { across: dot(moved, right), down: -dot(moved, up) };
   const poseAt: PoseAt = (across, down, [size]) => ({
     ...pose,
     position: add(pose.position, sub(scaleBy(right, across), scaleBy(up, down))),
-    scale: k === 1 ? pose.scale : scaleBy(pose.scale, size === undefined ? k : k * Math.exp(size)),
+    scale: onlyMoves || (k === 1 && size === undefined) ? pose.scale : scaleBy(pose.scale, size === undefined ? k : k * Math.exp(size)),
   });
   const sizeOf = sideRead(src, box);
-  const solved = k === 1 || k === 0 || !sizeOf
+  const solved = onlyMoves || k === 0 || !sizeOf
     ? poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 0 }, to, () => [], alreadyClipped)
     : poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 1 }, to, (drawn) => [sizeOf(drawn) - k * sizeOf(box)], alreadyClipped);
   return solved ?? poseAt(start.across, start.down, []);

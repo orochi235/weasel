@@ -151,4 +151,13 @@ describe('remapping perspective bounds', () => {
     expect(got.x).toBeCloseTo(center(dst).x, 3);
     expect(got.y).toBeCloseTo(center(dst).y, 3);
   });
+
+  it('preserves the screen area of a resize with reciprocal side factors', () => {
+    const vp = viewport(3);
+    const pose = pose3({ x: 1, y: 0, z: 0 });
+    const src = screenOf(vp, aabbOfPose(pose));
+    const dst = { ...src, x: src.x + 40, width: src.width * 2, height: src.height / 2 };
+    const got = screenOf(vp, aabbOfPose(remappedPose(vp, aabbOfPose, pose, src, dst)));
+    expect(size(got)).toBeCloseTo(size(src), 3);
+  });
 });
