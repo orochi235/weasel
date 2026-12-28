@@ -8,7 +8,6 @@ import type { SvgGroupNode, SvgPathNode } from '../types';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import { boxPaint, leafDraft, NO_INHERIT } from '../unpack/draftLeaf';
 import { groupBoxLeaf } from '../export/kitLeaf';
-import { sceneMetaOf } from '../meta/sceneMeta';
 import { groupPoseOf } from '../meta/sceneMetaFields';
 import { outlineIn } from './framedPath';
 import { writtenAlike } from './writtenAlike';
@@ -39,7 +38,7 @@ export function groupBoxParts(g: SvgGroupNode): { group: SvgGroupNode; box: SvgP
   const [box, content, ...rest] = g.children;
   if (rest.length > 0 || box?.kind !== 'path' || content?.kind !== 'group') return null;
   if (!isBareContent(content)) return null;
-  const stated = groupPoseOf(sceneMetaOf(g), null);
+  const stated = groupPoseOf(g, null);
   const pose = [stated, leafDraft(box, NO_INHERIT).pose].find((at): at is SvgDraftPose => {
     const written = at && groupBoxLeaf(boxPaint(box, at), at);
     return !!written && writtenAlike(written, box);

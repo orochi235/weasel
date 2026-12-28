@@ -8,6 +8,7 @@ import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/re
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
 import { idsInMeta, metaAttrList, metaAttrsXml, metaElementsXml } from '../meta/metaXml';
+import { groupMetaForWrite } from '../meta/sceneMetaFields';
 import type { SerializeOptions } from './serializeOptions';
 import type {
   SvgGroupNode, SvgInherits,
@@ -86,10 +87,10 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   if (opts.width != null) rootAttrs.push(`width="${trimNumber(opts.width)}"`);
   if (opts.height != null) rootAttrs.push(`height="${trimNumber(opts.height)}"`);
   // documentMeta attrs onto the root, in declared-namespace order.
-  rootAttrs.push(...metaAttrList(opts.documentMeta, namespaces));
+  rootAttrs.push(...metaAttrList(opts.documentMeta, namespaces, warn));
 
   // After <defs>, before the geometry.
-  const docMetaXml = metaElementsXml(opts.documentMeta, namespaces);
+  const docMetaXml = metaElementsXml(opts.documentMeta, namespaces, warn);
 
   const defsXml = registry.toDefsXml(warn);
 
@@ -263,8 +264,8 @@ function imageXml(node: SvgImageNode, registry: PaintServerRegistry, namespaces:
   const frame = boxTransformAttr(node);
   if (frame) outer.push(frame);
   if (node.sampling === 'nearest') outer.push('image-rendering="pixelated"');
-  const metaAttrs = metaAttrsXml(node.meta, namespaces);
-  const metaEls = metaElementsXml(node.meta, namespaces);
+  const metaAttrs = metaAttrsXml(node.meta, namespaces, warn);
+  const metaEls = metaElementsXml(node.meta, namespaces, warn);
   const { href: loadable, id: shared } = registry.imageRef(node.href, warn);
   const href = `href="${escapeAttr(loadable)}"`;
 
@@ -314,12 +315,12 @@ function groupXml(
   if (node.boolean) attrs.push(`${BOOLEAN_ATTR}="${node.boolean}"`);
   if (node.textFrame) attrs.push(`${TEXT_FRAME_ATTR}="true"`);
   if (node.groupBox) attrs.push(`${GROUP_BOX_ATTR}="true"`);
-  const metaAttrs = metaAttrsXml(node.meta, namespaces);
+  const metaAttrs = metaAttrsXml(groupMetaForWrite(node), namespaces, warn);
   const head = attrs.length > 0
     ? `<g ${attrs.join(' ')}${metaAttrs}>`
     : `<g${metaAttrs}>`;
   const body = node.children.map((c) => nodeXml(c, registry, namespaces, warn, text, below, marks)).join('');
-  return `${head}${body}${metaElementsXml(node.meta, namespaces)}</g>`;
+  return `${head}${body}${metaElementsXml(node.meta, namespaces, warn)}</g>`;
 }
 
 function pathXml(
@@ -353,8 +354,8 @@ function pathXml(
   if (opacity && !outlined && !midApart) attrs.push(opacity);
   const transform = rotationAttr(node.rotation, node.seat?.authored ?? node.path);
   if (transform) attrs.push(transform);
-  const metaAttrs = metaAttrsXml(node.meta, namespaces);
-  const metaEls = metaElementsXml(node.meta, namespaces);
+  const metaAttrs = metaAttrsXml(node.meta, namespaces, warn);
+  const metaEls = metaElementsXml(node.meta, namespaces, warn);
   const xml = metaEls
     ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;

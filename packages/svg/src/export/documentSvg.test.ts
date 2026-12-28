@@ -1,10 +1,10 @@
 /** A whole document through `exportDocumentSvg` and back through `svgNodesToKitDrafts` and `addSvgDrafts`. */
 import { describe, expect, it } from 'vitest';
-import { pageIdOf, rectPath, type Path } from '@weasel-js/core';
+import { createPageRun, pageIdOf, rectPath, type Path } from '@weasel-js/core';
 import { solidFill, withAlpha01 } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { svgDocumentBackground, svgDocumentPages } from '../meta/sceneMetaPages';
-import { contentOf, id, pagedScene, reopened, saved, type DocSpec } from '../testing/documentScene';
+import { contentOf, docScene, id, pagedScene, reopened, saved, type DocSpec } from '../testing/documentScene';
 
 const PAGES = [{ id: 'p1', name: 'Cover', width: 200, height: 100 }, { id: 'p2', width: 200, height: 100 }];
 
@@ -28,6 +28,17 @@ describe('exportDocumentSvg', () => {
     for (const g of pages) expect(g.getAttribute('clip-path')).toMatch(/^url\(#/);
     expect(doc.getElementById('a')?.closest('g')).toBe(pages[0]);
     expect(doc.getElementById('b')?.closest('g')).toBe(pages[1]);
+  });
+
+  it('keeps a page key out of the SVG element ID space', async () => {
+    const scene = docScene();
+    const page = { id: 'cover', width: 200, height: 100 };
+    scene.add(box('cover', 20));
+    createPageRun(scene, [page], { pasteboard: true });
+    const svg = await saved(scene);
+    expect(dom(svg).querySelectorAll('[id="cover"]')).toHaveLength(1);
+    expect(dom(svg).getElementById('cover')?.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(svgDocumentPages(parseSvg(svg))).toEqual([page]);
   });
 
   it('writes the background under each page, and reads it back as a color, not a shape', async () => {

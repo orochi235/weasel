@@ -4,9 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  booleanGroupFields, createPageRun, createScene, pageNodeOf, pageRunOf, pathFromD, UNION_OF_CHILDREN, unionOfChildren, withPathEffectsRegistry,
+  booleanGroupFields, boundsOfPath, createPageRun, createScene, pageNodeOf, pageRunOf, pathFromD, UNION_OF_CHILDREN, unionOfChildren, withPathEffectsRegistry,
   type AddNodeSpec, type LayoutStrategy, type NodeId, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
+import { poseFrameOf, rectPath, transformPath } from '@weasel-js/geom';
 import type { Coverage } from '@weasel-js/registry';
 import { sweepCoverage, type Samples, type Swept } from '../../../registry/src/testing/sweepCoverage';
 import { PAGE_COVERAGE, SCENE_NODE_COVERAGE } from '../write/coverage';
@@ -216,6 +217,22 @@ describe('a field the file states badly, or that something else moved', () => {
     expect({ pickable, units, lod }).toEqual({ pickable: undefined, units: undefined, lod: undefined });
   });
 
+  it.each([
+    ['rotate(90)', { x: -50, y: 0, width: 50, height: 100 }],
+    ['scale(-1 1)', { x: -100, y: 0, width: 100, height: 50 }],
+    ['matrix(1 0 1 1 0 0)', { x: 0, y: 0, width: 150, height: 50 }],
+  ])('carries the stated group box through a nested %s', (transform, expected) => {
+    const box = 'wzs:box="0 0 100 50" wzs:box-content="10 10 20 10"';
+    const svg = `<svg ${NS}><g transform="${transform}"><g id="g" ${box}><rect x="10" y="10" width="20" height="10"/></g></g></svg>`;
+    const { pose } = svgNodesToKitDrafts(parseSvg(svg), (() => 'd') as never).find((d) => d.source === 'g')!;
+    const frame = poseFrameOf(pose);
+    expect(frame).not.toBeNull();
+    const drawn = boundsOfPath(transformPath(rectPath(pose.x, pose.y, pose.width, pose.height), frame!));
+    for (const [actual, want] of [[drawn.x, expected.x], [drawn.y, expected.y], [drawn.width, expected.width], [drawn.height, expected.height]]) {
+      expect(actual).toBeCloseTo(want!);
+    }
+  });
+
   it('takes a group\'s box along where another program moved or scaled the group', () => {
     const box = 'wzs:box="0 0 100 50" wzs:box-content="10 10 20 20"';
     const rect = '<rect x="10" y="10" width="20" height="20"/>';
@@ -234,5 +251,46 @@ describe('a region export, which is a picture', () => {
     const svg = await exportRegionSvg(scene as never, { x: 0, y: 0, width: 400, height: 100 } as never, { onDiagnostic: (d) => said.push(d.message) });
     expect(said).toEqual([]);
     expect(svg).not.toContain('wzs:');
+  });
+});
+
+describe('the box of a saved group follows the content the file holds', () => {
+  const parent = 'parent' as NodeId;
+  const inner = 'inner' as NodeId;
+  const pose = { x: 0, y: 0, width: 150, height: 80 };
+  const group = (id: NodeId, more: Partial<Spec> = {}): Spec => ({
+    id, kind: 'group', layer: 'main', pose, data: {}, ...more,
+  });
+  const reopen = async (specs: Spec[], hideTop = false) => {
+    const scene = empty();
+    scene.untracked(() => specs.forEach((spec) => scene.add(spec)));
+    if (hideTop) scene.setLayerVisible('top', false);
+    const svg = await exportDocumentSvg(scene, { onDiagnostic: () => {} });
+    return svgNodesToKitDrafts(parseSvg(svg, { keepHidden: true }), (node) => node.id ?? scene.mintId())
+      .find((draft) => draft.source === parent);
+  };
+
+  it('keeps its box when some children are on a layer left out of the file', async () => {
+    const draft = await reopen([group(parent), square('visible', 10, { parent }), square('excluded', 90, { parent, layer: 'top' })], true);
+    expect(draft?.pose).toEqual(pose);
+  });
+
+  it('keeps its box when an inner painted group has overflow', async () => {
+    const draft = await reopen([
+      group(parent), group(inner, { parent, pose: { ...pose, width: 100 }, data: { background: RED } }),
+      square('inside', 10, { parent: inner }), square('overflow', 190, { parent: inner }),
+    ]);
+    expect(draft?.pose).toEqual(pose);
+  });
+
+  it('keeps its box and clip with no children', async () => {
+    const draft = await reopen([group(parent, { clip: 'outline' })]);
+    expect(draft?.pose).toEqual(pose);
+    expect(draft?.clip).toBe('outline');
+  });
+
+  it('keeps its box when its copies reopen as detached groups', async () => {
+    const draft = await reopen([group(parent, { copiesFromPose: COPY }), square('child', 10, { parent })]);
+    expect(draft?.pose).toEqual(pose);
   });
 });

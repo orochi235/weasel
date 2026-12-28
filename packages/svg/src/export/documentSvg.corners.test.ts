@@ -1,6 +1,6 @@
 /** Editable corners through `exportDocumentSvg` and back: the drawn geometry in `d`, the corners on top of it. */
 import { describe, expect, it } from 'vitest';
-import { pathFromD, polygonFromPoints, resolveCorners, withCorner, type PolygonPath } from '@weasel-js/geom';
+import { pathFromD, polygonFromPoints, resolveCorners, transformPath, withCorner, type Affine, type PolygonPath } from '@weasel-js/geom';
 import { cornerAttrs, pathWithCorners } from '../meta/sceneMetaCorners';
 import { solidFill } from '@weasel-js/paint';
 import { contentOf, id, pagedScene, reopened, saved } from '../testing/documentScene';
@@ -108,4 +108,22 @@ describe('corner entries that name no anchor', () => {
   it('still read an index on the path', () => {
     expect((read('3:round:0') as PolygonPath).corners?.[3]).toEqual({ shape: 'round', radius: 0 });
   });
+});
+
+it.each<Affine>([[-1, 0, 0, 1, 200, 0], [1, 0, 0, -1, 0, 200], [0, -1, -1, 0, 230, 10]])(
+  'keeps editable corners under a reflected placement (%j)', (...matrix) => {
+    const source = cornered();
+    const drawn = transformPath(resolveCorners(source), matrix);
+    const back = pathWithCorners(drawn, cornerAttrs(source)) as PolygonPath;
+    expect(back.corners?.map((c) => c?.shape)).toEqual(source.corners?.map((c) => c?.shape));
+  },
+);
+
+it('keeps a small control point edit in a large outline', () => {
+  const source = transformPath(cornered(), [10, 0, 0, 10, 0, 0]) as PolygonPath;
+  const drawn = resolveCorners(source);
+  const i = [...drawn.coords].findIndex((x, index) => index % 2 === 0 && x > 200 && x < 990);
+  expect(i).toBeGreaterThan(-1);
+  drawn.coords[i]! -= 0.5;
+  expect(pathWithCorners(drawn, cornerAttrs(source))).toBe(drawn);
 });
