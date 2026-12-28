@@ -213,3 +213,17 @@ describe('svg export of mid markers on cut corners', () => {
     expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerMid: 'dot' });
   });
 });
+
+it('uses the authored line gradient for a rounded mid-marker carrier', () => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const paint = {
+    kind: 'gradient' as const, paint: {
+      kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }],
+    },
+  };
+  const svg = serializeSvg([{ kind: 'path', path, fill: { kind: 'none' }, stroke: { paint, width: 2, markerMid: 'dot' } }]);
+  expect(svg).toMatch(/<linearGradient [^>]*gradientUnits="userSpaceOnUse"[^>]*x2="100"/);
+  const [line, carrier] = elements(svg);
+  expect(attr(carrier, 'stroke')).toBe(attr(line, 'stroke'));
+});

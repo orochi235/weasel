@@ -58,3 +58,15 @@ it('warns about the dash phase of a clipped screen-width stroke', () => {
   expect(svg).toContain('vector-effect="non-scaling-stroke"');
   expect(warnings).toEqual([expect.stringContaining('dash phase is approximate')]);
 });
+
+it.each(['center', 'outer'] as const)('places a %s line stroke gradient in user space', (align) => {
+  const path = new PathBuilder().moveTo(0, 0).lineTo(40, 0).build();
+  const paint = {
+    kind: 'gradient', paint: {
+      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }],
+    },
+  } as const;
+  const svg = serializeSvg([{ ...square({ paint: { ...paint, paint: { ...paint.paint, stops: [...paint.paint.stops] } }, width: { px: 4 }, align }), path }]);
+  expect(svg).toMatch(/<linearGradient [^>]*gradientUnits="userSpaceOnUse"[^>]*x2="40"/);
+});

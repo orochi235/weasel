@@ -340,11 +340,12 @@ function pathXml(
   const outlined = drawsOutline(node);
   const midApart = drawsMidApart(node);
   if (outlined || midApart) registry.usePrivateNamespace();
-  if (node.stroke) {
+  const stroke = strokeOnPath(node, outlined || midApart);
+  if (stroke) {
     // An outline is exact on either side of the edge, so SVG's
     // missing alignment loses nothing.
-    const strokeAttrs = strokeAttrsFor(node.stroke, registry, outlined ? () => {} : warn, node.seat);
-    const written = outlined ? outlinedStrokeAttrs(node.stroke, strokeAttrs) : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
+    const strokeAttrs = strokeAttrsFor(stroke, registry, outlined ? () => {} : warn, node.seat);
+    const written = outlined ? outlinedStrokeAttrs(stroke, strokeAttrs) : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
     for (const a of written) attrs.push(a);
   } else {
     attrs.push('stroke="none"');
@@ -358,8 +359,6 @@ function pathXml(
   const xml = metaEls
     ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
     : `<path ${attrs.join(' ')}${metaAttrs}/>`;
-  // The outline's box is wider than the path's, which a box-relative paint is placed on.
-  const onPath = () => ({ ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) });
   const headPaint = (p: SvgPaint, name: 'fill' | 'stroke'): string[] => paintAttrs(p, name, registry);
   const copied = outlined && drawsAlignedCopy(node.stroke);
   if (copied && node.stroke?.dash?.length) {
@@ -370,14 +369,23 @@ function pathXml(
   }
   const evenOdd = node.path.kind === 'polygon' && node.path.fillRule === 'evenodd';
   const copy = () => alignedPathCopyXml(
-    node.path, node.stroke!, strokeAttrsFor(node.stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
+    node.path, stroke!, strokeAttrsFor(stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
   );
   const after = copied ? copy()
-    : outlined ? strokeOutlineXml(node.path, node.stroke!, strokePaintAsFillAttrs(onPath(), registry), transform, headPaint)
-    : midApart ? midMarksXml(node.seat?.authored ?? node.path, node.stroke!, strokeAttrsFor(withoutEndMarkers(node.stroke!), registry, () => {}), transform)
+    : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint)
+    : midApart ? midMarksXml(node.seat?.authored ?? node.path, stroke!, strokeAttrsFor(withoutEndMarkers(stroke!), registry, () => {}), transform)
     : '';
   if (!after) return xml;
   return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
+}
+
+function strokeOnPath(node: SeatedPathNode, drawnApart: boolean): SvgStroke | undefined {
+  const stroke = node.stroke;
+  if (stroke?.paint.kind !== 'gradient') return stroke;
+  const bounds = pathBounds(node.path);
+  if (!drawnApart && bounds.minX !== bounds.maxX && bounds.minY !== bounds.maxY) return stroke;
+  const paint = paintOnWhole(stroke.paint, node.path);
+  return paint === stroke.paint ? stroke : { ...stroke, paint };
 }
 
 /** The path drawing `stroke`'s mid markers alone on `path`, where the kit puts them: the line itself, or where
