@@ -194,7 +194,9 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     record(id, use);
     return false;
   };
-  const sourceInclude = (id: string) => !id.startsWith('\0') && SOURCE.test(id.split('?')[0]!);
+  // Under esbuild the build's own loaders say what is code.
+  const sourceInclude = (id: string) =>
+    !id.startsWith('\0') && (meta.framework === 'esbuild' ? loaders.langOf(id) !== undefined : SOURCE.test(id.split('?')[0]!));
 
   return [
     {

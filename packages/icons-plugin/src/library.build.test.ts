@@ -177,6 +177,21 @@ describe('weaselIcons under esbuild', () => {
     expect(warnings).toMatch(/names no icons\.gen module this build can read/);
   });
 
+  it('reads what the build gives a code loader, by its extension as written, and nothing it loads as text', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'icons.gen.js'), gen('fx'));
+    const call = (n: string) => `import { icon } from './icons.gen.js';\nexport const ${n}: string = icon('${n}');\n`;
+    writeFileSync(join(d, 'a.component'), call('a'));
+    writeFileSync(join(d, 'b'), call('b').replace(': string', ''));
+    writeFileSync(join(d, 'c.RAW.ts'), call('c') + 'not ( typescript');
+    writeFileSync(join(d, 'main.js'), `export * from './a.component';\nexport * from './b';\nexport { default as c } from './c.RAW.ts';\n`);
+    const { code, warnings } = await bundled(d, { loader: { '.component': 'tsx', '.RAW.ts': 'text' } });
+    expect(code).toMatch(/@icon \*\/\s*"fx:a"/);
+    expect(code).toMatch(/@icon \*\/\s*"fx:b"/);
+    expect(code).toContain("icon('c')");
+    expect(warnings).toBe('');
+  });
+
   it('leaves an imported asset to the loader the build gives it', async () => {
     const d = dir();
     writeFileSync(join(d, 'logo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00]));
