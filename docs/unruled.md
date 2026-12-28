@@ -11539,3 +11539,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   container with overflow on that axis, even when the browser snaps back to its current offset. This also holds at
   the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
   (labkit.loupe.lens.api~b2 D69).
+
+## Escapes in preference map paths
+
+- A backslash escapes a dot or another backslash in a map key. Before any other character, it is literal.
+  A pair of backslashes in an existing path now names one backslash (prefs-kernel_2 D35 and D43).

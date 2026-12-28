@@ -124,9 +124,8 @@ function entryStepOf(leaf: PrefLeaf, rest: string): [step: string, inner: string
     const step = dot < 0 ? rest : rest.slice(0, dot);
     return isPrefListIndex(step) ? [step, dot < 0 ? undefined : rest.slice(dot + 1)] : undefined;
   }
-  const [, inner] = prefEntrySplit(leaf, rest);
-  const written = inner === undefined ? rest : rest.slice(0, rest.length - inner.length - 1);
-  return [prefEntryStep(written.replaceAll('\\.', '.')), inner];
+  const [key, inner] = prefEntrySplit(leaf, rest);
+  return [prefEntryStep(key), inner];
 }
 
 /**
@@ -351,8 +350,8 @@ export interface PrefStatusAtOptions {
 /**
  * The status of the node at `path`: a group, a leaf, a field of an `object`
  * or a `union` leaf, or an entry of a `list` or a `map`: {@link PREF_ENTRY}
- * for any entry, an index of a list, or a key of a map, its dots escaped as
- * `\.` or not. Under a {@link PrefSection} schema a leaf's key is its whole
+ * for any entry, an index of a list, or a map key. Escape dots as
+ * `\.` and backslashes as `\\` within a key. Under a {@link PrefSection} schema a leaf's key is its whole
  * path. A path that runs past the schema answers for the last node it
  * reaches. An alias answers for itself and for the leaf it shows, as
  * `applyPrefConditions` has it. Inside an entry, a condition that reads the

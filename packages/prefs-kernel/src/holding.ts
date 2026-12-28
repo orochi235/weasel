@@ -94,7 +94,7 @@ function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
     for (const [key, inner] of prefEntrySplits(leaf, rest)) {
       if (leaf.kind === 'list' && !isPrefListIndex(key)) continue;
       // The key is escaped in the entry's path, so a read of what the field sits in finds this entry and no other.
-      const found = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, key.replaceAll('.', '\\.')));
+      const found = inner === undefined ? [{ leaf: item }] : insideLeaf(item, inner, under(at, prefEntryStep(key)));
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
       for (const each of held) out.push({ ...each, entries: [{ at, key }, ...(each.entries ?? [])] });
     }
@@ -116,18 +116,35 @@ export function prefEntrySplits(leaf: PrefLeaf, rest: string): [key: string, inn
 /** Whether `step` names an entry of a list: an index. */
 export const isPrefListIndex = (step: string): boolean => /^\d+$/.test(step);
 
-/** The steps of `path`, split at every dot not escaped as `\.`, each step as written, escapes kept: `presets.office\.east.on`
- *  is three steps. */
-export const prefPathSteps = (path: string): string[] => path.match(/(?:\\\.|[^.])+|(?<=^|\.)(?=\.|$)/g) ?? [''];
+const escapePair = (path: string, i: number): boolean =>
+  path.charAt(i) === '\\' && (path.charAt(i + 1) === '\\' || path.charAt(i + 1) === '.');
 
-/** A map's `key` as a path step: its dots escaped. */
-export const prefEntryStep = (key: string): string => key.replaceAll('.', '\\.');
+/** The steps of a dotted path, with escaped dots and backslashes preserved. */
+export function prefPathSteps(path: string): string[] {
+  const steps: string[] = [];
+  let start = 0;
+  for (let i = 0; i < path.length; i++) {
+    if (escapePair(path, i)) i++;
+    else if (path.charAt(i) === '.') {
+      steps.push(path.slice(start, i));
+      start = i + 1;
+    }
+  }
+  steps.push(path.slice(start));
+  return steps;
+}
+
+/** A map's key as one path step, with its dots and backslashes escaped. */
+export const prefEntryStep = (key: string): string => key.replace(/[.\\]/g, '\\$&');
+
+/** A map key as written in a dotted path, decoded into the key it names. */
+const unescapeEntry = (key: string): string => key.replace(/\\([\\.])/g, '$1');
 
 /** Split at the first path separator, allowing escaped dots in map keys. */
 function prefFirstEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inner: string | undefined] {
   const key = leaf.kind === 'map' ? prefPathSteps(rest)[0]! : rest.split('.', 1)[0]!;
   const inner = key.length === rest.length ? undefined : rest.slice(key.length + 1);
-  return [leaf.kind === 'map' ? key.replaceAll('\\.', '.') : key, inner];
+  return [leaf.kind === 'map' ? unescapeEntry(key) : key, inner];
 }
 
 /**
@@ -142,13 +159,14 @@ export function prefEntrySplit(leaf: PrefLeaf, rest: string): [key: string, inne
   if (inner === undefined || rest.slice(0, rest.length - inner.length - 1) !== key) return first;
   if (item.kind === 'list' || item.kind === 'map' || prefKindOf(item.kind)?.opaque) return first;
   if (item.kind === 'object' || item.kind === 'union') {
-    for (let dot = rest.lastIndexOf('.'); dot > 0; dot = rest.lastIndexOf('.', dot - 1)) {
-      if (rest.charAt(dot - 1) === '\\') continue;
+    const steps = prefPathSteps(rest);
+    for (let i = steps.length - 1; i > 0; i--) {
+      const dot = steps.slice(0, i).join('.').length;
       const found = insideLeaf(item, rest.slice(dot + 1), '');
-      if (found !== undefined && found !== UNSEEN) return [rest.slice(0, dot), rest.slice(dot + 1)];
+      if (found !== undefined && found !== UNSEEN) return [unescapeEntry(rest.slice(0, dot)), rest.slice(dot + 1)];
     }
   }
-  return [rest, undefined];
+  return [unescapeEntry(rest), undefined];
 }
 
 /**

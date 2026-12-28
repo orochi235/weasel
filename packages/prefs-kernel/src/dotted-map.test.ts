@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { PrefGroup } from './groups';
-import { prefLeavesHolding } from './holding';
+import { prefEntryStep, prefLeavesHolding, prefPathSteps } from './holding';
 import { prefStatusAt } from './statusAt';
 import { prefJudge, prefReader } from './judge';
 
@@ -17,5 +17,19 @@ it('dotted map', () => {
     expect(prefStatusAt(root, path, prefJudge(root, read)).enabled).toBe(false);
     expect(read(path)).toBe('on');
     expect(prefJudge(root, read)({ path, is: true }, 'showIf')).toBe(true);
+  }
+});
+
+it('round-trips dots and backslashes in map keys', () => {
+  const item = { kind: 'object', name: '', description: '', default: {}, children: {
+    active: { kind: 'boolean', name: '', description: '', default: false },
+  } };
+  const root: PrefGroup = { name: '', children: { regions: { kind: 'map', name: '', description: '', default: {}, item } } };
+  const parts = ['', '.', '\\', 'directory'];
+  for (const key of parts.flatMap((a) => parts.flatMap((b) => parts.map((c) => a + b + c)))) {
+    const step = prefEntryStep(key);
+    const path = 'regions.' + step + '.active';
+    expect(prefPathSteps(path)).toEqual(['regions', step, 'active']);
+    expect(prefReader(root, { regions: { [key]: { active: true } } })(path)).toBe(true);
   }
 });
