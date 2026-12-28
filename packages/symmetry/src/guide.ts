@@ -1,7 +1,7 @@
 import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole } from '@weasel-js/core';
 import { transformPoint, ellipsePath, linePath, polygonFromPoints, type Path, type Point, type PoseLinear } from '@weasel-js/geom';
 import {
-  viewToTransform, worldToScreen, type DrawCommand, type LayerHit, type RenderLayer, type View,
+  deriveParallaxView, viewToTransform, worldToScreen, type ParallaxOptions, type DrawCommand, type LayerHit, type RenderLayer, type View,
 } from '@weasel-js/core';
 import { inverseLinearFrame } from './group';
 import { SYMMETRY_KINDS, wallpaperLattice, wedges, type SymmetrySpec } from './kinds';
@@ -41,7 +41,7 @@ export interface SymmetryGuideStyle {
  *  `frame` is the linear part of the frame the group draws in, which its spec's
  *  angles and distances are measured in; absent for none. */
 export interface SymmetryGuideSource {
-  current(): { group: string; spec: SymmetrySpec; center: Point; reach?: number; locked?: boolean; frame?: PoseLinear } | null;
+  current(): { group: string; spec: SymmetrySpec; center: Point; reach?: number; locked?: boolean; frame?: PoseLinear; parallax?: ParallaxOptions } | null;
   subscribe(listener: () => void): () => void;
 }
 
@@ -214,7 +214,8 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
       const faint = style.faintColor ?? chromeColorFrom(data, SYMMETRY_COLORS.faint);
       const face = chromeColorFrom(data, CHROME_COLORS.anchorFill);
       const { spec, center, reach: contentReach = 0, frame } = g;
-      const p = projection(center, view, frame);
+      const planeView = g.parallax ? deriveParallaxView(view, g.parallax) : view;
+      const p = projection(center, planeView, frame);
       const { x: cx, y: cy } = p.center;
       const out: DrawCommand[] = [];
       // A line through the center at `a`, or only its half from the center out, cut to the canvas.
@@ -235,7 +236,7 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
         }
       }
       if (spec.kind === 'wallpaper') out.push(...latticeGuide(spec, center, p, faint));
-      const handles = g.locked ? [] : guideHandles(spec, center, view, knob, contentReach, hitR, frame);
+      const handles = g.locked ? [] : guideHandles(spec, center, planeView, knob, contentReach, hitR, frame);
       for (const h of handles) {
         if (h.handle === 'angle') out.push(line({ x: cx, y: cy }, h.at, color));
         if (h.handle === 'step' || h.handle === 'row') out.push(line({ x: cx, y: cy }, h.at, faint));
@@ -258,7 +259,8 @@ export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: Sym
       // The nearest handle in reach, and on a tie the one drawn on top.
       let best: SymmetryHandle | null = null;
       let bestD = hitR;
-      for (const h of guideHandles(g.spec, g.center, view, knob, g.reach ?? 0, hitR, g.frame)) {
+      const planeView = g.parallax ? deriveParallaxView(view, g.parallax) : view;
+      for (const h of guideHandles(g.spec, g.center, planeView, knob, g.reach ?? 0, hitR, g.frame)) {
         const d = Math.hypot(px - h.at.x, py - h.at.y);
         if (d < bestD || (best === null && d <= bestD)) {
           best = h.handle;

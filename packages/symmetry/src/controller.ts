@@ -1,5 +1,5 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import { ANY_MODS, composesFrames, frameInverts, heldInFrame, hitPredicate, scenePoseAdapter, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
+import { ANY_MODS, composesFrames, frameInverts, heldInFrame, hitPredicate, inPlane, scenePoseAdapter, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
   centerUnder, editSymmetries, isSymmetryGroup, centerOfPose, symmetryOf, symmetrySpecOf, symmetryGroupOf,
@@ -7,14 +7,14 @@ import {
 } from './group';
 import { keepContentsPut, reachFrom } from './frames';
 import { createSymmetryHandleAction, SYMMETRY_HANDLE_ACTION_ID } from './handleDrag';
-import { SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, createSymmetryGuideLayer, hasAxis, type SymmetryGuideStyle } from './guide';
+import { SYMMETRY_GUIDE_ID, SYMMETRY_HANDLE_KIND, createSymmetryGuideLayer, hasAxis, type SymmetryGuideStyle, type SymmetryHandlePress } from './guide';
 import type { SymmetrySpec } from './kinds';
 import type { Point } from '@weasel-js/geom';
 
 /** What changes on a group: its spec, its center, or both. */
 export interface SymmetryChange {
   spec?: Partial<SymmetrySpec>;
-  /** The world center, left as it is if its parent frame is singular or its contents cannot be kept in place. */
+  /** The center in the group’s layer world, left as it is if its parent frame is singular or its contents cannot be kept in place. */
   center?: Point;
 }
 
@@ -186,15 +186,20 @@ function symmetryContribution(ctrl: SymmetryController, opts: CreateSymmetryOpti
       const id = ctrl.active();
       const g = symmetryOf(scene, id);
       if (g === null || id === null) return null;
+      const parallax = scene.layers.find((layer) => layer.id === scene.get(id)?.layer)?.parallax;
+      const state = { group: id, ...g, ...(parallax ? { parallax } : {}) };
       // A locked group takes no edit, so its guide offers no handle.
-      if (scene.isLocked(id)) return { group: id, ...g, locked: true };
+      if (scene.isLocked(id)) return { ...state, locked: true };
       // Only the angle knob reads the reach, and only a kind with an axis shows one.
-      return hasAxis(g.spec) ? { group: id, ...g, reach: reachFrom(scene, id, g.center) } : { group: id, ...g };
+      return hasAxis(g.spec) ? { ...state, reach: reachFrom(scene, id, g.center) } : state;
     },
     subscribe: ctrl.subscribe,
   }, opts.guide);
 
-  const action = createSymmetryHandleAction(ctrl);
+  const action = inPlane(createSymmetryHandleAction(ctrl), (_deps, affordance) => {
+    const press = affordance?.payload as SymmetryHandlePress | undefined;
+    return press ? scene.get(press.group as NodeId)?.layer : undefined;
+  });
   return {
     id: 'weasel-symmetry',
     eligibility: { claimed: [SYMMETRY_GUIDE_ID] },

@@ -161,7 +161,7 @@ center are kept.
 ## The controller
 
 `createSymmetry(scene, opts?)` answers a `SymmetryController`. It holds which group is **active**, the one whose
-guide shows, and whether new shapes are drawn into it. Every center it reads or takes is a world point, wherever the group's parent puts it.
+guide shows, and whether new shapes are drawn into it. Every center it reads or takes is a world point in the group's layer, wherever its parent puts it.
 `opts.guide` is the guide's style (below).
 
 | Member | Does |
