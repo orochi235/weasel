@@ -93,7 +93,9 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     released(at: Hover): void {
       const { crossed } = settleCrossing(at);
       if (!crossed && !stale && sample?.at.clientX === at.clientX && sample.at.clientY === at.clientY) return;
-      sample = factsAt(at);
+      const next = factsAt(at);
+      if (!next) return;
+      sample = next;
       stale = false;
     },
     /** The pointer, last at `at`, left: report the hover-off to the view it last hovered in. */

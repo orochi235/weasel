@@ -204,6 +204,16 @@ function hoverPainting(
   };
 }
 
+function reportLeave(core: DispatchCore, reports: ReturnType<typeof hoverReports>, last: Hover | null, id: number | null): void {
+  const routed = core.routedView();
+  try {
+    if (last) core.routeAt(id, last.clientX, last.clientY);
+    reports.leave(last);
+  } finally {
+    core.setRoutedView(routed);
+  }
+}
+
 export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): HoverCursorInput {
   const { pointersHeld } = src;
   let last: Hover | null = null;
@@ -259,13 +269,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     }
     const next = pointerId !== undefined ? [...over.entries()].at(-1) : undefined;
     if (!next) {
-      const routed = core.routedView();
-      try {
-        if (last) core.routeAt(lastPointer, last.clientX, last.clientY);
-        reports.leave(last);
-      } finally {
-        core.setRoutedView(routed);
-      }
+      reportLeave(core, reports, last, lastPointer);
       clear();
       return;
     }
