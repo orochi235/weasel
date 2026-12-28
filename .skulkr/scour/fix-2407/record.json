@@ -1,0 +1,640 @@
+{
+ "run": 2407,
+ "areas": [
+  {
+   "area": "forge.frame.host",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "99ce4696d6cf78853f765cccf261b1fe53c402d0",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/frameServices.ts",
+        "packages/forge/src/frame/cssVarsWatch.ts",
+        "packages/forge/src/frame/cssVars.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVars.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarsWatch.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarsWatch.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarsWatch.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarsWatch.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts",
+        "packages/forge/src/frame/cssVars.ts",
+        "packages/forge/src/frame/cssVarsWatch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Scoped override values (scour) | fixed 5bc11c1e1b",
+       "sha": "5bc11c1e1b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Empty or rejected overrides marked as applied (scour) | fixed fd3cc5ca0e",
+       "sha": "fd3cc5ca0e"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Continuous mutations defer token refresh (scour) | fixed 565a71fe34",
+       "sha": "565a71fe34"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Head attribute changes leave values stale (scour) | fixed 984597ab58",
+       "sha": "984597ab58"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Media preference changes leave values stale (scour) | fixed 47c45ef2e9",
+       "sha": "47c45ef2e9"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Overrides leave usage dependencies stale (scour) | fixed db4d56bd1e",
+       "sha": "db4d56bd1e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Literal text and comments confuse variable discovery (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Uppercase inline `VAR()` is missed (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Selector relaxation changes quoted attribute values (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Hover branches disappear from selector lists (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Hover relaxation removes descendant compounds (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] An inline comment makes a definition count as a use (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A quoted selector brace corrupts declaration extraction (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] Nesting rewrites quoted ampersands (scour) | not a defect (no longer applies). Commit 50f34d0690 already made nesting substitution token-aware and added regression coverage.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Usage ignores CSS scope boundaries (scour) | fixed 518cbeb256",
+       "sha": "518cbeb256"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Open shadow roots are omitted from token reports (scour) | fixed 890dedf82f",
+       "sha": "890dedf82f"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2407-forge.frame.host-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 319,
+       "total": 319
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9815205,
+     "minutes": 11.127933333333333
+    },
+    {
+     "n": 2,
+     "on": "acc489113d63bdef0afae7f28285f575da198a0c",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11y.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/FrameController.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11y.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/FrameController.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/FrameController.tsx",
+        "packages/forge/src/frame/storySession.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/FrameController.tsx",
+        "packages/forge/src/frame/index/startIndex.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/FrameController.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yContrast.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yContrast.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yContrast.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] scour · Whole-page audits skip bypass | fixed ed54fa4141",
+       "sha": "ed54fa4141"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] scour · Highlights search outside the audited root | fixed ed54fa4141",
+       "sha": "ed54fa4141"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour · The audit queue retains raw DOM references | fixed 03d1c68120. Verified with a throwaway garbage-collection probe.",
+       "sha": "03d1c68120"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] scour · Synchronous channels lose initial render requests | fixed 8fe6cdaf1a",
+       "sha": "8fe6cdaf1a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] scour · Frames use the parent document for styles and scroll | fixed a0ecbf2290. Cross-window axe requests return an audit failure.",
+       "sha": "a0ecbf2290"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour · Isolated globals leave old styles active | fixed 0d514fd74f",
+       "sha": "0d514fd74f"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour · Stopped frames still publish audit results | fixed cd4cdfd631",
+       "sha": "cd4cdfd631"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] scour · Highlights extend beyond iframe boundaries | fixed 4a3ed45168",
+       "sha": "4a3ed45168"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scour · Highlights retain removed targets | fixed 938463698d",
+       "sha": "938463698d"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour · Highlights miss layout changes inside shadow roots | fixed 938463698d",
+       "sha": "938463698d"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] scour · Highlights miss movement without resize events | fixed 938463698d",
+       "sha": "938463698d"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] scour · Highlights miss scrolling inside shadow roots | fixed 938463698d",
+       "sha": "938463698d"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] scour · A transformed body offsets highlights | fixed b273186731",
+       "sha": "b273186731"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] scour · Contrast rechecks miss fixed pseudo-element backdrops | fixed 11080a4294",
+       "sha": "11080a4294"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] scour · Contrast rechecks miss shadow-host compositing | fixed 11080a4294",
+       "sha": "11080a4294"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] scour · Contrast rechecks count paint outside its clip | fixed 11080a4294",
+       "sha": "11080a4294"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2407-forge.frame.host-b2",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 319,
+       "total": 319
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.36661980000000005,
+     "minutes": 5.033733333333333
+    },
+    {
+     "n": 3,
+     "on": "2763f1c147c7f48736d08444c0f82ed2e9febe6f",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/capture/capture.css",
+        "packages/forge/src/frame/capture/CaptureView.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/capture/CaptureView.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/documentScroll.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/capture/CaptureView.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/documentScroll.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/capture/mountCapture.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/capture/mountCapture.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/frame/globalsTarget.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/globalsTarget.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/frame.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Fixed content moves in isolated captures (scour) | fixed `a89131ae03`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "not a defect",
+       "line": "[D31] Smooth scrolling delays capture positioning (scour) | not a defect (no longer applies). Capture already restores both axes with one instant scroll.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] Smooth scrolling can drop a lens copy’s horizontal offset (scour) | not a defect (no longer applies). Frame copies already restore both axes with one instant scroll.",
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Capture finishes before scroll-driven content paints (scour) | fixed `60ce85b9b9`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "[D54] Descendant resize leaves a frame copy at a clamped offset (scour) | not a defect (no longer applies). `watchContent` already observes descendant boxes and tracks additions and removals.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] An index capture caches a graph load failure (scour) | fixed `a1da43cd53`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A superseded capture waits for stale preparation (scour) | fixed `d23f069f18`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] A late stylesheet write revives disposed globals (scour) | not a defect (no longer applies). Disposed targets already ignore stylesheet writes and run late undos immediately.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] A stylesheet report failure skips globals cleanup (scour) | fixed `074a14cd24`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Centering puts oversized content beyond the scroll range (scour) | fixed `0beaf424b8`",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2407-forge.frame.host-b3",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 319,
+       "total": 319
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.58155,
+     "minutes": 7.088333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "99ce4696d6cf78853f765cccf261b1fe53c402d0",
+ "on": "main",
+ "started": "2026-12-28T19:55:10.808Z"
+}
