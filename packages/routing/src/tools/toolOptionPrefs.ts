@@ -284,7 +284,7 @@ const sharedPlace = (tools: readonly SharingTool[], base: string) => (path: stri
  *
  * An option a tool's own options name (in a number's `minAt` or `maxAt`, a condition, or an alias) is read from where
  * the schema keeps it, under `spec.base`. A shared option has no bound or condition that reads an option its tools
- * keep apart: one tool's would restrict what the others write.
+ * keep apart: one tool's would restrict what the others write. A shared alias is omitted if its target has no shared placement.
  */
 export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOptionsPrefsSpec = {}): PrefGroup {
   const children: Record<string, PrefLeaf | PrefGroup> = {};
@@ -311,7 +311,8 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
     }
     if (split.own) {
       const place = { at: ownPlace(tool.id, options, base), group: '', placed: joinedPath(base, tool.id) };
-      placeToolGroup(children, tool.id, placedGroup(split.own, place), places);
+      const group = placedGroup(split.own, place);
+      if (group) placeToolGroup(children, tool.id, group, places);
     }
   }
   for (const [key, value] of Object.entries(spec.shared ?? {})) {
@@ -324,7 +325,9 @@ export function toolOptionsPrefs(tools: Iterable<OptionedTool>, spec: ToolOption
     const path = tools[0]!.path;
     const dot = path.lastIndexOf('.');
     const place = { at: sharedPlace(tools, base), group: dot < 0 ? '' : path.slice(0, dot), placed: joinedPath(base, SHARED_TOOL_OPTIONS) };
-    setOwn(shared, key, placedNode(getOwn(shared, key)!, place, path.slice(dot + 1), key));
+    const node = placedNode(getOwn(shared, key)!, place, path.slice(dot + 1), key);
+    if (node) setOwn(shared, key, node);
+    else Reflect.deleteProperty(shared, key);
   }
   if (Object.keys(shared).length > 0) {
     children[SHARED_TOOL_OPTIONS] = { name: 'Shared', description: 'Settings every tool naming them uses.', children: shared };

@@ -16,6 +16,12 @@ describe('keysTypedBy', () => {
     expect(keysTypedBy('KeyQ')).toEqual([{ key: 'q' }]);
   });
 
+  it('includes navigation names for numpad keys with Num Lock off', () => {
+    expect(keysTypedBy('Numpad1')).toEqual([{ key: '1' }, { key: 'End' }]);
+    expect(keysTypedBy('NumpadDecimal')).toEqual([{ key: '.' }, { key: 'Delete' }]);
+    expect(codesTyping('End')).toContainEqual({ code: 'Numpad1' });
+  });
+
   it('gives nothing for a key it has no data for', () => {
     expect(keysTypedBy('IntlRo')).toEqual([]);
   });

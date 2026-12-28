@@ -23,7 +23,7 @@ export type HeldKey = DownKey & SavedRoute;
 
 /** Dispatch `ev`, a release of `down`, in the view that took the keydown. */
 export function releaseIn(
-  core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView' | 'restoreRoute'>,
+  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'restoreRoute'>,
   down: HeldKey,
   ev: InputEvent,
   reach?: KeyReach,
@@ -53,7 +53,7 @@ const OVER_ONLY: KeyReach = { held: false, over: true };
  * what they hold and drops it from `held`; `cross` moves what they hold to the view the pointer moved into.
  */
 export function followPointer(
-  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'routeAt' | 'routedView' | 'setRoutedView' | 'restoreRoute'>,
+  core: Pick<DispatchCore, 'dispatch' | 'routeAt' | 'saveRoute' | 'restoreRoute'>,
   down: ReadonlyMap<string, DownKey>,
   held: Map<string, HeldKey>,
 ): {
@@ -76,7 +76,7 @@ export function followPointer(
     for (const [physical, { key, code, withCmd, field, altGr }] of down) {
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
-      core.setRoutedView(at.id);
+      if (!core.restoreRoute(at)) return;
       const codeField = code !== undefined ? { code } : {};
       const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
       const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => core.dispatch({
@@ -114,9 +114,9 @@ export function followPointer(
       previous = undefined;
       return;
     }
-    const routed = core.routedView();
+    const routed = core.saveRoute();
     const next = route(e);
-    core.setRoutedView(routed);
+    core.restoreRoute(routed, true);
     const away = [...held].filter(([, h]) => stillHeld(h) && !sameRoute(h, next));
     const crossed = previous === undefined || !sameRoute(previous, next);
     // A key another binding holds stays in `away` for as long as it is down, and is no reason to press the rest again.
@@ -124,7 +124,7 @@ export function followPointer(
     try {
       arrive(e, next);
     } finally {
-      core.setRoutedView(routed);
+      core.restoreRoute(routed, true);
     }
   };
 

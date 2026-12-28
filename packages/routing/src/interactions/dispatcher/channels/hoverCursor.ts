@@ -119,6 +119,7 @@ function idleCursor(
 
 export interface HoverCursorSources {
   through?: boolean;
+  enabled?: boolean;
   paintedCursor: () => PaintedCursorState | undefined;
   /** Pointers down on the canvas with any button, `heldPointers`' count. */
   pointersHeld: () => number;
@@ -173,7 +174,8 @@ function hoverPainting(
     if (!canvas || !at) return;
     const on = flyingOn(core, src.dispatchers);
     if (pointersHeld() > 0 || on) showFlying(on ?? dispatcherNow());
-    else override.apply(idleCursor(core, at, reuseHit ? whereAt : undefined));
+    else if (src.enabled !== false) override.apply(idleCursor(core, at, reuseHit ? whereAt : undefined));
+    else override.clear();
     place(at);
   };
 
@@ -224,7 +226,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   /** Held pointers that left the canvas: what one does outside shows nothing until it is back. */
   const outside = new Set<number>();
   const reports = hoverReports(core, pointersHeld);
-  const heard = hoverHeard(pointersHeld, core.ctxNow);
+  const heard = src.enabled === false ? () => false : hoverHeard(pointersHeld, core.ctxNow);
   const paint = hoverPainting(core, src, () => last, reports.whereAt);
 
   const clear = (): void => {

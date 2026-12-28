@@ -1,3 +1,4 @@
+import type { BindingOptions } from '../../../interactions/actions/bindingOpts';
 import type { Contribution } from '../../../contributions/types';
 import { encodeMimeList, keyRouteName, matchKey, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
@@ -53,6 +54,8 @@ export interface RegistryEntry {
   views?: readonly (string | null)[];
   /** The binding's `opts.params`, as declared: a thunk is not called. */
   params?: unknown;
+  /** Those of the binding's other `opts` that change how its action runs. Absent when it sets none. */
+  invocation?: Pick<BindingOptions, 'behaviors' | 'roles' | 'dragThresholdPx' | 'over'>;
   /** The binding's `opts.yields`, when it is set. */
   yields?: true;
 }
@@ -88,15 +91,23 @@ export function buildRouteRegistry(
       const row = entryFor(owner.id, binding.spec, binding.actionId);
       if (!row) continue;
       const { views, params, yields } = binding.opts ?? {};
+      const invocation = invocationOptions(binding.opts);
       out.push({
         ...row,
         ...(views === undefined ? {} : { views }),
         ...(params === undefined ? {} : { params }),
+        ...(invocation === undefined ? {} : { invocation }),
         ...(yields ? { yields: true as const } : {}),
       });
     }
   }
   return out;
+}
+
+function invocationOptions(opts: BindingOptions<object> | undefined): RegistryEntry['invocation'] {
+  const { behaviors, roles, dragThresholdPx, over } = opts ?? {};
+  const set = Object.entries({ behaviors, roles, dragThresholdPx, over }).filter(([, v]) => v !== undefined);
+  return set.length === 0 ? undefined : Object.fromEntries(set);
 }
 
 /**

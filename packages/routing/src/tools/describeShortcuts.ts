@@ -11,7 +11,7 @@ import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { actionItemTitle, variantItemKey, type ActionItem } from '../interactions/actions/actionItems';
-import { bindingShortcuts, boundParams, boundVariant } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundParams, boundVariant, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 import { TOOL_ACTIVATE_ID, toolShortcutsOf } from './toolShortcuts';
@@ -104,11 +104,12 @@ type KeyBinding = { spec: GestureSpec; opts?: BindingOptions<object> };
  *  (`boundVariant`), the first whose params it carries, as the keymap shows it. */
 function rowsOf(action: Action, bindings: readonly KeyBinding[], kind: 'key' | 'keyHeld'): ShortcutRow[] {
   const rows: ShortcutRow[] = [];
-  const picked = bindings.map((b) => boundVariant(action, b.opts));
-  const own = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === undefined), undefined, kind);
+  const shown = bindings.filter((b) => b.spec.kind === kind && keySpecShortcuts(b.spec).length > 0);
+  const picked = shown.map((b) => boundVariant(action, b.opts));
+  const own = bindingShortcuts(action, shown.filter((_, i) => picked[i] === undefined), undefined, kind);
   if (own.length > 0) rows.push(entryRow({ key: action.id, action, label: action.label, icon: action.icon, tags: [] }, own));
   for (const v of action.variants ?? []) {
-    const keys = bindingShortcuts(action, bindings.filter((_, i) => picked[i] === v), undefined, kind);
+    const keys = bindingShortcuts(action, shown.filter((_, i) => picked[i] === v), undefined, kind);
     if (keys.length > 0) rows.push(entryRow({ key: variantItemKey(action.id, v.key), action, label: v.label, icon: v.icon ?? action.icon, tags: [] }, keys));
   }
   return rows;
@@ -131,8 +132,9 @@ export function heldToolBindings(
 ): ReadonlyMap<string, readonly HeldToolBinding[]> {
   const out = new Map<string, HeldToolBinding[]>();
   for (const { spec, opts } of [...actionBindings(offhand), ...extra]) {
+    if (spec.kind !== 'keyHeld') continue;
     const { toolId } = boundParams(offhand, opts);
-    if (spec.kind !== 'keyHeld' || typeof toolId !== 'string') continue;
+    if (typeof toolId !== 'string') continue;
     const held = out.get(toolId) ?? [];
     out.set(toolId, held);
     held.push({ spec, ...(opts ? { opts } : {}) });

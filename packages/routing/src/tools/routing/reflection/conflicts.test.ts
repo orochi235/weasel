@@ -323,6 +323,15 @@ describe('findScopedConflicts — buckets nothing escapes', () => {
 // alternatives into one token (`'h|H'`), which bucketed them apart from a spec
 // naming a single member — `routesForSpec` in the same file already emits one
 // route per alternative "because each is separately conflictable".
+it('finds a numpad navigation tie only when a binding can take the physical numpad key', () => {
+  const numbered = (code?: string) => tool('number', [{
+    spec: { kind: 'key', key: '1', ...(code ? { code } : {}) }, actionId: 'number',
+  }]);
+  const end = tool('end', [{ spec: { kind: 'key', key: 'End' }, actionId: 'end' }]);
+  expect(findConflicts([numbered('Numpad1'), end])).toHaveLength(1);
+  expect(findConflicts([numbered(), end])).toEqual([]);
+});
+
 describe('findConflicts — key alternatives', () => {
   const keyTool = (id: string, key: string | string[]) => ({
     id, eligibility: { always: true },
@@ -514,6 +523,15 @@ describe('findConflicts — `mod` against the key it resolves to', () => {
     const zoom = tool('zoom', [wheel({ mod: true }, 'zoom', { kind: 'wheel' }), wheel({ ctrl: true }, 'zoom', { kind: 'pinch' })]);
     expect(findConflicts([zoom])).toHaveLength(1);
   });
+
+  it.each([{ behaviors: ['snap'] }, { dragThresholdPx: 12 }, { roles: { snap: 'Shift' } }])(
+    'flags bindings of the same drag with different invocation options %j', (options) => {
+      const drag = (mods: object, opts: object) => ({ spec: { kind: 'drag', mods }, actionId: 'move', opts });
+      const move = (other: object) => tool('move', [drag({ mod: true }, options), drag({ ctrl: true }, other)]);
+      expect(findConflicts([move({})])).toHaveLength(1);
+      expect(findConflicts([move(options)])).toEqual([]);
+    },
+  );
 
   it('names such an action once beside a binding both its copies meet, in one conflict', () => {
     const zoom = tool('zoom', [wheel({ mod: true }, 'zoom', { kind: 'wheel' }), wheel({ ctrl: true }, 'zoom', { kind: 'wheel' })]);

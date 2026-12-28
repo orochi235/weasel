@@ -78,3 +78,22 @@ describe('prediction beside a dispatch', () => {
     expect(d.inFlight().size).toBe(1);
   });
 });
+
+
+it('predicts a new finger count after the gesture it would cancel', () => {
+  const onEnd = vi.fn();
+  const two = ongoingAction('two', { kind: 'multiTouch', fingers: 2 }, vi.fn(() => ({ onEnd })));
+  const three = ongoingAction('three', {
+    kind: 'multiTouch', fingers: 3, phase: [{ channel: '*', phase: 'initial' }],
+  }, vi.fn(() => ({ onEnd: vi.fn() })));
+  const ctx = makeCtx({ actions: makeRegistry([two, three]) });
+  const d = createDispatcher();
+  expect(d.handleInput(pinch, ctx)).toBe('handled');
+  const next = touch({ fingers: 3, centroid: { x: 0, y: 0 }, spread: 10 });
+  expect(d.resolveOnly(next, ctx)?.actionId).toBe('three');
+  expect(d.resolveAll(next, ctx).map((row) => row.verdict.kind)).toEqual(['would-fire']);
+  expect(d.explain(next, ctx).fired).toBe('three');
+  expect(onEnd).not.toHaveBeenCalled();
+  expect(d.handleInput(next, ctx)).toBe('handled');
+  expect(onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+});

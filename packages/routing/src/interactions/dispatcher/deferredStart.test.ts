@@ -21,6 +21,17 @@ describe('a drag held by its threshold', () => {
     expect(off).toHaveBeenCalledOnce();
   });
 
+  it('feeds the crossing move before a move reentered from subscribe', () => {
+    const inner = {
+      onMove: vi.fn((_ctx: InvocationCtx) => {}),
+      subscribe: (changed: () => void) => { changed(); return () => {}; },
+    };
+    const { handle } = deferredStart(() => inner, 5, vi.fn(), { x: 0, y: 0 });
+    handle.subscribe!(() => { handle.onMove!(moved(20)); });
+    handle.onMove!(moved(10));
+    expect(inner.onMove.mock.calls.map(([ctx]) => ctx.world.x)).toEqual([10, 20]);
+  });
+
   it.each(['before', 'after'] as const)('keeps a listener subscribed twice %s the start until both subscriptions end', (when) => {
     const changes = createEmitter();
     const { handle } = deferredStart(() => ({ onMove: vi.fn(), subscribe: changes.subscribe }), 5, vi.fn(), { x: 0, y: 0 });

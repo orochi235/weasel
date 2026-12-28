@@ -2,6 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 /** The ongoing handles a dispatcher has in flight, keyed by gesture id. */
 import { cursorCss, type CursorSpec } from '@weasel-js/cursor';
 import { actionCursor, type Action } from '../actions/action';
+import type { GestureBinding } from '../actions/binding';
 import type { OngoingHandle, Point2 } from '../actions/invoker';
 import { isKeyHeldGestureId } from './gestureIds';
 import type { GestureRecord } from './gestureRecord';
@@ -24,20 +25,20 @@ export interface InFlightGestures {
    * logged. Otherwise throws what `subscribe` throws, the handle out of flight and not yet ended.
    */
   open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
-  /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
-  openedOver(gestureId: string): boolean;
+  /** Identity of the gesture occupying this slot, even when it has no record. */
+  slotOf(gestureId: string): GestureSlot | undefined;
   /** The record of the gesture in flight under `gestureId`: none for a UI control's handle. */
   recordOf(gestureId: string): GestureRecord | undefined;
   /** Whether the drag in flight under `gestureId` is still held by its threshold, and a move to client point `at`
    *  would start its action. */
   crossedBy(gestureId: string, at: Point2 | undefined): boolean;
   /** Take a gesture out of flight, returning its handle so the caller can end it. */
-  take(gestureId: string): OngoingHandle | undefined;
+  take(gestureId: string, expected?: GestureSlot): OngoingHandle | undefined;
   /** Take every gesture out of flight. */
   takeAll(keep?: (gestureId: string) => boolean): Array<[string, OngoingHandle]>;
   /** The ids of the entries that own a gesture in flight, and {@link UNOWNED_CHANNEL}
    *  for one no entry owns: the matcher's `engagedChannels`. */
-  engagedOwners(): ReadonlySet<string>;
+  engagedOwners(excluding?: ReadonlySet<string>): ReadonlySet<string>;
   /** What the gesture begun last currently is, where its handle or action says. See
    *  `OngoingHandle.cursor` and `Action.activeCursor`. */
   cursor(): CursorSpec | null;
@@ -51,8 +52,8 @@ export interface OpenedBy {
   action?: Action;
   /** The params of the binding that opened it, as they are now: what a function `Action.cursor` is resolved with. */
   params?(): Record<string, unknown> | undefined;
-  /** Its binding is live only while the pointer is over the surface (`BindingOptions.over`). */
-  over?: boolean;
+  /** The binding whose reach governs held-key repeats. */
+  binding?: GestureBinding;
   /** Whether the action has started: one held by its drag threshold shows no cursor of its own until it has. */
   started?(): boolean;
   /** For an action held by its drag threshold: whether a move to a client point would start it. */
@@ -64,10 +65,13 @@ export interface OpenedBy {
 }
 
 /** One gesture in flight. */
-interface Slot {
-  handle: OngoingHandle;
+export interface GestureSlot {
+  readonly handle: OngoingHandle;
+  readonly by: OpenedBy;
+}
+
+interface Slot extends GestureSlot {
   ownerId: string | null;
-  by: OpenedBy;
   off?: () => void;
 }
 
@@ -122,10 +126,11 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       slot.off = off;
       return true;
     },
-    openedOver: (gestureId) => slots.get(gestureId)?.by.over === true,
+    slotOf: (gestureId) => slots.get(gestureId),
     recordOf: (gestureId) => slots.get(gestureId)?.by.record,
     crossedBy: (gestureId, at) => slots.get(gestureId)?.by.crossedBy?.(at) === true,
-    take(gestureId) {
+    take(gestureId, expected) {
+      if (expected && slots.get(gestureId) !== expected) return undefined;
       const handle = handles.get(gestureId);
       settle(gestureId, detach(gestureId));
       return handle;
@@ -137,10 +142,11 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       all.forEach(([gestureId], i) => { settle(gestureId, slotsLeft[i]); });
       return all;
     },
-    engagedOwners() {
+    engagedOwners(excluding) {
       if (slots.size === 0) return EMPTY_ENGAGED;
       const out = new Set<string>();
       for (const [id, { ownerId }] of slots) {
+        if (excluding?.has(id)) continue;
         if (ownerId != null) out.add(ownerId);
         else if (!isKeyHeldGestureId(id)) out.add(UNOWNED_CHANNEL);
       }

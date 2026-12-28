@@ -9,6 +9,7 @@ type Verdict = ResolvedCandidate['verdict'];
 function verdictOf({ step, of }: WalkedStep): Verdict {
   switch (step.kind) {
     case 'would-fire': return { kind: 'would-fire' };
+    case 'barred': return { kind: 'barred', reason: step.reason };
     case 'declined': return { kind: 'disabled', reason: step.reason };
     case 'wrong-stage':
     case 'misbound': return { kind: 'cannot-run', reason: step.kind };

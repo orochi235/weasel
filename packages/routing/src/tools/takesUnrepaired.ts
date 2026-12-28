@@ -1,5 +1,5 @@
 import {
-  prefChildrenOf, prefHoldsValue, prefObjectField, prefSectionLeaves, prefValueAbsent, prefVariantOf, repairPrefValue,
+  prefChildrenOf, prefHoldsValue, prefObjectField, prefObjectOf, prefSectionLeaves, prefValueAbsent, prefVariantOf, repairPrefValue,
   type PrefBoolean, type PrefEnum, type PrefLeaf, type PrefList, type PrefMap, type PrefObject, type PrefUnion,
 } from '@weasel-js/prefs-schema';
 import { deepEqual, isPlainObject } from '@weasel-js/registry';
@@ -41,10 +41,11 @@ function encodedAsWritten(leaf: PrefLeaf, value: unknown, siblings: Siblings): b
 }
 
 function fieldsAsWritten(leaf: PrefObject, value: unknown): boolean {
-  if (!isPlainObject(value)) return true;
+  const object = prefObjectOf(leaf, value);
+  if (!object) return true;
   return prefSectionLeaves(prefChildrenOf(leaf)).every(([key, field]) => {
-    const held = prefObjectField(value, key);
-    return held === undefined || encodedAsWritten(field, held, value);
+    const held = prefObjectField(object, key);
+    return held === undefined || encodedAsWritten(field, held, object);
   });
 }
 

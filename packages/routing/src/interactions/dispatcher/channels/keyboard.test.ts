@@ -27,9 +27,12 @@ function channel(opts: {
     return 'handled';
   };
   const core = {
-    dispatch, dispatcherNow: () => on, saveRoute: () => ({ id: null, dispatcher: on }), holdsKeys: () => opts.held ?? true, pointerOver: () => opts.over ?? false,
-    canvas: null, batch: <T>(fn: () => T) => fn(), keymaps: () => undefined, ctxNow: () => ({ apple: true }), restoreRoute: () => true,
-    routedView: () => null, setRoutedView: () => {}, routeAt: () => {}, ...opts.core,
+    dispatch, dispatcherNow: () => on, holdsKeys: () => opts.held ?? true, pointerOver: () => opts.over ?? false,
+    canvas: null, batch: <T>(fn: () => T) => fn(), keymaps: () => undefined, ctxNow: () => ({ apple: true }),
+    routedView: () => null, setRoutedView: () => {}, routeAt: () => {},
+    saveRoute: () => ({ id: opts.core?.routedView?.() ?? null, dispatcher: on }),
+    restoreRoute: ({ id }: { id: string | null }) => { opts.core?.setRoutedView?.(id); return true; },
+    ...opts.core,
   } as unknown as DispatchCore;
   return { input: keyboardInput(core, { page: opts.page ?? false }), calls, inFlight };
 }

@@ -157,6 +157,7 @@ describe('handing a drag off', () => {
     const records = trace.since(0).entries.filter((e) => e.kind === 'dispatch');
     expect(records.map((rec) => rec.fired)).toEqual(['first', 'second']);
     expect(records[1]).toMatchObject({ input: { eventKind: 'pointerdown' }, outcome: 'handled' });
+    expect(records.at(-1)?.ranked[0]?.walk).toEqual({ kind: 'barred', reason: 'already-passed' });
   });
 });
 

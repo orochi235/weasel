@@ -46,7 +46,7 @@ export interface InputSources
 export interface InputChannels {
   keyboard: boolean | 'first' | 'page';
   pointer: boolean;
-  /** Hovers alone. Read only with `pointer` off, which carries them itself. */
+  /** Hover dispatch and idle cursor prediction, independently of pointer gestures. */
   hover: boolean | 'through';
   wheel: boolean;
   pinch: boolean;
@@ -113,6 +113,7 @@ function bindInput(
   let disposed = false;
   let cursor: HoverCursorInput | null = null;
   const tracked = trackDispatchers(src, () => { if (!disposed) cursor?.changed(); }, () => disposed);
+  const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
   const core = createDispatchCore({
     canvas,
     root: src.root,
@@ -122,6 +123,7 @@ function bindInput(
     actions: src.actions,
     yieldsKeys: () => src.yieldKeys && heldByCanvas(src.actions(), win),
     keys: channels.keyboard !== false,
+    ...(takeKeys ? { takeKeys } : {}),
     uses: tracked.uses,
     disposed: () => disposed,
   });
@@ -134,6 +136,7 @@ function bindInput(
   const through = !channels.pointer && channels.hover === 'through';
   const hover = hoverCursorInput(core, {
     through,
+    enabled: channels.hover !== false,
     paintedCursor: src.paintedCursor, pointersHeld: () => held?.count() ?? 0, dispatchers: src.dispatchers, cursorSink: src.cursorSink,
   });
   cursor = hover;
@@ -172,7 +175,7 @@ function bindInput(
   // keys reach.
   listeners.on(canvas, 'pointerdown', (e: PointerEvent) => { core.activate(e); });
   if (channels.pointer) {
-    listenPointer(listeners, canvas, win, pointer, hover);
+    listenPointer(listeners, canvas, win, pointer, hover, channels.hover !== false);
     src.heldPointer()?.({ at: pointer.heldAt, repeat: pointer.repeatHeld });
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
@@ -189,7 +192,6 @@ function bindInput(
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
   const offCarry = channels.carry ? carryInput(core) : null;
-  const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
   const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
 
   const unfollow = presence?.follow(through, (sample) => followPresence(core, keys, sample, !channels.pointer && !channels.hover));
@@ -239,14 +241,18 @@ function listenModifiers(listeners: ListenerSet, win: Window, onKey: (e: Keyboar
 }
 
 /** The pointer channel's listeners, and the hover cursor's beside them. */
-function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: Window, pointer: PointerInput, hover: HoverCursorInput): void {
+function listenPointer(
+  listeners: ListenerSet, canvas: HTMLElement | null, win: Window, pointer: PointerInput, hover: HoverCursorInput, hoverEnabled: boolean,
+): void {
   // Separate from the key channel's listeners, so the cursor also tracks
   // modifiers when `keyboard: false` turns gesture key dispatch off.
-  listenModifiers(listeners, win, hover.onKey);
+  if (hoverEnabled) {
+    listenModifiers(listeners, win, hover.onKey);
+    listeners.on(canvas, 'pointermove', pointer.onHoverMove);
+  }
   listenModifiers(listeners, win, pointer.modifiersChanged);
   listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
-  listeners.on(canvas, 'pointermove', pointer.onHoverMove);
   listeners.on(canvas?.ownerDocument, 'pointerup', pointer.onHoverUp, true);
   listeners.on(canvas?.ownerDocument, 'pointercancel', pointer.onHoverCancel, true);
   listeners.on(canvas, 'dblclick', pointer.onNativeDoubleClick);
