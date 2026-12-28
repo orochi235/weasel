@@ -269,8 +269,8 @@ export const ThumbFit: Story = {
     const ends: Thumb[] = [{ value: 0 }, { value: 0.5 }, { value: 1 }];
     return (
       <div className={st.stack}>
-        <Wrapper {...args} thumbFit="inside" initial={ends} renderTrack={hue} />
-        <Wrapper {...args} thumbFit="overhang" initial={ends} renderTrack={hue} />
+        <Wrapper {...args} aria-label={`${args['aria-label']} (inside)`} thumbFit="inside" initial={ends} renderTrack={hue} />
+        <Wrapper {...args} aria-label={`${args['aria-label']} (overhang)`} thumbFit="overhang" initial={ends} renderTrack={hue} />
       </div>
     );
   },
@@ -400,8 +400,8 @@ export const RightToLeft: Story = {
   argTypes: { ...FIXED_DOMAIN, trackHeight: { table: { disable: true } } } as never,
   render: (args) => (
     <div dir="rtl">
-      <Wrapper {...args} renderReadout={(t) => `${t.value}×`} initial={[{ value: 4 }]} />
-      <ZoomAlongALensRimStory args={args} />
+      <Wrapper {...args} aria-label={`${args['aria-label']} (straight)`} renderReadout={(t) => `${t.value}×`} initial={[{ value: 4 }]} />
+      <ZoomAlongALensRimStory args={{ ...args, 'aria-label': `${args['aria-label']} (curved)` }} />
     </div>
   ),
 };
