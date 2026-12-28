@@ -8,6 +8,7 @@ import type { GestureRecord, OpenedDrag, PassedOn } from './gestureRecord';
 import type { GestureSlot, InFlightGestures } from './inFlightGestures';
 import { buildInvocationCtx, dragScreenDelta, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent } from './matcher';
+import { liveForKeys } from './ranking';
 
 /** What one dispatcher's gestures run against. */
 export interface GestureRun {
@@ -123,8 +124,10 @@ export function feedMove(
 }
 
 /** Whether a key event that carries `reach` reaches the binding that opened `gestureId`, as its press would have. */
-const reaches = (run: GestureRun, gestureId: string, reach: KeyReach | undefined): boolean =>
-  reach === undefined || (run.inFlight.openedOver(gestureId) ? reach.over : reach.held);
+const reaches = (run: GestureRun, gestureId: string, reach: KeyReach | undefined): boolean => {
+  const binding = run.inFlight.slotOf(gestureId)?.by.binding;
+  return binding !== undefined ? liveForKeys(binding, reach) : reach === undefined;
+};
 
 /** What becomes of a press of a key already held in flight, which runs no action: its binding's to take within that
  *  binding's reach, and nobody's here outside it. `undefined` for any other input. */

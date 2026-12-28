@@ -122,7 +122,7 @@ export function keyboardInput(
     const physical = physicalKey(e);
     const holding = heldKeys.get(physical);
     return (holding !== undefined && stillHeld(holding) && takesRepeat(core, holding, reach))
-      || (reach.held && keymaps.quiet(physical));
+      || (reach.held && !reach.field && keymaps.quiet(physical));
   };
 
   const keymapMods = (e: KeyboardEvent, held: boolean) =>
@@ -131,16 +131,18 @@ export function keyboardInput(
   const keeps = (e: KeyboardEvent): boolean => {
     if (!core.holdsKeys()) return false;
     const over = core.pointerOver();
+    const field = isEditableTarget(e.target);
     return view.run(() => {
-      if (quietRepeat(e, { held: true, over })) return true;
-      if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
+      if (quietRepeat(e, { held: true, over, field })) return true;
+      if (field || !core.keymaps()?.innermost()) return false;
       const { keyEv } = keystrokeEvents(e, keymapMods(e, true));
       const ctx = { ...core.ctxNow(), keyReach: { held: true, over } };
       return keptByKeymap(keyEv, ctx, (ev) => firesInKeymap(ev, ctx, NONE_ENGAGED));
     });
   };
 
-  const considerHere = (e: KeyboardEvent, reach: KeyReach): void => {
+  const considerHere = (e: KeyboardEvent, surfaceReach: KeyReach): void => {
+    const reach = { ...surfaceReach, field: isEditableTarget(e.target) };
     const physical = physicalKey(e);
     const holding = heldKeys.get(physical);
     if (holding !== undefined && !stillHeld(holding)) heldKeys.delete(physical);
@@ -150,8 +152,8 @@ export function keyboardInput(
       return;
     }
     // In a text field only a binding declaring `inFields` hears the chord; a keymap never does, as there it is text.
-    if (isEditableTarget(e.target)) {
-      core.batch(() => press(e, typedMods(e), { ...reach, field: true }));
+    if (reach.field) {
+      core.batch(() => press(e, typedMods(e), reach));
       return;
     }
 

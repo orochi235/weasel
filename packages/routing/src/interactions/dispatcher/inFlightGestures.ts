@@ -2,6 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 /** The ongoing handles a dispatcher has in flight, keyed by gesture id. */
 import { cursorCss, type CursorSpec } from '@weasel-js/cursor';
 import { actionCursor, type Action } from '../actions/action';
+import type { GestureBinding } from '../actions/binding';
 import type { OngoingHandle, Point2 } from '../actions/invoker';
 import { isKeyHeldGestureId } from './gestureIds';
 import type { GestureRecord } from './gestureRecord';
@@ -26,8 +27,6 @@ export interface InFlightGestures {
   open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
   /** Identity of the gesture occupying this slot, even when it has no record. */
   slotOf(gestureId: string): GestureSlot | undefined;
-  /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
-  openedOver(gestureId: string): boolean;
   /** The record of the gesture in flight under `gestureId`: none for a UI control's handle. */
   recordOf(gestureId: string): GestureRecord | undefined;
   /** Whether the drag in flight under `gestureId` is still held by its threshold, and a move to client point `at`
@@ -53,8 +52,8 @@ export interface OpenedBy {
   action?: Action;
   /** The params of the binding that opened it, as they are now: what a function `Action.cursor` is resolved with. */
   params?(): Record<string, unknown> | undefined;
-  /** Its binding is live only while the pointer is over the surface (`BindingOptions.over`). */
-  over?: boolean;
+  /** The binding whose reach governs held-key repeats. */
+  binding?: GestureBinding;
   /** Whether the action has started: one held by its drag threshold shows no cursor of its own until it has. */
   started?(): boolean;
   /** For an action held by its drag threshold: whether a move to a client point would start it. */
@@ -128,7 +127,6 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       return true;
     },
     slotOf: (gestureId) => slots.get(gestureId),
-    openedOver: (gestureId) => slots.get(gestureId)?.by.over === true,
     recordOf: (gestureId) => slots.get(gestureId)?.by.record,
     crossedBy: (gestureId, at) => slots.get(gestureId)?.by.crossedBy?.(at) === true,
     take(gestureId, expected) {

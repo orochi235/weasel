@@ -130,7 +130,7 @@ function startGesture(
   try {
     inFlight.open(gestureId, handle, match.ownerId, {
       action,
-      over: match.binding.opts?.over === true,
+      binding: match.binding,
       params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
       ...held,
       record,
