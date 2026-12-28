@@ -78,3 +78,21 @@ it('preserves gaps between facing float32 edges', () => {
     expect(Array.from(out.commands).filter((cmd) => cmd === PATH_M)).toHaveLength(2);
   }
 });
+
+it('traces point-touching components as separate loops', () => {
+  const a = [0, 0, 2, 0, 2, 2, 0, 2];
+  const b = [2, 2, 4, 2, 4, 4, 2, 4];
+  const rotated = [...a.slice(4), ...a.slice(0, 4)];
+  for (const rings of [[a, b], [b, a], [rotated, b]]) {
+    const out = ringsToPath(rings);
+    expect(Array.from(out.commands).filter((cmd) => cmd === PATH_M)).toHaveLength(2);
+    expect(Math.abs(pathSignedArea(out))).toBe(8);
+  }
+  const mesh = trianglesToPath([...a, ...b], [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  expect(Array.from(mesh.commands).filter((cmd) => cmd === PATH_M)).toHaveLength(2);
+});
+
+it('preserves a hole meeting the outer boundary at a point', () => {
+  const out = ringsToPath([[0, 0, 6, 0, 6, 6, 0, 6], [0, 3, 2, 4, 2, 2]]);
+  expect(Math.abs(pathSignedArea(out))).toBe(34);
+});

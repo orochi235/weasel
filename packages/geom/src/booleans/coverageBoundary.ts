@@ -207,20 +207,48 @@ function loopsOf(pieces: number[], point: (id: number) => Pair, near: number): R
     const list = next.get(a);
     if (list) list.push(b); else next.set(a, [b]);
   }
-  const loops: Ring[] = [];
-  for (const begin of next.keys()) {
-    while ((next.get(begin)?.length ?? 0) > 0) {
-      const loop: Pair[] = [point(begin)];
-      let at = next.get(begin)!.pop()!;
-      while (at !== begin) {
-        loop.push(point(at));
-        const list = next.get(at);
-        if (!list || list.length === 0) return null;
-        at = list.pop()!;
-      }
-      const straight = straightened(loop);
-      if (straight.length > 3) loops.push(straight);
+  const fans = new Map<number, Ray[]>();
+  const edges: [number, number][] = [];
+  const addRay = (at: number, ray: Ray): void => {
+    const rays = fans.get(at);
+    if (rays) rays.push(ray);
+    else fans.set(at, [ray]);
+  };
+  for (const [a, ends] of next) {
+    const [ax, ay] = point(a);
+    for (const b of ends) {
+      const [bx, by] = point(b);
+      const sub = edges.length;
+      edges.push([a, b]);
+      addRay(a, { sub, out: true, dx: bx - ax, dy: by - ay, n: 1 });
+      addRay(b, { sub, out: false, dx: ax - bx, dy: ay - by, n: 1 });
     }
+  }
+  const successor = new Int32Array(edges.length).fill(-1);
+  for (const rays of fans.values()) {
+    if (rays.length > 2) sortRays(rays);
+    for (let i = 0; i < rays.length; i++) {
+      const incoming = rays[i]!;
+      if (incoming.out) continue;
+      const outgoing = rays[(i + rays.length - 1) % rays.length]!;
+      if (!outgoing.out) return null;
+      successor[incoming.sub] = outgoing.sub;
+    }
+  }
+  const loops: Ring[] = [];
+  for (let start = 0; start < edges.length; start++) {
+    if (successor[start] < 0) continue;
+    const loop: Pair[] = [];
+    let edge = start;
+    do {
+      const nextEdge = successor[edge];
+      if (nextEdge < 0) return null;
+      loop.push(point(edges[edge]![0]));
+      successor[edge] = -1;
+      edge = nextEdge;
+    } while (edge !== start);
+    const straight = straightened(loop);
+    if (straight.length > 3) loops.push(straight);
   }
   return loops;
 }
