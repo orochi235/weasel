@@ -6,7 +6,7 @@ import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, type PrefHeld } from './holding';
 import { isPlainObject } from '@weasel-js/registry';
-import { prefValueAbsent } from './leafValue';
+import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefKindOf } from './kinds';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefStringHeld } from './repair';
@@ -28,6 +28,7 @@ export function prefDecodedValue(leaf: PrefLeaf, stored: unknown, siblings?: Rec
 
 /** What a condition compares for `stored`: the `scalar` of a registered kind that has one, else what the control shows. */
 function comparedValue(leaf: PrefLeaf, stored: unknown, siblings?: Record<string, unknown>): unknown {
+  if (prefIsClearable(leaf) && prefValueAbsent(leaf, stored)) return undefined;
   if (leaf.kind === 'string' && typeof stored === 'string') return prefStringHeld(leaf as PrefString, stored);
   if (stored !== undefined && stored !== null) {
     const scalar = prefKindOf(leaf.kind)?.scalar;

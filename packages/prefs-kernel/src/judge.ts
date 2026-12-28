@@ -51,7 +51,7 @@ export interface PrefEntry {
 /** What `entry` holds at `path`, the empty path being the entry itself: what the item shows holding its value
  *  ({@link shownValue}, its selectors read by `read`), a field read as {@link fieldValue} reads it. */
 function entryValue({ item, value }: PrefEntry, path: string, read: Read, asStored: boolean): unknown {
-  const held = shownValue(item, value, read, asStored);
+  const held = prefIsClearable(item) && prefValueAbsent(item, value) ? undefined : shownValue(item, value, read, asStored);
   return path === '' ? held : fieldValue(item, held, path, read, asStored);
 }
 
@@ -120,7 +120,7 @@ function readerOf(
     const found = leafHolding(from, path);
     if (found === undefined) return prefValueAt(values, path);
     const [key, leaf] = found;
-    const value = shownValue(leaf, prefValueAt(values, key), read, asStored);
+    const value = shownAt(leaf, prefValueAt(values, key), values, key, read, asStored);
     if (key === path) return value;
     return fieldValue(leaf, value, path.slice(key.length + 1), read, asStored);
   };
@@ -171,7 +171,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read, as
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
-  const shown = shownValue(field, own, read, asStored);
+  const shown = shownAt(field, own, held, key, read, asStored);
   return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read, asStored);
 }
 
@@ -188,13 +188,25 @@ function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read, asSto
   return entryValue({ item, value: held }, inner ?? '', read, asStored);
 }
 
+function shownAt(leaf: PrefLeaf, value: unknown, parent: unknown, key: string, read: Read, asStored: boolean): unknown {
+  const cleared = prefIsClearable(leaf) && prefValueAbsent(leaf, value) && holdsPath(parent, key);
+  return cleared ? undefined : shownValue(leaf, value, read, asStored);
+}
+
+function holdsPath(value: unknown, path: string): boolean {
+  const dot = path.lastIndexOf('.');
+  const parent = dot < 0 ? value : prefValueAt(value, path.slice(0, dot));
+  return typeof parent === 'object' && parent !== null && Object.hasOwn(parent, path.slice(dot + 1));
+}
+
 /**
  * What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read`
  * selects; a list, held to its length limits; a union's value whose tag names no variant, the union's default.
  */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read, asStored: boolean): unknown {
-  const fallback = asStored && prefIsEncoded(leaf) ? undefined : leaf.default;
-  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback, asStored);
+  const unset = prefValueAbsent(leaf, held);
+  const fallback = (unset && prefIsClearable(leaf)) || (asStored && prefIsEncoded(leaf)) ? undefined : leaf.default;
+  const scoped = scopedValue(leaf, unset ? unsetValue(leaf, fallback) : held, read, fallback, asStored);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
   if (leaf.kind === 'string' && typeof value === 'string') return prefStringHeld(leaf as PrefString, value);
   const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
@@ -223,6 +235,6 @@ function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, fallback: unkno
 
 function unsetValue(leaf: PrefLeaf, fallback: unknown): unknown {
   if (prefHoldsValue(leaf) && typeof leaf.auto === 'object' && leaf.auto !== null && leaf.auto.on === true) return leaf.auto.value;
-  if (prefIsClearable(leaf)) return undefined;
+  if (prefIsClearable(leaf)) return leaf.defaultScope;
   return prefScopedDefault(leaf) ?? fallback;
 }

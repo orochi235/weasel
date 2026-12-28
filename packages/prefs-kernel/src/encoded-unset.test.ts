@@ -32,3 +32,19 @@ it('interprets unset item encodings with any root reader', () => {
     expect(prefJudge(schema, read, { item: flag, value: undefined })({ from: 'item', path: '', is: true }, 'showIf')).toBe(true);
   }
 });
+
+it('distinguishes omitted and explicitly cleared scoped fields inside objects and entries', () => {
+  const flag = {
+    kind: 'enum', name: '', description: '', default: undefined, clearable: true,
+    options: [{ value: 'on', label: 'On' }],
+    scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { one: 'on' } },
+  } as const;
+  const item = { kind: 'object', name: '', description: '', default: {}, children: { flag } } as const;
+  const rows = { kind: 'list', name: '', description: '', default: [], item } as const;
+  const schema: PrefGroup = { name: '', children: { row: item, rows } };
+  const read = prefReader(schema, { mode: 'one', rows: [{}, { flag: null }] });
+  expect(read('row.flag')).toBe('on');
+  expect(read('rows.0.flag')).toBe('on');
+  expect(read('rows.1.flag')).toBeUndefined();
+  expect(prefReader(schema, { mode: 'one', row: { flag: undefined } })('row.flag')).toBeUndefined();
+});
