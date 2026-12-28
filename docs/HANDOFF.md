@@ -14,40 +14,34 @@ Written 2026-12-27, evening. Delete this file when the work below has merged.
 `cat docs/TODO.md docs/PERF.md | grep -cE '^- \*\*\(P[0-9.]+\)'`. The report leads with it, before and after.
 
 The five are the entries tagged clock D42, animator.timeline D45, labkit.clock.transport D51, animator.rig D9, and
-svg.cssAnimation D53 in `docs/TODO.md`. **Only the first three need blits.** D9 and D53 are changes in animator alone:
-blits' owners already combine rate and pause, and its weights already take a signal. Mike has not been told this in a
-final report yet.
+svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and Mike has been told so.
 
 ## Where each piece is
 
 | Work | Where | State |
 |---|---|---|
-| blits: history length, remap stretches, frame catch-up | `~/src/blits/.worktrees/weasel-five`, branch `weasel-five` | written and committed; a second suite run and typecheck went out |
-| Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | an agent was finishing it |
-| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | an agent was partway through |
-| Composite pause and rate (D9), keyed clip weight (D53) | `.worktrees/animator-five` | worktree made, nothing written |
+| blits: history length, remap stretches, frame catch-up | blits `main`, local | merged with its suite, typecheck, and lint green; not pushed, not released |
+| D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
+| Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | committed; its agent was running the new tests against the old source |
+| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | its agent had four of the five implemented |
+| D53, keyed clip weight | `.worktrees/animator-five` | designed below, not started |
+| D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
 | `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
+
+**`reset-at-default` can look dirty.** To prove its tests, the agent put the old source files back over its own commit.
+If it ended partway, those modifications are the old code: compare with `git diff HEAD` and restore them, never commit
+them.
 
 The agents belong to the session that started them and may end with it. Their worktrees keep what they wrote: read
 `git status` and `git log main..<branch>` there before deciding what is left. Their brief, to reuse for new lanes, is
 `~/.claude-msb/handoff/weasel-lane-brief.md`.
 
-## blits: first thing to check
+D9 was not benchmarked, and its new tests were not run against the old code.
 
-The first suite run failed nine tests, all since fixed in a commit but **not yet seen passing**. The logs of the second
-run are `blits-test2.log` and `blits-tc2.log` in `/private/tmp/claude-501/s/286178001224/scratchpad/`. If they are gone:
+## blits: what was built
 
-```
-cd ~/src/blits/.worktrees/weasel-five
-onto test -branch weasel-five > <log> 2>&1
-onto do -task <new name> -kind typecheck -expect 3m -env ALPO=npm -- sh -c 'npm run typecheck && npm run lint' > <log> 2>&1
-```
-
-`onto do` refuses without `-task`, and a piped `echo` hides that refusal's exit code. Green, squash the `WIP` and `fixup`
-commits into three (one per change) and merge to blits `main` locally. **Do not push or publish**: the next release has
+The reasoning is in blits' `docs/decisions.md` and `CHANGELOG.md`. **Do not push or publish it**: the next release has
 Breaking entries, so its level and its time are Mike's.
-
-What was built, with the reasoning in blits' `docs/decisions.md` and `CHANGELOG.md`:
 
 - `Transport.historyMs` / `Mix.historyMs`, settable. `history.ms` on the shared options object reads it live.
 - `remapStretches(remap, duration)` in `src/values/motion/easing/stretches.ts`.
@@ -56,9 +50,9 @@ What was built, with the reasoning in blits' `docs/decisions.md` and `CHANGELOG.
   them by name cannot work, while the frames are on the transport whoever reads. Signals are still read at the frame
   that reads.
 
-## The weasel side, once blits is merged
+## The weasel side of D42, D45, and D51
 
-weasel reads blits through the alpo link, or from npm once released. Libraries take it as a peer `^x.y` with an exact
+weasel pins blits from npm, so write these against `alpo link blits`; they merge only once a release carries the three. Libraries take it as a peer `^x.y` with an exact
 devDependency, so the ranges rise with the release.
 
 - **D42**, `packages/clock/src/clock.ts` and `history.ts` (`keepFor`): set `historyMs` whenever the span grows and
@@ -71,19 +65,19 @@ devDependency, so the ranges rise with the release.
   `'frames'`. `packages/labkit/src/clock/heldMix.ts` replays a run with its subjects followed for the same reason, so
   see whether that machinery can go.
 
-## animator: the designs, which need no blits
+## D53: the design
 
-**D9.** Give `ActiveAnimation` an inherited pause and scale beside its own. `rateOf` (`engine/schedule.ts`) and the
-scale in `engine/frame.ts` combine both; `timeScale()`, `isPaused()`, and `liveRows` keep reporting its own. `onRate`
-hands on the combined pause and scale, so a nested composite passes the product down. `stagger.ts` and `loop.ts` set
-only the inherited part, through a new call on the supervisor that reaches a child by its id. Three places read the own
-values today and need the combined ones: `loop.ts`'s `startPass`, which skips pacing at scale 1; `timeline/entry.ts`'s
-`revive`, whose fresh row would drop what it inherited; and `createTimeline.ts`'s `advancing`, `playsBackward`, and
-`rearm`. Runs handed to the compositor follow `onRate` in `engine/handoff/run.ts`.
-
-**D53.** Give `SampledTrack` and `ClipSampledTrack` a keyed weight, evaluated into the `weight: () => number` they
-already take, then use it in svg's CSS import (keyframes with no 0% or 100%) and for SMIL to-animations (`smil.ts`).
-skulkr fix runs were in `packages/svg`, so check `skulkr` before editing there.
+- `SampledTrack.weight` takes a third form, a list of `Keyframe<number>`, and `ClipSampledTrack.weight` a list of
+  `ClipKey`. `clip.ts` (`bindWeight`, `sampledToClip`) and `clipShape.ts` (`sampled`) read and check it.
+- `trackHolds.ts` samples it at the track's own `t` where it places the value, keeps it on the `Held` row, and hands the
+  hold a `weight` that reads that row. A move touches the hold, so `fixed` can stay true; check that against
+  `engine/holds.ts` first.
+- With `composite: 'replace'`, a weight eased from 0 to 1 over a constant value is a CSS keyframe list with no 0%, and 1
+  to 0 one with no 100%. Not yet checked: whether a weight past 1, from an overshooting easing, survives the fold
+  (`share` in `engine/holdFold.ts`), and what a value that cannot blend by number should do.
+- Then use it in svg's CSS import and for SMIL to-animations. The files in `packages/svg/src/animate` (`css.ts`,
+  `smil.ts`, `plan.ts`) are the writers, which must now write or refuse a keyed weight too; find the importers first.
+  skulkr fix runs were in `packages/svg`, so check `~/src/skulkr/bin/skulkr.mjs fix ls` before editing there.
 
 ## After that
 
