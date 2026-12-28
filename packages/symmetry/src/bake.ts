@@ -1,4 +1,4 @@
-import { UNION_OF_CHILDREN, heldInFrame, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
+import { UNION_OF_CHILDREN, heldInFrame, nodeAsShown, ownCopiesOf, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene, type SceneNode } from '@weasel-js/core';
 import { addInstance, clipFieldsOf, copyAll, keepShown, shownShift, unshown } from './bakeCopies';
 import { carryPose, isBox } from './carry';
 import { isSymmetryGroup } from './group';
@@ -17,7 +17,7 @@ export interface BakeResult {
 
 /**
  * Turn symmetry group `id` into a plain group holding its children and, for
- * every copy it drew, a real node: one undo step. A group nested inside that
+ * every copy it drew, a real node: one undo step. A node nested inside that
  * draws copies, a symmetry group or any other, is baked first, so the copies
  * hold real nodes for its copies too. A copy keeps its leaf's data, and its pose is
  * carried through the copy's transform by {@link carryPose}; a leaf whose pose
@@ -44,28 +44,13 @@ export function bakeSymmetry(scene: Scene<unknown, string, unknown>, id: NodeId,
 function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeResult {
   const skipped: NodeId[] = [];
   for (const child of [...scene.childrenOf(id)]) {
-    for (const inner of [...descendantGroups(scene, child)].reverse()) skipped.push(...bakeInBatch(scene, inner).skipped);
+    for (const inner of [...descendantCopiers(scene, child)].reverse()) skipped.push(...bakeInBatch(scene, inner).skipped);
   }
   const group = scene.get(id)!;
-  // The copies as drawn: from where the group shows, a scroll included.
-  const copies = group.kind === 'group' && group.copiesFromPose
-    ? group.copiesFromPose(worldPoseOf(scene, id, 'shown'), group) ?? [] : [];
-  const index = (group.parent === null ? scene.roots : scene.childrenOf(group.parent)).indexOf(id);
-  const data = isSymmetryGroup(scene, id) ? withoutSymmetry(group.data) : group.data;
-  const plain = scene.add({
-    kind: 'group',
-    layer: group.layer,
-    pose: group.pose,
-    data,
-    parent: group.parent,
-    index,
-    // A clipped group's clip goes on each instance below, clipping it as the live copy was, never on the whole.
-    ...withoutClip(statedFields(group)),
-    dependsOn: 'children',
-    derivePose: scene.registry.derivePose?.[UNION_OF_CHILDREN] ?? unionOfChildren,
-  });
-  const clipped = Object.keys(clipFieldsOf(group)).length > 0;
   const shownAt = worldPoseOf(scene, id, 'shown');
+  const copies = ownCopiesOf(nodeAsShown(scene.overrides, group), shownAt);
+  const plain = replaceCopier(scene, group);
+  const clipped = Object.keys(clipFieldsOf(group)).length > 0;
   const home = clipped ? addInstance(scene, group, plain, worldPoseOf(scene, id, 'document')) : plain;
   const children = [...scene.childrenOf(id)];
   // The plain group derives its pose from its children, so it is no frame and scrolls nothing: a scrolled group's
@@ -90,6 +75,27 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
   return { group: plain, skipped: [...new Set(skipped)] };
 }
 
+function replaceCopier(scene: Scene<unknown, string, unknown>, node: SceneNode<unknown, string, unknown>): NodeId {
+  const { id, layer, parent, pose } = node;
+  const index = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(id);
+  const fields = withoutClip(statedFields(node));
+  if (node.kind === 'mark') {
+    return scene.add({
+      kind: 'mark', layer, parent, index, pose, data: node.data, ...fields,
+      ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
+      ...(node.derivePose ? { derivePose: node.derivePose } : {}),
+      ...(node.derivePath ? { derivePath: node.derivePath } : {}),
+      ...(node.layout ? { layout: node.layout } : {}),
+    });
+  }
+  return scene.add({
+    kind: 'group', layer, parent, index, pose, ...fields,
+    data: isSymmetryGroup(scene, id) ? withoutSymmetry(node.data) : node.data,
+    dependsOn: 'children',
+    derivePose: scene.registry.derivePose?.[UNION_OF_CHILDREN] ?? unionOfChildren,
+  });
+}
+
 /** Point every node that derives from `from` at `to`, which stands in for it, so removing `from` takes none of them. */
 function retarget(scene: Scene<unknown, string, unknown>, from: NodeId, to: NodeId): void {
   const dependents = [...scene.nodes.values()].filter((n) => Array.isArray(n.dependsOn) && n.dependsOn.includes(from));
@@ -107,14 +113,14 @@ function withoutSymmetry(data: unknown): Record<string, unknown> {
   return rest;
 }
 
-/** Every group at or under `id` that draws copies, a symmetry group or any other: each is baked before the copies
+/** Every node at or under `id` that draws copies, a symmetry group or any other: each is baked before the copies
  *  around it are made, so a copy holds real nodes composed through both, never a live copier that would repeat in
  *  directions the outer copy did not turn or mirror. */
-function descendantGroups(scene: Scene<unknown, string, unknown>, id: NodeId): NodeId[] {
+function descendantCopiers(scene: Scene<unknown, string, unknown>, id: NodeId): NodeId[] {
   const out: NodeId[] = [];
   const walk = (n: NodeId): void => {
     const node = scene.get(n);
-    if (node?.kind === 'group' && node.copiesFromPose) out.push(n);
+    if (node?.copiesFromPose) out.push(n);
     for (const c of scene.childrenOf(n)) walk(c);
   };
   walk(id);

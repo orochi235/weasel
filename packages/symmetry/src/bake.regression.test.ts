@@ -57,3 +57,18 @@ it('reports paint cut by a clip on another plane', () => {
   expect(result.skipped).toEqual([mark]);
   expect(scene.childrenOf(result.group)).toEqual([parent]);
 });
+
+it('bakes a nested mark’s child copies without repeating its own paint', () => {
+  const { scene, group, bake, shown } = setup();
+  const mark = scene.add({
+    kind: 'mark', layer: 'main', parent: group, pose: box(20), data: { name: 'parent' },
+    copiesFromPose: () => [[1, 0, 0, 1, 100, 0]],
+  });
+  scene.add({ kind: 'mark', layer: 'main', parent: mark, pose: box(5), data: { name: 'child' } });
+  bake();
+  const xs = (name: string) => [...scene.nodes.values()]
+    .filter((n) => (n.data as { name?: string } | undefined)?.name === name)
+    .map((n) => shown(n.id).x).sort((a, b) => a - b);
+  expect(xs('parent')).toEqual([-30, 20]);
+  expect(xs('child')).toEqual([-135, -35, 25, 125]);
+});
