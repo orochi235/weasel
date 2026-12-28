@@ -284,3 +284,25 @@ it('reports the loss of live rounded corners when a trim splits the fill and str
   }], { onWarn: (warning) => warnings.push(warning) });
   expect(warnings).toContainEqual(expect.stringContaining('editable corners and trim cannot be restored'));
 });
+
+const elbow = (stroke: NonNullable<SvgPathNode['stroke']>, rounded = true): SvgPathNode => ({
+  kind: 'path',
+  path: {
+    ...pathFromD('M0 0L100 0L100 100'),
+    ...(rounded ? { corners: [null, { shape: 'round', radius: 20 }, null] } : {}),
+  } as PolygonPath,
+  fill: { kind: 'none' },
+  stroke,
+});
+
+it.each([
+  { paint: INK, opacity: 0.4 },
+  { paint: { kind: 'solid' as const, color: 'rgba(0, 0, 0, 0.4)' } },
+])('draws a translucent shaft and its mid marks as one outline (%j)', (paint) => {
+  for (const rounded of [true, false]) {
+    const stroke = { width: 2, markerMid: 'dot', ...(rounded ? {} : { markerEnd: 'arrow' }), ...paint };
+    const svg = serializeSvg([elbow(stroke, rounded)]);
+    expect(elements(svg).filter((tag) => attr(tag, 'wzl:role') === 'stroke-outline')).toHaveLength(1);
+    expect(svg).not.toContain('wzl:role="stroke-marks"');
+  }
+});

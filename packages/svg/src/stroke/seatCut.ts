@@ -21,13 +21,16 @@ function insetOf(ref: SvgStroke['markerStart'], width: number): number {
   return ref === undefined || !seats(ref) ? 0 : markerInset(ref, width);
 }
 
-/** `path` cut back for `stroke`'s seated heads, or `null` when it seats none: no head that seats, an
- *  outlined stroke, or a path that is not one open subpath. */
+/** Insets SVG can seat, independent of whether the stroke needs an outline. */
+export function seatInsets(stroke: SvgStroke): { start: number; end: number } {
+  const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
+  return { start: insetOf(stroke.markerStart, width), end: insetOf(stroke.markerEnd, width) };
+}
+
+/** `path` cut back for the seated heads of a single open shaft drawn natively. */
 export function seatCutOf(path: Path, stroke: SvgStroke): SeatCut | null {
   if (path.kind !== 'polygon' || writesOutlineOn(path, stroke)) return null;
-  const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
-  const start = insetOf(stroke.markerStart, width);
-  const end = insetOf(stroke.markerEnd, width);
+  const { start, end } = seatInsets(stroke);
   if (!(start > 0) && !(end > 0)) return null;
   if (splitSubpaths(path).length !== 1 || splitByClosure(path).closed !== null) return null;
   return { path: trimPathEnds(path, start, end), start: start > 0, end: end > 0 };

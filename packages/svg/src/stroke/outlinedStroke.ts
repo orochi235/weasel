@@ -4,9 +4,11 @@
  * stroke once wherever it covers, where separate SVG elements darken where they overlap, so such a stroke
  * is outlined rather than split, as heads that eat the whole line are (`headsEatShaft`).
  */
-import { splitSubpaths, type Path, type PolygonPath } from '@weasel-js/geom';
+import { splitByClosure, splitSubpaths, type Path, type PolygonPath } from '@weasel-js/geom';
 import { isGradientPaint, tryParseColor, type Paint } from '@weasel-js/paint';
 import { trimmedPath, trimmedRuns, type TrimmedPath, type TrimmedRun } from '@weasel-js/stroke';
+import { midsNeedOwnPath } from './midMarks';
+import { seatInsets } from './seatCut';
 import { writesOutline } from './strokeOutlineSvg';
 import type { SvgNode, SvgStroke } from '../types';
 
@@ -49,7 +51,12 @@ function strokedInParts(path: Path, stroke: SvgStroke): boolean {
   const cut = trimmedPath(path, stroke.trim);
   if (!cut) return false;
   if (stroke.trim !== undefined && strokeRunsOf(cut, stroke).length > 1) return true;
-  return marked(stroke) && splitSubpaths(cut.path as PolygonPath).length > 1;
+  if (marked(stroke) && splitSubpaths(cut.path as PolygonPath).length > 1) return true;
+  if (midsNeedOwnPath(path, stroke)) return true;
+  if (stroke.markerMid === undefined || cut.path.kind !== 'polygon' || cut.fromClosed[0]
+    || splitByClosure(cut.path).open === null) return false;
+  const { start, end } = seatInsets(stroke);
+  return start > 0 || end > 0;
 }
 
 /** Whether `stroke` on `path` is written as its outline: one SVG cannot draw, or a see-through one it would

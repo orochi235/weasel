@@ -11493,3 +11493,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   corner specs in SVG. They apply only while the visible path data matches the writer's stamp. A trim drawn as one
   path keeps its trim, and a trim drawn in several paths reports the loss of editable geometry
   (`svg.stroke~b1` D51).
+
+- 2026-12-28 (scour fix 2410): SVG export outlines a see-through stroke whose mid markers would
+  otherwise draw on a separate path. Line-painted heads and the shaft share one application of the stroke paint
+  (svg.stroke~b2 D55, D57).
