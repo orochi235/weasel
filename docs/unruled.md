@@ -11322,3 +11322,9 @@ Calls the lanes made without a ruling:
   which covers more of the glass, was the alternative (`hud.loupe~b2` D41).
 - 2026-12-27 (the fixer's call, scour fix 2128): a loupe too narrow for all its zoom labels shows every second, third,
   or later stop's, counted from the current one. Smaller type was the alternative (`hud.loupe~b2` D32).
+
+## blits-backed clocks and timelines (2026-12-27)
+
+- 2026-12-27 (the agent's call): an event exactly where a nested timeline's remap curve turns from running back to running
+  forward does not fire as the clock sets out again, since it came to that event running back; a seek that lands there fires
+  it. Firing it on the way out, as a pass's start does, was the alternative (`animator.timeline` D45).

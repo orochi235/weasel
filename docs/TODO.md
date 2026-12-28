@@ -1281,14 +1281,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   (ItemList and others) both use it. Closes when a touch swipe scrolls a full Tree and a held press reorders a row, in a
   browser test.
 
-- **(P3) [agent] A nested timeline whose remap curve turns back fires its forward stretches only on short frames, and
-  never books them (scour animator.timeline D45).** `forwardRuns` and `passRun` (animator `timeline/nestedClock.ts`)
-  compare only the clock's two ends, so a curve that goes back and then forward loses its forward stretch over a long
-  frame or a whole pass. Curves are blits', so it comes first there: a function answering a remap's monotone stretches
-  (bezier extrema, `linear` points, steps, functions). Then split both on it, and place each event by its own stretch.
-  Closes when, for a curve that turns back, a test fires and books the same events over one long frame as over 1 ms
-  frames.
-
 - **(P2) [agent] The Paste button and Cmd+V keep separate paste runs, so alternating them stacks copies (scour
   apps.guide-stoat.src.steps.27-clipboard_2 D23).** `useClipboardOps` keys its run on the in-memory items and
   `kitWeaselJsonHandler` on the canvas's adapter and the payload text, so neither sees the other's steps, nor does a
