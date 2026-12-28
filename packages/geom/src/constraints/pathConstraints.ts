@@ -54,6 +54,8 @@ export function solvePathConstraints(
   const oriented = constraints.map((c) => orientOnPath(c, next));
   const undrawn = oriented.flatMap((o, i) => (o ? [] : [i]));
   const result = solveConstraints(points, oriented.map((o, i) => o?.constraint ?? constraints[i]), {
+    float32: true,
+    storedFrom: points.map(() => path.origin),
     ...opts,
     skip: [...(opts.skip ?? []), ...undrawn],
     ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
