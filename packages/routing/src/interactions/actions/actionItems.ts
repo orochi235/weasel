@@ -75,16 +75,22 @@ function shown(action: Action, v?: ActionVariant): Pick<ActionItem, 'description
   };
 }
 
+const UNSEGMENTED_SCRIPT = /\p{Script_Extensions=Han}|\p{Script_Extensions=Hiragana}|\p{Script_Extensions=Katakana}|\p{Script_Extensions=Thai}|\p{Script_Extensions=Lao}|\p{Script_Extensions=Khmer}|\p{Script_Extensions=Myanmar}/u;
+const normalizeTitle = (s: string) => s.normalize('NFC').toLowerCase();
+const titleWords = (s: string) => s.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+
 /** How a palette titles `item`: a variant reads as its action's
  *  label and its own ("New: A4"), unless its label already holds the action's
- *  as whole words ("Zoom In", "Reset Zoom"). */
+ *  as whole words ("Zoom In", "Reset Zoom") or in text written without word spaces. */
 export function actionItemTitle(item: ActionItem): string {
   if (item.key === item.action.id) return item.label;
-  const words = (s: string) => s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  const head = words(item.action.label);
-  const label = words(item.label);
-  for (let i = 0; i + head.length <= label.length; i++) {
-    if (head.every((w, j) => label[i + j] === w)) return item.label;
+  const head = normalizeTitle(item.action.label);
+  const label = normalizeTitle(item.label);
+  const words = titleWords(head);
+  const variantWords = titleWords(label);
+  if (words.length === 1 && UNSEGMENTED_SCRIPT.test(head) && label.includes(head)) return item.label;
+  for (let i = 0; i + words.length <= variantWords.length; i++) {
+    if (words.every((word, j) => variantWords[i + j] === word)) return item.label;
   }
   return `${item.action.label}: ${item.label}`;
 }
