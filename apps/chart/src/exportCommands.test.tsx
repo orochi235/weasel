@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider, documentOf, placedPagesOf, renamePage, type Scene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, addPage, documentOf, movePage, placedPagesOf, removePage, renamePage, type Scene } from '@weasel-js/core';
 import type { ExportScene } from '@weasel-js/export';
 import { App } from './App';
 import { chartPrefs } from './prefs';
@@ -22,6 +22,7 @@ const readPages = (call: readonly unknown[]): unknown => {
 };
 const noPages = vi.hoisted(() => ({ on: false }));
 const between = vi.hoisted(() => ({ on: false }));
+const svgRename = vi.hoisted(() => ({ on: false, cleanup: () => {} }));
 const svgWarns = vi.hoisted(() => ({ on: false }));
 
 vi.mock('@weasel-js/storage', async (actual) => ({
@@ -35,6 +36,12 @@ vi.mock('@weasel-js/diagram-formats', async (actual) => {
     ...real,
     exportPageSvg: (...args: Parameters<typeof real.exportPageSvg>) => {
       if (svgWarns.on) args[2]?.onDiagnostic?.({ kind: 'font', subject: 'serif', message: 'a font this export uses failed to load' });
+      if (svgRename.on) {
+        const scene = args[0] as Scene<unknown, string>;
+        const page = placedPagesOf(scene)[0]!;
+        renamePage(scene, page.id, 'Renamed');
+        svgRename.cleanup = () => renamePage(scene, page.id, page.name ?? 'Page 1');
+      }
       return real.exportPageSvg(...args);
     },
     exportPagePng: png,
@@ -71,6 +78,9 @@ afterEach(() => {
   noPages.on = false;
   between.on = false;
   svgWarns.on = false;
+  svgRename.on = false;
+  svgRename.cleanup();
+  svgRename.cleanup = () => {};
   chartPrefs().reset();
   localStorage.clear();
 });
@@ -92,6 +102,14 @@ describe('File › Export', () => {
     expect(saved[0]!.name).toBe('Page 1.svg');
     expect(saved[0]!.blob.type).toBe('image/svg+xml');
     expect(await saved[0]!.blob.text()).toMatch(/^<svg[^>]* viewBox="0 0 1056 816"/);
+  });
+
+  it('uses the same title and filename for an SVG drawn after a rename', async () => {
+    svgRename.on = true;
+    exportAs('Page as SVG');
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.name).toBe('Renamed.svg');
+    expect(await saved[0]!.blob.text()).toContain('<title>Renamed</title>');
   });
 
   it('downloads the page as a PNG at the scale picked, named for the page and the scale', async () => {
@@ -123,6 +141,30 @@ describe('File › Export', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]!.name).toBe('chart.pdf');
     expect(readPages(pdf.mock.calls[0]!)).toEqual([expect.objectContaining({ name: 'Page 1', x: 0, y: 0 })]);
+  });
+
+  it('reads additions, deletions, and reorderings before drawing the PDF', async () => {
+    let restore = () => {};
+    pdf.mockImplementationOnce(async (raw, pages) => {
+      const scene = raw as Scene<unknown, string>;
+      const [first] = placedPagesOf(scene);
+      addPage(scene, { id: 'new', name: 'Added', width: 500, height: 400 });
+      addPage(scene, { id: 'other', name: 'Other', width: 500, height: 400 });
+      movePage(scene, 'other', 0);
+      removePage(scene, first!.id);
+      restore = () => { for (let i = 0; i < 4; i++) scene.undo(); };
+      expect(readPages([raw, pages])).toEqual([
+        expect.objectContaining({ name: 'Other' }),
+        expect.objectContaining({ name: 'Added' }),
+      ]);
+      return new Blob(['%PDF']);
+    });
+    try {
+      exportAs('Pages as PDF');
+      await waitFor(() => expect(saved).toHaveLength(1));
+    } finally {
+      act(restore);
+    }
   });
 
   it('reports what the PDF could not carry', async () => {
