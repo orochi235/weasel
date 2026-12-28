@@ -172,13 +172,20 @@ class ChainStyle {
     return chain.some((e) => shiftsRun(this.own(chain, e)));
   }
 
+  /** The font size around `chain[i]`, in user units. */
+  private sizeAround(chain: readonly Element[], i: number): number {
+    return fontSizeOf(this.style(chain.slice(0, i)));
+  }
+
   /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity.
    *  Shifts nest: each tspan's is measured from the baseline the ones around it moved, so two or more add up. `flat` is the element under them the text is taken from,
    *  where that is none of them. */
   run(chain: readonly Element[], text: string, flat?: Element): StyledRun {
     const out = this.merged(chain, text);
     const shifting = chain.filter((e) => shiftsRun(this.own(chain, e)));
-    if (shifting.length > 1) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
+    // A lone script on text of another size climbs by that size, where the run's preset is of the root's.
+    const resized = out.script != null && shifting.some((e) => this.sizeAround(chain, chain.indexOf(e)) !== this.rootSize);
+    if (shifting.length > 1 || resized) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
     // A shift of zero only stood for a reset of an outer tspan's.
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
     const opacity = chain.reduce((o, e) => o * (ownOf(e, 'tspan', 'opacity') ?? 1), 1);
@@ -234,7 +241,7 @@ class ChainStyle {
     if (own.script == null) return own.baselineShift ?? 0;
     const face = resolveRunFace(this.merged(chain.slice(0, i + 1), ''), resolveTextStyle(this.textStyle));
     const { shift } = scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[own.script];
-    return (shift * fontSizeOf(this.style(chain.slice(0, i)))) / this.rootSize;
+    return (shift * this.sizeAround(chain, i)) / this.rootSize;
   }
 
   /** `run` with the fill and stroke it inherits from the node spelled out. */
