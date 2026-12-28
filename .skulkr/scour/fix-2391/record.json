@@ -1,0 +1,344 @@
+{
+ "run": 2391,
+ "areas": [
+  {
+   "area": "icons-plugin_2",
+   "ledgerCommit": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/gens.ts",
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/rewrite.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/virtual.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Package-root icon tables beside `src` (scour) — fixed `1134ae97ea`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Icon tables from excluded workspace packages (scour) — fixed `1134ae97ea`. Recorded the package-boundary rule in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Icon tables beside symlinked generators (scour) — fixed `56dcf17654`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Built tables for namespaces without a source replacement (scour) — fixed `ad4aaf20c4`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Installed package removal during discovery (scour) — fixed `9baee12065`. Verified with a temporary race probe.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Dependency removal during path resolution (scour) — fixed `9baee12065`. Verified seed and transitive dependency removal with temporary race probes.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "[D50] pnpm workspace without `packages` (scour) — not a defect (pnpm includes only the root when `packages` is omitted). [pnpm documentation](https://pnpm.io/settings#packages)",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Dependencies of unlinked workspace members (scour) — fixed `13052a3c75`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] TSX generator fallback for a `.js` specifier (scour) — fixed `67276173dc`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "[D52] esbuild generator resolution order (scour) — not a defect (no longer applies). Commit `db4d354887` uses esbuild’s resolver, and the existing `resolveExtensions` regression test passed.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Rewritten calls joining `else` or `do` (scour) — fixed `7b0b3e2815`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Trailing slash selecting the default virtual module (scour) — fixed `166fe7d462`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2391-icons-plugin_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/icons-plugin/src/plugin.build.test.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.4955917,
+     "minutes": 6.178966666666667
+    },
+    {
+     "n": 2,
+     "on": "6f7c11c5a8264b1415f0170c832fc51a2df079e4",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/outputs.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/gens.ts",
+        "packages/icons-plugin/src/collect.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/icons-plugin/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/gens.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/icons-plugin/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/icons-plugin/src/scope.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Stale watch exclusions after closing a watcher (scour) | fixed e2f08cc7ff",
+       "sha": "e2f08cc7ff"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Single-file output blocked unrelated directory watches (scour) | fixed e2f08cc7ff",
+       "sha": "e2f08cc7ff"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] CommonJS source failed the icon scan (scour) | fixed 848da203a0",
+       "sha": "848da203a0"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Type-only namespaces hid runtime icon imports (scour) | fixed fe3d3e8151",
+       "sha": "fe3d3e8151"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Merged namespace exports failed to shadow icon imports (scour) | fixed fe3d3e8151",
+       "sha": "fe3d3e8151"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Unrelated `createRequire` methods counted as Node loaders (scour) | fixed c57c42681b",
+       "sha": "c57c42681b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Renamed Node loaders escaped discovery (scour) | fixed c57c42681b",
+       "sha": "c57c42681b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A local Node loader named `icon` was rewritten (scour) | fixed c57c42681b",
+       "sha": "c57c42681b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Parameter bindings hid icon imports in decorators (scour) | fixed 4296c0b4ff",
+       "sha": "4296c0b4ff"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2391-icons-plugin_2-b2",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/icons-plugin/src/plugin.build.test.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8332536,
+     "minutes": 11.02655
+    }
+   ]
+  }
+ ],
+ "commit": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+ "on": "main",
+ "started": "2026-12-28T15:15:25.270Z"
+}
