@@ -11,4 +11,3 @@ export function cssRulesOf(sheet: CSSStyleSheet): CSSRuleList | null {
     return null;
   }
 }
-
