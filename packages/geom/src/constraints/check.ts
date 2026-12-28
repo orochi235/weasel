@@ -106,7 +106,8 @@ export interface UnsatisfiedConstraintsOptions {
   storedFrom?: readonly ({ x: number; y: number } | undefined)[];
   /**
    * The same for each anchor's `reference`, where the points are an edit of a stored path. A constraint whose
-   * anchors all left their references by one translation is then allowed the rounding they had there as well.
+   * anchors share one translation from their references and whose measured handles keep their offsets
+   * is then allowed the rounding they had there as well.
    */
   referenceFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
@@ -131,7 +132,7 @@ export function unsatisfiedConstraints(
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
   const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
-  const roundingFor = opts.float32 && param > 0 ? storedRounding(points, x, opts) : undefined;
+  const roundingFor = opts.float32 && param > 0 ? storedRounding(points, opts) : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!constraintApplies(c, points)) {

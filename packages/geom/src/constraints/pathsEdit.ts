@@ -10,8 +10,9 @@ import { unsatisfiedConstraints } from './check';
 import { anchorsBefore, nextAnchorsOver, pathAnchorPoints, withAnchorPoints } from './pathConstraints';
 import { orientedMaps, orientOnPath } from './orient';
 import { anchorsTurned, remapThrough } from './remap';
-import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
+import type { ConstraintPoint, HandleRef } from './points';
 import type { ConstraintProjection, ConstraintProjections } from './projection';
+import { sameHandleOffset } from './rounding';
 import { solveConstraints } from './solve';
 import { constraintAnchors, constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
@@ -98,23 +99,12 @@ function handlesMoved(
   nowFrom: readonly Origin[],
   referenceFrom: readonly Origin[],
 ): HandleRef[] {
-  // Translating an anchor moves its handles by the same amount, but a path stores each coordinate as a
-  // float32 offset from its origin, which rounds the anchor and the handle apart by up to an ulp of either.
-  const near = (i: number, r: ConstraintPoint, h: ConstraintPoint['inHandle'], g: ConstraintPoint['inHandle']) => {
-    if (!h || !g) return h === g;
-    const p = now[i];
-    const [o, q] = [nowFrom[i] ?? { x: 0, y: 0 }, referenceFrom[i] ?? { x: 0, y: 0 }];
-    const close = (a: number, b: number, c: number, d: number, oa: number, oc: number) =>
-      Math.abs((b - a) - (d - c))
-        <= FLOAT32_EPSILON * (Math.abs(a - oa) + Math.abs(b - oa) + Math.abs(c - oc) + Math.abs(d - oc)) + 1e-12;
-    return close(p.x, h.x, r.x, g.x, o.x, q.x) && close(p.y, h.y, r.y, g.y, o.y, q.y);
-  };
   return now.flatMap((p, anchor) => {
     const r = reference[anchor];
     if (!r) return [];
     const sides: HandleRef[] = [];
-    if (!near(anchor, r, p.inHandle, r.inHandle)) sides.push({ anchor, side: 'in' });
-    if (!near(anchor, r, p.outHandle, r.outHandle)) sides.push({ anchor, side: 'out' });
+    if (!sameHandleOffset(p, r, 'inHandle', nowFrom[anchor], referenceFrom[anchor])) sides.push({ anchor, side: 'in' });
+    if (!sameHandleOffset(p, r, 'outHandle', nowFrom[anchor], referenceFrom[anchor])) sides.push({ anchor, side: 'out' });
     return sides;
   });
 }
@@ -235,8 +225,6 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     const r = reference[i];
     return !r || r.x !== p.x || r.y !== p.y;
   });
-  // An anchor the edit left alone still carries the rounding its path stored into it before; any other was stored afresh.
-  const storedFrom = nowFrom.map((o, i) => (movedOff[i] ? o : referenceFrom[i]));
   const solved = solveConstraints(nowAll, kept, {
     held: nowAll.flatMap((_, i) => (movedOff[i] ? [i] : [])),
     locked: new Set(nowAll.flatMap((_, i) => (items[itemOf(i, nowStart).item].locked ? [i] : []))),
@@ -247,7 +235,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     axisAngles: from.map((old) => angles[old]),
     projections: remapped.map((r) => mapsOf(r.from, r.slots)),
     float32: true,
-    storedFrom,
+    storedFrom: nowFrom,
     referenceFrom,
   });
   const failing = new Set(solved.unsatisfied);

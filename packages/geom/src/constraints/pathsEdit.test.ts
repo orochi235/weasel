@@ -345,3 +345,32 @@ it('keeps the edited handle after reversing its subpath', () => {
   expect(anchor.outHandle).toEqual({ x: -15, y: 3 });
   expect(anchor.inHandle!.y).toBeLessThan(0);
 });
+
+
+it('uses the new origin for both ends when only one endpoint moved', () => {
+  const before = new PathBuilder().setOrigin(0, 0).moveTo(0, 1e6).lineTo(10, 1e6).build() as PolygonPath;
+  const after = new PathBuilder().setOrigin(0, 1e6).moveTo(0, 1e6).lineTo(15, 1e6 + 0.05).build() as PolygonPath;
+  const r = constrainPathsEdit([{ before, after, constraints: [{ kind: 'horizontal', segment: [0, 1] }], locked: true }]);
+  expect(r.items[0].unsatisfied).toEqual([0]);
+  expect(r.converged).toBe(false);
+});
+
+
+it('does not carry rounding for an edited tangent handle', () => {
+  const before = new PathBuilder().setOrigin(0, 0).moveTo(-50, 1e6).curveTo(-40, 1e6, -10, 1e6, 0, 1e6)
+    .curveTo(10, 1e6, 40, 1e6, 50, 1e6).build() as PolygonPath;
+  const after = new PathBuilder().setOrigin(0, 0).moveTo(-50, 0).curveTo(-40, 0, -10, 0, 0, 0)
+    .curveTo(10, 0.1, 40, 0, 50, 0).build() as PolygonPath;
+  const r = constrainPathsEdit([{ before, after, constraints: [{ kind: 'tangent', anchor: 1 }], locked: true }]);
+  expect(r.items[0].unsatisfied).toEqual([0]);
+  expect(r.converged).toBe(false);
+});
+
+
+it('carries rounding across a rebase that leaves both anchors where they are', () => {
+  const before = new PathBuilder().setOrigin(0, 0).moveTo(0, 1e6).lineTo(10, 1e6 + 0.0625).build() as PolygonPath;
+  const after = new PathBuilder().setOrigin(0, 1e6).moveTo(0, 1e6).lineTo(10, 1e6 + 0.0625).build() as PolygonPath;
+  const r = constrainPathsEdit([{ before, after, constraints: [{ kind: 'horizontal', segment: [0, 1] }], locked: true }]);
+  expect(r.converged).toBe(true);
+  expect(r.items[0].unsatisfied).toEqual([]);
+});
