@@ -136,8 +136,17 @@ describe('a pointer let go of or canceled off the surface', () => {
     const { fire, hovers } = mount();
     fire('pointermove', 50);
     fire('pointerdown', 50, 1);
-    fire('pointerup', 250);
+    fire('pointerup', -20);
     expect(offs(hovers)).toBe(0);
+  });
+
+  it('crosses out of the view it was pressed in as an uncaptured release lands in another', () => {
+    const { fire, hovers } = mount();
+    fire('pointermove', 50);
+    fire('pointerdown', 50, 1);
+    fire('pointerup', 250);
+    expect(offs(hovers)).toBe(1);
+    expect(hovers().at(-1)).toMatchObject({ on: 'root', ev: { off: true, crossed: true } });
   });
 
   it('leaves once as the browser cancels it', () => {
