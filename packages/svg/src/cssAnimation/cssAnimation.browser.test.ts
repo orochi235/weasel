@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
 import { parseSvg } from '../index';
 import { INTERPOLATIONS, type InterpolationName } from '../smil/interpolations';
-import { cssTransformMatrix } from './cssTransformTrack';
+import { cssTransformMatrix, cssTransformRest } from './cssTransformTrack';
 
 const SVG = (css: string, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><style>${css}</style>${body}</svg>`;
@@ -107,21 +107,29 @@ function compareStackedOpacity(css: string, body: string, times: number[]): void
   }
 }
 
-/** `parsed`'s whole clip played on one target of number lists, committed at `own`: what it holds at each time, by the target's name. */
-function listsAt(svg: string, own: number[], times: number[]): { name: string; values: number[][] } {
+/** `parsed`'s whole clip played on one target of number lists, committed at what `own` gives for its name: what it holds at each time. */
+function listsAt(svg: string, own: (name: string) => number[], times: number[]): { name: string; values: number[][] } {
   const parsed = parseSvg(svg);
   expect(parsed.warnings).toEqual([]);
-  let committed = own;
   let name = '';
-  const target = createTarget<number[]>({ get: () => committed, set: (v) => { committed = v; } });
+  let committed: number[] = [];
+  let target: ReturnType<typeof createTarget<number[]>> | undefined;
   let clock = 0;
   const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
-  const binder = { target: (n: string) => { name = n; return target; }, interpolate: INTERPOLATIONS };
+  const binder = {
+    target: (n: string) => {
+      if (target) return target;
+      name = n;
+      committed = own(n);
+      return (target = createTarget<number[]>({ get: () => committed, set: (v) => { committed = v; } }));
+    },
+    interpolate: INTERPOLATIONS,
+  };
   const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, binder), autoplay: false });
   const values = times.map((t) => {
     timeline.seek(t);
     hosted.tick(clock += 16);
-    return target.read();
+    return target!.read();
   });
   hosted.dispose();
   return { name, values };
@@ -228,11 +236,11 @@ describe('CSS animation import against Chromium', () => {
       const m = el.getCTM()!;
       return [m.a, m.b, m.c, m.d, m.e, m.f];
     });
-    const moved = listsAt(turns, [], times);
+    const moved = listsAt(turns, (name) => cssTransformRest(name.split('.transform.')[1], [1, 0, 0, 1, 0, 0]), times);
     times.forEach((t, i) => near(cssTransformMatrix(moved.name.split('.transform.')[1], moved.values[i]), matrices[i], `transform at ${t}`));
     const fills = SVG('@keyframes a { from { fill: #ff0000 } to { fill: #0000ff } } @keyframes b { to { fill: #00ff00 } } #r { animation: a 2s linear, b 1s linear 200ms }', RECT);
     const colors = browserAt(fills, times, (el) => (getComputedStyle(el).fill.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Number(n) / 255));
-    const shown = listsAt(fills, [0, 0, 0, 1], times);
+    const shown = listsAt(fills, () => [0, 0, 0, 1], times);
     times.forEach((t, i) => near(shown.values[i].slice(0, 3), colors[i], `fill at ${t}`));
   });
 
