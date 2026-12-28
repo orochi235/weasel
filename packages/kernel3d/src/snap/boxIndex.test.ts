@@ -207,3 +207,31 @@ it('offers a visible corner to a probe just past the far plane', () => {
   const source = boxSnapSource({ scene, viewport: () => vp, bounds: () => ({ min: target, max: target }) });
   expect([...source.collect(q)]).toContainEqual(expect.objectContaining({ probe: 'corner', locus: { at: target, dirs: [] } }));
 });
+
+it('reads shown visibility for both scan and cached snap boxes', () => {
+  const parent = 'parent' as NodeId;
+  const child = 'child' as NodeId;
+  const scene = createScene<Data, 'solids', Pose3>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],
+    initial: [
+      { id: parent, kind: 'group', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} },
+      { id: child, parent, kind: 'mark', layer: 'solids', pose: pose3({ x: 1, y: 0, z: 0 }), data: {}, hidden: true },
+    ],
+  });
+  const w: World3d<Data, 'solids'> = { scene, viewport: () => ({ camera: createCamera({}), width: 800, height: 600 }) };
+  const scan = unindexed(w);
+  const near = [[-10, -10, -10, 10, 10, 10]];
+  const count = (world: typeof w) => snapBoxes(world, [], near).length;
+  expect(count(w)).toBe(0);
+  expect(count(w)).toBe(0);
+  const builds = snapBoxIndexBuildCount();
+  scene.overrides.set(child, { hidden: false });
+  expect([count(scan), count(w)]).toEqual([1, 1]);
+  scene.overrides.set(parent, { hidden: true });
+  expect([count(scan), count(w)]).toEqual([0, 0]);
+  scene.overrides.set(parent, { hidden: false });
+  expect([count(scan), count(w)]).toEqual([1, 1]);
+  scene.overrides.set(child, { hidden: true });
+  expect([count(scan), count(w)]).toEqual([0, 0]);
+  expect(snapBoxIndexBuildCount()).toBe(builds);
+});

@@ -1,7 +1,7 @@
 /** The 3D world every dep is built from: core's scene with a `Pose3`, the
  *  viewport it is seen through, and how wide each node is. */
 
-import { nodeAsShown, type Scene, type SceneNode } from '@weasel-js/core/engine';
+import { nodeAsShown, shownLookup, type Scene, type SceneNode } from '@weasel-js/core/engine';
 import { DRAWS_SELF, DRAWS_STAND_IN, drawnParts, nodeGates, partsAtRung, worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
 import { type NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
@@ -123,8 +123,12 @@ export function worldBoxes<TData, TLayer extends string>(
 export function drawsItself<TData, TLayer extends string>(
   scene: Scene3d<TData, TLayer>,
 ): (node: Node3d<TData, TLayer>) => boolean {
-  const gates = nodeGates(scene);
-  return (node) => (gates.parts(node) & DRAWS_SELF) !== 0;
+  const shown = shownLookup(scene);
+  const gates = nodeGates({ layers: scene.layers, ...shown });
+  return (node) => {
+    const current = shown.get(node.id);
+    return current !== undefined && (gates.parts(current) & DRAWS_SELF) !== 0;
+  };
 }
 
 /** `ids` and everything under them. */
