@@ -55,7 +55,10 @@ function blends(mix: Mix, beneath: readonly Moved[]): boolean {
 
 /** Whether an easing into or out of an end `mix` gives no value for goes past it or past the keyframe beside it. */
 const pastItsEnds = ({ stops }: Mix, a: CssAnimation): boolean =>
-  stops.some((s, i) => i > 0 && s.under !== stops[i - 1].under && overshoots(stops[i - 1].easing === null ? a.easing : stops[i - 1].easing));
+  stops.slice(1).some((to, i) => {
+    const { under, easing } = stops[i];
+    return to.under !== under && overshoots(easing === null ? a.easing : easing);
+  });
 
 /**
  * `layers`, bottom first, each left with a {@link Mix} only where it can take up what `beneathOf` says shows under it:
