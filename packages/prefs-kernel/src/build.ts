@@ -15,7 +15,8 @@ export type PrefPlainRest<L> = Omit<PrefLeafRest<L>, 'auto' | 'encoding' | 'clea
 /** {@link PrefLeafRest} for a leaf that is never `clearable`, since a builder is given its default. */
 export type PrefPinnedRest<L> = PrefLeafRest<L> & { clearable?: never };
 
-type StorageOption<R, K extends 'auto' | 'encoding'> =
+/** The storage option `K` as the options `R` declare it: held, or absent where `R` makes it optional. */
+export type PrefStorageOption<R, K extends 'auto' | 'encoding'> =
   K extends keyof R
     ? undefined extends R[K]
       ? { [P in K]?: never } | { [P in K]-?: Exclude<R[K], undefined> }
@@ -24,7 +25,7 @@ type StorageOption<R, K extends 'auto' | 'encoding'> =
 
 /** A builder's leaf with the declared storage options preserved, including each possibility for an optional option. */
 export type PrefBuiltLeaf<L, R> = R extends object
-  ? Omit<L, keyof R & ('auto' | 'encoding')> & StorageOption<R, 'auto'> & StorageOption<R, 'encoding'>
+  ? Omit<L, keyof R & ('auto' | 'encoding')> & PrefStorageOption<R, 'auto'> & PrefStorageOption<R, 'encoding'>
   : L;
 
 /** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
@@ -87,10 +88,10 @@ function enumLeaf(name: string, def: string, options: EnumChoices<string>, rest?
   return builtLeaf('enum', name, def, rest, { options: full });
 }
 
-type BranchDiscriminator = 'kind' | 'members' | 'children';
-type BranchOptions<B> = Omit<B, 'name' | BranchDiscriminator> & Partial<Record<BranchDiscriminator, never>>;
+/** What a group or section builder takes after its name and entries: the branch's other fields. */
+export type PrefBranchOptions<B> = Omit<B, 'name' | 'kind' | 'members' | 'children'> & { kind?: never; members?: never; children?: never };
 
-function branchOptions<B extends Partial<Record<BranchDiscriminator, never>>>(options: B | undefined) {
+function branchOptions<B extends { kind?: never; members?: never; children?: never }>(options: B | undefined) {
   if (options === undefined) return undefined;
   const { kind: _kind, members: _members, children: _children, ...rest } = options;
   return rest;
@@ -107,7 +108,7 @@ export const pref = {
   group<const C extends Record<string, PrefLeaf | PrefGroup>>(
     name: string,
     children: C,
-    options?: BranchOptions<PrefGroup>,
+    options?: PrefBranchOptions<PrefGroup>,
   ): Omit<PrefGroup, 'children'> & { children: C } {
     return { ...branchOptions(options), name, children };
   },
@@ -116,7 +117,7 @@ export const pref = {
   section<const M extends Record<string, PrefLeaf | PrefSection>>(
     name: string,
     members: M,
-    options?: BranchOptions<PrefSection>,
+    options?: PrefBranchOptions<PrefSection>,
   ): Omit<PrefSection, 'members'> & { members: M } {
     return { ...branchOptions(options), name, members };
   },

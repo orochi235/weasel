@@ -25,4 +25,4 @@ export {
 } from './scope';
 export { prefOverridesLookup, declaredSelectorsOf } from './scopeSpec';
 export { prefIsClearable, prefIsEncoded, prefStoredDefault } from './leafValue';
-export { prefNumberConversion, prefNumberDisplay } from './displayBounds';
+export { prefNumberConversion, prefNumberDisplay, type PrefNumberConversionInput } from './displayBounds';

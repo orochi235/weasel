@@ -3,13 +3,15 @@
 import type { PrefNumber } from './schema';
 import { isPrefLinearUnit, resolvePrefUnit, type ResolvedPrefUnit } from './unit';
 
-type NumberConversionInput = Pick<PrefNumber, 'unit' | 'min' | 'max' | 'step' | 'default' | 'endless'>;
-type NumberBounds = { min?: number; max?: number; step: number; endless?: PrefNumber['endless']; stops?: readonly number[] };
+/** The fields of a number leaf its display conversion reads. */
+export type PrefNumberConversionInput = Pick<PrefNumber, 'unit' | 'min' | 'max' | 'step' | 'default' | 'endless'>;
+/** A number leaf's bounds, step, and stops in the unit it is displayed in. */
+export type PrefDisplayBounds = { min?: number; max?: number; step: number; endless?: PrefNumber['endless']; stops?: readonly number[] };
 const identity = (value: number): number => value;
 
 /** A leaf's display conversion, including its designated infinity stops. */
 export function prefNumberConversion(
-  p: NumberConversionInput,
+  p: PrefNumberConversionInput,
   unit: ResolvedPrefUnit | undefined = p.unit && resolvePrefUnit(p.unit),
 ) {
   const backward = unit !== undefined && decreasing(p, unit.toDisplayExact);
@@ -43,7 +45,7 @@ export function prefNumberConversion(
  * and `max` down, so no shown bound stores past the leaf's, and a stop stays within the shown bounds. A decreasing conversion swaps which end is the lower
  * one, which end is `endless`, and the order of `stops`, which come out ascending as the bounds do.
  */
-export function prefDisplayBounds(p: PrefNumber): NumberBounds {
+export function prefDisplayBounds(p: PrefNumber): PrefDisplayBounds {
   return prefNumberDisplay(p).bounds;
 }
 
@@ -55,7 +57,7 @@ export function prefNumberDisplay(p: PrefNumber, unit = p.unit && resolvePrefUni
 
 function displayBounds(
   p: PrefNumber, unit: ResolvedPrefUnit | undefined, { backward, endless }: ReturnType<typeof prefNumberConversion>,
-): NumberBounds {
+): PrefDisplayBounds {
   const ends = endless === undefined ? {} : { endless };
   if (!unit) return { min: p.min, max: p.max, step: p.step ?? 1, ...ends, ...(p.stops ? { stops: shownStops(p, identity, p.min, p.max) } : {}) };
   const { toDisplay, toDisplayExact, fromDisplay, places } = unit;
@@ -88,7 +90,7 @@ function shownStops(p: PrefNumber, toDisplay: (stored: number) => number, min?: 
 
 /** Whether `exact` runs backward where the leaf sits: measured across its bounds, else outward from its `default`, else
  *  inward from a lone bound, else at stored 0 and 1, the first of those it converts to a finite, nonzero distance. */
-function decreasing(p: NumberConversionInput, exact: (stored: number) => number): boolean {
+function decreasing(p: PrefNumberConversionInput, exact: (stored: number) => number): boolean {
   if (p.unit && isPrefLinearUnit(p.unit)) return p.unit.scale < 0;
   const step = Math.abs(p.step ?? 1) || 1;
   const across = p.min === undefined || p.max === undefined ? 0 : direction(exact, p.min, p.max);
