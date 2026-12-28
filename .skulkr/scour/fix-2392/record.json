@@ -1,0 +1,314 @@
+{
+ "run": 2392,
+ "areas": [
+  {
+   "area": "routing.interactions.actions.bindings",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/runGates.ts",
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/holdPreview.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+        "packages/routing/src/interactions/actions/runGates.ts",
+        "packages/routing/src/interactions/actions/tuning.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/holdPreview.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/holdPreview.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyLegendsFromMods.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/depRegistry.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/depRegistry.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/action.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionItems.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionSettings.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Enabled predicate receivers (scour) | fixed 99e2cedb1b",
+       "sha": "99e2cedb1b"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Press modifiers on held shortcuts (scour) | fixed 3df8d6f6d9",
+       "sha": "3df8d6f6d9"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Tuned point and view for UI hold admission (scour) | fixed 3df8d6f6d9",
+       "sha": "3df8d6f6d9"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Consistent tuned parameters at hold release (scour) | fixed 3df8d6f6d9",
+       "sha": "3df8d6f6d9"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Updated parameters for UI hold preview and commit (scour) | fixed 3df8d6f6d9",
+       "sha": "3df8d6f6d9"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Effective view for the hold release gate (scour) | fixed 3df8d6f6d9",
+       "sha": "3df8d6f6d9"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Distinct accented shortcut alternatives (scour) | fixed c2cca302c0",
+       "sha": "c2cca302c0"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Physical numpad shortcut labels (scour) | fixed fe8cc6bc62",
+       "sha": "fe8cc6bc62"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Duplicate shortcut chips across bindings (scour) | fixed fe8cc6bc62",
+       "sha": "fe8cc6bc62"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Array-valued shortcut variant matching (scour) | fixed d50000e0e7",
+       "sha": "d50000e0e7"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Availability subscriptions after dependency registry swaps (scour) | fixed 0f504eed86",
+       "sha": "0f504eed86"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Dependency rank scope documentation (scour) | fixed dcc36fe0b6",
+       "sha": "dcc36fe0b6"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Disabled palette row navigation documentation (scour) | fixed 286a4d1e1e",
+       "sha": "286a4d1e1e"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Repeated action names in Japanese palette titles (scour) | fixed c07ab872cc",
+       "sha": "c07ab872cc"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Shared fallback values after failed settings reads (scour) | fixed a04b4f5372",
+       "sha": "a04b4f5372"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Last-operation rerun scope (scour) | fixed eef5184439",
+       "sha": "eef5184439"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2392-routing.interactions.actions.bindings-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5060,
+       "total": 5060
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7513531000000001,
+     "minutes": 7.8687
+    },
+    {
+     "n": 2,
+     "on": "5248cb1d9beacca4706734fb17d39b49e13f5a3c",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/showPreview.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/defineAction.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/depNode.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Throwing dependency sources escape action admission (scour) | fixed `92a921abf7`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Explicit params can contradict a known action’s schema (scour) | fixed `c141d36eac`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Retained dependency decorators can call released sources (scour) | fixed `51b2e3a662`",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2392-routing.interactions.actions.bindings-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5060,
+       "total": 5060
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.8311579,
+     "minutes": 6.22695
+    }
+   ]
+  }
+ ],
+ "commit": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+ "on": "main",
+ "started": "2026-12-28T15:17:43.565Z"
+}

@@ -5,6 +5,7 @@
   "packages/routing/src/interactions/actions/ActionsProvider.tsx",
   "packages/routing/src/interactions/actions/action.ts",
   "packages/routing/src/interactions/actions/actionEnabled.ts",
+  "packages/routing/src/interactions/actions/actionForm.typetest.ts",
   "packages/routing/src/interactions/actions/actionIcon.typetest.ts",
   "packages/routing/src/interactions/actions/actionIds.ts",
   "packages/routing/src/interactions/actions/actionItems.ts",
@@ -148,6 +149,78 @@
    "at": "2026-12-22T22:19:36.546Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6535929,
+   "minutes": 3.6137333333333337,
+   "at": "2026-12-27T11:06:18.512Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5000239,
+   "minutes": 2.1595500000000003,
+   "at": "2026-12-27T11:08:39.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5971728000000001,
+   "minutes": 3.6809333333333334,
+   "at": "2026-12-27T11:12:22.306Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5157736,
+   "minutes": 2.6063333333333336,
+   "at": "2026-12-27T11:15:02.867Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5413971000000001,
+   "minutes": 2.5259,
+   "at": "2026-12-27T11:17:38.368Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6428410000000001,
+   "minutes": 3.3893833333333334,
+   "at": "2026-12-27T11:21:09.951Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -1260,6 +1333,442 @@
      9
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "Action availability subscribers stay attached to the old dependency registry after a provider swap",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:203 (ActionsNode.subscribe)",
+   "severity": "medium",
+   "scenario": "Mount an ActionsProvider under a DepRegistryScope with an outer dependency provider, then toggle the DepRegistryScope's isolate prop. The ActionsProvider keeps the same node and registry, but replaces the dep registry read through depRegRef. An existing ActionScope subscriber remains attached to the old registry until an unrelated action-tree change. A selection change published by the new registry can therefore leave action availability stale.",
+   "fix": [
+    "packages/routing/src/interactions/actions/depRegistry.tsx"
+   ],
+   "size": "function",
+   "cause": "dependency registry identity changes without an action-tree notification",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Held shortcuts omit the modifier state their immediate action would receive",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:60 (heldParams)",
+   "severity": "medium",
+   "scenario": "Bind an immediate action that branches on params.mods.shift to a Shift-held shortcut through holdPreview. The press context already has the modifier state, but neither the preview nor the committed run receives it, so the action takes its unshifted branch. Immediate dispatch supplies params.mods on held-key input too.",
+   "size": "line",
+   "cause": "hold parameters forward view and binding options only",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Alternate non-ASCII shortcut keys disappear from the shortcut display",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:62 (keySpecKeycaps)",
+   "severity": "medium",
+   "scenario": "Declare a key binding with key: ['é', 'à'] and mods: { alt: 'optional' } to let either accented key run the action with or without Alt. The matcher accepts either spelling. The shortcut display lists only é because it treats every non-ASCII character after the first as an Alt spelling of that first key, even when both work without Alt.",
+   "size": "function",
+   "cause": "Alt-spelling heuristic applied to unrelated keys",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Equivalent key spellings produce duplicate shortcut chips across bindings",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:117 (distinctShortcuts)",
+   "severity": "low",
+   "scenario": "Give an action one default key binding using key: 'Space' and another phase-specific binding using key: ' '. Both match the same Space key, but the action renders two chips. The key matcher normalizes both through eventKeyName, and the per-spec deduplicator does the same through usKeycapOf.",
+   "size": "line",
+   "cause": "cross-binding deduplication folds case without normalizing key aliases",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Array-valued variant params lose their shortcut when allocated separately from the binding's",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:149 (paramsMatch)",
+   "severity": "low",
+   "scenario": "Define an export variant with params { formats: ['pdf', 'svg'] } and a keyboard binding that supplies the same two formats in a separate array literal. The key runs that export, but the variant shows no chip and boundVariant cannot name it. The routing comparator sameParams treats those arrays as equal.",
+   "size": "function",
+   "cause": "variant comparison stops at array identity",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An explicit params type can contradict a known action id's schema",
+   "where": "packages/routing/src/interactions/actions/defineAction.ts:77 (defineAction)",
+   "severity": "medium",
+   "scenario": "Call defineAction<'flip', { axis: number }> and implement run using params?.axis?.toFixed(). The declaration typechecks even though the schema for flip gives axis the values 'x' and 'y'. A typechecked registry.trigger('flip', { axis: 'x' }) can then throw inside run. The explicit params type is documented for runtime ids that have no schema entry.",
+   "size": "design",
+   "cause": "explicit params generic is unconstrained for known ids",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A retained dependency decorator can still call a released source",
+   "where": "packages/routing/src/interactions/actions/depNode.ts:65 (DepNode.registry.get)",
+   "severity": "medium",
+   "scenario": "Core's entered-group source decorates insertInto with get: () => below()?.get() ?? dep.get(). Start an Insert drag while a temporary insertInto source is below that decorator, then release the temporary source before pointer-up. The Insert session calls the captured decorator's get again when it chooses its commit parent, and below still calls the released source from the stack captured at the press. If that source still names an existing group, the insertion can land there after its override has been removed.",
+   "size": "design",
+   "cause": "saved below thunk closes over a snapshot of the source stacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "UI-started holds lose the held action's tuned gate location",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:68 (holding)",
+   "severity": "medium",
+   "scenario": "Tune an immediate action with params { viewId: 'minimap' } and give it an eligible rule requiring that view. A direct trigger without explicit params resolves the tuning's view and runs. Begin its registered hold without explicit params and admission asks eligibility with no view, so it refuses. The wrapper copies the target's rule but the hold's new invoker carries no link to the target's tuned invocation params.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+    "packages/routing/src/interactions/actions/runGates.ts",
+    "packages/routing/src/interactions/actions/tuning.ts"
+   ],
+   "size": "design",
+   "cause": "hold admission reads the wrapper's params instead of the target's resolved params",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Adjusting an operation from a root-only dispatcher can run a child's replacement action",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:132 (lastOperationHost)",
+   "severity": "medium",
+   "scenario": "A dispatcher with hears: 'own' runs the root's immediate action whose params form adjusts stroke width. The active child has registered the same id for a different operation, and the root-only dispatcher edits the child's history, as in lastOperation.scope.test.ts. On a form change the keeper undoes the original entry and reruns through the host's active-leaf resolve, so the child's replacement runs in place of the action whose form was shown.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/routing/src/interactions/actions/scopeOperationHost.ts"
+   ],
+   "size": "design",
+   "cause": "last-operation host uses the active leaf for both dependency and descriptor lookup",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "One failed settings read exposes a mutable fallback object shared by every action",
+   "where": "packages/routing/src/interactions/actions/actionSettings.ts:48 (readActionSettings)",
+   "severity": "low",
+   "scenario": "An action's settings read throws and a custom settings surface fills a missing fallback field in the returned, writable `values` object. Another action whose read throws receives the first action's field. Each failed read should show empty values.",
+   "size": "line",
+   "cause": "Returns the same mutable fallback on every failure",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Updating a UI-driven hold leaves its original parameters queued for commit",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:82 (holding)",
+   "severity": "medium",
+   "scenario": "Begin a registered hold through `ActionsRegistry.begin`, as the UI-driven hold test does, then update its control from one operation parameter to another and commit. The dispatcher delivers updates through `onMove`, which the hold never supplies. The original preview stays visible and the commit runs the initial params instead of the ones passed to `update`.",
+   "size": "function",
+   "cause": "Captures the start options and implements only the end hook",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A held action can pass its release gate for a different view than the one it edits",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:94 (holding)",
+   "severity": "medium",
+   "scenario": "Hold a key routed to the main view for an action whose binding supplies a minimap `viewId` in its params. The underlying action's `enabled` allows the main view and refuses the minimap. On release the wrapper passes the routed main view to `enabled` and the binding's minimap view to `run`. A registry trigger with those same run params refuses the edit.",
+   "size": "design",
+   "cause": "Gates the underlying run using the captured input view instead of its effective params",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "The enabled predicate docs give the wrong keyboard behavior for disabled palette rows",
+   "where": "packages/routing/src/interactions/actions/action.ts:154 (ActionDispatch.enabled)",
+   "severity": "low",
+   "scenario": "Open the command palette with an enabled row followed by a disabled row and press Down. The docs say keyboard navigation skips the disabled row. The palette intentionally highlights it and exposes its reason, so the docs give the wrong expectation for where the highlight lands.",
+   "size": "line",
+   "cause": "Predicate documentation predates the palette navigation behavior",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Enabled predicates are called without their action as receiver, while active predicates keep it",
+   "where": "packages/routing/src/interactions/actions/actionEnabled.ts:88 (checkEnabledCarrying)",
+   "severity": "medium",
+   "scenario": "An Action object defines a pure enabled() method that returns true when this.id matches an allowed id and uses the same check in active(). checkActive calls the method on the action and returns true, while checkEnabled calls the extracted function with no receiver and reports predicate-threw. The registry and gesture dispatcher also call the enabled method without its receiver.",
+   "fix": [
+    "packages/routing/src/interactions/actions/runGates.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "unbound predicate methods",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "DepRank documents inheritance across a scope that resets the rank",
+   "where": "packages/routing/src/interactions/actions/depRegistry.tsx:60 (DepRank)",
+   "severity": "low",
+   "scenario": "Follow the component documentation by placing DepRank at rank 2 above InputScope, then register a default source inside the scope and another source there with explicit rank 1. The explicit rank 1 wins because the new scope starts unranked. The component says every registration beneath it inherits rank 2 unless another rank is named, but inputScope.rank.test.tsx explicitly expects a fresh rank inside InputScope.",
+   "size": "line",
+   "cause": "rank documentation omits the scope boundary",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A dep source that throws escapes registry trigger and preview instead of being contained",
+   "where": "packages/routing/src/interactions/actions/ActionsProvider.tsx:299 (registry.trigger)",
+   "severity": "medium",
+   "scenario": "A host registers a live dep that throws when its backing editor is unavailable during teardown. A toolbar calling trigger for an action that requires it gets an exception instead of false. The dep bag is built before the try, and preview also builds it outside the preview error boundary.",
+   "fix": [
+    "packages/routing/src/interactions/actions/showPreview.ts"
+   ],
+   "size": "function",
+   "cause": "dependency resolution outside the invocation error boundary",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A hold can preview and commit with different values from the same tuning",
+   "where": "packages/routing/src/interactions/actions/holdPreview.ts:77 (holding)",
+   "severity": "medium",
+   "scenario": "Give a detail-view UI hold a tuning whose params thunk supplies a world point. Start it when the point is inside the target, then move the point outside before commit. The release rereads the binding params for run, but passes the captured start point to enabled, so a position-gated action can commit at a point it would reject. The hold tests already exercise a binding thunk changing params between press and release.",
+   "size": "function",
+   "cause": "release combines fresh params with the starting gate point",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Shortcut chips mislabel bindings to physical numpad-only keys",
+   "where": "packages/routing/src/interactions/actions/actionShortcuts.ts:65 (keySpecKeycaps)",
+   "severity": "low",
+   "scenario": "A binding accepts F13 or physical NumpadEnter. It fires from the numpad Enter but leaves the main Enter alone. Its shortcut chips advertise F13 and Enter because usKeyNameOf drops the physical distinction.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "function",
+   "cause": "physical code displayed as an interchangeable logical key",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Palette item titles repeat the action name in Japanese",
+   "where": "packages/routing/src/interactions/actions/actionItems.ts:83 (actionItemTitle)",
+   "severity": "low",
+   "scenario": "Localize Zoom as ズーム and Zoom In as ズームイン. The regular expression treats the entire variant label as one word, so the palette shows ズーム: ズームイン even though the name is already present at the start of the variant label. This is the Japanese equivalent of the Zoom In case that the title helper is meant to leave as written.",
+   "size": "function",
+   "cause": "word boundaries inferred only from runs of letters and marks",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1433,7 +1942,7 @@
  },
  "firstArea": "routing.interactions.actions_1",
  "lines": 2134,
- "reviewAt": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+ "reviewAt": "0daef5ad57f6b0de6bfc26569133e9cf139ed39d",
  "fixMoves": [
   {
    "run": 342,
@@ -1459,6 +1968,15 @@
    "from": "840f0e6e79bbd54ac970e7f752f2389b6c4a7b1c",
    "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
    "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1467,6 +1985,13 @@
    "from": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
    "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
    "kept": 0.981,
+   "gained": 1
+  },
+  {
+   "after": 11,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "0daef5ad57f6b0de6bfc26569133e9cf139ed39d",
+   "kept": 0.946,
    "gained": 1
   }
  ]
