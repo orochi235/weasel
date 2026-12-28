@@ -11385,3 +11385,6 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the ruling's direction): A straight track sizes its content box from its configured height.
   Its two borders count toward the 64px default minimum track width, regardless of the host's box-sizing reset
   (ui.components.Slider.readouts D67).
+- 2026-12-28 (the ruling's direction): A readout value may wrap within itself if it is wider than the slider.
+  Unbreakable content stays over as much of the track as possible. This revises the earlier rule against
+  breaking inside an inline value (ui.components.Slider.readouts D74 and D75).
