@@ -4,22 +4,27 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The fix drain is running again, and three calls wait on Mike (2026-12-28, msb account), start here
+## The fix drain is running, and the landing redesign waits on Mike's answer (2026-12-28, msb account), start here
 
-Mike, word for word, 2026-12-28: "take your suggestions. manually merge everything in the landing queue"; before it, "let's stop all the landings
-and just do it manually again". Hand batches 39 and 40 are on `main`; 40's full batch run passed at `85a08b529b`. Another session pushed `main` through batch 39 (`cf86e37d47`) at 01:29; batch 40 is not pushed.
-Hand batch 41 (`todo-knockoff`, six TODO entries) is on `main` too, and not pushed; its gate and full batch run passed at `6536dc733e`.
+Mike, word for word, 2026-12-28: "yes, resume the drain"; then, to pushing `main`, deleting four branches, and landing `landing-harness`, "yes to all";
+then "fix the gap. can we turn on the bigger redesign?" and "what do you mean by reverting bad commits on main? how would that work?".
 
-The fix drain resumed at 10:14 on 2026-12-28, on Mike's yes, and automatic landings came back with it. Run 2365 (icons-plugin_1), held since 22:27 the
-night before, went on to its second batch; keep `scour2365-icons-plugin_1-b1` and its worktree until that run ends.
+Done: hand batches 41 (`todo-knockoff`) and 42 (`landing-harness`) are on `main`, each after a green gate and full batch run. The drain resumed at 10:14,
+with automatic landings. The gap was skulkr reading the failures of a run weasel's harness had given up on as the branch's: fixed on skulkr's `main`
+(`96053be4`, its whole suite passed), and switched on by `gate.voided` and `gate.passedAlone` in `.skulkr/config.mjs`.
 
-**Waiting on Mike:**
+**The question put to Mike, not answered yet:** go ahead with steps 1, 2, and 4 below, and stop before 3? He has NOT approved step 3, which lets
+`onto promote` add reverts to `main` by itself; don't take his question for a yes. The design and plans are named in skulkr's `docs/HANDOFF.md`, "Landing rethink".
 
-1. Whether to push the rest of `main` (`git log --oneline origin/main..main`).
-2. Whether to delete `scour2018-group-b1` and `scour2219-labkit.loupe.lite-b1`. Neither needs landing: every defect they fixed is closed by runs on
-   `main` (2106 and 2052 for 2018, 2274 for 2219), checked defect by defect against the ledger.
-3. Whether to land `landing-harness`. skulkr's `docs/HANDOFF.md` calls it ready; it conflicts only in `docs/traps/testing.md`. Its worktree and the
-   `pass-on.md` in it are gone.
+1. Every node's onto up to date: an older queue host ignores `--min-free`. Their versions have not been read.
+2. weasel's `.onto/promote` (with `no-verdict: 70`), `stable` at the last commit a full run passed (`8d4a3fc70b`, batch 42's), and one watched
+   `onto promote ~/src/weasel`. A manual run can revert on `main` too, so begin with `--dry`, and ask before the first real one.
+3. `onto promote --enable ~/src/weasel`. Weigh onto's `docs/TODO.md` entry on reverting an innocent commit first.
+4. skulkr's plan 3, the lander that lands each branch alone. Not started.
+5. weasel's config to `land: { mode: 'single' }`, and `pages.yml` to `stable`.
+
+**Also waiting on Mike:** whether to push `main` (`git log --oneline origin/main..main`). While it holds commits skulkr didn't make, skulkr's landings
+hold their own pushes, and say so in their logs.
 
 The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
 `prefs-lineage` is still being built; `docs/HANDOFF.md` holds the only note of how it merges over `reset-at-default`: keep it.
