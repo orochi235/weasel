@@ -229,12 +229,17 @@ function usePublishedDeps(
  *  that renders its host twice on mount, and this host is the canvas. */
 function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
-  const takenRef = useRef<HTMLElement | null | undefined>(undefined);
+  const takenRef = useRef<{ element: HTMLElement | null; document: Document | undefined } | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per commit by design, and sets state only on a swap
   useEffect(() => {
-    if (takenRef.current !== undefined && ref.current !== takenRef.current) setSwaps((n) => n + 1);
+    const taken = takenRef.current;
+    if (taken && (ref.current !== taken.element || ref.current?.ownerDocument !== taken.document)) setSwaps((n) => n + 1);
   });
-  const take = useCallback(() => (takenRef.current = ref.current), [ref]);
+  const take = useCallback(() => {
+    const element = ref.current;
+    takenRef.current = { element, document: element?.ownerDocument };
+    return element;
+  }, [ref]);
   return [swaps, take];
 }
 

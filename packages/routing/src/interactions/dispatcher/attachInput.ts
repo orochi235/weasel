@@ -59,6 +59,31 @@ export function attachInput(
   channels: InputChannels,
   keysWindow?: Window | null,
 ): () => void {
+  if (!canvas) return bindInput(canvas, src, channels, keysWindow);
+  const listeners = listenerSet();
+  let document = canvas.ownerDocument;
+  let dispose = bindInput(canvas, src, channels, keysWindow);
+  const rehome = (): void => {
+    if (canvas.ownerDocument === document) return;
+    dispose();
+    document = canvas.ownerDocument;
+    dispose = bindInput(canvas, src, channels, keysWindow);
+  };
+  for (const event of ['pointerover', 'pointerdown', 'pointermove', 'wheel', 'focusin']) {
+    listeners.on(canvas, event, rehome, true);
+  }
+  return () => {
+    listeners.removeAll();
+    dispose();
+  };
+}
+
+function bindInput(
+  canvas: HTMLElement | null,
+  src: InputSources,
+  channels: InputChannels,
+  keysWindow?: Window | null,
+): () => void {
   // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
   const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   let disposed = false;
