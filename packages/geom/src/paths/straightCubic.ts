@@ -1,5 +1,6 @@
 /** Cubics that draw a straight run: a line, or one whose controls all lie on one line, which may stop, run past its
  *  chord, or turn back along the way. */
+import { roundingOf } from '../booleans/rounding';
 import { cubicAxisExtremaTs, cubicEvalAt } from '../curve';
 import { clamp01, lerp } from '../scalar';
 import type { Point } from './cubicMath';
@@ -26,14 +27,15 @@ export function straightRun(seg: CubicSegment, frame?: Point): StraightRun | nul
     const x = c[k] - c[0], y = c[k + 1] - c[1], l = Math.hypot(x, y);
     if (l > length) { axis = [x / l, y / l]; length = l; }
   }
-  const tolerance = 4 * Number.EPSILON * Math.max(...c.map(Math.abs))
-    + (frame ? 2 ** -23 * Math.max(...c.map((v, i) => Math.abs(v - (i % 2 ? frame.y : frame.x)))) : 0);
+  const control = (i: number) => ({ x: c[i], y: c[i + 1] });
+  const { stored: rounding } = roundingOf([control(0), control(2), control(4), control(6)], frame);
+  const tolerance = Math.abs(axis[1]) * rounding.x + Math.abs(axis[0]) * rounding.y;
   const off = (k: number) => Math.abs((c[k] - c[0]) * axis[1] - (c[k + 1] - c[1]) * axis[0]);
   if (length === 0 || off(2) > tolerance || off(4) > tolerance || off(6) > tolerance) return null;
 
   const [v1, v2, v3] = [2, 4, 6].map((k) => (c[k] - c[0]) * axis[0] + (c[k + 1] - c[1]) * axis[1]);
   const along = (t: number) => (t === 1 ? v3 : cubicEvalAt(0, 0, v1, 0, v2, 0, v3, 0, t)[0]);
-  const ts = [0, ...turns(along, cubicAxisExtremaTs(0, v1, v2, v3), tolerance), 1];
+  const ts = [0, ...turns(along, cubicAxisExtremaTs(0, v1, v2, v3), Math.abs(axis[0]) * rounding.x + Math.abs(axis[1]) * rounding.y), 1];
   const vs = ts.map(along);
   const low = vs.indexOf(Math.min(...vs)), high = vs.indexOf(Math.max(...vs));
   const pointAt = (t: number): Pt => (t === 0 ? [c[0], c[1]] : t === 1 ? [c[6], c[7]] : cubicEvalAt(...c, t));
