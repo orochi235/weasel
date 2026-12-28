@@ -741,3 +741,25 @@ it.each([9.5, -15])('drags a nested group with its origin at z = %s from its vis
   const out = createSnap3dDep(world, { sources: [] }).begin({ gesture: 'move', ids: [parent], press }).at(pointer, FREE);
   expect(landing3dOf(out.landing)?.to).toEqual({ x: expect.closeTo(1, 8), y: 0, z });
 });
+
+it('starts a snap move at the visible level section of an off-center box', () => {
+  const vp = viewport(createCamera({ distance: 0.75, near: 1, far: 10 }));
+  const { world, ids } = worldOf([pose3({ x: 0, y: 1, z: 0 })], vp);
+  world.bounds = () => ({ min: { x: -0.5, y: -1, z: -0.5 }, max: { x: 0.5, y: 1, z: 0.5 } });
+  const press = { x: 400, y: 100 };
+  const out = createSnap3dDep(world).begin({ gesture: 'move', ids, press }).at({ ...press, x: 440 }, FREE);
+  expect(landing3dOf(out.landing)?.to.x).toBeGreaterThan(0);
+});
+
+it('keeps an axis-held drag on its axis as it reaches the near plane', () => {
+  const vp = viewport(createCamera({ distance: 5, pitch: 0.4, yaw: Math.PI / 4, near: 1, far: 20 }));
+  const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
+  const move = moveOf(world, ids[0]!);
+  const pointer = move.pointerFor({ x: -3, y: 0, z: 7 });
+  const out = createSnap3dDep(world).begin({ gesture: 'move', ids, press: move.press, constrain: 'axis' })
+    .at(pointer, { suspend: false, constrain: true });
+  const landing = landing3dOf(out.landing)!;
+  expect(landing.to.x).toBe(0);
+  const { eye, forward } = cameraBasis(vp.camera);
+  expect(dot(sub(landing.to, eye), forward)).toBeCloseTo(1, 6);
+});
