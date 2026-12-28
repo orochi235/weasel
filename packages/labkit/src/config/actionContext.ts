@@ -24,7 +24,8 @@ export function withBothContexts(
       const read = ctx.read ?? ((at: string) => configValueAt(config, at));
       both = { ...ctx, read, write: ctx.setConfig };
     } else {
-      if (ctx.read === undefined) throw new TypeError('A config action requires a preference value source');
+      if (ctx.read === undefined)
+        throw new TypeError('A config action requires a preference value source');
       const config: Record<string, unknown> = {};
       for (const key of keys) {
         const value = ctx.read(key);
