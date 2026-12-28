@@ -46,10 +46,10 @@ const boxStyle = ({ width, height }: CapturePayload['box']): CSSProperties =>
 
 /**
  * Scrolls the story's scroller to where the screen's stood; a story still growing is scrolled again before the shot.
- * An isolated story scrolls its frame's document on screen, which the box itself stands in for here.
+ * An isolated story scrolls its frame's document on screen, which a separate scroller stands in for here.
  */
 function scrollTo(host: HTMLElement | null, scroll: CapturePayload['scroll']) {
-  const scroller = host?.querySelector<HTMLElement>(':scope > .fg-story__scroll') ?? host;
+  const scroller = host?.querySelector<HTMLElement>(':scope > :is(.fg-story__scroll, .fg-capture__scroll)');
   if (scroller) standAt(scroller, scroll);
 }
 
@@ -144,7 +144,9 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
       style={boxStyle(payload.box)}
     >
       {payload.isolate ? (
-        <div className={`fg-frame fg-frame--${payload.layout}`}>{content}</div>
+        <div className="fg-capture__scroll">
+          <div className={`fg-frame fg-frame--${payload.layout}`}>{content}</div>
+        </div>
       ) : (
         <div className="fg-story__scroll">
           {host ? (

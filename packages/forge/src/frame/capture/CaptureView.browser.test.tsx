@@ -77,13 +77,25 @@ it('stands at the patch at once for a story whose scroller scrolls smoothly', as
 
 it("renders an isolated story at the patch its frame's document stood at", async () => {
   let rendered = false;
+  const withToolbar = {
+    ...story,
+    render: () => (
+      <>
+        <div className="fg-capture-test-toolbar" style={{ position: 'fixed', top: 0, left: 0 }}>Tools</div>
+        {story.render({} as never)}
+      </>
+    ),
+  };
   const isolated = { ...payload, isolate: true };
-  const { container } = render(<CaptureView subject={{ kind: 'story', story }} payload={isolated} setup={{}} onRendered={() => (rendered = true)} />);
+  const { container } = render(<CaptureView subject={{ kind: 'story', story: withToolbar }} payload={isolated} setup={{}} onRendered={() => (rendered = true)} />);
   await expect.poll(() => rendered).toBe(true);
   const box = container.querySelector<HTMLElement>('[data-fg-capture]')!.getBoundingClientRect();
   const marker = container.querySelector('.fg-capture-test-marker')!.getBoundingClientRect();
   expect(marker.top - box.top).toBe(0);
   expect(marker.left - box.left).toBe(0);
+  const toolbar = container.querySelector('.fg-capture-test-toolbar')!.getBoundingClientRect();
+  expect(toolbar.top - box.top).toBe(0);
+  expect(toolbar.left - box.left).toBe(0);
 });
 
 it("renders an index page's story cells before it says it has painted", async () => {
