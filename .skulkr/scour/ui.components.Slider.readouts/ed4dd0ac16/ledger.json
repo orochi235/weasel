@@ -214,6 +214,78 @@
    "at": "2026-12-26T04:14:12.774Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.49905370000000004,
+   "minutes": 3.1133333333333333,
+   "at": "2026-12-27T10:08:25.288Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5903767,
+   "minutes": 3.5183,
+   "at": "2026-12-27T10:12:04.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5194435,
+   "minutes": 2.7930333333333333,
+   "at": "2026-12-27T10:15:08.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5119918,
+   "minutes": 2.72885,
+   "at": "2026-12-27T10:17:59.255Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5350295,
+   "minutes": 2.8255333333333335,
+   "at": "2026-12-27T10:21:04.363Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4787389,
+   "minutes": 2.5366500000000003,
+   "at": "2026-12-27T10:23:46.391Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1587,13 +1659,457 @@
      17
     ]
    }
+  },
+  {
+   "id": "D60",
+   "claim": "Moving a wrapping straight readout inward changes its box after the collision checks have run",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:54 (stagger)",
+   "severity": "medium",
+   "scenario": "Put a custom wrapping sentence (`white-space: normal`) under a thumb near the right edge of a narrow LTR slider. The absolutely positioned span has auto width. At zero margin it shrink-wraps to the small space to the right of its anchor. The negative margin used to move it inward increases that space, so the span grows and loses lines after its width, height, and neighbors have been measured. It can still protrude past the right edge, and the row reserves the pre-move height. The resize callback repeats the same zero-margin measurement and shift.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "function",
+   "cause": "shrink-to-fit width changes when applying the measured margin",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Block-level custom readouts can lose their inline separators",
+   "where": "packages/ui/src/components/Slider/ReadoutsInline.tsx:14 (markShown)",
+   "severity": "medium",
+   "scenario": "Render two inline readouts with each value supplied as a block-styled span, such as a badge with `display: block`. Each block contributes to its item's rendered width, but splits the inner inline value span into empty fragments. Measuring that inline span's offsetWidth can classify the visible value as empty. Its separator disappears, and when both are classified empty, the painted values are taken out of flow and no track space is reserved for them.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "line",
+   "cause": "measuring an inline wrapper around block content",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Inward ring readouts can cover the track across the ring",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:43 (restack)",
+   "severity": "medium",
+   "scenario": "Use the 30px inward ring from Slider.readoutsAlong.browser.test.tsx with a single thumb and a custom readout 20px tall. The readout starts roughly 24px down the inward normal and extends to about 44px. The track crosses that normal again at 30px, inside the painted readout. With no stop labels or other thumbs, the fixed obstacle list is empty and the readout stays at that offset.",
+   "size": "design",
+   "cause": "the track itself is omitted from curved collision checks",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     24
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/stackAlong.ts",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "A wrapped inline readout reserves the stop-label height twice",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:48 (.row > .readoutInline)",
+   "severity": "low",
+   "scenario": "On a narrow slider with two labeled stops, make the inline readout long enough to wrap under the track. The track's bottom margin supplies the clearance for the stop labels before the readout. The readout then applies that same margin again below itself, leaving a blank strip as tall as the labels plus their offset before the next control.",
+   "size": "design",
+   "cause": "same-line alignment margin also applies on the wrapped line",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsInline.tsx"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "The log-scale story rounds away small changes to a region edge",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:301 (regionEdge)",
+   "severity": "low",
+   "scenario": "In RegionsOnALogScale at its default 1–1000 domain, drag the upper thumb slightly to the right of 100, such as to 100.3. The track is continuous and regionEdge uses zero decimal places around 100, so the middle and right labels still report that the split is at 100. The precision comes from the full domain span and stays the same when nearby values or small edits need more digits.",
+   "size": "function",
+   "cause": "region-edge rounding ignores the precision of the editable values",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The story's range controls can make its thumb immovable",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:99 (Wrapper)",
+   "severity": "medium",
+   "scenario": "In Single, change Min from 0 to 2 while leaving Max at 1. The story passes the crossed limits directly to Slider and keptTo clamps the thumb to 2. The Slider's clamp returns 2 for both Home and End and for every drag value. The visible controls can produce a stuck slider instead of keeping a usable range or showing that the edit crosses the bounds.",
+   "size": "function",
+   "cause": "independently editable bounds go to the slider without validation",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A slider mounted in a hidden panel can keep an empty inline readout in the flex row",
+   "where": "packages/ui/src/components/Slider/ReadoutsInline.tsx:33 (ReadoutsInline)",
+   "severity": "medium",
+   "scenario": "Mount a single-thumb slider with inline-after and a renderReadout that returns null inside a panel initially styled display:none. Reveal the panel through an ancestor DOM or CSS update without rerendering the slider. markShown initially counts the value as shown because the line has no offset parent. The sole observed item has an empty 0×0 box both before and after revealing, so it can give no resize notification. The empty line then participates in flex layout and takes the column gap from the track. It should go out of flow just as it does when mounted in an already visible panel.",
+   "size": "line",
+   "cause": "observing the empty item without observing a box that measures when the slider becomes visible",
+   "confidence": "likely",
+   "recurs": "D46",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A global border-box reset reduces the inline track floor by both borders",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:56 (.track)",
+   "severity": "medium",
+   "scenario": "Use the slider under the universal border-box reset in apps/draw/src/page.css. Give an inline readout and its gap enough room to leave 63px for the track. The track's 62px border-box minimum allows it to stay beside the readout, even though the documented 64px minimum includes the borders and should move the readout below. The same layout with content-box wraps.",
+   "size": "line",
+   "cause": "content-box arithmetic without a local box-sizing declaration",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A wide stop label can spill outside the track when its stop sits just off the end",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:310 (.stopLabel[data-edge])",
+   "severity": "medium",
+   "scenario": "Use a 200px straight slider with stopLabels=\"ends\" and a roughly 100px-wide label at the first usable stop. Widen the numeric domain so this stop moves from fraction 0 to fraction 0.05. SliderMarks removes data-edge although the label is still the first displayed stop. The centered label now extends roughly 32px past the track and can overlap the neighboring control or be clipped by its container. The label should shift in by the overflow, as it did at fraction 0.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "edge correction only at exact endpoint fractions",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Ordered strict story controls can stack two thumbs on one detent even with a spare detent",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:80 (keptTo)",
+   "severity": "low",
+   "scenario": "Open LabeledStopsWithTwoThumbs, set Snap to strict, and raise Min from 0.25 to 1.2. The two usable stops are now 2 and 4, but both thumbs are assigned to 2 by the independent clamp-and-snap pass. Sorting leaves them coincident. The story can keep both thumbs on distinct, ordered detents by putting the second at 4.",
+   "size": "function",
+   "cause": "snapping independently before sorting without considering occupied stops",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The curved slider stories overflow narrow preview columns",
+   "where": "packages/ui/src/components/Slider/Slider.stories.module.css:1 (.lens)",
+   "severity": "low",
+   "scenario": "Open ZoomAlongALensRim or HueAlongADial in a Forge preview whose usable column is 220px. The lens is fixed at 240px plus its borders, so part of the curve and the slider can extend outside the preview column. The lens should scale down to the available width while staying square.",
+   "size": "line",
+   "cause": "fixed lens dimensions without a width cap",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The dot readout story gives its numeric height control a CSS token",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:136 (DotWithReadoutsBelow)",
+   "severity": "low",
+   "scenario": "Open the story with its default track height. The slider receives the CSS token and renders a 4px track, but Forge builds a numeric range control from the inherited arg type. The numeric field discards the string, so it cannot represent the current height. The story needs a control that can represent its token default or a fixed token with the numeric control hidden.",
+   "size": "line",
+   "cause": "inherited numeric control for a CSS length",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The endless story's step control cannot return to its starting value",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:143 (EndlessEnd)",
+   "severity": "low",
+   "scenario": "Open EndlessEnd, whose initial step is 50ms, and move its Step control. The inherited range only emits values from 0.001 to 0.5, so a 50ms keyboard step becomes sub-millisecond and the control cannot restore 50ms or select another comparable step. The step control should use bounds appropriate to the story's millisecond domain.",
+   "size": "line",
+   "cause": "inherited unit-interval step bounds",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Empty stop labels leave a text-height gap before the readouts",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:279 (.withStopLabels > .row)",
+   "severity": "low",
+   "scenario": "A straight slider uses stops with `label: showLabels ? 'Minimum' : null` and `label: showLabels ? 'Maximum' : null`, with below-thumb readouts. Turning off the labels still leaves a full line plus the stop-label gap above the readouts. The marks code mounts the label layer for null labels and reports null when its measured height is zero, so the row falls back to reserving a text line even after measuring. It should reclaim the label space once nothing is drawn.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderMarks.tsx",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "function",
+   "cause": "zero measured height and missing measurement share a fallback",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A single long inline value overflows even after it wraps below the track",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:225 (.readoutItem)",
+   "severity": "medium",
+   "scenario": "In a 120px property column, a custom inline readout returns \"Automatic based on document settings\". The value moves to its own flex line, but the whole value is an unbreakable inline-block and its parent has no smaller minimum width. The value still extends into the next column or gets clipped. The readout needs a way to fit an individual value when moving the whole line below the track is insufficient.",
+   "size": "function",
+   "cause": "value boxes impose an unbounded minimum width",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "An oversized below-thumb value is centered on the very end of the track",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:47 (stagger)",
+   "severity": "medium",
+   "scenario": "Put a thumb at 0 on a 120px slider and return a 140px-wide localized value label. Instead of shifting the value inward, the oversized branch leaves it centered on the end thumb, so most of the label spills outside the control and can be clipped by its panel. Fit or wrap the label to the available width, or at least shift it inward so the unavoidable excess is limited to its 20px overrun.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "function",
+   "cause": "oversized values bypass edge correction entirely",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A slider narrower than its thumb can keep space for empty below-thumb readouts",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:39 (stagger)",
+   "severity": "low",
+   "scenario": "Set the slider width and dot thumb size to 32px, use inside fit, and return null from renderReadout. The row's two 17px margins consume its entire width, so its offsetWidth is zero even though the slider is laid out. The empty-state check keeps a line of height and top spacing for the readout. A laid-out slider with no visible readout should collapse that row.",
+   "size": "line",
+   "cause": "zero available row width is treated as proof of no layout",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A zero-width inline readout can still make its row taller",
+   "where": "packages/ui/src/components/Slider/ReadoutsInline.tsx:16 (markShown)",
+   "severity": "low",
+   "scenario": "Give two thumbs custom inline readouts. Have one render a number and the other render two line breaks, for example when there is no value text but its multiline component still emits its breaks. The second value has zero width and is excluded from separator placement, but its inline-block item stays in flow and keeps its line boxes. The otherwise single-line readout gets taller even though the empty value is documented to take no room.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "function",
+   "cause": "empty items are omitted from separator selection but still participate in layout",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The paired stories give equivalent sliders indistinguishable accessible names",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:258 (ThumbFit)",
+   "severity": "low",
+   "scenario": "Tab through ThumbFit with a screen reader. The inside and overhang versions have the same inherited \"slider\" name, identical values and no labels to identify which version has focus. RightToLeft at line 389 gives its straight and curved versions the same name and value as well. Each example should expose which variant the focused slider demonstrates.",
+   "size": "line",
+   "cause": "variants inherit the same generic accessible name",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A tall below-thumb readout adds its height to every row, not just its own",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:50 (stagger)",
+   "severity": "low",
+   "scenario": "Give three nearby thumbs custom readouts 12px, 12px, and 60px tall, with overlapping horizontal spans and the tall readout last in left-to-right order. The row tops are 0px, 60px, and 120px and the row reserves 180px. Packing the same three rows using the height of each row puts their tops at 0px, 12px, and 24px and reserves 84px.",
+   "size": "function",
+   "cause": "one global maximum is used as every row's height",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.Slider",
  "lines": 961,
  "firstArea": "ui.components.Slider_1",
- "reviewAt": "1a8fb0375d6f97f6c1a32f7473baba6b74f23d51",
+ "reviewAt": "856b3d85979f70c5884fc2165f796881a5454217",
  "fixMoves": [
   {
    "run": 375,
@@ -1635,6 +2151,24 @@
    "from": "45b391ab88d5c9c8dbe0e72aa21dfde4a1a6e582",
    "to": "17680a465421069f957a5bd749a6cff835ca4507",
    "changed": true
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "1a8fb0375d6f97f6c1a32f7473baba6b74f23d51",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": true
+  },
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 24,
+   "from": "856b3d85979f70c5884fc2165f796881a5454217",
+   "to": "856b3d85979f70c5884fc2165f796881a5454217",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1650,6 +2184,12 @@
    "to": "1a8fb0375d6f97f6c1a32f7473baba6b74f23d51",
    "kept": 0.987,
    "gained": 1
+  },
+  {
+   "after": 18,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "856b3d85979f70c5884fc2165f796881a5454217",
+   "kept": 1
   }
  ]
 }
