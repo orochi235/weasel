@@ -53,7 +53,7 @@ function exportPage(
 export function useExportCommands(scene: ChartScene, pages: ChartPages): void {
   usePdfCommand(scene, pages);
   useCommand(EXPORT_ACTIONS.svg, 'Page as SVG…', () => exportPage(pages, async (source, warn) => {
-    const svg = await exportPageSvg(scene, source, { onDiagnostic: (d) => warn(d.message) });
+    const svg = await exportPageSvg(scene, source, { title: (region) => region.name, onDiagnostic: (d) => warn(d.message) });
     return new Blob([svg], { type: 'image/svg+xml' });
   }, (name) => `${name}.svg`, 'chart-export-svg'));
   usePngCommand(scene, pages, 1);

@@ -63,7 +63,7 @@ export function exportPagesFile(scene: DrawScene, format: ExportFormat, pages: r
     format, title, doc,
     (opts) => exportRegions(scene, (read) => (drawn = source(read)), format.id, opts),
     () => (drawn ? nameFor(drawn) : title),
-    (region) => nameFor([region]),
+    format.id === 'svg' ? (region) => nameFor([region]) : title,
   );
 }
 

@@ -72,7 +72,8 @@ export function pageSvgNodes(scene: PageExportScene, page: PageRect): SvgNode[] 
  * painters, on the diagram theme's page color unless told otherwise.
  */
 export function exportPageSvg(scene: PageExportScene, page: PageSource, opts: ExportPageSvgOptions = {}): Promise<string> {
-  return exportRegionSvg(scene, page, { ...opts, painters: painters(), background: pageBackground(opts.background) });
+  const region = typeof opts.title === 'function' ? page : sourceOf(page);
+  return exportRegionSvg(scene, region, { ...opts, painters: painters(), background: pageBackground(opts.background) });
 }
 
 /**
