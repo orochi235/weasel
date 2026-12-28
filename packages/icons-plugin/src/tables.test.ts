@@ -388,3 +388,15 @@ it("discovers a workspace member's built namespace alongside its unrelated sourc
   writeFileSync(join(pkg, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: 'pkg', icons: {} }));
   expect(reachableTables(root).tables.map(({ table }) => table.namespace)).toEqual(['ui', 'tools']);
 });
+
+it("discovers an unlinked workspace member's installed icon dependency", () => {
+  const root = temp();
+  const member = join(root, 'pkg');
+  const dep = join(member, 'node_modules', 'icons');
+  mkdirSync(dep, { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['pkg'] }));
+  writeFileSync(join(member, 'package.json'), JSON.stringify({ name: 'pkg', dependencies: { icons: '*' } }));
+  writeFileSync(join(dep, 'package.json'), JSON.stringify({ name: 'icons', weaselIcons: { table: 'built.json' } }));
+  writeFileSync(join(dep, 'built.json'), JSON.stringify({ namespace: 'ui', owner: 'icons', icons: {} }));
+  expect(reachableTables(root).tables.map(({ table }) => table.namespace)).toEqual(['ui']);
+});

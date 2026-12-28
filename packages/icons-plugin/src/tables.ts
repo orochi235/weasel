@@ -241,7 +241,7 @@ export function workspacePackageDirs(rootDir: string, unreadable?: Unreadable): 
  * Every table the app at `root` can reach without a transform: its own source tables, those of
  * each package in a `node_modules` at `root` or above it and of every package those depend on, however
  * deep it is installed (pnpm keeps none of them hoisted), and the tables of the workspace
- * packages of the nearest workspace root above it. Dev and vitest use this, since vite pre-bundles
+ * packages of the nearest workspace root above it and their dependencies. Dev and vitest use this, since vite pre-bundles
  * dependencies with esbuild, skipping the plugin, and a virtual module can load before the modules
  * that would reveal a table are transformed.
  *
@@ -282,7 +282,7 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
     // A worktree's `.git` is a file, a main checkout's a directory.
     if (workspace || dir === parse(dir).root || existsSync(join(dir, '.git'))) {
       // After every direct entry, so the nearest copy of a package still wins.
-      for (const pkg of dependenciesOf(direct, unreadable)) {
+      for (const pkg of dependenciesOf([...direct, ...(workspace ?? [])], unreadable)) {
         const found = packageTables(pkg, unreadable);
         if (found) take(found);
       }
