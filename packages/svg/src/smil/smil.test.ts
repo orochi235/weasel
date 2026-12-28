@@ -107,6 +107,22 @@ describe('SMIL as a clip', () => {
     expect(width).toMatchObject({ kind: 'sampled', target: 'r.width' });
   });
 
+  it('weighs a to animation over the one beneath it, and keys it from the attribute where it is alone', () => {
+    const { tracks, warnings } = read(
+      '<rect id="r" x="3" width="1" height="1"/>'
+      + '<animate href="#r" attributeName="x" values="0;10" dur="2s"/>'
+      + '<animate href="#r" attributeName="x" to="20" dur="1s" begin="0.5s"/>'
+      + '<animate href="#r" attributeName="width" to="5" dur="1s" fill="freeze"/>',
+    );
+    expect(warnings).toEqual([]);
+    expect(tracks[1]).toMatchObject({
+      composite: 'replace', keys: [{ t: 500, value: 20 }, { t: 1500, value: 20 }, { t: 1500, value: 3 }],
+      weight: [{ t: 500, value: 0 }, { t: 1500, value: 1 }, { t: 1500, value: 1 }],
+    });
+    expect(keys(tracks[2])).toEqual([[0, 1], [1000, 5]]);
+    expect(tracks[2]).not.toHaveProperty('weight');
+  });
+
   it('adds an additive animation onto the attribute, and warns where another animation is under it', () => {
     const { tracks, warnings } = read(
       '<rect id="r" x="3" opacity="0.5" fill="#800000" width="1" height="1"/>'

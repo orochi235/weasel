@@ -11,6 +11,7 @@ import {
   addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, STACKS, transformKeyOf, transformValue, dashesAlike,
   type SmilKind, type SmilValue,
 } from './smilValues';
+import { overshoots, weighed } from './weighed';
 import { underlyingValueOf } from '../cascade/underlyingValue';
 import { attributeReader } from './attributeValue';
 import { switchedHalfway, switchesOf } from './dashSwitch';
@@ -166,10 +167,12 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const composite = stack.shared && (!transform || motion) ? (sums && STACKS.has(kind) ? 'add' : 'replace') : undefined;
   if (stack.shared && sums && composite === 'replace') warn(`${nameOf(el)} adds a ${attribute} onto another animation of it, which the import cannot sum for a ${kind}; it is imported replacing it`);
   const toOnly = tagOf(el) !== 'set' && el.hasAttribute('to') && !el.hasAttribute('from') && !el.hasAttribute('values');
-  if (composite && toOnly) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import does not read; it is imported from the attribute's own`);
+  // Over another, a to animation runs from what that shows: its value stands at the `to` and its weight goes from 0 to 1.
+  const mixes = composite === 'replace' && toOnly && !motion && !steps && (STACKS.has(kind) || kind === 'color');
+  if (composite && toOnly && !mixes) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import cannot blend it with; it is imported from the attribute's own`);
   // The step a repeat adds: the value a pass ends on, or for a `by` animation, the `by` (its `from` is the attribute).
   const last = values[values.length - 1];
-  let stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
+  let stride = adds.accumulate && !steps && kind !== 'path' && !mixes ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
   // A repeat moves on along the path, never further round.
   if (turn && stride !== null) stride = [...(stride as number[]).slice(0, 2), 0];
   const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.has(kind)
@@ -199,7 +202,10 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   }
   if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
   const held = values;
-  const paced = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
+  const shares = mixes ? passKeys(el, [0, 1], at.pass, steps, warn) : null;
+  if (mixes && !shares) return null;
+  if (shares?.some((k) => overshoots(k.easing))) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows by an easing that overshoots, which the import holds at either end`);
+  const paced = shares ? shares.map((k) => ({ ...k, value: held[1] })) : alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
   if (!paced) return null;
   const keys = switchedHalfway(paced, switches);
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
@@ -208,17 +214,21 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   if (composite) track.composite = composite;
   if (alongKeys) track.pace = 'stop';
   if (turn && 'face' in turn) track.face = turn.face === 0 ? {} : { offset: turn.face };
-  const tracks = placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) }, at, nameOf(el), warn);
+  const pass = { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) };
+  const tracks = placed(track, pass, at, nameOf(el), warn);
   const end = lastKeyOf(tracks);
+  // It lets go to a value of its own, which it shows whole.
+  const weights = shares && placed(track, { ...pass, keys: shares, rest: rest === null ? null : 1 }, at, nameOf(el), () => {});
   return {
-    tracks, ...(composite ? { composite } : {}),
+    tracks: weights ? weighed(tracks, weights) : tracks, ...(composite ? { composite } : {}),
     ...(rest !== null ? { letGo: end } : hold !== undefined ? { frozen: end?.value as SmilValue } : {}),
+    ...(weights && hold !== undefined ? { share: lastKeyOf(weights)?.value as number } : {}),
   };
 }
 
 /** The tracks one interval of an animation makes, how they composite, and the key it lets go by or the value it
  *  freezes on. */
-type Made = Pick<Layer, 'composite' | 'letGo' | 'frozen'> & { tracks: ClipTrack[] };
+type Made = Pick<Layer, 'composite' | 'letGo' | 'frozen' | 'share'> & { tracks: ClipTrack[] };
 
 /** One `<animateTransform>` the clip took: its type, whether it adds, the key its tracks move, and when it begins. */
 interface Taken { type: string; sum: boolean; key: string; begin: number }

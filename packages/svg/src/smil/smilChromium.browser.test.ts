@@ -235,6 +235,28 @@ describe('imported SMIL against Chromium', () => {
     ], [250, 1000, 1700, 3000]);
   });
 
+  it('runs a to animation from what the animation beneath it shows', () => {
+    const warnings = compare(doc(`
+      <rect id="r" x="7" y="3" width="10" height="10" fill="#ff0000" opacity="0.5">
+        <animate attributeName="x" values="0;100" dur="4s" fill="freeze"/>
+        <animate attributeName="x" to="200" dur="2s" begin="1s"/>
+        <animate attributeName="y" values="0;40" dur="1s" repeatCount="indefinite"/>
+        <animate attributeName="y" to="100" dur="2s" begin="0.5s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1"/>
+        <animate attributeName="width" values="10;50" dur="4s" fill="freeze"/>
+        <animate attributeName="width" to="90" dur="1s" begin="1s" repeatCount="1.5" fill="freeze"/>
+        <animate attributeName="fill" from="#0000ff" to="#00ff00" dur="3s" fill="freeze"/>
+        <animate attributeName="fill" to="#ffffff" dur="2s" begin="0.5s"/>
+        <animate attributeName="opacity" to="1" dur="1s" begin="0s; 2s"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.y', base: 3, browser: attr('r', 'y') },
+      { name: 'r.width', base: 10, browser: attr('r', 'width') },
+      { name: 'r.fill', base: [1, 0, 0, 1], browser: fill('r') },
+      { name: 'r.opacity', base: 0.5, browser: opacity('r') },
+    ], [250, 900, 1250, 1750, 2250, 2700, 3500, 5000]);
+    expect(warnings).toEqual([]);
+  });
+
   it('accumulates over a repeat that never ends', () => {
     compare(doc(`
       <rect id="r" x="7" y="2" width="10" height="10">

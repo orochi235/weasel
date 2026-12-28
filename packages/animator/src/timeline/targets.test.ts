@@ -166,6 +166,19 @@ describe('a sampled track on a target', () => {
     expect(b.shown.at(-1)).toBeCloseTo(35, 9);
   });
 
+  it('follows an edit to a keyed weight\'s keys while the playhead stays within the track\'s', () => {
+    const { animator, frame } = setup();
+    const b = box(10);
+    const weight = [{ t: 0, value: 0.5 }, { t: 100, value: 0.5 }];
+    let tl!: TimelineHandle;
+    act(() => { tl = animator.timeline({ tracks: [ramp(b.target, { weight })], duration: 200 }); });
+    frame(0);
+    frame(50);
+    expect(b.shown.at(-1)).toBeCloseTo(30, 9);
+    act(() => { tl.edit(() => { for (const k of weight) k.value = 1; }); });
+    expect(b.target.read()).toBeCloseTo(50, 9);
+  });
+
   it('moves the target an edit names, letting go of the one it held where it was', () => {
     const { animator, frame } = setup();
     const a = box(0);

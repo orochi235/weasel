@@ -64,7 +64,7 @@ animation plays it, linear with none; it throws on a spec neither blits nor geom
 | `interpolator` | none | An `InterpolatorFactory<T>`, built once per segment and cached. Wins over `interpolate`. |
 | `onTick` | none | `(value: T) => void`, told each sampled value at any playhead. |
 | `target` | none | A `Target<T>` to hold; see "Tracks on targets". |
-| `weight` | `1` | Its share among the target's holds, as `HoldOptions.weight`: a number or a function. |
+| `weight` | `1` | Its share among the target's holds, as `HoldOptions.weight`: a number, a function, or keyframes on the track's own clock, held at the first before it and at the last after it. |
 | `axes` | every axis | The target's axes it holds, by name or index, as `HoldOptions.axes`. |
 | `composite` | mixed by weight | A `HoldComposite`, `'replace'` or `'add'`, as on a hold. |
 | `pace` | the curve's own parameter | blits' `KeyPace` on a track of number lists: `'stop'` covers equal distance in equal time within each segment; `'path'` travels the whole path at one speed. |
@@ -205,8 +205,8 @@ it, or `resume` or `setTimeScale` turning it toward the end it stands away from 
 ### Tracks on targets
 
 A sampled track with a `target` holds it through the animator's holds ([§8.3](03-targets-and-holds.md)), with the
-track's `weight`, `axes`, and `composite`. A function `weight` is read each frame; a number is read only when the
-track's value changes.
+track's `weight`, `axes`, and `composite`. A function `weight` is read each frame; a number or keyframes
+are read only when the playhead moves.
 
 | Playhead against the track's keys | The target |
 |---|---|
@@ -270,7 +270,7 @@ sub-frame time.
 
 | Clip track | Differs from its live track |
 |---|---|
-| `ClipSampledTrack` | `target` and `interpolate` are names; `weight` is a number or a name; `axes` are names or indexes; keys are `ClipKey`s. No `onTick` or `interpolator`. |
+| `ClipSampledTrack` | `target` and `interpolate` are names; `weight` is a number, a name, or keys; `axes` are names or indexes; keys are `ClipKey`s. No `onTick` or `interpolator`. |
 | `ClipKey` | `value` is a `ClipValue` (a typed array held tagged, `{ __ta: 'f32', data: [...] }`, as `@weasel-js/geom` tags it); `easing` is a built-in's name, bezier points, or a `BlitsEasing`, never a function. |
 | `ClipEventTrack` | Each event is `{ t, name, data? }`; `name` is required. |
 | `ClipTimelineTrack` | `timeline` is a `ClipTimeline` (`{ tracks, duration? }`); `window`'s out may be `null` for never closing; `shown` is a name; `remap` is a `ClipRemap`, whose `curve` is an easing's name or shape, never a function. |

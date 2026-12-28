@@ -57,9 +57,11 @@ export interface AnimationHandle {
    *  as it ends holding its destination going forward, and `onDone` runs. */
   setTimeScale(scale: number): void;
   /** This animation's own time scale. 1 once it has finished, since the
-   *  animator no longer holds an entry to read. */
+   *  animator no longer holds an entry to read. An item of a stagger or a pass
+   *  of a loop runs at this times theirs. */
   timeScale(): number;
-  /** True iff this handle is currently paused. */
+  /** True iff this handle is currently paused. A stagger or a loop that is paused
+   *  holds its items or passes still without pausing them. */
   isPaused(): boolean;
 }
 
@@ -231,7 +233,7 @@ export interface Animator {
   /**
    * Repeatedly invokes `factory` to produce a child animation. The factory must wire its
    * returned handle's `onDone` to call `next` so the loop advances. The returned handle's
-   * pause/resume/setTimeScale/cancel delegate to the in-flight child, and
+   * cancel stops the in-flight child, its pause holds the child still, its time scale multiplies the child's, and
    * `animator.cancel(handle)`, `animator.cancelKey(opts.cancelKey)`, and
    * `animator.isActive(opts.cancelKey)` all work for it.
    */

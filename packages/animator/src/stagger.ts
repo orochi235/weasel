@@ -28,7 +28,7 @@ interface PendingEntry {
 /**
  * Composite handle returned by `createStagger`. Owns a list of in-flight
  * child handles and a list of items still waiting; cancel cancels both.
- * Pause/resume/setTimeScale propagate to in-flight children. The waiting
+ * In-flight children play under it, at its pause and time scale. The waiting
  * items are counted in the supervisor entry's virtual time, so whatever
  * holds or scales that entry holds or scales the delays with it.
  *
@@ -38,8 +38,6 @@ interface PendingEntry {
 class CompositeHandle implements AnimationHandle {
   readonly id: number;
   private canceled = false;
-  private paused_ = false;
-  private timeScale_ = 1;
   private children: AnimationHandle[] = [];
   private pending: PendingEntry[] = [];
   private outstanding: number;
@@ -57,11 +55,6 @@ class CompositeHandle implements AnimationHandle {
     this.id = supervisor.id;
     this.outstanding = totalItems;
     supervisor.setOnCancel((o) => this.handleSupervisorCancel(o));
-    supervisor.setOnRate((paused, timeScale) => {
-      if (paused) this.applyPause();
-      else this.applyResume();
-      this.applyTimeScale(timeScale);
-    });
     supervisor.setOnFrame((virtualNow) => this.fireDue(virtualNow));
   }
 
@@ -123,8 +116,7 @@ class CompositeHandle implements AnimationHandle {
     this.running += 1;
     this.children.push(h);
     this.supervisor.waitOn(h);
-    if (this.paused_) h.pause();
-    if (this.timeScale_ !== 1) h.setTimeScale(this.timeScale_);
+    this.supervisor.adopt(h);
   }
 
   schedule(delayMs: number, fire: () => void): void {
@@ -189,24 +181,6 @@ class CompositeHandle implements AnimationHandle {
 
   setTimeScale(s: number): void {
     this.supervisor.setTimeScale(s);
-  }
-
-  private applyPause(): void {
-    if (this.paused_) return;
-    this.paused_ = true;
-    for (const c of this.children) c.pause();
-  }
-
-  private applyResume(): void {
-    if (!this.paused_) return;
-    this.paused_ = false;
-    for (const c of this.children) c.resume();
-  }
-
-  private applyTimeScale(s: number): void {
-    if (s === this.timeScale_) return;
-    this.timeScale_ = s;
-    for (const c of this.children) c.setTimeScale(s);
   }
 
   timeScale(): number {

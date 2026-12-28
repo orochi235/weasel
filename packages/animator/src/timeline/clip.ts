@@ -11,7 +11,7 @@ import type {
 } from './clipTypes';
 import { isBlitsEasing, resolveKeyEasing, type BlitsEasing, type KeyEasing } from './keyEasing';
 import type { Target } from '../target';
-import type { EventTrack, NestedTimeline, SampledTrack, TimelineEvent, TimelineTrack, Track, TrackFace } from './types';
+import type { EventTrack, Keyframe, NestedTimeline, SampledTrack, TimelineEvent, TimelineTrack, Track, TrackFace } from './types';
 
 export type {
   BoundClip, Clip, ClipBinder, ClipEventTrack, ClipKey, ClipRemap, ClipSampledTrack, ClipTimeline, ClipTimelineTrack, ClipTrack,
@@ -64,7 +64,7 @@ function bindTrack(track: ClipTrack, binder: ClipBinder): Track {
   return defined<SampledTrack<ClipValue>>({
     kind: 'sampled',
     label: track.label,
-    keys: track.keys.map((k) => ({ ...k, value: reviveTypedArrays(k.value) as ClipValue })),
+    keys: boundKeys(track.keys),
     target,
     targetName: track.target,
     interpolate,
@@ -77,8 +77,12 @@ function bindTrack(track: ClipTrack, binder: ClipBinder): Track {
   });
 }
 
+/** `keys`' own copy, each typed array in a value made an array again. */
+const boundKeys = (keys: readonly ClipKey[]) => keys.map((k) => ({ ...k, value: reviveTypedArrays(k.value) as ClipValue }));
+
 function bindWeight(track: ClipSampledTrack, binder: ClipBinder): Pick<SampledTrack<ClipValue>, 'weight' | 'weightName'> {
   const { weight } = track;
+  if (Array.isArray(weight)) return { weight: boundKeys(weight) as Keyframe<number>[] };
   if (typeof weight !== 'string') return { weight };
   const read = binder.weight?.(weight);
   if (!read) throw new Error(`bindClip: the binder has no weight named "${weight}".`);
@@ -181,26 +185,32 @@ function easingOf(spec: KeyEasing | undefined, where: string): ClipKey['easing']
   return name;
 }
 
+const keysToClip = (keys: readonly Keyframe<unknown>[], where: string): ClipKey[] => keys.map((k) => {
+  if (!isClipValue(k.value, true)) throw new Error(`toClip: ${where} holds a value JSON cannot round-trip, at t = ${k.t}.`);
+  return defined<ClipKey>({ t: finiteOrThrow(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t), back: k.back, id: k.id });
+});
+
+function weightToClip({ weight, weightName }: Pick<SampledTrack<unknown>, 'weight' | 'weightName'>, where: string): ClipSampledTrack['weight'] {
+  if (weight === undefined) return undefined;
+  if (typeof weight === 'number') return finiteOrThrow(weight, `${where} has a weight of #`);
+  if (typeof weight !== 'function') return keysToClip(weight, `${where}'s weight`);
+  if (weightName === undefined) throw new Error(`toClip: ${where} has a function for its weight and no weightName.`);
+  return weightName;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function sampledToClip(track: SampledTrack<any>, where: string): ClipSampledTrack {
   if (track.onTick) throw new Error(`toClip: ${where} has an onTick, which a clip cannot hold; move the value with a target.`);
   if (track.target && track.targetName === undefined) throw new Error(`toClip: ${where} has a target and no targetName.`);
   if (track.interpolator) throw new Error(`toClip: ${where} has an interpolator, which a clip cannot hold.`);
   if (track.interpolate && track.interpolateName === undefined) throw new Error(`toClip: ${where} has an interpolate and no interpolateName.`);
-  if (typeof track.weight === 'function' && track.weightName === undefined) {
-    throw new Error(`toClip: ${where} has a function for its weight and no weightName.`);
-  }
   return defined<ClipSampledTrack>({
     kind: 'sampled',
     label: track.label,
     target: track.targetName,
-    keys: track.keys.map((k) => {
-      if (!isClipValue(k.value, true)) throw new Error(`toClip: ${where} holds a value JSON cannot round-trip, at t = ${k.t}.`);
-      return defined<ClipKey>({ t: finiteOrThrow(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t), back: k.back, id: k.id });
-    }),
+    keys: keysToClip(track.keys, where),
     interpolate: track.interpolateName,
-    weight: typeof track.weight === 'function' ? track.weightName
-      : track.weight === undefined ? undefined : finiteOrThrow(track.weight, `${where} has a weight of #`),
+    weight: weightToClip(track, where),
     axes: track.axes && ([...track.axes] as ClipSampledTrack['axes']),
     composite: track.composite,
     pace: track.pace,

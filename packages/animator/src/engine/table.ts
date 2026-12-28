@@ -5,8 +5,9 @@ import type { AnimationHandle, AnimationInfo } from '../types';
 import type { Codec } from './codec';
 import { createCompletions } from './completions';
 import type { ActiveAnimation, AnimationSeed } from './context';
+import { createHeirs, times, type Heirs } from './heirs';
 import { createRoster } from './roster';
-import type { Schedule } from './schedule';
+import { scaleOf, stillOf, type Schedule } from './schedule';
 
 /** What {@link createTable} needs of the animator around it. */
 export interface TableHost {
@@ -47,8 +48,13 @@ export interface Table {
   under(key: string): Iterable<ActiveAnimation>;
   /** The animations moving `target`, in the order they registered. */
   on(target: TargetState): Iterable<ActiveAnimation>;
-  /** Sets `a`'s pause and time scale, and gives its codec subject the rate they ask for. */
+  /** Sets `a`'s own pause and time scale, and gives its codec subject the rate they leave it, and
+   *  everything that plays under it. */
   pace(a: ActiveAnimation, paused: boolean, timeScale: number): void;
+  /** Plays `child` under `parent` for as long as both are on the table: `parent`'s pause holds it, and
+   *  `parent`'s time scale multiplies its own. A `child` still playing when `parent` leaves keeps
+   *  that pace as its own. */
+  adopt(parent: number, child: number): void;
   /** Runs `flip`, which turns the animator's direction, and gives every animation the rate that
    *  leaves it, its clock where it stands. */
   turn(flip: () => void): void;
@@ -146,21 +152,54 @@ function infoOf(a: ActiveAnimation): AnimationInfo {
   return a.info;
 }
 
-/** Sets each animation's pace: its schedule, and the rate its voices play at. */
+/** Sets each animation's pace, and that of what plays under it: its schedule, and the rate its voices play at. */
 function createPace(
-  schedule: Schedule, codec: Pick<Codec, 'rate'>, animations: Map<number, ActiveAnimation>,
+  schedule: Schedule, codec: Pick<Codec, 'rate'>, animations: Map<number, ActiveAnimation>, heirs: Heirs,
 ) {
-  /** Plays `a`'s voices at the rate its pause, time scale and the animator's direction give it. */
+  /** Plays `a`'s voices at the rate its pauses, time scales and the animator's direction give it. */
   const rerate = (a: ActiveAnimation): void => {
     const rate = schedule.rateOf(a);
     if (a.voiced) codec.rate(a.id, rate);
-    a.onRate?.(a.paused, a.timeScale, rate);
+    a.onRate?.(stillOf(a), scaleOf(a), rate);
   };
+  /** Gives each of `ids` still on the table what now stands above it. */
+  const inherit = (ids: readonly number[]): void => each(ids, (id) => {
+    const a = animations.get(id);
+    if (!a) return;
+    const { paused, timeScale } = heirs.above(id);
+    if (paused === a.heldPaused && timeScale === a.heldScale) return;
+    schedule.pace(a, () => { a.heldPaused = paused; a.heldScale = timeScale; });
+    rerate(a);
+    a.onHeld?.();
+  });
   return {
     rerate,
     pace(a: ActiveAnimation, paused: boolean, timeScale: number): void {
-      schedule.pace(a, paused, timeScale);
+      schedule.pace(a, () => { a.paused = paused; a.timeScale = timeScale; });
       rerate(a);
+      inherit(heirs.within(a.id));
+    },
+    adopt(parent: number, child: number): void {
+      if (!animations.has(parent) || !animations.has(child)) return;
+      heirs.adopt(parent, child);
+      inherit(heirs.within(child));
+    },
+    /** Lets go of what plays under `id`, which is leaving: each keeps, as its own, the pace it had. */
+    leave(id: number): void {
+      for (const child of heirs.under(id)) {
+        const a = animations.get(child);
+        const lost = heirs.release(id, child);
+        if (!a) continue;
+        const { paused, timeScale } = heirs.above(child);
+        // Its rate stands: what it played under becomes its own.
+        schedule.pace(a, () => {
+          a.paused ||= lost.paused;
+          a.timeScale = times(a.timeScale, lost.timeScale);
+          a.heldPaused = paused;
+          a.heldScale = timeScale;
+        });
+      }
+      heirs.drop(id);
     },
     turn(flip: () => void): void {
       schedule.turn(animations.values(), flip);
@@ -173,10 +212,13 @@ export function createTable(host: TableHost): Table {
   const { codec, hub } = host;
   const roster = createRoster(host.elapsed, host.direction, codec);
   const { animations, schedule } = roster;
+  const heirs = createHeirs(animations);
+  const { rerate, pace, adopt, leave, turn } = createPace(schedule, codec, animations, heirs);
   /** Takes `a` off the table, and its clock out of the codec. Nothing for one that has left
    *  already: a cancel from its `onCancel` or an `end` listener took it off ahead of its caller. */
   const remove = (a: ActiveAnimation): void => {
     if (animations.get(a.id) !== a) return;
+    leave(a.id);
     roster.remove(a);
     if (a.voiced) codec.release(a.id);
   };
@@ -239,8 +281,6 @@ export function createTable(host: TableHost): Table {
     each([...roster.under(key)], (a) => { if (!only || a.target === only) retire(a.id, by); });
   };
 
-  const { rerate, pace, turn } = createPace(schedule, codec, animations);
-
   let starts: number[] | undefined;
   const cancelStartsOnError = <T>(start: () => T): T => {
     const outer = starts;
@@ -263,6 +303,10 @@ export function createTable(host: TableHost): Table {
     if (seed.cancelKey != null && !seed.keepExisting) claim(cancelByKey, codec, seed.cancelKey, anim);
     anim.paused = false;
     anim.timeScale = 1;
+    // A timeline revived before its composite has heard it end still plays under it.
+    const above = heirs.above(anim.id);
+    anim.heldPaused = above.paused;
+    anim.heldScale = above.timeScale;
     // Its clock starts with the frame clock, as a voice cued now does: both then advance by
     // the whole of their first frame. Idle, that frame is the wait since the first of the
     // animations it finds was registered.
@@ -276,7 +320,7 @@ export function createTable(host: TableHost): Table {
     let started = false;
     try {
       starts?.push(anim.id);
-      if (host.direction() < 0) rerate(anim);
+      if (host.direction() < 0 || above.paused || above.timeScale !== 1) rerate(anim);
       if (anim.target) host.showNow(anim.target);
       if (hub.watched) hub.emit({ type: 'start', animation: infoOf(anim) });
       started = true;
@@ -301,6 +345,7 @@ export function createTable(host: TableHost): Table {
     under: roster.under,
     on: roster.on,
     pace,
+    adopt,
     turn,
     direction: host.direction,
     clockOf: schedule.clockOf,
@@ -319,7 +364,7 @@ export function createTable(host: TableHost): Table {
     cancelAll: (cleared) => {
       // One whose tick ended it this frame finishes first, as it would have had the frame gone on.
       for (const a of [...animations.values()]) if (a.finishing && animations.get(a.id) === a) finish(a.id);
-      cancelEvery({ animations, retiring, codec, hub, clear: roster.clear, fireCompletion }, cleared);
+      cancelEvery({ animations, retiring, codec, hub, clear: () => { roster.clear(); heirs.clear(); }, fireCompletion }, cleared);
     },
     watchCompletion,
   };

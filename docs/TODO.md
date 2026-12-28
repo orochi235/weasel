@@ -1105,16 +1105,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
   pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
   removing its node, with a core test of both hooks under nesting.
-- **(P2) [agent] [scour] A composite animation (`stagger`, `loop`) passes its pause and rate down through the child's
-  own `pause`/`resume`/`setTimeScale`, so whichever wrote last wins: a child scaled 2 under a composite at 0.5 runs at
-  0.5, and the composite's resume resumes a child its caller had paused.** (2026-12-22; scour area animator.rig, D9.)
-  An animation holds one `paused` and one `timeScale` (`packages/animator/src/engine/context.ts`). Give each entry an
-  inherited pause and rate beside its own, combined (multiplied, as the global scale already is) where the rate is
-  read (`rateOf` in `engine/schedule.ts`, the frame's scale in `engine/frame.ts`) and passed on through `onRate` so
-  nested composites and handed-off runs follow it; stagger and loop set only the inherited part. `timeScale()` and
-  `isPaused()` keep reporting the animation's own values, as documented. Build the composition in blits first if it
-  lacks it (animator runs on blits). Closes when an item or pass scaled 2 under a composite at 0.5 runs at 1, stays
-  paused through the composite's resume if its caller paused it, and both hold for a nested composite.
 - **(P2) [agent] [scour] `foldPlotText` and `foldSequenceText` decide that the text editor wrote an entry by comparing
   text with a fresh compile, so whenever the two differ for another reason (another measure, a stale mark, a write
   refused on a locked node) they undo someone else's edit.** (2026-12-22; scour area plot.editing, D25; D1, D6 and D24
@@ -1466,13 +1456,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   and WebGL, which can give a smaller drawing buffer than asked. A shared canvas its host sized too large throws a
   `RangeError`. Closes when a canvas past a lowered fake limit draws its whole scene, picks the right node, and reads
   back on both backends, and repainting it at an unchanged size does not resize it.
-
-- **(P3) [agent] A clip track's weight can be keyed over time (scour svg.cssAnimation D53).** A replacing CSS
-  animation with no 0% or 100% keyframe starts or ends at whatever the animation beneath it shows, and the import uses
-  the element's static value. The exact answer is the keyframe's value at a weight eased from 0 to 1 over what lies
-  beneath, but a track's weight is fixed. Key it, in blits first if its mixing lacks it; SMIL's to-animations, which
-  warn of the same limit in `smil.ts`, use it too. Closes when a replacing CSS animation with only a `to`, over a
-  lower one still running, matches Chromium at sampled times.
 
 - **(P3) [agent] CSS transform animations resolve percentages at import and do not reach `<use>` copies (scour
   svg.cssAnimation D93, D95).** `transformMoved` turns percentages into user units once, against the source element's

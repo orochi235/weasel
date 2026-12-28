@@ -2,6 +2,7 @@ import type { ElementAnimation, ElementBinding } from '../../elementTarget';
 import { discards, type TargetState } from '../../target';
 import type { AnimationHandle } from '../../types';
 import type { ActiveAnimation, AnimationSeed } from '../context';
+import { scaleOf, stillOf } from '../schedule';
 import type { Handoffs, Placed } from './handoffs';
 import { keyframesOf, type Planned } from './keyframes';
 import type { Motion } from './motion';
@@ -46,7 +47,7 @@ function swap(hs: Handoffs, old: Placed, next: Placed): void {
 
 /** Whether run `a` plays backward: from its time scale, which keeps its sign while it is paused. */
 function backwardOf(table: Handoffs['host']['table'], a: ActiveAnimation | undefined): boolean {
-  return a ? a.timeScale * table.direction() < 0 : false;
+  return a ? scaleOf(a) * table.direction() < 0 : false;
 }
 
 /** Starts the main-thread continuation of run `id`, `a` on the table, from `local` ms into
@@ -66,8 +67,8 @@ function carryOn(
     table.retire(id);
     throw error;
   }
-  if (a?.paused) child.pause();
-  if (a && a.timeScale !== 1) child.setTimeScale(a.timeScale);
+  if (a && stillOf(a)) child.pause();
+  if (a && scaleOf(a) !== 1) child.setTimeScale(scaleOf(a));
   ctx.sleep(id, Infinity);
   table.watchCompletion(child.id, () => { if (!canceling()) table.retire(id); });
   return child;

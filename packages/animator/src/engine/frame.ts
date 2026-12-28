@@ -2,6 +2,7 @@ import type { AnimatorEventHub } from '../observe';
 import type { Codec } from './codec';
 import type { ActiveAnimation } from './context';
 import type { TargetBook } from './offsets';
+import { scaleOf, stillOf } from './schedule';
 import type { Table } from './table';
 import type { Emitter } from '@weasel-js/registry';
 
@@ -80,7 +81,7 @@ export function createFrame(host: FrameHost): Frame {
     // next, or a zero-duration loop would chain inside one frame and never leave it.
     for (const anim of all ? [...animations.values()] : table.ticks()) {
       if (animations.get(anim.id) !== anim) continue;
-      const scale = clock.paused ? 0 : clock.timeScale * clock.drive * (anim.paused ? 0 : anim.timeScale);
+      const scale = clock.paused ? 0 : clock.timeScale * clock.drive * (stillOf(anim) ? 0 : scaleOf(anim));
       tickDepth += 1;
       try {
         if (anim.tick(table.clockOf(anim), scale)) {

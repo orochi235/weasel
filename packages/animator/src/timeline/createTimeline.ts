@@ -1,4 +1,5 @@
 import { createEmitter } from '@weasel-js/registry';
+import { times, UNHELD, type Held } from '../engine/heirs';
 import { createCrossings } from './crossings';
 import { createEntry, type TimelineRegister } from './entry';
 import { timelineEnd } from './nestedClock';
@@ -73,6 +74,8 @@ export function createTimeline(
   hold?: OpenTrackHold,
   /** -1 while the animator plays every animation backward. */
   direction: () => number = () => 1,
+  /** What the staggers and loops it plays under leave it. */
+  above: () => Held = () => UNHELD,
 ): TimelineHandle {
   const pos = createPlayhead(timelineEnd(opts), opts.loop ?? false);
   let lastVirtual = 0;
@@ -85,10 +88,14 @@ export function createTimeline(
   const sampler = createTrackSampler(hold, () => canceled);
   const crossings = createCrossings(opts, pos, report, () => canceled);
 
+  /** Its time scale with those above it, whether or not anything is paused. */
+  const scaleNow = (): number => times(entry.timeScale(), above().timeScale);
+  const stands = (): boolean => entry.isPaused() || above().paused;
+
   const tick = (virtualNow: number, scale?: number): boolean => {
     lastVirtual = virtualNow;
     done.forget();
-    const rate = scale ?? (entry.isPaused() ? 0 : entry.timeScale());
+    const rate = scale ?? (stands() ? 0 : scaleNow());
     crossings.frame(rate);
     // A held playhead a seek left on the seam, or at the end, has not reached it until it plays: what sits there fires then.
     const parked = rate === 0 && (pos.onSeam() || pos.atEnd(false));
@@ -129,13 +136,20 @@ export function createTimeline(
     }
   };
 
-  const seed = { id, cancelKey: opts.cancelKey, tick, onCancel, kind: 'timeline' as const, label: opts.label, progress: () => (pos.duration() > 0 ? pos.time() / pos.duration() : 1) };
+  // As its own `pause`, `resume`, and `setTimeScale` do, below.
+  const onHeld = (): void => {
+    if (canceled || !entry.live()) return;
+    if (above().paused) { crossings.retract(); crossings.halt(); } else rearm();
+    playbackChanged();
+  };
+
+  const seed = { id, cancelKey: opts.cancelKey, tick, onCancel, onHeld, kind: 'timeline' as const, label: opts.label, progress: () => (pos.duration() > 0 ? pos.time() / pos.duration() : 1) };
   const entry = createEntry(register, seed, opts.autoplay === false);
 
   /** Put a finished timeline back on the animator's table. A re-registered
    *  entry's `virtualNow` restarts at 0, so `offset` carries the playhead. */
   const rearm = (): void => {
-    if (canceled || !done.turn(entry.wantScale() * direction() < 0, pos.atEnd) || entry.live()) return;
+    if (canceled || !done.turn(scaleNow() * direction() < 0, pos.atEnd) || entry.live()) return;
     crossings.rearm();
     lastVirtual = 0;
     pos.rebase();
@@ -156,11 +170,11 @@ export function createTimeline(
     isPaused: entry.isPaused,
     isCanceled: () => canceled,
     advancing() {
-      if (canceled || !entry.live() || entry.isPaused()) return false;
-      const rate = entry.timeScale() * direction();
+      if (canceled || !entry.live() || stands()) return false;
+      const rate = scaleNow() * direction();
       return rate !== 0 && !pos.atEnd(rate < 0);
     },
-    playsBackward: () => backward(entry.timeScale()) !== direction() < 0,
+    playsBackward: () => backward(scaleNow()) !== direction() < 0,
     seek(to) {
       const landed = landing(to, pos.duration(), pos.lapsLeft());
       crossings.retract();

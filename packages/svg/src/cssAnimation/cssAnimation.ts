@@ -19,6 +19,7 @@ import { stopsOf } from './cssKeyframes';
 import type { TransformStack } from '../smil/smilShapes';
 import type { Stop } from './cssKeys';
 import { compositionsOf, firstCompositing, propertyTracks, showingOf, type CssLoop, type Layer, type Moved, type PropertyTracks } from './cssStack';
+import { besideUnder, mixOf, weightsOf, type Mix } from './cssMix';
 import { accumulated, added, type TransformFn } from './cssTransformList';
 import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransformTrack';
 import { transformOriginOf } from './cssTransformBox';
@@ -115,11 +116,21 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
   return {
     target: `${id}.${prop}`, values, stops: stops.map((s, i) => ({ ...s, switches: switches(i) })), rest: under, composites, ...(kind === 'dashes' ? { dashes: true } : {}),
     lerps: sameShape(kind === 'color' ? values.filter((v) => v !== OWN_PAINT) : values), ...interpolationOf(kind, values),
+    mix: over && !composites ? mixOf(kind, values, stops) : undefined,
   };
 }
 
+/** What a transform whose keyframes give `lists` shows over another animation's; null where a list it gives does not
+ *  run to the next function by function. */
+function transformMix(stops: readonly Stop[], lists: readonly TransformFn[][], origin: readonly [number, number]): Mix | null {
+  const own = besideUnder(lists, stops);
+  const { type, stops: keyed } = transformValuesOf(stops.map((s, i) => ({ offset: s.offset, easing: s.easing, fns: own[i] })), origin);
+  if (keyed.length !== stops.length || keyed.some((s) => s.switches)) return null;
+  return { type, values: keyed.map((s) => s.value), stops: stops.map((s) => ({ ...s })), weights: weightsOf(stops) };
+}
+
 /** `transform`: every keyframe's list about the element's origin, as one target's numbers. */
-function transformMoved(el: Element, id: string, a: CssAnimation, given: Stop[], warn: Warn): Moved | null {
+function transformMoved(el: Element, id: string, a: CssAnimation, given: Stop[], over: boolean, warn: Warn): Moved | null {
   const { origin, box, error } = transformOriginOf(el);
   if (error) warn(`#${id} has ${error}; it turns about 0 0`);
   const listOf = (given: GivenTransform | null) => (given === null ? [] : givenListOf(el, given, box));
@@ -153,6 +164,7 @@ function transformMoved(el: Element, id: string, a: CssAnimation, given: Stop[],
     stops: moved.stops.map((s) => ({ offset: s.offset, raw: '', easing: s.easing, ...(s.switches ? { switches: s.switches } : {}) })),
     rest: cssTransformRest(moved.type, aboutOrigin(own, origin)),
     lerps: true, composites, joins: composites !== undefined || stops.some((s) => s.under),
+    mix: over && !composites && stops.some((s) => s.under) ? transformMix(stops, lists as TransformFn[][], origin) : undefined,
   };
 }
 
@@ -175,7 +187,7 @@ function movedBy(el: Element, id: string, a: CssAnimation, body: string, under: 
   const out = new Map<string, Moved>();
   for (const [prop, given] of stopsOf(body, inheritedTimingOf(el), warn)) {
     if (!isAnimatable(el, prop)) continue;
-    const m = prop === 'transform' ? transformMoved(el, id, a, given, warn) : valuesMoved(el, id, a, prop, given, under.has(prop), warn);
+    const m = prop === 'transform' ? transformMoved(el, id, a, given, under.has(prop), warn) : valuesMoved(el, id, a, prop, given, under.has(prop), warn);
     if (m) out.set(prop, m);
   }
   return out;
@@ -189,7 +201,8 @@ const movesDisplay = (el: Element): boolean => isAnimatable(el, 'display')
  * The CSS animations of every element under `root` the drawing can reach, as tracks, with the loop of each track that runs
  * forever by itself, and whether any among the others goes on for good. An animated element without an `id` is given
  * a name, `css-1` and on; each is entered in `targets` with what it moves. Of several animations showing on one property,
- * the last in the list stands, or adds onto the others where it composites. `smil` has the elements SMIL moves the transform
+ * the last in the list stands, adds onto the others where it composites, or runs from or to what they show where it
+ * gives no value at an end. `smil` has the elements SMIL moves the transform
  * of, which an animation here covers while it shows; each it moves the transform of is entered in `cssMoved`.
  */
 export function readCssAnimations(
@@ -225,7 +238,7 @@ export function readCssAnimations(
       const covers = overSmil && declaredOf(el, 'transform') !== null;
       if (prop === 'transform') cssMoved?.add(el);
       if (overSmil && !covers && layers.some((l) => l.moved.joins)) warn(`#${id}'s CSS animation takes up the transform SMIL moves, which the import does not carry; it takes up the attribute's`);
-      const made = propertyTracks(id, overSmil && !covers ? layers.map((l) => ({ ...l, moved: { ...l.moved, rest: [] } })) : layers, covers);
+      const made = propertyTracks(id, overSmil && !covers ? layers.map((l) => ({ ...l, moved: { ...l.moved, rest: [] } })) : layers, warn, covers);
       out.push(...made.tracks);
       for (const [track, loop] of made.loops) loops.set(track, loop);
       endless ||= made.endless;

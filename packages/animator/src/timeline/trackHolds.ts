@@ -46,6 +46,8 @@ interface Held {
   hold: TrackHold | null;
   opened?: Opened;
   value: unknown;
+  /** What the track's weight is where `value` was sampled, for one whose weight is keyed. */
+  weight: number;
   /** Where the playhead last stood against the track's keys. */
   where: 'before' | 'inside' | 'after' | null;
   t: number;
@@ -84,9 +86,8 @@ function openHold(open: OpenTrackHold | undefined, st: SampledTrack<unknown>, h:
   if (!open) throw new Error('timeline: a track with a `target` needs a timeline made by an animator');
   h.opened = { target: st.target!, weight: st.weight, axes: st.axes && [...st.axes], composite: st.composite };
   const w = st.weight ?? 1;
-  return typeof w === 'function'
-    ? open(st.target!, () => h.value, w, st.axes, false, st.composite)
-    : open(st.target!, () => h.value, () => w, st.axes, true, st.composite);
+  if (typeof w === 'function') return open(st.target!, () => h.value, w, st.axes, false, st.composite);
+  return open(st.target!, () => h.value, typeof w === 'number' ? () => w : () => h.weight, st.axes, true, st.composite);
 }
 
 const stale = (st: SampledTrack<unknown>, o: Opened): boolean =>
@@ -103,6 +104,20 @@ function createShownTracks(): (track: TimelineTrack) => SampledTrack<unknown> {
       tracks.set(track, st);
     }
     return st;
+  };
+}
+
+/** What samples a keyed weight at a time, its keys read through `cacheFor` as a track's own are. */
+function createWeights(cacheFor: (track: object) => Map<number, (u: number) => unknown>): (st: SampledTrack<unknown>, t: number) => number {
+  const tracks = new WeakMap<object, SampledTrack<number>>();
+  return ({ weight }, t) => {
+    if (!Array.isArray(weight)) return 1;
+    let keyed = tracks.get(weight);
+    if (!keyed) {
+      keyed = { kind: 'sampled', keys: weight };
+      tracks.set(weight, keyed);
+    }
+    return sampleTrack(keyed, t, cacheFor(keyed) as Map<number, (u: number) => number>) ?? 1;
   };
 }
 
@@ -123,6 +138,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
   // Each `apply`'s number: one an `onTick` started from inside another (a seek) supersedes it.
   let applying = 0;
   const shownTrackOf = createShownTracks();
+  const weightAt = createWeights(cacheFor);
 
   const openOn = (st: SampledTrack<unknown>, h: Held): TrackHold => openHold(open, st, h);
 
@@ -131,7 +147,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
     held.set(st, runs);
     let h = runs.get(path);
     if (!h) {
-      h = { hold: null, value, where: null, t, edit, pass };
+      h = { hold: null, value, weight: 1, where: null, t, edit, pass };
       runs.set(path, h);
     }
     if (h.hold && h.edit !== edit && stale(st, h.opened!)) {
@@ -142,6 +158,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
     const edited = h.edit !== edit;
     const moved = h.t !== t || edited;
     h.value = value;
+    h.weight = weightAt(st, t);
     h.t = t;
     h.edit = edit;
     h.pass = pass;

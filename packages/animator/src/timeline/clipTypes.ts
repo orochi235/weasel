@@ -39,8 +39,9 @@ export interface ClipSampledTrack {
    *  target's axes, or field by field. */
   interpolate?: string;
   /** The track's share of its target: a number, or a name for `ClipBinder.weight` to resolve
-   *  into a function read each frame, as a crossfade's is. */
-  weight?: number | string;
+   *  into a function read each frame, as a crossfade's is, or keyframes of numbers, as `SampledTrack.weight` takes
+   *  them. */
+  weight?: number | string | ClipKey[];
   /** The part of the target the track holds: the target's names for its axes, a rig's joints
    *  among them, or positions in its axes where it has no names. */
   axes?: number[] | string[];

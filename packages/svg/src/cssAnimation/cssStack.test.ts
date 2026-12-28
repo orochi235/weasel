@@ -68,6 +68,53 @@ describe('several CSS animations of one property', () => {
   });
 });
 
+describe('a CSS animation that gives no value at an end, over another', () => {
+  const OPEN = '@keyframes rise { to { opacity: 1 } } @keyframes fall { from { opacity: 1 } } @keyframes mid { 50% { opacity: 1 } } ';
+  const openDoc = (css: string) => `<svg xmlns="http://www.w3.org/2000/svg"><style>${RAMPS}${OPEN}#r { animation: ${css} }</style><rect id="r" width="10" height="10" opacity="0.5"/></svg>`;
+  /** `#r`'s opacity at `times`, forward and then back, against `want`. */
+  const shows = (css: string, times: number[], want: (t: number) => number): void => {
+    const { clip, warnings } = parseSvg(openDoc(css));
+    expect(warnings).toEqual([]);
+    const both = [...times, ...[...times].reverse()];
+    opacityAt(clip!, both, 0.5).forEach((v, i) => expect(v, `${css} at ${both[i]}, step ${i}`).toBeCloseTo(want(both[i]), 5));
+  };
+  const over = (under: number, w: number) => under + (1 - under) * w;
+
+  it('starts and ends at what the one beneath shows, still running', () => {
+    shows('in 2s linear, rise 1s linear 500ms', [250, 600, 1000, 1400, 1600], (t) => over(t / 2000, t > 500 && t < 1500 ? (t - 500) / 1000 : 0));
+    shows('in 2s linear, fall 1s linear', [250, 600, 900, 1500], (t) => over(t / 2000, Math.max(0, 1 - t / 1000)));
+    shows('in 2s linear, mid 1s linear 500ms', [250, 700, 1000, 1300, 1600], (t) => over(t / 2000, Math.max(0, 1 - Math.abs(t - 1000) / 500)));
+  });
+
+  it('starts at the element\'s own value once the one beneath has let go', () => {
+    shows('in 500ms linear, rise 1s linear', [250, 750], (t) => over(t < 500 ? t / 500 : 0.5, t / 1000));
+    shows('in 500ms linear, rise 1s linear 1s', [250, 750, 1500, 2500], (t) => (t < 500 ? t / 500 : t > 1000 && t < 2000 ? over(0.5, (t - 1000) / 1000) : 0.5));
+  });
+
+  it('takes it up each pass, looping, alternating, and paused, and leaves what it ends on', () => {
+    shows('in 4s linear, rise 400ms linear infinite', [100, 500, 2100], (t) => over(t / 4000, (t % 400) / 400));
+    shows('in 4s linear, rise 200ms linear 10 alternate', [50, 250, 1150, 1950, 2100], (t) => over(t / 4000, t >= 2000 ? 0 : 1 - Math.abs((t % 400) / 200 - 1)));
+    shows('in 1s linear infinite, rise 1s linear -250ms paused', [100, 600, 1700], (t) => over((t % 1000) / 1000, 0.25));
+    shows('in 1s linear forwards, fall 1s linear forwards', [500, 2000], (t) => (t < 1000 ? over(t / 1000, 1 - t / 1000) : 1));
+    shows('out 1s linear forwards, rise 1s linear 0.5 forwards', [250, 2000], (t) => over(t < 1000 ? 1 - 0.8 * (t / 1000) : 0.2, Math.min(0.5, t / 1000)));
+  });
+
+  it('lies over one that itself starts at what is beneath it, and under one that adds', () => {
+    shows('in 2s linear, rise 2s linear, rise 1s linear', [500, 900, 1500], (t) => over(over(t / 2000, t / 2000), t < 1000 ? t / 1000 : 0));
+    const { clip } = parseSvg(openDoc('in 2s linear, rise 1s linear, low 1s linear; animation-composition: replace, replace, add'));
+    expect(opacityAt(clip!, [500], 0.5)[0]).toBeCloseTo(over(0.25, 0.5) + 0.05, 5);
+  });
+
+  it('says so where it cannot, and takes the element\'s own value', () => {
+    const paths = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes a { from { d: path("M0 0 L5 0") } to { d: path("M0 0 L9 0") } } '
+      + '@keyframes b { to { d: path("M0 0 L1 0") } } #p { animation: a 2s linear, b 1s linear }</style><path id="p" d="M0 0 L3 0"/></svg>');
+    expect(paths.warnings).toEqual(['#p\'s "b" starts or ends at the d "a" shows, which the import cannot blend it with; it takes the element\'s own']);
+    expect(parseSvg(openDoc('in 1s linear, rise 1s cubic-bezier(.3, -1, .7, 2) 1s')).warnings).toEqual([]);
+    expect(parseSvg(openDoc('in 2s linear, rise 1s cubic-bezier(.3, -1, .7, 2)')).warnings)
+      .toEqual(['#r\'s "rise" starts or ends at the opacity "in" shows by an easing that overshoots, which the import holds at either end']);
+  });
+});
+
 describe('a CSS animation of no duration', () => {
   it('shows its last value past its delay where it fills forwards, its first before where it fills backwards', () => {
     plays('animation: in 0s forwards', { 0: 1, 500: 1 });

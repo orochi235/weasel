@@ -22,9 +22,10 @@ export interface AnimationInfo {
 
 /** One row of `animator.live()`. */
 export interface LiveAnimation extends AnimationInfo {
-  /** Paused on its own handle. The animator-wide pause is `animator.isPaused()`. */
+  /** Paused on its own handle. A paused stagger or loop it plays under holds it still too, and the
+   *  animator-wide pause is `animator.isPaused()`. */
   readonly paused: boolean;
-  /** Its own time scale; the animator's multiplies on top. */
+  /** Its own time scale; those of the stagger or loop it plays under and the animator's multiply on top. */
   readonly timeScale: number;
   /** Virtual ms its clock has advanced since it started. */
   readonly elapsed: number;
