@@ -98,7 +98,11 @@ export function mountCapture(options: MountCaptureOptions): void {
   };
   // An index page without its graph still shows its stories; the screen shows it the same way until the graph lands.
   const graphOf = (): Promise<ComponentGraph | null> => {
-    graph ??= options.dependencies ? options.dependencies().catch(() => null) : Promise.resolve(null);
+    if (!options.dependencies) return Promise.resolve(null);
+    graph ??= Promise.resolve().then(options.dependencies).catch(() => {
+      graph = null;
+      return null;
+    });
     return graph;
   };
 

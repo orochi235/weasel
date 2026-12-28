@@ -98,6 +98,26 @@ describe('mountCapture', () => {
     expect(page.querySelector('[aria-label="History"]')?.textContent).toContain('1.0.0');
   });
 
+  it('retries dependencies after rendering an index without its graph', async () => {
+    const graph = {
+      'ui/A': {
+        source: 'A.tsx',
+        uses: [],
+        usedBy: [],
+        history: { created: '2026-01-02T00:00:00Z', modified: '2026-03-04T00:00:00Z', introduced: '1.0.0', modifiedIn: null },
+      },
+    };
+    const dependencies = vi.fn(async () => graph).mockRejectedValueOnce(new Error('server restarting'));
+    const capture = mount({}, { dependencies });
+    const indexPayload = { ...payload, story: indexId('ui/A'), layout: 'fullscreen' as const };
+    await capture.render(indexPayload);
+    expect(document.querySelector('[data-fg-capture] [aria-label="History"]')).toBeNull();
+    await capture.render(indexPayload);
+    expect(document.querySelector('[data-fg-capture] [aria-label="History"]')?.textContent).toContain('1.0.0');
+    await capture.render(indexPayload);
+    expect(dependencies).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects a render a later one replaced before it painted, and resolves the later one', async () => {
     const capture = mount();
     const first = capture.render(payload);
