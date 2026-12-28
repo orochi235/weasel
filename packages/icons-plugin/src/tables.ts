@@ -54,12 +54,6 @@ export function tableBeside(genFile: string, unreadable?: Unreadable): TableFile
 /** The tables in `files`, less any that will not read. */
 export const readTables = (files: readonly string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);
 
-/** Where a package's source tables lie: its `src`, or the package itself when it has none. */
-const sourceRoot = (pkgDir: string) => (existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
-
-/** Every source table file beside an icons.gen under a package's {@link sourceRoot}. */
-const packageSourceTableFiles = (pkgDir: string, unreadable?: Unreadable) => sourceTableFilesUnder(sourceRoot(pkgDir), unreadable);
-
 /** What a search for tables turned on, found or not: a change to any of it can change the answer. */
 export interface Watched {
   readonly files: readonly string[];
@@ -82,8 +76,8 @@ export function declaredTables(pkgDir: string, unreadable?: Unreadable): Declare
   if (!field) return { built: undefined, files: [], watch: { files: [pkgFile], dirs: [] } };
   const built = field.table ? join(pkgDir, field.table) : undefined;
   if (built && existsSync(built)) return { built, files: [built], watch: { files: [pkgFile, built], dirs: [] } };
-  const files = packageSourceTableFiles(pkgDir, unreadable);
-  return { built, files, watch: { files: [pkgFile, ...(built ? [built] : []), ...files], dirs: [sourceRoot(pkgDir)] } };
+  const files = sourceTableFilesUnder(pkgDir, unreadable);
+  return { built, files, watch: { files: [pkgFile, ...(built ? [built] : []), ...files], dirs: [pkgDir] } };
 }
 
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package. One that will
@@ -124,7 +118,7 @@ function listing(dir: string, unreadable?: Unreadable): Dirent[] {
   }
 }
 
-/** Every table file sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
+/** Source tables beside an icons.gen in this package, excluding nested packages, output, dependencies, and dot directories. */
 export function sourceTableFilesUnder(dir: string, unreadable?: Unreadable): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
@@ -132,7 +126,9 @@ export function sourceTableFilesUnder(dir: string, unreadable?: Unreadable): str
     if (entries.some((e) => e.isFile() && isGenFileName(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
-      if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES) walk(path);
+      if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES && !roots(join(path, 'package.json'), unreadable)) {
+        walk(path);
+      }
     }
   };
   if (existsSync(dir)) walk(dir);
@@ -148,12 +144,12 @@ export interface Reach {
 
 /**
  * The tables a package directory ships, or, when its code is `served` from source or its declared table is not built,
- * the source tables under its `src`. Its files list the source ones ahead of the built one, which gives way to them.
+ * its source tables. Its files list the source ones ahead of the built one, which gives way to them.
  */
 export function packageReach(dir: string, served: boolean, unreadable?: Unreadable): Reach & { readonly watch: Watched } {
   const { built, files, watch } = declaredTables(dir, unreadable);
   // Code served from source can be ahead of its built table, which can lag a glyph just added.
-  const own = served ? packageSourceTableFiles(dir, unreadable) : [];
+  const own = served ? sourceTableFilesUnder(dir, unreadable) : [];
   const fromSource = readTables(own, unreadable);
   return { files: [...new Set([...own, ...files, ...(built ? [built] : [])])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable), watch };
 }
@@ -163,7 +159,7 @@ const servedFromSource = (dir: string) => !dir.split(sep).includes('node_modules
 
 /**
  * The tables a package ships, or, when it is a linked workspace package or its declared table
- * is not built, the source tables under its `src`.
+ * is not built, its source tables.
  */
 function packageTables(pkg: string, unreadable?: Unreadable): Reach {
   // By its real path, as a bundler and a file watcher name a linked package's files. A link into a `node_modules`, as
@@ -245,7 +241,7 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
   takeFiles(sourceTableFilesUnder(root, unreadable));
   for (let dir = root; ; dir = dirname(dir)) {
     const workspace = workspacePackageDirs(dir, unreadable);
-    for (const pkg of workspace ?? []) takeFiles(packageSourceTableFiles(pkg, unreadable));
+    for (const pkg of workspace ?? []) takeFiles(sourceTableFilesUnder(pkg, unreadable));
     const nm = join(dir, 'node_modules');
     if (existsSync(nm)) {
       const names = (d: string) => listing(d, unreadable).map((e) => e.name);

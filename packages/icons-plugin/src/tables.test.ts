@@ -346,3 +346,20 @@ it('stops its upward walk at the root of the repository holding a project with n
   expect(reachableTables(worktree).tables.map(({ table: t }) => t.namespace)).not.toContain('stray');
   expect(reachableTables(outer).tables.map(({ table: t }) => t.namespace)).toContain('stray');
 });
+
+it('discovers package-root icons alongside src and leaves excluded nested packages out', () => {
+  const root = temp();
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', workspaces: ['packages/*', '!packages/archive'] }));
+  for (const name of ['current', 'archive']) {
+    const pkg = join(root, 'packages', name);
+    mkdirSync(join(pkg, 'src'), { recursive: true });
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name }));
+    writeFileSync(join(pkg, 'icons.gen.ts'), '');
+    writeFileSync(join(pkg, 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: name, icons: {} }));
+  }
+  const app = join(root, 'app');
+  mkdirSync(join(app, 'node_modules'), { recursive: true });
+  symlinkSync(join(root, 'packages', 'current'), join(app, 'node_modules', 'current'));
+  expect.soft(reachableTables(app).tables.map(({ table }) => table.owner)).toEqual(['current']);
+  expect(reachableTables(root).tables.map(({ table }) => table.owner)).toEqual(['current']);
+});

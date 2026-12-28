@@ -11354,3 +11354,9 @@ Calls the lanes made without a ruling:
   which covers more of the glass, was the alternative (`hud.loupe~b2` D41).
 - 2026-12-27 (the fixer's call, scour fix 2128): a loupe too narrow for all its zoom labels shows every second, third,
   or later stop's, counted from the current one. Smaller type was the alternative (`hud.loupe~b2` D32).
+
+## Audit scour fix 2391 (2026-12-28): icons-plugin
+
+- 2026-12-28 (the ruling's direction): a package's source icon tables can sit beside an icons.gen anywhere in the
+  package, including its root. Discovery skips node_modules, dist, dot directories, and nested package roots.
+  A named package excluded by the workspace patterns is reached only through installation or a dependency.
