@@ -1,0 +1,448 @@
+{
+ "run": 2272,
+ "areas": [
+  {
+   "area": "forge.vite.watch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e73ca165d6306f6d2acbe87c7b80a59ce1c27db8",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts",
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchServed.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchRecovery.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Learning dependencies forgets another variant's imports (scour): fixed ad21efbac1",
+       "sha": "ad21efbac1"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Dropping an import forgets that a deleted file was also served directly (scour): fixed ad21efbac1",
+       "sha": "ad21efbac1"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] A `?raw` read hides a missed edit to an inlined import (scour): fixed ad21efbac1",
+       "sha": "ad21efbac1"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] A standalone stylesheet load hides the older inlined copy (scour): fixed ad21efbac1",
+       "sha": "ad21efbac1"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Request-time recovery confuses modules told apart by query (scour): fixed 2d68d33894",
+       "sha": "2d68d33894"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] The first request through an alias serves a stale transform (scour): fixed 2d68d33894. It uses `resolveUrl` plus `getModuleById` rather than the ruling's `getModuleByUrl`, because that also finds a module aliased to a different path, as vite's own transform does.",
+       "sha": "2d68d33894"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Edits are replayed before a polling watcher can report them (scour): fixed 86d00a2490",
+       "sha": "86d00a2490"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Changes are replayed during a configured write-settle delay (scour): fixed 86d00a2490. A numeric `atomic` delay is counted too, by the same rule.",
+       "sha": "86d00a2490"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] One plugin instance listed twice leaves its first timer running (scour): fixed 1fc85bc79d",
+       "sha": "1fc85bc79d"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] An earlier plugin's load hook prevents tracking (scour): fixed 44fb319ca2",
+       "sha": "44fb319ca2"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] A failed stylesheet transform leaves its partials unrecoverable (scour): fixed ad21efbac1. This covers a sheet that was served once and then fails, as the ruling directs. A sheet whose very first transform fails still has no tracked partials: from reading vite's code, its graph has no link to them either, and nothing is cached, so the next request reads fresh text.",
+       "sha": "ad21efbac1"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Request-only recovery leaves server-rendered modules stale (scour): fixed 199675d388",
+       "sha": "199675d388"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Failed loads keep their pending stamps past the expiry (scour): fixed 8f39e7c1b6",
+       "sha": "8f39e7c1b6"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A preserved modification time causes a second event (scour): fixed ffacee150b",
+       "sha": "ffacee150b"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] The first look at a CSS dependency accepts a missed edit (scour): fixed ffacee150b",
+       "sha": "ffacee150b"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] An unversioned, unscoped package supplies another package's docs (scour): fixed 05b9d47e53. Real `typedoc --json` output confirmed the ruling's evidence: entry-point modules have `sources`, package modules have none.",
+       "sha": "05b9d47e53"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2272-forge.vite.watch-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/lab/Lab.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.2648794000000008,
+     "minutes": 31.483716666666666
+    },
+    {
+     "n": 2,
+     "on": "3603a78a6311e41f4b61e1a75768144070f6b914",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/plugin.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/watchProbe.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts",
+        "apps/forge/vite.config.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "apps/forge/vite.config.ts",
+        "scripts/lib/reference/project.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/typedoc/print.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/InlineMarkdown/inlineScan.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/wrappers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] An asynchronous watcher failure leaves a probe pending (scour): fixed a021c917e3",
+       "sha": "a021c917e3"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] A standalone probe exits before it answers or removes its directory (scour): fixed 35ab74ec00",
+       "sha": "35ab74ec00"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] Closing a dev server leaves its watch probe running (scour): fixed 35ab74ec00",
+       "sha": "35ab74ec00"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "- [D69] The default probe cannot check a read-only cache directory (scour): fixed c30cdf7fc0",
+       "sha": "c30cdf7fc0"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] Passing the default probe explicitly tests the temp filesystem (scour): fixed 632cb4cb0d. A probe is now given `{ in, signal }`, not the signal alone as the ruling worded it, so the default passed by name tests the sources' filesystem. This is recorded in `docs/unruled.md`.",
+       "sha": "632cb4cb0d"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] FSEvents detection ignores chokidar's watcher limit (scour): fixed af12cf1b20. I checked this on macOS with FSEvents and settling on, with gaps of 5–400 ms. The last state was always reported, both for a quick second save and for an unlink then add.",
+       "sha": "af12cf1b20"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] A link to an entry-point module never reaches the `href` callback (scour): fixed 1755b9316d. `TypedocTarget` is now a union on `kind`, which is breaking; the changeset is `major`.",
+       "sha": "1755b9316d"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] Namespace links point to missing reference pages (scour): fixed 1755b9316d. The forge app now shows a namespace link as plain code.",
+       "sha": "1755b9316d"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] A conditional `infer` constraint loses its parentheses (scour): fixed 5e31e8dce4",
+       "sha": "5e31e8dce4"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] A default before a required tuple rest is printed as omittable (scour): fixed 8a1f061521. It also follows a type alias to the tuple.",
+       "sha": "8a1f061521"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] `@linkcode` loses its code formatting when the label has a backtick (scour): fixed 9a91319cd7",
+       "sha": "9a91319cd7"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] A source alias hides story wrappers reached through a built entry (scour): fixed cb250bc552",
+       "sha": "cb250bc552"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2272-forge.vite.watch-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/lab/Lab.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.2758345999999996,
+     "minutes": 17.620316666666668
+    }
+   ]
+  }
+ ],
+ "commit": "e73ca165d6306f6d2acbe87c7b80a59ce1c27db8",
+ "on": "main",
+ "started": "2026-12-27T18:13:42.009Z",
+ "landing": "main merged 6394dc3e34 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 0,
+   "ok": false,
+   "why": "its last gate names no failure of its own",
+   "at": "2026-12-27T20:11:50.291Z"
+  }
+ ],
+ "finished": "2026-12-27T20:11:50.949Z",
+ "landedAt": "2026-12-28T03:27:57.000Z"
+}

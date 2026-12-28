@@ -9,6 +9,7 @@
   "packages/hud/src/loupe/lensControls.ts",
   "packages/hud/src/loupe/lensTone.ts",
   "packages/hud/src/loupe/loupeColors.ts",
+  "packages/hud/src/loupe/loupeFrames.ts",
   "packages/hud/src/loupe/loupeRoutes.ts",
   "packages/hud/src/loupe/modeSwitch.ts",
   "packages/hud/src/loupe/pinDraw.ts",
@@ -63,6 +64,54 @@
    "at": "2026-12-20T04:50:25.206Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6011887,
+   "minutes": 4.8649000000000004,
+   "at": "2026-12-27T03:08:18.125Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5180138,
+   "minutes": 3.3931666666666667,
+   "at": "2026-12-27T03:12:37.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4972144,
+   "minutes": 4.0132666666666665,
+   "at": "2026-12-27T03:17:05.933Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6795939,
+   "minutes": 5.13975,
+   "at": "2026-12-27T03:23:01.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
   }
  ],
  "defects": [
@@ -311,7 +360,8 @@
    "severity": "medium",
    "scenario": "Enable the LoupeDemo's editing and pixel mode and aim over a CanvasView panel. The displayed pixels are a crop of the framebuffer, which can include neighboring views and chrome or lag one frame during pointer motion. Input still routes through an always-interactive vector view computed from the live aim and that panel's layers. A press can select an object that is absent from the displayed bitmap.",
    "fix": [
-    "packages/hud/src/loupe/createLoupe.ts"
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/loupe/pixelReadback.ts"
    ],
    "size": "design",
    "cause": "interactive routing is independent of the mode and displayed capture",
@@ -319,12 +369,18 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    5,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      3,
-     4
+     4,
+     5,
+     6,
+     8
     ]
    }
   },
@@ -545,16 +601,683 @@
      4
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A round interactive lens routes input through its invisible corners",
+   "where": "packages/hud/src/loupe/vectorLens.ts:64 (createVectorLens)",
+   "severity": "medium",
+   "scenario": "Click inside a corner of a round lens's content rectangle but outside the painted circle → the window has no hit there, while the registered interactive view contains the point and routes it through the magnified camera. The visible canvas object under the pointer should receive the click.",
+   "size": "design",
+   "cause": "rectangular registration for circular content",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/canvasViewProps.ts",
+    "packages/core/src/domains/viewports/viewResolver.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Exact vector picks include layers the lens hides",
+   "where": "packages/hud/src/loupe/vectorLens.ts:82 (exactAt)",
+   "severity": "medium",
+   "scenario": "Supply a source with a default-hidden red layer over a visible blue layer → the viewport's layerStackCommands filters the red layer out, but exactAt passes the raw source or stack layers to planLayerSample, which draws every supplied layer. The color readout and picks can report red over visible blue. Stack order overrides are also lost.",
+   "size": "function",
+   "cause": "exact sampling skips layer visibility and order",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Canceling a pin drag from Glass switches the loupe to Follow",
+   "where": "packages/hud/src/loupe/pinHandle.ts:63 (createPinHandle)",
+   "severity": "medium",
+   "scenario": "Create a loupe with aimMode 'glass', drag its docked pin onto the canvas, and cancel → the edit restores its captured Follow value. The lens should return to aiming at its own center in Glass mode.",
+   "fix": [
+    "packages/hud/src/loupe/lensControls.ts"
+   ],
+   "size": "function",
+   "cause": "all unpinned aim modes captured as Follow",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A pixel glass loupe magnifies its own previous image",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:49 (watchLoupeFrames)",
+   "severity": "medium",
+   "scenario": "Set a loupe to Glass and Pixel on a painted canvas → its aim is the center of the lens, so the post-paint crop reads the loupe's own backdrop and previous image. The magnifier should show the content under its center. The same feedback occurs when a pinned pixel loupe is moved over its pin and a refresh captures it there.",
+   "fix": [
+    "packages/hud/src/loupe/pixelReadback.ts",
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/loupe/loupeFrames.ts"
+   ],
+   "size": "design",
+   "cause": "framebuffer sampled after overlay paint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A newly created pixel loupe can show a picture but keep a null color at its initial aim",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:29 (watchLoupeFrames)",
+   "severity": "low",
+   "scenario": "Create a following pixel loupe on WebGL over a canvas with opaque content at (0, 0), and leave the pointer parked outside the workspace → the first visible frame requests a crop due to its size, but the first content-watch check returns false. The model has no pending sample for its initial Follow aim, and synchronous WebGL crop completion does not resample. The picture stays translucent and the color stays null until input or another tracked change.",
+   "fix": [
+    "packages/hud/src/loupe/createLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "initial picture and color invalidation are independent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Vector-mode picks away from the aim fail on WebGPU",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:39 (watchLoupeFrames)",
+   "severity": "medium",
+   "scenario": "In a WebGPU canvas with a vector loupe over the full stack, aim at a colored shape until the color readout settles, then click that shape a few pixels off the center of the magnified picture → pick maps the click to a different source pixel. The only vector-mode readback populates the aim pixel, so the click returns null despite visible color.",
+   "fix": [
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/loupe/pixelReadback.ts",
+    "packages/hud/src/loupe/loupeFrames.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous picks rely on an aim-only asynchronous cache",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Switching to vector on a stationary WebGPU aim can leave a stale color when exact sampling falls back",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:37 (watchLoupeFrames)",
+   "severity": "medium",
+   "scenario": "Supply explicit layers on a WebGPU-only host where the offscreen WebGL raster sampler cannot open a context. After aiming over opaque content in vector mode, exact sampling returns null and loupeColors falls back to the framebuffer, but the frame handler never starts a WebGPU color read for a lens with source layers. The readout stays null or uses an older pixel-mode read.",
+   "fix": [
+    "packages/hud/src/loupe/loupeColors.ts"
+   ],
+   "size": "design",
+   "cause": "source presence used as proof that exact sampling succeeded",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A touch drag can re-aim an interactive lens as soon as it crosses the rim",
+   "where": "packages/hud/src/loupe/aimInput.ts:34 (lensAimInput)",
+   "severity": "medium",
+   "scenario": "With no prior hover, touch a magnified object just inside the lens and move outside the window before the first held hover is delivered → the freeze decision uses the first move, which is outside, so the same drag edits through a moving magnification camera. Freeze should use where the touch actually began.",
+   "fix": [
+    "packages/hud/src/loupe/loupeRoutes.ts",
+    "packages/loupe/src/actions.ts"
+   ],
+   "size": "design",
+   "cause": "press origin inferred from a move",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Moving the window programmatically leaves ring visibility tied to its old position",
+   "where": "packages/hud/src/loupe/lensControls.ts:58 (addLensControls)",
+   "severity": "low",
+   "scenario": "Hover near the lens to show its controls, then use the public window.setBounds to move the lens across the canvas without moving the pointer → the controls remain visible near the new window until another pointer event. Moving a previously distant lens under a parked pointer has the inverse result. Visibility should reflect the current window bounds on the redraw setBounds requests.",
+   "size": "function",
+   "cause": "proximity cached only on pointer movement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Narrow rectangular lenses draw overlapping zoom labels",
+   "where": "packages/hud/src/loupe/zoomTrack.ts:90 (createZoomTrack)",
+   "severity": "low",
+   "scenario": "Resize a rectangular lens to its normal 80 CSS px minimum with default zoom stops → its 44.8 px zoom track spaces seven stops about 7.5 px apart, and every full label is centered above its stop. At 13 px type, adjacent labels such as 16×, 32× and 64× overprint each other.",
+   "size": "function",
+   "cause": "fixed label density on a resizable track",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The pin steals presses from the mode switch on small round lenses",
+   "where": "packages/hud/src/loupe/rimTracks.ts:16 (pinDockIn)",
+   "severity": "low",
+   "scenario": "Resize a round lens to the normal 80 px minimum. The ring radius is 54 px, so its mode track near 104 degrees is about 11.3 px from the pin dock at 92 degrees. This point is inside the painted mode segment and inside the pin's 12 px hit radius. The pin sits above the switch and receives the click.",
+   "fix": [
+    "packages/hud/src/loupe/pinHandle.ts"
+   ],
+   "size": "function",
+   "cause": "fixed angular spacing with fixed pixel hit radii",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "On a stationary pixel aim, a backing-buffer density change leaves the previous crop in place",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:47 (watchLoupeFrames)",
+   "severity": "medium",
+   "scenario": "Use the documented plain source lens without contentVersion and change the canvas backing dimensions for a new device pixel ratio while keeping its CSS size and camera fixed → the rendered scene now has different device pixels, but the watch and capture size compare equal. The lens keeps showing the previous bitmap until the pointer moves or the caller refreshes.",
+   "fix": [
+    "packages/hud/src/loupe/contentWatch.ts",
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/loupe/pixelReadback.ts"
+   ],
+   "size": "function",
+   "cause": "capture invalidation omits drawing-buffer density",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A failed WebGPU read can settle a refresh with the old cached color",
+   "where": "packages/hud/src/loupe/pixelReadback.ts:152 (readColor)",
+   "severity": "low",
+   "scenario": "With a parked vector aim and a cached color on WebGPU, refresh after an edit while the next framebuffer read rejects → the rejection invokes the same callback as success. The model resamples the same cached pixel and marks its sample settled without invalidating it, leaving a stale color until another refresh.",
+   "fix": [
+    "packages/hud/src/loupe/loupeFrames.ts",
+    "packages/core/src/canvas/readback.ts",
+    "packages/hud/src/loupe/pixelReadback.ts"
+   ],
+   "size": "function",
+   "cause": "failed read reported as successful cache refresh",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Vector Glass shows source artwork that its eyedropper refuses to pick",
+   "where": "packages/hud/src/loupe/createLoupe.ts:319 (createLoupe)",
+   "severity": "medium",
+   "scenario": "Use a plain vector lens with an explicit source and Glass aim mode over a solid rectangle, then click the center of the rectangle in the lens → vector drawing can see the rectangle directly from the source, but model.pick rejects the mapped point because the window covers it. The color is available from the source sampler without reading the HUD.",
+   "fix": [
+    "packages/loupe/src/model.ts",
+    "packages/hud/src/loupe/loupeColors.ts"
+   ],
+   "size": "design",
+   "cause": "source sampling inherits framebuffer occlusion rules",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The vector color callback documents a different sampling camera from the implementation",
+   "where": "packages/hud/src/loupe/createLoupe.ts:83 (LoupeBaseOptions)",
+   "severity": "medium",
+   "scenario": "A consumer uses onColorChange to report the original canvas color under the pointer for a source layer that changes its colors at a zoom threshold → the documentation promises the canvas's own view and pixel ratio, but exactAt samples the inner magnified view, so the callback can report the layer's high-zoom color at an ordinary outer zoom.",
+   "fix": [
+    "packages/hud/src/loupe/vectorLens.ts",
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/loupe/loupeColors.ts"
+   ],
+   "size": "design",
+   "cause": "public sampling contract diverges from the magnified sample",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Disposing the exposed window while its HUD is unbound leaves the loupe registered",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:25 (watchLoupeFrames)",
+   "severity": "medium",
+   "scenario": "Detach the HUD while keeping its SceneCanvas mounted, then dispose the exposed loupe.window and leave the HUD detached → the window goes away, but the unbound HUD cannot emit the frame that calls model.dispose. The loupe view and frame subscriptions remain registered, and any allocated pixel bitmap or exact sampler stays alive until the handle is used again or the HUD rebinds.",
+   "fix": [
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/widgets/window/window.ts"
+   ],
+   "size": "function",
+   "cause": "resource teardown deferred to a frame that may never land",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Panning the panel under a parked vector loupe can leave its color stale",
+   "where": "packages/hud/src/loupe/createLoupe.ts:249 (createLoupe.content)",
+   "severity": "medium",
+   "scenario": "Aim a vector loupe at a CanvasView panel with its own camera, park the aim, and pan only that panel across a color boundary. The magnified image follows the panel camera, but the color watch receives the outer canvas camera. With an unchanged content version, it does not resample the color at the parked aim.",
+   "fix": [
+    "packages/hud/src/loupe/contentWatch.ts",
+    "packages/hud/src/loupe/vectorLens.ts"
+   ],
+   "size": "function",
+   "cause": "the color watch tracks the wrong camera",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Updating the icon registry can leave stale loupe glyphs on redraw",
+   "where": "packages/hud/src/loupe/modeSwitch.ts:61 (createModeSwitch)",
+   "severity": "low",
+   "scenario": "Give a loupe the app icon registry and a mode or pin icon name, draw the controls, then register or replace that glyph and request a HUD redraw. Cached frame commands reuse the old glyph or its fallback when the control bounds and interaction state stay the same. The registry is read during drawing but contributes no cache dependency.",
+   "fix": [
+    "packages/hud/src/loupe/pinHandle.ts"
+   ],
+   "size": "function",
+   "cause": "frame cache ignores glyph changes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Dragging a rectangular loupe to the workspace bottom hides every ring control",
+   "where": "packages/hud/src/loupe/rimTracks.ts:34 (rimTrackIn)",
+   "severity": "medium",
+   "scenario": "Use a rectangular loupe with its default controls and drag the window down until its bottom is flush with the canvas. Both tracks are centered 14 px below the window, with a 10 px half-band. Even the pin's 12 px hit radius lies entirely below the canvas. The window is within its normal drag range, but zoom, mode and pin are all unreachable there.",
+   "fix": [
+    "packages/hud/src/loupe/createLoupe.ts",
+    "packages/hud/src/loupe/lensControls.ts"
+   ],
+   "size": "design",
+   "cause": "window placement does not reserve control space",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A second drag can keep the first drag's aim lock",
+   "where": "packages/hud/src/loupe/aimInput.ts:29 (lensAimInput)",
+   "severity": "medium",
+   "scenario": "Hover inside an interactive loupe, press and drag out into the canvas, and release there. Press again at that point without moving between release and press, then drag on the canvas. The dispatcher's release updates its hover bookkeeping without sending an unheld aim. The second drag inherits the first drag's holding flag and the lens stays frozen even though the new press starts outside it.",
+   "fix": [
+    "packages/hud/src/loupe/loupeRoutes.ts",
+    "packages/loupe/src/actions.ts"
+   ],
+   "size": "design",
+   "cause": "press boundaries inferred solely from move events",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The last half device pixel inside the canvas reports no aim color",
+   "where": "packages/hud/src/loupe/pixelReadback.ts:144 (createPixelReadback.pixel)",
+   "severity": "low",
+   "scenario": "On a 1× opaque 400 px canvas, aim at x = 399.75, well away from the loupe itself. The device-point conversion rounds to 400 while the one-pixel region is clamped to column 399. Their intersection has zero width, so the loupe reports null for a point still inside the visible final column. The same error occurs just above the bottom edge.",
+   "fix": [
+    "packages/core/src/canvas/readback.ts"
+   ],
+   "size": "function",
+   "cause": "nearest integer rounding used for pixel containment",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Moving a Pixel Glass lens leaves its capture at the old position",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:49 (watchLoupeFrames)",
+   "severity": "medium",
+   "scenario": "Enable Pixel and Glass, then drag the window by its grip or move it with window.setBounds without changing its size. The model's aim moves to the new center, but no camera, content, or captured-size change asks for a read. The bitmap stays frozen at the old position after the move.",
+   "fix": [
+    "packages/hud/src/loupe/createLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "capture invalidation omits changes to the resolved aim",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The first touch on a hidden ring control passes through",
+   "where": "packages/hud/src/loupe/lensControls.ts:58 (addLensControls)",
+   "severity": "medium",
+   "scenario": "On a touch canvas with no prior pointer move, tap the loupe's pin dock or mode switch. The dispatcher hit-tests on pointerdown before any loupe aim report, so the controls are hidden and the underlying canvas takes the press. Pointer release does not send the aim report either. This contradicts the control's documented press-to-show behavior for touch.",
+   "fix": [
+    "packages/hud/src/loupe/loupeRoutes.ts"
+   ],
+   "size": "design",
+   "cause": "proximity is driven by hover and never sees a stationary touch press",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Vector picks use the new camera before the new picture is drawn",
+   "where": "packages/hud/src/loupe/vectorLens.ts:80 (createVectorLens)",
+   "severity": "medium",
+   "scenario": "With a vector source and a settled frame, call setFactor and immediately call pick(p) at an off-center point inside the glass. Sampling combines the last frame context with the new factor and view, so it can return a different shape's color before the glass changes. pick(p) promises the color the glass is showing.",
+   "fix": [
+    "packages/hud/src/loupe/createLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "sampled projection is computed from live model state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An explicit source can reintroduce layers hidden by the aimed-at panel",
+   "where": "packages/hud/src/loupe/vectorLens.ts:69 (createVectorLens)",
+   "severity": "medium",
+   "scenario": "Give the loupe a source containing scene layers A and B and aim it at a CanvasView that shows only A. The loupe's layers selector returns the full source regardless of the followed stack passed to it. The glass can paint and select B even though the panel hides it. The source option is documented as narrowing what the lens paints.",
+   "size": "line",
+   "cause": "the source selector replaces the followed stack",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A parked loupe does not invalidate its readback when its shared pane moves",
+   "where": "packages/hud/src/loupe/loupeFrames.ts:29 (watchLoupeFrames)",
+   "severity": "low",
+   "scenario": "Park a pixel loupe on a shared-canvas pane, then reposition the pane without changing its size, scene version, or camera. The pane's surface rect now points at different framebuffer coordinates, but the watcher sees none of the changes it tracks and keeps its previous bitmap. This also leaves the WebGPU aim cache keyed to the old device region.",
+   "fix": [
+    "packages/hud/src/loupe/pixelReadback.ts",
+    "packages/hud/src/loupe/createLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "readback invalidation omits the framebuffer region",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A vector pick can return canvas chrome that the glass does not show",
+   "where": "packages/hud/src/loupe/createLoupe.ts:319 (createLoupe)",
+   "severity": "medium",
+   "scenario": "On WebGL, attach a vector loupe with views and no explicit source. Put an opaque HUD widget over artwork near the aim, then click that artwork where the glass redraws it without the widget. The click samples the original framebuffer under the widget and returns the widget's color. The aim readout documents framebuffer sampling in this configuration, but a glass pick promises the color shown inside the window.",
+   "fix": [
+    "packages/hud/src/loupe/vectorLens.ts",
+    "packages/hud/src/loupe/loupeColors.ts"
+   ],
+   "size": "function",
+   "cause": "glass picks use the aim readout's framebuffer fallback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 1426,
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "2cd1086cc649349f51fba2d4b8306829d0575d46",
  "fixMoves": [
   {
    "run": 755,
    "after": 1,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "changed": true
+  },
+  {
+   "run": 850,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "236b7b512d7688521c079de1cd732fa17d9b4bcf",
    "changed": true
   }
  ],
@@ -564,6 +1287,23 @@
    "from": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.941
+  },
+  {
+   "after": 4,
+   "from": "236b7b512d7688521c079de1cd732fa17d9b4bcf",
+   "to": "2cd1086cc649349f51fba2d4b8306829d0575d46",
+   "kept": 0.991
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "2cd1086cc649349f51fba2d4b8306829d0575d46",
+   "to": "2cd1086cc649349f51fba2d4b8306829d0575d46",
+   "changed": false
   }
  ]
 }

@@ -1,0 +1,431 @@
+{
+ "run": 2128,
+ "areas": [
+  {
+   "area": "hud.loupe",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts",
+        "packages/hud/src/loupe/loupeColors.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/vectorLens.ts",
+        "packages/hud/src/loupe/loupeColors.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts",
+        "packages/hud/src/loupe/pixelReadback.ts",
+        "packages/hud/src/loupe/loupeFrames.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/vectorLens.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/lensControls.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts",
+        "packages/hud/src/widgets/window/window.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeColors.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeFrames.ts",
+        "packages/core/src/canvas/readback.ts",
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/lensControls.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/vectorLens.ts",
+        "packages/hud/src/loupe/createLoupe.ts",
+        "packages/hud/src/loupe/loupeColors.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/contentWatch.ts",
+        "packages/hud/src/loupe/vectorLens.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts",
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/contentWatch.ts",
+        "packages/hud/src/loupe/createLoupe.ts",
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "`[D36]` vector Glass refuses to pick artwork it shows (scour): fixed 61c7f1da3f",
+       "sha": "61c7f1da3f"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "`[D49]` a vector pick returns canvas chrome the glass does not show (scour): fixed 61c7f1da3f",
+       "sha": "61c7f1da3f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "`[D28]` vector picks away from the aim fail on WebGPU (scour): fixed 61c7f1da3f",
+       "sha": "61c7f1da3f"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "`[D46]` vector picks use the new camera before its picture is drawn (scour): fixed 61c7f1da3f",
+       "sha": "61c7f1da3f"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "`[D24]` exact vector picks include hidden layers and lose the stack order (scour): fixed 61c7f1da3f",
+       "sha": "61c7f1da3f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "`[D31]` ring visibility stays tied to the window's old position (scour): fixed 63ba3c1c66",
+       "sha": "63ba3c1c66"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "`[D38]` disposing the window on an unbound HUD leaves the loupe registered (scour): fixed 19b7566a66",
+       "sha": "19b7566a66"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "`[D29]` switching to vector on WebGPU leaves a stale color when exact sampling falls back (scour): fixed 3817fa29bb",
+       "sha": "3817fa29bb"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "`[D35]` a failed WebGPU read settles a refresh with the old color (scour): fixed 3817fa29bb",
+       "sha": "3817fa29bb"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "`[D25]` canceling a pin drag from Glass switches to Follow (scour): fixed 2d04e0ae92",
+       "sha": "2d04e0ae92"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "`[D37]` the color callback documents the wrong sampling camera (scour): fixed 3f4ee902e5",
+       "sha": "3f4ee902e5"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "`[D39]` panning the panel under a parked vector loupe leaves its color stale (scour): fixed eb57896eea",
+       "sha": "eb57896eea"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "`[D27]` a new pixel loupe keeps a null color at its first aim (scour): fixed eb57896eea",
+       "sha": "eb57896eea"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "`[D48]` moving a shared pane does not invalidate the readback (scour): fixed eb57896eea",
+       "sha": "eb57896eea"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "`[D34]` a buffer density change leaves the old crop (scour): fixed eb57896eea",
+       "sha": "eb57896eea"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "`[D44]` moving a Pixel Glass lens leaves its capture behind (scour): fixed eb57896eea",
+       "sha": "eb57896eea"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2128-hud.loupe-b1",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 573,
+       "total": 573
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.6494392,
+     "minutes": 39.7525
+    },
+    {
+     "n": 2,
+     "on": "c8f9282d7c581d0c1fdcc1b204ca0f427fba7889",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeRoutes.ts",
+        "packages/loupe/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeRoutes.ts",
+        "packages/loupe/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeRoutes.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/readback.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts",
+        "packages/hud/src/loupe/lensControls.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/vectorLens.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pinHandle.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pinHandle.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasViewProps.ts",
+        "packages/core/src/domains/viewports/viewResolver.ts",
+        "packages/core/src/canvas/CanvasView.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/zoomTrack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `[D42]` a second drag keeps the first drag's aim lock (scour): fixed cefb0b0376",
+       "sha": "cefb0b0376"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` a touch drag re-aims an interactive lens as it crosses the rim (scour): fixed cefb0b0376",
+       "sha": "cefb0b0376"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- `[D45]` the first touch on a hidden ring control passes through (scour): fixed cefb0b0376. As ruled, that touch shows the ring and still goes to the canvas; the next touch can press a control.",
+       "sha": "cefb0b0376"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- `[D43]` the last half device pixel inside the canvas reports no aim color (scour): fixed feeb7c4ae7. `devicePointOnCanvas` now also takes the region's size, as an optional, compatible addition.",
+       "sha": "feeb7c4ae7"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- `[D41]` dragging a rectangular loupe to the workspace bottom hides every ring control (scour): fixed 28998964f3. This covers round lenses and the left and right edges too.",
+       "sha": "28998964f3"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- `[D47]` an explicit source brings back layers the aimed-at panel hides (scour): fixed e2f41adad2",
+       "sha": "e2f41adad2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `[D40]` updating the icon registry leaves stale loupe glyphs (scour): fixed 904f502ce4",
+       "sha": "904f502ce4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` the pin steals presses from the mode switch on small round lenses (scour): fixed 4f837bd3de. The zoom's end did the same on small round and rect lenses, and the same commit fixes it.",
+       "sha": "4f837bd3de"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` a round interactive lens routes input through its invisible corners (scour): fixed 55d59879f6. This adds `shape` to `<CanvasView>` and `createViewportLayer`, with a `minor` changeset.",
+       "sha": "55d59879f6"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` narrow rectangular lenses draw overlapping zoom labels (scour): fixed 4c1f8420f5",
+       "sha": "4c1f8420f5"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2128-hud.loupe-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 573,
+       "total": 573
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 5.4548711999999995,
+     "minutes": 30.400433333333332
+    }
+   ]
+  }
+ ],
+ "commit": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
+ "on": "main",
+ "started": "2026-12-27T07:01:38.955Z",
+ "landing": "main merged 0534de8700 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 0,
+   "ok": false,
+   "why": "its last gate names no failure of its own",
+   "at": "2026-12-27T11:39:53.388Z"
+  }
+ ],
+ "finished": "2026-12-27T11:39:54.685Z",
+ "landedAt": "2026-12-28T03:29:32.000Z"
+}

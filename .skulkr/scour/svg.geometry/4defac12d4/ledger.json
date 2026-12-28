@@ -1,0 +1,1357 @@
+{
+ "area": "svg.geometry",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/geometry/bakeTransforms.ts",
+  "packages/svg/src/geometry/framedPath.ts",
+  "packages/svg/src/geometry/framedWrite.ts",
+  "packages/svg/src/geometry/groupBox.ts",
+  "packages/svg/src/geometry/metricScale.ts",
+  "packages/svg/src/geometry/paintThroughMatrix.ts",
+  "packages/svg/src/geometry/pathNode.ts",
+  "packages/svg/src/geometry/placeBox.ts",
+  "packages/svg/src/geometry/transform.ts",
+  "packages/svg/src/geometry/userScale.ts",
+  "packages/svg/src/geometry/writtenAlike.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6934851999999999,
+   "minutes": 3.9223833333333333,
+   "at": "2026-12-27T11:40:29.864Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7240114,
+   "minutes": 4.0104999999999995,
+   "at": "2026-12-27T11:44:42.062Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6629895000000001,
+   "minutes": 3.77475,
+   "at": "2026-12-27T11:48:46.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5733349,
+   "minutes": 2.8142,
+   "at": "2026-12-27T11:51:37.907Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5230210000000001,
+   "minutes": 2.3159833333333335,
+   "at": "2026-12-27T11:54:02.391Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A hidden painted-group box is restored as visible paint",
+   "where": "packages/svg/src/groupBox.ts:33 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Edit the box path of an exported painted group to add display=\"none\", then parse with keepHidden enabled and lower to drafts. The box still qualifies as a painted-group box, and draftWalk copies its fill and stroke into the visible group's background and border. The hidden path should stay hidden.",
+   "size": "function",
+   "cause": "group collapse checks the content wrapper but ignores box decorations",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/groupBox.ts",
+    "packages/svg/src/draftLeaf.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D38",
+    "sightings": [
+     15,
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An edited group-box path is collapsed into the group even when it has its own opacity",
+   "where": "packages/svg/src/groupBox.ts:32 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Add opacity=\"0.5\" to the first path inside an exported painted group. Import still collapses that path into the group background, and draftWalk passes only the enclosing fade to boxPaint. The background becomes opaque instead of preserving the edited half-opacity path.",
+   "fix": [
+    "packages/svg/src/groupBox.ts"
+   ],
+   "size": "function",
+   "cause": "box checked only by node kind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D54",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A rotated painted group loses its box rotation in a plain SVG round trip",
+   "where": "packages/svg/src/groupBox.ts:34 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Round-trip a rectangular group with a solid background and a 30-degree pose rotation through svgNodesFromKit, serializeSvg, parseSvg, and svgNodesToKitDrafts. With no custom scene metadata, the background path carries the turn, but the collapse hands draftWalk only that path's unrotated bounds for the group pose. The background paints axis-aligned while the children keep their rendered positions.",
+   "fix": [
+    "packages/svg/src/groupBox.ts",
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "collapsed group pose drops the box path's frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D56",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A painted group's background path loses its edited geometry when collapsed into the group on import",
+   "where": "packages/svg/src/groupBox.ts:29 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Replace the rectangle inside a marked group box with a circle, or set its background path to display none and parse with keepHidden. Import consumes the path as a group box anyway. It paints a rectangular background, even in the hidden-path case. The edited path should remain a child with its own geometry and visibility.",
+   "size": "function",
+   "cause": "box recognition only checks child kinds and content wrapper",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D62",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Absolute stroke trim distances remain in source units when geometry is scaled.",
+   "where": "packages/svg/src/metricScale.ts:50 (scaleStroke)",
+   "severity": "medium",
+   "scenario": "Import a SvgNode tree through svgNodesToKitDrafts with a scale(2) group around a 100-unit path whose stroke ends at trim `{ end: { length: 50 } }`. The baking pass produces a 200-unit path and doubles the stroke width but leaves trim at 50, so the stroke now ends a quarter of the way along instead of halfway.",
+   "size": "function",
+   "cause": "absolute trim edges omitted from scaled stroke metrics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D32",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Finite transform arguments can yield a nonfinite matrix with no warning",
+   "where": "packages/svg/src/transform.ts:113 (parseTransform)",
+   "severity": "low",
+   "scenario": "Import a shape with transform=\"scale(1e200) scale(1e200)\". Both arguments pass the finite-number check, but composing the scales overflows. The parser returns a matrix with infinite coefficients instead of ignoring the unusable transform with a warning, allowing nonfinite coordinates into the imported geometry.",
+   "size": "line",
+   "cause": "no finite check after multiplying transforms",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D14",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Serializing a matrix rounds small scale factors to zero",
+   "where": "packages/svg/src/transform.ts:180 (formatMatrix)",
+   "severity": "low",
+   "scenario": "Serialize a group that maps child artwork spanning 100,000,000 source units through a horizontal scale of 0.0000004. Its child should span 40 document units, but the emitted matrix rounds the scale to zero and collapses the artwork. Large-coordinate source drawings can use small coefficients without having small visible effects.",
+   "fix": [
+    "packages/svg/src/transform.ts"
+   ],
+   "size": "line",
+   "cause": "fixed decimal precision for affine coefficients",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D21",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Scaling close to 1 can be silently dropped when a matrix is read as a pure rotation",
+   "where": "packages/svg/src/transform.ts:159 (decomposeRotation)",
+   "severity": "low",
+   "scenario": "Parse a rect centered at the origin and 100,000 units wide with `transform=\"scale(1.00004)\"`. The determinant is within 0.0001 of one and the pivot requires no translation, so the helper returns angle zero and the parser leaves the width at 100,000 instead of 100,004.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/placeBox.ts"
+   ],
+   "size": "function",
+   "cause": "a fixed coefficient tolerance accepts visible geometry changes as rotation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D22",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "SVG import accepts and applies transform functions whose names are wrongly capitalized",
+   "where": "packages/svg/src/transform.ts:102 (parseTransform)",
+   "severity": "low",
+   "scenario": "Import an element with transform=\"Scale(2)\". SVG transform function names in the attribute are case-sensitive. The parser lowercases the token and scales the object instead of ignoring the invalid list and warning.",
+   "size": "function",
+   "cause": "case-sensitive transform names normalized before validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D29",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Transform parsing accepts a trailing comma.",
+   "where": "packages/svg/src/transform.ts:37 (parseTransform)",
+   "severity": "low",
+   "scenario": "Parse transform=\"scale(2),\" → the function absorbs the final comma and scales the geometry even though the transform list ends with a separator and should be ignored.",
+   "size": "function",
+   "cause": "optional separator consumed by last function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D80",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The multiply helper's documentation states the transform order backwards",
+   "where": "packages/svg/src/transform.ts:12 (multiply)",
+   "severity": "low",
+   "scenario": "A caller following the helper comment passes a translation by 10 as a and a scale by 2 as b, expecting the origin to land at 20. The re-exported geom helper applies b first and lands it at 10.",
+   "size": "line",
+   "cause": "reversed composition contract in the doc comment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D53",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A centered affine transform that is not a pure rotation can be treated as a rotation, so the node is placed wrongly",
+   "where": "packages/svg/src/placeBox.ts:112 (placeNode)",
+   "severity": "medium",
+   "scenario": "Import an image at x=-10000, y=-10000 with width and height 20000 under matrix(1 0 0.00009 1 0 0) → the rotation shortcut returns zero and the shear disappears, although it moves the top and bottom edges by 0.9 units each.",
+   "fix": [
+    "packages/svg/src/transform.ts",
+    "packages/svg/src/placeBox.ts"
+   ],
+   "size": "function",
+   "cause": "coefficient-only tolerance on the rotation shortcut",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The text box shortcut drops near-uniform stretching, so glyphs lose a small non-uniform scale",
+   "where": "packages/svg/src/placeBox.ts:42 (placeBox)",
+   "severity": "low",
+   "scenario": "Import text under scale(2 2.0002) → the box stretches differently along each axis, but the node receives only the geometric-mean font scale and no residual transform. Glyphs and the box should undergo the same affine map.",
+   "size": "function",
+   "cause": "approximate uniformity check discards the residual",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/placeBox.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D28",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A small skew can collapse a wide image to zero height",
+   "where": "packages/svg/src/placeBox.ts:37 (placeBox)",
+   "severity": "medium",
+   "scenario": "A 1000 × 1 image at the origin under matrix(10 -0.001 0 1 0 0) takes the axis-aligned shortcut because the skew falls below the relative epsilon. Its opposite corners both have y=0, so the shortcut returns height zero even though the transformed quadrilateral has area 10000.",
+   "size": "function",
+   "cause": "diagonal shortcut uses a relative coefficient tolerance and measures only opposite corners",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D126",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Baking a rotation leaves the stroke nib at its original orientation.",
+   "where": "packages/svg/src/paintThroughMatrix.ts:101 (strokeThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Import a horizontal path with a horizontal broad nib and a 90° rotation on its parent group. The path geometry becomes vertical but the nib remains horizontal, so a formerly thin horizontal mark becomes a wide vertical mark. The nib's axis should follow the baked rotation.",
+   "fix": [
+    "packages/svg/src/paintThroughMatrix.ts"
+   ],
+   "size": "function",
+   "cause": "nib direction omitted when baking stroke transforms",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D175",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D7",
+     "sightings": [
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Baking a mirror puts asymmetric stroke widths on the wrong side.",
+   "where": "packages/svg/src/paintThroughMatrix.ts:102 (strokeThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Import a rightward line with left/right widths of 2 and 8 on both anchors under `scale(1,-1)`. The line itself stays put, but the broad side should move above it. Both width entries keep their original side, so the broad side remains below.",
+   "fix": [
+    "packages/svg/src/paintThroughMatrix.ts"
+   ],
+   "size": "function",
+   "cause": "negative determinant does not swap directional widths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D176",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Baking a reflection leaves the object-bounding-box gradient pointing in its original direction.",
+   "where": "packages/svg/src/paintThroughMatrix.ts:31 (fillThroughMatrix)",
+   "severity": "medium",
+   "scenario": "An SVG rectangle uses the default left-to-right objectBoundingBox linear gradient inside a group with `translate(100 0) scale(-1 1)`. The original SVG shows its first color on the right. The importer bakes the reflection into the rectangle but leaves the paint bounds-relative, so the first color remains on the left.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "design",
+   "cause": "bounds paints re-anchor to the transformed axis-aligned box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D194",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A translated shape leaves its user-space mesh gradient behind",
+   "where": "packages/svg/src/paintThroughMatrix.ts:71 (fillThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Reopen a weasel SVG with a world-unit mesh gradient after wrapping its path in translate(100 0). The importer bakes the translation into the path but leaves the mesh patch points at their old coordinates, so the paint and geometry no longer line up.",
+   "size": "function",
+   "cause": "mesh gradient omitted from coordinate mapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D259",
+    "sightings": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A transformed nested group can erase its inherited bounds gradient",
+   "where": "packages/svg/src/geometry/bakeTransforms.ts:29 (bake)",
+   "severity": "medium",
+   "scenario": "Add a nested group between the skewed group and the inheriting rectangle in bakedScale.test.ts. Give the nested group the inverse skew and let both descendants inherit the bounds fill. The nested group's composed transform is identity, so its early return leaves the rectangle's inherits.fill set. The outer group deletes its declaration and only clears the immediate nested group's inheritance flag. If the nested group has no stored fill of its own, the serialized rectangle omits its fill attribute and defaults to black instead of the gradient.",
+   "size": "function",
+   "cause": "paint declaration removal stops at immediate children",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A moved group background snaps back to the box in stale scene metadata",
+   "where": "packages/svg/src/geometry/groupBox.ts:43 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Take the unclipped painted group in groupBox.test.ts, give it an explicit scene box as in framedBox.test.ts, and move only its background rectangle 20 units right in the SVG. The comparison at the metadata pose fails, but the comparison at the rectangle's own pose succeeds and removes the standalone rectangle. draftWalk then prefers the stale metadata pose over the recovered box pose, so the background is painted at its original location and the edit disappears.",
+   "fix": [
+    "packages/svg/src/unpack/draftWalk.ts",
+    "packages/svg/src/geometry/groupBox.ts"
+   ],
+   "size": "function",
+   "cause": "the selected box pose is discarded when metadata is present",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A small edit to a distant painted box is accepted as writer rounding",
+   "where": "packages/svg/src/geometry/writtenAlike.ts:14 (close)",
+   "severity": "low",
+   "scenario": "Move the background rectangle of a marked group box at x=100000 and width 20 by 0.5 units right, leaving the explicit scene box unchanged. The geometry comparison accepts the changed x because it allows about one unit of error there. The original metadata pose passes, and the resulting group background loses the edit even though six-decimal output and float32 at that coordinate distinguish the two positions.",
+   "size": "function",
+   "cause": "comparison tolerance grows with absolute position",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A skewed painted group with an inside border reimports with a separate background group",
+   "where": "packages/svg/src/geometry/framedWrite.ts:43 (frameGroupXml)",
+   "severity": "medium",
+   "scenario": "Export a painted group with pose transform [2, 0, 0.5, 1] and a numeric inside-aligned border. The box path has a frame and the aligned border is written as a sibling outline. frameGroupXml creates an unmarked transform group around both paths. The reader can recover the outlined stroke, but retains the outer group, so groupBoxParts sees a group where the first child must be a path. Even an unedited export no longer imports as one group with its own background and border.",
+   "fix": [
+    "packages/svg/src/read/parse.ts",
+    "packages/svg/src/geometry/groupBox.ts"
+   ],
+   "size": "function",
+   "cause": "the frame wrapper has no round-trip identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A skewed non-square rectangle loses the shape of its bounding-box radial gradient",
+   "where": "packages/svg/src/geometry/paintThroughMatrix.ts:87 (boundsThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Parse and serialize a 100 by 20 rectangle filled by an ordinary objectBoundingBox radial gradient and transformed by skewX(30). SVG first makes the gradient elliptical in the rectangle's own box. The bounds conversion replaces that ellipse with a circle whose radius uses the box diagonal. needsFrame retains the skew, but framedContentOf can only recover the substituted circle. The exported gradient therefore has different bands even with the original transform restored.",
+   "fix": [
+    "packages/svg/src/geometry/framedPath.ts",
+    "packages/svg/src/read/parseLeaf.ts",
+    "packages/svg/src/geometry/paintThroughMatrix.ts"
+   ],
+   "size": "design",
+   "cause": "lossy bounds-to-local paint conversion before unframing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A world-space radial gradient on skewed text is stretched by export",
+   "where": "packages/svg/src/geometry/paintThroughMatrix.ts:102 (documentPaintThrough)",
+   "severity": "medium",
+   "scenario": "Export a text node with a world-space radial fill and pose transform [2, 0, 0, 1]. The canvas leaves the gradient circular in world space. The text exporter uses documentPaintThrough to counteract the text's frame, but the helper only adjusts the radius by the inverse transform's mean scale. The SVG text transform then stretches that circle into a 2:1 ellipse. An inverse gradient transform would keep the bands circular in world space.",
+   "fix": [
+    "packages/svg/src/export/kitLeaf.ts",
+    "packages/svg/src/export/painterLeaf.ts",
+    "packages/svg/src/paint/gradients.ts"
+   ],
+   "size": "design",
+   "cause": "inverse affine paint placement only stores a scalar radius",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Baking a reflected rectangle moves the start of its dash pattern",
+   "where": "packages/svg/src/geometry/framedPath.ts:74 (contentThrough)",
+   "severity": "medium",
+   "scenario": "Bake a group with matrix [-1, 0, 0, 1, 40, 0] around the 40-by-20 RectPath from bakedScale.test.ts, using a world-width stroke and dash [15, 10]. Before baking, SVG moves the rectangle's start to the upper-right and traces the top edge to the left. After baking, transformPath returns a normalized RectPath, whose start is the upper-left and whose first edge runs right. The bounds remain correct, but the dash pattern starts at the wrong corner. A polygon retaining the mapped vertex order preserves the stroke.",
+   "size": "function",
+   "cause": "rectangle normalization discards the mapped traversal order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts",
+    "packages/svg/src/geometry/framedPath.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Baking a stretch shifts the cut of a screen-width stroke",
+   "where": "packages/svg/src/geometry/framedPath.ts:59 (needsFrame)",
+   "severity": "medium",
+   "scenario": "Take a horizontal path from (0,0) to (30,0), stroke it with width { px: 2 } and trim.start { length: 10 }, and put it in a group scaled (4,1). Serialization before baking cuts at local x=10, which the group draws at x=40. Baking discards the frame because the width is pinned and there is no radial paint. It scales the trim length by the geometric mean of 2, giving a cut at x=20. The geometry's trim should stay at the original mapped point while the stroke width stays pinned.",
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts",
+    "packages/svg/src/stroke/trimmedStroke.ts",
+    "packages/svg/src/geometry/framedPath.ts",
+    "packages/svg/src/export/kitLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "frame selection ignores trim distances on pinned strokes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Baking a group transform approximates a held radial gradient even when the path keeps its frame",
+   "where": "packages/svg/src/geometry/paintThroughMatrix.ts:136 (heldIn)",
+   "severity": "medium",
+   "scenario": "Put an exported framed path with a world-space radial fill and a normal stroke inside an SvgGroupNode scaled 2× horizontally. The exported fill is held at identity in document coordinates. Baking the group composes its scale into the held map, then heldIn settles the map into one radius and replaces it with identity. The path still has a stroke frame, but serialization now draws a circular gradient where the group scale should stretch it into an ellipse.",
+   "fix": [
+    "packages/svg/src/geometry/framedPath.ts",
+    "packages/svg/src/geometry/bakeTransforms.ts",
+    "packages/svg/src/unpack/draftPaint.ts"
+   ],
+   "size": "design",
+   "cause": "discarding the held paint's affine map during settlement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Uneven group scaling redraws unframed rounded corners with the wrong shape",
+   "where": "packages/svg/src/geometry/framedPath.ts:74 (contentThrough)",
+   "severity": "medium",
+   "scenario": "Draft a fill-only polygon with a rounded 20-unit corner inside an SvgGroupNode scaled 4× horizontally. Its SVG outlines the local corner before scaling it, so the corner spans 80×20 in the document. Baking uses transformPath without expandCorners, scales the editable radius to 40, and redraws a circular corner on the stretched anchors.",
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts",
+    "packages/svg/src/geometry/framedPath.ts"
+   ],
+   "size": "function",
+   "cause": "keeping an editable scalar corner radius through a non-uniform bake",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Matching infinities fail the painted-box comparison",
+   "where": "packages/svg/src/geometry/writtenAlike.ts:14 (close)",
+   "severity": "low",
+   "scenario": "Draft a marked group whose border has per-vertex widths and varyingWidthJoinThreshold: Infinity to keep the requested joins. The reconstructed border carries the same threshold, but Infinity minus Infinity is NaN, so the unchanged box fails comparison and remains a separate path instead of becoming the group's border. A finite threshold compared to Infinity also gives the opposite error because the difference and tolerance are both Infinity.",
+   "fix": [
+    "packages/svg/src/geometry/writtenAlike.ts"
+   ],
+   "size": "line",
+   "cause": "using relative subtraction for non-finite values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Baking a positive group scale leaves a box-anchored pattern's tiles unscaled",
+   "where": "packages/svg/src/geometry/paintThroughMatrix.ts:72 (needsBox)",
+   "severity": "medium",
+   "scenario": "Draft an SvgPathNode filled by a bounds-unit image pattern with 10-unit tiles inside an SvgGroupNode scaled 2×. The original drawing scales the tiles to 20 units along with the shape. needsBox declares the axial positive scale safe for this paint, and boundsThroughMatrix returns the pattern unchanged. The draft places 10-unit tiles inside the larger box.",
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts",
+    "packages/svg/src/geometry/paintThroughMatrix.ts"
+   ],
+   "size": "function",
+   "cause": "treating a box-relative origin as if it made the tile geometry relative too",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A singular SVG transform leaves text and images visible at full size",
+   "where": "packages/svg/src/geometry/placeBox.ts:103 (placeNode)",
+   "severity": "medium",
+   "scenario": "Import an SVG with a normal image or text label under a group with transform=\"translate(100 100) scale(0)\". The SVG renders no image or text there. The parser moves the node's center to (100,100) and leaves its size and font metrics intact, so the supposedly collapsed content appears at full size in the draft and in re-export.",
+   "fix": [
+    "packages/svg/src/read/readImage.ts",
+    "packages/svg/src/textRead/readText.ts",
+    "packages/svg/src/geometry/bakeTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "representing a singular transform as a translation of the original full-size box",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A wide group can silently pull a vertically shifted clip back to its box",
+   "where": "packages/svg/src/geometry/framedPath.ts:131 (outlineIn)",
+   "severity": "low",
+   "scenario": "In a marked painted group with an upright box 100,000 units wide and 10 units high, move its content clip down 0.8 units in an SVG editor. outlineIn uses the box width to allow one unit of error on the y coordinate, so groupBoxParts accepts the clip and keeps the original pose. The kit fits the clip path to that pose and moves it back up, erasing a shift equal to 8% of the clip height.",
+   "fix": [
+    "packages/svg/src/geometry/groupBox.ts",
+    "packages/svg/src/geometry/framedPath.ts"
+   ],
+   "size": "function",
+   "cause": "applying one tolerance derived from the largest box dimension to both axes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Wrapping a framed path in a frame group severs inherited paint animation",
+   "where": "packages/svg/src/geometry/framedWrite.ts:22 (inFrameGroup)",
+   "severity": "medium",
+   "scenario": "Serialize an animated SVG containing a group whose stroke-width changes from 2 to 12 and an unevenly scaled path that inherits its stroke. Wrapping removes the path's inheritance flag, so the writer emits a local stroke width that overrides the animation on the original group. The animated framing walk also stops passing group stroke-width samples to the wrapped leaf.",
+   "fix": [
+    "packages/svg/src/geometry/framedWrite.ts",
+    "packages/svg/src/animate/framing.ts"
+   ],
+   "size": "design",
+   "cause": "the same flag records paint inheritance and controls emission of static attributes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Baking and directly writing a group disagree on where a gradient with unstated units lands",
+   "where": "packages/svg/src/geometry/paintThroughMatrix.ts:34 (fillThroughMatrix)",
+   "severity": "medium",
+   "scenario": "Create an SvgNode group translated 100 units right, with a rectangle and a linear-gradient paint whose from.x and to.x are 0 and 50 and whose units are omitted. Direct serialization writes userSpaceOnUse and the group transform puts the stops at 100 and 150. Unpacking the equivalent node tree bakes the transform into the rect without moving these coordinates, so the same input tree produces a different gradient placement.",
+   "fix": [
+    "packages/svg/src/geometry/paintThroughMatrix.ts",
+    "packages/svg/src/unpack/draftPaint.ts"
+   ],
+   "size": "function",
+   "cause": "the SVG writer and geometry mapper use different defaults for unstated paint units",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Nested group scales are lost on inherited solid strokes when transforms are baked",
+   "where": "packages/svg/src/geometry/bakeTransforms.ts:23 (bake)",
+   "severity": "medium",
+   "scenario": "Pass svgNodesToKitDrafts a group with a solid width-2 stroke and a nested group that inherits that stroke and has transform=\"scale(3)\" in matrix form. Give the nested path the resolved stroke and inherits.stroke as well. The bake scales the nested stroke to 6 but leaves the nested group's inherits.stroke set. The draft walk makes the nested group and path take the outer group's width 2, although the path is now three times as large and should have width 6.",
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts"
+   ],
+   "size": "function",
+   "cause": "stale inheritance flags after transform baking",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Transform baking leaves the alternate animation path in its old coordinates",
+   "where": "packages/svg/src/geometry/bakeTransforms.ts:68 (bakePath)",
+   "severity": "medium",
+   "scenario": "Take the nodes from an SVG import with an animated group starting at scale(0), then put them inside a translated group before passing them to svgNodesToKitDrafts. The collapsed path moves with the wrapper, but the path's unbaked geometry passes through the spread untouched and is forwarded to the draft at its old position. The alternate geometry used when the animation expands must move with the collapsed geometry.",
+   "fix": [
+    "packages/svg/src/geometry/bakeTransforms.ts"
+   ],
+   "size": "line",
+   "cause": "alternate geometry omitted from coordinate conversion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Fit-to-viewport scaling treats implicit and explicit bend tolerances differently",
+   "where": "packages/svg/src/geometry/metricScale.ts:108 (scalePathEffect)",
+   "severity": "low",
+   "scenario": "Import a bend-along effect that omits tolerance and one that sets the documented default of 0.5 world units. If both are shrunk to a tenth of their original size, the explicit tolerance becomes 0.05, while the omitted one still resolves to 0.5 when the curves are refitted. The latter permits ten times the fitting error relative to the shape despite the two settings drawing alike before the import.",
+   "fix": [
+    "packages/svg/src/geometry/metricScale.ts"
+   ],
+   "size": "line",
+   "cause": "world-unit default left implicit when scaling the effect",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "SVG number lists accept malformed decimals without a separator",
+   "where": "packages/svg/src/geometry/transform.ts:36 (readNumbers)",
+   "severity": "low",
+   "scenario": "Import a shape with transform=\"translate(10.5.5)\" or an SVG with viewBox=\"0 0 100.5.5\". The scanner splits the malformed decimal at the second dot and supplies the required arity, so it moves the shape or sets the viewport. These number lists require comma or whitespace separators and should be rejected. The separator elision allowed in path data does not apply here.",
+   "size": "function",
+   "cause": "path-data tokenization applied to attribute number lists",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A world-sized marker loses its stretch on a non-scaling stroke when a transform is baked",
+   "where": "packages/svg/src/geometry/framedPath.ts:59 (needsFrame)",
+   "severity": "medium",
+   "scenario": "Import a horizontal path under scale(4,1) with vector-effect=\"non-scaling-stroke\" and a square marker defined with markerUnits=\"userSpaceOnUse\". The pinned shaft width correctly stays constant, but the marker must still be four times as wide in x as in y. The pin makes needsFrame ignore the stroke when its paint is solid. The importer bakes the path and carries only the uniform marker scale of 2, so the marker stays square.",
+   "fix": [
+    "packages/svg/src/read/parseLeaf.ts",
+    "packages/svg/src/references/readMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "frame selection considers shaft width and paint but omits world-sized heads",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "carried": {
+  "area": "svg.groups",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.3116573999999999,
+    "minutes": 2.282366666666667,
+    "at": "2026-12-04T00:26:21.596Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3846298,
+    "minutes": 3.3949166666666666,
+    "at": "2026-12-04T00:29:45.677Z",
+    "findings": 0
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.0097912,
+    "minutes": 3.1340000000000003,
+    "at": "2026-12-04T00:32:54.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8058726,
+    "minutes": 2.0921499999999997,
+    "at": "2026-12-04T00:35:00.511Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7831642,
+    "minutes": 2.397283333333333,
+    "at": "2026-12-04T00:37:24.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.223751,
+    "minutes": 3.295383333333333,
+    "at": "2026-12-04T00:40:43.701Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7220795999999999,
+    "minutes": 2.0969333333333333,
+    "at": "2026-12-04T00:42:49.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1670308,
+    "minutes": 3.57235,
+    "at": "2026-12-04T00:46:24.434Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.1424892,
+    "minutes": 0.046,
+    "at": "2026-12-24T06:41:55.740Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "findings": 0
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4089404,
+    "minutes": 1.187,
+    "at": "2026-12-24T06:43:09.566Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4936502,
+    "minutes": 2.0218833333333333,
+    "at": "2026-12-24T06:45:13.597Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.5026531000000001,
+    "minutes": 1.8417333333333334,
+    "at": "2026-12-24T06:47:06.295Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4813687,
+    "minutes": 1.79705,
+    "at": "2026-12-24T06:48:56.743Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.560956,
+    "minutes": 2.1174999999999997,
+    "at": "2026-12-24T06:51:06.491Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.8063025,
+    "minutes": 3.995916666666667,
+    "at": "2026-12-26T00:16:17.569Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.9088995000000001,
+    "minutes": 4.68865,
+    "at": "2026-12-26T00:21:10.198Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.9007502000000001,
+    "minutes": 4.320933333333333,
+    "at": "2026-12-26T00:25:32.535Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.6185610000000001,
+    "minutes": 2.6818833333333334,
+    "at": "2026-12-26T00:28:21.690Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6118311000000001,
+    "minutes": 2.52725,
+    "at": "2026-12-26T00:30:56.186Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   }
+  ],
+  "after": 19,
+  "lines": 1297
+ },
+ "reviewAt": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+   "kept": 0.956
+  }
+ ],
+ "lines": 1114,
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+   "to": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+   "changed": false
+  }
+ ]
+}

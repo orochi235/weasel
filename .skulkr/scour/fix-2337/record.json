@@ -1,0 +1,598 @@
+{
+ "run": 2337,
+ "areas": [
+  {
+   "area": "svg.export",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4edd8626b52f39736d9e25ff421c89eb2869ed76",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/unpack/draftReading.ts",
+        "packages/svg/src/unpack/draftLeaf.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/kitLeaf.ts",
+        "packages/svg/src/export/painterLeaf.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/text/serializeText.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftReading.ts",
+        "packages/svg/src/unpack/draftWalk.ts",
+        "packages/svg/src/export/fromKit.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/kitLeaf.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/kitLeaf.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/kitLeaf.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvg.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/export/documentSvg.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed bdd60c3d35 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "bdd60c3d35"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed bdd60c3d35 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "bdd60c3d35"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed b4f0878c34 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b4f0878c34"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 0cad4a1447 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0cad4a1447"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 0cad4a1447 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0cad4a1447"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 0cad4a1447 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0cad4a1447"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed a75c4e3b47 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a75c4e3b47"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed fe62f9c38b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "fe62f9c38b"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed e7f738c4fc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e7f738c4fc"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 002813de4f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "002813de4f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 503bc0abf5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "503bc0abf5"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed f09f6e81dc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f09f6e81dc"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed 7609aa3778 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7609aa3778"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 6895596eda (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6895596eda"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2337-svg.export-b1",
+     "verify": {
+      "ok": true,
+      "files": 90,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4064,
+       "total": 4064
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.86933333333333
+    },
+    {
+     "n": 2,
+     "on": "0478e087e86206f0418bb16098542a3e5dc01968",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/painterLeaf.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/constantColor.ts",
+        "packages/svg/src/export/painterLeaf.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/regionSvgNodes.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/regionSvgNodes.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/export/regionSvgNodes.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/documentSvgNodes.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/painterLeaf.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 3edbfdf07d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3edbfdf07d"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 3edbfdf07d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3edbfdf07d"
+      },
+      {
+       "id": "D56",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D61",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed c6f92ec49b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c6f92ec49b"
+      },
+      {
+       "id": "D43",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D62",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 4103c583b0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4103c583b0"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2337-svg.export-b2",
+     "verify": {
+      "ok": true,
+      "files": 90,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4064,
+       "total": 4064
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 46.28281666666667
+    },
+    {
+     "n": 3,
+     "on": "0646708939529fbc10ce0cfc4d66ae9e3a59cce7",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/types.ts",
+        "packages/svg/src/text/serializeText.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/text/serializeText.ts",
+        "packages/svg/src/types.ts",
+        "packages/text/src/layout/textPoseLayout.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/commandLeaves.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/text/serializeText.ts",
+        "packages/svg/src/types.ts",
+        "packages/text/src/layout/textPoseLayout.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/commandLeaves.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/types.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/types.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/paint/bitmapHref.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/export/regionSvgNodes.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts",
+        "packages/svg/src/export/fromKit.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/export/sceneSvgWalk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D59",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 3cd1b25647 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3cd1b25647"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 30a378f6f5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "30a378f6f5"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 2d2dc25829 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2d2dc25829"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 8fbe96365f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8fbe96365f"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 8fbe96365f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8fbe96365f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 8fbe96365f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8fbe96365f"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2337-svg.export-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 90,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4064,
+       "total": 4064
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 4.044179000000001,
+     "minutes": 46.94335
+    }
+   ]
+  }
+ ],
+ "commit": "4edd8626b52f39736d9e25ff421c89eb2869ed76",
+ "on": "main",
+ "started": "2026-12-27T22:52:12.632Z",
+ "finished": "2026-12-28T03:23:02.925Z",
+ "stopped": true,
+ "landing": "main merged c9fb9051d7 by hand",
+ "landedAt": "2026-12-28T04:52:39.000Z"
+}

@@ -1,0 +1,2194 @@
+{
+ "area": "svg.references",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/references/contentOffset.ts",
+  "packages/svg/src/references/elements.ts",
+  "packages/svg/src/references/fragment.ts",
+  "packages/svg/src/references/markerAttrs.ts",
+  "packages/svg/src/references/markerDefs.ts",
+  "packages/svg/src/references/markerViewport.ts",
+  "packages/svg/src/references/patterns.ts",
+  "packages/svg/src/references/readClips.ts",
+  "packages/svg/src/references/readMarkers.ts",
+  "packages/svg/src/references/use.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4314784,
+   "minutes": 2.5592666666666664,
+   "at": "2026-12-27T11:40:02.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6321593,
+   "minutes": 3.6973000000000003,
+   "at": "2026-12-27T11:43:52.963Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6264733,
+   "minutes": 3.4248833333333333,
+   "at": "2026-12-27T11:47:25.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5479194000000001,
+   "minutes": 3.4084833333333333,
+   "at": "2026-12-27T11:51:03.032Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5260659000000001,
+   "minutes": 2.8527166666666663,
+   "at": "2026-12-27T11:54:05.625Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Marker reference offsets treat absolute length units as raw numbers",
+   "where": "packages/svg/src/markerAttrs.ts:18 (markerRef)",
+   "severity": "low",
+   "scenario": "Import a marker with refX=\"1cm\". The reference reader consumes only the numeric prefix, placing the anchor at 1 user unit instead of the converted length. The same marker can use markerWidth=\"1cm\", which is converted by the shared length reader.",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "size": "function",
+   "cause": "Reference lengths bypass unit conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Percent-escaped fragment URLs can resolve to an element whose ID is the literal percent-spelled string",
+   "where": "packages/svg/src/fragment.ts:16 (atFragment)",
+   "severity": "low",
+   "scenario": "An SVG defines one gradient with id=\"warm\" and another with id=\"w%61rm\". A reference to url(#w%61rm) uses the literal percent-spelled ID even though the URL fragment decodes to warm. A reference to the literal percent-spelled ID can be written with an escaped percent.",
+   "size": "line",
+   "cause": "Literal lookup precedes URL fragment decoding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D20",
+    "sightings": [
+     10,
+     11,
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Generated marker definitions pass a fake stroke to marker geometry callbacks",
+   "where": "packages/svg/src/markerDefs.ts:102 (markerDefXml)",
+   "severity": "medium",
+   "scenario": "Export a line with the app-width-reader marker pattern exercised in packages/stroke/src/markerHeads.test.ts. Its callback draws a head four size units long when the resolved stroke width is a number and one unit long otherwise. SVG supplies a synthetic black stroke with no width and writes the one-unit head. The canvas supplies the resolved width and draws the four-unit head. The generated definition is also shared among strokes with different callback inputs.",
+   "fix": [
+    "packages/svg/src/paintServers.ts",
+    "packages/svg/src/markerDefs.ts",
+    "packages/svg/src/strokeAttrs.ts"
+   ],
+   "size": "design",
+   "cause": "definition generation lacks the marker's source stroke",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D42",
+    "sightings": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Exported even-odd marker drawings lose their fill rule, so their holes are filled",
+   "where": "packages/svg/src/markerDefs.ts:129 (markerDefXml)",
+   "severity": "medium",
+   "scenario": "Export a stroke with a custom or imported even-odd marker path consisting of two same-direction concentric contours. The canvas leaves the inner contour hollow. The exported marker path omits fill-rule and SVG fills the hole using nonzero winding.",
+   "fix": [
+    "packages/svg/src/markerDefs.ts"
+   ],
+   "size": "line",
+   "cause": "marker path fill rule omitted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D58",
+    "sightings": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Marker clipping discards strokes that intersect the viewport because it tests an undersized ink box",
+   "where": "packages/svg/src/markerViewport.ts:72 (partsWithin)",
+   "severity": "low",
+   "scenario": "A stroked diagonal line with round caps can use a half-width margin, but the imported marker's outline uses round joins and caps while SVG's input can specify square caps or miter joins. A square cap on a diagonal can reach more than half a stroke width past a path bound. When the geometry sits just outside the viewport, the importer drops it before reporting an outlined overrun even though the source paints inside the viewport.",
+   "size": "function",
+   "cause": "ink rejection assumes round-stroke extents for source SVG",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D64",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Paint server indexing can select a later duplicate id",
+   "where": "packages/svg/src/elements.ts:27 (collectElementsByTag)",
+   "severity": "low",
+   "scenario": "A rect has id=\"paint\" and a later linearGradient repeats that id. The gradient table ignores the earlier declaration and resolves url(#paint) to the later gradient, while document lookup finds the rect and cannot use it as a gradient.",
+   "size": "function",
+   "cause": "id deduplication happens after tag filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D28",
+     "sightings": [
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Referenced symbols bypass conditional rendering checks, so their artwork can appear even when the symbol’s language condition fails.",
+   "where": "packages/svg/src/use.ts:55,73; packages/svg/src/parse.ts:215",
+   "severity": "medium",
+   "scenario": "A use element references a symbol whose language condition does not match. The symbol’s children are still rendered.",
+   "cause": "The use handler walks the symbol’s children directly, bypassing the conditional checks on the symbol itself.",
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D1",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A symbol's own opacity is dropped when the symbol is instanced through use.",
+   "where": "packages/svg/src/use.ts:75 (parseUse)",
+   "severity": "medium",
+   "scenario": "A symbol with `opacity=\".5\"` holds an opaque rect and is drawn by a use. The symbol branch derives inherited properties and returns the children directly, so the rect arrives opaque. The symbol's opacity should apply to the instance as a whole.",
+   "size": "function",
+   "cause": "symbol expansion skips element-level opacity",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D10",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reused geometry resolves percentages against the definition's viewport instead of the one where it is used.",
+   "where": "packages/svg/src/use.ts:72 (parseUse)",
+   "severity": "medium",
+   "scenario": "Define a rect with `width=\"50%\"` in the defs of a 400-unit root SVG, then reference it from a nested 100-unit SVG. The rect width resolves to 200 in the imported instance because length lookup walks the original target's ancestors. In the instance the nearest viewport is 100 units, so the width should be 50.",
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "design",
+   "cause": "the instance carries its style and transform but no viewport context",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D11",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Once the use budget is used up, each rejected target's descendants are still walked.",
+   "where": "packages/svg/src/use.ts:61 (parseUse)",
+   "severity": "medium",
+   "scenario": "An exported sprite document contains a group with tens of thousands of descendants and thousands of use references to it. After the expansion budget is exhausted, every remaining reference still builds and measures a descendant collection before being rejected, so parse time can grow with the product of target size and reference count despite the budget.",
+   "size": "function",
+   "cause": "budget exhaustion checked after descendant enumeration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D12",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A symbol's own fill is replaced by the enclosing group's fill when the symbol is instanced through use",
+   "where": "packages/svg/src/use.ts:75 (parseUse)",
+   "severity": "medium",
+   "scenario": "A symbol sets blue fill and contains a rectangle with no fill declaration. Place its use inside a red-filled group. The rectangle resolves blue in the copy, but its inheritance flag still points to the red outer group. Serializing or unpacking the parsed tree draws it red instead of blue. The same path affects stroke set on the symbol.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "the symbol updates resolved style without updating the enclosing paint source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D15",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A symbol's own transform is discarded when the symbol is referenced through use",
+   "where": "packages/svg/src/use.ts:74 (parseUse)",
+   "severity": "medium",
+   "scenario": "A symbol with `opacity=\"0.5\" transform=\"translate(10 0)\"` contains a rectangle and is referenced by a use at the origin. Its children are lowered directly under the use's matrix and style, so the rectangle stays opaque at the origin. Rendering the symbol instance applies its translation and composites its contents at half opacity.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "symbol expansion bypasses container-level effects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D16",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A scaled use loses the scaled width of strokes it inherits from an enclosing group",
+   "where": "packages/svg/src/use.ts:53 (parseUse)",
+   "severity": "medium",
+   "scenario": "A group with `stroke=\"black\" stroke-width=\"2\"` contains a use with `transform=\"scale(3)\"` referencing an unstyled line. The copy has width 6 after baking, but retains the outer stroke inheritance flag. It serializes or unpacks at width 2 because the outer group is still the paint source.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/groupPaint.ts"
+   ],
+   "size": "function",
+   "cause": "baked use transform changes stroke metrics without invalidating group inheritance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D17",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A hidden symbol instance is discarded even when hidden content is kept.",
+   "where": "packages/svg/src/use.ts:56 (parseUse)",
+   "severity": "low",
+   "scenario": "Open an SVG with keepHidden enabled and a visible use instance whose referenced symbol has display=\"none\". The symbol's instance is dropped completely. Keeping hidden content should preserve the instance with its hidden flag, as it does for a use instance referencing a hidden group.",
+   "fix": [
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "symbol special case bypasses the keepHidden path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D52",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Symbol branch of use skips systemLanguage/requiredExtensions checks, so a symbol with failing conditions still imports",
+   "where": "packages/svg/src/use.ts:55",
+   "severity": "low",
+   "scenario": "A <use> references a <symbol> with a failing systemLanguage or requiredExtensions; its children still appear in the import",
+   "fix": [
+    "packages/svg/src/use.ts"
+   ],
+   "size": "line",
+   "cause": "symbol branch bypasses conditional-processing checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "svg.groups",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "svg.part2",
+       "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+       "id": "D3",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A use inside a definition can be rejected as circular even though the drawing tree is acyclic.",
+   "where": "packages/svg/src/use.ts:66 (parseUse)",
+   "severity": "low",
+   "scenario": "A group g contains a defs holding use u with href=\"#g\", followed by a visible rect. A top-level use references \"#u\". Drawing g through u would draw the rect and skip defs, so the walk never reenters u. target.contains(el) rejects the reference before the walk can draw the rect.",
+   "size": "function",
+   "cause": "physical containment treated as recursion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D29",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Percent-encoded local use references are not resolved, so their instances are lost.",
+   "where": "packages/svg/src/use.ts:61 (parseUse)",
+   "severity": "medium",
+   "scenario": "Import an SVG with a path named `café` and `<use href=\"#caf%C3%A9\"/>` → lookup searches for the literal percent escapes, warns that the document does not define the target, and omits the instance. The fragment identifies the element with the decoded ID.",
+   "fix": [
+    "packages/svg/src/use.ts"
+   ],
+   "size": "function",
+   "cause": "URL fragment passed directly to ID lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D35",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Hidden use targets consume the use budget and can exhaust it, suppressing visible instances.",
+   "where": "packages/svg/src/use.ts:80 (parseUse)",
+   "severity": "medium",
+   "scenario": "Parse an SVG that still contains many instances of a complex definition whose root group was turned off with `display=\"none\"`. With default options each call debits the entire target subtree before `readChild` skips the group. Once those debits exhaust the budget, a later visible icon instance disappears even though the hidden instances drew nothing.",
+   "fix": [
+    "packages/svg/src/use.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "function",
+   "cause": "budget charged before the ordinary target visibility gate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D36",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A symbol instance resolves percentage geometry against the outer viewport instead of the symbol's own.",
+   "where": "packages/svg/src/use.ts:98 (drawSymbol)",
+   "severity": "medium",
+   "scenario": "In a 400 by 200 root SVG, a symbol containing a rect with width=\"100%\" and height=\"100%\" is instanced with use width=\"40\" height=\"20\". Even with no viewBox involved, the rectangle resolves percentages against the outer SVG and comes out 400 by 200. The use dimensions should establish the symbol's 40 by 20 viewport.",
+   "fix": [
+    "packages/svg/src/lengths.ts",
+    "packages/svg/src/useInstances.ts"
+   ],
+   "size": "design",
+   "cause": "symbol draw never establishes an instance viewport",
+   "confidence": "sure",
+   "recurs": "D9",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D39",
+    "sightings": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Inert descendants of a use target are charged to the use expansion budget on every copy, though they draw nothing.",
+   "where": "packages/svg/src/use.ts:115 (spend)",
+   "severity": "medium",
+   "scenario": "A reusable symbol contains a visible rectangle and a defs block with several hundred gradient stops from a design export. Repeating it a few hundred times makes the reader report that over 100,000 elements would be drawn and drop the remaining uses, even though the defs block is skipped on every copy and the visible drawing contains only a few hundred rectangles.",
+   "size": "function",
+   "cause": "budget counts the full DOM subtree including inert content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D44",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Clip reader skips display/visibility checks, so a hidden clip shape still clips imported content",
+   "where": "packages/svg/src/readClips.ts:49",
+   "severity": "medium",
+   "scenario": "A clipPath whose only shape has display:none or inherits visibility:hidden still contributes clip geometry on import",
+   "fix": [
+    "packages/svg/src/readClips.ts"
+   ],
+   "size": "design",
+   "cause": "clip path bypasses element reader's visibility checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A clip-path set on a clipPath element is silently ignored",
+   "where": "packages/svg/src/readClips.ts:45 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "A clipPath contains a 100×100 rect with clip-path=\"url(#small)\", where small is a 10×10 rect → the collector registers the whole 100×100 silhouette, so the clipped artwork extends beyond the intersection SVG draws.",
+   "size": "design",
+   "cause": "clip definitions lower raw geometry without resolving their own clip references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D93",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D31",
+     "sightings": [
+      6,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A clip-path set explicitly to inherit is dropped instead of taking the parent's clip reference",
+   "where": "packages/svg/src/readClips.ts:92 (clipFor)",
+   "severity": "medium",
+   "scenario": "Put a circular clip on a group and a translated child group with clip-path=\"inherit\" inside it. The child should apply the same clip reference in its own space, intersecting the parent and translated circles. The import warns and leaves only the outer clip.",
+   "fix": [
+    "packages/svg/src/readClips.ts"
+   ],
+   "size": "function",
+   "cause": "the CSS-wide inherit value reaches the URL reader without resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D38",
+     "sightings": [
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Prefixed SVG marker definitions cannot be resolved.",
+   "where": "packages/svg/src/readMarkers.ts:55 (ingestMarkers)",
+   "severity": "low",
+   "scenario": "An SVG document written with the SVG namespace bound to `s` defines `<s:marker id=\"arrow\">` for a path's `marker-end=\"url(#arrow)\"`. The qualified-name lookup misses the def and deletes the marker reference.",
+   "size": "line",
+   "cause": "qualified-name lookup for SVG marker elements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Percentage marker references are used as raw coordinates.",
+   "where": "packages/svg/src/readMarkers.ts:154 (markerRef)",
+   "severity": "medium",
+   "scenario": "With `viewBox=\"0 0 10 10\"` and `refX=\"50%\"`, the marker should anchor at x=5. Import anchors it at x=50, shifting the marker off the endpoint.",
+   "size": "function",
+   "cause": "parseFloat discards the percentage unit",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D108",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Zero-sized marker viewports still produce drawable markers.",
+   "where": "packages/svg/src/readMarkers.ts:237 (markerEntryFrom)",
+   "severity": "medium",
+   "scenario": "A marker with `markerWidth=\"0\"` and no viewBox should draw nothing. The importer never consults the width on this path and registers the marker at full scale.",
+   "size": "function",
+   "cause": "viewport dimensions are only used for scaling a viewBox",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D109",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D4",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Marker child transforms scale geometry but leave outline width unchanged.",
+   "where": "packages/svg/src/readMarkers.ts:292 (markerEntryFrom)",
+   "severity": "medium",
+   "scenario": "A marker containing one stroked path under `<g transform=\"scale(2)\">` has its shape doubled on import, while its 1-unit outline should also double. Outline width only uses the marker viewport and units scale.",
+   "size": "function",
+   "cause": "collected parts discard their local transform before outline conversion",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D110",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D5",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Explicit positive marker angles fall back to zero.",
+   "where": "packages/svg/src/readMarkers.ts:169 (markerOrient)",
+   "severity": "low",
+   "scenario": "`orient=\"+45\"` is a signed positive angle. The regex rejects the plus sign and the marker points at 0 degrees instead of 45.",
+   "size": "line",
+   "cause": "angle regex accepts only a minus sign",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D111",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D6",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Marker opacity is discarded for a single filled part.",
+   "where": "packages/svg/src/readMarkers.ts:290 (markerEntryFrom)",
+   "severity": "medium",
+   "scenario": "A marker with one path `fill=\"red\" opacity=\".4\"` should draw a translucent red head. The importer reads its fill and fill-opacity but drops the part's opacity and produces an opaque head.",
+   "size": "function",
+   "cause": "marker paint conversion only receives inherited presentation properties",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D114",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Marker viewport dimensions ignore SVG length units.",
+   "where": "packages/svg/src/readMarkers.ts:239 (markerEntryFrom)",
+   "severity": "low",
+   "scenario": "A square-viewBox marker with `markerWidth=\"6pt\"` and `markerHeight=\"6pt\"` scales its body to 6 marker units rather than the 8 user units that each 6pt dimension represents.",
+   "size": "function",
+   "cause": "viewport size uses parseFloat without converting length units",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D118",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D33",
+     "sightings": [
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Marker paths ignore the SVG fill-rule.",
+   "where": "packages/svg/src/readMarkers.ts:303 (markerEntryFrom)",
+   "severity": "medium",
+   "scenario": "A marker path with fill-rule=\"evenodd\" and two nested clockwise contours renders with a hole in SVG. lowerLeaf does not read the fill-rule property and markerEntryFrom looks only at the path returned by lowerLeaf, so the imported head fills the hole.",
+   "fix": [
+    "packages/svg/src/readMarkers.ts"
+   ],
+   "size": "line",
+   "cause": "fill rule read from geometry instead of cascaded style",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D38",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Context-stroke marker paint ignores its own paint opacity.",
+   "where": "packages/svg/src/readMarkers.ts:187 (markerPaint)",
+   "severity": "medium",
+   "scenario": "A marker path with `fill=\"context-stroke\" fill-opacity=\"0\"` on an opaque blue line is imported as a visible blue marker. SVG applies the marker's fill opacity to that contextual paint, making it invisible.",
+   "fix": [
+    "packages/svg/src/readMarkers.ts",
+    "packages/stroke/src/markerHeads.ts"
+   ],
+   "size": "design",
+   "cause": "contextual paint sentinel has no opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D123",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D43",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A clip definition with one unsupported child silently clips with a partial outline",
+   "where": "packages/svg/src/readClips.ts:33 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "A clip containing a rect and a separate <use href=\"#other\"> produces just the rect outline with no warning. SVG clips to the union of the two silhouettes. Under this function's documented single-shape policy, a union it cannot lower should warn and leave the referencing element unclipped.",
+   "size": "function",
+   "cause": "the single-shape check counts only supported child tags",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D7",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Setting clip-path to its initial value (none) emits an unsupported-clip warning",
+   "where": "packages/svg/src/readClips.ts:70 (clipFor)",
+   "severity": "low",
+   "scenario": "A group with `clip-path=\"url(#c)\"` and inline `clip-path: initial` draws unclipped as requested, but emits a warning that `initial` is not a URL reference. The property's initial value is `none`; `unset` on this non-inherited property has the same effect and should also clear the clip silently.",
+   "size": "function",
+   "cause": "explicit CSS-wide resets are conflated with unreadable clip values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D140",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D22",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A clip path with no geometry leaves the whole target visible instead of clipping all of it",
+   "where": "packages/svg/src/readClips.ts:50 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "An editor clears the only path in a clip definition, leaving `<clipPath id=\"c\"><path d=\"\"/></clipPath>`. The clip has no geometry and should hide its target. Lowering returns null, so the definition disappears from the lookup table and the target shows in full.",
+   "size": "function",
+   "cause": "empty geometry and a missing clip definition share the same representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D143",
+    "sightings": [],
+    "from": {
+     "area": "svg.properties",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Image pattern import treats dimensions as unitless numbers.",
+   "where": "packages/svg/src/patterns.ts:136 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Import a user-space pattern with `width=\"1in\" height=\"1in\"` and a tile image that fills it at `width=\"96px\" height=\"96px\"`. The importer rejects this supported shape because parseFloat gives 1 and 96. With both dimensions spelled 1in it accepts the pattern, but imports a one-unit tile instead of a 96-unit tile.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "tile and image dimensions bypass SVG length resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D184",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Image pattern import stretches images that use default aspect-ratio fitting.",
+   "where": "packages/svg/src/patterns.ts:145 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Import a user-space 100×100 pattern containing a 2:1 bitmap in a 100×100 image element with no preserveAspectRatio attribute. SVG defaults to centered meet and leaves 25 units above and below the picture. The pattern importer stretches to the square and issues no warning, although it warns for the equivalent explicit `xMidYMid meet`.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "line",
+   "cause": "omitted preserveAspectRatio bypasses the approximation warning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D185",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Image pattern import ignores the image's opacity.",
+   "where": "packages/svg/src/patterns.ts:148 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Lower a user-space pattern with a single tile-filling image that has `opacity=\"0.25\"` or `display=\"none\"`. The image passes the structure check and the imported paint retains neither property, so dim or empty tiles become fully visible.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "image pattern matching checks geometry alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D186",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Image pattern import ignores the image's display setting.",
+   "where": "packages/svg/src/patterns.ts:148 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Lower a user-space pattern with a single tile-filling image that has `opacity=\"0.25\"` or `display=\"none\"`. The image passes the structure check and the imported paint retains neither property, so dim or empty tiles become fully visible.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "image pattern matching checks geometry alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D187",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D19",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Malformed tile attributes can pass import and then cause export to throw.",
+   "where": "packages/svg/src/patterns.ts:114 (readPattern)",
+   "severity": "medium",
+   "scenario": "Import a chunks tile with a valid string color and a numeric JSON bg value in data-weasel-tile. The check accepts it as a TilePatternSpec. Export makes a background shape with that number as its color and passes the value into the XML string escaper, which expects a string and throws.",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "size": "function",
+   "cause": "tile payload validation ignores optional fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D190",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D23",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Image pattern visibility ignores the pattern's ancestors.",
+   "where": "packages/svg/src/patterns.ts:183 (pictureOpacity)",
+   "severity": "medium",
+   "scenario": "An image-only pattern is defined inside a group with visibility=\"hidden\" and used by a visible rectangle outside that group. The pattern image inherits hidden visibility from its definition's ancestors. The reader derives its style from an empty context at the pattern and paints an opaque tile instead.",
+   "size": "line",
+   "cause": "incomplete cascade for the pattern image",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/patterns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D237",
+    "sightings": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A conditional shape can cut a clip even when its language condition fails",
+   "where": "packages/svg/src/readClips.ts:91 (rendersInClip)",
+   "severity": "low",
+   "scenario": "Give a clipPath one rect with systemLanguage=\"zz\" in an English environment. The normal scene walk passes over the same rect, but rendersInClip checks only display and visibility. A clipped image then shows through the rect instead of being fully clipped by the empty definition.",
+   "size": "line",
+   "cause": "clip traversal bypasses conditional processing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D239",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Imported marker geometry escapes its default viewport clip",
+   "where": "packages/svg/src/readMarkers.ts:182 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "Import an arrow marker with markerWidth=\"3\", markerHeight=\"3\", and a path extending beyond its 3-by-3 viewport. With the default hidden overflow, SVG clips the excess. The importer uses the dimensions for scale and joins the complete paths, so the excess draws in the canvas and survives re-export with visible overflow.",
+   "size": "function",
+   "cause": "marker viewport scale is applied without its clip",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D240",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A marker clips both axes even when CSS only clips one",
+   "where": "packages/svg/src/references/markerViewport.ts:37 (clipsOverflow)",
+   "severity": "low",
+   "scenario": "A marker has `overflow: clip visible` and filled geometry crossing the viewport's top edge while staying within its horizontal extent. The overflow reader reduces the two values to hidden, then the viewport clips in both directions, cutting off geometry that should remain visible vertically.",
+   "fix": [
+    "packages/svg/src/properties/propertyText.ts",
+    "packages/svg/src/references/readMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "two overflow axes collapsed to one flag",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Gradient marker paint is replaced by the shaft's paint on SVG export",
+   "where": "packages/svg/src/references/markerDefs.ts:161 (markerPaintAttrs)",
+   "severity": "medium",
+   "scenario": "Import a marker with a linear-gradient fill on a black line, then export the parsed drawing. Marker import retains the gradient as its own paint, but export writes context-stroke, so the arrow turns black on reopening and in SVG viewers.",
+   "fix": [
+    "packages/svg/src/paint/paintServers.ts"
+   ],
+   "size": "design",
+   "cause": "marker serializers cannot register their paint servers",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A hidden clip child can erase an unrelated clip by creating a false dependency cycle",
+   "where": "packages/svg/src/references/readClips.ts:68 (clipsNamedBy)",
+   "severity": "medium",
+   "scenario": "Define clip A first with a visible 10×10 rect and a second rect marked `display=\"none\" clip-path=\"url(#B)\"`. Define B with a visible 5×5 rect and `clip-path=\"url(#A)\"`. The dependency scan follows the hidden rect's reference, so B is lowered while A is unsettled and gets an empty intersection. A shape clipped by B disappears instead of showing through the 5×5 area.",
+   "size": "function",
+   "cause": "dependency scan ignores which child contributes geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Overlapping even-odd marker parts cancel each other's fill",
+   "where": "packages/svg/src/references/readMarkers.ts:251 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "A marker contains two overlapping rectangles with the same opaque fill and both inherit `fill-rule=\"evenodd\"`. SVG fills each rectangle separately, so the overlap is filled. Import concatenates the rectangles into one even-odd path, making a transparent hole in that overlap without a warning.",
+   "size": "design",
+   "cause": "combining independent fills by concatenating contours",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A zero-area marker viewBox still renders a marker",
+   "where": "packages/svg/src/references/readMarkers.ts:189 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "A marker with `viewBox=\"0 0 0 10\"` contains a 2×2 filled rect. SVG disables rendering for the zero-width viewBox. The parser accepts the viewBox and fitMarker falls back to an unscaled 3×3 viewport, which admits the rectangle and leaves a visible head.",
+   "size": "line",
+   "cause": "zero viewport size is checked but zero viewBox size is treated as absent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/references/readMarkers.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Reopening exported stroke-dependent markers reuses the first stroke's geometry",
+   "where": "packages/svg/src/references/readMarkers.ts:97 (ingestMarkers)",
+   "severity": "medium",
+   "scenario": "Register `app--head` with a path that draws a triangle for round shaft caps and a rectangle for butt caps. Export two strokes using that key, with the same marker size and different caps, and reopen in a session without the registration. The export writes distinct defs with sanitized ids and the same `wzl:key`. Import caches their fallback drawing by that key alone, so both strokes take the first shape.",
+   "size": "design",
+   "cause": "distinct serialized drawings share a fallback cache key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "An explicit user-space content unit disables an otherwise supported image pattern",
+   "where": "packages/svg/src/references/patterns.ts:164 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "A 20×10 pattern with `patternUnits=\"userSpaceOnUse\"` contains a 20×10 image at the tile origin. Adding `patternContentUnits=\"userSpaceOnUse\"` states the default and leaves the SVG rendering identical, but causes the importer to drop the pattern and take the fill fallback.",
+   "size": "line",
+   "cause": "rejecting the attribute's presence rather than its value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A pattern with explicit auto image sizing is stretched to the tile size",
+   "where": "packages/svg/src/references/patterns.ts:171 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "A 100×100 user-space tile contains a 40×40 bitmap with `width=\"auto\" height=\"auto\" preserveAspectRatio=\"none\"`. The image's auto dimensions use its intrinsic size. readLength falls back to 100 for both dimensions, the tile-fit test passes, and import stretches the bitmap over the full tile.",
+   "size": "function",
+   "cause": "unproven image dimensions default to the dimensions being tested",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The use budget rescans every descendant of a subtree it skips",
+   "where": "packages/svg/src/references/use.ts:117 (drawnCount)",
+   "severity": "medium",
+   "scenario": "A reusable group contains a large `defs` library and one visible rect. Thousands of `use` elements reference the group. Each copy costs only two elements under the budget, yet counting each one materializes the entire descendant list, including every library entry, and queries the skipped subtree's size again. A reusable library with thousands of definitions thus incurs millions of unnecessary visits even though the budget is far from exhausted and the actual draw skips the defs immediately.",
+   "size": "function",
+   "cause": "flattening the subtree before applying skip rules",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A marker's open stroke loses its butt caps and sharp joins on import",
+   "where": "packages/svg/src/references/markerViewport.ts:49 (partOutline)",
+   "severity": "medium",
+   "scenario": "Import a V-shaped marker made from an open path with `fill=\"none\"`, a thick stroke, and the default butt caps and miter join. The viewport check computes its ink with those cap and join rules, but the imported outline only carries width and paint. The drawn and re-exported arrow has round ends and a rounded apex, changing its silhouette.",
+   "fix": [
+    "packages/svg/src/references/readMarkers.ts",
+    "packages/svg/src/references/markerDefs.ts",
+    "packages/stroke/src/strokeMarkers.ts",
+    "packages/stroke/src/markerHeads.ts",
+    "packages/renderer/src/markerCommands.ts",
+    "packages/paint/src/markerRef.ts",
+    "packages/svg/src/references/markerViewport.ts"
+   ],
+   "size": "design",
+   "cause": "marker drawing omits cap and join data",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A marker with an invalid overflow value escapes its default viewport clip",
+   "where": "packages/svg/src/references/markerViewport.ts:37 (clipsOverflow)",
+   "severity": "low",
+   "scenario": "Import a marker 3 units wide containing an 8-unit rectangle with overflow=\"none\". SVG ignores the invalid value and applies the marker's default hidden overflow. The declaration is present but ownOf returns undefined, so the importer draws the full rectangle.",
+   "fix": [
+    "packages/svg/src/cascade/own.ts"
+   ],
+   "size": "function",
+   "cause": "declaration presence bypasses the default before value validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "An origin written as pattern x and y moves the tile boundary without moving its artwork",
+   "where": "packages/svg/src/references/patterns.ts:92 (patternBoxAttrs)",
+   "severity": "medium",
+   "scenario": "Export a 20 × 20 bitmap pattern with origin (10, 0) and no linear transform. Its SVG tile begins at x=10, but with default user-space content units and no viewBox its image still starts at x=0. The shifted tile clips part of the image and repeats that incomplete cell. The origin should translate both the tile and its contents, as the patternTransform branch does.",
+   "size": "line",
+   "cause": "tile offset used in place of content translation",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A percent-escaped clip reference creates a false dependency cycle through its unused fallback",
+   "where": "packages/svg/src/references/readClips.ts:65 (clipsNamedBy)",
+   "severity": "medium",
+   "scenario": "Define clip a first, with its own clip-path set to url(#m%2D1), then define nonempty m%2D1 and define m-1 with clip-path=\"url(#a)\". Resolution correctly chooses the literal m%2D1 for a, but dependency discovery records both spellings and visits m-1 before a settles. The m-1 lookup of a sees a false cycle and collapses m-1 to an empty clip. The actual dependency chain m-1 → a → m%2D1 is acyclic, so using m-1 should retain the intersected geometry.",
+   "size": "function",
+   "cause": "dependency discovery evaluates a fallback after the literal ID succeeds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Fixed-angle markers ignore rotations baked into the referencing path",
+   "where": "packages/svg/src/references/readMarkers.ts:207 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "Import a line in a group rotated 90 degrees with an asymmetric marker defined as orient=\"0\". SVG rotates the head with the group, so it points down. The importer bakes the rotation into the line, hands only the stroke's scalar scale to marker ingestion, and leaves the head pointing right.",
+   "fix": [
+    "packages/svg/src/geometry/userScale.ts",
+    "packages/svg/src/geometry/metricScale.ts"
+   ],
+   "size": "design",
+   "cause": "marker ingestion retains scale without the transform's direction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A referenced symbol loses its own x and y positioning",
+   "where": "packages/svg/src/references/use.ts:98 (drawSymbol)",
+   "severity": "low",
+   "scenario": "Import a symbol with x=\"12\" and y=\"8\", containing a small rectangle starting at zero, and instantiate it with a use at x=\"20\". Under SVG 2 the symbol establishes its viewport at its own x/y inside the use, so the rectangle appears at (32, 8). The symbol path applies only its transform and draws the rectangle at (20, 0).",
+   "fix": [
+    "packages/svg/src/references/contentOffset.ts"
+   ],
+   "size": "function",
+   "cause": "symbol viewport origin omitted",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A fully transparent marker stroke disables viewport clipping of the marker's visible fill",
+   "where": "packages/svg/src/references/markerViewport.ts:85 (partsWithin)",
+   "severity": "medium",
+   "scenario": "Import a default-clipped 3 × 3 marker containing an 8 × 3 red rectangle with stroke=\"black\" and stroke-opacity=\"0\". The transparent outline counts as a stroke, so the importer takes its outlined-overrun branch and preserves the entire rectangle. Only the visible 3 × 3 slice should remain.",
+   "size": "function",
+   "cause": "outline detection ignores its paint opacity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/svg/src/references/markerAttrs.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Marker import loses SVG's implicit fill closure for callers using openFill none",
+   "where": "packages/svg/src/references/readMarkers.ts:268 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "A caller configures setDefaultOpenFill('none') before importing SVG, as in the SVG open-subpath tests. Import an overflow-visible marker with a filled open triangle, d=\"M0 0L4 2L0 4\". Lowering sets openFill=\"close\" to preserve SVG behavior, but the marker drawing retains only the d string. The reconstructed marker inherits the caller's global default and loses its fill.",
+   "fix": [
+    "packages/stroke/src/strokeMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "marker drawing reconstruction drops implicit SVG fill closure",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Marker export fills open contours whose kit fill is disabled",
+   "where": "packages/svg/src/references/markerDefs.ts:118 (markerDefXml)",
+   "severity": "medium",
+   "scenario": "Register a marker returning an open V polygon with openFill=\"none\", using red fill and a black outline. The kit draws the V outline alone. The serializer puts the unfiltered path and red fill on the same SVG element, so the browser fills the closed triangle implicit in the V. Its fill geometry should omit the open contour while the stroke keeps it.",
+   "size": "function",
+   "cause": "marker serialization passes the same contours to SVG fill and stroke",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Bitmap pattern references ignore tile settings inherited from the pattern they reference",
+   "where": "packages/svg/src/references/patterns.ts:159 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Define a base pattern with patternUnits=\"userSpaceOnUse\", width=\"20\", and height=\"20\". Define a second pattern with href=\"#base\" and its own matching tile-filling image. The SVG tile gets its dimensions and units from the base, but the importer sees no local patternUnits and drops the entire paint.",
+   "size": "function",
+   "cause": "pattern attributes are read only from the referenced element",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A raw clip ID can resolve to a different clip when its own definition is unsupported",
+   "where": "packages/svg/src/references/readClips.ts:156 (namedClip)",
+   "severity": "low",
+   "scenario": "Define clip ID caf%C3%A9 with two visible shapes and clip ID café with one tiny rectangle, then apply url(#caf%C3%A9). The literal ID exists and is the intended match under the raw-first rule, but the lowered clip table omits that unsupported definition. The lookup decodes the fragment and applies the unrelated tiny rectangle instead of using the documented unsupported-clip behavior of leaving the target whole.",
+   "size": "design",
+   "cause": "resolved geometry table conflates unsupported definitions with absent IDs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/references/elements.ts",
+    "packages/svg/src/references/fragment.ts"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "The sized marker IDs documented in the SVG README do not match the IDs export writes",
+   "where": "packages/svg/src/references/markerDefs.ts:75 (markerDefOf)",
+   "severity": "low",
+   "scenario": "Serialize a stroke using the README's { key: 'arrow', size: 3 } example with no ID prefix. The README lists arrow-s3, but the output uses arrow--s3, or adds --tip for an unseated reference of an inset marker. A reader looking up the documented def ID finds nothing. The same separator mismatch affects the documented pixel-size example.",
+   "fix": [
+    "packages/svg/README.md"
+   ],
+   "size": "line",
+   "cause": "README examples predate the reserved derived-ID separator",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "User-space markers are imported with stroke-relative sizing",
+   "where": "packages/svg/src/references/readMarkers.ts:197 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "Import a line with vector-effect=\"non-scaling-stroke\" and an explicitly filled marker using markerUnits=\"userSpaceOnUse\". The imported unsized MarkerRef takes its size and scale space from the screen-fixed stroke. Its head stays the same screen size when the scene zooms, although its user-space size should scale with the scene. With stroke-width=\"0\", the same conversion cannot preserve the marker's independent size and the renderer drops it.",
+   "fix": [
+    "packages/renderer/src/markerCommands.ts"
+   ],
+   "size": "design",
+   "cause": "a fixed-size marker is represented as stroke-relative",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A reused symbol resolves gradient percentages against the outer viewport instead of the symbol's own",
+   "where": "packages/svg/src/references/use.ts:103 (drawSymbol)",
+   "severity": "medium",
+   "scenario": "A 200 × 200 SVG has a user-space gradient whose x2 is 100%, and a symbol with a 100%-wide rectangle filled by it. Instantiate the symbol using a use element 50 units wide. The rect resolves against the 50-unit symbol viewport, but the unchanged gradient table leaves x2 at 200, so only the first quarter of the ramp shows. A nested SVG of the same size already rereads the gradient for its viewport.",
+   "size": "function",
+   "cause": "symbol drawing does not rebind viewport-dependent gradients",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Percentage tile dimensions of an image pattern are resolved in the definition's viewport for every consumer",
+   "where": "packages/svg/src/references/patterns.ts:167 (readImagePattern)",
+   "severity": "medium",
+   "scenario": "Define a userSpaceOnUse image tile with width=\"25%\" and an image width=\"25%\" in a 400-unit root viewport. Use it on rectangles inside nested SVG viewports 100 and 200 units wide. The percentage tile widths should be 25 and 50 in the referencing user spaces, but the shared paint stores a width of 100 for both.",
+   "fix": [
+    "packages/svg/src/read/parse.ts",
+    "packages/svg/src/paint/readPaint.ts"
+   ],
+   "size": "design",
+   "cause": "percentage tile lengths are computed once at the definition",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A symbol instance with a zero-sized viewport still draws its children",
+   "where": "packages/svg/src/references/use.ts:83 (parseUse)",
+   "severity": "medium",
+   "scenario": "Reference a symbol containing a fixed 10 by 10 rectangle with a use that explicitly sets width=\"0\" and height=\"20\". SVG disables rendering of the symbol's zero-width viewport. The parser walks the children and draws the rectangle because it only uses the instance dimensions when resolving percentage lengths.",
+   "fix": [
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "function",
+   "cause": "symbol drawing omits the viewport size check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Marker parts with different transformed stroke widths silently acquire one outline width",
+   "where": "packages/svg/src/references/readMarkers.ts:246 (drawnMarkerFrom)",
+   "severity": "medium",
+   "scenario": "Use two stroke-only paths with the same style in a marker with visible overflow. Scale one path by two. SVG doubles the second outline width. The importer computes only the first part's outline for the joined drawing, and its warning compares styles and alpha without comparing transformed widths.",
+   "fix": [
+    "packages/svg/src/references/markerViewport.ts"
+   ],
+   "size": "function",
+   "cause": "merging uses the first transformed outline and ignores the rest",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "svg.groups",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.3116573999999999,
+    "minutes": 2.282366666666667,
+    "at": "2026-12-04T00:26:21.596Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3846298,
+    "minutes": 3.3949166666666666,
+    "at": "2026-12-04T00:29:45.677Z",
+    "findings": 0
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.0097912,
+    "minutes": 3.1340000000000003,
+    "at": "2026-12-04T00:32:54.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8058726,
+    "minutes": 2.0921499999999997,
+    "at": "2026-12-04T00:35:00.511Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7831642,
+    "minutes": 2.397283333333333,
+    "at": "2026-12-04T00:37:24.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.223751,
+    "minutes": 3.295383333333333,
+    "at": "2026-12-04T00:40:43.701Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7220795999999999,
+    "minutes": 2.0969333333333333,
+    "at": "2026-12-04T00:42:49.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1670308,
+    "minutes": 3.57235,
+    "at": "2026-12-04T00:46:24.434Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.1424892,
+    "minutes": 0.046,
+    "at": "2026-12-24T06:41:55.740Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "findings": 0
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4089404,
+    "minutes": 1.187,
+    "at": "2026-12-24T06:43:09.566Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4936502,
+    "minutes": 2.0218833333333333,
+    "at": "2026-12-24T06:45:13.597Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.5026531000000001,
+    "minutes": 1.8417333333333334,
+    "at": "2026-12-24T06:47:06.295Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4813687,
+    "minutes": 1.79705,
+    "at": "2026-12-24T06:48:56.743Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.560956,
+    "minutes": 2.1174999999999997,
+    "at": "2026-12-24T06:51:06.491Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.8063025,
+    "minutes": 3.995916666666667,
+    "at": "2026-12-26T00:16:17.569Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.9088995000000001,
+    "minutes": 4.68865,
+    "at": "2026-12-26T00:21:10.198Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.9007502000000001,
+    "minutes": 4.320933333333333,
+    "at": "2026-12-26T00:25:32.535Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.6185610000000001,
+    "minutes": 2.6818833333333334,
+    "at": "2026-12-26T00:28:21.690Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6118311000000001,
+    "minutes": 2.52725,
+    "at": "2026-12-26T00:30:56.186Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   }
+  ],
+  "after": 19,
+  "lines": 1297
+ },
+ "reviewAt": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+   "kept": 0.996
+  }
+ ],
+ "lines": 1218,
+ "spotFixes": [
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+   "to": "01692dab22a9d5ea104d76fc1769f4bcafc603ce",
+   "changed": false
+  }
+ ]
+}

@@ -1,0 +1,282 @@
+{
+ "run": 2358,
+ "areas": [
+  {
+   "area": "svg.geometry",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1aa9d3297cd9bb0eb9175a37df8a74b867d3f444",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts",
+        "packages/svg/src/stroke/trimmedStroke.ts",
+        "packages/svg/src/geometry/framedPath.ts",
+        "packages/svg/src/export/kitLeaf.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/parseLeaf.ts",
+        "packages/svg/src/references/readMarkers.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts",
+        "packages/svg/src/geometry/framedPath.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts",
+        "packages/svg/src/geometry/framedPath.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/groupBox.ts",
+        "packages/svg/src/geometry/framedPath.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/writtenAlike.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/parse.ts",
+        "packages/svg/src/geometry/groupBox.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts",
+        "packages/svg/src/geometry/groupBox.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/paintThroughMatrix.ts",
+        "packages/svg/src/unpack/draftPaint.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/bakeTransforms.ts",
+        "packages/svg/src/geometry/paintThroughMatrix.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/readImage.ts",
+        "packages/svg/src/textRead/readText.ts",
+        "packages/svg/src/geometry/bakeTransforms.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/writtenAlike.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/framedWrite.ts",
+        "packages/svg/src/animate/framing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 539856d2c3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "539856d2c3"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 539856d2c3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "539856d2c3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed e94f94a4d2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e94f94a4d2"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed d470ee758e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d470ee758e"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed d470ee758e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d470ee758e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed d470ee758e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d470ee758e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 64ce0fca25 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "64ce0fca25"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed e8d62349e4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d62349e4"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed e8d62349e4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e8d62349e4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 2d74c77962 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2d74c77962"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 7b3ccc4da6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7b3ccc4da6"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed adf6057105 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "adf6057105"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 36558bee0b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "36558bee0b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 9b84f10a3f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9b84f10a3f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 3a0f188b07 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3a0f188b07"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 4f442cff56 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4f442cff56"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2358-svg.geometry-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 47.415333333333336
+    },
+    {
+     "n": 2,
+     "on": "e32c3200347633d0429c0985de2b011a8e67eab5",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/metricScale.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- **[D37]** Fit-to-viewport scaling left an omitted bend tolerance at 0.5 world units while shrinking a stated one (`scour`): **fixed 5557675bb0**.",
+       "sha": "5557675bb0"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2358-svg.geometry-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0.7641735999999999,
+     "minutes": 17.690283333333333
+    }
+   ]
+  }
+ ],
+ "commit": "1aa9d3297cd9bb0eb9175a37df8a74b867d3f444",
+ "on": "main",
+ "started": "2026-12-28T01:27:01.628Z",
+ "finished": "2026-12-28T03:27:54.662Z",
+ "stopped": true,
+ "landing": "main merged bf527cd764 by hand",
+ "landedAt": "2026-12-28T03:27:22.000Z"
+}

@@ -1,0 +1,1884 @@
+{
+ "area": "svg.export",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/export/commandLeaves.ts",
+  "packages/svg/src/export/constantColor.ts",
+  "packages/svg/src/export/documentSvg.ts",
+  "packages/svg/src/export/documentSvgNodes.ts",
+  "packages/svg/src/export/fromKit.ts",
+  "packages/svg/src/export/givenPainters.ts",
+  "packages/svg/src/export/kitInherits.ts",
+  "packages/svg/src/export/kitLeaf.ts",
+  "packages/svg/src/export/kitPaint.ts",
+  "packages/svg/src/export/painterLeaf.ts",
+  "packages/svg/src/export/regionSvg.ts",
+  "packages/svg/src/export/regionSvgNodes.ts",
+  "packages/svg/src/export/sceneSvgWalk.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 1.005679,
+   "minutes": 5.397383333333333,
+   "at": "2026-12-27T11:57:51.393Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 20
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.9011861999999999,
+   "minutes": 4.5764499999999995,
+   "at": "2026-12-27T12:02:34.007Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.9088743000000001,
+   "minutes": 4.518683333333334,
+   "at": "2026-12-27T12:07:10.484Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.802023,
+   "minutes": 4.170233333333334,
+   "at": "2026-12-27T12:11:26.588Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.930825,
+   "minutes": 4.3544833333333335,
+   "at": "2026-12-27T12:15:51.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A container with a zero-width stroke lets an ancestor's stroke reach its 'inherit' children on export",
+   "where": "packages/svg/src/kitInherits.ts:57 (markInherits), also :41 (groupPaintFromKit)",
+   "severity": "medium",
+   "scenario": "group A has stroke `{ paint: solid red, width: 2 }`; child container B has its own stroke `{ paint: solid blue, width: 0 }`; leaf L under B has `stroke: 'inherit'`. In the kit L draws no stroke (B's width is 0). On export `svgStrokeFromKit` returns `undefined` for B, so B's `<g>` writes no stroke attributes, but `markInherits` still marks L `inherits.stroke` because `carries(up.stroke)` only checks that the paint is solid. `fitLeafXml` then drops L's stroke attributes, so in SVG L inherits A's red 2-wide stroke through B. The same applies to a nested container C under B with `stroke: 'inherit'` via `groupPaintFromKit`. What should happen: L is marked as inheriting only when the group above actually writes that stroke, or it writes its own `stroke=\"none\"`.",
+   "fix": [
+    "packages/svg/src/kitInherits.ts"
+   ],
+   "size": "line",
+   "cause": "`carries` tests the paint kind, not whether the group writes the stroke",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     1,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "svgStrokeFromKit writes a paintless stroke even when it has no marker, contrary to its doc",
+   "where": "packages/svg/src/kitPaint.ts:33 (svgStrokeFromKit)",
+   "severity": "low",
+   "scenario": "a kit leaf or container whose stroke is `{ width: 2 }` with no `paint` and no markers → the function returns `{ paint: { kind: 'none' }, width: 2, … }` instead of `undefined`. Its doc says \"one with no paint is written only where it carries a marker\". `strokeAttrsFor` then writes `stroke=\"none\" stroke-width=\"2\"` plus any cap, join and dash. On a container, `groupPaintFromKit` (kitInherits.ts:35) sets `out.stroke`, so the `<g>` writes the whole stroke family and every child that doesn't inherit has to restate it (`groupPaintAttrs`/`fitLeafXml` resets). Nothing draws differently, but the output carries a stroke the kit never draws, and on reparse the stroke comes back with a `none` paint instead of no stroke.",
+   "fix": [
+    "packages/svg/src/kitPaint.ts"
+   ],
+   "size": "line",
+   "cause": "the marker condition in the doc is never checked",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Unpainted groups with copies lose inherited paint in the copies on export",
+   "where": "packages/svg/src/fromKit.ts:206 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a group with a red fill, a child path using INHERIT, and a translated copy of its children. The authored content's group gets the red fill, but the copied content is a sibling of that group. The copied path is still marked as inheriting, so its explicit fill is stripped and it renders black at the root.",
+   "size": "function",
+   "cause": "Paint is attached inside the wrapper shared with the copies",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/fromKit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Custom leaf paint is discarded when its source node inherits paint",
+   "where": "packages/svg/src/fromKit.ts:185 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a scene with a red group and a child whose kit fill is 'inherit'. Have options.leaf return a blue SvgPathNode, for example to highlight that child in the export. The walk unconditionally marks the custom path's fill as inherited and the writer omits it, rendering the path red. The callback contract calls for marking the fill as inherited when the callback writes the resolved inherited paint.",
+   "fix": [
+    "packages/svg/src/kitInherits.ts",
+    "packages/svg/src/fromKit.ts"
+   ],
+   "size": "function",
+   "cause": "inheritance marker checks source paint alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D34",
+    "sightings": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Text export clamps both padding axes to the shorter side",
+   "where": "packages/svg/src/kitLeaf.ts:206 (svgTextFromKit)",
+   "severity": "medium",
+   "scenario": "Export a text node in a 120-by-40 box with padding 25. The canvas textBoxOf insets 25 horizontally and 20 vertically. SVG uses 20 for both, so its text starts five units too far left and gets a ten-unit wider layout box.",
+   "fix": [
+    "packages/svg/src/framedText.ts",
+    "packages/svg/src/kitLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "exporter uses a single clamped inset for independent axes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D40",
+    "sightings": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Keeping a path frame for its stroke stretches a world-space radial fill",
+   "where": "packages/svg/src/kitLeaf.ts:164 (leafOnOutline)",
+   "severity": "medium",
+   "scenario": "Export a rectangle with a world-space radial fill, a two-unit solid stroke, and a pose scaled 2× along x only. The stroke requires a retained frame. Taking the radial fill into that frame only changes its center and scalar radius, so the SVG transform stretches its rings into ellipses. The canvas keeps the world-space rings circular, and removing the stroke also makes SVG export keep them circular.",
+   "fix": [
+    "packages/svg/src/framedPath.ts",
+    "packages/svg/src/gradients.ts",
+    "packages/svg/src/kitLeaf.ts",
+    "packages/svg/src/framedWrite.ts"
+   ],
+   "size": "design",
+   "cause": "scalar radius cannot counteract a nonuniform frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D41",
+    "sightings": [
+     15,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Deduplicating supplied painters by ID can remove a painter that would claim another node",
+   "where": "packages/svg/src/givenPainters.ts:19 (withGivenPainters)",
+   "severity": "low",
+   "scenario": "Supply export painters for two node variants with the same ID and disjoint predicates → the first painter declines the second variant, but the second painter was removed before any node was tested. The export falls back to a different painter or produces no drawing for that variant.",
+   "size": "design",
+   "cause": "identical registration IDs are treated as identical claim predicates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D51",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Export calls a pose composition method without its receiver, losing `this`",
+   "where": "packages/svg/src/fromKit.ts:111 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "A tree supplies a composition object whose compose method reads its own coordinate conversion settings through this. Export a child stored in a container's frame → the method is called as a detached function and throws when it accesses those settings. Calling through the composition object preserves the receiver.",
+   "size": "line",
+   "cause": "a method is extracted and then invoked without its owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D52",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Exporting symmetry copies repeats the original nodes' XML IDs, producing duplicate IDs",
+   "where": "packages/svg/src/fromKit.ts:201 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a document containing a symmetry group with a named child. The copy walk applies the document's stamp callback to the child again, so the authored element and its transformed copy have the same SVG id. ID lookups and fragment references cannot distinguish them.",
+   "fix": [
+    "packages/svg/src/fromKit.ts",
+    "packages/svg/src/documentSvgNodes.ts"
+   ],
+   "size": "design",
+   "cause": "copied branches reuse the authored identity scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D57",
+    "sightings": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Text padding without paint or clipping loses the editable outer box on export",
+   "where": "packages/svg/src/kitLeaf.ts:119 (svgLeafFromKit)",
+   "severity": "medium",
+   "scenario": "Round-trip a text leaf with padding 12, visible overflow and no background using svgLeafFromKit and svgNodesToKitDrafts. Export places the text in the inset box but drops the outer box, so reimport yields the smaller pose and no padding. Painting at first can look the same, but resizing or adding a background then uses the wrong box.",
+   "size": "function",
+   "cause": "wrapper eligibility omits padding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D63",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Exporting a selection drops the selected node's inherited paint.",
+   "where": "packages/svg/src/sceneSvgWalk.ts:137 (sceneSvgNodes)",
+   "severity": "medium",
+   "scenario": "Select a child whose fill inherits red from its containing group and export only the child. Its world pose is correct, but tree.get omits parent, so svgNodesFromKit cannot walk ancestor paint and writes the leaf without the red it takes on the canvas.",
+   "size": "line",
+   "cause": "export tree adapter drops parent links",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D25",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Region export renders a derived mark's stored path when its derivation is missing.",
+   "where": "packages/svg/src/sceneSvgWalk.ts:170 (sceneSvgNodes)",
+   "severity": "medium",
+   "scenario": "A derived mark keeps an authored path in data but currently derives no output, for example after losing a source. The canvas's derived painter returns no draw commands. In an export without marks.effect, the null derivation falls through to ordinary leaf painting and can emit the stored path.",
+   "size": "line",
+   "cause": "absent derivation output and ordinary authored geometry share the fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D58",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Region SVG export omits pose-driven clips.",
+   "where": "packages/svg/src/regionSvgNodes.ts:126 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A group with `clipFromPose` returning a 10×10 rectangle contains a 30×30 child. Exporting a region that covers the whole child includes its ink outside the clip because the adapter omits the clip callback.",
+   "size": "function",
+   "cause": "the region tree adapter forwards static clips only",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D153",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Region export draws the operands of boolean groups.",
+   "where": "packages/svg/src/regionSvgNodes.ts:121 (regionSvgNodes)",
+   "severity": "high",
+   "scenario": "Export an intersection of two overlapping shapes. The region adapter omits `consumesChildren` and the derived result, so the SVG emits the operands as regular children instead of drawing their intersection.",
+   "size": "function",
+   "cause": "the SVG tree adapter erases boolean group semantics",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts",
+    "packages/svg/src/fromKit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D154",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Region export loses inherited paint on derived paths.",
+   "where": "packages/svg/src/regionSvgNodes.ts:81 (derivedNodes)",
+   "severity": "medium",
+   "scenario": "A connector with `stroke: INHERIT` under a group with a red stroke paints red on canvas. The region leaf passes only the node's own data to resolvePartPaint, leaving no stroke to emit. The same loss applies to inherited fill on a derived part.",
+   "size": "function",
+   "cause": "inherited paint is omitted from derived part paint resolution",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D155",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D19",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Region export ignores a derived node's own rotation and transform.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A root connector with a straight horizontal derived route and a 90-degree node rotation renders a vertical stroke on the canvas. SVG culling uses the rotated drawn bounds, but the emitted path still follows the horizontal route.",
+   "size": "function",
+   "cause": "derived path lowering substitutes the part bounds for the painted frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D156",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D20",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Region culling ignores bounds from an explicitly supplied painter.",
+   "where": "packages/svg/src/regionSvgNodes.ts:143 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A painter passed through `painters` supplies drawnBounds and draws a path that reaches the region from a pose wholly outside it. Culling asks the scene's registered painter for bounds and drops the node before the supplied painter is called.",
+   "size": "function",
+   "cause": "painter selection for culling differs from painter selection for output",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D157",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D21",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Region culling discards children that reach the region through copies.",
+   "where": "packages/svg/src/regionSvgNodes.ts:143 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A group and child sit around x=0, with a copy translated to x=100. Exporting a region around x=100 drops the group or its child before the SVG walk can emit the translated copy.",
+   "size": "design",
+   "cause": "inclusion uses only the original node's drawn bounds",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts",
+    "packages/svg/src/fromKit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D158",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D22",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Region export bypasses a supplied painter for a node with a derived path.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A caller supplies a painter that claims its connector and draws a distinct route decoration. As soon as the connector has a derived path, export takes the built-in derived lowering before consulting the painter, despite the documented precedence of supplied painters.",
+   "size": "function",
+   "cause": "the derived-path shortcut runs before custom painter selection",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D165",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D34",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "SVG region export passes a reduced node to the copy callback.",
+   "where": "packages/svg/src/regionSvgNodes.ts:127 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A copiesFromPose callback branches on its node's id or layer to choose a translation. Canvas supplies the scene node. SVG passes the temporary tree node, which has neither id nor layer, so the callback takes another branch or throws if it dereferences one of those fields.",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "size": "line",
+   "cause": "scene callback invoked with projected node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D170",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D44",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A derived mark with no current path exports its authored fallback.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A derived mark has authored geometry and a derivePath callback that currently returns null, such as a connector with a missing endpoint. If the authored pose meets the region, SVG falls back to the authored path while the canvas's derived painter returns no commands.",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "absent derivation result and ordinary node share the fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D172",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D47",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Strict SVG export silently drops vertex colors on derived geometry.",
+   "where": "packages/svg/src/regionSvgNodes.ts:148 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "Export a derived path with per-anchor vertex colors under strict true. The canvas's derived painter forwards the colors, but the exporter writes only fill and stroke and reports no unsupported-feature diagnostic. Strict export therefore succeeds with the wrong paint.",
+   "fix": [
+    "packages/svg/src/regionSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "derived lowering bypasses vertex color diagnostics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D173",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D48",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "SVG export isolates the alpha of painter groups that draw with inherited alpha.",
+   "where": "packages/svg/src/painterLeaf.ts:97 (lowerGroup)",
+   "severity": "medium",
+   "scenario": "A registered painter returns two overlapping opaque paths in a group with `alpha: 0.5` and no isolation or effects. The renderer applies 0.5 to each draw, making the overlap 0.75 opaque. SVG group opacity composites the paths first, making the overlap 0.5 opaque.",
+   "fix": [
+    "packages/svg/src/painterLeaf.ts"
+   ],
+   "size": "design",
+   "cause": "accumulating command alpha exported as isolated opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D177",
+    "sightings": [],
+    "from": {
+     "area": "svg.paintServers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D9",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Painter text gradients move with the painter frame even when they are in world units",
+   "where": "packages/svg/src/painterLeaf.ts:79 (lowerCommands)",
+   "severity": "medium",
+   "scenario": "A custom painter returns positioned text with a world-space linear gradient in its resolved runs. Put the painter on a rotated node or inside a transformed draw group. SVG wraps the text in that transform but writes the original gradient coordinates inside it, so the gradient turns along with the text. The same gradient on a path command is taken back through the frame by paintIn and stays in document space.",
+   "fix": [
+    "packages/svg/src/commandLeaves.ts"
+   ],
+   "size": "function",
+   "cause": "text paint bypasses document-space conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D256",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Selection SVG fixes its viewBox before the selected fonts load",
+   "where": "packages/svg/src/export/documentSvg.ts:84 (exportDocumentSvg)",
+   "severity": "medium",
+   "scenario": "Copy an unwrapped headline in a registered, unloaded face whose loaded glyph advances are wider than the fallback. The selection branch measures the export box before warmSvg, then serializes the warmed text into that old box. The right end can be clipped. The export should measure the captured text with the same font metrics it writes with.",
+   "size": "function",
+   "cause": "serialization dimensions captured before font warmup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/export/documentSvg.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Document node loss warnings disappear without a callback",
+   "where": "packages/svg/src/export/documentSvgNodes.ts:69 (documentSvgNodes)",
+   "severity": "low",
+   "scenario": "Call documentSvgNodes directly on a document with nodes across two visible content layers. The layer loss reaches the local warn function, which drops the warning when onWarn is omitted. The public option says warnings fall back to console.warn.",
+   "size": "line",
+   "cause": "metadata warnings lack a default sink",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Painter text rewraps when its wrap width differs from its alignment width",
+   "where": "packages/svg/src/export/commandLeaves.ts:31 (textLeafOf)",
+   "severity": "medium",
+   "scenario": "A custom painter calls textCommandFromRuns with maxWidth 100 and width 200 to wrap a paragraph at 100 units and center each line in a 200-unit box. The renderer uses both widths separately. SVG stores width 200 with wrap enabled and lays the paragraph out again using 200 as its wrap width, combining lines that broke on the canvas.",
+   "fix": [
+    "packages/svg/src/text/serializeText.ts",
+    "packages/svg/src/types.ts",
+    "packages/text/src/layout/textPoseLayout.ts"
+   ],
+   "size": "design",
+   "cause": "wrap and alignment widths collapsed into one field",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Scaled painter text loses the base size of relative runs",
+   "where": "packages/svg/src/export/commandLeaves.ts:97 (styledRuns)",
+   "severity": "medium",
+   "scenario": "A painter uses textCommandFromRuns with fontSize { px: 20 }, a span with fontScale 0.75, and view scale 2. The command's resolved strut is 10 world units and the span is 7.5, while cmd.style still states 20 screen pixels. Export writes fontScale 0.75 and re-resolves the base at scale 1, so the span becomes 15 world units and the strut becomes 20.",
+   "size": "function",
+   "cause": "resolved strut converted against the authored base size",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/export/commandLeaves.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Region export loses page clips at the start of its walk",
+   "where": "packages/svg/src/export/regionSvgNodes.ts:58 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "Put a rectangle on a page so it crosses the right edge and export a region that straddles that edge. contentRoots gives the walk the rectangle without its page ancestor. The rectangle is drawn past the page edge inside the export region, although the canvas clips it to the page.",
+   "fix": [
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "function",
+   "cause": "page frames removed along with their clips",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A framed text mark loses its children on document round-trip",
+   "where": "packages/svg/src/export/fromKit.ts:214 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Save a text mark with a colored background and a child shape, then reopen the SVG. The text leaf is a text-frame group, so the mark wrapper skips its mark metadata. The importer treats the wrapper as a structural group and places the text and shape under that group as siblings. Moving the text mark after reopening no longer carries its child.",
+   "fix": [
+    "packages/svg/src/unpack/draftReading.ts",
+    "packages/svg/src/unpack/draftWalk.ts",
+    "packages/svg/src/export/fromKit.ts"
+   ],
+   "size": "design",
+   "cause": "mark wrapper only recognizes leaf elements",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Overlapping export roots give the same scene node duplicate SVG IDs",
+   "where": "packages/svg/src/export/fromKit.ts:223 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Call exportDocumentSvg with roots [groupId, childId] for a group and its child. Both walks stamp the child's scene ID, and nameCopies only renames nodes marked as copies. The SVG has two elements with that ID, including two visible draws of the child. A selection of those nodes should emit the child once.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "overlapping authored walks are not normalized",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Built-in text shadows and equivalent painter commands produce different falloff",
+   "where": "packages/svg/src/export/kitLeaf.ts:123 (svgLeafFromKit)",
+   "severity": "low",
+   "scenario": "Give a text node a background and a blurred shadow at alpha 0.4. The canvas text painter builds opaque coverage and fades it once to 0.4. SVG draws separate 0.4-alpha layers with recalculated opacities. In the band covered by four of seven layers the canvas has alpha about 0.23, while the SVG accumulates about 0.21, making the visible penumbra fainter.",
+   "size": "function",
+   "cause": "shadow color applied to each layer instead of the coverage stack",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Explicit roots below a hidden group are exported visible",
+   "where": "packages/svg/src/export/fromKit.ts:224 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a document with roots containing a visible child of a hidden group. The walk uses the ancestor chain for frame and paint only, so the child's element draws and contributes to the viewBox. The same child is hidden by its parent in a whole-document export and on the canvas.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/export/regionSvgNodes.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts",
+    "packages/svg/src/export/fromKit.ts"
+   ],
+   "size": "function",
+   "cause": "a below-root walk drops ancestor visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Painter image commands silently lose nearest-neighbor sampling",
+   "where": "packages/svg/src/export/commandLeaves.ts:117 (imageLeavesOf)",
+   "severity": "medium",
+   "scenario": "A custom painter scales up a pixel-art bitmap with sampling 'nearest', the same image option used by the HUD image and loupe code. The exporter emits a normal interpolated SVG image, so sharp source pixels become blurred. The export neither preserves the sampling preference nor reports its loss in strict mode.",
+   "fix": [
+    "packages/svg/src/types.ts",
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "sampling omitted from the image lowering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Exported connectors use parent-local coordinates as world coordinates",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:220 (walkWith)",
+   "severity": "high",
+   "scenario": "In a composing scene, translate a group containing two marks and a connector that derives a path from them. derivedDepOf resolves the connector from dependencies rebased to its frame. For ordinary derived marks, derivedNodes takes that local path as world geometry, and derivedFrameOf supplies no translation for the moved group. The connector exports at its old coordinates while the marks move.",
+   "size": "function",
+   "cause": "document derivation used where a world-space derivation is needed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Derived outline clips disappear from SVG",
+   "where": "packages/svg/src/export/fromKit.ts:132 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Give a derived path mark clip 'outline' and put a child that overlaps only part of that outline under it. The SVG clip lookup supplies no derived path to clipOutline, even though the built-in derived painter needs it to answer its silhouette. The SVG can draw the whole child while the canvas draws only the clipped part.",
+   "fix": [
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "function",
+   "cause": "clip resolution lacks the drawn derived path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An explicit source-over blend isolates painter commands in SVG",
+   "where": "packages/svg/src/export/painterLeaf.ts:112 (isolates)",
+   "severity": "medium",
+   "scenario": "A painter draws two overlapping opaque paths in a group with alpha 0.5 and composite { source: 'one', destination: 'one-minus-source-alpha' }. The renderer's isOwnComposite recognizes ordinary source-over, so it fades each path and the overlap reaches alpha 0.75. SVG isolates the group and fades the overlap once to 0.5. Strict export also rejects the equivalent source-over blend as unsupported.",
+   "size": "function",
+   "cause": "blend compared by representation instead of by factors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Justifying wrapped painter text discards its separate alignment",
+   "where": "packages/svg/src/export/commandLeaves.ts:32 (textLeafOf)",
+   "severity": "medium",
+   "scenario": "A TextDrawCommand with justify true and align 'right' spreads its wrapped lines but right-aligns the final line. The lowering replaces right alignment with 'justify', so the final line is placed at the start of the box in the export.",
+   "fix": [
+    "packages/svg/src/text/serializeText.ts",
+    "packages/svg/src/types.ts",
+    "packages/text/src/layout/textPoseLayout.ts"
+   ],
+   "size": "design",
+   "cause": "separate justification and alignment collapsed into one style field",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Filled fallback rectangles vanish in export",
+   "where": "packages/svg/src/export/kitLeaf.ts:138 (svgLeafFromKit)",
+   "severity": "high",
+   "scenario": "Add a rect-posed mark with data containing a solid fill and no explicit shape or path. The canvas's kit:rect-fallback painter draws its pose box. SVG filters out the built-in painter and the leaf builder returns null instead, so the visible rectangle is missing from the saved file with no diagnostic.",
+   "size": "function",
+   "cause": "missing lowering for the built-in rectangle fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A rotated three-sided polygon turns around the wrong center",
+   "where": "packages/svg/src/export/kitLeaf.ts:184 (leafOnOutline)",
+   "severity": "medium",
+   "scenario": "Draw a built-in three-sided polygon with a solid fill and a quarter-turn pose. Its path is inscribed around the pose center but its bounds are asymmetric about that point. SVG stores only the angle and serializes it around the path bounds center. The triangle shifts as it turns compared with the canvas, which rotates around the pose center.",
+   "size": "function",
+   "cause": "rotation stored without the pose pivot",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Custom silhouette clips resolve against a stripped scene node",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:189 (walkWith)",
+   "severity": "medium",
+   "scenario": "A painter claims its node by ID, as in regionSvgNodes.test.ts, and gives it a silhouette smaller than its pose box. With clip 'outline' and a child extending outside that silhouette, canvas uses the custom outline. Export's clip lookup receives a reduced tree node with no ID, so the same painter does not claim it and the child can show through an incorrect fallback clip.",
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "function",
+   "cause": "painter matching uses a projection that omits scene node fields",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A hidden page run becomes visible in document export",
+   "where": "packages/svg/src/export/documentSvgNodes.ts:35 (documentTops)",
+   "severity": "medium",
+   "scenario": "Call scene.setHidden on the page run in a document with visible pages and marks. The canvas hides the run and its descendants. Whole-document export replaces the run with its page children before checking hidden, so all those marks are visible in the SVG.",
+   "size": "function",
+   "cause": "page run flattened before its visibility is read",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Document export bypasses a registered painter for a live path effect",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:222 (walkWith)",
+   "severity": "medium",
+   "scenario": "Install a high-priority painter that claims a path-effect mark and uses its derived path to draw a custom appearance. The canvas and region export call that painter. Document export takes the effect-metadata branch first and draws the built-in appearance instead, so the same scene renders differently in its two SVG exports.",
+   "size": "function",
+   "cause": "metadata branch changes painter precedence",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Every exported sprite re-encodes and embeds its entire sheet",
+   "where": "packages/svg/src/export/commandLeaves.ts:141 (imageLeavesOf)",
+   "severity": "medium",
+   "scenario": "Export a painter drawing hundreds of sprites from one atlas. Each lowered image references the same runtime bitmap name. imageXml independently calls exportedHref for every sprite, which allocates a canvas, encodes the full atlas as PNG, and inserts the whole data URL again. A 1 MB atlas used by 500 visible quads produces over 500 MB of image data in the SVG and can stall or exhaust the browser while saving.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/paint/bitmapHref.ts"
+   ],
+   "size": "design",
+   "cause": "sprite atlas embedded separately for every cropped image",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A cropped image loses edge pixels when its source rectangle extends outside the bitmap",
+   "where": "packages/svg/src/export/commandLeaves.ts:124 (imageLeavesOf)",
+   "severity": "medium",
+   "scenario": "Use the documented image-command behavior of a source rectangle partly outside the bitmap. The renderer uses CLAMP_TO_EDGE for the outside portion, but the exported nested SVG shows transparency there because its image ends at the bitmap edge. Strict export receives no diagnostic.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "SVG viewport crop omits edge-extension sampling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Masked painter text can break shaped ligatures on export",
+   "where": "packages/svg/src/export/commandLeaves.ts:28 (textLeafOf)",
+   "severity": "medium",
+   "scenario": "Draw a command containing an fi ligature in a shaping face and ink the cell that owns the ligature glyph while leaving its continuation cell uninked. The canvas shapes the run first and paints the complete glyph. Export splits the run on the mask transition, then re-lays it out with a run boundary between f and i. The layout shaper cannot form a ligature spanning two runs, so the result can show only the f and change the spacing.",
+   "fix": [
+    "packages/svg/src/types.ts",
+    "packages/svg/src/text/serializeText.ts"
+   ],
+   "size": "design",
+   "cause": "ink mask implemented as run boundaries before shaping",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Copy transforms move world-space gradients on export",
+   "where": "packages/svg/src/export/fromKit.ts:204 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Give a group a translated copy and fill its child with a world-space linear gradient crossing both the original and the copy. The canvas samples both children in the same document coordinate system. The SVG copy transform moves its child's gradient coordinates by the copy offset, so it repeats the original's colors instead of sampling the gradient at the new position.",
+   "fix": [
+    "packages/svg/src/export/kitLeaf.ts",
+    "packages/svg/src/export/painterLeaf.ts"
+   ],
+   "size": "design",
+   "cause": "copy transform added after paint placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Built-in text stretches world-space radial gradients under a skew or uneven scale",
+   "where": "packages/svg/src/export/kitLeaf.ts:219 (svgTextFromKit)",
+   "severity": "medium",
+   "scenario": "Apply a horizontal stretch to text filled with a world-space radial gradient. The canvas samples a circular gradient in world space. SVG lowers the inverse transform to a paint with one scalar radius, then applies the text frame, so the gradient seen through the glyphs is elliptical. The exporter already has a held gradient representation for this case on paths.",
+   "fix": [
+    "packages/svg/src/text/serializeText.ts"
+   ],
+   "size": "design",
+   "cause": "inverse affine gradient mapping reduced to one radius",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Core's labels are absent from SVG rendering",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:216 (walkWith)",
+   "severity": "medium",
+   "scenario": "Give a rectangle or group a nonempty data.label. defaultDrawOne overlays the name as text, but region SVG never lowers that drawing, and document SVG stores a metadata label that a browser does not display. A region exported as SVG can therefore lose labels visible in the same region on the canvas.",
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "design",
+   "cause": "export bypasses the label drawing pass",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Painter inheritance supplies parent paint for fields the node does not inherit",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:230 (walkWith)",
+   "severity": "medium",
+   "scenario": "A custom painter uses ctx.inherited?.fill as the resolved inherited fill and uses another paint when that field is absent. Place its node, with no fill field, under a group with a blue fill. Core supplies no inherited paint, but SVG supplies blue, even though the node never declared inherit.",
+   "fix": [
+    "packages/svg/src/export/painterLeaf.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "function",
+   "cause": "parent paint passed as the node's resolved inheritance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "SVG hierarchy can reverse the canvas layer order",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:202 (walkWith)",
+   "severity": "medium",
+   "scenario": "In a back/front scene, put a front-layer rectangle inside a back-layer group and overlap it with a later back-layer root rectangle. The canvas buckets each mark by its own layer, so the front rectangle wins. SVG sorts only the starting roots, then emits the front rectangle inside its back-layer ancestor, before the later back-layer root. The overlapping back-layer rectangle covers it.",
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/export/regionSvgNodes.ts"
+   ],
+   "size": "design",
+   "cause": "hierarchy traversal substitutes root layer order for descendant layer order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A painter's over-children drawing is painted underneath the children",
+   "where": "packages/svg/src/export/painterLeaf.ts:57 (svgFromPainter)",
+   "severity": "medium",
+   "scenario": "A custom frame painter returns a badge via core's overChildren and has an opaque child under the badge. The canvas paints the badge after the child, but SVG lowers the tagged command as an ordinary group in the frame's own drawing and emits all the children afterward. The badge disappears behind the child.",
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "design",
+   "cause": "painter lowering discards the scene paint-order tag",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An empty boolean result loses its identity and node metadata on export",
+   "where": "packages/svg/src/export/fromKit.ts:192 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Save a named or locked intersection of two disjoint rectangles. No result leaf is drawn, so the stamp that writes the boolean node's ID and metadata is skipped. The hidden operand group preserves the operation on reopening, but the rebuilt boolean node lacks its original ID, name and lock.",
+   "fix": [
+    "packages/svg/src/export/documentSvgNodes.ts",
+    "packages/svg/src/unpack/draftReading.ts",
+    "packages/svg/src/unpack/draftLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "identity is attached only to a drawable result leaf",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A derived mark's world-space paint rotates with the mark on export",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:174 (walkWith)",
+   "severity": "medium",
+   "scenario": "A derived mark with a nonzero rotation has a world-space horizontal linear gradient. The canvas rotates the shape and samples the gradient in document coordinates. SVG writes the paint in document coordinates inside the group that rotates the derived path, so the gradient also rotates.",
+   "size": "function",
+   "cause": "derived frame wrapper does not compensate document-space paints",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A caller's namespace mapping can silently erase scene metadata on reopen",
+   "where": "packages/svg/src/export/documentSvg.ts:74 (exportDocumentSvg)",
+   "severity": "low",
+   "scenario": "Supply a consumer namespace map containing wzs for its own URI while exporting a paged document with a locked mark. The export relabels the generated page and lock metadata with that URI. The reader recognizes the scene URI, so it fails to recover those fields.",
+   "size": "line",
+   "cause": "caller namespaces overwrite the reserved scene prefix",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Region export can cull text before warming the face that puts it inside the region",
+   "where": "packages/svg/src/export/regionSvg.ts:72 (exportRegionSvg)",
+   "severity": "medium",
+   "scenario": "A left-aligned unwrapped label has its box to the left of the export region, but its text overflows into the region in its registered face. On a cold export, fallback metrics put its entire ink box outside the region. The warm pass culls the label before gathering face requests, so it never loads the face and the label remains absent from the output. Once that face is loaded elsewhere, exporting the same scene includes it.",
+   "fix": [
+    "packages/svg/src/export/regionSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "font loading depends on culling with cold metrics",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A no-op color matrix makes a strict SVG export fail",
+   "where": "packages/svg/src/export/painterLeaf.ts:119 (lowerGroup)",
+   "severity": "low",
+   "scenario": "A painter initializes an adjustable tint group with IDENTITY_COLOR_MATRIX.slice() and exports while the tint is neutral. The canvas renders the unmodified children. The SVG path reports an unsupported color matrix because identity is outside the constant-color cases, causing a strict export to reject although the commands can be represented exactly.",
+   "fix": [
+    "packages/svg/src/export/constantColor.ts",
+    "packages/svg/src/export/painterLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "identity matrix classified as an unsupported effect",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Region culling drops custom drawings that extend beyond their pose",
+   "where": "packages/svg/src/export/regionSvgNodes.ts:70 (regionSvgNodes)",
+   "severity": "medium",
+   "scenario": "A consumer painter draws a callout beside its mark and leaves the optional bounds hooks unspecified. Export a region covering the callout but missing the mark's pose. The raster walk cannot cull the painter without known bounds and draws the callout. SVG uses contentBoxes, which falls back to the pose for missing drawn bounds, and skips the mark before invoking its painter.",
+   "fix": [
+    "packages/svg/src/export/regionSvgNodes.ts",
+    "packages/svg/src/export/sceneSvgWalk.ts"
+   ],
+   "size": "function",
+   "cause": "missing paint bounds interpreted as pose bounds",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Painter text with an explicit infinite wrap width writes an infinite SVG box",
+   "where": "packages/svg/src/export/commandLeaves.ts:31 (textLeafOf)",
+   "severity": "medium",
+   "scenario": "Emit a centered TextDrawCommand with maxWidth: Infinity and no width, using the renderer's supported unbounded layout. The renderer centers the line on x. The exporter records Infinity as the width, which trimNumber serializes as zero. On reopening the SVG, its text box has zero width instead of the ink width.",
+   "size": "line",
+   "cause": "the no-wrap sentinel is treated as a geometric extent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Padded text resolves bounds-relative paints against the outer frame",
+   "where": "packages/svg/src/export/kitLeaf.ts:220 (svgTextFromKit)",
+   "severity": "medium",
+   "scenario": "Put a bounds-relative horizontal gradient on text with 20 units of padding. The canvas maps the gradient across the inset text box. SVG maps it across the full frame, shifting the gradient stops relative to the glyphs. Background paint should still use the outer frame.",
+   "size": "line",
+   "cause": "glyph paint placement uses pose instead of textBoxOf",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A page on a hidden layer loses its page marker in document SVG",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:213 (walkWith)",
+   "severity": "medium",
+   "scenario": "Put pages on a paper layer and their marks on a visible ink layer, then hide the paper layer. The canvas still shows the marks clipped to their pages. Document export writes the clips through the children-only branch, bypassing the group callback that adds page-id. Reopening reads these as ordinary clipped groups instead of content of the named pages.",
+   "fix": [
+    "packages/svg/src/export/fromKit.ts",
+    "packages/svg/src/export/documentSvgNodes.ts"
+   ],
+   "size": "function",
+   "cause": "omitting a layer's own paint also omits structural page metadata",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A derived node with no result shows its authored fallback path only in document SVG",
+   "where": "packages/svg/src/export/sceneSvgWalk.ts:233 (walkWith)",
+   "severity": "medium",
+   "scenario": "A non-effect derived mark has authored path data and its derivePath returns null. The built-in derived painter emits no drawing and region export omits it. Document export falls back to svgLeafFromKit and paints the authored path, making the saved SVG show geometry absent from the canvas.",
+   "size": "function",
+   "cause": "preserving a derived node for reopening falls through to visible ordinary geometry",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "svg.groups",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.3116573999999999,
+    "minutes": 2.282366666666667,
+    "at": "2026-12-04T00:26:21.596Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3846298,
+    "minutes": 3.3949166666666666,
+    "at": "2026-12-04T00:29:45.677Z",
+    "findings": 0
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.0097912,
+    "minutes": 3.1340000000000003,
+    "at": "2026-12-04T00:32:54.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8058726,
+    "minutes": 2.0921499999999997,
+    "at": "2026-12-04T00:35:00.511Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7831642,
+    "minutes": 2.397283333333333,
+    "at": "2026-12-04T00:37:24.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.223751,
+    "minutes": 3.295383333333333,
+    "at": "2026-12-04T00:40:43.701Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7220795999999999,
+    "minutes": 2.0969333333333333,
+    "at": "2026-12-04T00:42:49.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1670308,
+    "minutes": 3.57235,
+    "at": "2026-12-04T00:46:24.434Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.1424892,
+    "minutes": 0.046,
+    "at": "2026-12-24T06:41:55.740Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "findings": 0
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4089404,
+    "minutes": 1.187,
+    "at": "2026-12-24T06:43:09.566Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4936502,
+    "minutes": 2.0218833333333333,
+    "at": "2026-12-24T06:45:13.597Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.5026531000000001,
+    "minutes": 1.8417333333333334,
+    "at": "2026-12-24T06:47:06.295Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4813687,
+    "minutes": 1.79705,
+    "at": "2026-12-24T06:48:56.743Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.560956,
+    "minutes": 2.1174999999999997,
+    "at": "2026-12-24T06:51:06.491Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.8063025,
+    "minutes": 3.995916666666667,
+    "at": "2026-12-26T00:16:17.569Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.9088995000000001,
+    "minutes": 4.68865,
+    "at": "2026-12-26T00:21:10.198Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.9007502000000001,
+    "minutes": 4.320933333333333,
+    "at": "2026-12-26T00:25:32.535Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.6185610000000001,
+    "minutes": 2.6818833333333334,
+    "at": "2026-12-26T00:28:21.690Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6118311000000001,
+    "minutes": 2.52725,
+    "at": "2026-12-26T00:30:56.186Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   }
+  ],
+  "after": 19,
+  "lines": 1297
+ },
+ "reviewAt": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
+   "kept": 0.962,
+   "gained": 1
+  }
+ ],
+ "lines": 1627
+}
