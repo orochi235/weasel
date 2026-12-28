@@ -137,9 +137,9 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
           // The menu's rows are resolved without the conditions above them, so its button holds them all.
           item(node.path, container, false, <Disabled when={draw.disabledAt?.(node.path) === true}>{menu}</Disabled>);
         } else {
-          out.push(<BarDivider key={`${node.path}:before`} />);
+          out.push(<BarDivider key={`${node.path}:before`} of={node.path} />);
           walk(node.nodes, node.path);
-          out.push(<BarDivider key={`${node.path}:after`} />);
+          out.push(<BarDivider key={`${node.path}:after`} of={node.path} />);
         }
       }
     }

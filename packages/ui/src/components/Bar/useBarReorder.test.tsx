@@ -7,6 +7,7 @@ import { isApplePlatform } from '@weasel-js/gestures';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { BAR_IN, BAR_UNIT } from './barOrder';
+import { Bar } from './Bar';
 import { useBarReorder } from './useBarReorder';
 import { RegisterAction } from '@weasel-js/routing/testing/registerAction';
 
@@ -80,6 +81,13 @@ describe('useBarReorder on a straight bar', () => {
     expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'c', 'a'] });
   });
 
+  it('a first drag starts from the children as drawn, whatever order keysOf lists them in', () => {
+    const onReorder = vi.fn();
+    render(<Bar keysOf={() => ['a', 'b', 'c']} onReorder={onReorder}>{['c', 'b', 'a'].map((key) => <button key={key} type="button">{key}</button>)}</Bar>);
+    drag(button('c'), 20, [40, 70]);
+    expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'c', 'a'] });
+  });
+
   it('swallows the click that follows a drag', () => {
     render(host(<PrefsBar schema={flat} onReorder={() => {}} />));
     drag(button('a'), 20, [40, 110]);
@@ -104,7 +112,7 @@ describe('useBarReorder on a straight bar', () => {
     fireEvent.pointerDown(button('a'), { ...at(20), ...MOD });
     fireEvent.pointerMove(document, { ...at(110), ...MOD });
     expect(container.querySelector('[data-bar-unit="a"]')).toHaveAttribute('data-bar-dragging');
-    expect(container.querySelector('[data-bar-unit="c"]')).toHaveAttribute('data-bar-drop', 'after');
+    expect(container.querySelector('[data-bar-unit="c"]')).toHaveAttribute('data-bar-drop', 'right');
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.pointerUp(document, { ...at(110), buttons: 0 });
     expect(onReorder).not.toHaveBeenCalled();
@@ -115,7 +123,27 @@ describe('useBarReorder on a straight bar', () => {
     const { container } = render(host(<PrefsBar schema={flat} onReorder={() => {}} />));
     fireEvent.pointerDown(button('c'), { ...at(100), ...MOD });
     fireEvent.pointerMove(document, { ...at(10), ...MOD });
-    expect(container.querySelector('[data-bar-unit="a"]')).toHaveAttribute('data-bar-drop', 'before');
+    expect(container.querySelector('[data-bar-unit="a"]')).toHaveAttribute('data-bar-drop', 'left');
+    fireEvent.keyDown(window, { key: 'Escape' });
+  });
+
+  it("marks the side the unit lands on by its own container's direction and orientation, not those around it", () => {
+    const { container } = render(host(
+      <div style={{ direction: 'rtl' }}>
+        <PrefsBar schema={flat} onReorder={() => {}} />
+        <PrefsBar schema={{ name: 'Down', children: { p: act('p'), q: act('q') } }} orientation="vertical" onReorder={() => {}} />
+      </div>,
+    ));
+    const drop = () => container.querySelector('[data-bar-drop]')?.getAttribute('data-bar-drop');
+    fireEvent.pointerDown(button('a'), { ...at(20), ...MOD });
+    fireEvent.pointerMove(document, { ...at(70), ...MOD });
+    expect(drop()).toBe('left');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.pointerUp(document, { ...at(70), buttons: 0 });
+    // Every stubbed box is 20 tall from the top, so a drag past their middle lands last.
+    fireEvent.pointerDown(button('p'), { ...at(140), clientY: 5, ...MOD });
+    fireEvent.pointerMove(document, { ...at(140), clientY: 60, ...MOD });
+    expect(drop()).toBe('bottom');
     fireEvent.keyDown(window, { key: 'Escape' });
   });
 

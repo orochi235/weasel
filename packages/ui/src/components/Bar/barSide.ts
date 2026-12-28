@@ -10,8 +10,8 @@ export function sideOf(outward: Point): BarSide {
   return outward.x < 0 ? 'left' : 'right';
 }
 
-/** The side a popover opens on from the item at fraction `g` of `run`: the shape's outward normal, which on a flipped run is the item's up reversed. */
-export function sideAtRun(run: TrackRun, g: number): BarSide {
+/** The way out from the item at fraction `g` of `run`: the shape's outward normal, which on a flipped run is the item's up reversed. */
+export function outwardAt(run: TrackRun, g: number): Point {
   const { normal } = run.at(g);
-  return sideOf(run.flipped ? { x: -normal.x, y: -normal.y } : normal);
+  return run.flipped ? { x: -normal.x, y: -normal.y } : normal;
 }

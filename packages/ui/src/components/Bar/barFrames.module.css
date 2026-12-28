@@ -37,6 +37,21 @@
   overflow-y: auto;
 }
 
+/* Fitting its labels down a side, it keeps the length of their full forms as `.bar` does, its margins within the room too. */
+.scrollStrip[data-orientation='vertical'][data-fit-room=''] {
+  min-block-size: min(var(--fit-natural, 0px), 100% - var(--bar-end-margins));
+  max-block-size: calc(100% - var(--bar-end-margins));
+}
+
+/* On a flex line it asks for that length rather than holding to it, so it shrinks beside what cannot. */
+.scrollStrip[data-orientation][data-fit-room='shared'] {
+  flex-basis: var(--fit-natural, auto);
+}
+
+.scrollStrip[data-orientation='horizontal']:is([data-fit-room='shared'], [data-fit-room='grown']) {
+  min-inline-size: 0;
+}
+
 .band.scrollStrip[data-orientation='horizontal'] {
   overflow-y: hidden;
 }
@@ -75,6 +90,37 @@
 
 .wrap {
   flex-wrap: wrap;
+  --bar-divider-room: calc(var(--bar-gap, var(--wzl-space-3)) + 1px);
+}
+
+/* A divider wraps with the cell before it: the cell keeps the room it takes, and it lies back over that room, taking none
+   of its own. So one at either end of a line, which is not drawn, moves no cell and no line's end. A cell with
+   less than that room to spare across the bar gives it out of its box, so the room itself overflows nothing. */
+.wrap[data-orientation='horizontal'] > [data-bar-item]:has(+ [role='separator']) {
+  max-inline-size: calc(100% - var(--bar-divider-room));
+  margin-inline-end: var(--bar-divider-room);
+}
+
+.wrap[data-orientation='horizontal'] > [data-bar-item]:has(+ [role='separator']) > * {
+  flex-shrink: 0;
+}
+
+.wrap[data-orientation='horizontal'] > [data-bar-item][role='separator'] {
+  margin-inline-start: calc(-1 * var(--bar-divider-room));
+}
+
+.wrap[data-orientation='vertical'] > [data-bar-item]:has(+ [role='separator']) {
+  margin-block-end: var(--bar-divider-room);
+}
+
+/* Doubled to outrank a side bar's own divider margins. */
+.wrap.wrap[data-orientation='vertical'] > [data-bar-item][role='separator'] {
+  margin-block-start: calc(-1 * var(--bar-divider-room));
+}
+
+/* One at an end of a line, a neighbor of it being on another. */
+.wrap > [data-bar-stranded] {
+  visibility: hidden;
 }
 
 /* Wrapping down a side, the cells take more than one column, so the bar is not held to one control's width. Each column

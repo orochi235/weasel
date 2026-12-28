@@ -21,13 +21,20 @@
   /* What of its width down a side the bar's own frame takes, where `box-sizing: border-box` puts its padding and border
      inside the cap: each frame sets its own, and a bar nested in a framed one takes none from it. */
   --bar-side-edges: 0px;
+  /* What its own margins take past its ends, down a side. */
+  --bar-end-margins: 0px;
 }
 
-/* Fitting its labels, a bar keeps the width of their full forms within its room as they shorten, which is how its
-   fit scope sees the room grow back (useFitScope). */
-.bar:where([data-fit-room]:not([data-orientation='vertical'])) {
+/* Fitting its labels, a bar keeps the length of their full forms within its room as they shorten, which is how its
+   fit scope sees the room grow back (useFitScope). One with a menu asks for that length itself (`--bar-natural`). */
+.bar:where([data-fit-room]:not([data-overflow='menu'], [data-orientation='vertical'])) {
   min-inline-size: min(var(--fit-natural, 0px), 100%);
   max-inline-size: 100%;
+}
+
+.bar:where([data-fit-room][data-orientation='vertical']:not([data-overflow='menu'])) {
+  min-block-size: min(var(--fit-natural, 0px), 100%);
+  max-block-size: 100%;
 }
 
 .bar[data-orientation='vertical'] {
@@ -52,6 +59,7 @@
 }
 
 .framed[data-orientation='vertical'] {
+  --bar-end-margins: calc(2 * var(--wzl-space-3));
   padding: var(--wzl-space-3) 0;
   /* Its two borders: a framed bar scrolls or opens a menu, either of which makes it `border-box`. */
   --bar-side-edges: 2px;
@@ -106,6 +114,11 @@
 
 :is(.bar[data-orientation='vertical'], .bar[data-orientation='vertical'] > .lane) > .cell {
   justify-content: center;
+}
+
+/* What a folding bar moves a cell's content in, between its slots, and what its More menu portals through. */
+.host {
+  display: contents;
 }
 
 /* Items off the line, laid out as on it so their lengths can be read, in a box that takes no room and draws nothing. */
@@ -371,39 +384,20 @@
 }
 
 /* Where the dragged unit would land: a bar on that side of the unit it lands beside, drawn outside its box so nothing
-   moves. Along a curve each item is turned to the run, so its own inline sides are the run's, unless it took the half
-   turn that stands it upright (`--at-upright`), or the run reads right to left (`--bar-run`), either of which swaps
-   them. What sits inside an item is laid out in the bar's own inline direction, and so is a straight bar's line: both
-   properties inherit into a bar nested in an item, so its cells must not read them. */
-.cell[data-bar-drop='before'] {
-  box-shadow: calc(-2px * cos(var(--at-upright, 0deg)) * var(--bar-run, 1)) 0 0 var(--wzl-accent);
-}
-
-.cell[data-bar-drop='after'] {
-  box-shadow: calc(2px * cos(var(--at-upright, 0deg)) * var(--bar-run, 1)) 0 0 var(--wzl-accent);
-}
-
-.unit[data-bar-drop='before'],
-.bar > .cell[data-bar-drop='before'],
-.bar:dir(rtl) > .cell[data-bar-drop='after'],
-.unit:dir(rtl)[data-bar-drop='after'] {
+   moves. The reorder names the side (`dropSide`), which no selector here can work out. */
+:is(.cell, .unit)[data-bar-drop='left'] {
   box-shadow: -2px 0 0 var(--wzl-accent);
 }
 
-.unit[data-bar-drop='after'],
-.bar > .cell[data-bar-drop='after'],
-.bar:dir(rtl) > .cell[data-bar-drop='before'],
-.unit:dir(rtl)[data-bar-drop='before'] {
+:is(.cell, .unit)[data-bar-drop='right'] {
   box-shadow: 2px 0 0 var(--wzl-accent);
 }
 
-.bar[data-orientation='vertical'] > .cell[data-bar-drop='before'],
-.actions[data-orientation='vertical'] > .unit[data-bar-drop='before'] {
+:is(.cell, .unit)[data-bar-drop='top'] {
   box-shadow: 0 -2px 0 var(--wzl-accent);
 }
 
-.bar[data-orientation='vertical'] > .cell[data-bar-drop='after'],
-.actions[data-orientation='vertical'] > .unit[data-bar-drop='after'] {
+:is(.cell, .unit)[data-bar-drop='bottom'] {
   box-shadow: 0 2px 0 var(--wzl-accent);
 }
 

@@ -1,10 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { BarPopover } from './BarPopover';
 import { RunScope, useRun } from '../Run';
-import { BarOverflow } from './BarOverflow';
 import { FitLabel, FitScope } from '../FitLabel/FitLabel';
 
 afterEach(cleanup);
@@ -34,13 +32,10 @@ it('stays shut when re-enabled after being disabled while open', async () => {
   expect(screen.queryByRole('dialog', { name: 'Outer' })).toBeNull();
 });
 
-it.each([
-  ['a popover', (body: ReactNode) => <BarPopover label="Open">{body}</BarPopover>],
-  ['the More menu', (body: ReactNode) => <BarOverflow label="Open" open onOpenChange={() => {}}>{body}</BarOverflow>],
-])("keeps the labels in %s out of the bar's fit scope", async (_, opened) => {
+it("keeps the labels in it out of the bar's fit scope", async () => {
   const register = vi.fn(() => () => {});
-  await renderSettled(<FitScope value={{ step: 1, register }}>{opened(<FitLabel forms={['Alignment', 'Al']} />)}</FitScope>);
-  if (screen.queryByText('Alignment') === null) fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  await renderSettled(<FitScope value={{ step: 1, register }}><BarPopover label="Open"><FitLabel forms={['Alignment', 'Al']} /></BarPopover></FitScope>);
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
   expect(screen.getByText('Alignment')).toBeInTheDocument();
   expect(register).not.toHaveBeenCalled();
 });

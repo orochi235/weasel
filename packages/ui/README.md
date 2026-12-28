@@ -131,7 +131,9 @@ function StatusLine() {
 
 Only the scope's element is measured, so its CSS has to hold it to its room whatever it shows: `overflow: hidden`
 and `max-inline-size: 100%`, plus `min-inline-size: min(var(--fit-natural, 0px), 100%)` for a box sized to its
-content, since `--fit-natural` is its width at the full forms. Once every label is at its last form and it still
+content, since `--fit-natural` is its width at the full forms. On a flex line that floor takes a sibling's room, so there
+`data-fit-room` reads `shared`, for `flex-basis: var(--fit-natural)` instead. With `axis: 'block'` the room runs down the
+element rather than across it, for a column, and every size is a block one. Once every label is at its last form and it still
 overflows, the element carries `data-fit-spent`, for a layout to give it more room. A scope inside another steps at
 least as far as the outer one, so a control in a strip shortens along with the strip.
 

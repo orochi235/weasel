@@ -10,7 +10,7 @@ import f from '../Field/Field.module.css';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
-import { useBarOnce } from './barOnce';
+import { useBarOnce, useInBarLane } from './barOnce';
 import { useMenuWrites, useRedrawOnChange } from './useRedrawOnChange';
 import { useRun } from '../Run';
 import { PopFace, popAttrs } from './popFace';
@@ -66,8 +66,8 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const writeNow = useLatest(write);
   const canWrite = write !== undefined;
 
-  // `defaultOpen` holds until the menu has opened once or the reader has touched it, across the remounts a bar causes
-  // as its cell folds and comes back, and never in the copy a bar measures.
+  // `defaultOpen` holds until the menu has opened once or the reader has touched it, and never while a bar has
+  // it folded out of sight.
   const pending = useBarOnce(defaultOpen === true);
 
   const [writes, wrote] = useMenuWrites();
@@ -88,11 +88,13 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   useRedrawOnChange(writes, values, () => redrawn.current());
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
-  // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
+  // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live. Folded away, it closes
+  // too, having no button in sight to open from.
   const { open, close } = trigger;
+  const shut = useInBarLane() || off;
   useEffect(() => {
-    if (off && open) close();
-  }, [off, open, close]);
+    if (shut && open) close();
+  }, [shut, open, close]);
 
   const retry = useLatest(() => {
     if (!off && pending.pending && showQuiet.current()) pending.set(false);

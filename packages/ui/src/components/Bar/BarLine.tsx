@@ -1,11 +1,14 @@
-import { useCallback, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { barLead, drawBarItem, type LineItem } from './barItems';
 import { BarLane, BarOverflow } from './BarOverflow';
 import { BAR_ROOT, type KeysOf } from './barOrder';
+import { useBarCells } from './useBarCells';
+import { closesMenu } from './closesMenu';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
 import { BAR_MORE, foldMoved } from './barMarks';
 import { lineOverflows, useBarOverflow } from './useBarOverflow';
+import { useStrandedDividers } from './useStrandedDividers';
 import { useBarLead } from './barLeadHandle';
 import { useBarCell } from './barCell';
 import { DockBarContext, useReportDockLeast } from '../ToolbarDock/dockContext';
@@ -37,6 +40,8 @@ export function barRoot({ framed, label }: Pick<BarProps, 'framed' | 'label'>): 
   return label === undefined ? { status: false } : { status: false, role: 'toolbar' };
 }
 
+const NO_ITEMS: readonly LineItem[] = [];
+
 /** A bar on a straight line, across or down. */
 export function BarLine(props: BarLineProps) {
   const { items, orientation = 'horizontal', rootAttrs, label, framed, className } = props;
@@ -57,9 +62,11 @@ export function BarLine(props: BarLineProps) {
     [vertical, keysKey],
   );
   const moves = useCallback((record: MutationRecord) => foldMoved(record, barRef.current), []);
-  const fit = useFitScope(barRef, fitsMenu ? { overflows, moves } : undefined);
-  const fold = useBarOverflow(menu, items, vertical, leading != null, { bar: barRef, hold: fitsMenu && fit.last === false, step: props.fit ? fit.step : 0 });
+  const menuState = useState(false);
+  const fit = useFitScope(barRef, { axis: vertical ? 'block' : 'inline', ...(fitsMenu ? { overflows, moves, still: menuState[0] } : {}) });
+  const fold = useBarOverflow(menu, items, vertical, leading != null, { bar: barRef, hold: fitsMenu && fit.last === false, step: props.fit ? fit.step : 0, menu: menuState });
   const { line, rest, natural, least } = fold;
+  const cells = useBarCells(menu ? items : NO_ITEMS);
   useLayoutEffect(() => {
     known.current = fold.sizes;
   });
@@ -74,6 +81,9 @@ export function BarLine(props: BarLineProps) {
     if (at === null) return null;
     return props.wrap ? wrappedPosition(el, at, toLine, vertical, inlineDirection(el) === 'rtl') : vertical ? at.y : at.x;
   } });
+  const divides = items.some((item) => item.divider);
+  const wrapsDividers = props.wrap === true && divides;
+  useStrandedDividers(wrapsDividers, barRef, frameRef, vertical, keysKey);
   const keys = useBarReorderKeys({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, unitsOf: props.unitsOf, vertical, fold });
   const root = barRoot({ framed, label });
   const Root = root.status ? 'footer' : 'div';
@@ -81,15 +91,16 @@ export function BarLine(props: BarLineProps) {
   const content: ReactNode = (
     <RunScope orientation={orientation}>
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={s.status}>{keys.announcement}</span>}
-      {props.onReorder && <svg ref={frameRef} className={s.frame} aria-hidden="true" focusable="false" />}
       {leading && <span {...leading.attrs} {...leadCell(s.lead)}>{leading.content}</span>}
-      {line.map((item) => drawBarItem(item, vertical))}
+      {line.map((item) => drawBarItem(item, vertical, menu ? { attach: cells.attach } : undefined))}
       {rest.length > 0 && (
         <span className={s.cell} {...{ [BAR_MORE]: '' }}>
-          <BarOverflow label={overflowLabel} open={fold.open} onOpenChange={fold.setOpen}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
+          <BarOverflow label={overflowLabel} open={fold.open} onOpenChange={fold.setOpen} items={fold.menu} cells={cells} />
         </span>
       )}
-      <BarLane items={fold.lane} vertical={vertical} />
+      <BarLane items={fold.lane} vertical={vertical} cells={cells} />
+      {menu && cells.draw(fold)}
+      {(props.onReorder || wrapsDividers) && <svg ref={frameRef} className={s.frame} aria-hidden="true" focusable="false" />}
     </RunScope>
   );
   return (
@@ -100,12 +111,14 @@ export function BarLine(props: BarLineProps) {
         roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
       }}
       onKeyDownCapture={keys.onKeyDownCapture}
-      onKeyDown={props.roving ? rove.onKeyDown : undefined}
+      onKeyDown={(e) => {
+        if (!closesMenu(e, fold) && props.roving) rove.onKeyDown(e);
+      }}
       className={[s.bar, s.lineSizes, frameClass(framed), (framed === true || framed === 'band' || framed === 'segmented') && !menu && f.scrollStrip, props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
       {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-orientation={orientation}
       data-overflow={menu ? 'menu' : undefined}
-      data-divided={items.some((item) => item.divider) ? '' : undefined}
+      data-divided={divides ? '' : undefined}
       style={natural === undefined ? undefined : ({ '--bar-natural': `${natural}px` } as CSSProperties)}
       role={root.role}
       aria-label={label}

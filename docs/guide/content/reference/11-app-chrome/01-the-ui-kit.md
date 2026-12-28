@@ -280,14 +280,16 @@ A `FitLabel` holds a label's forms, longest first, and shows the one its nearest
 |---|---|
 | `FitLabel` | `{ forms: readonly ReactNode[] }`. |
 | `labelForms(name, short?)` | `[name, ...short]`, with an empty `name` left out. `name` stays the accessible name whatever shows. |
-| `useFitScope(ref, { scale?, overflows? })` | Fits the labels under `ref`'s element; returns a `FitScopeValue` to hand to `FitScope`. |
+| `useFitScope(ref, { scale?, overflows?, axis? })` | Fits the labels under `ref`'s element; returns a `FitScopeValue` to hand to `FitScope`. |
 | `FitScope` | `{ value: FitScopeValue }`, handing the scope to the labels beneath. |
 | `useFitScale()` | The scale stage of the nearest scope that runs one, or null. |
 
 - **Every label steps down one form together** while the element overflows, and one with fewer forms holds its
   last. The element growing past where a step was taken, or a web font loading, brings the full forms back.
 - **Only the element is measured**, so its CSS holds it to its room: `overflow: hidden`, `max-inline-size: 100%`,
-  and `min-inline-size: min(var(--fit-natural, 0px), 100%)` for a box sized to its content.
+  and `min-inline-size: min(var(--fit-natural, 0px), 100%)` for a box sized to its content. On a
+  flex line, where that floor takes a sibling's room, `data-fit-room` reads `shared`, for
+  `flex-basis: var(--fit-natural)` instead. `axis: 'block'` fits a column to its height.
 - **Out of forms and still overflowing**, the element carries `data-fit-spent`.
 - **A nested scope steps at least as far as the outer one.** Given `scale: { min, property }`, a scope also shrinks
   type: every member prints at the smallest scale any of them needs, floored at `min`, published as `property`.

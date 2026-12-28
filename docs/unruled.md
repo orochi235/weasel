@@ -39,6 +39,17 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the fixer's call, scour fix 2331): a stage added in the effect editor from a type named `~vendor/blur` gets
   the id `vendor/blur` and keeps its type. Refusing the type was the alternative (`diagram.effect.chart~b2` D28).
 
+## Audit scour fix 2321 (2026-12-27): ui's `Bar`
+
+- 2026-12-27 (the ruling's direction, scour fix 2321): a boolean `BarField` with `onClear` and no `control` draws a
+  checkbox, and so does a clearable flag in a `PrefsBar`, since a toggle cannot show not set. Keeping the toggle and
+  dropping the clear was the alternative (`ui.components.Bar` D114).
+- 2026-12-27 (the ruling's direction, scour fix 2321): a `Bar` with `overflow="menu"` draws its cells only on the
+  client, as a `ToolbarDock` does its bars, since each lives in an element the bar moves. Drawing them inline on the
+  server and again once hydrated was the alternative, and mounted every cell twice (`ui.components.Bar` D103).
+- 2026-12-27 (the fixer's call, scour fix 2321): a cell's own popover or menu closes when the cell folds into More, its
+  button being out of sight. Leaving it open, anchored to a hidden button, was the alternative
+  (`ui.components.Bar` D103).
 ## Audit scour fix 2309 (2026-12-27): an imported SVG's CSS animation
 
 - 2026-12-27 (the fixer's call, scour fix 2309): a query's calculation and a property's share one reader, which knows every CSS

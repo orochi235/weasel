@@ -30,9 +30,16 @@ export function BarSpacer(): null {
   return null;
 }
 
+/** Props for {@link BarDivider}. */
+export interface BarDividerProps {
+  /** The container of the run of `Bar.Item`s it sets off, as their `in` names it. A reorder that moves the run takes the
+   *  divider with it; unset, the divider keeps its place on the line. */
+  of?: string;
+}
+
 /** A rule between what is either side of it. Never drawn at either end of a line, beside a spacer, or twice in a row.
  *  A bar draws it; alone it draws nothing. */
-export function BarDivider(): null {
+export function BarDivider(_props: BarDividerProps): null {
   return null;
 }
 

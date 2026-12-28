@@ -7,10 +7,9 @@ import type { BarSide } from './barSide';
 import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
 import type { PrefOrder } from '@weasel-js/prefs';
-import { BarItemScope } from './barOnce';
 import { BAR_IN, BAR_UNIT, barUnitKey, keyIn, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
 import { BAR_ITEM, BAR_SPACER } from './barMarks';
-import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarGroupProps, type BarItemProps } from './barParts';
+import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarDividerProps, type BarGroupProps, type BarItemProps } from './barParts';
 import type { BarProps } from './Bar';
 import s from './Bar.module.css';
 
@@ -42,6 +41,8 @@ type Pending = Omit<LineItem, 'key'> & { key?: string };
 /** What one child puts on the line, and the unit it is, if it is one. */
 interface Drawn {
   at?: UnitPlace;
+  /** The container of the run it sets off, on a divider that says one. */
+  of?: string;
   items: readonly Pending[];
 }
 
@@ -104,7 +105,7 @@ export function lineItems(children: ReactNode, mark: boolean, order?: PrefOrder,
   };
   const drawn = flatChildren(children).map(({ child, path }): Drawn => {
     if (!isValidElement(child)) return { items: [{ key: path, content: child }] };
-    if (child.type === BarDivider) return { items: [{ divider: true }] };
+    if (child.type === BarDivider) return { of: (child.props as BarDividerProps).of, items: [{ divider: true }] };
     if (child.type === BarSpacer) return { items: [{ key: own(child.key, path), spacer: true }] };
     if (child.type === BarItem) {
       const p = child.props as BarItemProps;
@@ -166,21 +167,21 @@ export interface BarItemPlace {
   side?: BarSide;
 }
 
-/** An item as its element, a divider or rule set `across` the line when the line runs down; `place` sets it along a curve. */
-export function drawBarItem(item: LineItem, across: boolean, place?: BarItemPlace): ReactElement {
+/** An item as its element, a divider or rule set `across` the line when the line runs down; `place` sets it along a
+ *  curve. Given `attach`, a cell is a slot its content's host is moved into, and else holds its content. */
+export function drawBarItem(item: LineItem, across: boolean, { place, attach }: { place?: BarItemPlace; attach?: (key: string) => (slot: Element | null) => void } = {}): ReactElement {
   const own = (base: string | undefined): string | undefined => (place ? `${base} ${place.className}` : base);
   const orient = across ? 'horizontal' : 'vertical';
   if (item.divider) {
     return <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.divider)} role="separator" aria-orientation={orient} style={place?.style} data-clipped={place?.clipped} />;
   }
   if (item.spacer) return <span key={item.key} {...{ [BAR_ITEM]: item.key, [BAR_SPACER]: '' }} className={own(s.spacer)} aria-hidden="true" style={place?.style} />;
+  const content = item.rule ? <span className={s.rule} role="separator" aria-orientation={orient} />
+    : attach ? null
+    : place?.side ? <RunScope side={place.side}>{item.content}</RunScope> : item.content;
   return (
-    <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: item.unit } : {})} style={place?.style} data-clipped={place?.clipped}>
-      {item.rule ? (
-        <span className={s.rule} role="separator" aria-orientation={orient} />
-      ) : (
-        <BarItemScope itemKey={item.key}>{place?.side ? <RunScope side={place.side}>{item.content}</RunScope> : item.content}</BarItemScope>
-      )}
+    <span key={item.key} ref={item.rule ? undefined : attach?.(item.key)} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: item.unit } : {})} style={place?.style} data-clipped={place?.clipped}>
+      {content}
     </span>
   );
 }

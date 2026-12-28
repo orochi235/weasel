@@ -29,7 +29,9 @@ export type BarFieldProps<T extends string = string> = DistributiveOmit<Property
  *
  * A kind's `control` picks among the forms a line has room for. A radio group
  * draws as segments (`PARAMS_ENUM_PLACES`), a paint as its swatch, and
- * a text area opens from a button, since none of those fit on one.
+ * a text area opens from a button, since none of those fit on one. A flag
+ * draws as a toggle, or as a checkbox where `onClear` gives it a third state,
+ * not set, which a toggle has no way to show.
  */
 export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
   const { icon, ...p } = typed as unknown as PropertyControlProps & BarFieldCellProps;
@@ -87,10 +89,10 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
           </span>
         );
       }
-      if (p.control === 'checkbox') {
+      if (p.control === 'checkbox' || (p.control === undefined && p.onClear !== undefined)) {
         return (
           <label {...field(s.field)}>
-            <PropertyControl {...p} />
+            <PropertyControl {...p} control="checkbox" />
             <span className={s.after} aria-hidden="true">{p.name}</span>
           </label>
         );

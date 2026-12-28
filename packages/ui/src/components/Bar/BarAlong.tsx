@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -9,13 +9,15 @@ import { layoutWidth } from '../Along/layoutWidth';
 import { hasLayoutBox } from '../Slider/useBoxes';
 import { RunBand, RunEnds, runRoom, useRunRow } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
-import { sideAtRun } from './barSide';
-import { barKey, barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
+import { useRunSides } from './useRunSides';
+import { barKey, barLead, drawBarItem, type LineItem } from './barItems';
 import { barRoot, type BarLineProps } from './BarLine';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { BarLane, BarOverflow } from './BarOverflow';
 import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, foldMoved } from './barMarks';
 import { useBarFold } from './useBarFold';
+import { useBarCells } from './useBarCells';
+import { closesMenu } from './closesMenu';
 import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
@@ -31,6 +33,8 @@ export interface BarAlongProps extends BarLineProps {
   shape: TrackShape;
   align: RunAlign;
 }
+
+const NO_ITEMS: readonly LineItem[] = [];
 
 const LEAD_KEY = barKey('lead');
 const MORE_KEY = barKey('more');
@@ -72,12 +76,14 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     [gap, fits, fitsMenu, keysKey],
   );
   const moves = useCallback((record: MutationRecord) => foldMoved(record, rootRef.current), []);
-  const fit = useFitScope(rootRef, fitsMenu ? { overflows, moves } : { overflows });
+  const menuState = useState(false);
+  const fit = useFitScope(rootRef, fitsMenu ? { overflows, moves, still: menuState[0] } : { overflows });
 
   const leadLength = leading != null ? (lengths.get(LEAD_KEY) ?? 0) : 0;
   const room = { size: fits - (leadLength ? leadLength + gap : 0), gap };
-  const fold = useBarFold(items, menu && !(fitsMenu && fit.last === false), { sizes: lengths, more: lengths.get(MORE_KEY) ?? 0, room });
+  const fold = useBarFold(items, { on: menu, step: props.fit ? fit.step : 0, hold: fitsMenu && fit.last === false, menu: menuState }, { sizes: lengths, more: lengths.get(MORE_KEY) ?? 0, room });
   const { line, rest } = fold;
+  const cells = useBarCells(menu ? items : NO_ITEMS);
   const more = rest.length > 0;
 
   const order = [...(leading != null ? [LEAD_KEY] : []), ...line.map((item) => item.key), ...(more ? [MORE_KEY] : [])];
@@ -88,19 +94,25 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const along = useRunRow({ root: rootRef, keyOf: barKeyOf, keys: order, run, lengths: measured.map((length, i) => spacerKeys.has(order[i]!) ? space : length), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined,
     // A press on a dock's handle moves the bar, so it does not also scroll the run.
     ownsPress: (target) => leading?.handle === true && target.closest(`[${BAR_LEAD}]`) !== null });
+  const sides = useRunSides(rootRef, run, order.map((_, i) => along.place(i).at));
   const place = (i: number) => {
     const spot = along.place(i);
-    return { ...spot, className: `${s.item} ${spot.className}`, side: sideAtRun(run, spot.at) };
+    return { ...spot, className: `${s.item} ${spot.className}`, side: sides[i] };
   };
   const first = leading != null ? 1 : 0;
+  /** Whether what comes after the item at `i` lies to its right in its own box: an item's own left to right runs along the
+   *  run, unless the run reads right to left or stood the item upright. */
+  const goesRight = (i: number): boolean => along.place(i).turned === (run.direction === 'rtl');
   useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p, about) => positionAt(along.band.current ?? el, run, p, about),
     unitAt: (unit) => {
       const item = itemOf(rootRef.current, unit);
       const i = item === null ? -1 : order.indexOf(barKeyOf(item)!);
       if (item === null || i < 0) return undefined;
-      const { center, turned } = along.place(i);
-      // An item's own left to right runs along the run, unless the run reads right to left or stood the item upright.
-      return center + (turned === (run.direction === 'rtl') ? 1 : -1) * middleWithin(item, unit);
+      return along.place(i).center + (goesRight(i) ? 1 : -1) * middleWithin(item, unit);
+    },
+    rightward: (unit) => {
+      const i = itemOf(rootRef.current, unit) === unit ? order.indexOf(barKeyOf(unit)!) : -1;
+      return i < 0 ? undefined : goesRight(i);
     } });
   const keys = useBarReorderKeys({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, unitsOf: props.unitsOf, reveal: along.reveal, vertical: false, dir: () => screenDirection(run, along.band.current), fold });
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal', itemSelector: props.rovingItems });
@@ -115,13 +127,14 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const runItems = (
     <>
       {leading != null && <span className={`${b.lead} ${place(0).className}`} {...leading.attrs} style={place(0).style} data-clipped={place(0).clipped}>{leading.content}</span>}
-      {line.map((item, i) => drawBarItem(item, false, place(first + i)))}
+      {line.map((item, i) => drawBarItem(item, false, { place: place(first + i), ...(menu ? { attach: cells.attach } : {}) }))}
       {more && (
         <span className={`${b.cell} ${place(order.length - 1).className}`} {...{ [BAR_MORE]: '' }} style={place(order.length - 1).style}>
-          <BarOverflow label={overflowLabel} open={fold.open} onOpenChange={fold.setOpen} side={place(order.length - 1).side}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
+          <BarOverflow label={overflowLabel} open={fold.open} onOpenChange={fold.setOpen} side={place(order.length - 1).side} items={fold.menu} cells={cells} />
         </span>
       )}
-      <BarLane items={fold.lane} vertical={false} />
+      <BarLane items={fold.lane} vertical={false} cells={cells} />
+      {menu && cells.draw(fold, (i) => sides[first + i])}
     </>
   );
 
@@ -130,7 +143,9 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       {...rootAttrs}
       {...along.rootProps}
       onKeyDownCapture={keys.onKeyDownCapture}
-      onKeyDown={props.roving ? (e) => rove.onKeyDown(e, screenDirection(run, along.band.current)) : undefined}
+      onKeyDown={(e) => {
+        if (!closesMenu(e, fold) && props.roving) rove.onKeyDown(e, screenDirection(run, along.band.current));
+      }}
       ref={(el: HTMLElement | null) => {
         rootRef.current = el as HTMLDivElement | null;
         roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
@@ -138,7 +153,6 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       className={[s.root, props.sm && f.sm, className].filter(Boolean).join(' ')}
       {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-shape={shape.kind}
-      style={run.direction === 'rtl' ? ({ '--bar-run': -1 } as CSSProperties) : undefined}
       data-overflow={menu ? 'menu' : undefined}
       role={role}
       aria-label={label}

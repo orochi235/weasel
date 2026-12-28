@@ -2,9 +2,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProper
 import { createPortal } from 'react-dom';
 import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import type { BarOrientation } from '../Bar';
-import { useBarHosts } from './barHosts';
+import { useMovedHosts } from '../../movedHosts';
 import { DockBarContext } from './dockContext';
-import { DOCK_BAR, DOCK_END, DOCK_ENDS, DOCK_ROOT } from './dockDrop';
+import { DOCK_BAR, DOCK_END, DOCK_ENDS, DOCK_HOST, DOCK_ROOT } from './dockDrop';
 import { FloatingLayer, floatPlaces } from './floatingLayer';
 import { dockRows, homeDock, isVerticalEdge, resolveLayout, startCount, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 import { useDockDrag, type DockDrag, type DockDragView } from './useDockDrag';
@@ -82,7 +82,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
   const { view, layout: shown } = move;
   const empties = view ? docks.filter((d) => view.empties.includes(d.id)) : [];
 
-  const hosts = useBarHosts(bars.map((b) => b.id));
+  const hosts = useMovedHosts(bars.map((b) => b.id), dressHost);
   const drawn = (id: string, orientation: BarOrientation) => drawsIn(byId.get(id), orientation);
   const at = orientations(docks, shown, view);
   const [leasts, setLeasts] = useState<Readonly<Record<string, number>>>({});
@@ -141,6 +141,11 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
     </div>
   );
 }
+
+const dressHost = (host: HTMLElement, id: string): void => {
+  host.className = s.host!;
+  host.setAttribute(DOCK_HOST, id);
+};
 
 /** What each bar object was found to draw, by orientation: its `render` is probed once per bar object and orientation. */
 const drawsOf = createPart((_bar: DockBar) => new Map<BarOrientation, boolean>());
