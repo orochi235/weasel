@@ -3,14 +3,11 @@
  * its fingers may each be pinned to another.
  */
 import type { DispatchCore, SavedRoute } from '../dispatchCore';
-import type { Dispatcher } from '../dispatcherApi';
-import { isMultiTouchGestureId, multiTouchGestureId } from '../gestureIds';
+import { multiTouchGestureId } from '../gestureIds';
 import type { InputEvent } from '../matcher';
 import { inSavedView } from './inView';
 
 type Core = Pick<DispatchCore, 'dispatch' | 'dispatcherNow' | 'routedView' | 'setRoutedView' | 'saveRoute' | 'restoreRoute'>;
-
-const holdsTouch = (d: Dispatcher): boolean => [...d.inFlight().keys()].some(isMultiTouchGestureId);
 
 export function touchView(core: Core) {
   /** The gesture's view, or `undefined` with none open. */
@@ -28,12 +25,7 @@ export function touchView(core: Core) {
         view = core.saveRoute();
         ended = false;
       }
-      const on = view?.dispatcher;
-      // Only a handle it still holds is told of a gesture whose view has closed: no other view saw it open.
-      const result = within((closed) => {
-        if (!closed) return core.dispatch(ev);
-        return on !== undefined && holdsTouch(on) ? core.dispatch(ev, on) : 'unhandled';
-      });
+      const result = within((closed) => closed ? 'unhandled' : core.dispatch(ev));
       if (ev.kind === 'multitouchtap') view = undefined;
       else if (end && ev.fingers <= 2) ended = true;
       return result;

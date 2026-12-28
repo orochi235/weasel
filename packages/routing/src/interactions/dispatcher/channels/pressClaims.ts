@@ -11,17 +11,23 @@ export function pressClaims(canvas: Element | null, dragPx: () => number | undef
   const uncaptured = new Map<number, PointerSample>();
   /** Pointers whose press an item's session took on a move: their release reaches no session here. */
   const takenOnMove = new Set<number>();
+  const yielded = (pointerId: number, session: PointerSession | undefined): session is PointerSession =>
+    session !== undefined && canvas !== null && firm?.(pointerId) !== true && heldWithin(pointerId, canvas, session);
   return {
     uncaptured: (press: PointerSample): void => { uncaptured.set(press.pointerId, press); },
     /** It is captured, or is not to be. */
     captured: (pointerId: number): void => { uncaptured.delete(pointerId); },
     clearTaken: (): void => { takenOnMove.clear(); },
     drop: (pointerId: number): void => { uncaptured.delete(pointerId); takenOnMove.delete(pointerId); },
-    tookOnMove: (pointerId: number): void => { takenOnMove.add(pointerId); },
+    yieldMove(pointerId: number, session: PointerSession | undefined): boolean {
+      if (!yielded(pointerId, session)) return false;
+      session.cancel();
+      takenOnMove.add(pointerId);
+      return true;
+    },
     /** Whether a release on `pointerId` lets go of a press an item took on a move. */
     releasesTaken: (pointerId: number): boolean => takenOnMove.delete(pointerId),
-    yielded: (e: PointerEvent, session: PointerSession | undefined): boolean =>
-      session !== undefined && canvas !== null && firm?.(e.pointerId) !== true && heldWithin(e.pointerId, canvas, session),
+    yielded,
     /** A move was dispatched; `dragging` says whether a gesture of the pointer's is in flight after it. */
     moved(e: PointerEvent, session: PointerSession | undefined, dragging: boolean): void {
       const press = uncaptured.get(e.pointerId);

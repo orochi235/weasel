@@ -11394,6 +11394,22 @@ Each dropped candidate names its pass. A record skipped before the walk has an e
 Over-only keys and the idle cursor after release follow the innermost surface under the pointer. A hover-through
 surface can also respond over a surface inside it. Pointer capture still owns ongoing drags and held hovers.
 
+## Audit scour fix 2401 (2026-12-28): input routing
+
+- 2026-12-28 (the ruling's direction, scour fix 2401): a physical key has one held gesture across a surface's views.
+  Repeats outside its reach can run a discrete keystroke. A fresh press in another view releases a surviving hold
+  before opening a new one (D71).
+
+- 2026-12-28 (the ruling's direction, scour fix 2401): the next input cancels in-flight gestures on a dispatcher
+  that left the live view list. A view that reuses the ID does not inherit those gestures (D74, D68, D65, D70).
+
+- 2026-12-28 (the ruling's direction, scour fix 2401): paste and off-surface keyboard input resolve from the last
+  point heard on the surface, including when a peer handles the paste. Synthetic move replays preserve that
+  point and restore the dispatch route (D76, D78).
+
+- 2026-12-28 (the ruling's direction, scour fix 2401): a WebKit pinch can suppress page zoom at gesture start.
+  The first surface to handle a change owns the gesture, with nested surfaces offered the change in bubble order.
+  An expired halted owner yields to a new owner (D73, D77, D66).
 ## Keymap held bindings that decline at startup
 
 - 2026-12-28 (the ruling's direction, scour fix 2396): a held binding may reserve the key half of a keystroke

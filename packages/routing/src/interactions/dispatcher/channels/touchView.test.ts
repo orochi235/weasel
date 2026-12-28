@@ -41,10 +41,9 @@ describe('touchView', () => {
     expect(touch.within(() => core.routedView())).toBe('B');
   });
 
-  it('tells a view that took over the id of the gesture\'s none of the gesture, and the dispatcher holding it all of it', () => {
+  it('sends no further samples after the gesture’s view is replaced', () => {
     let holding = false;
     const { core, live, sent, make } = stubCore(() => (holding ? ['multitouch-2'] : []));
-    const first = live.get('A')!;
     const touch = touchView(core);
     touch.dispatch(pinch());
     live.set('A', make());
@@ -53,6 +52,6 @@ describe('touchView', () => {
     expect(sent).toEqual([]);
     holding = true;
     touch.dispatch(pinch('commit'));
-    expect(sent.map((s) => s.on)).toEqual([first]);
+    expect(sent).toEqual([]);
   });
 });

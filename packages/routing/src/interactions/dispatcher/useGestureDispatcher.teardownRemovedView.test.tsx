@@ -52,6 +52,7 @@ function mount(action: Action) {
     panel, canvas,
     switchTool: () => act(() => { tool.setActive('other'); }),
     removeView: (): void => { live.targets = []; },
+    replaceView: (): void => { live.targets = [{ ...target, dispatcher: createDispatcher() }]; },
     disable: (): void => { rerender(tree(false)); },
   };
 }
@@ -93,4 +94,33 @@ describe('a gesture on a view removed from the targets while it runs', () => {
     expect(ended).toEqual(['cancel']);
     expect(panel.inFlight().size).toBe(0);
   });
+});
+
+it('cancels a held key when its view ID is reused', () => {
+  const ended: string[] = [];
+  const { panel, canvas, replaceView } = mount(ongoing('test.hold', { kind: 'keyHeld', key: 'h' }, ended));
+  act(() => { canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: 150 })); });
+  act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', code: 'KeyH' })); });
+  expect(panel.inFlight().size).toBe(1);
+  replaceView();
+  act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'h', code: 'KeyH' })); });
+  expect(ended).toEqual(['cancel']);
+});
+
+it.each(['pointerup', 'pointercancel'])('cancels a drag from a removed view on %s', (ending) => {
+  const ended: string[] = [];
+  const { panel, canvas, removeView } = mount(ongoing('test.drag', { kind: 'drag' }, ended));
+  const pointer = (type: string, x: number, buttons: number): void => {
+    act(() => {
+      canvas.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons, clientX: x,
+      }));
+    });
+  };
+  pointer('pointerdown', 150, 1);
+  pointer('pointermove', 190, 1);
+  expect(panel.inFlight().size).toBe(1);
+  removeView();
+  pointer(ending, 190, 0);
+  expect(ended).toEqual(['cancel']);
 });

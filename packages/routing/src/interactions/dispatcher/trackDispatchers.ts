@@ -34,9 +34,19 @@ export function trackDispatchers(src: TrackedSources, changed: () => void, dispo
     if (!disposed()) watch(src.dispatchers());
   });
   return {
-    /** An event is about to run on `d`, which may have left the live list with a gesture still held, whose ending must repaint. */
-    uses(d: Dispatcher): void {
-      watch(src.dispatchers(), d);
+    /** Reconcile at input time so a view can replace its registration during a render. */
+    uses(d?: Dispatcher): boolean {
+      let live = src.dispatchers();
+      for (const previous of [...used]) {
+        if (live.includes(previous)) continue;
+        used.delete(previous);
+        if (previous.inFlight().size === 0) continue;
+        previous.cancelAll('cancel', { keepUi: true });
+        live = src.dispatchers();
+      }
+      const allowed = d !== undefined && live.includes(d);
+      watch(live, allowed ? d : undefined);
+      return allowed;
     },
     /** Stop hearing the live list change. The watch stays, so a re-bind's cancel clears the overlay it leaves. */
     unsubscribe,

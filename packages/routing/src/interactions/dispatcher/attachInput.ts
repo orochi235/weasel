@@ -14,6 +14,7 @@ import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
 import { ingestInput } from './channels/ingest';
+import { lastInputPoint } from './channels/lastInputPoint';
 import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
@@ -26,7 +27,7 @@ import { wheelInput } from './channels/wheel';
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
 export interface InputSources
   extends Pick<DispatchCoreSources, 'root' | 'views' | 'clientToLocal' | 'context' | 'actions'>,
-    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'controls' | 'presses'> {
+    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'doubles' | 'controls' | 'presses'> {
   /** See `UseGestureDispatcherOptions.yieldKeys`. */
   yieldKeys: boolean;
   /** Every live dispatcher — what a cancel-everything has to reach. */
@@ -124,7 +125,9 @@ function bindInput(
     uses: tracked.uses,
     disposed: () => disposed,
   });
-  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined });
+  const listeners = listenerSet();
+  const atLastPoint = lastInputPoint(core, listeners);
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
@@ -140,7 +143,9 @@ function bindInput(
     onClick: src.onClick,
     onDoubleClick: src.onDoubleClick,
     clicks: src.clicks,
+    doubles: src.doubles,
     hover,
+    released: presence?.refresh,
     controls: src.controls,
     presses: src.presses,
     secondaryDrags: channels.contextMenu,
@@ -157,9 +162,8 @@ function bindInput(
     src.context().keymaps?.closeAll();
   };
 
-  const listeners = listenerSet();
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
-  const paste = channels.ingest ? pasteInput(core) : null;
+  const paste = channels.ingest ? pasteInput(core, atLastPoint) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
   const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, keeps: keys.keeps }) : null;
   listeners.on(win, 'blur', onWindowBlur);
@@ -294,7 +298,6 @@ function listenPinch(listeners: ListenerSet, canvas: HTMLElement | null, pinch: 
   listeners.on(canvas?.ownerDocument, 'gestureend', pinch.onPageEnd, true);
   listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
   listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
-  listeners.on(canvas, 'gestureend', pinch.onGestureEnd);
 }
 
 /** Listen for the wheel in the capture phase, for one that landed here, and in the bubble phase, for one that landed in a nested surface. */

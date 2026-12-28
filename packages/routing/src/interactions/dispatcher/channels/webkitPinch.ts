@@ -8,29 +8,37 @@ import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../di
 import type { InputEvent } from '../matcher';
 import { underPointer } from '../underPointer';
 
-/** The surface that claimed the WebKit gesture in progress, which runs it to its end: surfaces nested one in another
- *  all hear it, and one gesture runs on one of them. */
-interface PinchOwner {
-  surface: Element;
-  /** Its dispatched pinch was ended early; the rest of the gesture is held from the page and dispatches nothing. */
+interface PinchSurface {
+  element: Element;
+  last: PinchSample | null;
+  holdsPage: boolean;
   halted: boolean;
-  /** When it last heard the gesture. */
   heardAt: number;
 }
 
-const owners = new WeakMap<Document, PinchOwner>();
+interface PinchStream {
+  surfaces: Map<object, PinchSurface>;
+  owner?: PinchSurface;
+}
+
+const streams = new WeakMap<Document, PinchStream>();
 
 /** How long after a pinch was last heard it is taken to be still running: its `gestureend` may never come. */
 const STREAM_MS = 250;
 
-const streaming = (owner: PinchOwner): boolean => performance.now() - owner.heardAt < STREAM_MS;
+const streaming = (surface: PinchSurface): boolean => performance.now() - surface.heardAt < STREAM_MS;
 
-/** Whether the ctrl-wheel `e` is Safari's copy of a claimed pinch in progress on `page`: it lands where the pinch is. */
+/** Whether `e` is Safari's ctrl-wheel copy of a pinch the canvas has held from the page. */
 export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
-  const owner = owners.get(page);
-  if (!e.ctrlKey || !owner || !streaming(owner)) return false;
+  const stream = streams.get(page);
+  if (!e.ctrlKey || !stream) return false;
   const landed = pressedElementOf(e);
-  return isElement(landed) && containsComposed(owner.surface, landed);
+  if (!isElement(landed)) return false;
+  const surfaces = stream.owner ? [stream.owner] : stream.surfaces.values();
+  for (const surface of surfaces) {
+    if (surface.holdsPage && streaming(surface) && containsComposed(surface.element, landed)) return true;
+  }
+  return false;
 }
 
 // Events a surface prevented only to keep the page from zooming, which any surface may still take.
@@ -106,7 +114,6 @@ function pinchTarget(core: DispatchCore) {
 export interface WebkitPinchInput {
   onGestureStart(e: Event): void;
   onGestureChange(e: Event): void;
-  onGestureEnd(e: Event): void;
   /** A gesture started or ended anywhere in the page, heard ahead of every element, which may keep it from bubbling. */
   onPageStart(): void;
   onPageEnd(e: Event): void;
@@ -122,39 +129,23 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
   const target = pinchTarget(core);
   const page = canvas?.ownerDocument ?? document;
 
-  // `scale` and `rotation` on a GestureEvent are cumulative from the start; this
-  // is the previous sample's, so each dispatched `pinch` is a step. Null until the
-  // gesture is first heard here, which may be partway through it.
-  let last: PinchSample | null = null;
-  /** This surface's claim on the gesture. */
-  let own: PinchOwner | null = null;
-  /** Whether a binding here takes the gesture in one direction only, so the page must not zoom before it is known. */
-  let oneWay = false;
-  /** Whether `end` was called during the gesture, claimed or not. */
-  let halted = false;
+  const channel = {};
   let released = false;
-  /** The `gestureend` of a gesture this surface had claimed or held from the page. */
-  let ending: Event | null = null;
 
-  const forget = (): void => {
-    if (own && owners.get(page) === own) owners.delete(page);
-    own = null;
-    last = null;
-    halted = false;
-    oneWay = false;
-    target.reset();
-  };
-
-  // What the gesture runs may halt it or take this surface away, so a claim made after is as that left it.
-  const claim = (): void => {
-    if (released || own || !canvas) return;
-    own = { surface: canvas, halted, heardAt: performance.now() };
-    owners.set(page, own);
-  };
-
-  const take = (e: Event): void => {
-    takeEvent(e);
-    e.preventDefault();
+  const hear = (): { stream: PinchStream; surface: PinchSurface } | undefined => {
+    if (!canvas || released) return;
+    let stream = streams.get(page);
+    if (!stream) {
+      stream = { surfaces: new Map() };
+      streams.set(page, stream);
+    }
+    let surface = stream.surfaces.get(channel);
+    if (!surface) {
+      surface = { element: canvas, last: null, holdsPage: false, halted: false, heardAt: performance.now() };
+      stream.surfaces.set(channel, surface);
+    }
+    if (!surface.halted || stream.owner === surface || !stream.owner) surface.heardAt = performance.now();
+    return { stream, surface };
   };
 
   const binds = (e: Event, scale: number): boolean => {
@@ -162,73 +153,71 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     return probe !== null && dispatcherNow().resolveOnly(probe, ctxNow()) !== null;
   };
 
-  /** Whether another surface runs the gesture. One halted and since silent no longer does. */
-  const elsewhere = (): boolean => {
-    const owner = owners.get(page);
-    return owner !== undefined && owner !== own && (!owner.halted || streaming(owner));
-  };
-
   return {
     onPageStart() {
-      forget();
-      owners.delete(page);
+      streams.delete(page);
+      target.reset();
     },
     onGestureStart(e) {
-      last = { scale: 1, rotation: 0 };
+      const heard = hear();
+      if (!heard) return;
+      const { surface } = heard;
+      surface.last = { scale: 1, rotation: 0 };
       if (takenElsewhere(e)) return;
-      // Decided up front: Safari starts its own page zoom from an unprevented
-      // start, before any change arrives. `direction`-filtered bindings cannot
-      // match a unit step, so they hold the start from the page unclaimed, and
-      // the first change one takes claims the rest.
-      if (binds(e, 1)) {
-        claim();
-        take(e);
-      } else if (EITHER_WAY.some((scale) => binds(e, scale))) {
-        oneWay = true;
-        holdFromPage(e);
-      }
+      // Safari starts page zoom on an unprevented start, before direction is known.
+      if (!binds(e, 1) && !EITHER_WAY.some((scale) => binds(e, scale))) return;
+      surface.holdsPage = true;
+      holdFromPage(e);
     },
     onGestureChange(e) {
-      // Every sample moves the baseline, those another surface took included, so a step is always from the last one.
-      const from = last;
-      last = sampleOf(e, from);
-      if (own) own.heardAt = performance.now();
+      const heard = hear();
+      if (!heard) return;
+      const { stream, surface } = heard;
+      const from = surface.last;
+      const sample = sampleOf(e, from);
+      surface.last = sample;
       if (takenElsewhere(e)) return;
-      if (oneWay) holdFromPage(e);
-      if (halted) {
-        if (own) take(e);
+      const owner = stream.owner;
+      if (owner === surface || (!owner && surface.holdsPage)) holdFromPage(e);
+      if (owner && owner !== surface && (!owner.halted || streaming(owner))) return;
+      if (surface.halted) {
+        if (owner === surface) takeEvent(e);
         return;
       }
-      if (elsewhere()) return;
+      // A blur before the first handled change keeps a suppressed gesture quiet until the halt expires.
+      if (!owner && [...stream.surfaces.values()].some((other) => other.holdsPage && other.halted && streaming(other))) return;
       if (!from) {
         target.pin(e);
         return;
       }
-      // One change of a claimed pinch let through would hand the rest of it to Safari's page zoom.
-      const claimed = own !== null;
-      const ev = target.eventOf(e, last.scale / from.scale, last.rotation - from.rotation);
+      const ev = target.eventOf(e, sample.scale / from.scale, sample.rotation - from.rotation);
       const handled = ev !== null && dispatch(ev) === 'handled';
-      if (handled) claim();
-      if (handled || claimed) take(e);
+      if (handled && stream.surfaces.get(channel) === surface && streams.get(page) === stream) {
+        if (owner && owner !== surface) owner.holdsPage = false;
+        stream.owner = surface;
+        surface.holdsPage = true;
+      }
+      if (handled || owner === surface) {
+        takeEvent(e);
+        e.preventDefault();
+      }
     },
     onPageEnd(e) {
-      ending = own || oneWay ? e : null;
-      forget();
-      owners.delete(page);
-    },
-    onGestureEnd(e) {
-      if (ending === e) e.preventDefault();
-      ending = null;
+      const stream = streams.get(page);
+      if (stream && [...stream.surfaces.values()].some((surface) => surface.holdsPage)) e.preventDefault();
+      streams.delete(page);
+      target.reset();
     },
     end() {
-      // A surface that has heard none of the gesture has nothing in it to halt.
-      if (last === null) return;
-      halted = true;
-      if (own) own.halted = true;
+      const surface = streams.get(page)?.surfaces.get(channel);
+      if (surface) surface.halted = true;
     },
     release() {
       released = true;
-      forget();
+      const stream = streams.get(page);
+      if (!stream) return;
+      if (stream.owner === stream.surfaces.get(channel)) delete stream.owner;
+      stream.surfaces.delete(channel);
     },
   };
 }

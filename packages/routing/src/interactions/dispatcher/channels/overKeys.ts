@@ -1,10 +1,10 @@
 import type { PointerReach } from '../pointerPresence';
 /** Held keys following the pointer onto and off a surface, for its `over` bindings. */
-import type { DispatchCore } from '../dispatchCore';
-import type { Dispatcher, KeyReach } from '../dispatcherApi';
+import { sameRoute, type DispatchCore, type SavedRoute } from '../dispatchCore';
+import type { KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keyHeldGestureId } from '../gestureIds';
-import { inView } from './inView';
+import { inSavedView } from './inView';
 
 /** A key down, as it went down. */
 export interface DownKey {
@@ -19,29 +19,26 @@ export interface DownKey {
 }
 
 /** A key down, as it went down, and the dispatcher that took it. */
-export interface HeldKey extends DownKey {
-  on: Dispatcher;
-  /** The view `on` belongs to, which its release runs in wherever the pointer is now. */
-  view: string | null;
-}
+export type HeldKey = DownKey & SavedRoute;
 
 /** Dispatch `ev`, a release of `down`, in the view that took the keydown. */
 export function releaseIn(
-  core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView'>,
+  core: Pick<DispatchCore, 'dispatch' | 'routedView' | 'setRoutedView' | 'restoreRoute'>,
   down: HeldKey,
   ev: InputEvent,
   reach?: KeyReach,
 ): 'handled' | 'unhandled' {
-  return inView(core, down.view, () => core.dispatch(ev, down.on, reach));
+  return inSavedView(core, down, (closed) =>
+    closed ? 'unhandled' : core.dispatch(ev, down.dispatcher, reach));
 }
 
 /** Whether `down`'s gesture is still in flight: a cancel-all or tool switch may have ended it before its keyup. */
 export const stillHeld = (down: HeldKey): boolean =>
-  down.on.inFlight().has(keyHeldGestureId(down.key, down.code));
+  down.dispatcher.inFlight().has(keyHeldGestureId(down.key, down.code));
 
 /** Whether a repeat of `down` with `reach` is its gesture's, as the dispatcher running it rules. */
 export const takesRepeat = (core: Pick<DispatchCore, 'ctxNow'>, down: HeldKey, reach: KeyReach): boolean =>
-  down.on.explain({
+  down.dispatcher.explain({
     kind: 'keyHeld', phase: 'down', key: down.key, ...(down.code !== undefined ? { code: down.code } : {}),
     altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
   }, { ...core.ctxNow(), keyReach: reach }).outcome === 'handled';
@@ -56,7 +53,7 @@ const OVER_ONLY: KeyReach = { held: false, over: true };
  * what they hold and drops it from `held`; `cross` moves what they hold to the view the pointer moved into.
  */
 export function followPointer(
-  core: Pick<DispatchCore, 'dispatch' | 'dispatcherNow' | 'routeAt' | 'routedView' | 'setRoutedView'>,
+  core: Pick<DispatchCore, 'dispatch' | 'saveRoute' | 'routeAt' | 'routedView' | 'setRoutedView' | 'restoreRoute'>,
   down: ReadonlyMap<string, DownKey>,
   held: Map<string, HeldKey>,
 ): {
@@ -68,26 +65,26 @@ export function followPointer(
    *  released there and pressed again here. */
   cross: (e: PointerReach) => void;
 } {
-  let previous: { on: Dispatcher; view: string | null } | undefined;
+  let previous: SavedRoute | undefined;
   const route = (e: PointerReach) => {
     core.routeAt(e.pointerId, e.clientX, e.clientY);
-    return { on: core.dispatcherNow(), view: core.routedView() };
+    return core.saveRoute();
   };
 
-  const arrive = (e: PointerReach, { on, view } = route(e)): void => {
-    previous = { on, view };
+  const arrive = (e: PointerReach, at = route(e)): void => {
+    previous = at;
     for (const [physical, { key, code, withCmd, field, altGr }] of down) {
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
-      core.setRoutedView(view);
+      core.setRoutedView(at.id);
       const codeField = code !== undefined ? { code } : {};
       const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
       const pressAs = (altKey: boolean, ctrlKey: boolean): boolean => core.dispatch({
         kind: 'keyHeld', key, ...codeField, phase: 'down', altKey, ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-      }, on, reach) === 'handled';
+      }, at.dispatcher, reach) === 'handled';
       // As the keystroke itself tried it: the chord as reported, then the character AltGr typed, with no Ctrl or Alt.
       if (pressAs(e.altKey, e.ctrlKey) || (altGr === true && pressAs(false, false))) {
-        held.set(physical, { key, ...codeField, withCmd, on, view: core.routedView() });
+        held.set(physical, { key, ...codeField, withCmd, ...at });
       }
     }
   };
@@ -119,10 +116,9 @@ export function followPointer(
     }
     const routed = core.routedView();
     const next = route(e);
-    const { on, view } = next;
     core.setRoutedView(routed);
-    const away = [...held].filter(([, h]) => stillHeld(h) && (h.on !== on || h.view !== view));
-    const crossed = previous?.on !== on || previous.view !== view;
+    const away = [...held].filter(([, h]) => stillHeld(h) && !sameRoute(h, next));
+    const crossed = previous === undefined || !sameRoute(previous, next);
     // A key another binding holds stays in `away` for as long as it is down, and is no reason to press the rest again.
     if (!release(away) && !crossed) return;
     try {

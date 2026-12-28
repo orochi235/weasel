@@ -10,12 +10,15 @@ import { useGestureDispatcher } from './useGestureDispatcher';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useAction, useActionsRegistry } from '../actions/ActionsProvider';
+import { heldKeySpec } from '../actions/toolOffhand';
 import type { Action } from '../actions/action';
 
-function mount(): string[] {
+function mount(platform = 'MacIntel', modifier = false): string[] {
   const log: string[] = [];
   const hold: Action = {
-    id: 'test.cmdHold', label: 'hold', defaultBinding: { kind: 'keyHeld', key: 'h', mods: { meta: true } },
+    id: 'test.cmdHold', label: 'hold', defaultBinding: modifier
+      ? heldKeySpec('Shift')
+      : { kind: 'keyHeld', key: 'h', mods: { meta: true } },
     invoker: {
       timing: 'ongoing',
       start: () => { log.push('start'); return { onEnd: () => { log.push('end'); } }; },
@@ -28,13 +31,20 @@ function mount(): string[] {
     useGestureDispatcher({ canvasRef, actions: registry!, entriesById: new Map() });
     return <canvas ref={canvasRef} />;
   }
-  render(
-    <DepRegistryProvider>
-      <ActiveToolContextProvider>
-        <ActionsProvider><Mount /></ActionsProvider>
-      </ActiveToolContextProvider>
-    </DepRegistryProvider>,
-  );
+  const original = Object.getOwnPropertyDescriptor(navigator, 'platform');
+  Object.defineProperty(navigator, 'platform', { configurable: true, value: platform });
+  try {
+    render(
+      <DepRegistryProvider>
+        <ActiveToolContextProvider>
+          <ActionsProvider><Mount /></ActionsProvider>
+        </ActiveToolContextProvider>
+      </DepRegistryProvider>,
+    );
+  } finally {
+    if (original) Object.defineProperty(navigator, 'platform', original);
+    else Reflect.deleteProperty(navigator, 'platform');
+  }
   return log;
 }
 
@@ -60,4 +70,24 @@ describe('a key held with Cmd', () => {
     key('keyup', { key: 'Meta', code: 'MetaLeft' });
     expect(log).toEqual(['start', 'end']);
   });
+});
+
+it('leaves a key held after Meta comes up on Linux', () => {
+  const log = mount('Linux x86_64');
+  key('keydown', { key: 'Meta', code: 'MetaLeft', metaKey: true });
+  key('keydown', { key: 'h', code: 'KeyH', metaKey: true });
+  key('keyup', { key: 'Meta', code: 'MetaLeft' });
+  expect(log).toEqual(['start']);
+  key('keyup', { key: 'h', code: 'KeyH' });
+  expect(log).toEqual(['start', 'end']);
+});
+
+it('leaves Shift held after Command comes up on macOS', () => {
+  const log = mount('MacIntel', true);
+  key('keydown', { key: 'Shift', code: 'ShiftLeft', shiftKey: true });
+  key('keydown', { key: 'Meta', code: 'MetaLeft', metaKey: true, shiftKey: true });
+  key('keyup', { key: 'Meta', code: 'MetaLeft', shiftKey: true });
+  expect(log).toEqual(['start']);
+  key('keyup', { key: 'Shift', code: 'ShiftLeft' });
+  expect(log).toEqual(['start', 'end']);
 });
