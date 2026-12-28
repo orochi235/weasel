@@ -395,3 +395,12 @@ describe('rewriteIconCalls on a local that shadows the import', () => {
     expect(refs(src)).toEqual(['core:other', 'core:outside']);
   });
 });
+
+it('keeps a rewritten parenthesized statement separate from its preceding keyword', () => {
+  const prefix = `import { icon } from './icons.gen';\n`;
+  const code = prefix + `if (enabled) show(); else(icon)('undo'); do(icon)('undo'); while (false);`;
+  const rewritten = rewriteIconCalls(code, 'a.js', ns)!.code;
+  expect(collectIconRefs(rewritten, 'a.js')).toEqual(['core:undo']);
+  expect(rewritten).toContain('else void');
+  expect(rewritten).toContain('do void');
+});
