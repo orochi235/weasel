@@ -162,7 +162,9 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
 function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
   if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read);
   if (leaf.kind === 'union') {
-    const variant = prefVariantOf(leaf as PrefUnion, value);
+    const union = leaf as PrefUnion;
+    const variant = prefVariantOf(union, value);
+    if (rest === union.tag && variant !== undefined) return variant[0];
     return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read);
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
