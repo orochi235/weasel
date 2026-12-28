@@ -6,7 +6,7 @@ import { inForce, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEditResult } from './saveScales';
 import { applyTokenEdits, unpinTokens } from './saveTokens';
 import { editedScales, type UnsavedScale } from './themeScales';
-import { chainOf, fileOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
+import { chainOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
 import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
 
@@ -14,8 +14,11 @@ import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, 
 /** How far a save got: reading the file, applying the edits to it, writing it, or clearing what it wrote. */
 type Stage = 'read' | 'edit' | 'write' | 'clear';
 
+/** What a message calls the theme `name`, whose file only the theme store knows the place of. */
+const called = (name: string): string => `the ${name} theme`;
+
 /** What a save that threw at `stage` says. Only a request that never reached the dev server is one it did not answer. */
-function failure(stage: Stage, error: unknown, file: string): string {
+function failure(stage: Stage, error: unknown, theme: string): string {
   const why = error instanceof Error ? error.message : String(error);
   switch (stage) {
     case 'read':
@@ -23,11 +26,11 @@ function failure(stage: Stage, error: unknown, file: string): string {
       // fetch rejects with a TypeError when no answer comes; an answer it could not use is any other error.
       return error instanceof TypeError
         ? `Saving needs forge's dev server, which did not answer: ${why}`
-        : `forge's dev server could not ${stage} ${file}: ${why}`;
+        : `forge's dev server could not ${stage} ${theme}: ${why}`;
     case 'edit':
-      return `The edits could not be applied to ${file}, so nothing was written: ${why}`;
+      return `The edits could not be applied to ${theme}, so nothing was written: ${why}`;
     case 'clear':
-      return `Saved to ${file}, but the trial’s edits could not be cleared: ${why}`;
+      return `Saved to ${theme}, but the trial’s edits could not be cleared: ${why}`;
   }
 }
 
@@ -165,23 +168,23 @@ type Written = { readonly refused: string } | { readonly edits: ThemeEdits };
  * each stage as it starts to `at`.
  */
 async function writeEdits(api: ThemeApi, { name, chain: shown, selection }: TrialTheme, before: VarsState, at: (stage: Stage) => void): Promise<Written> {
-  const file = fileOf(name);
+  const title = called(name);
   const stored = await api.get(name);
   at('edit');
-  if (!isKnown(name, stored.definition)) return { refused: `${file} has changed since this page loaded. Reload to edit against it.` };
+  if (!isKnown(name, stored.definition)) return { refused: `The ${name} theme has changed since this page loaded. Reload to edit against it.` };
   const chain = chainOf(stored.definition, (theme) => shown?.lookup(theme));
   const edits = editsIn(before, { chain, selection });
-  if (isEmpty(edits)) return { refused: `Nothing here has a place in ${file}.` };
+  if (isEmpty(edits)) return { refused: `Nothing here has a place in ${title}.` };
   const next = applyEdits(chain, edits, selection);
   if (!next.ok) return { refused: next.message };
   at('write');
   const result = await api.put(name, next.definition, stored.hash);
-  if (result.status === 'conflict') return { refused: `${file} changed on disk while saving. Nothing was written; reload to edit against it.` };
+  if (result.status === 'conflict') return { refused: `The ${name} theme’s file changed on disk while saving. Nothing was written; reload to edit against it.` };
   if (result.status === 'invalid') return { refused: result.message };
   noteWritten(name, next.definition);
   if (!result.regenerated && result.problems.length > 0) {
     // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
-    return { refused: `Saved to ${file}, but the tokens were not regenerated: ${result.problems.join('; ')}. The edits stay in the trial.` };
+    return { refused: `Saved to ${title}, but the tokens were not regenerated: ${result.problems.join('; ')}. The edits stay in the trial.` };
   }
   noteGenerated(name, next.definition);
   return { edits };
@@ -209,7 +212,7 @@ export function useThemeSave({ theme, themeApi, state, history, trialId = null }
 
   const save = async () => {
     if (saveRecordOf(key)?.saving) return;
-    const file = fileOf(theme.name);
+    const title = called(theme.name);
     const before = history.committed();
     if (isEmpty(editsIn(before, theme))) return;
     startSave(key, theme.name);
@@ -226,9 +229,9 @@ export function useThemeSave({ theme, themeApi, state, history, trialId = null }
       const { edits } = written;
       stage = 'clear';
       history.settle(before, withoutSaved(edits, before));
-      report({ outcome: 'saved', text: edits.leftOut.length > 0 ? `Saved to ${file}, except the edits listed.` : `Saved to ${file}.` });
+      report({ outcome: 'saved', text: edits.leftOut.length > 0 ? `Saved to ${title}, except the edits listed.` : `Saved to ${title}.` });
     } catch (e) {
-      report({ outcome: 'error', text: failure(stage, e, file) });
+      report({ outcome: 'error', text: failure(stage, e, title) });
     }
   };
 

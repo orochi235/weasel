@@ -490,7 +490,7 @@ describe('CssVarsPanel', () => {
     await editFontBase(String(editedBase));
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const put = calls.find((c) => c.init?.method === 'PUT');
     expect(put?.url).toMatch(/\/__theme\/weasel$/);
     const body = JSON.parse(String(put?.init?.body));
@@ -522,7 +522,7 @@ describe('CssVarsPanel', () => {
     await flush();
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, comfortable: editedBase });
     expect(derive(body.definition).tokens[step.replace('--wzl-', '')]?.value).toBe('19px');
@@ -564,7 +564,7 @@ describe('CssVarsPanel', () => {
     await edit('--wzl-gray-50', '#123456');
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     expect(body.definition.pins['gray-50']).toEqual({ ...(weasel.pins?.['gray-50'] as object), value: '#123456' });
     expect(body.definition.semantics['surface-sunken']).toEqual(weasel.semantics?.['surface-sunken']);
@@ -592,7 +592,7 @@ describe('CssVarsPanel', () => {
     await flush();
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     const pin = weasel.pins?.['accent-strong'] as unknown as { dark: object; light: object };
     expect(body.definition.pins['accent-strong']).toEqual({ ...pin, light: { ...pin.light, value: '#123456' } });
@@ -607,14 +607,14 @@ describe('CssVarsPanel', () => {
     await editFontBase('16');
 
     fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
+    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to the weasel theme.'));
     const body = JSON.parse(String(calls.find((c) => c.init?.method === 'PUT')?.init?.body));
     expect(body.definition.seeds['ui-base']).toEqual({ ...uiBase, compact: 16 });
   });
 
   it('offers no save while the trial shows a theme with no definition file, and says so', async () => {
     location.hash = '#/x--a';
-    const theme = { label: 'Theme', default: 'win9x', options: ['weasel', 'win9x'].map((value) => ({ value, label: value })) };
+    const theme = { label: 'Theme', default: 'unfiled', options: ['weasel', 'unfiled'].map((value) => ({ value, label: value })) };
     const config = { globals: { theme }, trialTheme: (globals: Readonly<Record<string, unknown>>) => String(globals.theme) };
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={config} storage={createMemoryAdapter()} />);
     const { received } = await openTrial('A');

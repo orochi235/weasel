@@ -1,7 +1,7 @@
 import { type AxisChoice, type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
-import { type Lookup, mergeChain } from '@weasel-js/theme/engine';
+import { httpThemeApi, type Lookup, mergeChain, type ThemeApi } from '@weasel-js/theme/engine';
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { StoryGlobals } from '../../protocol/messages';
 import { useTrialSelection } from './useTrialSelection';
 
@@ -9,9 +9,6 @@ import { useTrialSelection } from './useTrialSelection';
 export const DEFAULT_THEME = 'weasel';
 export const TOKEN_PREFIX = '--wzl-';
 const NO_AXES: AxisDefs = {};
-
-/** The definition file a save of `theme` writes. */
-export const fileOf = (theme: string): string => `themes/${theme}.json`;
 
 /**
  * The definition of each theme this page last wrote. A save whose tokens were not regenerated leaves `THEME_SOURCES`
@@ -34,21 +31,48 @@ export function noteWritten(theme: string, definition: ThemeDefinition): void {
 
 /** The last definition of each theme this page wrote and the tokens were regenerated from, which trials now show. */
 const generated = new Map<string, ThemeDefinition>();
-/** Tells every mounted panel that `generated` changed, so a save landing from another trial reaches the focused one. */
-const generatedChanged = createEmitter();
+/** The definitions the theme store holds that `THEME_SOURCES`, which has only the emitting themes, lacks. */
+const listed = new Map<string, ThemeDefinition>();
+/** Tells every mounted panel that a shown definition changed, so a save landing from another trial reaches the focused one. */
+const shownChanged = createEmitter();
 
-/** The definition of `theme` its trials show: the one this page last regenerated tokens from, or the one it was built from. */
-export const shownDefinition = (theme: string): ThemeDefinition | undefined => generated.get(theme) ?? getOwn(THEME_SOURCES, theme);
+/**
+ * The definition of `theme` its trials show: the one this page last regenerated tokens from, the one it was built from,
+ * or the one the theme store listed.
+ */
+export const shownDefinition = (theme: string): ThemeDefinition | undefined =>
+  generated.get(theme) ?? getOwn(THEME_SOURCES, theme) ?? listed.get(theme);
+
+/** The one listing of the theme store this page makes, unless it fails, when the next theme with no definition asks again. */
+let listing: Promise<void> | null = null;
+
+function listThemes(api: ThemeApi): void {
+  if (listing) return;
+  const asked: Promise<void> = api.list().then(
+    (themes) => {
+      if (listing !== asked) return;
+      for (const { name, definition } of themes) if (!Object.hasOwn(THEME_SOURCES, name)) listed.set(name, definition);
+      shownChanged.emit();
+    },
+    // With no theme store to answer, the theme has no definition a save could reach.
+    () => {
+      if (listing === asked) listing = null;
+    },
+  );
+  listing = asked;
+}
 
 export function noteGenerated(theme: string, definition: ThemeDefinition): void {
   generated.set(theme, definition);
-  generatedChanged.emit();
+  shownChanged.emit();
 }
 
-/** Drops what this page wrote, as reloading it does. */
+/** Drops what this page wrote and listed, as reloading it does. */
 export function forgetWritten(): void {
   written.clear();
   generated.clear();
+  listed.clear();
+  listing = null;
 }
 
 /** A theme's definition and everything it extends. */
@@ -97,10 +121,17 @@ export interface TrialTheme extends ShownTheme {
   readonly name: string;
 }
 
-/** The theme `name` as a trial rendering under `globals` shows it. */
-export function useTrialTheme(name: string, globals: StoryGlobals): TrialTheme {
+/**
+ * The theme `name` as a trial rendering under `globals` shows it. A theme the page was built without is looked for in
+ * the theme store, `themeApi` or the dev server's, and has no definition until the store lists it.
+ */
+export function useTrialTheme(name: string, globals: StoryGlobals, themeApi?: ThemeApi): TrialTheme {
   const read = useCallback(() => shownChain(name), [name]);
-  const chain = useSyncExternalStore(generatedChanged.subscribe, read, read);
+  const chain = useSyncExternalStore(shownChanged.subscribe, read, read);
+  const unknown = chain === undefined;
+  useEffect(() => {
+    if (unknown) listThemes(themeApi ?? httpThemeApi());
+  }, [unknown, name, themeApi]);
   const selection = useTrialSelection(chain?.merged.axes ?? NO_AXES, globals);
   return useMemo(() => ({ name, chain, selection }), [name, chain, selection]);
 }

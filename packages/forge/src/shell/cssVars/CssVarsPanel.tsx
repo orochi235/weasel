@@ -78,7 +78,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const { tab, setTab, filter, setFilter } = view;
   const trialId = useTrialId();
   const frame = useTrialFrame(trialId);
-  const theme = useTrialTheme(themeName, globals);
+  const theme = useTrialTheme(themeName, globals, themeApi);
   const { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview } = useVarsEdits(theme);
   const [folds, setFolds] = usePersistedState<Partial<Record<TokenCategory, boolean>>>(
     'fg-css-vars-folds',

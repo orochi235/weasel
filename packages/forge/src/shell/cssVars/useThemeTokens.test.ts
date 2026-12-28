@@ -12,10 +12,10 @@ const valueOf = (theme: TrialTheme, vars: readonly CssVarReport[], name: string)
   renderHook(() => useThemeTokens(theme, vars)).result.current.find((token) => token.name === name)?.value;
 
 it('shows a trial under another theme the value its frame reports for a token no stylesheet references, and nothing of weasel’s before', () => {
-  const win9x: TrialTheme = { name: 'win9x', chain: undefined, selection: {} };
+  const unfiled: TrialTheme = { name: 'unfiled', chain: undefined, selection: {} };
   const reported = [{ name: '--wzl-radius-md', value: '0px', overridden: false, used: false, unreferenced: true }];
-  expect(valueOf(win9x, reported, '--wzl-radius-md')).toBe('0px');
-  expect(valueOf(win9x, [], '--wzl-radius-md')).toBe('');
+  expect(valueOf(unfiled, reported, '--wzl-radius-md')).toBe('0px');
+  expect(valueOf(unfiled, [], '--wzl-radius-md')).toBe('');
 });
 
 it('falls back to the definition this page last wrote for a token the frame has not reported, until a report says otherwise', () => {

@@ -82,7 +82,7 @@ describe('useThemeSave', () => {
     answer = saved();
     await save();
     expect(puts).toHaveLength(2);
-    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to the weasel theme.' });
     expect(history.settle).toHaveBeenCalledOnce();
   });
 
@@ -94,6 +94,25 @@ describe('useThemeSave', () => {
     await save();
     expect(puts).toHaveLength(1);
     expect(result.current.notice).toEqual({ outcome: 'error', text: expect.stringContaining('has changed since this page loaded') });
+  });
+
+  it('saves into a theme only the theme store has, which regenerates no tokens', async () => {
+    const win: ThemeDefinition = { name: 'win', extends: 'weasel', pins: { surface: { by: 'mode', dark: '#2a2a2a', light: '#c0c0c0' } } };
+    const { api, puts, replace } = store(() => saved({ regenerated: false }));
+    replace(win);
+    const listing: ThemeApi = { ...api, list: async () => [{ name: 'win', hash: 'h1', emits: false, definition: win }] };
+    const overrides = { '--wzl-surface': '#111111' };
+    const history = fakeHistory(overrides);
+    const { result } = renderHook(() =>
+      useThemeSave({ theme: useTrialTheme('win', {}, listing), themeApi: listing, state: { overrides, scales: {} }, history }),
+    );
+    expect(result.current.unsavable).toBe(true);
+    await act(async () => {});
+    expect(result.current).toMatchObject({ unsavable: false, pending: true });
+    await act(() => result.current.save());
+    expect(puts).toEqual([{ ...win, pins: { surface: { by: 'mode', dark: '#111111', light: '#c0c0c0' } } }]);
+    expect(history.settle).toHaveBeenCalledOnce();
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to the win theme.' });
   });
 
   it('says the dev server did not answer only when the request never reached it', async () => {
@@ -112,7 +131,7 @@ describe('useThemeSave', () => {
     await save();
     expect(result.current.notice).toEqual({
       outcome: 'error',
-      text: "forge's dev server could not read themes/weasel.json: 500 Internal Server Error",
+      text: "forge's dev server could not read the weasel theme: 500 Internal Server Error",
     });
   });
 
@@ -127,7 +146,7 @@ describe('useThemeSave', () => {
     expect(puts).toHaveLength(1);
     expect(result.current.notice).toEqual({
       outcome: 'error',
-      text: 'Saved to themes/weasel.json, but the trial’s edits could not be cleared: boom',
+      text: 'Saved to the weasel theme, but the trial’s edits could not be cleared: boom',
     });
   });
 
@@ -186,7 +205,7 @@ describe('what a save leaves out', () => {
     const { result, save } = mount(api, { '--wzl-bevel-raised': 'none', '--wzl-gray-50': '#123456' });
     await save();
     expect(puts).toHaveLength(1);
-    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json, except the edits listed.' });
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to the weasel theme, except the edits listed.' });
   });
 });
 
@@ -226,7 +245,7 @@ describe('a save notice', () => {
     const { api } = store(saved);
     const { result, rerender, move, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
     await save();
-    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to the weasel theme.' });
     rerender({ theme: DEFAULT_THEME });
     expect(result.current.notice?.outcome).toBe('saved');
     move({ '--wzl-gray-50': '#654321' });
@@ -239,7 +258,7 @@ describe('a save notice', () => {
     const { result, rerender, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
     await save();
     expect(result.current.notice?.outcome).toBe('saved');
-    rerender({ theme: 'win9x' });
+    rerender({ theme: 'unfiled' });
     expect(result.current.notice).toBeNull();
   });
 });
