@@ -73,29 +73,36 @@ export function useOngoingAction<Id extends string>(
     /** Move the open edit to `params`, or open one there: the dispatcher may
      *  have ended the one this control held, and one opened on an earlier id
      *  or in an earlier registry is committed rather than handed the new action's params. */
-    const drive = (params: InvokeParams<Id>): boolean => {
+    const drive = (params: InvokeParams<Id>): UiOngoingControl<InvokeParams<Id>> | null => {
       const now: Source = { id: idRef.current, reg: regRef.current };
       const open = ctrlRef.current;
       if (open?.ctrl.active && sameSource(open, now)) {
         open.ctrl.update(params);
-        return open.ctrl.active;
+        return open.ctrl;
       }
-      if (open?.ctrl.active) endFor('commit');
+      if (open?.ctrl.active) {
+        endFor('commit');
+        if (ctrlRef.current?.ctrl.active) return null;
+      }
       const ctrl = now.reg?.begin(now.id as Id, params) ?? null;
-      ctrlRef.current = ctrl ? { ...now, ctrl } : null;
-      ctrl?.onEnded(() => {
+      if (!ctrl?.active) return null;
+      ctrlRef.current = { ...now, ctrl };
+      ctrl.onEnded(() => {
         // This handle's own endings let go of the control first.
         if (ctrlRef.current?.ctrl !== ctrl) return;
         ctrlRef.current = null;
         onEnded.current?.();
       });
-      return ctrl?.active ?? false;
+      return ctrl;
     };
     const edit: OngoingAction<InvokeParams<Id>> = {
-      input: drive,
+      input(params) {
+        drive(params);
+        return ctrlRef.current?.ctrl.active ?? false;
+      },
       commit(params) {
-        if (params !== undefined) drive(params);
-        endFor('commit');
+        const ctrl = params === undefined ? ctrlRef.current?.ctrl : drive(params);
+        if (ctrl?.active && ctrlRef.current?.ctrl === ctrl) endFor('commit');
       },
       cancel() {
         endFor('cancel');
