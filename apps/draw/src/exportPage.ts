@@ -24,7 +24,7 @@ export function registerDrawExports(): () => void {
 
 
 /** The options of draw's own a format may be handed. */
-interface DrawExportOptions extends ExportOptions { scale?: number; title?: string }
+interface DrawExportOptions extends ExportOptions { scale?: number; title?: string | ((region: ExportRegion) => string) }
 
 /** Those of `own` that `format` lists, as `pickExportOptions` reads them: a format that lists none gets none. */
 const ownOptionsFor = (format: ExportFormat, own: DrawExportOptions): Partial<DrawExportOptions> =>
@@ -35,8 +35,9 @@ const ownOptionsFor = (format: ExportFormat, own: DrawExportOptions): Partial<Dr
 async function writeExport(
   format: ExportFormat, title: string, doc: SavedDoc, write: (opts: ExportOptions & Record<string, unknown>) => Promise<Blob>,
   nameOf: () => string = () => title,
+  titleOf: DrawExportOptions['title'] = title,
 ): Promise<void> {
-  const own = ownOptionsFor(format, { scale: PNG_SCALE, title });
+  const own = ownOptionsFor(format, { scale: PNG_SCALE, title: titleOf });
   await downloadExport(async (warn) => {
     const blob = await write({ ...own, background: doc.backgroundColor, onDiagnostic: (d) => warn(d.message) });
     return { blob, name: `${nameOf()}.${format.extension}` };
@@ -62,6 +63,7 @@ export function exportPagesFile(scene: DrawScene, format: ExportFormat, pages: r
     format, title, doc,
     (opts) => exportRegions(scene, (read) => (drawn = source(read)), format.id, opts),
     () => (drawn ? nameFor(drawn) : title),
+    (region) => nameFor([region]),
   );
 }
 
