@@ -96,9 +96,18 @@ function useThumbs(initial: () => Thumb[], controls: SliderControls) {
   return [next, setThumbs] as const;
 }
 
+function linearDomainOf(min: number, max: number): { min: number; max: number } {
+  const low = Number.isFinite(min) ? min : 0;
+  const high = Number.isFinite(max) ? max : 1;
+  if (low !== high) return { min: Math.min(low, high), max: Math.max(low, high) };
+  const span = Math.max(1, Math.abs(low) * Number.EPSILON);
+  return low >= 0 ? { min: low - span, max: low } : { min: low, max: low + span };
+}
+
 function Wrapper({ initial, ...rest }: { initial: Thumb[] } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
-  const [thumbs, setThumbs] = useThumbs(() => initial, rest);
-  return <Slider {...rest} thumbs={thumbs} onInput={setThumbs} />;
+  const args = { ...rest, ...linearDomainOf(rest.min, rest.max) };
+  const [thumbs, setThumbs] = useThumbs(() => initial, args);
+  return <Slider {...args} thumbs={thumbs} onInput={setThumbs} />;
 }
 
 export const Single: Story = {
@@ -265,7 +274,8 @@ export const ThumbFit: Story = {
   },
 };
 
-function ActiveRangeHatchStory({ args }: { args: Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' | 'renderTrack'> }) {
+function ActiveRangeHatchStory({ args: controls }: { args: Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' | 'renderTrack'> }) {
+  const args = { ...controls, ...linearDomainOf(controls.min, controls.max) };
   const [thumbs, setThumbs] = useThumbs(() => [
     { value: 0.3, shape: 'notched' },
     { value: 0.75, shape: 'notched' },
@@ -423,11 +433,12 @@ function countedTo(thumbs: Thumb[], count: number, min: number, max: number): Th
 function PlaygroundView({
   thumbCount,
   setCount,
-  ...sliderArgs
+  ...controls
 }: {
   thumbCount: number;
   setCount: (n: number) => void;
 } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
+  const sliderArgs = { ...controls, ...linearDomainOf(controls.min, controls.max) };
   const { min, max } = sliderArgs;
   const [kept, setThumbs] = useThumbs(() => evenlySpacedThumbs(thumbCount, min, max), sliderArgs);
   const thumbs = countedTo(kept, thumbCount, min, max);

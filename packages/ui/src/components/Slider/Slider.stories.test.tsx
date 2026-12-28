@@ -24,6 +24,15 @@ const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttr
 const drawn = (story: typeof Single, controls: Record<string, unknown> = {}) => <>{story.render!({ ...meta.args, ...story.args, ...controls } as never, {} as never)}</>;
 
 describe('Slider stories, their controls edited', () => {
+  it('keeps both ends reachable when Min crosses Max', () => {
+    render(drawn(Single, { min: 2, max: 1 }));
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'End' });
+    const end = values()[0]!;
+    fireEvent.keyDown(thumb, { key: 'Home' });
+    expect(values()[0]).toBeLessThan(end);
+  });
+
   it('keeps a thumb inside a range shrunk under it', () => {
     const { rerender } = render(drawn(Single));
     rerender(drawn(Single, { max: 0.2 }));
