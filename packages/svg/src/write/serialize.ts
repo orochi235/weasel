@@ -4,7 +4,7 @@
  */
 
 import { cutStamp } from '../stroke/cutStamp';
-import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
+import { escapeAttr, escapeText, getOwn, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { idsInMeta, metaAttrList, metaAttrsXml, metaElementsXml } from '../meta/metaXml';
 import type { SerializeOptions } from './serializeOptions';
@@ -54,12 +54,15 @@ import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
 export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): string {
   ({ nodes: given, opts } = reservePrivateNamespace(given, opts));
   const scope = idPrefixOf(opts.idPrefix);
-  const registry = new PaintServerRegistry(idsIn(given, scope, idsInMeta(opts.documentMeta)), scope);
   // Once per message: a hundred inner-aligned strokes are one fact.
   const warnings = new Warnings();
   const warn: Warn = (m) => warnings.add(m);
   const moded = withTextMode(given, opts.text ?? 'live', warn);
   const nodes = strokesAsWritten(moded.nodes);
+  const reserved = idsIn(given, scope, idsInMeta(opts.documentMeta));
+  const attrsOf = opts.decorate?.attrsOf?.bind(opts.decorate);
+  const decorated = attrsOf ? collectDecorationAttrs(nodes, attrsOf, reserved) : undefined;
+  const registry = new PaintServerRegistry(reserved, scope);
   const text: TextWriting = { layoutOf: opts.textLayout, families: moded.families };
   registerPaintServers(nodes, registry);
 
@@ -72,7 +75,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   }
   // Written first: a marker's def is registered as an element references it,
   // which decides whether its head is seated.
-  const marks: Marks = { scope, decorate: opts.decorate };
+  const marks: Marks = { scope, decorate: opts.decorate, decorated };
   const bodyXml = nodes.map((n) => nodeXml(n, registry, namespaces, warn, text, NOTHING_PAINTED, marks)).join('');
 
   const rootAttrs: string[] = [`xmlns="http://www.w3.org/2000/svg"`];
@@ -140,7 +143,12 @@ interface TextWriting {
 }
 
 /** What names and decorates a node as it is written: the scope its id is written under, and the caller's decoration. */
-interface Marks { scope: string; decorate?: SerializeOptions['decorate'] }
+type DecorationAttrs = Readonly<Record<string, string>>;
+interface Marks {
+  scope: string;
+  decorate?: SerializeOptions['decorate'];
+  decorated?: ReadonlyMap<SvgNode, DecorationAttrs>;
+}
 const UNMARKED: Marks = { scope: '' };
 
 function decorationOf<T>(
@@ -148,6 +156,22 @@ function decorationOf<T>(
 ): T | undefined {
   if (!lookup || node.id === undefined) return undefined;
   return lookup(node.id) ?? (node.copyOf === undefined ? undefined : lookup(node.copyOf));
+}
+
+function collectDecorationAttrs(
+  nodes: readonly SvgNode[], attrsOf: (id: string) => DecorationAttrs | undefined, reserved: string[],
+  attrs = new Map<SvgNode, DecorationAttrs>(),
+): Map<SvgNode, DecorationAttrs> {
+  for (const node of nodes) {
+    if (node.kind === 'group') collectDecorationAttrs(node.children, attrsOf, reserved, attrs);
+    const decoration = decorationOf(node, attrsOf);
+    if (decoration) {
+      attrs.set(node, decoration);
+      const id = getOwn(decoration, 'xml:id');
+      if (id !== undefined) reserved.push(id);
+    }
+  }
+  return attrs;
 }
 
 function nodeXml(
@@ -167,7 +191,7 @@ function nodeXml(
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
   // A copy takes its source's decoration where none names it.
-  const { id: renamed, ...attrs } = decorationOf(node, decorate.attrsOf?.bind(decorate)) ?? {};
+  const { id: renamed, ...attrs } = marks.decorated?.get(node) ?? {};
   if (renamed !== undefined && renamed !== id && renamed !== scope + id) {
     warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
