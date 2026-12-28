@@ -160,4 +160,11 @@ describe('remapping perspective bounds', () => {
     const got = screenOf(vp, aabbOfPose(remappedPose(vp, aabbOfPose, pose, src, dst)));
     expect(size(got)).toBeCloseTo(size(src), 3);
   });
+
+  it('solves a resize whose initial estimate touches the near plane', () => {
+    const vp = viewport(2);
+    const src = screenOf(vp, aabbOfPose(cube));
+    const dst = { x: src.x - src.width / 2, y: src.y - src.height / 2, width: src.width * 2, height: src.height * 2 };
+    expect(remappedPose(vp, aabbOfPose, cube, src, dst).scale.x).toBeCloseTo(1.6, 6);
+  });
 });

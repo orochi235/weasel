@@ -26,9 +26,11 @@ export function rootNear(
     const here = at;
     const slopes: number[][] = [];
     for (const [k, { step }] of unknowns.entries()) {
-      const there = miss(x.map((v, j) => (j === k ? v + step : v)));
+      const sample = (offset: number) => miss(x.map((v, j) => (j === k ? v + offset : v)));
+      const ahead = sample(step);
+      const there = ahead ?? sample(-step);
       if (!there) return null;
-      slopes.push(there.map((v, j) => (v - here[j]!) / step));
+      slopes.push(there.map((v, j) => (v - here[j]!) / (ahead ? step : -step)));
     }
     const move = solveLeastSquares(slopes, here);
     let next: { x: number[]; at: readonly number[] } | null = null;
