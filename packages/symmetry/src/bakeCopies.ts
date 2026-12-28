@@ -1,7 +1,7 @@
 import { deepEqual } from '@weasel-js/registry';
 import type { Affine, Point } from '@weasel-js/geom';
 import {
-  statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
+  definesFrame, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { carryPose, isBox, type BoxPose } from './carry';
 import { localPoseUnder } from './frames';
@@ -37,6 +37,7 @@ export function unshown<P extends BoxPose>(pose: P, shift: Point): P {
 /** How far `ids` show from where they are stored, read off the first of them with a box pose. */
 export function shownShift(scene: AnyScene, ids: readonly NodeId[]): Point {
   for (const id of ids) {
+    if (!definesFrame(scene.get(id)!)) continue;
     const shown = worldPoseOf(scene, id, 'shown');
     const doc = worldPoseOf(scene, id, 'document');
     if (isBox(shown) && isBox(doc)) return { x: shown.x - doc.x, y: shown.y - doc.y };

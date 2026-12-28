@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest';
+import { createScene, RIGID_POSE_COMPOSITION, unionOfChildren, worldPoseOf, type RectPose } from '@weasel-js/core';
+import { bakeSymmetry } from './bake';
+import { symmetryGroupSpec, symmetryRegistry } from './group';
+import { VERTICAL_AXIS } from './kinds';
+
+const box = (x: number) => ({ x, y: 0, width: 10, height: 10 });
+function setup(pan = 0.5) {
+  const scene = createScene<unknown, 'main' | 'near' | 'top', RectPose>({
+    systemLayers: [{ id: 'main' }, { id: 'near', parallax: { pan } }, { id: 'top' }],
+    registry: symmetryRegistry,
+    composition: RIGID_POSE_COMPOSITION,
+  });
+  const group = scene.add(symmetryGroupSpec({ layer: 'main', center: { x: 0, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } }) as never);
+  const bake = () => bakeSymmetry(scene as never, group)!;
+  const shown = (id: ReturnType<typeof scene.add>) => worldPoseOf(scene as never, id, 'shown') as RectPose;
+  return { scene, group, bake, shown };
+}
+
+it.each([1, 2])('keeps scroll through %i derived envelopes', (depth) => {
+  const { scene, group, bake, shown } = setup();
+  let parent = group;
+  for (let i = 0; i < depth; i++) {
+    parent = scene.add({ kind: 'group', layer: 'main', parent, pose: box(0), data: {}, dependsOn: 'children', derivePose: unionOfChildren as never });
+  }
+  const mark = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(20), data: {} });
+  scene.scroll.set(group, { x: 0, y: 100 });
+  const before = shown(mark);
+  bake();
+  const copy = [...scene.nodes.values()].find((n) => n.kind === 'mark' && n.id !== mark)!;
+  expect(shown(mark).y).toBe(before.y);
+  expect(shown(copy.id)).toMatchObject({ x: -30, y: before.y });
+});

@@ -1,4 +1,4 @@
-import { UNION_OF_CHILDREN, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
+import { UNION_OF_CHILDREN, heldInFrame, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene } from '@weasel-js/core';
 import { addInstance, clipFieldsOf, copyAll, keepShown, shownShift, unshown } from './bakeCopies';
 import { carryPose, isBox } from './carry';
 import { isSymmetryGroup } from './group';
@@ -71,7 +71,8 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
   const children = [...scene.childrenOf(id)];
   // The plain group derives its pose from its children, so it is no frame and scrolls nothing: a scrolled group's
   // children are stored where they showed.
-  const shownBefore = scene.scroll.get(id) === undefined ? null : children.map((c) => [c, worldPoseOf(scene, c, 'shown')] as const);
+  const held = heldInFrame(scene, id);
+  const shownBefore = scene.scroll.get(id) === undefined ? null : held.map((c) => [c, worldPoseOf(scene, c, 'shown')] as const);
   const unplaced = keepContentsPut(scene, id, () => {
     for (const child of children) scene.move(child, home);
   });
@@ -79,7 +80,7 @@ function bakeInBatch(scene: Scene<unknown, string, unknown>, id: NodeId): BakeRe
   if (unplaced.length > 0) {
     throw new Error(`bakeSymmetry: "${unplaced[0]}" would sit in a singular frame under the plain group, where it cannot stay where it drew`);
   }
-  const shift = shownShift(scene, children);
+  const shift = shownShift(scene, held);
   if (shownBefore !== null) keepShown(scene, shownBefore, shift);
   for (const m of copies) {
     const at = clipped && isBox(shownAt) ? addInstance(scene, group, plain, unshown(carryPose(shownAt, m), shift)) : plain;
