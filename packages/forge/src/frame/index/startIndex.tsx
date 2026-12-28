@@ -54,12 +54,13 @@ export function startIndex(options: StartIndexOptions): () => void {
   const { send } = channel;
   send({ type: 'ready', schema: describeSchema(f.schema({})), layout: 'fullscreen', viewport: null });
 
-  const wrapper = document.createElement('div');
+  const doc = container.ownerDocument;
+  const wrapper = doc.createElement('div');
   wrapper.className = 'fg-frame fg-frame--fullscreen';
   container.append(wrapper);
   const root = createKitRoot(wrapper, setup.icons);
-  const globalsTarget = createGlobalsTarget(document.documentElement, ':root');
-  const services = startFrameServices(document, send, setup.cssVarsScope);
+  const globalsTarget = createGlobalsTarget(doc.documentElement, ':root');
+  const services = startFrameServices(doc, send, setup.cssVarsScope);
   let globals: StoryGlobals | null = null;
   let cancelAnnounce: (() => void) | undefined;
   /** `init` and `inputs` messages received, as the shell counts them for a fault's `seq`. */
@@ -81,7 +82,7 @@ export function startIndex(options: StartIndexOptions): () => void {
       graph: null,
       globals,
       decorators: frameDecorators(setup),
-      workshopUrl: () => window.parent.location.href,
+      workshopUrl: () => doc.defaultView!.parent.location.href,
       open: (id) => send({ type: 'open', id }),
     });
     root.render(

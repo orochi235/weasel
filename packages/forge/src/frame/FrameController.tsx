@@ -57,13 +57,14 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
   const declared = story.globals && Object.keys(story.globals).length > 0 ? { globals: story.globals } : {};
   send({ type: 'ready', schema: describeSchema(story.config), layout: story.layout, viewport: story.viewport, ...declared });
 
-  const wrapper = document.createElement('div');
+  const doc = container.ownerDocument;
+  const wrapper = doc.createElement('div');
   wrapper.className = `fg-frame fg-frame--${story.layout}`;
   container.append(wrapper);
   const root = createKitRoot(wrapper, setup.icons);
 
-  const globalsTarget = createGlobalsTarget(document.documentElement, ':root');
-  const services = startFrameServices(document, send, setup.cssVarsScope);
+  const globalsTarget = createGlobalsTarget(doc.documentElement, ':root');
+  const services = startFrameServices(doc, send, setup.cssVarsScope);
   const session = createStorySession({
     story,
     root,

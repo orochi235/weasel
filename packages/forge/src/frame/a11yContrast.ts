@@ -107,7 +107,7 @@ function ownText(node: Element): string {
 }
 
 function textRects(node: Element): DOMRect[] {
-  const range = document.createRange();
+  const range = node.ownerDocument.createRange();
   const rects: DOMRect[] = [];
   for (const child of node.childNodes) {
     if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
