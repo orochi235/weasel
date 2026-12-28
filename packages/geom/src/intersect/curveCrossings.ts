@@ -144,7 +144,7 @@ function leafContacts(pair: CurvePair, p: Piece, q: Piece, strays: number): Para
 export function curveCrossings(a: Seg, b: Seg, maxHits: number): SegmentCrossing[] {
   const pair = curvePair(a, b);
   const found: Params[] = [];
-  const stack: Array<[Piece, Piece, number]> = [[{ pts: a, t0: 0, t1: 1 }, { pts: b, t0: 0, t1: 1 }, 0]];
+  const stack: Array<[Piece, Piece, number]> = [[{ pts: pair.a, t0: 0, t1: 1 }, { pts: pair.b, t0: 0, t1: 1 }, 0]];
   while (stack.length > 0 && found.length < maxHits) {
     const [p, q, depth] = stack.pop()!;
     const bp = boxOf(p.pts), bq = boxOf(q.pts);

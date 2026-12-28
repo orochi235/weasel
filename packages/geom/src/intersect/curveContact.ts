@@ -13,6 +13,7 @@ const NEAR_T = 1e-2;
 
 /** Two curves, with what settling a contact on them reads. */
 export interface CurvePair {
+  readonly origin: Point;
   readonly a: Seg;
   readonly b: Seg;
   /** The first derivative of each as a curve of its own. */
@@ -40,9 +41,15 @@ const slopeOf = (s: Seg, t: number): Point => (s.length === 1 ? { x: 0, y: 0 } :
 
 /** Segments `a` and `b` as a pair to look for contacts on. */
 export function curvePair(a: Seg, b: Seg): CurvePair {
-  let most = 0;
-  for (const s of [a, b]) for (const p of s) most = Math.max(most, Math.abs(p.x), Math.abs(p.y));
-  return { a, b, da: hodograph(a), db: hodograph(b), reach: 1e-12 * most };
+  const origin = a[0];
+  const localA = a.map((p) => minus(p, origin)), localB = b.map((p) => minus(p, origin));
+  let magnitude = 0, extent = 0;
+  for (const s of [a, b]) for (const p of s) magnitude = Math.max(magnitude, Math.abs(p.x), Math.abs(p.y));
+  for (const s of [localA, localB]) for (const p of s) extent = Math.max(extent, Math.abs(p.x), Math.abs(p.y));
+  return {
+    origin, a: localA, b: localB, da: hodograph(localA), db: hodograph(localB),
+    reach: 1e-12 * extent + 4 * Number.EPSILON * magnitude,
+  };
 }
 
 const gapAt = ({ a, b }: CurvePair, ta: number, tb: number): Point => minus(evalSeg(a, ta), evalSeg(b, tb));
@@ -172,7 +179,7 @@ export function sameContact(pair: CurvePair, p: Params, q: Params): boolean {
 }
 
 /** The crossing at `p`. */
-export function crossingAt({ a }: CurvePair, [ta, tb]: Params): SegmentCrossing {
+export function crossingAt({ a, origin }: CurvePair, [ta, tb]: Params): SegmentCrossing {
   const { x, y } = evalSeg(a, ta);
-  return { ta, tb, x, y };
+  return { ta, tb, x: x + origin.x, y: y + origin.y };
 }

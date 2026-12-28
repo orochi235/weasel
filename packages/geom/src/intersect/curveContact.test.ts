@@ -59,3 +59,10 @@ describe('two curves', () => {
     meets(curve(-3, -27, -1, 27, 1, -27, 3, 27), curve(-2, 0, 0.5, 0, 2, 0), [[0.5, (5 - Math.sqrt(17)) / 2]]);
   });
 });
+
+it('keeps parallel quadratics disjoint after translation', () => {
+  for (const x of [0, 1e8, -1e8]) {
+    expect(segmentCrossings(curve(x, 0, x + 5, 0, x + 10, 0),
+      curve(x, 5e-5, x + 5, 5e-5, x + 10, 5e-5))).toEqual([]);
+  }
+});
