@@ -223,10 +223,18 @@ function usePublishedDeps(
 function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
   const takenRef = useRef<HTMLElement | null | undefined>(undefined);
-  useElementTracking(ref, () => {
+  const committingRef = useRef(false);
+  const check = (): void => {
     if (takenRef.current === undefined || takenRef.current === ref.current) return;
     takenRef.current = ref.current;
     setSwaps((n) => n + 1);
+  };
+  // A host's callback ref is empty while the layout effects below it run, so its own commit is checked in the passive one.
+  useLayoutEffect(() => { committingRef.current = true; });
+  useElementTracking(ref, () => { if (!committingRef.current) check(); });
+  useEffect(() => {
+    committingRef.current = false;
+    check();
   });
   const take = useCallback(() => (takenRef.current = ref.current), [ref]);
   return [swaps, take];

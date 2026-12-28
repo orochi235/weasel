@@ -82,6 +82,32 @@ describe('a canvas element swapped under one ref', () => {
     expect(registry.holdsKeys()).toBe(true);
   });
 
+  it('keeps the listeners when a render hands the same element to a new callback ref', () => {
+    const held: RefObject<HTMLCanvasElement | null> = { current: null };
+    function Dispatch(): ReactNode {
+      useGestureDispatcher({
+        canvasRef: held, actions: useActionsRegistry()!, entriesById: new Map(), clientToWorld: (x, y) => ({ x, y }),
+      });
+      return null;
+    }
+    const view = () => (
+      <DepRegistryProvider>
+        <ActionsProvider>
+          <ActiveToolContextProvider>
+            <canvas ref={(el) => { held.current = el; }} />
+            <Dispatch />
+          </ActiveToolContextProvider>
+        </ActionsProvider>
+      </DepRegistryProvider>
+    );
+    const { rerender } = render(view());
+    const added = vi.spyOn(held.current!, 'addEventListener');
+    const removed = vi.spyOn(held.current!, 'removeEventListener');
+    rerender(view());
+    expect(added).not.toHaveBeenCalled();
+    expect(removed).not.toHaveBeenCalled();
+  });
+
   it('makes no double click of one click on each element', () => {
     const onDoubleClick = vi.fn();
     const seen = (): void => {};
