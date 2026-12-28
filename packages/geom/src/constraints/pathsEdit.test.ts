@@ -387,3 +387,33 @@ it('keeps an onPath that named no segment before an unrelated edit', () => {
     expect(r.converged).toBe(!replaces);
   }
 });
+
+
+it('rejects a segment whose endpoints come from separate occurrences of one path', () => {
+  const probe = new PathBuilder().moveTo(5, 0).build() as PolygonPath;
+  const line = new PathBuilder().moveTo(0, 0).lineTo(10, 0).build() as PolygonPath;
+  const link: PathLink = { paths: [0, 1, 1], constraint: { kind: 'onPath', anchor: 0, segment: [1, 4] } };
+  const r = constrainPathsEdit([
+    { before: probe, after: probe, constraints: [] },
+    { before: line, after: line, constraints: [] },
+  ], [link]);
+  expect(r.links).toEqual([{ constraint: link.constraint, satisfied: false }]);
+});
+
+
+it('keeps a reversed loop link failing when its ends were named through separate views', () => {
+  const probe = new PathBuilder().moveTo(7.5, 0).build() as PolygonPath;
+  const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 0, 0, 0).close().build() as PolygonPath;
+  expect(pathAnchorPoints(loop)).toHaveLength(1);
+  const edit = editAnchorSetTracked(loop, (set) => { reverseSubpaths(set); })!;
+  const link: PathLink = {
+    paths: [0, 1, 1], constraint: { kind: 'onPath', anchor: 0, segment: [1, 2] },
+    projections: [null, null, { scale: { x: 1, y: 2 }, offset: { x: 0, y: 0 } }],
+  };
+  const r = constrainPathsEdit([
+    { before: probe, after: probe, constraints: [] },
+    { before: loop, after: edit.path, origins: edit.origins, constraints: [] },
+  ], [link]);
+  expect(r.links).toEqual([{ constraint: link.constraint, satisfied: false }]);
+  expect(r.items.map((it) => it.path)).toEqual([probe, edit.path]);
+});

@@ -11360,3 +11360,9 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the ruling's direction): a package's source icon tables can sit beside an icons.gen anywhere in the
   package, including its root. Discovery skips node_modules, dist, dot directories, and nested package roots.
   A named package excluded by the workspace patterns is reached only through installation or a dependency.
+
+## Audit scour fix 2395 (2026-12-28): geom constraints
+
+- 2026-12-28 (the fixer's call): An `onPath` link names both segment endpoints through the same entry in
+  its path list. A link that uses separate entries is reported as unsatisfied, including when those
+  entries refer to the same path. The probe can still use a separate entry (geom.constraints D79 and D78).

@@ -146,14 +146,17 @@ function numbered(items: readonly PathsEditItem[], links: readonly PathLink[], c
   const ownCount = all.length;
   // For each link, the place in its `paths` each anchor it names was reached through: a path it lists twice has two.
   const places = links.map((link) => constraintAnchors(link.constraint).map((a) => linkAnchorAt(link, counts, a)?.place ?? -1));
-  links.forEach((link) => {
+  const splitSegments = new Set<number>();
+  links.forEach((link, i) => {
+    const [, start, end] = places[i];
+    if (link.constraint.kind === 'onPath' && start !== end) splitSegments.add(all.length);
     all.push(mapConstraintAnchors(link.constraint, (a) => {
       const at = linkAnchorAt(link, counts, a);
       return at && offsets[link.paths[at.place]] + at.anchor;
     }) ?? { kind: 'fixed', anchor: -1 });
     angles.push(0);
   });
-  return { all, angles, misfit, replaced, ownCount, places };
+  return { all, angles, misfit, replaced, ownCount, places, splitSegments };
 }
 
 /**
@@ -179,7 +182,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     return map.map((old) => (old === undefined ? undefined : wasStart[i] + old));
   });
 
-  const { all, angles, misfit, replaced, ownCount, places } = numbered(items, links, was.map((p) => p.length), wasStart);
+  const { all, angles, misfit, replaced, ownCount, places, splitSegments } = numbered(items, links, was.map((p) => p.length), wasStart);
   /** The maps constraint `i` of `all` reads its anchors through, those at `slots` of the ones it named, when given. */
   const mapsOf = (i: number, slots?: readonly number[]): ConstraintProjections | undefined => {
     const l = i - ownCount;
@@ -192,7 +195,7 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
   const nextBefore = nextAnchorsOver(items.map((it) => it.before));
   // Before the edit, an `onPath` holds only on a segment the paths drew, measured the way they ran it.
-  const oriented = all.map((c) => orientOnPath(c, nextBefore));
+  const oriented = all.map((c, i) => splitSegments.has(i) ? null : orientOnPath(c, nextBefore));
   const broken = new Set([
     ...unsatisfiedConstraints(wasAll, oriented.map((o, i) => o?.constraint ?? all[i]), {
       axisAngles: angles, projections: all.map((_, i) => orientedMaps(mapsOf(i), !!oriented[i]?.swapped)), float32: true, storedFrom: wasFrom,
@@ -201,10 +204,10 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   ].filter((i) => !replaced.has(i)));
   const turned = items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false)));
   const nextAfter = nextAnchorsOver(items.map((it) => it.after));
-  const remapped = remapThrough(all, { wasAnchor, turned, nextBefore, nextAfter });
+  const remapped = remapThrough(all, { wasAnchor, turned, nextBefore, nextAfter }, splitSegments);
   const kept = remapped.map((r) => r.constraint);
   const from = remapped.map((r) => r.from);
-  const missing = kept.flatMap((c, i) => (orientOnPath(c, nextAfter) ? [] : [i]));
+  const missing = kept.flatMap((c, i) => (splitSegments.has(from[i]) || !orientOnPath(c, nextAfter) ? [i] : []));
   const skip = [...missing, ...from.flatMap((old, i) => (broken.has(old) ? [i] : []))];
   const reference = wasAnchor.map((old, i) => {
     if (old === undefined) return undefined;
