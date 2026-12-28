@@ -2,7 +2,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { cssString } from '@weasel-js/registry';
 import { createOverrides, type Overrides } from '../frame/cssVars';
 import type { FrameSetup } from '../frame/FrameController';
-import { createGlobalsTarget } from '../frame/globalsTarget';
+import { applyScopedGlobals } from '../frame/globalsTarget';
 import type { StoryGlobals } from '../protocol/messages';
 import { changedOverrides } from './cssVars/changedOverrides';
 import type { CssOverrides } from './cssVars/overrides';
@@ -12,24 +12,7 @@ export const scopeOf = (id: string) => `[data-fg-host=${cssString(id)}]`;
 
 /** Applies `globals` to the host carrying `hostId` through `setup`; the returned function removes what it styled. */
 export function applyGlobalsTo(host: HTMLElement, hostId: string, globals: StoryGlobals, setup: FrameSetup): () => void {
-  return applyScopedGlobals(host, scopeOf(hostId), globals, setup);
-}
-
-function applyScopedGlobals(
-  host: HTMLElement,
-  scope: string,
-  globals: StoryGlobals,
-  setup: FrameSetup,
-  onStyled?: () => void,
-): () => void {
-  const target = createGlobalsTarget(host, scope, onStyled);
-  try {
-    setup.applyGlobals?.(globals, target);
-  } catch (error) {
-    target.dispose();
-    throw error;
-  }
-  return () => target.dispose();
+  return applyScopedGlobals(host, scopeOf(hostId), globals, setup.applyGlobals);
 }
 
 /**
@@ -81,7 +64,7 @@ export function useHostConditions(
   }, [target, scope, isolate, cssVarsScope, persisted, onOverridden]);
 
   useLayoutEffect(
-    () => (target ? applyScopedGlobals(target, scope, globals, setup, onStyled) : undefined),
+    () => (target ? applyScopedGlobals(target, scope, globals, setup.applyGlobals, onStyled) : undefined),
     [target, scope, globals, setup, onStyled],
   );
 

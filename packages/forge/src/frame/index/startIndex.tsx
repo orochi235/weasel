@@ -13,7 +13,7 @@ import type { FrameSetup } from '../FrameController';
 import { fault } from '../fault';
 import { frameDecorators } from '../frameDecorators';
 import { startFrameServices } from '../frameServices';
-import { createGlobalsTarget } from '../globalsTarget';
+import { followFrameGlobals } from '../globalsTarget';
 import { releaseAll } from '../releaseAll';
 import { indexEnvOf } from './indexEnv';
 import { IndexPage } from './IndexPage';
@@ -61,7 +61,7 @@ export function startIndex(options: StartIndexOptions): () => void {
   wrapper.className = 'fg-frame fg-frame--fullscreen';
   container.append(wrapper);
   const root = createKitRoot(wrapper, setup.icons);
-  const globalsTarget = createGlobalsTarget(doc.documentElement, ':root');
+  const globalsTarget = followFrameGlobals(doc.documentElement, setup.applyGlobals);
   const auditRoot = doc.documentElement;
   const services = startFrameServices(auditRoot, send, setup.cssVarsScope);
   let globals: StoryGlobals | null = null;
@@ -106,7 +106,7 @@ export function startIndex(options: StartIndexOptions): () => void {
         try {
           globals = msg.globals ?? globals;
           if (!globals) break;
-          setup.applyGlobals?.(globals, globalsTarget);
+          globalsTarget.apply(globals);
           failed = false;
           revision += 1;
           flushSync(render);

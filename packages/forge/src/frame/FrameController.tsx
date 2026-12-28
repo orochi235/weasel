@@ -7,7 +7,7 @@ import { describeSchema } from '../protocol/schema';
 import type { Decorator, LoadedStory } from '../story/types';
 import { auditElement } from './a11y';
 import { fault } from './fault';
-import { createGlobalsTarget, type GlobalsTarget } from './globalsTarget';
+import { followFrameGlobals, type GlobalsTarget } from './globalsTarget';
 import { frameDecorators } from './frameDecorators';
 import { startFrameServices } from './frameServices';
 import { releaseAll } from './releaseAll';
@@ -65,7 +65,7 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
   container.append(wrapper);
   const root = createKitRoot(wrapper, setup.icons);
 
-  const globalsTarget = createGlobalsTarget(doc.documentElement, ':root');
+  const globalsTarget = followFrameGlobals(doc.documentElement, setup.applyGlobals);
   const auditRoot = doc.documentElement;
   const services = startFrameServices(auditRoot, send, setup.cssVarsScope);
   const session = createStorySession({
@@ -73,7 +73,7 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
     root,
     decorators: frameDecorators(setup),
     send,
-    applyGlobals: (globals: StoryGlobals) => setup.applyGlobals?.(globals, globalsTarget),
+    applyGlobals: globalsTarget.apply,
     onCommit: () => services.vars.scan(),
   });
 
