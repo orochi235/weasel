@@ -50,7 +50,10 @@ export interface SvgDraftEffect {
  * `locked`, `page`, `effect`, and the fields of {@link SvgDraftFields} come from the scene vocabulary (`wzs`): a node written locked, a
  * root written in a page's group, which names that page's id, and a group written for a live path effect.
  */
-export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
+export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & {
+  /** Set on a child of a path effect's node, which stays when the effect opens live: its parent's other children are what the effect was drawn as. */
+  besideEffect?: true;
+} & (
   | {
     kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
     source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
@@ -95,8 +98,10 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  such as baked copies, as the mark's further children. With such further
    *  children a clipped inner `<g>` is drafted as a clipping group under the
    *  mark instead, since the mark's own clip would cut them too. A clip on the
-   *  claimed `<g>` itself clips the mark as a group around it. A `<g>` whose
-   *  first element is a group, or whose second is there and is not, is a
+   *  claimed `<g>` itself clips the mark as a group around it. A first element
+   *  that is a group is a framed text, drafted as that text, or else the group
+   *  the rest are put under, its inner `<g>`'s clip a group of its own. A `<g>` whose
+   *  first element is a clipped group of parts, or whose second is there and is not a group, is a
    *  group, and so is one whose first element is hidden while a later one
    *  shows; one holding a single element is a childless mark. Default:
    *  a `<g>` marked `wzs:role="mark"`. */
@@ -105,6 +110,8 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  not have the document's pages. By default it is no draft, since the
    *  page node it reopens onto clips what is on it. */
   pageGroups?: boolean;
+  /** Hears what of a node a kit node has no field for, once each: an image's `sampling`. */
+  onWarn?(message: string): void;
 }
 
 /**

@@ -43,10 +43,10 @@ export type SvgPaint =
   | {
     kind: 'gradient';
     paint: Paint;
-    /** A gradient held in the document's space while its element is drawn under a frame (`SvgPathNode.frame`):
-     *  the map from its coordinates into the element's, which the frame does not stretch. The identity on a framed
-     *  node, whose content is in the document's coordinates; the frame's inverse where the element is written
-     *  under it, as a `gradientTransform` on a def marked `wzl:held`. */
+    /** A gradient held in the document's space while its element is drawn under a frame (`SvgPathNode.frame`) or a
+     *  group's `transform`: the map from its coordinates into the element's, which neither stretches. The identity on
+     *  a framed node, whose content is in the document's coordinates; the inverse of what the element is written
+     *  under there, as a `gradientTransform` on a def marked `wzl:held`. */
     held?: Matrix;
   };
 
@@ -212,6 +212,10 @@ export interface SvgTextNode {
    */
   fill?: Fill | null;
   stroke?: Stroke;
+  /** Set where a gradient of its fill, its stroke, or a run's is held in the document's space (`SvgPaint.held`) under
+   *  a transform that would stretch it: the map from that space into the element's own coordinates, for every linear,
+   *  radial, or conic one whose `units` place it there. One with `units: 'local'` is in the element's own. */
+  held?: Matrix;
   inherits?: SvgInherits;
   /** Element-level opacity (`opacity="..."`), 0..1. */
   opacity?: number;
@@ -256,7 +260,9 @@ export interface SvgTextNode {
  * With a `source` rect or a flip, the element is written as a `<g
  * data-weasel-image>` holding a nested `<svg>` viewport at the box, whose
  * `viewBox` is the source window over a unit-square `<image>` — plain SVG 1.1,
- * which `parseSvg` reads back as one image node.
+ * which `parseSvg` reads back as one image node. So is each of several images
+ * embedding the same data, which is written once as an `<image>` in `<defs>`
+ * and drawn from there by a `<use>`.
  */
 export interface SvgImageNode {
   kind: 'image';
@@ -274,6 +280,10 @@ export interface SvgImageNode {
    *  box does not move. */
   flipX?: boolean;
   flipY?: boolean;
+  /** `'nearest'` shows the bitmap's pixels as hard squares when enlarged, as `ImageDrawCommand.sampling` does, and is
+   *  written as `image-rendering="pixelated"`. Default `'linear'`. A kit image node has no such field, so
+   *  `svgNodesToKitDrafts` reports it to its `onWarn` and drafts the image without it. */
+  sampling?: 'linear' | 'nearest';
   /** Element-level opacity (`opacity="..."`), 0..1. */
   opacity?: number;
   /** Element-level rotation in **radians**, pivoting around the unrotated

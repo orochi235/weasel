@@ -3,14 +3,14 @@
  * box, its edge, then its text, the whole clipped where the node clips, under a group of its shadow where it casts
  * one.
  */
-import { boundsOfPath, transformPath, type Fill } from '@weasel-js/core';
+import { boundsOfPath, type Fill } from '@weasel-js/core';
 import { parseColor } from '@weasel-js/paint';
-import { poseFrameInverseOf, poseFrameOf, uniformScaleOf } from '@weasel-js/geom';
+import { poseFrameOf, uniformScaleOf } from '@weasel-js/geom';
 import { edgeColor, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
 import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgTextNode } from '../types';
-import { svgLeafFromKit } from '../export/kitLeaf';
+import { svgLeafFromKit, textShadowFromKit } from '../export/kitLeaf';
 import { boxOfPath, leafDraft, NO_INHERIT } from '../unpack/draftLeaf';
 import { boxContentIn } from '../geometry/framedPath';
 import { fillDataFromSvg } from '../unpack/draftPaint';
@@ -77,8 +77,10 @@ export function framedTextReading(g: SvgGroupNode): FramedTextReading | null {
   const edges: (TextEdge | undefined)[] = stated.edge ? [stated.edge] : parts.edge ? edgesOf(parts.edge, data.background, pose) : [undefined];
   const { opacity: _o, id: _i, meta: _m, hidden: _h, animatedFrom: _a, textFrame: _t, ...read } = g;
   for (const edge of edges) {
-    const written = svgLeafFromKit({ ...data, ...(edge ? { edge } : {}), ...(shadow ? { shadow } : {}) }, pose);
+    const full = { ...data, ...(edge ? { edge } : {}), ...(shadow ? { shadow } : {}) };
+    const written = svgLeafFromKit(full, pose);
     const asRead = written?.kind === 'group' ? withText(written, parts.text) : null;
+    if (asRead && parts.shadow && fadesEachLayer(parts.shadow)) asRead.children[0] = textShadowFromKit(full, pose, true);
     if (asRead && writtenAlike(asRead, read)) {
       return { parts, ...(edge && !stated.edge ? { edge } : {}), ...(shadow && !stated.shadow ? { shadow } : {}) };
     }
@@ -104,19 +106,27 @@ function withText(w: SvgGroupNode, text: SvgTextNode): SvgGroupNode | null {
   return at.framed === written ? framed : { ...written, children: written.children.map((c) => (c === at.framed ? framed : c)) };
 }
 
+/** Whether the shadow `group`'s layers each hold its alpha, as they were once written, rather than the group. */
+const fadesEachLayer = (group: SvgGroupNode): boolean => {
+  const layer = group.children.length > 1 ? group.children[0]! : null;
+  const path = layer?.kind === 'group' ? layer.children[0] : null;
+  return path?.kind === 'path' && path.fill.kind === 'solid' && path.fill.opacity !== undefined;
+};
+
 /** The shadow whose layers `svgLeafFromKit` draws as `group` holds them round the box at `pose`, read off its
- *  outermost layer and its alphas; `undefined` where `group` is not a stack of filled layers. */
+ *  outermost layer and its alpha; `undefined` where `group` is not a stack of filled layers. */
 function shadowOf(group: SvgGroupNode, pose: SvgDraftPose): TextShadow | undefined {
   const layers = group.children;
   const paths = layers.map((l) => (l.kind === 'group' && l.children.length === 1 && l.children[0]!.kind === 'path' ? l.children[0] as SvgPathNode : null));
   const first = paths[0];
   if (!first || paths.some((p) => p === null) || first.fill.kind !== 'solid') return undefined;
-  const back = poseFrameInverseOf(pose);
-  const outer = boundsOfPath(back ? transformPath(first.path, back) : first.path);
+  const outer = boundsOfPath(boxContentIn(first, pose).path);
   const n = paths.length;
   const blur = n === 1 ? 0 : outer.width - pose.width;
-  // Layer i is drawn at 1 / (n - alpha·i), so the last one gives the alpha to the places its opacity is written.
-  const alpha = n === 1 ? first.fill.opacity ?? 1 : (n - 1 / (layers[n - 1]!.opacity ?? 1)) / (n - 1);
+  // Where each layer holds the alpha, layer i is drawn at 1 / (n - alpha·i), so the last one gives it to the places
+  // its opacity is written.
+  const alpha = n === 1 ? first.fill.opacity ?? 1
+    : fadesEachLayer(group) ? (n - 1 / (layers[n - 1]!.opacity ?? 1)) / (n - 1) : group.opacity ?? 1;
   return { x: outer.x - pose.x + blur / 2, y: outer.y - pose.y + blur / 2, blur, alpha };
 }
 

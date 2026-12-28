@@ -9,6 +9,7 @@ import {
 } from '@weasel-js/export';
 import { documentSvgNodes, type DocumentSvgNodesOptions } from './documentSvgNodes';
 import { SCENE_META_NAMESPACES } from '../meta/sceneMeta';
+import { besideSceneNamespaces } from '../meta/readMeta';
 import { backgroundSvgNode, pagesDocumentMeta } from '../meta/sceneMetaPages';
 import { serializeSvg } from '../write/serialize';
 import { mergeMeta } from '../meta/mergeMeta';
@@ -18,6 +19,7 @@ import { withFramesWrapped } from '../geometry/framedWrite';
 import type { SerializeOptions } from '../write/serializeOptions';
 import type { SvgNode } from '../types';
 import { warmSvg } from '../write/warm';
+import { withBoxesMeasured } from '../text/lateBox';
 
 /** Options for {@link exportDocumentSvg}. */
 export interface ExportDocumentSvgOptions
@@ -51,53 +53,49 @@ function pageRunSettings(doc: ExportScene): PageLayoutOptions & { pasteboard?: b
  * out into, and otherwise writes one revision of the document, as every export does: see `captureExport`. What failed
  * to load, and what SVG cannot hold, goes to `onDiagnostic`, and the file is written without it; a `strict`
  * export rejects with `ExportIncompleteError` instead. `namespaces` and `documentMeta` add a consumer's own
- * vocabulary beside the scene's.
+ * vocabulary beside the scene's: another URI for `wzs`, or another prefix for its URI, is reported and not used.
  */
 export async function exportDocumentSvg(scene: ExportScene, opts: ExportDocumentSvgOptions = {}): Promise<string> {
   const { background, painters, roots, onDiagnostic, strict, namespaces, documentMeta, ...rest } = opts;
   const reporter = exportReporter({ ...(onDiagnostic ? { onDiagnostic } : {}), ...(strict !== undefined ? { strict } : {}) });
   const said = (report: RenderDiagnosticSink) => (message: string) => report({ kind: 'unsupported', subject: 'svg', message });
-  const write = (doc: ExportScene, report: RenderDiagnosticSink): { nodes: SvgNode[]; serialize: SerializeOptions } => {
+  const written = { ...rest, textLayout: layoutTextPose };
+  /** What `doc` draws, read now, and `finish`, which fits the file to it with the faces loaded by then and writes it. */
+  const read = (doc: ExportScene, report: RenderDiagnosticSink): { content: SvgNode[]; finish: () => string } => {
     const content = documentSvgNodes(doc, { ...(painters ? { painters } : {}), ...(roots ? { roots } : {}), onWarn: said(report) });
     const pages = roots ? [] : placedPagesOf(doc as never);
-    const box = pagesBounds(pages) ?? svgBoundsOf(withTrimsDrawn(withFramesWrapped(content)), layoutTextPose);
     const color = roots ? null : exportBackgroundOf(background, doc);
-    const under = color === null ? [] : (pages.length > 0 ? pages : [box]).map((r) => backgroundSvgNode(color, r));
     const meta = roots ? documentMeta : mergeMeta(pagesDocumentMeta(pages, pageRunSettings(doc)), documentMeta);
-    return {
-      nodes: [...under, ...content],
-      serialize: {
-        ...rest,
+    const finish = (): string => {
+      const drawn = withBoxesMeasured(content);
+      const box = pagesBounds(pages) ?? svgBoundsOf(withTrimsDrawn(withFramesWrapped(drawn)), layoutTextPose);
+      const under = color === null ? [] : (pages.length > 0 ? pages : [box]).map((r) => backgroundSvgNode(color, r));
+      return serializeSvg([...under, ...drawn], {
+        ...written,
         viewBox: { x: box.x, y: box.y, width: box.width, height: box.height },
         width: box.width,
         height: box.height,
-        namespaces: { ...SCENE_META_NAMESPACES, ...namespaces },
+        namespaces: { ...SCENE_META_NAMESPACES, ...Object.fromEntries(besideSceneNamespaces(namespaces, 'written', said(report))) },
         ...(meta ? { documentMeta: meta } : {}),
-        textLayout: layoutTextPose,
         onWarn: said(report),
-      },
+      });
     };
+    return { content, finish };
   };
   if (roots) {
     const heard: RenderDiagnostic[] = [];
     const hear = (d: RenderDiagnostic) => { heard.push(d); };
-    const { nodes, serialize } = write(documentOf(scene), hear);
-    await warmSvg(nodes, serialize, hear);
-    const svg = serializeSvg(nodes, serialize);
+    const { content, finish } = read(documentOf(scene), hear);
+    await warmSvg(content, written, hear);
+    const svg = finish();
     heard.forEach(reporter.report);
     reporter.settle();
     return svg;
   }
   const svg = await captureExport(scene, [], {
     // What these nodes cannot hold is said when `read` writes them.
-    warm: (doc, _r, report) => {
-      const { nodes, serialize } = write(doc, () => {});
-      return warmSvg(nodes, serialize, report);
-    },
-    read: (doc, _r, report) => {
-      const { nodes, serialize } = write(doc, report);
-      return serializeSvg(nodes, serialize);
-    },
+    warm: (doc, _r, report) => warmSvg(read(doc, () => {}).content, written, report),
+    read: (doc, _r, report) => read(doc, report).finish(),
   }, reporter.report);
   reporter.settle();
   return svg;

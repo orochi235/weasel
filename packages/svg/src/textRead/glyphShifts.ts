@@ -12,10 +12,31 @@
 import { holdsRtl, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from '../properties/lengths';
 import { tagOf } from '../read/svgTag';
+<<<<<<< HEAD
 import { appendAll, replaceFrom } from '../text/appendAll';
 import { measuredPens, readsAllOneWay, spacingOf, wayOf } from './measuredLine';
 import type { PlannedPiece } from './linePlan';
 import { anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
+=======
+import { nested } from '../read/nestingLimit';
+import { LAID_ATTR } from '../text/laidLines';
+import { ALIGN_ATTR } from '../text/tspanLines';
+import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
+
+/** Whether `text`, `el`'s own by default, has white space SVG's default
+ *  handling would drop or fold, which moves every glyph after it to another
+ *  place in a list. `xml:space="preserve"` keeps every character a glyph. */
+export const collapses = (el: Element, text?: string): boolean =>
+  text !== undefined ? hasFoldedSpace(text) && !preservesSpace(el) : collapsesWithin(el);
+
+/** Whether any text in `el` has white space SVG collapses, each read in the `xml:space` of the element it sits in. */
+function collapsesWithin(el: Element): boolean {
+  return nested(undefined, () => Array.from(el.childNodes).some((child) =>
+    child.nodeType === 1
+      ? !leftOutOfText(child as Element) && collapsesWithin(child as Element)
+      : (child.nodeType === 3 || child.nodeType === 4) && hasFoldedSpace(child.textContent ?? '') && !preservesSpace(el))) ?? false;
+}
+>>>>>>> scour2337-svg.export-b3-v
 
 /** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */
 export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m: string) => void, fontSize?: number): number[] {
@@ -164,6 +185,16 @@ export function placeTspanRun(
  *  says the stretch already holds the tspan's own `x` and `dx` lists. */
 export interface Inherited { dx: readonly number[]; raw: string | null; merged?: boolean }
 
+<<<<<<< HEAD
+=======
+/** One of a `<text>`'s runs, and the `<tspan>` it came from, or `null` for bare text. */
+export interface Piece { tspan: Element | null; run: StyledRun }
+
+/** Whether weasel wrote `text` with each word of its justified lines at an `x` of its own, which its layout works out again. */
+const spreadByLayout = (text: Element): boolean =>
+  text.hasAttribute(LAID_ATTR) && text.getAttribute(ALIGN_ATTR) === 'justify';
+
+>>>>>>> scour2337-svg.export-b3-v
 /** The last of `pieces` whose `<tspan>` places a glyph with an `x` of its own
  *  on the line a glyph before it is on, or -1 for none. */
 function lastPlacedOnLine(pieces: readonly PlannedPiece[], onWarn: (m: string) => void): number {
@@ -277,7 +308,16 @@ export class TextShifts {
     this.raw = text.getAttribute('dx');
     this.dx = readList(text, 'dx', onWarn, fontSize);
     const x = readList(text, 'x', onWarn, fontSize);
+<<<<<<< HEAD
     const placedThrough = lastPlacedOnLine(pieces, onWarn);
+=======
+    const collapsible = collapses(text);
+    if (collapsible && dx.slice(1).some((v) => v !== 0)) {
+      onWarn(`<text dx="${this.raw}"> is read only to its first value: its text has white space SVG collapses, which moves the glyphs the list names`);
+    }
+    this.dx = collapsible ? dx.slice(0, 1) : dx;
+    const placedThrough = spreadByLayout(text) ? -1 : lastPlacedOnLine(pieces, opens, onWarn);
+>>>>>>> scour2337-svg.export-b3-v
     // An anchored chunk a tspan's own list starts runs on past the tspan, so its list is read with the text's.
     const rtl = style.direction === 'rtl';
     const through = anchorsAtStart(anchorShare(style, rtl), rtl) ? placedThrough : Math.max(placedThrough, lastListed(pieces));

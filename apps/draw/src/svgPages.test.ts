@@ -11,7 +11,7 @@ import {
   pagesOf,
   placedPagesOf,
 } from '@weasel-js/core';
-import { exportRegionSvg, parseSvg, type SvgGroupNode } from '@weasel-js/svg';
+import { exportRegionSvg, parseSvg, type SvgGroupNode, type SvgNode } from '@weasel-js/svg';
 import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { backgroundOf } from './docBackground';
 import { openSvgText } from './openSvg';
@@ -137,14 +137,18 @@ describe('opening a file from before pages', () => {
 });
 
 // File › Export writes a page through the registered `svg` format, which is `exportRegionSvg`.
+/** What `nodes` draw, out of the group that cuts them to their page. */
+const drawnIn = (nodes: readonly SvgNode[]): SvgNode[] => nodes.flatMap((n) => (n.kind === 'group' ? drawnIn(n.children) : [n]));
+
 describe('exporting one page', () => {
   it('frames the page, and writes what is on it', async () => {
     const scene = twoPages();
     const page = placedPagesOf(scene)[1]!;
     const parsed = parseSvg(await exportRegionSvg(scene, page));
     expect(parsed.viewBox).toEqual({ x: 856, y: 0, width: 794, height: 1123 });
-    expect(parsed.nodes).toHaveLength(1);
-    expect(parsed.nodes[0]).toMatchObject({ fill: { color: '#0000ff' } });
+    const drawn = drawnIn(parsed.nodes);
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]).toMatchObject({ fill: { color: '#0000ff' } });
   });
 
   it('writes a node following others with each page it crosses, and with no other', async () => {
@@ -155,8 +159,8 @@ describe('exporting one page', () => {
       pose: { x: 900, y: 500, width: 20, height: 20 },
       data: { path: { kind: 'rect', x: 0, y: 0, width: 20, height: 20 }, fill: { paint: solid('#00ff00') } },
     });
-    const colors = async (page: typeof p1) => parseSvg(await exportRegionSvg(scene, page!))
-      .nodes.map((n) => (n as { fill?: { color?: string } }).fill?.color);
+    const colors = async (page: typeof p1) => drawnIn(parseSvg(await exportRegionSvg(scene, page!)).nodes)
+      .map((n) => (n as { fill?: { color?: string } }).fill?.color);
     expect(await colors(p2)).toEqual(['#0000ff', '#00ff00']);
     expect(await colors(p1)).toEqual(['#ff0000']);
   });
@@ -171,6 +175,6 @@ describe('exporting one page', () => {
     square(scene, pageNodeOf(scene, 'cover')!, '#0000ff');
     const cover = placedPagesOf(scene).find((p) => p.id === 'cover')!;
     const parsed = parseSvg(await exportRegionSvg(scene, cover));
-    expect(parsed.nodes.map((n) => (n as { fill?: { color?: string } }).fill?.color)).toEqual(['#0000ff']);
+    expect(drawnIn(parsed.nodes).map((n) => (n as { fill?: { color?: string } }).fill?.color)).toEqual(['#0000ff']);
   });
 });

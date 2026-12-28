@@ -47,7 +47,7 @@ describe("exportRegionSvg's text modes", () => {
     expect(warnings).toEqual([]);
     expect(svg).not.toContain('<text');
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-    const ds = [...doc.querySelectorAll('path')].map((p) => p.getAttribute('d')!).filter(Boolean);
+    const ds = [...doc.querySelectorAll('path')].filter((p) => !p.closest('clipPath')).map((p) => p.getAttribute('d')!).filter(Boolean);
     expect(ds.length).toBeGreaterThan(0);
     const b = boundsOfPath(pathFromD(ds.join(' ')));
     expect(b.x).toBeGreaterThanOrEqual(BOX.x - 1e-6);

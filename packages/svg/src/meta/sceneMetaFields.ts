@@ -98,10 +98,10 @@ export function sayNodeLosses(node: SceneNode, registry: Registry, warn: (messag
   if (!hugs(node) || keyOf(registry.derivePose, node.derivePose) === undefined) warn(NODE_LOSSES.derived);
 }
 
-/** Say what a page node holds beside what a page is. */
-export function sayPageLosses(page: SceneNode, warn: (message: string) => void): void {
+/** Say what a page node holds beside what a page is, `run` the page run it is in. */
+export function sayPageLosses(page: SceneNode, run: SceneNode | undefined, warn: (message: string) => void): void {
   const { locked, hidden, units, lod, layout } = page;
-  if (hidden) warn(NODE_LOSSES.hiddenPage);
+  if (hidden || run?.hidden) warn(NODE_LOSSES.hiddenPage);
   if (locked || units !== undefined || lod !== undefined || layout !== undefined) warn(NODE_LOSSES.page);
 }
 

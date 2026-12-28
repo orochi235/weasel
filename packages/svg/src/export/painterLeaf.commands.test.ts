@@ -4,7 +4,7 @@ import { solid } from '@weasel-js/paint';
 import {
   bitmapSrc, mat3, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
-import { dropShadowCommand } from '@weasel-js/renderer';
+import { dropShadowCommand, IDENTITY_COLOR_MATRIX } from '@weasel-js/renderer';
 import { loadFontOutlines, registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveRuns, resolveTextStyle, toRuns } from '@weasel-js/text';
@@ -12,7 +12,7 @@ import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { svgNodesFromKit, type SvgKitPose, type SvgKitTree } from './fromKit';
 import { serializeSvg } from '../write/serialize';
 import { applyMatrix } from '../geometry/transform';
-import type { SvgGroupNode, SvgImageNode, SvgTextNode } from '../types';
+import type { SvgGroupNode, SvgImageNode, SvgPathNode, SvgTextNode } from '../types';
 
 const BARS: OutlineFace = {
   unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => 'M0 -0.5L0.2 -0.5L0.2 0L0 0Z',
@@ -154,6 +154,27 @@ describe("a painter's image command", () => {
     expect(images).toHaveLength(2);
     expect(images[1]).toMatchObject({ x: 8, source: { x: 0.5, width: 0.5 }, flipX: true });
   });
+
+  it('keeps nearest sampling, on an image and on each sprite', () => {
+    const { nodes } = lowered([
+      { kind: 'image', image: bitmap, x: 0, y: 0, width: 40, height: 20, sampling: 'nearest' },
+      { kind: 'sprites', image: bitmap, sampling: 'nearest', sprites: Float32Array.from([0, 0, 8, 8, 0, 0, 2, 2, 1]) },
+    ]);
+    expect((nodes[0] as SvgGroupNode).children).toMatchObject([{ sampling: 'nearest' }, { sampling: 'nearest' }]);
+  });
+
+  it('fills the part of a source past the bitmap from its edge pixels, an image and a flipped sprite alike', () => {
+    const past = { x: 2, y: 0, width: 4, height: 2 };
+    const pieces = (flipped: boolean) => [
+      { x: flipped ? 20 : 0, width: 20, source: { x: 0.5, y: 0, width: 0.5, height: 1 } },
+      { x: flipped ? 0 : 20, width: 20, source: { x: 0.875, y: 0, width: 0.125, height: 1 } },
+    ];
+    const image = lowered([{ kind: 'image', image: bitmap, x: 0, y: 0, width: 40, height: 20, source: past }]).nodes[0] as SvgGroupNode;
+    expect(image.children).toMatchObject(pieces(false));
+    release.pop()!();
+    const sprite = lowered([{ kind: 'sprites', image: bitmap, sprites: Float32Array.from([0, 0, 40, 20, 6, 0, -4, 2, 1]) }]).nodes[0] as SvgGroupNode;
+    expect(sprite.children).toMatchObject(pieces(true).map((p) => ({ ...p, flipX: true })));
+  });
 });
 
 it("still leaves out a shader command, which SVG cannot draw, saying so", () => {
@@ -181,5 +202,29 @@ describe("a painter's blurred drop shadow", () => {
     const matrix = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
     const { warnings } = lowered([{ kind: 'group', colorMatrix: matrix, children: [{ kind: 'path', path: { kind: 'rect', ...BOXED }, ...INK }] }]);
     expect(warnings).toEqual(['a group color matrix from painter test:lane is not written']);
+  });
+});
+
+describe("a painter's group that asks for nothing", () => {
+  const ink = { kind: 'path' as const, path: { kind: 'rect' as const, x: 0, y: 0, width: 60, height: 30 }, ...INK };
+
+  it('fades each path by itself under a blend that is source-over by its factors', () => {
+    const { nodes, warnings } = lowered([{
+      kind: 'group', alpha: 0.5, composite: { source: 'one', destination: 'one-minus-source-alpha' }, children: [ink, ink],
+    }]);
+    expect(warnings).toEqual([]);
+    const group = nodes[0] as SvgGroupNode;
+    expect(group.opacity).toBeUndefined();
+    expect(group.children.map((c) => (c as SvgPathNode).fill)).toEqual([0, 1].map(() => expect.objectContaining({ opacity: 0.5 })));
+  });
+
+  it('is written plain under an identity color matrix, and in a shadow color around one', () => {
+    const neutral = { kind: 'group' as const, colorMatrix: IDENTITY_COLOR_MATRIX.slice(), children: [ink] };
+    const red = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+    const { nodes, warnings } = lowered([neutral, { kind: 'group', colorMatrix: red, children: [neutral] }]);
+    expect(warnings).toEqual([]);
+    const xml = serializeSvg(nodes);
+    expect(xml).toContain('#1f2933');
+    expect(xml).toContain('#ff0000');
   });
 });

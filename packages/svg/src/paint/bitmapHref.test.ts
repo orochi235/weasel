@@ -44,6 +44,24 @@ describe('serializeSvg on a bitmapSrc image', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('encodes and writes a sheet once however many images show it, each read back as its own image', () => {
+    const { drawn } = stubCanvas();
+    const src = bitmapSrc(bitmap());
+    srcs.push(src);
+    const sprites: SvgImageNode[] = [
+      { ...image(src), source: { x: 0, y: 0, width: 0.5, height: 1 } },
+      { ...image(src), x: 20, source: { x: 0.5, y: 0, width: 0.5, height: 1 }, flipX: true, opacity: 0.5 },
+      { ...image(src), x: 40, rotation: 0.5, sampling: 'nearest' },
+    ];
+    const out = serializeSvg([...sprites, { ...image('data:image/png;base64,BBBB'), id: 'img0' }], VIEW);
+    expect(drawn).toHaveLength(1);
+    expect(out.split(PNG)).toHaveLength(2);
+    const { nodes, warnings } = parseSvg(out);
+    expect(warnings).toEqual([]);
+    expect(nodes.slice(0, 3)).toEqual(sprites.map((s) => ({ ...s, href: PNG, ...(s.rotation ? { rotation: expect.closeTo(s.rotation, 6) } : {}) })));
+    expect(nodes[3]).toMatchObject({ kind: 'image', id: 'img0', href: 'data:image/png;base64,BBBB' });
+  });
+
   it('keeps the name and warns where no canvas can draw it', () => {
     const src = bitmapSrc(bitmap());
     srcs.push(src);

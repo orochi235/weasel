@@ -10,7 +10,9 @@ import type { SvgLeafNode } from './unpack';
 
 /** A mark's `<g>` in its parts: the mark's own element, the `<g>` of its children, and what follows that. */
 export interface MarkParts {
-  own: SvgLeafNode;
+  own: SvgNode;
+  /** What of `own` the mark's children take its paint from: `own`, or a framed text's text; null for a drawing of parts. */
+  leaf: SvgLeafNode | null;
   kids: SvgGroupNode | undefined;
   more: readonly SvgNode[];
   /** Set for a boolean group whose result draws nothing: `own` is an empty path, with no box. */
@@ -38,10 +40,20 @@ function markPartsOf(n: SvgGroupNode, claims: ((source: SvgGroupNode) => boolean
   const [own, kids, ...more] = n.children;
   if (!own) return null;
   // A boolean group whose result is empty is written with no path before its operands.
-  if (own.kind === 'group') return own.boolean ? { own: emptyResultOf(n), kids: own, more: n.children.slice(1), empty: true } : null;
+  if (own.kind === 'group' && own.boolean) {
+    const drawn = emptyResultOf(n);
+    return { own: drawn, leaf: drawn, kids: own, more: n.children.slice(1), empty: true };
+  }
   if (kids !== undefined && kids.kind !== 'group') return null;
-  const claimed = kids?.boolean !== undefined || (claims ? claims(n) : hasSceneRole(n, 'mark'));
-  return claimed ? { own, kids, more } : null;
+  const operands = kids?.boolean !== undefined;
+  if (own.kind === 'group' && operands) return null;
+  if (!operands && !(claims ? claims(n) : hasSceneRole(n, 'mark'))) return null;
+  if (own.kind !== 'group') return { own, leaf: own, kids, more };
+  const text = own.textFrame ? framedTextReading(own)?.parts.text : undefined;
+  // A clip on a drawing of parts would cut the children put under it as well.
+  if (!text && own.clip && !holdsEffect(own)) return null;
+  const leaf = text ? { ...text, opacity: own.opacity, animatedFrom: own.animatedFrom } : null;
+  return { own, leaf, kids, more };
 }
 
 /** Whether the mark's own element is hidden while something after it shows, which no mark says: hiding one hides what it holds. */

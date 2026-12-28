@@ -1,8 +1,9 @@
 /** What `exportDocumentSvg` waits for before it writes: a paint kind that loads on demand, and a face text is laid out in. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rectPath, type RenderDiagnostic } from '@weasel-js/core';
+import { rectPath, textCommand, type NodeShapeEntry, type RectPose, type RenderDiagnostic } from '@weasel-js/core';
 import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { solidFill } from '@weasel-js/paint';
 import { asPaint, registerPaintKindLoader } from '@weasel-js/paint-kinds';
 import { parseSvg } from '../read/parse';
 import { id, pagedScene, saved, type DocSpec } from '../testing/documentScene';
@@ -70,6 +71,27 @@ describe('text in the lines the canvas lays it out into', () => {
     _resetFontRegistryForTests();
     global.fetch = realFetch;
     global.createImageBitmap = realBitmap;
+  });
+
+  const viewBox = (svg: string): number[] => / viewBox="([^"]*)"/.exec(svg)![1]!.split(' ').map(Number);
+
+  it.each(['a text node', 'a text a painter draws with no box'])('fits a selection to %s in the face it loads, as once it is loaded', async (kind) => {
+    const style = { fontFamily: 'late', fontSize: 32 };
+    const painter: NodeShapeEntry<unknown, RectPose> = {
+      id: 'test:label', matches: (n) => (n.data as { painted?: boolean } | undefined)?.painted === true,
+      paint: (_n, p) => [textCommand(p.x, p.y, 'AB AB AB', style, undefined, undefined, undefined, { fill: solidFill('#000000') })],
+    };
+    const t: DocSpec = {
+      id: id('t'), kind: 'mark', layer: 'main', parent: null, pose: { x: 5, y: 6, width: 10, height: 10 },
+      data: kind === 'a text node' ? { text: 'AB AB AB', style } : { painted: true },
+    };
+    const loading = registerFont('late', {}, '/f/late.json', '/f/late.png');
+    const scene = pagedScene(PAGES, [t]);
+    const cold = await saved(scene, { roots: ['t'], painters: [painter] });
+    await loading;
+    const warm = await saved(scene, { roots: ['t'], painters: [painter] });
+    expect(viewBox(cold)).toEqual(viewBox(warm));
+    expect(viewBox(warm)[2]).toBeGreaterThan(100);
   });
 
   // FIXTURE_FONT at 32: 'AB AB' is 96 wide, so a third word wraps at 100.

@@ -18,6 +18,7 @@ import { SCENE_META_NAMESPACES } from '../meta/sceneMeta';
 import { KIT_STROKE_COVERAGE, svgStrokeFromKit } from '../export/kitPaint';
 import { coreStroke, CORE_STROKE_COVERAGE } from '../paint/readPaint';
 import { serializeSvg } from './serialize';
+import { SAMPLING_LOST } from '../unpack/draftLeaf';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
 import { warmSvg } from './warm';
 import type { SvgGroupNode, SvgImageNode, SvgNode, SvgPaint, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
@@ -68,12 +69,13 @@ const TEXT_SAMPLES: Samples<Omit<SvgTextNode, 'kind'>> = {
   ...COMMON, x: { changes: [5] }, y: { changes: [5] }, width: { changes: [60] }, height: { changes: [30] }, text: { changes: ['Ho', 'a\nb', ''] },
   runs: { changes: [[{ text: 'Hi', bold: true }]] }, style: { changes: [{ fontSize: 20 }], same: [{}] }, verticalAlign: { changes: ['center', 'bottom'], same: ['top'] },
   fit: { changes: ['shrink'], same: [], given: { width: 4, height: 4, style: { fontSize: 40, fontFamily: 'bars' } } }, fill: { changes: [{ paint: RED }, null] },
-  stroke: { changes: [{ paint: RED, width: 2 }], same: [{}] }, inherits: { ...INHERITS, given: { fill: { paint: RED } } }, opacity: FADE, rotation: TURN, transform: LINEAR,
+  stroke: { changes: [{ paint: RED, width: 2 }], same: [{}] }, held: { changes: [[2, 0, 0, 1, 0, 0]], given: { fill: { paint: { ...RAMP, units: 'world' } } } },
+  inherits: { ...INHERITS, given: { fill: { paint: RED } } }, opacity: FADE, rotation: TURN, transform: LINEAR,
   runsAnimatedFrom: { changes: [[{ 'fill-opacity': { id: 'a', value: 0.5 } }]] },
 };
 const IMAGE_SAMPLES: Samples<Omit<SvgImageNode, 'kind'>> = {
   ...COMMON, href: { changes: ['b.png'] }, x: { changes: [5] }, y: { changes: [5] }, width: { changes: [60] }, height: { changes: [30] },
-  source: { changes: [{ x: 0, y: 0, width: 0.5, height: 1 }] }, flipX: { changes: [true], same: [false] }, flipY: { changes: [true], same: [false] },
+  source: { changes: [{ x: 0, y: 0, width: 0.5, height: 1 }] }, flipX: { changes: [true], same: [false] }, flipY: { changes: [true], same: [false] }, sampling: { changes: ['nearest'], same: ['linear'] },
   opacity: FADE, rotation: TURN, transform: LINEAR,
 };
 
@@ -209,8 +211,9 @@ describe('a draft holds every field of the node it is made from', () => {
   const draft = (n: SvgNode): Swept => {
     let id = 0;
     const sources: unknown[] = [];
-    const out = svgNodesToKitDrafts([n], (() => `d${id++}`) as never, { leaf: (_id, d, source) => { sources.push(source.meta); return { ...d.data } as never; }, keepEmpty: () => true });
-    return { out: [out, sources], warnings: [] };
+    const warnings: string[] = [];
+    const out = svgNodesToKitDrafts([n], (() => `d${id++}`) as never, { onWarn: (m) => warnings.push(m), leaf: (_id, d, source) => { sources.push(source.meta); return { ...d.data } as never; }, keepEmpty: () => true });
+    return { out: [out, sources], warnings };
   };
   const { group: GROUP, ...LEAVES } = NODE_COVERAGE;
 
@@ -220,7 +223,7 @@ describe('a draft holds every field of the node it is made from', () => {
     const leaf = { ...COMMON };
     expect(sweepNode(path, { ...PATH_SAMPLES, ...leaf, inherits: { changes: [] } } as never, draft, kept(LEAVES.path)).filter((f) => !f.startsWith('inherits'))).toEqual([]);
     expect(sweepNode(text, { ...TEXT_SAMPLES, inherits: { changes: [] }, style: { changes: [{ fontSize: 20 }] }, stroke: { changes: [{ paint: RED, width: 2 }] }, verticalAlign: { changes: ['center'] } } as never, draft, kept(LEAVES.text)).filter((f) => !f.startsWith('inherits'))).toEqual([]);
-    expect(sweepNode(image, IMAGE_SAMPLES, draft, kept(LEAVES.image))).toEqual([]);
+    expect(sweepNode(image, IMAGE_SAMPLES, draft, { ...kept(LEAVES.image), sampling: { lost: SAMPLING_LOST } })).toEqual([]);
     // A `<g>`'s own metadata reaches `keepEmpty`, `mark` and the scene vocabulary, never a draft; its frame and box marks say how to read its children.
     expect(sweepNode(group, GROUP_SAMPLES, draft, kept(GROUP)).filter((f) => !/^(?:meta|textFrame|groupBox|inherits|boolean) /.test(f))).toEqual([]);
   });

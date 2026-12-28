@@ -49,6 +49,16 @@ describe('exportDocumentSvg on layers', () => {
   });
 });
 
+it('hides everything on the pages of a hidden page run', async () => {
+  const scene = pagedScene(PAGES, [box('a', 0, 0)]);
+  const run = scene.get(scene.get(scene.get(id('a'))!.parent!)!.parent!)!;
+  expect(run.pageRun).toBeDefined();
+  scene.setHidden(run.id, true);
+  const heard: string[] = [];
+  expect(pathsIn(await saved(scene, { onDiagnostic: (d) => heard.push(d.message) }))).toEqual([]);
+  expect(heard).toEqual([expect.stringContaining('hidden page')]);
+});
+
 describe('exportDocumentSvg on a selection', () => {
   const scene = () => pagedScene(PAGES, [
     { id: id('g'), kind: 'group', layer: 'main', parent: null, pose: { x: 0, y: 0, width: 30, height: 10 }, data: {} },
@@ -59,6 +69,20 @@ describe('exportDocumentSvg on a selection', () => {
   it('writes the roots it is given in the order given', async () => {
     const svg = await saved(scene(), { roots: ['c', 'a'] });
     expect(parseSvg(svg).nodes.map((n) => n.id)).toEqual(['c', 'a']);
+  });
+
+  it('hides a root under a hidden group, which takes no room in the view', async () => {
+    const hidden = scene();
+    hidden.setHidden(id('g'), true);
+    const svg = await saved(hidden, { roots: ['a', 'c'] });
+    expect(pathsIn(svg)).toHaveLength(1);
+    expect(viewBoxOf(svg)).toEqual({ x: 500, y: 500, width: 10, height: 10 });
+  });
+
+  it('writes a root whole, past the edge of the page it is on', async () => {
+    const svg = await saved(pagedScene(PAGES, [box('e', 580, 0, {}, 40, 10)]), { roots: ['e'] });
+    expect(viewBoxOf(svg)).toEqual({ x: 580, y: 0, width: 40, height: 10 });
+    expect(svg).not.toContain('clip-path');
   });
 
   it('fits the view to the union of its roots', async () => {
@@ -81,6 +105,19 @@ describe('exportDocumentSvg on a selection', () => {
     expect((g as { children: SvgNode[] }).children.map((n) => n.id)).toEqual(['a', 'b']);
     expect(dom(svg).getElementById('c')).toBeNull();
     expect(viewBoxOf(svg)).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+  });
+});
+
+describe('exportDocumentSvg on a mark with no shape', () => {
+  it('writes its box in its paint, and nothing for one that derives no path', async () => {
+    const none: DerivePathFn<RectPose> = () => null;
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: { derivePath: { none } } });
+    scene.batch('Load', () => {
+      scene.add(box('plain', 5, 6, { data: { fill: solidFill('#ff0000') } }) as never);
+      scene.add({ ...box('gone', 50, 6, { data: { fill: solidFill('#ff0000') } }), dependsOn: [id('plain')], derivePath: none } as never);
+    });
+    const paths = pathsIn(await exportDocumentSvg(scene));
+    expect(paths.map((p) => [p.id, boundsOfPath(p.path)])).toEqual([['plain', { kind: 'rect', x: 5, y: 6, width: 10, height: 10 }]]);
   });
 });
 

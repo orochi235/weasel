@@ -43,6 +43,16 @@ describe('exportDocumentSvg', () => {
     expect(nodes.map((n) => n!.pose.x)).toEqual([20, 20]);
   });
 
+  it('writes a selected node once where its group is selected too', async () => {
+    const scene = pagedScene(PAGES, [
+      { id: id('g'), kind: 'group', layer: 'main', parent: null, pose: { x: 20, y: 20, width: 40, height: 30 }, data: {} },
+      box('a', 0, {}, { parent: id('g'), pose: { x: 0, y: 0, width: 40, height: 30 } }), box('b', 100),
+    ]);
+    const ids = (roots: string[]) => saved(scene, { roots }).then((svg) => [...svg.matchAll(/ id="([abg])"/g)].map((m) => m[1]));
+    expect(await ids(['g', 'a'])).toEqual(['g', 'a']);
+    expect(await ids(['a', 'b', 'g', 'b'])).toEqual(['b', 'g', 'a']);
+  });
+
   it('reopens a name and a lock', async () => {
     const scene = pagedScene(PAGES, [box('a', 20, { label: 'Hero' })]);
     scene.setLocked(id('a'), true);
@@ -50,6 +60,18 @@ describe('exportDocumentSvg', () => {
     expect(node!.data).toMatchObject({ label: 'Hero' });
     expect(node!.locked).toBe(true);
   });
+
+  it.each([['its prefix for another URI', { wzs: 'urn:mine' }], ['another prefix for its URI', { mine: 'urn:weasel-js:scene' }]])(
+    'keeps the scene vocabulary whole when a caller names %s, and says so', async (_name, namespaces) => {
+      const scene = pagedScene(PAGES, [box('a', 20)]);
+      scene.setLocked(id('a'), true);
+      const heard: string[] = [];
+      const svg = await saved(scene, { namespaces: { ...namespaces, app: 'urn:app' } as Record<string, string>, onDiagnostic: (d) => heard.push(d.message) });
+      expect(contentOf(reopened(svg))[0]!.locked).toBe(true);
+      expect(svgDocumentPages(parseSvg(svg))).toEqual(PAGES);
+      expect(svg).toContain('xmlns:app="urn:app"');
+      expect(heard).toEqual([expect.stringMatching(/^namespaces: /)]);
+    });
 
   it('reopens a star still made from its generator', async () => {
     const generator = { kind: 'star', points: 6, innerRadiusRatio: 0.4, rotation: 0.5 };

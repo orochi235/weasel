@@ -114,6 +114,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/dispatcher/useKeyLease.ts', 'a count that is replaced and deleted'],
   ['packages/routing/src/interactions/dispatcher/dispatchCore.ts', ['`CLAIMED` and `KEYED` are overwritten with the surface that last took an event and read without being made; `KEY_TAKERS` is replaced as dispatchers attach and leave', 3]],
   ['packages/svg/src/cascade/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],
+  ['packages/svg/src/text/lateBox.ts', 'set to the measure a painter\'s text was lowered with, copied to the runs made from its own, and read without being made'],
   ['packages/ui-input/src/selection.ts', 'set from the caller\'s mode and value, and copied between edits'],
   ['packages/ui/src/components/Along/runTextMask.ts', 'set to the inline text-shadow a source had when its shadow was taken away, overwritten when the consumer writes over the mask, and deleted when it is given back'],
   ['packages/ui/src/components/Badge/composeOutline.ts', 'the entry turns on the box the base was drawn for and is replaced when it changes'],

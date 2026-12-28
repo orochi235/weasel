@@ -55,6 +55,15 @@ describe('image source rect and flip', () => {
     expect(node).toEqual(image({ source }));
   });
 
+  it('round-trips nearest sampling, whole and cropped', () => {
+    for (const extra of [{}, { source: { x: 0.25, y: 0.5, width: 0.25, height: 0.5 } }]) {
+      const { node, out, warnings } = back(image({ sampling: 'nearest', ...extra }));
+      expect(warnings).toEqual([]);
+      expect(out).toContain('image-rendering="pixelated"');
+      expect(node).toEqual(image({ sampling: 'nearest', ...extra }));
+    }
+  });
+
   it.each([
     [{ flipX: true }],
     [{ flipY: true }],

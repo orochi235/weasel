@@ -9,7 +9,7 @@ export interface SettledDrafts<TData> {
 }
 
 /**
- * Settle `drafts`. What is under a live effect goes, since the effect draws in its place. An effect that is not live, and
+ * Settle `drafts`. What a live effect was drawn as goes, since the effect draws in its place; its children stay. An effect that is not live, and
  * a group that held something, go when nothing under them stays; a group that held nothing to begin with was kept empty on purpose.
  */
 export function settleDrafts<TData>(
@@ -18,7 +18,7 @@ export function settleDrafts<TData>(
   const live = liveEffectsOf(drafts, pathEffects);
   const parents = new Set(drafts.map((d) => d.parentId));
   const replaced = new Set<string>();
-  for (const d of drafts) if (d.parentId !== null && (live.has(d.parentId) || replaced.has(d.parentId))) replaced.add(d.id);
+  for (const d of drafts) if (d.parentId !== null && ((live.has(d.parentId) && !d.besideEffect) || replaced.has(d.parentId))) replaced.add(d.id);
   const kept = new Set<string>();
   /** The parents of what stays. Children come after their parents, so going backward meets them first. */
   const holding = new Set<string | null>();
@@ -42,14 +42,16 @@ function liveEffectsOf(drafts: readonly SvgSceneDraft<unknown>[], pathEffects: P
   const live = new Set<string>();
   if (!pathEffects) return live;
   const byId = new Map(drafts.map((d) => [d.id, d]));
+  const parentOf = (d: SvgSceneDraft<unknown>) => (d.parentId === null ? undefined : byId.get(d.parentId));
   /** Whether live (`true`) or fallen back (`false`), by effect group, once decided. */
   const decided = new Map<string, boolean>();
+  /** The effect groups `d` is part of the drawing of, whose own children are not. */
   const effectsAround = (d: SvgSceneDraft<unknown>): string[] => {
     const out: string[] = [];
     const seen = new Set<string>([d.id]);
-    for (let at = d.parentId === null ? undefined : byId.get(d.parentId); at && !seen.has(at.id); at = at.parentId === null ? undefined : byId.get(at.parentId)) {
+    for (let from = d, at = parentOf(d); at && !seen.has(at.id); from = at, at = parentOf(at)) {
       seen.add(at.id);
-      if (at.kind === 'group' && at.effect) out.push(at.id);
+      if (at.kind === 'group' && at.effect && !from.besideEffect) out.push(at.id);
     }
     return out;
   };

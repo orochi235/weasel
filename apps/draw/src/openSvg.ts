@@ -29,7 +29,7 @@ function parseDrafts(scene: DrawScene, text: string, keepPages: boolean, onWarn:
   if (read.error !== undefined) throw new UnreadableSvgError(read.error);
   for (const w of read.warnings) onWarn(w);
   const parsed = withLegacyDrawMeta(read);
-  return { parsed, drafts: svgNodesToKitDrafts(parsed, () => scene.mintId(), { pageGroups: !keepPages }) };
+  return { parsed, drafts: svgNodesToKitDrafts(parsed, () => scene.mintId(), { pageGroups: !keepPages, onWarn }) };
 }
 
 /** Call inside a batch: `drafts` on the default layer, each root on the page the file saved it on with
