@@ -33,7 +33,7 @@ export function carryInput(core: DispatchCore): () => void {
           ...(bodyKind !== undefined ? { bodyKind } : {}),
         };
       };
-      const routedNow = core.routedView();
+      const routedNow = core.saveRoute();
       try {
         const pin = pinned.get(pointerId);
         // An enter that mapped to nothing is made by the first move that maps.
@@ -53,8 +53,9 @@ export function carryInput(core: DispatchCore): () => void {
         if (closed) {
           // A handle its dispatcher still holds is told there; a leave nothing holds has no view left to hear it.
           if (pin.route.dispatcher.inFlight().has(carryGestureId(pointerId))) {
+            core.restoreRoute(pin.route, true);
             const ev = now();
-            return ev ? core.dispatch(ev, pin.route.dispatcher) : 'unhandled';
+            return ev ? core.dispatch(ev) : 'unhandled';
           }
           if (stage === 'leave') return 'unhandled';
         }
@@ -70,7 +71,7 @@ export function carryInput(core: DispatchCore): () => void {
         else return 'unhandled';
         return core.dispatch(ev ?? { ...pin.last, stage });
       } finally {
-        core.setRoutedView(routedNow);
+        core.restoreRoute(routedNow, true);
       }
     },
   });

@@ -13,7 +13,7 @@ import type { ActionsRegistry } from '../actions/registry';
 import type { Dispatcher, DispatcherContext, KeyReach } from './dispatcherApi';
 import type { DispatcherViewTarget, UseGestureDispatcherOptions, ViewIdResolver } from './gestureDispatcherOptions';
 import type { InputEvent } from './matcher';
-import { isMultiTouchGestureId, isPointerGestureId } from './gestureIds';
+import { isMultiTouchGestureId, isPointerGestureId, pointerGestureId } from './gestureIds';
 import type { KeymapStack } from '../../keymaps/keymapStack';
 
 /** A view to route to later, and the dispatcher it ran: a view that closes can leave its id to another. */
@@ -44,9 +44,9 @@ export interface DispatchCore {
   setRoutedView(id: string | null): void;
   /** The routed view, for an event that dispatches later to run on the view it landed in. */
   saveRoute(): SavedRoute;
-  /** Route to a saved view. False, and the routing left as it was, once that view has closed, though another has
-   *  its id; the root is always there. */
-  restoreRoute(route: SavedRoute): boolean;
+  /** Route to a saved view. False when its dispatcher is gone, including if its id was reused.
+   *  With `keepClosed`, a closed view's last target can still be used to finish its input. */
+  restoreRoute(route: SavedRoute, keepClosed?: boolean): boolean;
   dispatcherNow(): Dispatcher;
   ctxNow(): DispatcherContext;
   /** Client point to the routed view's world point, or null where it maps to nothing, as on a flattened canvas. */
@@ -224,26 +224,91 @@ function holdsPointer(d: Dispatcher): boolean {
   return false;
 }
 
+/** Resolve live records by route identity and retain the last target for an ending input. */
+function viewRouting(src: DispatchCoreSources) {
+  const seen = new WeakMap<Dispatcher, Map<string | null, DispatcherViewTarget>>();
+  let routedId: string | null = null;
+  let saved: SavedRoute | undefined;
+  const live = (id: string | null): DispatcherViewTarget | undefined =>
+    id === null ? src.root() : src.views()?.targets().find((t) => t.id === id);
+  const remember = (target: DispatcherViewTarget): DispatcherViewTarget => {
+    const { dispatcher, id } = target;
+    const targets = seen.get(dispatcher) ?? new Map<string | null, DispatcherViewTarget>();
+    targets.set(id, target);
+    seen.set(dispatcher, targets);
+    return target;
+  };
+  const liveRoute = (route: SavedRoute): DispatcherViewTarget | undefined => {
+    const target = live(route.id);
+    return target && sameRoute(target, route) ? target : undefined;
+  };
+  const seek = (route: SavedRoute): DispatcherViewTarget | undefined =>
+    liveRoute(route) ?? seen.get(route.dispatcher)?.get(route.id);
+  const target = (): DispatcherViewTarget => remember((saved ? seek(saved) : live(routedId)) ?? src.root());
+  const setRoutedView = (id: string | null): void => { routedId = id; saved = undefined; };
+  const saveRoute = (): SavedRoute => {
+    const { id, dispatcher } = target();
+    return { id, dispatcher };
+  };
+  const restoreRoute = (route: SavedRoute, keepClosed = false): boolean => {
+    const current = liveRoute(route);
+    if (current || (keepClosed && seek(route))) {
+      routedId = route.id;
+      saved = route;
+    }
+    return current !== undefined;
+  };
+  const targetForDispatcher = (dispatcher: Dispatcher, id = routedId): DispatcherViewTarget => {
+    const route = { id, dispatcher };
+    const current = seek(route);
+    if (current) return remember(current);
+    const root = src.root();
+    const attached = root.dispatcher === dispatcher ? root : src.views()?.targets().find((t) => t.dispatcher === dispatcher);
+    return attached ? remember(attached) : seen.get(dispatcher)?.values().next().value ?? target();
+  };
+  return { target, setRoutedView, saveRoute, restoreRoute, targetForDispatcher, routedView: () => routedId };
+}
+
+function pointerRouting(src: DispatchCoreSources, views: ReturnType<typeof viewRouting>) {
+  const pins = new Map<number, { resolver: ViewIdResolver | null; route: SavedRoute }>();
+  return {
+    routeAt(pointerId: number | null, clientX: number, clientY: number) {
+      const pin = pointerId === null ? undefined : pins.get(pointerId);
+      if (!pin) {
+        views.setRoutedView(src.views()?.resolver.at(pointerId, clientX, clientY).id ?? null);
+        return;
+      }
+      if (views.restoreRoute(pin.route)) return;
+      if (pin.route.dispatcher.inFlight().has(pointerGestureId(pointerId ?? undefined))) {
+        views.restoreRoute(pin.route, true);
+      } else views.setRoutedView(null);
+    },
+    routeDown(pointerId: number, clientX: number, clientY: number) {
+      const resolver = src.views()?.resolver ?? null;
+      views.setRoutedView(resolver?.begin(pointerId, clientX, clientY).id ?? null);
+      pins.set(pointerId, { resolver, route: views.saveRoute() });
+    },
+    routeRelease(pointerId: number) {
+      const pin = pins.get(pointerId);
+      pin?.resolver?.end(pointerId);
+      pins.delete(pointerId);
+    },
+    routeToHeld() {
+      if (holdsPointer(views.target().dispatcher)) return;
+      if (holdsPointer(src.root().dispatcher)) { views.setRoutedView(null); return; }
+      const held = [...pins].find(([id, pin]) => pin.route.dispatcher.inFlight().has(pointerGestureId(id)));
+      if (held) { views.restoreRoute(held[1].route, true); return; }
+      const view = src.views()?.targets().find((t) => holdsPointer(t.dispatcher));
+      if (view) views.setRoutedView(view.id);
+    },
+  };
+}
+
 export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCore {
   const { canvas } = src;
-  // An id rather than a record: the record is rebuilt every render, so holding
-  // one across events would dispatch through last render's lookups.
-  let routedId: string | null = null;
   let over = false;
-  // What routes each pressed pointer until its release, whatever the host does to its views meanwhile: the resolver it
-  // was pinned by, or `null` for the root, where it went down with no views.
-  const pinnedBy = new Map<number, ViewIdResolver | null>();
-  const resolverFor = (pointerId: number | null): ViewIdResolver | null => {
-    const pin = pointerId !== null ? pinnedBy.get(pointerId) : undefined;
-    return pin !== undefined ? pin : src.views()?.resolver ?? null;
-  };
-
-  const targetOf = (id: string | null): DispatcherViewTarget => {
-    if (id === null) return src.root();
-    // A resolved id with no live record falls back to the root.
-    return src.views()?.targets().find((t) => t.id === id) ?? src.root();
-  };
-  const target = (): DispatcherViewTarget => targetOf(routedId);
+  const views = viewRouting(src);
+  const { target, targetForDispatcher, ...routes } = views;
   const dispatcherNow = (): Dispatcher => target().dispatcher;
   const toCanvasLocal = (cx: number, cy: number): { x: number; y: number } | null => {
     const own = src.clientToLocal();
@@ -256,46 +321,18 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     const keymaps = src.context().keymaps;
     return keymaps ? keymaps.batch(fn) : fn();
   };
-  // Only a host's own mapping can scale: the element rect alone shifts a point and leaves a delta be.
-  // The view is the one routed now, so a dispatch an action makes into another view leaves this one's deps and rules.
+  const contextAt = (view: () => DispatcherViewTarget): DispatcherContext =>
+    contextForView(src.context, view, canvas, view().clientToLocal ?? src.clientToLocal());
   const ctxNow = (): DispatcherContext => {
-    const toLocal = src.clientToLocal();
-    const id = routedId;
-    return contextForView(src.context, () => targetOf(id), canvas, toLocal);
+    const route = target();
+    return contextAt(() => targetForDispatcher(route.dispatcher, route.id));
   };
 
   return {
     canvas,
+    ...routes,
+    ...pointerRouting(src, views),
     target,
-    routeAt: (pointerId, clientX, clientY) => {
-      routedId = resolverFor(pointerId)?.at(pointerId, clientX, clientY).id ?? null;
-    },
-    routeDown: (pointerId, clientX, clientY) => {
-      const resolver = src.views()?.resolver ?? null;
-      pinnedBy.set(pointerId, resolver);
-      routedId = resolver?.begin(pointerId, clientX, clientY).id ?? null;
-    },
-    routeToHeld: () => {
-      if (holdsPointer(dispatcherNow())) return;
-      if (holdsPointer(src.root().dispatcher)) { routedId = null; return; }
-      const view = src.views()?.targets().find((t) => holdsPointer(t.dispatcher));
-      if (view) routedId = view.id;
-    },
-    routeRelease: (pointerId) => {
-      resolverFor(pointerId)?.end(pointerId);
-      pinnedBy.delete(pointerId);
-    },
-    routedView: () => routedId,
-    setRoutedView: (id) => { routedId = id; },
-    saveRoute: () => {
-      const { id, dispatcher } = target();
-      return { id, dispatcher };
-    },
-    restoreRoute: (route) => {
-      if (route.id !== null && !src.views()?.targets().some((t) => sameRoute(t, route))) return false;
-      routedId = route.id;
-      return true;
-    },
     dispatcherNow,
     ctxNow,
     toWorld: (cx, cy) => {
@@ -310,7 +347,9 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     dispatch: (ev, on, reach, refused) => batch(() => {
       const d = on ?? dispatcherNow();
       src.uses(d);
-      return d.handleInput(ev, { ...ctxNow(), ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
+      const id = routes.routedView();
+      const context = on ? contextAt(() => targetForDispatcher(on, id)) : ctxNow();
+      return d.handleInput(ev, { ...context, ...(reach ? { keyReach: reach } : {}), ...(refused ? { refused } : {}) });
     }),
     batch,
     keymaps: () => src.context().keymaps,

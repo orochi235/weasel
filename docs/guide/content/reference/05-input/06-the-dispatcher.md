@@ -313,8 +313,9 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
   `cancelAll('cancel')`, so the incoming tool inherits no live gesture.
 - **A window blur** ends a WebKit pinch, cancels every held pointer, releases every held key, and closes every
   open keymap: a window that loses focus never delivers the keyup or the release.
-- **Views.** A pointer is pinned to the view it went down in until released. A resolved view id with no live
-  record falls back to the root. Keyboard and paste input run on the view the last input with coordinates
+- **Views.** A pointer is pinned to the dispatcher it went down in until released. If that view closes or is
+  replaced, its dispatcher finishes the gesture it holds. A pointer with no gesture there falls back to the
+  root. Keyboard and paste input run on the view the last input with coordinates
   resolved to; a wheel with no drag of its own goes to the view where a drag is in flight. Each view's
   context carries its own deps over the canvas's and its own `getRuleCtx`.
 - **Nested surfaces.** A press, wheel, or context menu activates the input scope of the innermost surface that

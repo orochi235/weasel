@@ -338,8 +338,9 @@ export interface UseGestureDispatcherOptions {
    * chooses. Omit for a single view — then every event runs on the record the
    * flat options above describe, which is what they are: view zero.
    *
-   * A resolved id with no live record falls back to the root, so a view that
-   * unmounts mid-gesture degrades instead of dropping the event.
+   * A pointer stays with the dispatcher it pressed in. A removed view or
+   * replaced dispatcher receives the remaining events for any gesture it
+   * still holds. A pointer with no gesture there falls back to the root.
    *
    * Keyboard and paste have no coordinates to resolve; they run on the view
    * the last coordinate-bearing event resolved to.

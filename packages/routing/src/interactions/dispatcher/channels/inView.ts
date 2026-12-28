@@ -14,13 +14,13 @@ export function inView<T>(core: Pick<DispatchCore, 'routedView' | 'setRoutedView
 /** Run `fn` routed to the saved view `route`, leaving the routed view as it was. `fn` hears `closed` when that view
  *  has closed since, and then runs with the routing left as it was. */
 export function inSavedView<T>(
-  core: Pick<DispatchCore, 'routedView' | 'setRoutedView' | 'restoreRoute'>, route: SavedRoute, fn: (closed: boolean) => T,
+  core: Pick<DispatchCore, 'saveRoute' | 'restoreRoute'>, route: SavedRoute, fn: (closed: boolean) => T,
 ): T {
-  const routed = core.routedView();
+  const routed = core.saveRoute();
   const closed = !core.restoreRoute(route);
   try {
     return fn(closed);
   } finally {
-    core.setRoutedView(routed);
+    core.restoreRoute(routed, true);
   }
 }
