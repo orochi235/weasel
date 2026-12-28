@@ -180,11 +180,11 @@ describe('CssVarsPanel', () => {
     const panel = vars();
     const filter = panel.getByLabelText('Filter');
     fireEvent.change(filter, { target: { value: 'gray-50' } });
-    const token = row(panel, '--wzl-gray-50');
-    const field = token.getByRole('textbox');
-    fireEvent.focus(field);
+    const token = panel.getByRole('group', { name: '--wzl-gray-50' });
+    const field = within(token).getByRole('textbox');
+    act(() => field.focus());
     fireEvent.change(field, { target: { value: ' ' } });
-    fireEvent.blur(field, { relatedTarget: filter });
+    act(() => filter.focus());
     await flush();
     expect(field).toHaveValue('');
     expect(token).toHaveAttribute('data-unset');
