@@ -38,6 +38,7 @@ import { textXml } from '../text/serializeText';
 import { fontFacesXml, withTextMode } from '../text/textModes';
 import { alignedTextXml, hasAlignedTextStroke } from '../text/alignedTextStroke';
 import { prettyXml } from './prettyXml';
+import { reservePrivateNamespace } from './privateNamespace';
 import { withDecoration, writesSiblings } from './decorateXml';
 import { BOOLEAN_ATTR } from '../meta/booleanGroup';
 import { TEXT_FRAME_ATTR } from '../text/framedText';
@@ -51,6 +52,7 @@ import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
  * and marker heads included.
  */
 export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): string {
+  ({ nodes: given, opts } = reservePrivateNamespace(given, opts));
   const scope = idPrefixOf(opts.idPrefix);
   const registry = new PaintServerRegistry(idsIn(given, scope, idsInMeta(opts.documentMeta)), scope);
   // Once per message: a hundred inner-aligned strokes are one fact.

@@ -45,6 +45,8 @@ export interface SerializeOptions {
   title?: string;
   /**
    * Map of prefix → URI for XML namespaces to declare on the root `<svg>`.
+   * The private `wzl` prefix is reserved. A custom URI assigned to it is written under a free prefix in metadata.
+   * Raw decoration markup must use a different prefix for custom XML.
    * Only `documentMeta` and `node.meta` entries under a declared prefix are written.
    */
   namespaces?: Record<string, string>;
