@@ -45,7 +45,7 @@ function foldPositions(
   lists: Lists, run: StyledRun, style: TextStyle, rtl: boolean, onWarn: (m: string) => void,
 ): number[] | null {
   const { dx, x } = lists;
-  const fit = x.length > 1 ? measuredPens([run], Array.from(run.text).length, style, rtl) : null;
+  const fit = x.length > 1 ? measuredPens([run], Array.from(run.text).length, style, rtl, (i) => i < x.length) : null;
   const measured = typeof fit === 'string' ? null : fit;
   if (x.length > 1 && !measured) {
     onWarn(`<${lists.tag} x="${lists.raw.x?.trim()}"> positions each glyph; only the first value is read`);
@@ -227,7 +227,9 @@ function foldTextPositions(
   const pens: number[] = [];
   const adv: number[] = [];
   for (const [s, { runs, start }] of segments.entries()) {
-    const measured = measuredPens(runs, (segments[s + 1]?.start ?? glyphs) - start, style, rtl);
+    const measured = measuredPens(
+      runs, (segments[s + 1]?.start ?? glyphs) - start, style, rtl, (i) => xs[start + i] !== undefined,
+    );
     if (typeof measured === 'string') return measured;
     appendAll(pens, measured.pens);
     appendAll(adv, measured.adv);

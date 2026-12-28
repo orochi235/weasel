@@ -224,6 +224,15 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(spacing(node)).toEqual([['B', 37], ['A', undefined]]);
   });
 
+  it('takes no kerning against the next chunk into a chunk it anchors, and keeps its letter spacing', () => {
+    // A advances 23, kerned to 22 before B: A spans 28.5 to 51.5, and B 89 to 111.
+    const { node } = text('<text font-family="inter" font-size="32" text-anchor="middle" x="40 100" y="40">AB</text>');
+    expect(node.x).toBeCloseTo(28.5);
+    expect(spacing(node)).toEqual([['A', 38.5], ['B', undefined]]);
+    const spaced = text('<text font-family="inter" font-size="32" letter-spacing="2" text-anchor="end" x="40 100" y="40">AB</text>');
+    expect(spaced.node.x).toBeCloseTo(15);
+  });
+
   it('measures each line alone where one opens at a stated count and no step down', () => {
     const line = (attrs: string) => text('<text font-family="inter" font-size="32" x="20" y="40" text-anchor="middle">'
       + `BAB<tspan x="200" ${attrs}>A</tspan></text>`);
