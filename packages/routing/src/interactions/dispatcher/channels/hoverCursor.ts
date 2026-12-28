@@ -223,14 +223,18 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     over.clear();
   };
 
+  const updateMods = (m: Mods): void => {
+    const mods = { altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey };
+    for (const [id, at] of over) over.set(id, { ...at, ...mods });
+    if (last) last = { ...last, ...mods };
+  };
+
   const remod = (m: Mods): void => {
     if (!last || lastPointer === null) return;
     const changed = last.altKey !== m.altKey || last.ctrlKey !== m.ctrlKey
       || last.metaKey !== m.metaKey || last.shiftKey !== m.shiftKey;
-    const mods = { altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey };
-    const next = { ...last, ...mods };
-    for (const [id, at] of over) over.set(id, id === lastPointer ? next : { ...at, ...mods });
-    last = next;
+    updateMods(m);
+    const next = last!;
     if (changed) {
       core.routeAt(lastPointer, next.clientX, next.clientY);
       if (heard()) reports.hover(next);
@@ -244,7 +248,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     paint.refresh(true);
   };
 
-  const leave = (pointerId?: number): void => {
+  const leave = (pointerId?: number, mods?: Mods): void => {
+    if (mods) updateMods(mods);
     if (pointerId !== undefined) {
       over.delete(pointerId);
       if (pointerId !== lastPointer) return;
@@ -261,9 +266,9 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   };
 
   /** The pointer is gone, or let go off the canvas: whatever it still showed there leaves with it. */
-  const gone = (pointerId: number): void => {
+  const gone = (pointerId: number, mods?: Mods): void => {
     outside.delete(pointerId);
-    leave(pointerId);
+    leave(pointerId, mods);
   };
 
   /** Whether `e` is a held pointer's move somewhere off the canvas it left. */
@@ -274,7 +279,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     moved(e) {
       if (stillOutside(e)) return;
       if (capturedMoveOf(core.canvas, e) === 'outside') {
-        leave(e.pointerId);
+        leave(e.pointerId, e);
         outside.add(e.pointerId);
         return;
       }
@@ -286,7 +291,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       reportMove(last);
     },
     released(e) {
-      if (!core.canvas || !releasedOver(core.canvas, e)) return gone(e.pointerId);
+      if (!core.canvas || !releasedOver(core.canvas, e)) return gone(e.pointerId, e);
       outside.delete(e.pointerId);
       const at = hoverOf(e);
       if (e.pointerId !== lastPointer && lastPointer !== null) {
@@ -304,7 +309,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     canceled: gone,
     onLeave(e) {
       if (e && e.buttons !== 0) outside.add(e.pointerId);
-      leave(e?.pointerId);
+      leave(e?.pointerId, e);
     },
     onKey: remod,
     blurred: () => { remod(NO_MODS); },
