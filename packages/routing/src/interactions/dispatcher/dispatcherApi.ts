@@ -13,7 +13,7 @@ import type { KeymapStack, KeymapUnbound } from '../../keymaps/keymapStack';
 import type { DepRegistry } from '../actions/depNode';
 import type { ActionDeps, OngoingHandle } from '../actions/invoker';
 import type { Refusal } from '../actions/refusal';
-import type { DispatchRecord } from './dispatchRecord';
+import type { DispatchRecord, WalkStep } from './dispatchRecord';
 import type { DispatchTrace } from './dispatchTrace';
 import type { BindingScope, InputEvent } from './matcher';
 
@@ -149,7 +149,7 @@ export interface ResolveOnlyResult {
  *    runs every binding that matches it: each that would run does.
  *  - `ineligible`  — the action's `eligible` rule evaluated false against the
  *    live `RuleCtx`. `reason` is the rule, serialized.
- *  - `barred`      — the mode excludes the candidate or it already handed the drag off.
+ *  - `barred`      — the mode excludes the candidate, it already handed the drag off, or building its dependencies threw.
  *  - `disabled`    — `enabled()` returned a disabled reason, carried verbatim.
  *  - `cannot-run`  — `enabled()` passed, but the action's invoker does not run
  *    on this input: `wrong-stage` for a carry stage its timing does not run at,
@@ -175,7 +175,7 @@ export interface ResolvedCandidate {
   verdict:
     | { kind: 'would-fire' }
     | { kind: 'ineligible'; reason: string }
-    | { kind: 'barred'; reason: 'mode' | 'already-passed' }
+    | Extract<WalkStep, { kind: 'barred' }>
     | { kind: 'disabled'; reason: string }
     | { kind: 'cannot-run'; reason: 'wrong-stage' | 'misbound' }
     | { kind: 'shadowed' };

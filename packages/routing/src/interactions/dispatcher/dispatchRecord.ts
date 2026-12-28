@@ -111,7 +111,7 @@ export type WalkStep =
    *  so an ongoing action here may still bail at `start()` for real. */
   | { kind: 'would-fire' }
   /** Skipped before asking `enabled()`. */
-  | { kind: 'barred'; reason: 'mode' | 'already-passed' }
+  | { kind: 'barred'; reason: 'mode' | 'already-passed' | 'dependency-threw' }
   /** `enabled()` returned this reason. */
   | { kind: 'declined'; reason: string }
   /** An ongoing action's `start()` returned an empty handle, or an

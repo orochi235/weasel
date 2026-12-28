@@ -27,7 +27,13 @@ function walkLabel(w: WalkStep): ReactNode {
   switch (w.kind) {
     case 'fired': return 'fired';
     case 'would-fire': return 'would fire';
-    case 'barred': return w.reason === 'mode' ? 'barred by mode' : 'already passed';
+    case 'barred': {
+      switch (w.reason) {
+        case 'mode': return 'barred by mode';
+        case 'already-passed': return 'already passed';
+        case 'dependency-threw': return 'dependencies threw';
+      }
+    }
     case 'declined': return <>declined: {w.reason}</>;
     // An ongoing action's empty handle or an immediate one's `'pass'`: the record does not say which.
     case 'empty-handle': return 'passed on';

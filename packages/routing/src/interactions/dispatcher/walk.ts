@@ -274,7 +274,7 @@ export function walk(
       deps = createActionDeps(action, ctx.depRegistry);
     } catch (err) {
       console.error(`weasel dispatcher: dependencies for action "${action.id}" threw`, err);
-      judged.settled = push({ kind: 'declined', reason: 'dependency-threw' });
+      judged.settled = push({ kind: 'barred', reason: 'dependency-threw' });
       continue;
     }
     const enabled = action.enabled && judged.ran.length === 0
