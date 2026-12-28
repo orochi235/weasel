@@ -2,7 +2,7 @@ import type { ResolveImport } from './componentGraph.ts';
 import { foreignStories } from './foreignStories.ts';
 import type { ForeignCallee } from './indexFile.ts';
 import type { ForeignStories } from './nativeExports.ts';
-import { packageRootOf } from './packageName.ts';
+import { packageEntriesOf, packageRootOf } from './packageName.ts';
 import { createTracer, type Trace } from './trace.ts';
 
 export interface WrapperResolution {
@@ -67,7 +67,8 @@ export type ForgeKind = (key: string) => Promise<'meta' | 'story' | undefined>;
  * Answers which bindings are forge's `meta` and `story`: those that some file `@weasel-js/forge` resolved to during
  * `trace` declares under those names, each entry traced once. A linked helper may hold its own forge, whose `meta`
  * and `story` the runtime accepts by their shared brand; one declared inside a package named `@weasel-js/forge` but
- * reached without that specifier is judged against the installation that package resolves `@weasel-js/forge` to.
+ * reached without that specifier is judged against the installation that package resolves `@weasel-js/forge` to, and
+ * then, since an alias can send that elsewhere, against the entries its own manifest names.
  */
 export function forgeKinds(trace: Trace): ForgeKind {
   const own = new Map<string, 'meta' | 'story'>();
@@ -92,10 +93,14 @@ export function forgeKinds(trace: Trace): ForgeKind {
   return async (key) => {
     await installAll();
     const declaring = key.slice(0, key.lastIndexOf('#'));
-    if (!own.has(key) && packageRootOf(declaring)?.name === '@weasel-js/forge') {
-      await trace.target('@weasel-js/forge', declaring);
-      await installAll();
-    }
+    if (own.has(key)) return own.get(key);
+    const root = packageRootOf(declaring);
+    if (root?.name !== '@weasel-js/forge') return undefined;
+    await trace.target('@weasel-js/forge', declaring);
+    await installAll();
+    if (own.has(key)) return own.get(key);
+    for (const entry of packageEntriesOf(root.dir)) trace.forgeEntries.add(entry);
+    await installAll();
     return own.get(key);
   };
 }

@@ -215,4 +215,24 @@ describe('indexStoryResolved, with a helper holding its own forge', () => {
     const forgeFor = (importer: string) => (importer.startsWith('helper/') ? 'forge/dist/index.js' : 'forge/src/index.ts');
     expect(await index(tree, forgeFor, { 'src/Thing.stories.tsx ../helper': 'helper/index.ts' })).toEqual(['ui-thing--basic']);
   });
+
+  it('reads a story from a built entry reached by its path, where an alias sends the specifier to the source', async () => {
+    const tree = {
+      'forge/package.json': JSON.stringify({ name: '@weasel-js/forge', exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } } }),
+      'forge/src/index.ts': FORGE,
+      'forge/dist/index.js': "export { a as meta, b as story } from './chunk.js';\n",
+      'forge/dist/chunk.js': 'const a = (spec) => ({ spec });\nconst b = (spec) => ({ spec });\nconst c = (spec) => ({ spec });\nexport { a, b, c };\n',
+      'helper/package.json': JSON.stringify({ name: 'helper' }),
+      'helper/index.ts': "export { story } from '../forge/dist/index.js';\nexport { c as other } from '../forge/dist/chunk.js';\n",
+      'src/Thing.stories.tsx':
+        "import { meta } from '@weasel-js/forge';\nimport { other, story as declare } from '../helper';\nexport default meta({ title: 'ui/Thing' });\nexport const Basic = declare({ render: () => null });\nexport const Other = other({ render: () => null });\n",
+    };
+    const more = {
+      'src/Thing.stories.tsx ../helper': 'helper/index.ts',
+      'helper/index.ts ../forge/dist/index.js': 'forge/dist/index.js',
+      'helper/index.ts ../forge/dist/chunk.js': 'forge/dist/chunk.js',
+      'forge/dist/index.js ./chunk.js': 'forge/dist/chunk.js',
+    };
+    expect(await index(tree, () => 'forge/src/index.ts', more)).toEqual(['ui-thing--basic']);
+  });
 });

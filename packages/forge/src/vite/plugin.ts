@@ -68,6 +68,8 @@ interface SourceWatch {
   reindex: (server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink') => Promise<boolean>;
   redeps: (server: ViteDevServer) => void;
   logError: (err: unknown) => void;
+  /** Aborts when the server closes. */
+  closed: AbortSignal;
 }
 
 /** The story globs' directories outside `root`: vite watches only its root, and a story added under one must still be reported. */
@@ -75,9 +77,9 @@ const globDirsOutside = (root: string, stories: readonly string[]): string[] =>
   stories.flatMap((pattern) => globBases(pattern).map((dir) => posixResolve(root, dir))).filter((dir) => !isWithin(root, dir));
 
 /** Watches the story files and everything they import, reindexing a changed story and pushing new deps. */
-function watchSources(server: ViteDevServer, { paths, componentGraph, reindex, redeps, logError }: SourceWatch): void {
+function watchSources(server: ViteDevServer, { paths, componentGraph, reindex, redeps, logError, closed }: SourceWatch): void {
   server.watcher.add(paths);
-  if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
+  if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server, closed);
   for (const event of ['add', 'change', 'unlink'] as const) {
     server.watcher.on(event, (path) => {
       const file = posixResolve(path);
@@ -151,6 +153,8 @@ export function forge(options: ForgeOptions): Plugin[] {
   const outsideWatches: (() => void)[] = [];
   /** Each open server's watch on git's refs, which the component history reads, oldest first. */
   const refWatches: (() => void)[] = [];
+  /** What tells each open server's watch probe that it closed, oldest first. */
+  const closings: AbortController[] = [];
 
   /** Re-reads a story file after `event` and pushes the index or the importers when either changed; true when one did. */
   async function reindex(server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink'): Promise<boolean> {
@@ -219,13 +223,17 @@ export function forge(options: ForgeOptions): Plugin[] {
         const dirs = globDirsOutside(root, options.stories);
         // `watch: null` asks for no watching at all.
         outsideWatches.push(server.config.server.watch === null ? () => {} : outsideWatch.follow(server.watcher, dirs));
-        watchSources(server, { paths: [...files().keys(), ...dirs], componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
+        const closing = new AbortController();
+        closings.push(closing);
+        const { componentGraph, redeps } = deps;
+        watchSources(server, { paths: [...files().keys(), ...dirs], componentGraph, reindex, redeps, logError, closed: closing.signal });
         captures.push(servePages(server, base, () => shellUnder(root)));
         serveIssues(server, base, () => root);
         refWatches.push(watchGitRefs(root, () => deps.redeps(server), logError));
       },
       closeServer: () => {
         outsideWatches.shift()?.();
+        closings.shift()?.abort();
         refWatches.shift()?.();
         return captures.shift()?.close();
       },

@@ -85,8 +85,8 @@ const suffixOf = (e: TdReflection, at: string): number =>
 
 /**
  * The component export `name` declared in `file`. TypeDoc may write each package's paths relative to that package,
- * so a match that reaches no higher than `file`'s package is taken only from a module named for that package: where
- * TypeDoc names the package it documented, or where two packages' files share the suffix.
+ * so a match that reaches no higher than `file`'s package is taken only from that package: where TypeDoc does not say
+ * which package it documented, the component has no docs rather than perhaps another's.
  */
 function exportIn(index: TdIndex, name: string, file: string): TdReflection | undefined {
   const at = slashed(file);
@@ -102,9 +102,8 @@ function exportIn(index: TdIndex, name: string, file: string): TdReflection | un
     pkg !== null && (module === pkg.name || module?.startsWith(`${pkg.name}/`) === true);
   const [only] = found;
   if (found.length === 1 && only) {
-    const documented = index.packageOf.get(only.id);
     const above = !pkg || best > slashed(relative(pkg.dir, file)).length;
-    return above || documented === undefined || named(documented) ? only : undefined;
+    return above || named(index.packageOf.get(only.id)) ? only : undefined;
   }
   if (!pkg) return undefined;
   const own = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
@@ -135,7 +134,7 @@ function memberDocs(member: TdReflection, linker: Linker): MemberDocs {
   const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : callSignaturesOf(member.type);
   return {
     ...entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature)?.comment, linker),
-    signatures: signatures.map(signatureText),
+    signatures: signatures.map((signature) => signatureText(signature, linker.index)),
   };
 }
 

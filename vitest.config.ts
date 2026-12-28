@@ -86,6 +86,8 @@ const VITE_SERVER_TESTS = [
   'packages/forge/src/vite/capture/endpoint.test.ts',
   'packages/forge/src/vite/plugin.test.ts',
   'packages/forge/src/vite/replacedFile.test.ts',
+  'packages/forge/src/vite/watchProbe.serve.test.ts',
+  'packages/forge/src/vite/watchRecovery.inlined.test.ts',
   'packages/forge/src/vite/watchRecovery.test.ts',
   'packages/labkit/src/vite/labRoutes.vite.test.ts',
   'packages/labkit/src/vite/labStale.vite.test.ts',

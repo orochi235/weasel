@@ -147,12 +147,14 @@ the trial's config and state (`forge:story`), and the page itself stays.
 | `storybookShims` | `true` | Resolves `storybook/preview-api` and `storybook/test` (with or without `@`) to `/preview-api` and `/play`. |
 | `propControls` | `true` | [Prop controls](#stories-as-trials); `{ skip(declaredIn) }` (`PropControlsOptions`) leaves out props declared in a file it answers true for. |
 | `api` | `true` | Each component's API on its index page. |
-| `typedoc` | `{ json: 'dist/typedoc.json' }` | TypeDoc JSON, read in preference to the types where it documents the component and is newer than its files; `href` links each export to its page. `false` reads none. |
+| `typedoc` | `{ json: 'dist/typedoc.json' }` | TypeDoc JSON, read in preference to the types where it documents the component and is newer than its files; `href` gives the page of each export, namespace, and module (`TypedocTarget`, by its `kind`). `false` reads none. |
 
 `watchProbe({ probe? })` gives any dev server the warning forge's own gives when the OS reports no file changes; the
-default probe writes a file in the server's cache directory, or its root where that is on another filesystem, and waits five seconds. `watchRecovery({ quietMs? })` (default `2000`) stamps each
+default probe writes a file in the server's cache directory, or its root where that is read-only or on another filesystem, and waits five seconds.
+A `probe` of your own is given `{ in, signal }`: a directory on the sources' filesystem to write under, and a signal that aborts when the server closes. `watchRecovery({ quietMs? })` (default `2000`) stamps each
 served file with its modification time and replays, through Vite's watcher, a change the OS never reported, found
-when the module is requested or when the watcher has been quiet for `quietMs`; it throws a `RangeError` for a value
+when the module is requested, when a request names no client module (for the modules only a server-rendered page
+loads), or when the watcher has been quiet for `quietMs`; it throws a `RangeError` for a value
 not above 0. `forge` includes a recovery of its own.
 
 ## Where a story renders

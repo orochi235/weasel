@@ -1,50 +1,34 @@
-import { createRequire } from 'node:module';
 import type { WatchOptions } from 'vite';
 
 /** chokidar's wait for a write to finish: a change is reported once the file has held still this long. */
 export const WRITE_SETTLE = { stabilityThreshold: 50, pollInterval: 10 } as const;
 
-/** How chokidar watches: macOS's FSEvents, stat polling, or `fs.watch`. */
-export type WatchBackend = 'fsevents' | 'polling' | 'native';
-
-/** What chokidar reads besides the config to choose its backend. */
-export interface WatchHost {
-  platform?: NodeJS.Platform;
-  env?: NodeJS.ProcessEnv;
-  /** Whether the `fsevents` module loads where vite's chokidar requires it from. */
-  fseventsLoads?: boolean;
+/**
+ * The watch options that make a server report a change only once its write has settled, or undefined where the config
+ * says how to wait or watches nothing. Chokidar drops a `change` within 50 ms of the last one it reported, so a second
+ * quick save would leave the first text served. FSEvents reports a path's changes far enough apart not to need this,
+ * but whether chokidar will use it is not known before it starts: it stops at 128 watchers in a process, and polls.
+ */
+export function settledWatch(watch: WatchOptions | null | undefined): { awaitWriteFinish: typeof WRITE_SETTLE } | undefined {
+  return watch === null || watch?.awaitWriteFinish !== undefined ? undefined : { awaitWriteFinish: WRITE_SETTLE };
 }
 
-let fseventsLoad: boolean | undefined;
-const viteLoadsFsevents = () => {
-  if (fseventsLoad === undefined) {
-    try {
-      const requireOwn = createRequire(import.meta.url);
-      createRequire(requireOwn.resolve('vite'))('fsevents');
-      fseventsLoad = true;
-    } catch {
-      fseventsLoad = false;
-    }
-  }
-  return fseventsLoad;
-};
+/** Whether a watcher polls its files, by `options` as chokidar resolved them; it reads `usePolling` only off FSEvents. */
+export const pollsFiles = (options: WatchOptions): boolean => options.usePolling === true && !options.useFsEvents;
 
-/** The backend vite's chokidar picks for `watch`, by the precedence of the copy vite bundles. */
-export function watchBackend(watch: WatchOptions | undefined, host: WatchHost = {}): WatchBackend {
-  const { platform = process.platform, env = process.env } = host;
-  if ((watch?.useFsEvents ?? !watch?.usePolling) && platform === 'darwin' && (host.fseventsLoads ?? viteLoadsFsevents())) return 'fsevents';
-  let polling = watch?.usePolling ?? platform === 'darwin';
-  const fromEnv = env.CHOKIDAR_USEPOLLING?.toLowerCase();
-  if (fromEnv !== undefined) polling = fromEnv !== 'false' && fromEnv !== '0' && fromEnv !== '';
-  return polling ? 'polling' : 'native';
-}
+/** How late a healthy watcher's report of a change can be with none of its options adding to it: FSEvents runs ~100 ms. */
+export const WATCH_LATENCY_MS = 500;
 
 /**
- * The watch options that make a server report a change only once its write has settled, or undefined where none are
- * needed or the config already says. Every backend but fsevents drops a `change` within 50 ms of the last one it
- * reported, so a second quick save would leave the first text served; fsevents reports a path's changes ~100 ms apart.
+ * How long after a change a healthy watcher may still report it, by `options` as chokidar resolved them: its wait for a
+ * write to settle, its wait for a deleted file to come back, and its polling interval all add to `WATCH_LATENCY_MS`.
  */
-export function settledWatch(watch: WatchOptions | null | undefined, host?: WatchHost): { awaitWriteFinish: typeof WRITE_SETTLE } | undefined {
-  if (watch === null || watch?.awaitWriteFinish !== undefined || watchBackend(watch, host) === 'fsevents') return undefined;
-  return { awaitWriteFinish: WRITE_SETTLE };
+export function watchLatencyOf(options: WatchOptions): number {
+  const { awaitWriteFinish, atomic, interval = 0, binaryInterval = 0 } = options;
+  let latency = WATCH_LATENCY_MS;
+  if (typeof awaitWriteFinish === 'object') latency += (awaitWriteFinish.stabilityThreshold ?? 0) + (awaitWriteFinish.pollInterval ?? 0);
+  if (typeof atomic === 'number') latency += atomic;
+  // Chokidar polls a binary file at its own interval.
+  if (pollsFiles(options)) latency += Math.max(interval, binaryInterval);
+  return latency;
 }

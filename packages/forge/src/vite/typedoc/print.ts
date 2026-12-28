@@ -1,3 +1,4 @@
+import { aliased } from './collect.ts';
 import { Kind, type TdComment, type TdIndex, type TdPart, type TdReflection, type TdType, type TypedocHref } from './json.ts';
 
 /** A type as TypeScript would print it. */
@@ -5,7 +6,7 @@ export function typeText(type: TdType | undefined): string {
   if (!type) return 'unknown';
   switch (type.type) {
     case 'inferred':
-      return `infer ${type.name ?? 'unknown'}${type.constraint ? ` extends ${typeText(type.constraint)}` : ''}`;
+      return `infer ${type.name ?? 'unknown'}${type.constraint ? ` extends ${extendsText(type.constraint)}` : ''}`;
     case 'intrinsic':
     case 'unknown':
       return type.name ?? 'unknown';
@@ -34,7 +35,7 @@ export function typeText(type: TdType | undefined): string {
     case 'indexedAccess':
       return `${grouped(type.objectType, POSTFIX)}[${typeText(type.indexType)}]`;
     case 'conditional':
-      return `${grouped(type.checkType, ['conditional', 'function'])} extends ${grouped(type.extendsType, ['conditional'])} ? ${typeText(type.trueType)} : ${typeText(type.falseType)}`;
+      return `${grouped(type.checkType, ['conditional', 'function'])} extends ${extendsText(type.extendsType)} ? ${typeText(type.trueType)} : ${typeText(type.falseType)}`;
     case 'templateLiteral':
       return `\`${templateText(type.head ?? '')}${(type.tail ?? []).map(([t, text]) => `\${${typeText(t)}}${templateText(text)}`).join('')}\``;
     case 'predicate':
@@ -90,6 +91,29 @@ function kindOf(type: TdType): string {
   return type.type;
 }
 
+/**
+ * What follows the `extends` of a conditional or of an `infer`, where TypeScript reads no bare conditional, nor one in
+ * a function type's parameters, and reads a constraint its return type ends in as a conditional's start.
+ */
+function extendsText(type: TdType | undefined): string {
+  return type && (barsConditional(type) || endsInConstraint(type)) ? `(${typeText(type)})` : typeText(type);
+}
+
+/** The signature `type` prints as, when it prints as a function type. */
+const arrowOf = (type: TdType): TdReflection | undefined => (kindOf(type) === 'function' ? type.declaration?.signatures?.[0] : undefined);
+
+const barsConditional = (type: TdType | undefined): boolean => {
+  if (!type || type.type === 'conditional') return type !== undefined;
+  const { parameters = [], typeParameters = [] } = arrowOf(type) ?? {};
+  return parameters.some((p) => barsConditional(p.type)) || typeParameters.some((p) => barsConditional(p.type) || barsConditional(p.default));
+};
+
+/** Whether `type` is a function type returning, directly or through another, a constrained `infer`. */
+const endsInConstraint = (type: TdType): boolean => {
+  const returned = arrowOf(type)?.type;
+  return returned !== undefined && (kindOf(returned) === INFER_EXTENDS || endsInConstraint(returned));
+};
+
 /** Whether `declaration` prints as one arrow signature rather than as an object type. */
 const isSignature = (declaration: TdReflection | undefined): boolean =>
   declaration?.signatures?.length === 1 && !declaration.children?.length && !declaration.indexSignatures?.length;
@@ -144,13 +168,13 @@ function indexSignatureText(signature: TdReflection): string {
  * A signature's `new`, type parameters and parameters, then `arrow` and its return type. A constructor type's
  * `abstract` is on its signature, or on the type literal holding it.
  */
-function signatureParts(signature: TdReflection, arrow: string, abstract = false): string {
+function signatureParts(signature: TdReflection, arrow: string, abstract = false, index?: TdIndex): string {
   const construct = signature.kind === Kind.ConstructorSignature ? `${abstract || signature.flags?.isAbstract ? 'abstract ' : ''}new ` : '';
   const generics = signature.typeParameters?.length ? `<${signature.typeParameters.map(typeParameterText).join(', ')}>` : '';
   const parameters = signature.parameters ?? [];
   // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it; then it
   // takes undefined instead.
-  const required = parameters.reduce((last, p, i) => (!p.flags?.isOptional && !p.flags?.isRest && p.defaultValue === undefined ? i : last), -1);
+  const required = parameters.reduce((last, p, i) => (isRequired(p, index) ? i : last), -1);
   const params = parameters.map((p, i) => {
     const defaulted = p.defaultValue !== undefined && !p.flags?.isOptional;
     const optional = p.flags?.isOptional || (defaulted && i > required);
@@ -158,6 +182,15 @@ function signatureParts(signature: TdReflection, arrow: string, abstract = false
     return `${p.flags?.isRest ? '...' : ''}${p.name}${optional ? '?' : ''}: ${type}`;
   });
   return `${construct}${generics}(${params.join(', ')})${arrow}${typeText(signature.type)}`;
+}
+
+/** Whether a call must pass `parameter` something: a rest parameter only where its type is a tuple starting with a required element. */
+function isRequired(parameter: TdReflection, index: TdIndex | undefined): boolean {
+  if (!parameter.flags?.isRest) return !parameter.flags?.isOptional && parameter.defaultValue === undefined;
+  const type = index ? aliased(index, parameter.type) : parameter.type;
+  const tuple = type?.type === 'typeOperator' ? (type.target as TdType | undefined) : type;
+  const first = tuple?.type === 'tuple' ? tuple.elements?.[0] : undefined;
+  return first !== undefined && !first.isOptional && ![first.type, first.element?.type].some((kind) => kind === 'optional' || kind === 'rest');
 }
 
 /** `type` widened to take undefined, as TypeScript prints a defaulted parameter it cannot leave out. */
@@ -168,8 +201,8 @@ function withUndefined(type: TdType | undefined): string {
   return `${grouped(type, ['function', 'conditional', INFER_EXTENDS])} | undefined`;
 }
 
-/** A call or construct signature, arrow style. */
-export const signatureText = (signature: TdReflection): string => signatureParts(signature, ' => ');
+/** A call or construct signature, arrow style. `index` finds the tuple a rest parameter's type alias names. */
+export const signatureText = (signature: TdReflection, index?: TdIndex): string => signatureParts(signature, ' => ', false, index);
 
 const typeParameterText = (t: TdReflection): string => {
   const modifiers = `${t.flags?.isConst ? 'const ' : ''}${t.varianceModifier ? `${t.varianceModifier} ` : ''}`;
@@ -192,10 +225,19 @@ function inlineTag(part: TdPart, { index, href }: Linker): string {
   const { target, text } = part;
   const exported = typeof target === 'number' ? index.exportOf.get(target) : undefined;
   const to = typeof target === 'string' ? target : exported && href?.(exported);
-  // A label with backticks of its own already says which of its words are code.
-  const label = part.tag === '@linkplain' || text.includes('`') ? labelText(text) : `\`${text}\``;
+  // A `{@link}` label with backticks of its own already says which of its words are code; all of a `{@linkcode}`'s are.
+  const plain = part.tag === '@linkplain' || (part.tag !== '@linkcode' && text.includes('`'));
+  const label = plain ? labelText(text) : codeText(text);
   return to ? `[${label}](${linkAddress(to)})` : label;
 }
+
+/** `text` as code. `InlineMarkdown` has no code span that can hold a backtick, so a lone one stands escaped between two. */
+const codeText = (text: string): string =>
+  text
+    .replace(/`([^`]+)`/g, '$1')
+    .split('`')
+    .map((code) => (code ? `\`${code}\`` : ''))
+    .join('\\`');
 
 /**
  * A tag's label as `InlineMarkdown` reads one: its code spans, shortcuts, and escapes as written, and any other
