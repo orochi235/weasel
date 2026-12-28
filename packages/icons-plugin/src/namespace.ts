@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { ParseResult, Program } from 'oxc-parser';
 import { literalArg, nameOf, type Node } from './gens.ts';
-import { parseChunk } from './parse.ts';
+import { parseModule } from './parse.ts';
 import { unwrapped } from './scope.ts';
 import { tableBeside, tableFileBeside, type Unreadable } from './tables.ts';
 import { walk } from './walk.ts';
@@ -109,7 +109,7 @@ export function namespaceIn(genFile: string, unreadable?: Unreadable): { readonl
   const code = readFileSync(genFile, 'utf8');
   let last = parses.get(genFile);
   if (last?.code !== code) {
-    const parsed = parseChunk(code, genFile);
+    const parsed = parseModule(code, genFile);
     last = { code, called: 'error' in parsed ? undefined : calledNamespace(parsed) };
     parses.set(genFile, last);
   }
