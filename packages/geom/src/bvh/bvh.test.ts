@@ -355,3 +355,38 @@ it('queryHalfSpaces keeps a box on a plane whose terms cancel past rounding', ()
   expect(planesAt(1e-9)).toEqual(['on']);
   expect(planesAt(-1e-3)).toEqual([]);
 });
+
+it('compacts a shrunken tree and preserves item lookup through later changes', () => {
+  const tree = createBvh<number>(2);
+  const live = new Map<number, BoxN>();
+  const add = (id: number) => {
+    const box = [id, 0, id + 1, 1];
+    tree.insert(id, box);
+    live.set(id, box);
+  };
+  const drop = (id: number) => {
+    expect(tree.remove(id)).toBe(live.delete(id));
+  };
+  const compare = () => {
+    const fresh = createBvh(2, live);
+    for (const box of [[0, 0, 2000, 1], [1000, 0, 1030, 1], [1020, 0, 1100, 1]]) {
+      const keys = (bvh: typeof tree) => {
+        const found: number[] = [];
+        bvh.queryBox(box, (id) => { found.push(id); });
+        return found.sort((a, b) => a - b);
+      };
+      expect(keys(tree)).toEqual(keys(fresh));
+    }
+    const storage = (tree as unknown as { tree: { itemLeaf: Int32Array; left: Int32Array } }).tree;
+    expect(storage.itemLeaf.length).toBeLessThanOrEqual(Math.max(16, 4 * live.size + 2));
+    expect(storage.left.length).toBeLessThanOrEqual(Math.max(16, 4 * live.size + 2));
+  };
+  for (let id = 0; id < 1024; id++) add(id);
+  for (let id = 0; id < 1016; id++) drop(id);
+  compare();
+  for (let id = 1024; id < 1080; id++) add(id);
+  for (let id = 1024; id < 1070; id++) drop(id);
+  compare();
+  for (const id of live.keys()) drop(id);
+  compare();
+});

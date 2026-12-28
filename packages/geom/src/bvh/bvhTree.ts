@@ -122,6 +122,28 @@ export class BvhTree<K> {
     for (; n !== -1; n = this.parent[n]) this.computeBox(n);
   }
 
+  /** Pack live items before the rebuild triggered by a shrinking population. */
+  compact(size: number, move: (key: K, index: number) => void): void {
+    const cap = Math.max(16, size * 2);
+    const keys: (K | undefined)[] = [];
+    const stride = 2 * this.dim;
+    let to = 0;
+    for (let from = 0; from < this.itemTop; from++) {
+      if (this.itemLeaf[from] === -1) continue;
+      const key = this.keys[from] as K;
+      keys.push(key);
+      move(key, to);
+      this.itemBox.copyWithin(to * stride, from * stride, (from + 1) * stride);
+      this.itemCentroid2.copyWithin(to * this.dim, from * this.dim, (from + 1) * this.dim);
+      this.itemLeaf[to++] = 0;
+    }
+    this.keys = keys;
+    this.itemTop = to;
+    this.freeItems = [];
+    if (this.itemCap > cap) this.growItems(cap);
+    if (this.nodeCap > cap) this.growNodes(cap);
+  }
+
   /** Discard the topology and rebuild it top-down over every live item. */
   build(): void {
     this.freeNodes = [];
@@ -247,7 +269,7 @@ export class BvhTree<K> {
 
 function grow<T extends Float64Array | Int32Array>(arr: T, len: number): T {
   const next = new (arr.constructor as new (n: number) => T)(len);
-  next.set(arr);
+  next.set(arr.subarray(0, len));
   return next;
 }
 

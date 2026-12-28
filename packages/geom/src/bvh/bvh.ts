@@ -121,7 +121,10 @@ class BvhImpl<K> implements Bvh<K> {
     this.detach(it);
     this.items.delete(key);
     this.tree.freeItem(it);
-    if (this.items.size < this.peakSize >> 1) this.rebuild();
+    if (2 * this.items.size < this.peakSize) {
+      this.tree.compact(this.items.size, (key, index) => this.items.set(key, index));
+      this.rebuild();
+    }
     return true;
   }
 
