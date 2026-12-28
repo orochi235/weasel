@@ -26,7 +26,8 @@ export interface SerializeOptions {
   /**
    * The root `viewBox`. Default: a tight bounding box around the nodes, which leaves out whatever
    * `decorate` adds or moves; a caller whose decoration moves artwork passes one that holds it. The
-   * animated writers' default also holds what their clip moves.
+   * animated writers' default also holds what their clip moves. The default frame accounts for
+   * screen-sized ink at the requested output width and height.
    */
   viewBox?: Rect;
   /**
@@ -45,6 +46,8 @@ export interface SerializeOptions {
   title?: string;
   /**
    * Map of prefix → URI for XML namespaces to declare on the root `<svg>`.
+   * The private `wzl` prefix is reserved. A custom URI assigned to it is written under a free prefix in metadata.
+   * Raw decoration markup must use a different prefix for custom XML.
    * Only `documentMeta` and `node.meta` entries under a declared prefix are written.
    */
   namespaces?: Record<string, string>;
@@ -54,9 +57,9 @@ export interface SerializeOptions {
    */
   documentMeta?: NamespaceMeta;
   /**
-   * Put each element on its own line, indented two spaces per level. A
-   * `<text>` element, and any element holding character data, stays on one
-   * line, since whitespace inside it is content.
+   * Indent the contents of SVG structural containers and Weasel paint definitions
+   * two spaces per level. Preserve whitespace inside other elements, including
+   * text and foreign metadata, and respect `xml:space="preserve"`.
    */
   pretty?: boolean;
   /**

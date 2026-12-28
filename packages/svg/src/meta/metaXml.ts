@@ -52,8 +52,10 @@ function contentXml(
   return out;
 }
 
-/** The `id` and `xml:id` of every element `meta` holds, at any depth, as they are written, added to `out`. */
+/** The owning element's metadata ID and the IDs of all metadata descendants, added to `out`. */
 export function idsInMeta(meta: NamespaceMeta | undefined, out: string[] = []): string[] {
+  const ownId = getOwn(getOwn(meta, 'xml')?.attrs, 'id');
+  if (ownId !== undefined) out.push(ownId);
   const element = (el: NamespacedElement): void => {
     for (const name of ['id', 'xml:id']) {
       const id = getOwn(el.attrs, name);

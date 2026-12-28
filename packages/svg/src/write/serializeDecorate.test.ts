@@ -158,3 +158,52 @@ describe('serializeSvg decorate on groups, images, and text', () => {
     }
   });
 });
+
+describe('decoration XML boundaries', () => {
+  it('replaces metadata attributes with valid XML names', () => {
+    const out = serializeSvg([path({ id: 'a', meta: { app: { attrs: { 'export.version': '1', 'é': '1' } } } })], {
+      namespaces: { app: 'urn:app' },
+      decorate: { attrsOf: () => ({ 'app:export.version': '2', 'app:é': '2' }) },
+    });
+    expect(out).toContain('app:export.version="2" app:é="2"');
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+  });
+
+  it.each(['<!-- <g> -->', '<![CDATA[<g>]]>', '<g-other a=\'>\'></g-other>'])('skips unrelated markup %s', (markup) => {
+    const out = serializeSvg([{ kind: 'group', id: 'outer', children: [{ kind: 'group', id: 'inner', children: [] }] }], {
+      decorate: { childrenOf: (id) => id === 'inner' ? markup : '<animate/>' },
+    });
+    expect(out).toContain(`${markup}</g><animate/></g>`);
+  });
+});
+
+it('resets paint on a copied group’s children for inherited animation markup', () => {
+  const out = serializeSvg([{
+    kind: 'group', id: 'copy', copyOf: 'original', children: [path({ fill: { kind: 'solid', color: '#123456' } })],
+  }], {
+    decorate: {
+      childrenOf: (id) => id === 'original' ? '<animate attributeName="fill-opacity"/>' : undefined,
+      paintedOf: (id) => id === 'original' ? ['fill-opacity'] : undefined,
+    },
+  });
+  expect(out).toContain('fill-opacity="1"');
+  expect(out).toContain('<animate attributeName="fill-opacity"/>');
+});
+
+it('keeps custom metadata and a private marker extension in separate namespaces', () => {
+  const out = serializeSvg([path({
+    meta: { wzl: { attrs: { field: 'custom' } } },
+    stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, markerEnd: 'dot' },
+  })], { namespaces: { wzl: 'urn:app', wzl1: 'urn:other' } });
+  const doc = new DOMParser().parseFromString(out, 'image/svg+xml');
+  expect(doc.documentElement.lookupNamespaceURI('wzl')).toBe('urn:weasel-js:svg');
+  expect([...doc.querySelectorAll('path')].find((el) => el.hasAttributeNS('urn:app', 'field'))?.getAttributeNS('urn:app', 'field')).toBe('custom');
+});
+
+it('keeps the source decoration when a copied path is split by trim', () => {
+  const out = serializeSvg([path({
+    id: 'copy', copyOf: 'original', fill: { kind: 'solid', color: '#123456' },
+    stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, trim: { start: 0, end: 0.5 } },
+  })], { decorate: { attrsOf: (id) => id === 'original' ? { 'data-source': id } : undefined } });
+  expect(out).toMatch(/<g id="copy" data-source="original">/);
+});

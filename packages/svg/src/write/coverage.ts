@@ -23,7 +23,7 @@ export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
     textFrame: 'kept', groupBox: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED, standsFor: ANIMATED, shownBy: ANIMATED,
   },
   text: {
-    x: 'kept', y: 'kept', width: 'kept', height: 'kept', text: 'kept', runs: 'kept', style: 'kept', verticalAlign: 'kept', fit: 'kept', fill: 'kept',
+    x: 'kept', y: 'kept', width: 'kept', height: 'kept', text: 'kept', runs: 'kept', style: 'kept', verticalAlign: 'kept', fit: 'warned', fill: 'kept',
     stroke: 'kept', held: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', transform: 'kept', unbaked: UNBAKED, hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
     runsAnimatedFrom: ANIMATED,
   },
@@ -70,7 +70,7 @@ export const LEAF_COVERAGE: Readonly<Record<'shape' | 'text' | 'image' | 'group'
   },
   text: {
     ...NO_SHAPE, border: UNPAINTED, image: UNPAINTED,
-    text: 'kept', style: 'kept', runs: 'kept', verticalAlign: 'kept', fit: 'kept', padding: 'kept', overflow: 'kept', edge: 'kept', shadow: 'kept', background: 'kept',
+    text: 'kept', style: 'kept', runs: 'kept', verticalAlign: 'kept', fit: 'warned', padding: 'kept', overflow: 'kept', edge: 'kept', shadow: 'kept', background: 'kept',
     fill: 'kept', stroke: 'kept', minSize: 'kept', label: 'kept',
   },
   image: {

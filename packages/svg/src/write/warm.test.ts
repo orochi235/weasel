@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asPaint, getPaintKind, registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { registerFont, type Paint } from '@weasel-js/core';
+import { registerFont, registerMarker, type Paint } from '@weasel-js/core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { registerFontOutlines } from '@weasel-js/font';
@@ -70,10 +70,17 @@ describe('svgNeeds', () => {
         { text: 'n', script: 'sub', baselineShift: -0.3, fontFamily: 'metric', bold: true },
       ]),
     ];
-    const fonts = svgNeeds(nodes).fonts;
+    const fonts = svgNeeds(nodes, { viewBox: RECT }).fonts;
     expect(fonts).toContainEqual({ family: 'metric', weight: 700, style: 'normal' });
     expect(fonts.map((f) => f.family)).not.toContain('plain');
     expect(fonts.map((f) => f.family)).not.toContain('keyword');
+  });
+
+  it('lists ordinary run faces measured for the default viewBox', () => {
+    const visible = text([{ text: 'hello', fontFamily: 'svg-bounds-face' }]);
+    const hidden = text([{ text: 'hello', fontFamily: 'svg-hidden-face' }]);
+    const nodes: SvgNode[] = [visible, { kind: 'group', hidden: true, children: [hidden] }];
+    expect(svgNeeds(nodes).fonts.map((face) => face.family)).toEqual(['svg-bounds-face']);
   });
 
   it('lists a live text\'s own face, whose metrics place its first baseline', () => {
@@ -174,6 +181,25 @@ describe('warmSvg', () => {
     }
   });
 
+  it('loads the paint used by an outlined head with a native marker writer', async () => {
+    const { load, dispose } = lazyKind('test-outlined-head');
+    const removeMarker = registerMarker({
+      id: 'test-outlined-head', path: () => RECT, fill: late('test-outlined-head'),
+      toSvg: (id) => `<marker id="${id}"/>`,
+    });
+    const node: SvgNode = {
+      kind: 'path', path: RECT, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, nib: { angle: 0, ratio: 0.5 }, markerMid: 'test-outlined-head' },
+    };
+    try {
+      await warmSvg([node]);
+      expect(load).toHaveBeenCalledOnce();
+    } finally {
+      removeMarker();
+      dispose();
+    }
+  });
+
   it('passes over a kind nothing registered, which the export warns about instead', async () => {
     await expect(warmSvg([box(late('test-nobody'))])).resolves.toBeUndefined();
   });
@@ -185,7 +211,7 @@ describe('warmSvg', () => {
     await warmSvg([text([
       { text: 'x', fontFamily: 'svg-warm-plain' },
       { text: '2', script: 'super', baselineShift: 0.4, fontFamily: 'svg-warm-metric' },
-    ])]).catch(() => {});
+    ])], { viewBox: RECT }).catch(() => {});
     const urls = fetch.mock.calls.map((c) => String(c[0]));
     expect(urls).toContain('/metric.json');
     expect(urls).not.toContain('/plain.json');

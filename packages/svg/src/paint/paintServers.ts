@@ -1,4 +1,5 @@
-import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
+import { pathToD } from '@weasel-js/geom';
+import { clipSilhouette } from '../geometry/clipSilhouette';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, isSolidPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path, Stroke } from '@weasel-js/core';
@@ -231,7 +232,7 @@ export class PaintServerRegistry {
         : markerDefXml(id, def, shapes, (paint) => this.ref(paint)));
     }
     for (const path of this.clips) {
-      const silhouette = path.kind === 'polygon' && !fillsOpenSubpaths(path) ? splitByClosure(path).closed : path;
+      const silhouette = clipSilhouette(path);
       parts.push(
         `<clipPath id="${this.clipIds.get(path)!}">`
         + `<path d="${silhouette ? pathToD(silhouette) : ''}"${path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' clip-rule="evenodd"' : ''}/>`

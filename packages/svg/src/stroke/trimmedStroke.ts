@@ -10,7 +10,8 @@ import { resolveTrim, trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
 import { isIdentity, multiply } from '../geometry/transform';
-import { pathBounds } from '../write/serializeBounds';
+import { isFrameGroup } from '../geometry/framedWrite';
+import { pathBounds } from '../geometry/pathBounds';
 import { strokeRunsOf, writesOutlineOn } from './outlinedStroke';
 import { withoutInherited } from './resolvedDashes';
 
@@ -66,9 +67,13 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
 export function withTrimsDrawn(nodes: readonly SvgNode[], ctm: Matrix = IDENTITY_MATRIX): SvgNode[] {
   const out: SvgNode[] = [];
   for (const n of nodes) {
-    const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm)
-      : n.kind === 'group' ? { ...n, children: withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm) } : n;
-    if (drawn) out.push(drawn);
+    if (n.kind === 'group') {
+      const children = withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm);
+      if (children.length > 0 || !isFrameGroup(n)) out.push({ ...n, children });
+    } else {
+      const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm) : n;
+      if (drawn) out.push(drawn);
+    }
   }
   return out;
 }

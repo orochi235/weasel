@@ -9,7 +9,7 @@ import {
   boundsOfPath, fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { marked, seeThrough, writesOutlineOn } from './outlinedStroke';
-import { pathBounds } from '../write/serializeBounds';
+import { pathBounds } from '../geometry/pathBounds';
 import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from '../types';
 
@@ -95,7 +95,7 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
     const kept = withoutInherited(inherits, 'stroke');
     return { ...rest, stroke: closedStroke(stroke), ...(kept ? { inherits: kept } : {}) };
   }
-  if (path.commands.length === 0) return node;
+  if (path.commands.length === 0 || (!marked(stroke) && (fill.kind === 'none' || fillsOpenSubpaths(path)))) return node;
   const split = partsOf(path);
   const filled = fill.kind === 'none' ? null : fillsOpenSubpaths(path) ? path : split.closed;
   // With no stroke to trace them, open subpaths the fill leaves empty draw nothing.
@@ -137,6 +137,7 @@ export function drawsAsGroup(node: SvgPathNode, children: SvgPathNode[]): SvgGro
   if (node.opacity != null) group.opacity = node.opacity;
   if (node.hidden) group.hidden = true;
   if (node.id !== undefined) group.id = node.id;
+  if (node.copyOf !== undefined) group.copyOf = node.copyOf;
   if (node.meta) group.meta = node.meta;
   return group;
 }

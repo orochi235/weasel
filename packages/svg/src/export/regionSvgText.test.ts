@@ -44,7 +44,7 @@ describe("exportRegionSvg's text modes", () => {
     const { scene, page } = headline();
     const warnings: string[] = [];
     const svg = await exportRegionSvg(scene, page, { text: 'outline', onDiagnostic: (d) => warnings.push(d.message) });
-    expect(warnings).toEqual([]);
+    expect(warnings).toEqual(['text that shrinks to fit is written at its fitted size and no longer refits']);
     expect(svg).not.toContain('<text');
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const ds = [...doc.querySelectorAll('path')].filter((p) => !p.closest('clipPath')).map((p) => p.getAttribute('d')!).filter(Boolean);
@@ -67,7 +67,7 @@ describe("exportRegionSvg's text modes", () => {
     try {
       const svg = await exportRegionSvg(scene, page, { text: 'embed', onDiagnostic: (d) => diagnostics.push(d.message) });
       expect(svg).toContain('@font-face{font-family:"sans-serif"');
-      expect(diagnostics).toEqual([]);
+      expect(diagnostics).toEqual(['text that shrinks to fit is written at its fitted size and no longer refits']);
       expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([]);
     } finally {
       warn.mockRestore();
