@@ -3,9 +3,10 @@ import { PathBuilder } from '../paths/builder';
 import { pathToAnchors } from '../paths/anchors';
 import type { Point } from '../paths/cubicMath';
 import { createArapSolver } from './arap';
-import { meshLocator, placeSpot } from './meshMap';
+import { meshLocator, placeSpot, placeSpots } from './meshMap';
 import { pinWarpMesh } from './pinWarpMesh';
-import { pinWarpMap, type WarpPin } from './pinWarp';
+import type { WarpPin } from './pathWarp';
+import { pinWarpMap } from './pinWarp';
 import { warpPath } from './warpPath';
 
 /** A bar 200 long and 40 tall, held at its left end and bent down at its right. */
@@ -22,7 +23,7 @@ function piecewiseAffine(pins: readonly WarpPin[]): (p: Point) => Point {
   const pinned = Array.from(mesh.pinVertex);
   const at = createArapSolver(mesh, pinned).solve(pins.flatMap((p) => [p.to.x, p.to.y]));
   const locate = meshLocator(mesh);
-  return (p) => placeSpot(mesh.triangles, at, locate(p.x, p.y)!);
+  return (p) => placeSpots(locate(p.x, p.y), (spot) => placeSpot(mesh.triangles, at, spot));
 }
 
 /** The sharpest turn, in degrees, between neighboring chords a thousandth of an edge long on the bar's warped

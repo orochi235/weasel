@@ -1,6 +1,6 @@
 /**
- * What a pin warp costs a frame, split into the solve and the refit, on the
- * hard cases in `foldCases` and an easy star. Run on the fleet:
+ * What a pin warp costs a frame, whole and split into the solve and the refit, what its first frame costs, and what
+ * placing points off the shape does, on the hard cases in `foldCases` and an easy star. Run on the fleet:
  * `onto do --kind bench -- npx tsx packages/geom/src/warp/warp.bench.ts --label <what changed>`.
  * Prints each case as it finishes and appends every run's raw timings, with
  * the machine and its load, to `warp.bench.runs.jsonl` beside this file.
@@ -17,6 +17,7 @@ import { treeReport, treeStamp } from '../../../../scripts/lib/fleet-tree.mjs';
 import type { PolygonPath } from '../path';
 import { PathBuilder } from '../paths/builder';
 import { pathToAnchors } from '../paths/anchors';
+import { boundsOfPath } from '../paths/bounds';
 import { createArapSolver, type ArapStage } from './arap';
 import { barS, discSquash, type FoldCase } from './foldCases';
 import { pinTargets, pinWarpMap } from './pinWarp';
@@ -73,6 +74,32 @@ function refitCase(c: FoldCase) {
   return { anchors, refitMs: timed(REFITS, () => warpPath(c.shape, map)) };
 }
 
+const nudged = ({ pins }: FoldCase, by: number) =>
+  pins.map((p, i) => (i === 1 ? { from: p.from, to: { x: p.to.x + by, y: p.to.y - by } } : p));
+
+/** `firstMs` meshes, solves, looks up every sample, and refits; `frameMs` does what each later frame of a drag does. */
+function frameCase(c: FoldCase) {
+  let k = 0;
+  return {
+    firstMs: timed(REFITS, () => warpPath(c.shape, pinWarpMap({ ...c.shape }, c.pins))),
+    frameMs: timed(SOLVES, () => warpPath(c.shape, pinWarpMap(c.shape, nudged(c, 0.1 * (k++ % 5))))),
+  };
+}
+
+/** `offMs` places 2,500 points spread over nine times the shape's box, each looked up anew. */
+function offCase(c: FoldCase) {
+  const box = boundsOfPath(c.shape);
+  const maps = Array.from({ length: WARMUP + REFITS }, () => pinWarpMap({ ...c.shape }, c.pins));
+  return {
+    offMs: timed(REFITS, () => {
+      const map = maps.pop()!;
+      for (let i = 0; i < 2500; i++) {
+        map({ x: box.x + box.width * ((i % 50) * 0.06 - 1), y: box.y + box.height * (Math.floor(i / 50) * 0.06 - 1) });
+      }
+    }),
+  };
+}
+
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 const fmt = (v: number) => v.toFixed(2).padStart(7);
 
@@ -91,15 +118,18 @@ const cases = [discSquash, barS, starPull];
 cases.forEach((c, i) => {
   const solve = solveCase(c);
   const refit = refitCase(c);
+  const frame = frameCase(c);
+  const off = offCase(c);
   if (treeStamp(ROOT) !== stamp) {
     process.stderr.write(`the tree changed during the run (${stamp} → ${treeStamp(ROOT)}); nothing from ${c.name} on is recorded\n`);
     process.exit(1);
   }
-  const record = { date: new Date().toISOString(), label, sha, head, dirty, machine, case: c.name, ...solve, ...refit };
+  const record = { date: new Date().toISOString(), label, sha, head, dirty, machine, case: c.name, ...solve, ...refit, ...frame, ...off };
   appendFileSync(runs, JSON.stringify(record) + '\n');
   process.stdout.write(
     `${i + 1}/${cases.length} ${c.name.padEnd(11)} ${String(solve.vertices).padStart(4)} vertices  `
     + `injective ${String(solve.rounds.injective ?? 0).padStart(3)} rounds  solve ${fmt(median(solve.solveMs))} ms  `
-    + `refit ${fmt(median(refit.refitMs))} ms  ${String(refit.anchors).padStart(3)} anchors\n`,
+    + `refit ${fmt(median(refit.refitMs))} ms  ${String(refit.anchors).padStart(3)} anchors  `
+    + `first ${fmt(median(frame.firstMs))} ms  frame ${fmt(median(frame.frameMs))} ms  off ${fmt(median(off.offMs))} ms\n`,
   );
 });

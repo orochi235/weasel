@@ -55,12 +55,12 @@ export const MAX_EVENODD_RESOLVE_WORK = 2 ** 20;
 /**
  * The boundary of `flat`'s even-odd fill as loops that neither cross nor
  * overlap, each with the fill on its left, for outlines that cross or touch.
- * `null` when resolving would pass {@link MAX_EVENODD_RESOLVE_WORK}, or a
- * boundary piece would not close into a loop.
+ * `null` when resolving would pass `maxWork`, or a boundary piece would not
+ * close into a loop.
  */
-export function resolveEvenOdd(flat: FlattenedContours): FlattenedContours | null {
+export function resolveEvenOdd(flat: FlattenedContours, maxWork = MAX_EVENODD_RESOLVE_WORK): FlattenedContours | null {
   const edges = edgesOf(flat);
-  const maxCuts = edges.length === 0 ? 0 : Math.floor(MAX_EVENODD_RESOLVE_WORK / edges.length - edges.length);
+  const maxCuts = edges.length === 0 ? 0 : Math.floor(maxWork / edges.length - edges.length);
   if (maxCuts < 0) return null;
   const out = resolve(edges, (w) => (w & 1) !== 0, maxCuts);
   return out !== null && out.complete ? out.contours : null;

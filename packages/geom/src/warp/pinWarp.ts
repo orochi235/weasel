@@ -11,15 +11,11 @@ import { fillsOpenSubpaths } from '../openFill';
 import type { PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { createArapSolver, type ArapSolveOptions, type ArapSolver } from './arap';
-import { cloughTocherMap, restFrames, type RestFrames } from './cloughTocher';
-import { meshLocator, type MeshSpot } from './meshMap';
+import { cloughTocherMap } from './cloughTocher';
+import { restFrames, type RestFrames } from './cloughTocherOrdinates';
+import type { WarpPin } from './pathWarp';
+import { meshLocator, placeSpots, type MeshLocator, type MeshSpot } from './meshMap';
 import { pinWarpMesh, type PinWarpMesh } from './pinWarpMesh';
-
-/** A pin: where it was placed on the unwarped shape, and where it is now. */
-export interface WarpPin {
-  from: Point;
-  to: Point;
-}
 
 /** What a pin set costs to set up once: the mesh, its factored solve, and its point lookup. */
 interface Rig {
@@ -27,8 +23,8 @@ interface Rig {
   mesh: PinWarpMesh;
   frames: RestFrames;
   solver: ArapSolver;
-  locate: (x: number, y: number) => MeshSpot | null;
-  spots: Map<number, Map<number, MeshSpot | null>>;
+  locate: MeshLocator;
+  spots: Map<number, Map<number, readonly MeshSpot[]>>;
   remembered: number;
 }
 
@@ -49,9 +45,11 @@ function ensureRig(source: PolygonPath, pins: readonly WarpPin[]): Rig {
 /**
  * The map `pins` make of `source`'s fill: smooth across the deformed mesh,
  * through every pin, and carried on past the outline for a point off the
- * shape. The mesh and its solve are set up once per source and pin set, so
- * moving pins only re-solves. No pins, or none moved, is the identity, and
- * one pin moves the whole shape with it.
+ * shape, without a jump between one piece or limb and the next. It folds no
+ * triangle that the solve keeps the right way up, and where only a kink
+ * prevents that it has one. The mesh and its solve are set up once per source
+ * and pin set, so moving pins only re-solves. No pins, or none moved, is the
+ * identity, and one pin moves the whole shape with it.
  */
 export function pinWarpMap(source: PolygonPath, pins: readonly WarpPin[]): (p: Point) => Point {
   if (pins.every((p) => p.to.x === p.from.x && p.to.y === p.from.y)) return (p) => ({ x: p.x, y: p.y });
@@ -63,8 +61,8 @@ export function pinWarpMap(source: PolygonPath, pins: readonly WarpPin[]): (p: P
   }
   const place = cloughTocherMap(rig.mesh, rig.frames, at);
   return (p) => {
-    const spot = spotOf(rig, p);
-    return spot ? place(spot) : { x: p.x, y: p.y };
+    const spots = spotsOf(rig, p);
+    return spots.length > 0 ? placeSpots(spots, place) : { x: p.x, y: p.y };
   };
 }
 
@@ -118,66 +116,15 @@ export function pinWarpSolve(
 /** How many points a rig remembers the spot of before starting over. */
 const SPOT_CAP = 1 << 16;
 
-/** Where `p` sits in the rig's mesh. A drag maps the same samples of the path
+/** The spots `p` takes in the rig's mesh. A drag maps the same samples of the path
  *  every frame, so each is looked up once per pin set. */
-function spotOf(rig: Rig, p: Point): MeshSpot | null {
+function spotsOf(rig: Rig, p: Point): readonly MeshSpot[] {
   let row = rig.spots.get(p.x);
   const hit = row?.get(p.y);
   if (hit !== undefined) return hit;
-  const spot = rig.locate(p.x, p.y);
+  const spots = rig.locate(p.x, p.y);
   if (++rig.remembered > SPOT_CAP) { rig.spots.clear(); rig.remembered = 1; row = undefined; }
   if (!row) { row = new Map(); rig.spots.set(p.x, row); }
-  row.set(p.y, spot);
-  return spot;
-}
-
-/**
- * The point `map` sends to `target`, found by Newton steps from `guess` through
- * the map's local Jacobian, each halved until it shrinks the miss, until the
- * miss is within `tolerance`. Where the map flattens the plane onto a line, a
- * step goes along the direction it still moves in. A smooth map that turns the
- * shape any amount converges in a few steps. Returns the point with the
- * smallest miss found.
- */
-export function unwarpPoint(
-  map: (p: Point) => Point,
-  target: Point,
-  guess: Point = target,
-  tolerance = 1e-3,
-): Point {
-  const missAt = (p: Point) => {
-    const at = map(p);
-    return { x: target.x - at.x, y: target.y - at.y };
-  };
-  let p = { x: guess.x, y: guess.y };
-  let e = missAt(p);
-  let miss = Math.hypot(e.x, e.y);
-  /** Where the longest halving of the step `(sx, sy)` that shrinks the miss lands, or null when none does. */
-  const shorten = (sx: number, sy: number) => {
-    if (!Number.isFinite(sx) || !Number.isFinite(sy)) return null;
-    for (let t = 1; t > 1e-6; t /= 2) {
-      const q = { x: p.x + t * sx, y: p.y + t * sy };
-      const f = missAt(q);
-      const m = Math.hypot(f.x, f.y);
-      if (m < miss) return { p: q, e: f, miss: m };
-    }
-    return null;
-  };
-  for (let k = 0; k < 50 && miss > tolerance; k++) {
-    // Each axis steps by its own scale, so a far-off x does not coarsen the derivative along y.
-    const dx = 1e-6 * Math.max(1, Math.abs(p.x)), dy = 1e-6 * Math.max(1, Math.abs(p.y));
-    const ax = map({ x: p.x + dx, y: p.y }), bx = map({ x: p.x - dx, y: p.y });
-    const ay = map({ x: p.x, y: p.y + dy }), by = map({ x: p.x, y: p.y - dy });
-    const j00 = (ax.x - bx.x) / (2 * dx), j10 = (ax.y - bx.y) / (2 * dx);
-    const j01 = (ay.x - by.x) / (2 * dy), j11 = (ay.y - by.y) / (2 * dy);
-    const det = j00 * j11 - j01 * j10;
-    const size = j00 * j00 + j01 * j01 + j10 * j10 + j11 * j11;
-    const newton = shorten((j11 * e.x - j01 * e.y) / det, (j00 * e.y - j10 * e.x) / det);
-    // Where the map folds flat here, Newton's step is noise: the least-squares step goes along the one direction it still moves in.
-    const flat = shorten((j00 * e.x + j10 * e.y) / size, (j01 * e.x + j11 * e.y) / size);
-    const next = newton && flat ? (flat.miss < newton.miss ? flat : newton) : newton ?? flat;
-    if (!next) break;
-    ({ p, e, miss } = next);
-  }
-  return p;
+  row.set(p.y, spots);
+  return spots;
 }

@@ -79,12 +79,13 @@ describe('optionalPeersBySubpath', () => {
     expect(optionalPeersBySubpath(root, { ...manifest, peerDependenciesMeta: undefined }).size).toBe(0);
   });
 
-  it("reads geom's own entries: booleans loads polygon-clipping, tessellate and warp load earcut", () => {
+  it("reads geom's own entries: booleans loads polygon-clipping, tessellate and warp/pins load earcut, and warp loads neither", () => {
     const geom = JSON.parse(readFileSync('packages/geom/package.json', 'utf8'));
     const peers = optionalPeersBySubpath('packages/geom', geom);
     expect(peers.get('./booleans')).toContain('polygon-clipping');
     expect(peers.get('./tessellate')).toContain('earcut');
-    expect(peers.get('./warp')).toContain('earcut');
+    expect(peers.get('./warp/pins')).toContain('earcut');
+    expect(peers.has('./warp')).toBe(false);
     expect(peers.has('.')).toBe(false);
   });
 });

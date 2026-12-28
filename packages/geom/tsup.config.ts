@@ -12,6 +12,7 @@ export default defineConfig(
       'curves/index': 'src/curves/index.ts',
       'tessellate/index': 'src/tessellate/index.ts',
       'warp/index': 'src/warp/index.ts',
+      'warp/pins/index': 'src/warp/pins/index.ts',
     },
   }),
 );

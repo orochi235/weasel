@@ -1,0 +1,18 @@
+{
+  "name": "weasel-geom-alone",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A consumer of the geometry package alone, with neither earcut nor polygon-clipping installed.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@weasel-js/geom": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.2"
+  }
+}

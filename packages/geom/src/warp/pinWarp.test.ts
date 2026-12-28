@@ -6,7 +6,8 @@ import type { Point } from '../paths/cubicMath';
 import { addSymmetric, factorSymmetric, symmetricRows } from './profileCholesky';
 import { createArapSolver } from './arap';
 import { pinWarpMesh } from './pinWarpMesh';
-import { pinTargets, pinWarpMap, pinWarpSolve, unwarpPoint } from './pinWarp';
+import { pinTargets, pinWarpMap, pinWarpSolve } from './pinWarp';
+import { unwarpPoint } from './unwarpPoint';
 
 const close = (p: Point, q: Point, digits = 6) => {
   expect(p.x).toBeCloseTo(q.x, digits);
@@ -338,4 +339,92 @@ it('follows a change of the default open fill, for a path that names no rule', (
     setDefaultOpenFill('close');
   }
   close(pinWarpMap(triangle, pins)(p), filled);
+});
+
+describe('an even-odd outline too long for the tessellator to resolve', () => {
+  /** A bow tie `size` across, each side split into 300, its lobes meeting at its middle, measured from `origin`. */
+  const bowTie = (size: number, origin?: Point) => {
+    const corners = [[0, 0], [1, 1], [1, 0], [0, 1]];
+    const b = new PathBuilder();
+    for (let i = 0; i < 1200; i++) {
+      const [p, q] = [corners[Math.floor(i / 300)], corners[(Math.floor(i / 300) + 1) % 4]], t = (i % 300) / 300;
+      const at = [size * (p[0] + (q[0] - p[0]) * t), size * (p[1] + (q[1] - p[1]) * t)] as const;
+      if (i) b.lineTo(...at); else b.moveTo(...at);
+    }
+    return { ...b.close().build(), fillRule: 'evenodd' as const, ...(origin && { origin }) };
+  };
+
+  it.each([
+    [100, undefined], [0.01, undefined], [1e6, undefined], [100, { x: 1e5, y: -1e5 }],
+  ])('meshes both lobes of a bow tie %f across from %o', (size, origin) => {
+    const { vertices: V, triangles: T } = pinWarpMesh(bowTie(size, origin), []);
+    const lobes = [0, 0];
+    for (let t = 0; t < T.length; t += 3) {
+      const [a, b, c] = [T[t], T[t + 1], T[t + 2]];
+      const area = Math.abs((V[2 * b] - V[2 * a]) * (V[2 * c + 1] - V[2 * a + 1]) - (V[2 * c] - V[2 * a]) * (V[2 * b + 1] - V[2 * a + 1])) / 2;
+      lobes[(V[2 * a] + V[2 * b] + V[2 * c]) / 3 - (origin?.x ?? 0) < size / 2 ? 0 : 1] += area;
+    }
+    for (const lobe of lobes) expect(lobe / (size * size)).toBeCloseTo(0.25, 5);
+  });
+
+  it('warps one lobe about its pins and leaves the other to its own', () => {
+    const still = [{ x: 90, y: 50 }, { x: 70, y: 50 }].map((p) => ({ from: p, to: p }));
+    const map = pinWarpMap(bowTie(100), [...still, { from: { x: 10, y: 50 }, to: { x: 10, y: 80 } }]);
+    close(map({ x: 80, y: 50 }), { x: 80, y: 50 });
+    close(map({ x: 10, y: 50 }), { x: 10, y: 80 });
+  });
+});
+
+describe('off the fill', () => {
+  /** How far `map` still moves over the shortest of its longest steps from `a` to `b`: the longest of 200 steps split
+   *  in 200 again, three times. A map that is continuous there closes on 0, and one that jumps, on the jump. */
+  const jumpAlong = (map: (p: Point) => Point, a: Point, b: Point): number => {
+    let [t0, t1] = [0, 1], longest = 0;
+    for (let round = 0; round < 3; round++) {
+      const at = (i: number) => { const t = t0 + ((t1 - t0) * i) / 200; return map({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }); };
+      let worst = 0;
+      longest = -1;
+      for (let i = 0; i < 200; i++) {
+        const p = at(i), q = at(i + 1), d = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d > longest) { longest = d; worst = i; }
+      }
+      [t0, t1] = [t0 + ((t1 - t0) * worst) / 200, t0 + ((t1 - t0) * (worst + 1)) / 200];
+    }
+    return longest;
+  };
+  const twoSquares = (s: number, origin?: Point) => ({
+    ...new PathBuilder().moveTo(0, 0).lineTo(100 * s, 0).lineTo(100 * s, 100 * s).lineTo(0, 100 * s).close()
+      .moveTo(200 * s, 0).lineTo(300 * s, 0).lineTo(300 * s, 100 * s).lineTo(200 * s, 100 * s).close().build(),
+    ...(origin && { origin }),
+  });
+
+  it.each([
+    [1, undefined], [1e-3, undefined], [1e4, undefined], [1, { x: 1e5, y: -1e5 }],
+  ])('carries the gap between two squares moved apart without a jump, at scale %f from %o', (s, origin) => {
+    const o = origin ?? { x: 0, y: 0 };
+    const pt = (x: number, y: number): Point => ({ x: o.x + s * x, y: o.y + s * y });
+    const map = pinWarpMap(twoSquares(s, origin), [
+      { from: pt(50, 50), to: pt(0, 40) }, { from: pt(20, 20), to: pt(-30, 10) },
+      { from: pt(250, 50), to: pt(290, 130) }, { from: pt(280, 80), to: pt(300, 170) },
+    ]);
+    for (const [a, b] of [[pt(50, 50), pt(250, 50)], [pt(100, -80), pt(220, 160)], [pt(150, -500), pt(150.1, 600)], [pt(-200, 300), pt(500, 290)]]) {
+      expect(jumpAlong(map, a, b) / s).toBeLessThan(0.05);
+    }
+  });
+
+  it('carries the gap between two limbs of one piece without a jump', () => {
+    const map = pinWarpMap(horseshoe(40), [
+      { from: { x: 4, y: 90 }, to: { x: 4, y: 90 } },
+      { from: { x: 76, y: 90 }, to: { x: 76, y: 90 } },
+      { from: { x: 10, y: 5 }, to: { x: -40, y: 5 } },
+    ]);
+    for (const y of [0, 10, 40, 75]) expect(jumpAlong(map, { x: 10, y }, { x: 70, y })).toBeLessThan(0.05);
+  });
+
+  it('carries every point with the shape when its pins move it rigidly', () => {
+    const turn = (p: Point): Point => ({ x: 30 - p.y, y: p.x - 12 });
+    const pins = [{ x: 10, y: 10 }, { x: 90, y: 80 }, { x: 210, y: 20 }, { x: 280, y: 90 }].map((p) => ({ from: p, to: turn(p) }));
+    const map = pinWarpMap(twoSquares(1), pins);
+    for (const p of [{ x: 150, y: 50 }, { x: 101, y: 3 }, { x: -400, y: 900 }, { x: 160, y: -20 }]) close(map(p), turn(p), 5);
+  });
 });

@@ -5938,7 +5938,7 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): in a length table, a subpath a drawing command opens after `Z` with no `M` has no
   anchor of its own at its start, so its first segment spans no anchor range: `anchorAtLength` along it answers the
-  anchor it ends on, and `lengthAtSegmentFraction` gives it no share. Its start had taken the closed subpath's first
+  anchor it ends on. `lengthAtSegmentFraction` counts it as a segment like any other (2026-12-27). Its start had taken the closed subpath's first
   anchor, and the anchor queries answered on the wrong subpath. Numbering the implicit start, which would shift every
   later authored anchor, was the alternative.
 

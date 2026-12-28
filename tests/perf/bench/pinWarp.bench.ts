@@ -7,7 +7,8 @@
  */
 import { group } from './group';
 import { PathBuilder, type PolygonPath } from '@weasel-js/geom';
-import { applyPathWarp, createArapSolver, pinWarpMesh, type WarpPin } from '@weasel-js/geom/warp';
+import type { WarpPin } from '@weasel-js/geom/warp';
+import { applyPathWarp, createArapSolver, pinWarpMesh } from '@weasel-js/geom/warp/pins';
 
 /** A twelve-pointed star of cubic edges, 360 units across. */
 function star(): PolygonPath {

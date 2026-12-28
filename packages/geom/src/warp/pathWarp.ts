@@ -9,9 +9,7 @@ import { resolveCorners } from '../paths/corners';
 import { cubicPointAt, type Point } from '../paths/cubicMath';
 import { polynomialRoots01 } from '../polyRoots';
 import { meshGridFrom, meshGridOver, bicubicMesh, coonsMesh, type MeshGrid } from './mesh';
-import { pinWarpMap, type WarpPin } from './pinWarp';
 import { bilinearQuad, projectiveQuad, squareToQuadHomography, type Quad, type UvMap } from './quad';
-import { warpPath } from './warpPath';
 import type { Rect } from '../box';
 
 /** An axis-aligned box: the area a plane warp or a cloth warp was laid over. */
@@ -41,14 +39,23 @@ export interface ClothWarp {
   mesh: MeshGrid;
 }
 
+/** A pin: where it was placed on the unwarped shape, and where it is now. */
+export interface WarpPin {
+  from: Point;
+  to: Point;
+}
+
 /** Pins on the shape, each dragged on its own. */
 export interface PinWarp {
   kind: 'pin';
   pins: readonly WarpPin[];
 }
 
+/** A warp laid over a box, which maps the plane whatever shape is under it. */
+export type BoxWarp = PlaneWarp | ClothWarp;
+
 /** Any of the warps a path can hold. */
-export type PathWarp = PlaneWarp | ClothWarp | PinWarp;
+export type PathWarp = BoxWarp | PinWarp;
 
 /** A plane warp over `box` that leaves it where it is. */
 export function planeOver(box: WarpRect, mode: PlaneMode = 'free'): PlaneWarp {
@@ -121,27 +128,13 @@ function shortOfHorizon({ box, corners }: PlaneWarp, source: PolygonPath): boole
  * perspective plane warp is projective only while its corners make a convex
  * quad and all of `source`'s outline lies short of the horizon, past which
  * that map throws points to infinity and back from the far side; until both
- * hold it is the bilinear one. A pin warp reads `source` too: its pins pull
- * through the shape's fill.
+ * hold it is the bilinear one. `pathWarpMap`, in `@weasel-js/geom/warp/pins`,
+ * takes a pin warp too.
  */
-export function pathWarpMap(warp: PathWarp, source: PolygonPath): (p: Point) => Point {
-  switch (warp.kind) {
-    case 'plane': {
-      const projective = warp.mode === 'perspective' && shortOfHorizon(warp, source) ? projectiveQuad(warp.corners) : null;
-      const uv = projective ?? bilinearQuad(warp.corners);
-      return boxUv(warp.box, uv);
-    }
-    case 'cloth':
-      return boxUv(warp.box, clothUvMap(warp));
-    case 'pin':
-      return pinWarpMap(source, warp.pins);
-  }
-}
-
-/** `source`'s drawn outline, its corner specs expanded, warped by `warp` and
- *  refitted within `tolerance` (`warpPath`). */
-export function applyPathWarp(source: PolygonPath, warp: PathWarp, tolerance = 0.5): PolygonPath {
-  return warpPath(source, pathWarpMap(warp, source), { tolerance, expandCorners: true });
+export function boxWarpMap(warp: BoxWarp, source: PolygonPath): (p: Point) => Point {
+  if (warp.kind === 'cloth') return boxUv(warp.box, clothUvMap(warp));
+  const projective = warp.mode === 'perspective' && shortOfHorizon(warp, source) ? projectiveQuad(warp.corners) : null;
+  return boxUv(warp.box, projective ?? bilinearQuad(warp.corners));
 }
 
 /** The points a user drags to change `warp`: a plane warp's corners, a

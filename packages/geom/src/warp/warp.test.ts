@@ -8,10 +8,11 @@ import { nearestOnPath } from '../nearest';
 import { PATH_C, PATH_L, PATH_M } from '../commands';
 import { cubicPointAt, type Point } from '../paths/cubicMath';
 import {
-  applyPathWarp, bicubicMesh, bilinearQuad, coonsMesh, planeOver, clothOver, meshGridOver,
-  moveWarpControl, pathWarpMap, projectiveQuad, resizeCloth, warpPath,
+  bicubicMesh, bilinearQuad, coonsMesh, planeOver, clothOver, meshGridOver,
+  moveWarpControl, projectiveQuad, resizeCloth, warpPath,
   type Quad,
 } from './index';
+import { applyPathWarp, pathWarpMap } from './pins';
 
 const close = (p: Point, q: Point, eps = 1e-9) => {
   expect(p.x).toBeCloseTo(q.x, -Math.log10(eps));

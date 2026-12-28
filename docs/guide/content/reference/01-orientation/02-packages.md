@@ -66,7 +66,7 @@ them in separate packages or separate subpaths, never one barrel.
 | The root entry | The package's main surface. In a package with a `/react` entry, the root has no React. | `@weasel-js/animator`, `@weasel-js/clock`, `@weasel-js/prefs` |
 | `/react` | The hooks and providers over the root's model. | `animator/react`, `clock/react`, `icons/react`, `modes/react`, `prefs/react`, `simulation/react`, `theme/react` |
 | `/presets` | A package's ready-made `FeaturePreset`s under their short names, read through a namespace import. | `core/presets`, `editing/presets`, `path-tools/presets`, `text-tools/presets` |
-| A subpath with an optional peer | A part that needs a dependency the rest of the package does not. | `geom/booleans` (`polygon-clipping`), `geom/tessellate` (`earcut`) |
+| A subpath with an optional peer | A part that needs a dependency the rest of the package does not. | `geom/booleans` (`polygon-clipping`), `geom/tessellate` and `geom/warp/pins` (`earcut`) |
 | A subpath that is a smaller program | A part that runs where the whole package cannot. | `core/math` and `core/json` (no React, no DOM), `diagram/layout` (a server-side layout), `font/metrics`, `text/line-break`, `pdf/export` (the half that reads a scene) |
 | `core/ops` | The op builders (`ops.insert`, `ops.setPose`, …). | |
 | `core/engine` | The part of core's main entry a host of any dimension binds, re-exported from the modules that declare it. kernel3d imports from here. | |

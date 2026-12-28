@@ -15,7 +15,8 @@ runs the named easings.
 | `@weasel-js/geom/curves` | Curve representations over one shared anchor list. | none |
 | `@weasel-js/geom/booleans` | Booleans on path fills, and cutting a path along a line. | `polygon-clipping` |
 | `@weasel-js/geom/tessellate` | A path's fill as triangles, and its contours as polylines. | `earcut` |
-| `@weasel-js/geom/warp` | Plane, cloth, and pin warps. | `earcut`, for pin warps |
+| `@weasel-js/geom/warp` | Plane and cloth warps, and any warp as data. | none |
+| `@weasel-js/geom/warp/pins` | Pin warps, and the maps that take a warp of any kind. | `earcut` |
 | `@weasel-js/geom/3d` | Vectors, quaternions, 4×4 matrices, and rays. | none |
 | `@weasel-js/geom/nd` | Geometry over number arrays of any length: flats, the snap resolver, a BVH. | none |
 
@@ -417,24 +418,26 @@ the inputs the piece came from.
 | `requiresStencil` | Set for an `'evenodd'` path whose crossings would cost more than `MAX_EVENODD_RESOLVE_WORK` to resolve. Its triangles are a per-contour fan, and a renderer must draw it with a stencil two-pass. |
 | `origin` | The point `vertices` are measured from, carried from the path's `origin`. |
 
-## Warps (`geom/warp`)
+## Warps (`geom/warp`, `geom/warp/pins`)
 
 A warp exists in two forms: a map of the plane, and `PathWarp` data a shape holds so the warp can be edited
-again later.
+again later. A pin warp triangulates the shape's fill, so its map and whatever takes a warp of any kind are in
+`geom/warp/pins`, which needs `earcut`; everything else here is in `geom/warp`, which needs no peer.
 
 | Kind | Maps | As data |
 |---|---|---|
 | Plane | `bilinearQuad(q)`, `projectiveQuad(q)`: the unit square onto a `Quad`. | `PlaneWarp`: `box`, `corners`, and `mode` (`'free'` is bilinear, `'perspective'` projective). `planeOver(box, mode = 'free')` starts one. |
 | Cloth | `bicubicMesh(grid)`, `coonsMesh(grid)`: the unit square through a `MeshGrid`. | `ClothWarp`: `box`, `mesh`, and `mapping` (`'bicubic'` or `'coons'`). `clothOver(box, rows, cols, mapping = 'bicubic')` starts one. |
-| Pin | `pinWarpMap(source, pins)`: pins dragged on a shape, everything between moved as rigidly as the pins allow. | `PinWarp`: `pins`, each a `WarpPin`, `{ from, to }`. |
+| Pin | `pinWarpMap(source, pins)`, from `geom/warp/pins`: pins dragged on a shape, everything between moved as rigidly as the pins allow. | `PinWarp`: `pins`, each a `WarpPin`, `{ from, to }`. |
 
 | Function | Answers |
 |---|---|
 | `warpPath(path, map, { tolerance = 0.5, expandCorners = false })` | The path carried through any point map and refitted as cubics. Every anchor stays an anchor, and a segment the map keeps straight stays straight. `expandCorners` warps corner specs as the curves they draw rather than keeping them on their anchors. |
-| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | `source`'s drawn outline warped by `PathWarp` data, and the point map that data makes. |
+| `boxWarpMap(warp, source)` | The point map a plane or cloth warp makes. |
+| `applyPathWarp(source, warp, tolerance = 0.5)`, `pathWarpMap(warp, source)` | From `geom/warp/pins`: `source`'s drawn outline warped by `PathWarp` data of any kind, and the point map that data makes. |
 | `warpControls(warp)`, `moveWarpControl(warp, index, to)` | The points a user drags, and the warp with one moved. |
 | `resizeCloth(warp, rows, cols)`, `meshGridOver(box, rows, cols)` | A cloth warp at a new resolution, and an even grid over a box. |
-| `pinWarpMesh(path, pins, { vertices = 400 })`, `createArapSolver(mesh, pinned)` | The triangle mesh a pin warp deforms, and the as-rigid-as-possible solve behind it. |
+| `pinWarpMesh(path, pins, { vertices = 400 })`, `createArapSolver(mesh, pinned)` | From `geom/warp/pins`: the triangle mesh a pin warp deforms, and the as-rigid-as-possible solve behind it. |
 | `unwarpPoint(map, target, guess = target, tolerance = 1e-3)` | The point a map sends to `target`. |
 
 - **A `Quad` is ordered** top-left, top-right, bottom-right, bottom-left.

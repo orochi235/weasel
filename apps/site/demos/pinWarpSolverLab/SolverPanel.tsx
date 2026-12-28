@@ -3,7 +3,7 @@
  * the step shown does, how many triangles have turned over there, the key to
  * the mesh's colors, and what to try.
  */
-import type { ArapStage } from '@weasel-js/geom/warp';
+import type { ArapStage } from '@weasel-js/geom/warp/pins';
 import { createEmitter } from '@weasel-js/registry';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Legend } from '@weasel-js/ui/components/Legend';

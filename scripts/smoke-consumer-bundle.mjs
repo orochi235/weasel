@@ -295,6 +295,7 @@ await writeFile(
     `import * as curves from '@weasel-js/geom/curves';\n` +
     `import * as tessellate from '@weasel-js/geom/tessellate';\n` +
     `import * as warp from '@weasel-js/geom/warp';\n` +
+    `import * as warpPins from '@weasel-js/geom/warp/pins';\n` +
     `import * as history from '@weasel-js/history';\n` +
     `import * as menu from '@weasel-js/menu';\n` +
     `import * as select from '@weasel-js/select';\n` +
@@ -349,7 +350,7 @@ await writeFile(
     `import { registerFont as coreFont } from '@weasel-js/core/renderer';\n` +
     `import { registerFont as directFont } from '@weasel-js/font';\n` +
     `void coreFont; void directFont;\n` +
-    `const mods = { weasel, geom, booleans, curves, tessellate, warp, history, menu, select, svg, theme, ui, hud,\n` +
+    `const mods = { weasel, geom, booleans, curves, tessellate, warp, warpPins, history, menu, select, svg, theme, ui, hud,\n` +
     `  guides, devtools, measure, prefsEditor, prefsEdit, rig, editor,\n` +
     `  toolPalette, prefs, callout, icon, appearance, portalHost, paintGradientTrack, kitSettings, floating, roving, scrollSpy, revealInBox,\n` +
     `  toastSub, selectionPanel, uiCanvas };\n` +
