@@ -79,6 +79,14 @@ function enumLeaf(name: string, def: string, options: EnumChoices<string>, rest?
   return builtLeaf('enum', name, def, rest, { options: full });
 }
 
+type BranchDiscriminator = 'kind' | 'members' | 'children';
+type BranchOptions<B> = Omit<B, 'name' | BranchDiscriminator> & Partial<Record<BranchDiscriminator, never>>;
+
+function branchOptions(options: BranchOptions<PrefGroup | PrefSection> | undefined) {
+  const { kind: _kind, members: _members, children: _children, ...rest } = options ?? {};
+  return rest;
+}
+
 /**
  * Builders for a preferences schema, each returning what the literal would
  * hold. `pref.group('View', { grid: pref.boolean('Grid', true) })` is
@@ -90,18 +98,18 @@ export const pref = {
   group<const C extends Record<string, PrefLeaf | PrefGroup>>(
     name: string,
     children: C,
-    options?: Omit<PrefGroup, 'name' | 'children'>,
+    options?: BranchOptions<PrefGroup>,
   ): Omit<PrefGroup, 'children'> & { children: C } {
-    return Object.assign({ name }, options, { name, children });
+    return { ...branchOptions(options), name, children };
   },
 
   /** A section: a heading over `members`, whose key adds nothing to their paths. */
   section<const M extends Record<string, PrefLeaf | PrefSection>>(
     name: string,
     members: M,
-    options?: Omit<PrefSection, 'name' | 'members'>,
+    options?: BranchOptions<PrefSection>,
   ): Omit<PrefSection, 'members'> & { members: M } {
-    return Object.assign({ name }, options, { name, members });
+    return { ...branchOptions(options), name, members };
   },
 
   number,
