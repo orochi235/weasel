@@ -337,3 +337,38 @@ test('lifts overlapping popovers out of rotated, clipping, and stacked ancestors
   expect(hit()).toBe(copiedSecond);
   expect(lens.copy('.pop-first').parentElement?.className).toBe('clip');
 });
+
+const COVERED = `
+  <div style="position:fixed;inset:0;z-index:2147483647">cover</div>
+  <div popover class="pop" style="width:50px;height:30px">tip</div>`;
+
+test.each(['a trial', 'a framed trial'])(
+  'draws a popover over the highest z-index in %s',
+  async (kind) => {
+    const framed = kind === 'a framed trial';
+    const body = trial(framed ? '<iframe class="lk-clone-test-frame"></iframe>' : COVERED);
+    const own = popoverIn(
+      framed ? (await load(requireValue(body.querySelector('iframe')), COVERED)).body : body,
+    );
+    own.showPopover();
+    const lens = lensAt({ x: 100, y: 100 });
+    await frames(3);
+    const copied = lens.copy('.pop');
+    expectShown(lens, own, copied);
+    requireValue(lens.slot.querySelector<HTMLElement>('.lk-lens-copy')).inert = false;
+    for (let el: HTMLElement | null = copied; el; el = el.parentElement)
+      el.style.setProperty('pointer-events', 'auto', 'important');
+    const doc = copied.ownerDocument;
+    const cover = requireValue(
+      doc.querySelector<HTMLElement>(
+        '.lk-lens-copy [style*="2147483647"], body > [style*="2147483647"]',
+      ),
+    );
+    cover.style.pointerEvents = 'auto';
+    const r = copied.getBoundingClientRect();
+    const stack = doc.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(stack).toContain(cover);
+    expect(stack.indexOf(copied)).toBeLessThan(stack.indexOf(cover));
+    expect(stack).toContain(copied);
+  },
+);

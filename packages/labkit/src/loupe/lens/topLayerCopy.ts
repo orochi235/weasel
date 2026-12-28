@@ -132,7 +132,7 @@ export class TopLayerCopies {
       top: '0px',
       width: '100px',
       height: '100px',
-      zIndex: '2147483647',
+      zIndex: 'var(--wzl-z-drag, 10000)',
       transformOrigin: '0 0',
       pointerEvents: 'none',
     });
@@ -142,7 +142,11 @@ export class TopLayerCopies {
   private lift(source: HTMLElement, copy: HTMLElement): Lifted | null {
     const layer = this.layer;
     if (!layer || !this.container || !this.root) return null;
-    if (!layer.isConnected) this.container.append(layer);
+    if (!layer.isConnected) {
+      // Kept to stacking contexts of their own, so no z-index inside the copy reaches over the layer.
+      for (const el of this.container.children) set(el as HTMLElement, 'isolation', 'isolate');
+      this.container.append(layer);
+    }
     const entry = copy.ownerDocument.createElement('div');
     Object.assign(entry.style, { position: 'absolute', inset: '0', zIndex: '0' });
     let parent: Element = entry;
