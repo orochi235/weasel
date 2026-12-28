@@ -239,7 +239,7 @@ describe('the dispatch record', () => {
 
     const r = lastRecord();
     expect(r.dropped).toEqual([
-      { candidate: expect.objectContaining({ actionId: 'viewport.dragPan' }), filter: 'claim', owner: 'diagram-ports' },
+      { candidate: expect.objectContaining({ actionId: 'viewport.dragPan' }), filter: 'claim', pass: 'all', owner: 'diagram-ports' },
     ]);
     expect(r.matched.map((c) => c.actionId)).toEqual(['ports.connect', 'viewport.dragPan']);
     expect(rows(r)).toEqual(['ports.connect first fired']);

@@ -29,6 +29,17 @@ describe('createModeMachineShortcuts', () => {
       .toEqual(['mode.crop.commit', 'mode.soft.exit']);
   });
 
+  it('leaves shortcuts declared on a strict or soft resting mode unbound', () => {
+    const modes: ModeDefinition[] = [
+      { id: 'normal', kind: 'strict', allows: [], scoping: false, cancel: { shortcut: 'Escape' } },
+      { id: 'normal', kind: 'soft', allows: [], scoping: false, exit: { shortcut: 'Escape' } },
+    ];
+    for (const mode of modes) {
+      const m = createModeMachine({ modes: [mode], history: createHistory({}) });
+      expect(actionsOf(m)).toEqual([]);
+    }
+  });
+
   it('enters a mode on the target `target` names, and lets the key fall through where it names none', () => {
     const m = machine();
     const actions = actionsOf(m, { target: (id) => (id === 'path-edit' ? 'p' : undefined) });

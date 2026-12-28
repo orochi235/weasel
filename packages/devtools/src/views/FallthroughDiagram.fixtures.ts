@@ -100,3 +100,10 @@ export const takenInFlight: DispatchRecord = predicted(53529700, {
 
 /** Shift+Space with nothing bound to it. */
 export const nothingMatched: DispatchRecord = dispatched(53529100, { actions: [] }, pressKey(' ', { shift: true }));
+
+
+export const emptyKeymapPass = dispatched(53529410, {
+  actions: [{ ...sample('loupe.zoom'), eligible: { mode: 'absent-mode' } }, sample('viewport.zoomPreset', digit('3'))],
+  entries: [loupe('3')],
+  keymap: 'loupe',
+}, pressKey('3'));

@@ -58,6 +58,15 @@ describe('FallthroughDiagram', () => {
     expect(screen.queryByRole('region', { name: 'Ranked' })).toBeNull();
   });
 
+  it('shows an empty keymap ranking before the outside winner', () => {
+    const record = fixtures.emptyKeymapPass;
+    expect(record.passes).toEqual(['keymap', 'outside']);
+    expect(record.dropped[0]?.pass).toBe('keymap');
+    renderWithIcons(<FallthroughDiagram record={record} />);
+    expect(within(band('Ranked in the keymap')).getByText('nothing survived the filters')).toBeTruthy();
+    expect(within(band('Ranked outside the keymap')).getAllByRole('row')).toHaveLength(2);
+  });
+
   it('says the walk was skipped, not that the filters dropped everything, when a gesture in flight took the input', () => {
     renderWithIcons(<FallthroughDiagram record={fixtures.takenInFlight} />);
     expect(within(band('Ranked')).getByText('not walked: a gesture in flight took the input')).toBeTruthy();
