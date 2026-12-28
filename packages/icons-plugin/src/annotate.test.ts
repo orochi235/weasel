@@ -41,6 +41,14 @@ describe('libraryAnnotations', () => {
     );
   });
 
+  it('matches JSX named entities by their decoded values', () => {
+    const library = libraryAnnotations();
+    library.record('a.ts', ['ui:&copy;', 'ui:é', 'ui:&unknown;']);
+    const code = `export const b = <B label="ui:&copy;" icon="ui:&eacute;" title="ui:&unknown;" />;`;
+    const out = library.renderChunk(code, { fileName: 'b.jsx' });
+    expect(out?.code).toBe(`export const b = <B label="ui:&copy;" icon={/* @icon */ "ui:é"} title={/* @icon */ "ui:&unknown;"} />;`);
+  });
+
   it('finds a ref however its literal spells it, when the chunk holds no plain spelling', () => {
     const library = libraryAnnotations();
     library.record('a.ts', ['ui:close']);

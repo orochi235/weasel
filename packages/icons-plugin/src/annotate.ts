@@ -1,7 +1,7 @@
 import MagicString from 'magic-string';
 import { annotatedLiterals, annotationAt, stringLiterals } from './collect.ts';
 import { jsString } from './literal.ts';
-import { parseChunk } from './parse.ts';
+import { parseModule } from './parse.ts';
 import { walk } from './walk.ts';
 
 // A literal can spell a ref with a backslash in it, as a bundler writing ASCII-only output does, and a JSX attribute with an entity.
@@ -17,7 +17,7 @@ interface Bare {
 /** Each string literal in a chunk that is one of `refs` and has no `@icon` annotation. */
 function unannotated(code: string, id: string, refs: ReadonlySet<string>): Bare[] {
   if (!RESPELLED.test(code) && ![...refs].some((r) => code.includes(r))) return [];
-  const parsed = parseChunk(code, id);
+  const parsed = parseModule(code, id);
   if ('error' in parsed) throw new Error(`${id}: cannot check its @icon annotations, the chunk did not parse: ${parsed.error}`);
   const literals = stringLiterals(parsed);
   const done = annotatedLiterals(parsed, code, literals);

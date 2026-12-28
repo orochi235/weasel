@@ -165,6 +165,19 @@ it('reads every workspace glob, a pnpm workspace file, and negated patterns', ()
   expect(workspacePackageDirs(root)?.sort()).toEqual([app, deep].sort());
 });
 
+it.each([
+  ['a nested declaration', `function helper() { const icon = scopedIcon<never>('old'); } export const icon = scopedIcon<never>('fx');`],
+  ['an unrelated assignment', `preview.icon = scopedIcon('old'); export const icon = scopedIcon('fx');`],
+  ['a nested alias', `function helper() { const local = scopedIcon('old'); } const local = scopedIcon('fx'); export { local as icon };`],
+  ['a CommonJS assignment before an ES export', `exports.icon = scopedIcon('old'); export const icon = scopedIcon('fx');`],
+  ['a CommonJS export inside a wrapper', `const icon = scopedIcon('old'); (() => { module['exports']['icon'] = scopedIcon('fx'); })();`],
+  ['a bundled binding after an unrelated assignment', `preview.icon = scopedIcon('old'); const icon = scopedIcon('fx');`],
+])('resolves the icon namespace past %s', (_description, code) => {
+  const file = join(temp(), 'icons.gen.ts');
+  writeFileSync(file, code);
+  expect(namespaceIn(file).namespace).toBe('fx');
+});
+
 it('stops its upward walk at a pnpm workspace root', () => {
   const outer = temp();
   mkdirSync(join(outer, 'node_modules', 'stray'), { recursive: true });

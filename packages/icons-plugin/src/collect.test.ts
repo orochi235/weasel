@@ -12,6 +12,12 @@ describe('collectIconRefs', () => {
     expect(collectIconRefs(code)).toEqual(['core:undo']);
   });
 
+  it('collects real annotations in CommonJS with a top-level return', () => {
+    const example = `module.exports = "Use /* @icon */ 'example:demo' here";`;
+    expect(collectIconRefs(`${example} return;`, 'example.cjs')).toEqual([]);
+    expect(collectIconRefs(`${example} return /* @icon */ 'ui:star';`, 'example.cjs')).toEqual(['ui:star']);
+  });
+
   it('reads a module that does not parse as the parsed path would', () => {
     const literals = 'a(/* @icon */ `core:tick`); b(/* @icon */ \'core:\\ud800\'); c(/* @icon */ "core:caf\\xe9");';
     const parsed = collectIconRefs(literals);
