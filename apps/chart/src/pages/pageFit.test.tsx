@@ -21,11 +21,11 @@ function chart() {
   const scene = createScene<ChartData, ChartLayer, ChartPose>({
     systemLayers: CHART_LAYERS, registry: CHART_REGISTRY, initial: file.specs, doc: file.doc,
   });
-  const { result } = renderHook(() => {
-    const fitted = useFittedView(scene, DIMS, useViewPlace(scene, 0));
-    return { ...fitted, pages: useChartPages(scene, fitted.view, DIMS, fitted.setView) };
-  });
-  return { scene, now: () => result.current };
+  const { result, rerender } = renderHook((dims) => {
+    const fitted = useFittedView(scene, dims, useViewPlace(scene, 0));
+    return { ...fitted, pages: useChartPages(scene, fitted.view, dims, fitted.setView, fitted.fitTo) };
+  }, { initialProps: DIMS });
+  return { scene, now: () => result.current, rerender };
 }
 
 it('stays on a page it is fitted to when the page is moved, whether or not anyone went to it', () => {
@@ -37,7 +37,7 @@ it('stays on a page it is fitted to when the page is moved, whether or not anyon
   expect(now().view.x).toBeCloseTo(first.x + 1096, 6);
   act(() => { scene.undo(); });
   expect(now().view).toEqual(first);
-  // Moved by a tab rather than fitted, the view follows by the same distance.
+  // The view follows the page visited by tab.
   act(() => now().pages.goTo('page-2'));
   const second = now().view;
   act(() => now().pages.move('page-2', 0));
@@ -56,4 +56,31 @@ describe('fitting a page larger than ten workspaces', () => {
     // The zoom actions keep their own floor, so a wheel from here comes back to it about the pointer.
     expect(zoomAt(now().view, { x: 400, y: 300 }, 0.9).scale).toEqual({ x: 0.1, y: 0.1 });
   });
+});
+
+it('refits a visited page on resize until the view is moved', () => {
+  const { scene, now, rerender } = chart();
+  act(() => { addPage(scene, { id: 'page-2', width: 1056, height: 816 }); });
+  act(() => now().pages.goTo('page-2'));
+  const before = now().view.scale.x;
+  rerender({ width: 400, height: 600 });
+  expect(now().view.scale.x).toBeLessThan(before);
+  expect(now().pages.shown?.id).toBe('page-2');
+  const moved = { ...now().view, x: now().view.x + 20 };
+  act(() => now().setView(moved));
+  rerender(DIMS);
+  expect(now().view).toEqual(moved);
+});
+
+it('fits the page that takes a deleted page’s place and restores the fit on undo', () => {
+  const { scene, now } = chart();
+  act(() => {
+    addPage(scene, { id: 'page-2', width: 1056, height: 816 });
+    addPage(scene, { id: 'page-3', width: 1056, height: 816 });
+  });
+  act(() => now().fitTo('page-2'));
+  act(() => now().pages.remove('page-2'));
+  expect(now().pages.shown?.id).toBe('page-3');
+  act(() => { scene.undo(); });
+  expect(now().pages.shown?.id).toBe('page-2');
 });

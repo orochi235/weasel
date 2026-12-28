@@ -30,6 +30,7 @@ export function useChartPages(
   view: View,
   dims: { width: number; height: number },
   setView: (view: View) => void,
+  fitPage: (id: string) => void,
 ): ChartPages {
-  return usePages(scene, view, dims, setView, PAGE_FIT);
+  return usePages(scene, view, dims, setView, { ...PAGE_FIT, fitPage });
 }

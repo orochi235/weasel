@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { sendView, type ViewSink } from './usePageSettle';
 
 type Dimensions = { width: number; height: number };
-type Fit = { padding: number; minScale?: number | undefined };
+type Fit = { padding: number; minScale?: number | undefined; fitPage?: ((id: string) => void) | undefined };
 
 type Visit = {
   page: PlacedPage;
@@ -20,7 +20,7 @@ function headingTo(sink: ViewSink, to: View): boolean {
 }
 
 /** A page and its place in the order, which outlives the page so what took its place can be found. */
-type Place = { id: string; index: number };
+export type PageLocation = { id: string; index: number };
 
 function measured(dims: Dimensions): boolean {
   return dims.width > 0 && dims.height > 0;
@@ -35,7 +35,7 @@ function displacement(was: PlacedPage | undefined, placed: readonly PlacedPage[]
 }
 
 /** The page at `place`, or once it is deleted the one that took its place, the last page if it was at the end. */
-function pageAtPlace(placed: readonly PlacedPage[], place: Place | null): PlacedPage | undefined {
+export function pageAtPlace(placed: readonly PlacedPage[], place: PageLocation | null): PlacedPage | undefined {
   if (place === null) return undefined;
   return placed.find((page) => page.id === place.id) ?? placed.find((page) => page.index >= place.index) ?? placed.at(-1);
 }
@@ -76,15 +76,20 @@ function usePageFollow(
 
 function useShowPage(
   view: View, dims: Dimensions, setView: ViewSink, fit: Fit,
-  setVisit: (visit: Visit) => void, setLast: (place: Place) => void,
+  setVisit: (visit: Visit | null) => void, setLast: (place: PageLocation) => void,
 ) {
   const latest = useLatest({ view, dims, setView, fit });
   return useCallback((page: PlacedPage | null | undefined) => {
     if (!page) return;
     const { view: from, dims, setView, fit } = latest.current;
+    setLast({ id: page.id, index: page.index });
+    if (fit.fitPage !== undefined) {
+      setVisit(null);
+      fit.fitPage(page.id);
+      return;
+    }
     const to = measured(dims) ? normalizeView(fitViewToPage(page, dims, from, fit) ?? HOME_VIEW) : null;
     setVisit({ page, dims, from, to });
-    setLast({ id: page.id, index: page.index });
     if (to) sendView(setView, to);
   }, [latest, setVisit, setLast]);
 }
@@ -102,7 +107,7 @@ export function usePageVisit(
   const was = committedRef.current;
   const inFlight = stored?.to != null && !stored.arrived && headingTo(setView, stored.to);
   const { view, by } = usePageFollow(placed, given, setView, stored?.page.id, inFlight, committedRef);
-  const [last, setLast] = useState<Place | null>(null);
+  const [last, setLast] = useState<PageLocation | null>(null);
   const latest = useLatest({ view, dims, setView, fit });
   const show = useShowPage(view, dims, setView, fit, setVisit, setLast);
   const sent = useRef<Visit['dispatch']>(undefined);

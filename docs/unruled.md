@@ -11505,3 +11505,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   compensate for the row at the previous width. Wrapping moves the workspace as it does when the width
   changes alone. Compensating for the whole strip height would hold the content still through the wrap too
   (scour fix 2405, editor.hooks~b2 D28).
+- 2026-12-28 (the ruling's direction): visiting a page in Chart keeps it fitted until the view moves. Deleting a fitted
+  page fits the page that takes its place, or the last page, and undo restores the fit to the original page
+  (apps.chart.src~b1 D38, D48).
