@@ -1,7 +1,7 @@
 /** Which rows a menu shows and enables, by the conditions over where they sit. */
 import { describe, expect, it } from 'vitest';
 import type { MenuEntry, MenuSubmenuEntry } from '@weasel-js/menu';
-import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { pref, type PrefBranchOptions, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { resolveSchemaMenu, type MenuSources } from './resolveMenu';
 import type { Action } from '../interactions/actions/action';
 
@@ -19,7 +19,7 @@ const disabledOf = (es: readonly MenuEntry[]) => es.filter((e) => e.kind !== 'se
 
 describe('the schema root', () => {
   it('hides every row while its showIf fails, and disables them while its enableIf fails', () => {
-    const rows = (opts: Partial<PrefGroup>) => resolveSchemaMenu(pref.group('', { cut: pref.action('cut') }, opts), valued({ on: false }));
+    const rows = (opts: PrefBranchOptions<PrefGroup>) => resolveSchemaMenu(pref.group('', { cut: pref.action('cut') }, opts), valued({ on: false }));
     expect(rows({ showIf: { path: 'on', is: true } })).toEqual([]);
     expect(disabledOf(rows({ enableIf: { path: 'on', is: true } }))).toEqual([true]);
     expect(disabledOf(rows({}))).toEqual([false]);
@@ -30,7 +30,7 @@ describe('an alias', () => {
   const alias = { kind: 'alias', name: '', description: '', default: undefined, of: 'tools.snap' } as const;
   const on = { path: 'on', is: true } as const;
   /** The alias's rows, its target's group taking `group`'s conditions and its target `leaf`'s. */
-  const quick = (group: Partial<PrefGroup>, leaf: { showIf?: typeof on; enableIf?: typeof on } = {}) => {
+  const quick = (group: PrefBranchOptions<PrefGroup>, leaf: { showIf?: typeof on; enableIf?: typeof on } = {}) => {
     const schema = pref.group('', {
       tools: pref.group('Tools', { snap: pref.boolean('Snap', false, leaf) }, { as: 'menu', ...group }),
       quick: alias,
@@ -124,7 +124,7 @@ describe('an object leaf holding a switch', () => {
   describe('reached through an alias', () => {
     const alias = (own: object = {}) => ({ kind: 'alias', name: '', description: '', default: undefined, of: 'at.options', ...own }) as unknown as PrefLeaf;
     const held = (enabled: boolean) => ({ at: { options: { enabled, opacity: 1 } }, ok: false });
-    const viaAlias = (leaf: PrefLeaf, group: Partial<PrefGroup> = {}, own: object = {}) =>
+    const viaAlias = (leaf: PrefLeaf, group: PrefBranchOptions<PrefGroup> = {}, own: object = {}) =>
       pref.group('', { quick: alias(own), at: pref.group('', { options: leaf }, group) });
 
     it("keeps the switch the target's own enableIf reads live", () => {
