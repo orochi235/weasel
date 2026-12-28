@@ -11169,3 +11169,12 @@ Calls the lanes made without a ruling:
   was what it did (`devtools.views.dispatch` D17).
 - 2026-12-27 (the fixer's call, scour fix 2315): an input that is a modifier key's own press reads as that key alone
   (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).
+## Audit scour fix 2356 (2026-12-27): what an SVG refers to
+
+- 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` takes a pattern's picture to fill its tile only at the
+  pattern's own `x` and `y`, so an image pattern `serializeSvg` wrote earlier at an origin is dropped with a warning.
+  Reading those files as before was the alternative (`svg.references~b1` D55).
+- 2026-12-27 (the ruling's direction, scour fix 2356): `ParseResult.markers` lists the first drawing of an unregistered
+  marker's key under the key, and each further one under the key and a hash of what it draws (`svg.references~b1` D49).
+- 2026-12-27 (the fixer's call, scour fix 2356): a nested `<svg>`, a `<symbol>`, or a `<marker>` whose `viewBox` has no
+  area draws nothing, though an import does not otherwise scale by the first two's `viewBox` (`svg.references~b1` D48, D68).
