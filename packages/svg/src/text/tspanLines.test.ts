@@ -251,6 +251,14 @@ describe('uneven pitches over several lines each', () => {
   });
 });
 
+describe('a line count stated on a tspan holding others', () => {
+  it('steps down before its first text, however deep that sits, past the breaks it names', () => {
+    const { node } = text('<text x="0" y="20" font-size="10">A<tspan x="0" dy="40" data-weasel-lines="2" data-weasel-breaks="lf ls"><tspan><tspan>B</tspan></tspan>C</tspan></text>');
+    expect(node.text).toBe('A\n\u2028BC');
+    expect(node.style?.lineHeight).toBeCloseTo(2);
+  });
+});
+
 describe('a stated step that does not move', () => {
   it('counts toward the mean pitch, keeping the span from first to last baseline', () => {
     const { node } = text('<text font-size="10"><tspan x="0" y="0">A</tspan><tspan x="0" y="0" data-weasel-lines="1">B</tspan>'

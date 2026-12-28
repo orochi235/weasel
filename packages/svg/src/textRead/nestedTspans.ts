@@ -11,6 +11,7 @@ import { tagOf } from '../read/svgTag';
 import { leftOutOfText } from '../read/hiddenElement';
 import { glyphCount, isCharacterData, type KeptText } from './textWhitespace';
 import { turnsOf } from './glyphTurns';
+import { BREAKS_ATTR } from '../text/hardBreaks';
 import { emsPer } from '../properties/fontSize';
 import { nested } from '../read/nestingLimit';
 
@@ -88,14 +89,15 @@ const sliced = (lists: Lists, from: number, n: number): Lists => ({
   rotate: lists.rotate.slice(from, from + n),
 });
 
-/** `el` as a stretch of `text` reads it: `lists` for its positions, and its line count only on its first stretch. */
-function viewOf(el: Element, lists: Lists, text: string, first: boolean): Element {
+/** `el` as a stretch of `text` reads it: `lists` for its positions, and for its line count that of `stated`, the
+ *  tspan whose text the stretch opens. */
+function viewOf(el: Element, lists: Lists, text: string, stated: Element | null): Element {
   const own = (name: string): string | null => {
     if ((LISTS as readonly string[]).includes(name)) {
       const list = lists[name as ListName];
       return list.length > 0 ? list.join(' ') : null;
     }
-    return name === LINES_ATTR && !first ? null : el.getAttribute(name);
+    return name === LINES_ATTR || name === BREAKS_ATTR ? stated?.getAttribute(name) ?? null : el.getAttribute(name);
   };
   return new Proxy(el, {
     get(target, key) {
@@ -112,7 +114,7 @@ function viewOf(el: Element, lists: Lists, text: string, first: boolean): Elemen
 
 /** `at`, the view placing a stretch, as it places the glyphs of that stretch from glyph `from` on, `text`. */
 export const tailOf = (at: Element, from: number, text: string): Element =>
-  viewOf(at, sliced(listsOf(at, null, from + glyphCount(text), () => {}), from, glyphCount(text)), text, false);
+  viewOf(at, sliced(listsOf(at, null, from + glyphCount(text), () => {}), from, glyphCount(text)), text, null);
 
 /**
  * `sp`'s text as stretches, in order: `sp` itself whole when it holds only
@@ -120,37 +122,44 @@ export const tailOf = (at: Element, from: number, text: string): Element =>
  * way. Another element inside it is read as its text, and reported; one
  * {@link leftOutOfText} is not read. The lists count the characters `kept` holds.
  */
-export function tspanStretches(sp: Element, kept: KeptText, onWarn: (m: string) => void, sizeOf?: SizeOf): TspanStretch[] {
+export function tspanStretches(
+  sp: Element, kept: KeptText, onWarn: (m: string) => void, sizeOf: SizeOf,
+): TspanStretch[] {
   if (holdsOnlyText(sp)) {
     const text = textIn(sp, onWarn, kept);
-    const relative = sizeOf && LISTS.some((name) => name !== 'rotate' && tokensOf(sp, name).some((t) => FONT_RELATIVE.test(t)));
-    return [{ at: relative ? viewOf(sp, listsOf(sp, null, 0, onWarn, sizeOf), text, true) : sp, chain: [sp], text }];
+    const relative = LISTS.some((name) => name !== 'rotate' && tokensOf(sp, name).some((t) => FONT_RELATIVE.test(t)));
+    return [{ at: relative ? viewOf(sp, listsOf(sp, null, 0, onWarn, sizeOf), text, sp) : sp, chain: [sp], text }];
   }
   const out: TspanStretch[] = [];
-  const walk = (el: Element, chain: readonly Element[], lists: Lists): void => void nested(onWarn, () => {
+  // `outer` is the tspan around `el` whose line count its first text takes where `el` states none.
+  const walk = (el: Element, chain: readonly Element[], lists: Lists, outer: Element | null): void => void nested(onWarn, () => {
     let at = 0;
-    // Its line count goes on its first stretch, where nothing of its text came before.
+    // A line count goes on the first text under the tspan stating it, however deep that sits.
+    let stated = statesLines(el) ? el : outer;
     let first = true;
+    const push = (part: Pick<TspanStretch, 'text' | 'flat'>): void => {
+      const n = glyphCount(part.text);
+      out.push({ at: viewOf(el, sliced(lists, at, n), part.text, stated), chain, ...part });
+      at += n;
+      stated = null;
+      first = false;
+    };
     for (const child of Array.from(el.childNodes)) {
       if (child.nodeType === 1 && leftOutOfText(child as Element)) continue;
       const text = shownText(child, onWarn, kept);
-      const n = glyphCount(text);
-      const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
-      if (isTspan) {
+      if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         const inner = child as Element;
-        walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n, onWarn, sizeOf));
-      } else if (child.nodeType === 1 || isCharacterData(child)) {
-        if (child.nodeType === 1) {
-          onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
-        }
-        const flat = child.nodeType === 1 ? { flat: child as Element } : {};
-        if (text) out.push({ at: viewOf(el, sliced(lists, at, n), text, first), chain, text, ...flat });
-      }
-      if (text) first = false;
-      at += n;
+        const n = glyphCount(text);
+        walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n, onWarn, sizeOf), stated);
+        at += n;
+        if (text) [stated, first] = [null, false];
+      } else if (child.nodeType === 1) {
+        onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
+        if (text) push({ text, flat: child as Element });
+      } else if (isCharacterData(child) && text) push({ text });
     }
-    if (first && statesLines(el)) out.push({ at: viewOf(el, lists, '', true), chain, text: '' });
+    if (first && statesLines(el)) out.push({ at: viewOf(el, lists, '', el), chain, text: '' });
   });
-  walk(sp, [sp], listsOf(sp, null, glyphCount(textIn(sp, undefined, kept)), onWarn, sizeOf));
+  walk(sp, [sp], listsOf(sp, null, glyphCount(textIn(sp, undefined, kept)), onWarn, sizeOf), null);
   return out;
 }
