@@ -10,7 +10,7 @@
  * package to consume — the same split `PaintKindEntry` uses.
  */
 
-import type { MarkerDrawing, MarkerKey, MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
+import type { MarkerDrawing, MarkerKey, MarkerPaint, MarkerRef, Paint, Stroke } from '@weasel-js/paint';
 import { pathFromD, worldCoords, type Path } from '@weasel-js/geom';
 import { createPart, createReflectable, type Reflection } from '@weasel-js/registry';
 import { BUILTIN_MARKERS } from './strokeMarkerShapes';
@@ -57,7 +57,8 @@ export interface MarkerEntry {
    *  whose listed fields are equal; omitted, only across frames that pass the
    *  same stroke object, since `path` might read any of it. */
   reads?: readonly (keyof Stroke)[];
-  /** Emits the `<marker>` def. Consumed by `@weasel-js/svg`. */
+  /** Emits the `<marker>` def. Consumed by `@weasel-js/svg`. `entry` is this one, its paints at the opacity of the
+   *  reference being written. */
   toSvg?(id: string, entry: MarkerEntry): string;
 }
 
@@ -120,12 +121,40 @@ function drawnEntry(id: MarkerKey, { d, fillRule = 'nonzero', fill, outline, ins
   };
 }
 
+/** A marker paint that is its own, and not the line's. */
+const ownPaint = (paint: MarkerPaint | undefined): Paint | undefined => (typeof paint === 'object' ? paint : undefined);
+
+/** How many opacities of one entry are kept, as an animated fade gives it a new one each frame. */
+const MAX_FADES = 32;
+const fadedEntries = createPart<MarkerEntry, Map<number, MarkerEntry>>(() => new Map());
+
+/** `entry` with each paint of its own at `opacity` times the opacity it has; itself where it has none. */
+function fadedEntry(entry: MarkerEntry, opacity: number): MarkerEntry {
+  const fill = ownPaint(entry.fill), line = entry.outline ? ownPaint(entry.outline.paint) : undefined;
+  if (opacity === 1 || (!fill && !line)) return entry;
+  const fades = fadedEntries(entry);
+  const known = fades.get(opacity);
+  if (known) return known;
+  const faded = (paint: Paint): Paint => ({ ...paint, opacity: (paint.opacity ?? 1) * opacity });
+  const out: MarkerEntry = {
+    ...entry,
+    path: (ctx) => entry.path(ctx),
+    ...(entry.toSvg ? { toSvg: (id: string, as: MarkerEntry) => entry.toSvg!(id, as) } : {}),
+    ...(fill ? { fill: faded(fill) } : {}),
+    ...(line && entry.outline ? { outline: { ...entry.outline, paint: faded(line) } } : {}),
+  };
+  if (fades.size >= MAX_FADES) fades.clear();
+  fades.set(opacity, out);
+  return out;
+}
+
 /** What `ref` draws: its own drawing where it carries one, else the entry registered under its key, or
- *  `undefined` for neither. */
+ *  `undefined` for neither. Its paints are at the reference's `opacity`. */
 export function markerOf(ref: MarkerRef | undefined): MarkerEntry | undefined {
   if (ref === undefined) return undefined;
   if (typeof ref === 'string') return MARKERS.get(ref);
-  return ref.drawing === undefined ? MARKERS.get(ref.key) : markerFromDrawing(ref.key, ref.drawing);
+  const entry = ref.drawing === undefined ? MARKERS.get(ref.key) : markerFromDrawing(ref.key, ref.drawing);
+  return entry && ref.opacity !== undefined ? fadedEntry(entry, ref.opacity) : entry;
 }
 
 /** Every registered marker, built-ins first, in registration order. */

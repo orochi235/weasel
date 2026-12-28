@@ -3,11 +3,12 @@ import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path, Stroke } from '@weasel-js/core';
 import type { Matrix } from '../types';
+import { trimNumber } from '../geometry/transform';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
-import { gradientXml, usesRampAttrs } from './gradients';
+import { gradientXml, heldXml, usesRampAttrs } from './gradients';
 import { patternXml } from '../references/patterns';
-import { drawsPerStroke, markerDefOf, markerDefXml, markerDrawing, shortHash, type MarkerDef } from '../references/markerDefs';
+import { drawsPerStroke, markerDefOf, markerDefXml, markerPathAttrs, shortHash, unfadedMarkerOf, type MarkerDef } from '../references/markerDefs';
 
 function hasNativeSvgForm(paint: Paint): boolean {
   return nativeSvgKind(paint.kind ?? 'solid');
@@ -29,7 +30,7 @@ export class PaintServerRegistry {
   // Each marker reference's def id, by its natural id and what it draws: other than the natural id where a node
   // holds that, or another drawing took it first.
   private markerRenames = new Map<string, string>();
-  // What each marker def draws, as path data, or '' for one that draws alike for every stroke.
+  // What each marker def draws, as its path's attributes, or '' for one that draws alike for every stroke.
   private markerDrawings = new Map<string, string>();
 
   /**
@@ -118,10 +119,11 @@ export class PaintServerRegistry {
   markerId(ref: MarkerRef, seated = false, stroke?: Stroke): string | undefined {
     const entry = markerOf(ref);
     if (entry === undefined) return undefined;
-    const { id: natural, def: plain } = markerDefOf(ref, entry, seated, this.markerKey(ref, entry));
+    const { id: natural, def: plain } = markerDefOf(ref, entry, seated, this.markerKey(ref, unfadedMarkerOf(ref) ?? entry));
     const def = stroke ? { ...plain, stroke } : plain;
     // A marker drawn from its stroke may draw differently for two strokes: each drawing is a def of its own.
-    const drawing = drawsPerStroke(entry) ? pathToD(markerDrawing(def)) : '';
+    const { d, rule } = drawsPerStroke(entry) ? markerPathAttrs(def) : { d: '', rule: '' };
+    const drawing = `${d}${rule}`;
     const name = `${natural}\n${drawing}`;
     const known = this.markerRenames.get(name);
     if (known !== undefined) return known;
@@ -192,19 +194,7 @@ export class PaintServerRegistry {
       parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn, this.heldOf.get(paint)));
     }
     for (const [id, def] of this.markers) {
-      const { entry } = def;
-      if (entry.toSvg) {
-        if (def.size !== undefined) onWarn?.(`marker "${def.key}" writes its own <marker> def, which cannot carry a reference's size; written at its own size`);
-        const xml = entry.toSvg(id, entry);
-        parts.push(id === def.key ? xml : xml.replace(
-          /<marker(?=[\s>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/,
-          (tag) => /(?:^|\s)wzl:key\s*=/.test(tag)
-            ? tag
-            : tag.replace('<marker', `<marker wzl:key="${escapeAttr(def.key)}"`),
-        ));
-      } else {
-        parts.push(markerDefXml(id, def, onWarn));
-      }
+      parts.push(def.entry.toSvg ? ownMarkerXml(id, def, def.entry.toSvg(id, def.entry), onWarn) : markerDefXml(id, def, onWarn));
     }
     for (const path of this.clips) {
       const silhouette = path.kind === 'polygon' && !fillsOpenSubpaths(path) ? splitByClosure(path).closed : path;
@@ -219,18 +209,30 @@ export class PaintServerRegistry {
   }
 }
 
+/** `xml`, the def a marker's own `toSvg` wrote, with what a reader needs to know its key and opacity by; `onWarn` hears what of
+ *  the reference it leaves out. */
+function ownMarkerXml(id: string, { key, entry, size, fade }: MarkerDef, xml: string, onWarn?: (m: string) => void): string {
+  if (size !== undefined) onWarn?.(`marker "${key}" writes its own <marker> def, which cannot carry a reference's size; written at its own size`);
+  if (fade && entry.toSvg!(id, fade.of) === xml) onWarn?.(`marker "${key}" writes its own <marker> def in paints other than the entry's; a reference's opacity leaves them as they are`);
+  if (id === key) return xml;
+  return xml.replace(/<marker(?=[\s>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/, (tag) => {
+    const has = (name: string): boolean => new RegExp(`\\swzl:${name}\\s*=`).test(tag);
+    const attrs = (has('key') ? '' : ` wzl:key="${escapeAttr(key)}"`) + (!fade || has('opacity') ? '' : ` wzl:opacity="${trimNumber(fade.opacity)}"`);
+    return tag.replace('<marker', `<marker${attrs}`);
+  });
+}
+
 /** One paint server's `<defs>` entry: the kind's own `toSvg`, else the
  *  built-in mapping, else nothing plus a warning. `toSvg` comes first so an
  *  override of a built-in kind exports as it renders. The referencing element
  *  already carries `fill="url(#id)"`, so a silent omission is a dangling
  *  reference and the shape vanishes in a viewer. */
 function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void, held?: Matrix): string {
-  if (held) return gradientXml(id, paint, held);
   const kind = getPaintKind(paint.kind);
   const custom = kind?.toSvg?.(id, paint);
-  if (custom) return custom;
+  if (custom) return held ? heldXml(custom, id, held, onWarn) : custom;
   if (isPatternPaint(paint)) return patternXml(id, paint, onWarn);
-  const builtin = gradientXml(id, paint);
+  const builtin = gradientXml(id, paint, held, onWarn);
   if (builtin) return builtin;
   onWarn?.(kind
     ? `${paint.kind} fill has no vector form — omitted from <defs>`

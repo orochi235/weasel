@@ -1,7 +1,7 @@
 /** Following a gradient's `href` to the template it inherits attributes and stops from. */
 
-import type { GradStop } from '@weasel-js/core';
 import { readStops } from './gradientStops';
+import type { WrittenStop } from './straightStops';
 import type { ElementTable } from '../references/elements';
 import { atHref } from '../references/fragment';
 
@@ -31,7 +31,7 @@ function firstInChain<T>(el: Element, elements: ElementTable, read: (e: Element)
 }
 
 /** What `read` finds on `el` or, when it finds nothing, on the gradient `el` inherits from. */
-export function inheritedValue(el: Element, elements: ElementTable, read: (e: Element) => string | null): string | null {
+export function inheritedValue<T>(el: Element, elements: ElementTable, read: (e: Element) => T | null): T | null {
   return firstInChain(el, elements, read, (v) => v != null);
 }
 
@@ -41,6 +41,6 @@ export function inheritedAttr(el: Element, elements: ElementTable, name: string)
 }
 
 /** `el`'s own stops or, when it declares none, the stops it inherits. */
-export function inheritedStops(el: Element, elements: ElementTable, onWarn?: (m: string) => void): GradStop[] {
+export function inheritedStops(el: Element, elements: ElementTable, onWarn?: (m: string) => void): WrittenStop[] {
   return firstInChain(el, elements, (e) => readStops(e, onWarn), (v) => v.length > 0);
 }

@@ -3,7 +3,7 @@
  * the renderer shows once the paint's opacity and the color matrix have run.
  */
 import { lerp } from '@weasel-js/geom';
-import { type ColorRamp, colorSampler, type CommandPaint, type GradStop, parseColor, placedStops, plainSamples, rampBlend, type StopBlend } from '@weasel-js/paint';
+import { type ColorRamp, colorSampler, type CommandPaint, type GradStop, lendColor, parseColor, placedStops, plainSamples, rampBlend, type StopBlend, straightBlend } from '@weasel-js/paint';
 import { foldUnclamped, type Rgba } from './color';
 
 export type Gradient = Extract<CommandPaint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>;
@@ -36,7 +36,7 @@ export function rampPieces(paint: Gradient, m: readonly number[] | null): RampPi
   const opacity = paint.opacity ?? 1;
   const { space, hue } = rampBlend(paint);
   const at = colorSampler(paint);
-  const pieces = distinctPieces(sourcePieces(placedStops(paint.stops), { interpolate: space, hue }).flatMap((p) => mappedPieces(lendColor(p), opacity, m)));
+  const pieces = distinctPieces(sourcePieces(placedStops(paint.stops), { interpolate: space, hue }).flatMap((p) => mappedPieces(lentPiece(p), opacity, m)));
   if (paint.kind === 'conic-gradient') return pieces;
   const colorAt = (t: number) => {
     const [r, g, b, a] = at(t);
@@ -95,23 +95,17 @@ function spanPieces(a: GradStop, b: GradStop, blend: Blend): RampPiece[] {
   const [a0, a1] = [parseColor(a.color)[3], parseColor(b.color)[3]];
   const least = a0 !== a1 && a0 > 0 && a1 > 0 ? ALPHA_SPAN_PIECES : 1;
   const count = blend.interpolate === 'rgb' && b.ease === undefined ? least : Math.max(least, Math.ceil((hi - lo) * FULL_RAMP_PIECES));
-  const samples = plainSamples({ ...blend, stops: [a, b] }, straightBlend, [lo, hi], count);
+  const samples = plainSamples({ ...blend, stops: [a, b] }, pdfBlend, [lo, hi], count);
   return samples.slice(1).map((to, i) => ({ lo: samples[i].t, hi: to.t, c0: [...samples[i].after], c1: [...to.before] }));
 }
 
-/** What a PDF draws between two colors: straight RGB, and alpha beside it. */
-const straightBlend: StopBlend = (from, to) => {
-  const { c0, c1 } = lendColor({ lo: 0, hi: 1, c0: [...from], c1: [...to] });
-  return (u) => lerpRgba(c0, c1, u);
-};
+/** What a PDF draws between two colors, a transparent one lent the other's. */
+const pdfBlend: StopBlend = (from, to) => straightBlend('rgb')(...lendColor(from, to));
 
 /** `p` with a transparent end wearing the other end's color: a transparent stop lends its neighbor no color. */
-function lendColor(p: RampPiece): RampPiece {
-  const { c0, c1 } = p;
-  if (c0[3] === 0 && c1[3] !== 0) return { ...p, c0: [c1[0], c1[1], c1[2], 0] };
-  if (c1[3] === 0 && c0[3] !== 0) return { ...p, c1: [c0[0], c0[1], c0[2], 0] };
-  // The renderer's ramp is premultiplied, so where it holds no opacity it holds no color either.
-  return c0[3] === 0 ? { ...p, c0: [0, 0, 0, 0], c1: [0, 0, 0, 0] } : p;
+function lentPiece(p: RampPiece): RampPiece {
+  const [c0, c1] = lendColor(p.c0, p.c1);
+  return { ...p, c0: [...c0], c1: [...c1] };
 }
 
 /**

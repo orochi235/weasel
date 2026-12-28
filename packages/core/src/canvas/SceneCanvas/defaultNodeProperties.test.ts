@@ -235,6 +235,7 @@ describe('the stroke leaf\'s markers', () => {
     for (const key of ['markerStart', 'markerMid', 'markerEnd']) {
       const { write } = (strokeLeaf().children[key] as PrefEnum).encoding!;
       expect(write('diamond', { [key]: { key: 'arrow', size: { px: 12 } } })).toEqual({ key: 'diamond', size: { px: 12 } });
+      expect(write('diamond', { [key]: { key: 'arrow', opacity: 0.5 } })).toEqual({ key: 'diamond', opacity: 0.5 });
       expect(write('diamond', { [key]: 'arrow' })).toBe('diamond');
       expect(write('', { [key]: { key: 'arrow', size: 3 } })).toBeUndefined();
     }

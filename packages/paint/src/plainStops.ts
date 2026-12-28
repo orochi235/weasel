@@ -5,7 +5,7 @@ import type { ColorSpace } from './colorSpaces';
 import { rgbaBlender } from './mix';
 import { colorSampler, placedStops, type ColorRamp } from './ramp';
 import { rampBreaks, rampSamples, spanSteps, type RampSample } from './rampSamples';
-import { clamp01 } from './scalar';
+import { clamp01, lerp } from './scalar';
 import { apart, followSamples, SAME, type StopBlend } from './strays';
 
 type Rgba = readonly [number, number, number, number];
@@ -21,6 +21,34 @@ export function hexBlend(space: ColorSpace): StopBlend {
       return color;
     };
   };
+}
+
+/** What a target that blends color and alpha each on its own draws between two colors in `space`, as SVG and PDF do; the
+ *  kit and CSS weigh each color by its alpha. Pass a transparent end through {@link lendColor} first where its color is
+ *  the kit's, which never shows. */
+export function straightBlend(space: ColorSpace): StopBlend {
+  return (from, to) => {
+    const blend = rgbaBlender([from[0], from[1], from[2], 1], [to[0], to[1], to[2], 1], space, 'shorter');
+    return (u) => {
+      const [r, g, b] = blend(u);
+      return [clamp01(r), clamp01(g), clamp01(b), clamp01(lerp(from[3], to[3], u))];
+    };
+  };
+}
+
+/** `from` and `to` with a fully transparent one wearing the other's color, which is all of it a premultiplied blend
+ *  between them shows; black where both are. */
+export function lendColor(from: Rgba, to: Rgba): [from: Rgba, to: Rgba] {
+  if (from[3] === 0 && to[3] === 0) return [[0, 0, 0, 0], [0, 0, 0, 0]];
+  if (from[3] === 0) return [[to[0], to[1], to[2], 0], to];
+  return to[3] === 0 ? [from, [from[0], from[1], from[2], 0]] : [from, to];
+}
+
+/** What {@link straightBlend} draws from `from` to `to`, as samples `t` of the way between them that {@link hexBlend}
+ *  draws alike: the first and last are the two colors. */
+export function straightSamples(from: Rgba, to: Rgba, space: ColorSpace): RampSample<Rgba>[] {
+  const ends = [{ t: 0, before: from, after: from }, { t: 1, before: to, after: to }];
+  return followSamples(ends, straightBlend(space)(from, to), hexBlend(space), { span: 1, fixed: true });
 }
 
 /** `samples` with their colors in hex. */

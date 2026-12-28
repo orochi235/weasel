@@ -45,6 +45,16 @@ describe('a marker its reference carries', () => {
       .toEqual({ key: 'tip', size: 4, drawing: TIP });
   });
 
+  it('takes the opacity of its reference in its own paints alone, as one entry per opacity', () => {
+    const drawing: MarkerDrawing = { ...TIP, fill: { color: '#f00', opacity: 0.8 }, outline: { width: 1 } };
+    const half = { key: 'tip', opacity: 0.5, drawing };
+    expect(markerOf(half)).toMatchObject({ fill: { color: '#f00', opacity: 0.4 }, outline: { width: 1 }, inset: 2 });
+    expect(markerOf(half)).toBe(markerOf({ ...half, size: 3 }));
+    expect(markerOf({ ...half, opacity: 1 })).toBe(markerOf({ key: 'tip', drawing }));
+    expect(markerOf({ key: 'arrow', opacity: 0.5 })).toBe(getMarker('arrow'));
+    expect(alignedRibbonStroke({ ...stroke, markerEnd: half }).markerEnd).toEqual({ ...half, size: 3 });
+  });
+
   it('fills by its own rule', () => {
     expect((markerFromDrawing('r', { ...TIP, fillRule: 'evenodd' }).path({ size: 1, stroke }) as PolygonPath).fillRule).toBe('evenodd');
     expect((markerFromDrawing('r', TIP).path({ size: 1, stroke }) as PolygonPath).fillRule).toBe('nonzero');

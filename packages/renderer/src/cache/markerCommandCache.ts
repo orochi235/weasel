@@ -58,7 +58,7 @@ const drawingId = createPart<MarkerDrawing, number>(() => ++drawingsSeen);
 const refKey = (ref: MarkerRef | undefined): string | unknown[] | null => {
   if (ref === undefined) return null;
   if (typeof ref === 'string') return ref;
-  return ref.drawing === undefined ? [ref.key, ref.size ?? null] : [ref.key, ref.size ?? null, drawingId(ref.drawing)];
+  return [ref.key, ref.size ?? null, ref.opacity ?? 1, ...(ref.drawing === undefined ? [] : [drawingId(ref.drawing)])];
 };
 
 /** What every head of `stroke` reads, or `null` if any head does not say. */

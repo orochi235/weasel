@@ -5,7 +5,7 @@ import { serializeSvg } from '../write/serialize';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
 import { svgNodesFromKit, type SvgKitTree } from '../export/fromKit';
 import { fitLeafXml } from './groupPaintXml';
-import type { SvgGroupNode, SvgPathNode } from '../types';
+import type { SvgGroupNode, SvgPathNode, SvgTextNode } from '../types';
 
 const svg = (body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`;
 
@@ -33,6 +33,21 @@ describe('importing a group’s paint', () => {
     expect(first.map((n) => n.inherits?.stroke)).toEqual([undefined, undefined, true]);
     const again = read(serializeSvg(parseSvg(svg(body)).nodes));
     for (const leaves of [first, again]) expect(leaves.map((n) => n.stroke?.dash)).toEqual([[20, 20], undefined, [2, 2]]);
+  });
+
+  it('leaves a shape its transform mirrors or turns the ramp it draws, and one it only scales the group’s', () => {
+    const BOUNDS = '<linearGradient id="r"><stop stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>';
+    const read = (xml: string) => (parseSvg(xml).nodes[0] as SvgGroupNode).children as SvgPathNode[];
+    const body = `${BOUNDS}<g fill="url(#r)">${['scale(-1 1)', 'matrix(0 1 -1 0 0 0)', 'scale(2 3)'].map((t) => `<path d="M1 1H9V4Z" transform="${t}"/>`).join('')}`
+      + '<g transform="scale(-1 1)"><path d="M1 1H9V4Z"/></g></g>';
+    const first = read(svg(body));
+    expect(first[0]!.inherits).toBeUndefined();
+    expect(first[2]!.inherits).toEqual({ fill: true });
+    expect((first[3] as unknown as SvgGroupNode).inherits).toBeUndefined();
+    const ends = (n: SvgPathNode) => { const { from, to } = (n.fill as unknown as { paint: { from: unknown; to: unknown } }).paint; return [from, to]; };
+    expect(ends(first[0]!)).toEqual([{ x: 1, y: 0 }, { x: 0, y: 0 }]);
+    const again = read(serializeSvg(parseSvg(svg(body)).nodes));
+    for (const i of [0, 1, 2]) expect(ends(again[i]!)).toEqual(ends(first[i]!));
   });
 
   it('gives the container the group’s fill and a child that sets none inherit', () => {
@@ -310,5 +325,37 @@ describe('exporting a path drawn otherwise than its group’s stroke', () => {
     const out = inGroup(closed([0, 0, 10, 0, 10, 10], [20, 0, 30, 0, 30, 10]));
     const first = out.match(/<path [^>]*>/)![0];
     expect(first).toContain('stroke="none"');
+  });
+});
+
+describe('exporting a run with a paint of its own in a text that takes its group’s', () => {
+  const half = { kind: 'solid' as const, color: '#ff0000', opacity: 0.5 };
+  const stroke = { paint: half, width: 3, cap: 'round' as const, dash: [4, 2] };
+  const run = (own: object): string => {
+    const text: SvgTextNode = {
+      kind: 'text', x: 0, y: 0, width: 80, height: 20, text: 'ab', inherits: { fill: true, stroke: true },
+      runs: [{ text: 'a' }, { text: 'b', ...own }],
+    };
+    const spans = serializeSvg([{ kind: 'group', fill: half, stroke, children: [text] }]).match(/<tspan[^>]*>/g)!;
+    expect(spans.filter((s) => / (?:fill|stroke)/.test(s))).toHaveLength(Object.keys(own).length === 0 ? 0 : 1);
+    return spans.find((s) => / (?:fill|stroke)/.test(s)) ?? '';
+  };
+
+  it('paints an opaque fill at its own opacity', () => {
+    expect(run({ fill: { paint: { kind: 'solid', color: '#0000ff' } } })).toMatch(/fill="#0000ff" fill-opacity="1"/);
+  });
+
+  it('takes none of the group’s stroke beside its own', () => {
+    const own = run({ stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 1 } });
+    for (const attr of ['stroke-opacity="1"', 'stroke-linecap="butt"', 'stroke-dasharray="none"']) expect(own).toContain(attr);
+    expect(own).not.toContain('fill');
+  });
+
+  it('draws no stroke where its own has no paint', () => {
+    expect(run({ stroke: { width: 1 } })).toContain('stroke="none"');
+  });
+
+  it('states nothing where it sets neither', () => {
+    run({});
   });
 });

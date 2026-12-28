@@ -11,31 +11,64 @@ import { createPart } from '@weasel-js/registry';
 import { isValidPatch, type MeshPatch } from '@weasel-js/renderer/mesh';
 import { resolveLengthIn, type LengthAxis } from '../properties/lengths';
 import { collectElementsByTag, type ElementTable } from '../references/elements';
+import { atFragment } from '../references/fragment';
 import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
 import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from '../read/lowerLeaf';
 import { SVG_NS, tagOf, taggedIn, WEASEL_NS, WEASEL_NS_PREFIX, weaselAttr } from '../read/svgTag';
 import { noteDropped } from '../cascade/dropped';
+import { setsOwn } from '../cascade/cascade';
 import { styleAt } from '../cascade/styleAt';
 import { parseTransform } from '../geometry/transform';
 import { HELD_ATTR } from './gradients';
+import { kitStops, stopsOfStraight } from './straightStops';
 import type { Matrix } from '../types';
 
 /** Collected gradient definitions, keyed by element id. */
 export type GradientTable = Map<string, Paint>;
 
-/** `interpolate` off a gradient element, or `undefined`, for the field's
- *  absence and for a space there is none of alike. Where `wzl:interpolate` states none, SVG's own
- *  `color-interpolation="linearRGB"` is `'srgb-linear'`. */
-function readInterpolate(el: Element, elements: ElementTable): ColorSpace | undefined {
-  const raw = inheritedValue(el, elements, (e) => weaselAttr(e, 'interpolate'));
-  if (raw != null) return isColorSpace(raw) ? raw : undefined;
-  return styleAt(el)['color-interpolation']?.trim().toLowerCase() === 'linearrgb' ? 'srgb-linear' : undefined;
+/** The space `el`'s own `wzl:interpolate` names; `null` where it states none, or one there is none of. */
+function ownSpace(el: Element): ColorSpace | null {
+  const raw = weaselAttr(el, 'interpolate');
+  return isColorSpace(raw) ? raw : null;
+}
+
+/** The space a `color-interpolation` names, `'rgb'` for the default; `undefined` for a value SVG does not have. */
+function nativeSpace(value: string | undefined): ColorSpace | undefined {
+  const v = value?.trim().toLowerCase();
+  if (v === 'linearrgb') return 'srgb-linear';
+  return v === undefined || v === 'srgb' || v === 'auto' ? 'rgb' : undefined;
+}
+
+/** The space a gradient element blends in, and whether `wzl:interpolate` says so. What is stated nearest wins: on one element
+ *  that over SVG's own `color-interpolation`, which the writer puts beside it. A template hands down
+ *  only the first, since `href` carries a gradient's attributes and no CSS property. */
+function readSpace(el: Element, elements: ElementTable): { space: ColorSpace; own: boolean } {
+  const native = nativeSpace(styleAt(el)['color-interpolation']);
+  const stated = ownSpace(el);
+  if (stated) return { space: stated, own: true };
+  if (native && setsOwn(el, 'color-interpolation')) return { space: native, own: false };
+  const inherited = inheritedValue(el, elements, ownSpace);
+  return { space: inherited ?? native ?? 'rgb', own: inherited != null };
 }
 
 /** `hue` off a gradient element, where it goes the longer way around. */
 function readHue(el: Element, elements: ElementTable): 'longer' | undefined {
   const raw = inheritedValue(el, elements, (e) => weaselAttr(e, 'hue'));
   return raw === 'longer' ? raw : undefined;
+}
+
+/** The stops and blend of a gradient element, `kit` where only weasel draws its tag. Any other whose blend `wzl:interpolate`
+ *  does not state blends as SVG does, color and opacity apart, and its stops are the kit's equal of that. */
+function readRamp(
+  el: Element, elements: ElementTable, onWarn?: (m: string) => void, kit = false,
+): { stops: GradStop[]; interpolate: ColorSpace | undefined; hue: 'longer' | undefined } {
+  const { space, own } = readSpace(el, elements);
+  const stops = inheritedStops(el, elements, onWarn);
+  return {
+    stops: kit || own ? kitStops(stops) : stopsOfStraight(stops, space),
+    interpolate: space === 'rgb' ? undefined : space,
+    hue: readHue(el, elements),
+  };
 }
 
 /** The local name of a tag, prefix stripped. */
@@ -61,8 +94,14 @@ const viewportReadersOf = createPart((_table: GradientTable) => new Map<string, 
  *  through: its `gradientTransform`, whose coordinates are otherwise the document's. */
 const heldMapsOf = createPart((_table: GradientTable) => new Map<string, Matrix>());
 
-/** The map the gradient `id` of `table` is held under, where it is held. */
-export const heldMapOf = (table: GradientTable, id: string): Matrix | undefined => heldMapsOf(table).get(id);
+/** The gradient a reference to `id`, as written, names in `table`, and the map it is held under where it is held. */
+export function gradientAt(table: GradientTable, id: string): { paint: Paint; held?: Matrix } | undefined {
+  return atFragment(id, (as) => {
+    const paint = table.get(as);
+    const held = heldMapsOf(table).get(as);
+    return paint && { paint, ...(held ? { held } : {}) };
+  });
+}
 
 /** Whether `el` is a gradient this package wrote held in the document's space under its element's frame. */
 const isHeld = (el: Element): boolean => weaselAttr(el, HELD_ATTR) === 'true';
@@ -100,7 +139,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
     const paint = read(svg, onWarn);
     noteDropped(el, 'gradient', styleAt(el));
     if (paint) out.set(id, paint);
-    if (paint && isHeld(el)) heldMapsOf(out).set(id, parseTransform(el.getAttribute('gradientTransform'), onWarn));
+    if (paint && isHeld(el)) heldMapsOf(out).set(id, parseTransform(inheritedAttr(el, elements, 'gradientTransform'), onWarn));
     if (paint && 'units' in paint && paint.units === 'world' && tag !== 'meshgradient') readers.set(id, (v) => read(v));
   }
   warnUnsupportedDefsChildren(svg, onWarn);
@@ -140,7 +179,7 @@ function warnGradientTransform(
   el: Element, elements: ElementTable, onWarn?: (m: string) => void,
 ): void {
   const t = inheritedAttr(el, elements, 'gradientTransform');
-  // A held gradient's transform is read, by its element (`heldMapOf`).
+  // A held gradient's transform is read, by its element (`gradientAt`).
   if (t != null && t.trim() !== '' && !isHeld(el)) {
     onWarn?.(`gradientTransform="${t}" is not modeled; the gradient paints untransformed`);
   }
@@ -182,8 +221,13 @@ function coord(
   units: 'bounds' | 'world', onWarn?: (m: string) => void,
 ): number {
   const raw = inheritedAttr(el, elements, name);
-  if (units === 'bounds') return num(raw, fraction);
-  if (raw != null) return resolveLengthIn(raw, el, viewport, name, axis, fraction, onWarn ?? (() => {}));
+  if (raw == null) return defaultCoord(el, viewport, name, axis, fraction, units);
+  return units === 'bounds' ? num(raw, fraction) : resolveLengthIn(raw, el, viewport, name, axis, fraction, onWarn ?? (() => {}));
+}
+
+/** {@link coord} for a gradient that does not state it. */
+function defaultCoord(el: Element, viewport: Element, name: string, axis: LengthAxis, fraction: number, units: 'bounds' | 'world'): number {
+  if (units === 'bounds') return fraction;
   // A default with no viewport to be a percentage of stays the bare fraction,
   // unreported: the author wrote nothing wrong.
   let unresolved = false;
@@ -208,15 +252,14 @@ function readLinearGradient(
     coord(el, elements, viewport, name, axis, fraction, units, onWarn);
   const from = { x: at('x1', 'x', 0), y: at('y1', 'y', 0) };
   const to = { x: at('x2', 'x', 1), y: at('y2', 'y', 0) };
-  const stops = inheritedStops(el, elements, onWarn);
+  const ramp = readRamp(el, elements, onWarn);
   return {
     kind: 'linear-gradient',
     from,
     to,
-    stops: from.x === to.x && from.y === to.y ? lastStopThroughout(stops) : stops,
+    ...ramp,
+    stops: from.x === to.x && from.y === to.y ? lastStopThroughout(ramp.stops) : ramp.stops,
     units,
-    interpolate: readInterpolate(el, elements),
-    hue: readHue(el, elements),
   };
 }
 
@@ -228,16 +271,17 @@ function readRadialGradient(
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
     coord(el, elements, viewport, name, axis, fraction, units, onWarn);
-  const radius = at('r', 'other', 0.5);
-  const stops = inheritedStops(el, elements, onWarn);
+  const given = at('r', 'other', 0.5);
+  if (given < 0) onWarn?.('a radial gradient has a negative r, which SVG does not take; read as the default 50%');
+  const radius = given < 0 ? defaultCoord(el, viewport, 'r', 'other', 0.5, units) : given;
+  const ramp = readRamp(el, elements, onWarn);
   return {
     kind: 'radial-gradient',
     center: { x: at('cx', 'x', 0.5), y: at('cy', 'y', 0.5) },
     radius,
-    stops: radius === 0 ? lastStopThroughout(stops) : stops,
+    ...ramp,
+    stops: radius === 0 ? lastStopThroughout(ramp.stops) : ramp.stops,
     units,
-    interpolate: readInterpolate(el, elements),
-    hue: readHue(el, elements),
   };
 }
 
@@ -253,10 +297,8 @@ function readConicGradient(
       y: coord(el, elements, viewport, 'cy', 'y', 0.5, units, onWarn),
     },
     angle: num(inheritedAttr(el, elements, 'angle'), 0),
-    stops: inheritedStops(el, elements, onWarn),
+    ...readRamp(el, elements, onWarn, true),
     units,
-    interpolate: readInterpolate(el, elements),
-    hue: readHue(el, elements),
   };
 }
 

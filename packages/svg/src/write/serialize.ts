@@ -224,8 +224,9 @@ function kindXml(
   if (node.kind === 'group') return groupXml(node, registry, namespaces, warn, text, painted, marks);
   if (node.kind === 'text') {
     const layout = text.layoutOf?.(node);
-    return alignedTextXml(node, registry, namespaces, warn, layout, text.families)
-      ?? textXml(node, registry, namespaces, warn, layout, text.families);
+    const stroked = painted.has('stroke');
+    return alignedTextXml(node, registry, namespaces, warn, layout, text.families, stroked)
+      ?? textXml(node, registry, namespaces, warn, layout, text.families, stroked);
   }
   if (node.kind === 'image') return imageXml(node, namespaces, warn);
   return drawnXml(pathDrawn(node), registry, namespaces, warn, text, painted, marks);

@@ -140,7 +140,7 @@ describe('a gradient with stops past 0 or 1, through a file', () => {
       if (ease === undefined && (hue === 'shorter' || !['hsl', 'oklch'].includes(interpolate))) continue;
       const paint = reaching({ interpolate, hue }, ease);
       const svg = write(paint);
-      expect(svg).not.toMatch(/wzl:(ease|hue)/);
+      expect(svg).not.toMatch(['hsl', 'oklch'].includes(interpolate) ? /wzl:(ease|hue)/ : /wzl:ease/);
       const { paint: back, warnings } = read(svg);
       expect(warnings).toEqual([]);
       expect(back.interpolate ?? 'rgb').toBe(interpolate);
@@ -199,6 +199,29 @@ describe('a gradient with stops past 0 or 1, through a file', () => {
     const { paint } = read(svg);
     expect(paint.stops).toEqual([{ offset: 0, color: '#aaaaaa' }, { offset: 0.5, color: '#ffffff' }, inner]);
     expect(paint.hue).toBe('longer');
+  });
+
+  it('keeps the color its hue passes through outside 0..1, going the shorter way', () => {
+    const paint = linear({ interpolate: 'oklch', stops: [{ offset: -1, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] });
+    expect(apart(paint, read(write(paint)).paint)).toBeLessThanOrEqual(2);
+  });
+
+  it('is cut in the span that runs past an end, and leaves the others as they are', () => {
+    const inner = { offset: 1, color: '#0000ff', ease: 'ease-in' as const };
+    const { paint } = read(write(linear({ stops: [{ offset: -1, color: '#ff0000' }, { offset: 0.5, color: '#00ff00', ease: { steps: 2 } }, inner] })));
+    expect(paint.stops.at(-1)).toEqual(inner);
+    expect(paint.stops.every((stop) => stop === paint.stops.at(-1) || stop.ease === undefined)).toBe(true);
+  });
+
+  it('is written with a color only CSS can read', () => {
+    const accent = { offset: 1, color: 'var(--accent)' };
+    const written = (stops: GradStop[]) => write(linear({ stops })).match(/<stop [^>]*>/g);
+    expect(written([{ offset: -0.2, color: '#ff0000' }, { offset: 0.3, color: '#ff0000' }, accent])).toEqual([
+      '<stop offset="0" stop-color="#ff0000"/>', '<stop offset="0.3" stop-color="#ff0000"/>', '<stop offset="1" stop-color="var(--accent)"/>',
+    ]);
+    expect(written([{ offset: -0.2, color: 'var(--accent)' }, { offset: 0.3, color: '#ff0000' }])).toEqual([
+      '<stop offset="0" stop-color="var(--accent)"/>', '<stop offset="0.3" stop-color="#ff0000"/>',
+    ]);
   });
 
   it('stays its own stops where a stop already sits at the end', () => {
