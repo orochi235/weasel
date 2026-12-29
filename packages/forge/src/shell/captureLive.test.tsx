@@ -104,7 +104,7 @@ it('preserves a mixed checkbox’s content-box padding and border', async () => 
   const host = hostOf('<input type="checkbox" style="appearance:auto;box-sizing:content-box;width:20px;height:20px;padding:4px;border:2px solid">');
   host.querySelector('input')!.indeterminate = true;
   const copy = parse((await captureHost(host)).markup).querySelector('input')!;
-  expect(copy.getAttribute('style')).toContain('box-sizing: content-box');
-  expect(copy.getAttribute('style')).toContain('padding-top: 4px');
-  expect(copy.getAttribute('style')).toContain('border-top-width: 2px');
+  const style = document.createElement('input').style;
+  style.cssText = copy.getAttribute('style') ?? '';
+  expect([style.boxSizing, style.paddingTop, style.borderTopWidth]).toEqual(['content-box', '4px', '2px']);
 });
