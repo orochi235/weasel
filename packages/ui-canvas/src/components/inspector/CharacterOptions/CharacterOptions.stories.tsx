@@ -17,7 +17,7 @@ export const Editing: Story = {
   ),
 };
 
-// No edit in progress: the row keeps its height and shows nothing.
+// No edit in progress: the character bar renders nothing.
 export const Idle: Story = {
   render: () => <CharacterOptions onChange={() => {}} />,
 };

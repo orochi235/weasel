@@ -37,8 +37,8 @@ describe('Rulers', () => {
     paint(VIEW);
     const { container } = render(<Rulers rulers={rulers} />);
     const [top, left, corner] = [...container.querySelectorAll('svg')];
-    expect(labels(top!)).toEqual(['0', '1', '2', '3']);
-    expect(labels(left!)).toEqual(['0', '1', '2']);
+    expect(labels(top!)).toEqual(['1', '2', '3']);
+    expect(labels(left!)).toEqual(['1', '2']);
     expect(labels(corner!)).toEqual(['ft']);
   });
 
@@ -62,14 +62,27 @@ describe('Rulers', () => {
     expect(labels(container.querySelectorAll('svg')[2]!)).toEqual(['ft']);
   });
 
+  it('hides labels whose start is under the corner on either strip', () => {
+    const { rulers, paint } = painted();
+    const offset = (120 - rulers.size + 3) / VIEW.scale.x;
+    paint({ ...VIEW, x: offset + 0.1, y: offset + 0.1 });
+    const { container } = render(<Rulers rulers={rulers} />);
+    const [top, left] = [...container.querySelectorAll('svg')];
+    expect(labels(top!)).not.toContain('1');
+    expect(labels(left!)).not.toContain('1');
+    act(() => paint({ ...VIEW, x: offset - 0.1, y: offset - 0.1 }));
+    expect(labels(top!)).toContain('1');
+    expect(labels(left!)).toContain('1');
+  });
+
   it('follows the view as it pans and the pointer as it moves', () => {
     const { rulers, paint, hover } = painted();
     paint(VIEW);
     const { container } = render(<Rulers rulers={rulers} />);
-    act(() => paint({ ...VIEW, x: 12 }));
+    act(() => paint({ ...VIEW, x: 9 }));
     expect(labels(container.querySelector('svg')!)[0]).toBe('1');
     expect(container.querySelector('line[x1="5.5"]')).toBeNull();
-    act(() => hover({ x: 12.5, y: 3 }));
+    act(() => hover({ x: 9.5, y: 3 }));
     expect(container.querySelector('svg line[x1="5.5"]')).not.toBeNull();
   });
 });

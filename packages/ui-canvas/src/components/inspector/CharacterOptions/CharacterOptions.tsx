@@ -16,7 +16,7 @@ import { CHARACTER_OPTIONS } from './characterSchema';
 import type { RangeStyle, RunStylePatch, StyledRun } from '@weasel-js/text';
 import { ToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { isOwnedOverlay, OverlayOwner } from '@weasel-js/ui/portal-host';
-import type { ReactNode } from 'react';
+import { useCallback, useId, type ReactNode } from 'react';
 
 /** Props for {@link CharacterOptions}. */
 export interface CharacterOptionsProps {
@@ -28,22 +28,17 @@ export interface CharacterOptionsProps {
   /** Tenants of the bar that are not character styling, e.g. loupe controls. */
   children?: ReactNode;
   className?: string;
+  /** Owner from `useCharacterChrome` when the bar is wired to a text editor. */
+  owner?: string;
 }
 
 const CHROME_CLASS = 'wzl-character-options';
-/** The owner the bar's overlays carry (`OverlayOwner`), so its portaled popovers are told from unrelated ones. */
-const OVERLAY_OWNER = 'wzl-character-options';
-
-/**
- * Is `el` part of a `CharacterOptions` bar, or of a kit popover one of its
- * controls or its `children` opened? Pass it as `useTextEdit`'s `isEditorChrome`,
- * so using the bar does not end the edit it styles. Any other menu or dialog
- * is not the bar's; a host that keeps the edit open through one adds its own
- * condition to `isEditorChrome`.
- */
-export function isCharacterChrome(el: Element): boolean {
-  // A popover renders in a portal under <body>, outside the bar's subtree, and carries the bar's owner mark.
-  return el.closest(`.${CHROME_CLASS}`) !== null || isOwnedOverlay(el, OVERLAY_OWNER);
+/** Give a text editor and its character bar the same chrome owner. */
+export function useCharacterChrome(): { owner: string; isEditorChrome: (el: Element) => boolean } {
+  const owner = `${CHROME_CLASS}-${useId()}`;
+  const isEditorChrome = useCallback((el: Element) =>
+    el.closest(`.${CHROME_CLASS}`)?.classList.contains(owner) === true || isOwnedOverlay(el, owner), [owner]);
+  return { owner, isEditorChrome };
 }
 
 /** The keys the schema draws, in the order it declares them. */
@@ -52,15 +47,16 @@ type StyleKey = keyof typeof CHARACTER_OPTIONS.children;
 /**
  * The strip of character controls for a text edit in progress. Wire it to
  * `useTextEdit`: `value` takes `effectiveStyle`, `onChange` takes
- * `applyStyleToSelection`, and {@link isCharacterChrome} goes in as
- * `isEditorChrome`.
+ * `applyStyleToSelection`, and {@link useCharacterChrome} connects the editor to this bar.
  */
-export function CharacterOptions({ value, onChange, children, className }: CharacterOptionsProps) {
+export function CharacterOptions({ value, onChange, children, className, owner }: CharacterOptionsProps) {
+  const localOwner = `${CHROME_CLASS}-${useId()}`;
+  const mark = owner ?? localOwner;
   const editing = value != null;
   return (
-    <OverlayOwner owner={OVERLAY_OWNER}>
+    <OverlayOwner owner={mark}>
       <ToolOptionsBar
-        className={className ? `${CHROME_CLASS} ${className}` : CHROME_CLASS}
+        className={[CHROME_CLASS, mark, className].filter(Boolean).join(' ')}
         label={editing ? 'Text' : undefined}
         schema={editing ? CHARACTER_OPTIONS : undefined}
         values={editing ? characterValues(value) : undefined}
@@ -79,7 +75,7 @@ export function CharacterOptions({ value, onChange, children, className }: Chara
 function characterPatch(path: string, value: unknown, style: RangeStyle | null | undefined): RunStylePatch {
   if (path === 'fill') {
     const prev = style?.fill === MIXED ? undefined : resolveFill(style?.fill)?.paint;
-    return { fill: { paint: paintWithColor(isSolidPaint(prev) ? prev : undefined, value as string) } satisfies StyledRun['fill'] };
+    return { fill: { paint: paintWithColor(prev, value as string) } satisfies StyledRun['fill'] };
   }
   if (path === 'noFill') {
     return { fill: value === true ? null : { paint: { color: CHARACTER_OPTIONS.children.fill.default } } };
@@ -116,6 +112,7 @@ function characterValues(style: RangeStyle): Record<string, unknown> {
  *  or slant — differ, since the renderer then takes each run's preset from its own face. */
 function scriptPreset(style: RangeStyle): (typeof SCRIPT_METRICS)['super'] | typeof MIXED | undefined {
   const script = style.script;
+  if (script === MIXED) return MIXED;
   if (script !== 'super' && script !== 'sub') return undefined;
   const { fontFamily, fontWeight, bold, italic } = style;
   if (fontFamily === MIXED || fontWeight === MIXED || italic === MIXED) return MIXED;

@@ -62,6 +62,7 @@ A run is kept only when all of these hold; anything else runs as it would withou
 | `LastOperation` field | Value |
 |---|---|
 | `id` | The action's id. |
+| `runId` | The run's identity, preserved across adjustments. Custom stores should supply a fresh number for each new run. |
 | `label` | The form's `name`, else the action's `label`. |
 | `schema` | The form answered for this run. |
 | `values` | One value per leaf of `schema`, keyed by the leaf's dotted path: the value the run's params hold at that path, else the leaf's `default`. |

@@ -15,7 +15,7 @@ consumer's data lives in `@weasel-js/ui` instead.
 | `@weasel-js/ui-canvas` | Everything below but `kitIcons`. |
 | `@weasel-js/ui-canvas/components/inspector/SelectionPanel` | `SelectionPanel`, `SelectionPanelProps`, `nodeValueAt`, `sharedNodeValue`, the type `AnyNode`. |
 | `@weasel-js/ui-canvas/components/inspector/AnchorFields` | `AnchorFields`, `AnchorFieldsProps`, `HandleCoords`. |
-| `@weasel-js/ui-canvas/components/inspector/CharacterOptions` | `CharacterOptions`, `CharacterOptionsProps`, `isCharacterChrome`, `CHARACTER_OPTIONS`. |
+| `@weasel-js/ui-canvas/components/inspector/CharacterOptions` | `CharacterOptions`, `CharacterOptionsProps`, `useCharacterChrome`, `CHARACTER_OPTIONS`. |
 | `@weasel-js/ui-canvas/components/LastOperationPanel` | `LastOperationPanel`, `LastOperationPanelProps`. |
 | `@weasel-js/ui-canvas/components/SceneLayerList` | `useSceneLayerList`, `ANNOTATION_LAYER_ROW`, and the types `UseSceneLayerListOptions`, `SceneLayerListProps`, `SceneLayerListAnnotations`. |
 | `@weasel-js/ui-canvas/components/SceneGradientHandles` | `SceneGradientHandles`, `SceneGradientHandlesProps`, `PaintedNodeData`. |
@@ -170,12 +170,9 @@ is armed for the next character typed is the caller's.
 | `children` | `ReactNode` | Other tenants of the bar, such as loupe controls. |
 | `className` | `string` | Added after `wzl-character-options`. |
 
-Wire it to `useTextEdit`: `value` takes `effectiveStyle`, `onChange` takes `applyStyleToSelection`, and
-`isCharacterChrome` goes in as `isEditorChrome`, so using the bar does not end the edit it styles.
-`isCharacterChrome(el)` is true for an element inside a `wzl-character-options` bar or inside a kit popover one
-of its controls or its `children` opened, which renders in a portal outside the bar and carries the bar's
-`OverlayOwner` mark. An unrelated menu or dialog is not the bar's; a host that keeps the edit open through one adds
-its own condition to `isEditorChrome`.
+Call `useCharacterChrome()` for each text editor. Pass its `owner` to `CharacterOptions` and its
+`isEditorChrome` predicate to `useTextEdit`. The predicate includes that bar's controls and the popovers
+they open. Pass `effectiveStyle` as `value` and `applyStyleToSelection` as `onChange`.
 
 `CHARACTER_OPTIONS` is a `PrefGroup` named `Text`, keyed by `StyledRun` field so a host maps nothing:
 
@@ -341,9 +338,8 @@ table holding a grid whose rows can be added, removed, reordered, and opened ont
 - **Fields and cells** that do not apply (`applies` answers `false`) are left out. A value maps to a control by
   its `PlotValueType`: `number` (with `min`, `max`, `step`), `boolean`, `enum` (its options), `color`, or
   `string`. An `optional` value can be cleared, and an emptied optional string clears it; `readOnly` is passed on.
-- **Rows keep their identity** through the panel's own inserts, removals, and moves, so what a row holds open
-  follows its item. The order shifts only once `data` comes back as that edit made it; a change from elsewhere keeps
-  row ids by position.
+- **Rows keep their identity** through edits and undo, so what a row holds open follows its item. Derived rows can have schema keys. The panel
+  matches unchanged rows by content and pairs edits between surviving neighbors.
 - **Rows of a table** are named by its `rowLabel`, else `<item> <n>`. The insert and remove buttons appear only
   where the table has `insert` and `remove`, and drag reordering only where it has `move`.
 

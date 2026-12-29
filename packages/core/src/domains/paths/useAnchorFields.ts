@@ -2,7 +2,7 @@
  * The anchor fields of the path being edited, for chrome beside the canvas:
  * a panel showing the selected anchors' numbers and writing typed ones back.
  */
-import { useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import {
   pathToAnchors, readAnchorFields, type AnchorField, type AnchorFieldValues, type NumberEntry, type PolygonPath,
 } from '@weasel-js/geom';
@@ -31,6 +31,8 @@ export interface AnchorFieldsApi {
    *  no key where the field does not apply. Empty outside path edit or with no
    *  anchor selected. */
   values: AnchorFieldValues;
+  /** Identity of the path and anchor selection, for fields that hold drafts. */
+  targetKey?: string;
   /** Write `entry` into `field` of every selected anchor, as one undo step,
    *  through the `setAnchorField` action. */
   write(field: AnchorField, entry: NumberEntry): void;
@@ -47,10 +49,23 @@ const noSubscribe = (): (() => void) => () => {};
 export function useAnchorFields(): AnchorFieldsApi {
   const deps = useOptionalDepRegistry();
   const actions = useActionsRegistry();
-  const snapshot = (): string => JSON.stringify(anchorFieldsOf(deps ? { editAnchors: deps.get('editAnchors') } : undefined));
+  const targetOf = useCallback((): string => {
+    const dep = deps?.get('editAnchors');
+    return JSON.stringify([dep?.editingId, [...(dep?.selectedAnchors ?? [])].sort((a, b) => a - b)]);
+  }, [deps]);
+  const snapshot = (): string => JSON.stringify({
+    targetKey: targetOf(),
+    values: anchorFieldsOf({ editAnchors: deps?.get('editAnchors') }),
+  });
   const json = useSyncExternalStore(deps?.subscribe ?? noSubscribe, snapshot, snapshot);
-  return useMemo(() => ({
-    values: JSON.parse(json) as AnchorFieldValues,
-    write: (field, entry) => { actions?.trigger('setAnchorField', { field, ...entry }); },
-  }), [json, actions]);
+  return useMemo(() => {
+    const { values, targetKey } = JSON.parse(json) as { values: AnchorFieldValues; targetKey: string };
+    return {
+      values,
+      targetKey,
+      write: (field: AnchorField, entry: NumberEntry) => {
+        if (targetOf() === targetKey) actions?.trigger('setAnchorField', { field, ...entry });
+      },
+    };
+  }, [json, targetOf, actions]);
 }

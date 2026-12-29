@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ActionsProvider, ActionsScope, useActionsRegistry } from '@weasel-js/routing/react';
-import { createDispatcher, type Action } from '@weasel-js/routing';
+import { createDispatcher, type Action, type Dispatcher } from '@weasel-js/routing';
 import type { Paint, GradientPaint, PaintUnits, Stroke, Fill } from '@weasel-js/paint';
 import type { View } from '@weasel-js/geom';
 import { seedMeshPatch, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
@@ -73,19 +73,19 @@ function recorder(id: string, seen: Record<string, unknown>[], ends?: string[]):
 
 /** Registers stub `setFill` / `setStroke` actions and only then mounts the
  *  overlay — `begin` resolves against the registry at call time. */
-function Harness(props: { seen: Record<string, unknown>[]; ends?: string[]; children: ReactNode }): ReactElement | null {
+function Harness(props: { seen: Record<string, unknown>[]; ends?: string[]; dispatcherRef?: { current: Dispatcher | null }; children: ReactNode }): ReactElement | null {
   const registry = useActionsRegistry();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!registry) return;
     registry.register(recorder('setFill', props.seen, props.ends));
     registry.register(recorder('setStroke', props.seen, props.ends));
-    registry.setDispatcher(createDispatcher({
-      getAction: (id: string) => registry.list().find((a) => a.id === id),
-    }));
+    const dispatcher = createDispatcher({ getAction: (id: string) => registry.list().find((a) => a.id === id) });
+    registry.setDispatcher(dispatcher);
+    if (props.dispatcherRef) props.dispatcherRef.current = dispatcher;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- renders children once the registrations this effect makes are in
     setReady(true);
-  }, [registry, props.seen, props.ends]);
+  }, [registry, props.seen, props.ends, props.dispatcherRef]);
   return ready ? <>{props.children}</> : null;
 }
 
@@ -94,14 +94,15 @@ function Overlay(props: {
   slot: 'fill' | 'stroke';
   seen: Record<string, unknown>[];
   ends?: string[];
+  dispatcherRef?: { current: Dispatcher | null };
   nodeId?: string;
-  view?: View;
+  view?: View | (() => View);
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <ActionsProvider>
       <div ref={ref}>
-        <Harness seen={props.seen} ends={props.ends}>
+        <Harness seen={props.seen} ends={props.ends} dispatcherRef={props.dispatcherRef}>
           <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId={props.nodeId ?? 'a'} slot={props.slot} view={props.view} />
         </Harness>
       </div>
@@ -175,6 +176,30 @@ describe('SceneGradientHandles', () => {
     });
   });
 
+  it.each(['node lock', 'layer lock', 'hidden layer', 'hidden ancestor'] as const)(
+    'cancels a held edit when gated by %s',
+    (gate) => {
+      const ends: string[] = [];
+      const scene = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
+      const parent = asNodeId('parent');
+      scene.add({ id: parent, kind: 'mark', layer: 'main', pose: BOX, data: {} });
+      scene.move(asNodeId('a'), parent);
+      render(<Overlay scene={scene} slot="fill" seen={[]} ends={ends} />);
+      const handle = screen.getByLabelText('Gradient end');
+      fireEvent.pointerDown(handle, { clientX: 200, clientY: 0, pointerId: 1 });
+      fireEvent.pointerMove(handle, { clientX: 100, clientY: 50, pointerId: 1 });
+      act(() => {
+        if (gate === 'node lock') scene.setLocked(asNodeId('a'), true);
+        if (gate === 'layer lock') scene.setLayerLocked('main', true);
+        if (gate === 'hidden layer') scene.setLayerVisible('main', false);
+        if (gate === 'hidden ancestor') scene.setHidden(parent, true);
+      });
+      expect(ends).toEqual(['cancel']);
+      if (gate.startsWith('hidden')) expect(screen.queryByLabelText('Gradient end')).toBeNull();
+      else expect(handle).toHaveAttribute('aria-disabled', 'true');
+    },
+  );
+
   it('cancels the action when a handle drag is canceled, and leaves nothing open to commit later', () => {
     const ends: string[] = [];
     const scene = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
@@ -186,6 +211,23 @@ describe('SceneGradientHandles', () => {
     expect(ends).toEqual(['cancel']);
     unmount();
     expect(ends).toEqual(['cancel']);
+  });
+
+  it('restores the stored paint and suppresses the rest of a drag after dispatcher cancellation', () => {
+    const dispatcherRef: { current: Dispatcher | null } = { current: null };
+    const seen: Record<string, unknown>[] = [];
+    const scene = sceneWith(BOX, { fill: { paint: BOUNDS_RAMP } });
+    render(<Overlay scene={scene} slot="fill" seen={seen} dispatcherRef={dispatcherRef} />);
+    const handle = screen.getByLabelText('Gradient end');
+    fireEvent.pointerDown(handle, { clientX: 200, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 100, clientY: 50, pointerId: 1 });
+    expect(handle).toHaveAttribute('cx', '100');
+    act(() => dispatcherRef.current!.cancelAll('cancel'));
+    expect(handle).toHaveAttribute('cx', '200');
+    const calls = seen.length;
+    fireEvent.pointerMove(handle, { clientX: 80, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 80, clientY: 50, pointerId: 1 });
+    expect(seen).toHaveLength(calls);
   });
 
   it('cancels a drag still held when the overlay unmounts, once, and writes nothing after', () => {
@@ -254,6 +296,49 @@ describe('SceneGradientHandles', () => {
     fireEvent.pointerUp(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
     expect(ends).toEqual(['cancel']);
     expect(seen).toHaveLength(written);
+  });
+
+  it('keeps bounds, local, and world handles on their own cameras on a parallax layer', () => {
+    const camera: View = { x: 100, y: 0, scale: { x: 1, y: 1 } };
+    const units = ['bounds', 'local', 'world'] as const;
+    for (const unit of units) {
+      const paint = { ...BOUNDS_RAMP, units: unit, to: { x: unit === 'bounds' ? 1 : 200, y: 0 } } as const;
+      const scene = sceneWith(BOX, { fill: { paint } });
+      scene.setLayerParallax('main', { pan: 0.5 });
+      const { unmount } = render(<Overlay scene={scene} slot="fill" seen={[]} view={camera} />);
+      expectAt('Gradient end', unit === 'world' ? 100 : 150, 0);
+      unmount();
+    }
+  });
+
+  it('follows an uncontrolled camera without a parent render', async () => {
+    let camera: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const paint = { ...BOUNDS_RAMP, units: 'world', to: { x: 200, y: 0 } } as const;
+    const scene = sceneWith(BOX, { fill: { paint } });
+    render(<Overlay scene={scene} slot="fill" seen={[]} view={() => camera} />);
+    expectAt('Gradient end', 200, 0);
+    camera = { x: 50, y: 0, scale: { x: 2, y: 2 } };
+    await waitFor(() => expectAt('Gradient end', 300, 0));
+  });
+
+  it.each([
+    { width: 200, height: 0, change: { x: 0.5, y: 0.25 } },
+    { width: 0, height: 100, change: { x: 0.25, y: 0.5 } },
+  ])('edits the live axis of a flat bounds gradient $width × $height', ({ width, height, change }) => {
+    const point = { x: 0.25, y: 0.25 };
+    const gradients: [GradientPaint, string, string][] = [
+      [{ ...BOUNDS_RAMP, to: point }, 'Gradient end', 'to'],
+      [{ kind: 'radial-gradient', center: point, radius: 0.25, stops: STOPS, units: 'bounds' }, 'Gradient center', 'center'],
+      [{ kind: 'conic-gradient', center: point, angle: 0, stops: STOPS, units: 'bounds' }, 'Gradient center', 'center'],
+    ];
+    for (const [paint, label, field] of gradients) {
+      const seen: Record<string, unknown>[] = [];
+      const scene = sceneWith({ ...BOX, width, height }, { stroke: { paint, width: 2 } });
+      const { unmount } = render(<Overlay scene={scene} slot="stroke" seen={seen} />);
+      drag(label, { x: width / 2, y: height / 2 });
+      expect(seen.at(-1)).toMatchObject({ paint: { units: 'bounds', [field]: change } });
+      unmount();
+    }
   });
 
   it('commits through setStroke when the slot is the stroke', () => {

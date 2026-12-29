@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { OverlayOwner, useOverlayMark } from '@weasel-js/ui/portal-host';
 import { MIXED } from '@weasel-js/registry';
-import { CharacterOptions, isCharacterChrome } from './CharacterOptions';
+import { CharacterOptions, useCharacterChrome } from './CharacterOptions';
 import { renderWithIcons } from '../../../testing/withIcons';
 
 function toggle(name: string): HTMLElement {
@@ -110,6 +111,12 @@ describe('CharacterOptions — script', () => {
 });
 
 describe('CharacterOptions — script primitives', () => {
+  it('shows mixed script metrics unless the range supplies its own value', () => {
+    renderWithIcons(<CharacterOptions value={{ script: MIXED, baselineShift: 0.2 }} onChange={vi.fn()} />);
+    expect(screen.getByRole('spinbutton', { name: 'Baseline shift' })).toHaveValue('20');
+    expect(screen.getByRole('spinbutton', { name: 'Scale' })).toHaveAttribute('placeholder', 'Mixed');
+  });
+
   it('shows the two fractions as percentages', () => {
     renderWithIcons(
       <CharacterOptions value={{ baselineShift: 0.333, fontScale: 0.583 }} onChange={vi.fn()} />,
@@ -236,6 +243,18 @@ describe('CharacterOptions — fill', () => {
     expect(paint.opacity).toBeCloseTo(0.5, 2);
   });
 
+  it('keeps gradient opacity when the gradient is replaced by an RGB color', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<CharacterOptions value={{ fill: { paint: {
+      kind: 'linear-gradient', opacity: 0.4, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }],
+    } } }} onChange={onChange} />);
+    const input = screen.getByLabelText('Color');
+    fireEvent.input(input, { target: { value: '#00ff00' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith({ fill: { paint: { color: '#00ff00', opacity: 0.4 } } });
+  });
+
   it('treats a non-solid fill as indeterminate rather than inventing a swatch', () => {
     // A gradient has no single color to show. Rendering a solid swatch would
     // claim the text is that color, and `ColorField`'s own mixed handling —
@@ -329,36 +348,38 @@ describe('CharacterOptions — idle', () => {
   });
 });
 
-describe('isCharacterChrome', () => {
+describe('useCharacterChrome', () => {
   /** A kit overlay, portaled to the body as every kit popover is. */
   function Overlay({ id }: { id: string }) {
     return createPortal(<div {...useOverlayMark()}><span data-testid={id} /></div>, document.body);
   }
 
-  it('claims a control in the bar and an overlay opened from it, and no unrelated kit overlay', () => {
-    renderWithIcons(
+  function Bars({ check }: { check: ReturnType<typeof vi.fn<(el: Element) => boolean>> }) {
+    const first = useCharacterChrome();
+    const second = useCharacterChrome();
+    useEffect(() => { check.mockImplementation(first.isEditorChrome); }, [check, first.isEditorChrome]);
+    return (
       <>
-        <CharacterOptions value={{ bold: false }} onChange={vi.fn()}><Overlay id="owned" /></CharacterOptions>
-        <Overlay id="unrelated" />
-        <span data-testid="elsewhere" />
-      </>,
-    );
-    expect(isCharacterChrome(toggle('Bold'))).toBe(true);
-    expect(isCharacterChrome(screen.getByTestId('owned'))).toBe(true);
-    expect(isCharacterChrome(screen.getByTestId('unrelated'))).toBe(false);
-    expect(isCharacterChrome(screen.getByTestId('elsewhere'))).toBe(false);
-  });
-
-  it('claims an overlay nested inside one the bar opened, and none under another owner alone', () => {
-    renderWithIcons(
-      <>
-        <CharacterOptions value={{ bold: false }} onChange={vi.fn()}>
-          <OverlayOwner owner="inner"><Overlay id="nested" /></OverlayOwner>
+        <CharacterOptions owner={first.owner} onChange={vi.fn()}>
+          <button>First bar</button>
+          <OverlayOwner owner="inner"><Overlay id="first-popover" /></OverlayOwner>
         </CharacterOptions>
-        <OverlayOwner owner="other"><Overlay id="other" /></OverlayOwner>
-      </>,
+        <CharacterOptions owner={second.owner} onChange={vi.fn()}>
+          <button>Second bar</button>
+          <Overlay id="second-popover" />
+        </CharacterOptions>
+        <Overlay id="unrelated" />
+      </>
     );
-    expect(isCharacterChrome(screen.getByTestId('nested'))).toBe(true);
-    expect(isCharacterChrome(screen.getByTestId('other'))).toBe(false);
+  }
+
+  it('claims only the controls and portaled overlays of its own bar', () => {
+    const check = vi.fn<(el: Element) => boolean>();
+    renderWithIcons(<Bars check={check} />);
+    expect(check(screen.getByRole('button', { name: 'First bar' }))).toBe(true);
+    expect(check(screen.getByRole('button', { name: 'Second bar' }))).toBe(false);
+    expect(check(screen.getByTestId('first-popover'))).toBe(true);
+    expect(check(screen.getByTestId('second-popover'))).toBe(false);
+    expect(check(screen.getByTestId('unrelated'))).toBe(false);
   });
 });

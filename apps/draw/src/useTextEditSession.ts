@@ -1,6 +1,6 @@
 import { useLatest } from '@weasel-js/core';
 import { type UseSceneTextEditReturn, useSceneTextEdit } from '@weasel-js/text-tools';
-import { isCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
+import { useCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
 import { useEffect, useRef } from 'react';
 import type { DrawScene } from './drawDocument';
 import type { ModeMachine } from '@weasel-js/modes';
@@ -21,12 +21,13 @@ export function useTextEditSession(
   scene: DrawScene,
   host: HTMLElement | null,
   machine: ModeMachine,
-): UseSceneTextEditReturn {
+): UseSceneTextEditReturn & { characterOwner: string } {
   /** The node the open edit is on, as the edit last reported it. */
   const open = useRef<string | null>(null);
 
+  const { owner, isEditorChrome } = useCharacterChrome();
   const textEdit = useSceneTextEdit(scene, host, {
-    isEditorChrome: isCharacterChrome,
+    isEditorChrome,
     // Escape out of a text edit keeps the text, as in every comparable
     // editor; losing a paragraph to a stray key is the worse failure.
     escape: 'commit',
@@ -50,5 +51,5 @@ export function useTextEditSession(
     if (open.current !== null && !inModeOn(machine, open.current)) edit.current.commitEdit();
   }), [machine, edit]);
 
-  return textEdit;
+  return { ...textEdit, characterOwner: owner };
 }
