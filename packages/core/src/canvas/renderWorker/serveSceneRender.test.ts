@@ -45,6 +45,21 @@ function host(animations: Record<string, WorkerAnimation> = {}, shaders?: readon
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('hostSceneRender', () => {
+  it('reports worker paint costs only on frames that request timing', () => {
+    const { frame, out, stop } = host();
+    try {
+      frame({ timed: true });
+      expect(out.at(-1)).toMatchObject({
+        type: 'drawn', id: 1, painted: true,
+        timing: { buildMs: expect.any(Number), dispatchMs: expect.any(Number), drawCalls: expect.any(Number) },
+      });
+      frame();
+      expect(out.at(-1)).toEqual({ type: 'drawn', id: 2, painted: true });
+    } finally {
+      stop();
+    }
+  });
+
   it("paints with the level of detail the page's frame names, and stops when it clears it", () => {
     const render = vi.spyOn(WeaselRenderer.prototype, 'render');
     const { send } = host();
