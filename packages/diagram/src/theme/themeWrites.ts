@@ -166,6 +166,9 @@ export const THEME_FONT_SIZE = 'themeFontSize';
 /** A theme change as text sees it: the size the new theme sets, and the one text recording none was set against. */
 interface ThemeSize { to: number; from: number }
 
+const sizeFrom = (size: ThemeSize | undefined, saved: number | undefined): ThemeSize | undefined =>
+  size === undefined || saved === undefined ? size : { to: size.to, from: saved };
+
 /** `data`'s text recolored to `color` (unless `undefined`), set in `family`, and its size moved by
  *  the step to `theme.to`, or `null` when nothing changes. Text whose size is its author's (`ownSize`) keeps it,
  *  and records the new theme size all the same. A size the step takes below 1 is drawn at 1 and kept as
@@ -207,6 +210,20 @@ export function themeLine(theme: DiagramTheme, kind: 'shape' | 'connector', role
   return { width, ...(dash ? { dash } : {}) };
 }
 
+interface ThemeBaseline {
+  size: number;
+  labelSize: number;
+  ends?: Paint;
+}
+
+export function themeBaselineOf(node: ThemedNode, theme: DiagramTheme): ThemeBaseline {
+  const trait = traitOf(node.data);
+  const ends = trait !== null && 'from' in trait && 'to' in trait ? edgeEndsOf(theme, trait.style) : undefined;
+  return { size: theme.font.size, labelSize: themeLabelStyle(theme).fontSize, ...(ends ? { ends } : {}) };
+}
+
+export type DeferredThemeWrites = ReadonlyMap<string, ThemeBaseline>;
+
 /** The end markers and trim `theme` draws a connector in `role` with. */
 function edgeEndsOf(theme: DiagramTheme, role: string | undefined): Paint {
   const { markerStart, markerEnd, trim } = edgeStrokeOf(roleEdgeStyle(theme, role));
@@ -232,10 +249,10 @@ function reEnded(stroke: Paint, was: Paint, now: Paint, own: ReadonlySet<LineFie
 
 /** A connector's `stroke` under `theme`: its color, width, and dash, and, given the theme `from` it was
  *  drawn in, its ends; `undefined` where nothing changes. */
-function connectorStroke(stroke: Paint, trait: Trait, theme: DiagramTheme, from: DiagramTheme | undefined): Paint | undefined {
+function connectorStroke(stroke: Paint, trait: Trait, theme: DiagramTheme, previousEnds: Paint | undefined): Paint | undefined {
   const look = edgeLook(trait, theme);
   const lined = restroked(stroke, look.own.has('stroke') ? undefined : look.stroke, look.line, look.ownLine) ?? stroke;
-  const next = from === undefined ? lined : reEnded(lined, edgeEndsOf(from, trait.style), edgeEndsOf(theme, trait.style), look.ownLine);
+  const next = previousEnds === undefined ? lined : reEnded(lined, previousEnds, edgeEndsOf(theme, trait.style), look.ownLine);
   return deepEqual(next, stroke) ? undefined : next;
 }
 
@@ -258,7 +275,7 @@ function edgeLook(trait: Trait, theme: DiagramTheme) {
  * connector's end markers and trim move to the theme's where its author set none and they are
  * still `from`'s. A node already as the theme draws it is left out.
  */
-export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
+export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme, deferred?: DeferredThemeWrites): Map<string, unknown> {
   const out = new Map<string, unknown>();
   const size = from && { to: theme.font.size, from: from.font.size };
   const labelSize = from && { to: themeLabelStyle(theme).fontSize, from: themeLabelStyle(from).fontSize };
@@ -275,11 +292,12 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const data = node.data as Data | null;
     if (data === null || typeof data !== 'object') continue;
     const trait = traitOf(data);
+    const previous = deferred?.get(node.id);
     // A sequence draws its parts from its data and the theme, and `applyDiagramTheme` draws them again.
     if (trait !== null && ('seq' in trait || 'sequence' in trait)) continue;
     if (trait !== null && 'from' in trait && 'to' in trait) {
       if (ids !== undefined && !ids.has(node.id)) continue;
-      const stroke = data.stroke === undefined ? undefined : connectorStroke(data.stroke, trait, theme, from);
+      const stroke = data.stroke === undefined ? undefined : connectorStroke(data.stroke, trait, theme, previous?.ends ?? (from && edgeEndsOf(from, trait.style)));
       if (stroke !== undefined) out.set(node.id, { ...data, stroke });
       continue;
     }
@@ -288,11 +306,11 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
       const edgeTrait = edgeId === null ? null : traitOf(scene.get(edgeId as never)?.data);
       if (edgeId === null || edgeTrait === null || (ids !== undefined && !ids.has(edgeId))) continue;
       const look = edgeLook(edgeTrait, theme);
-      write(node.id, paintText(data, look.own.has('text') ? edgeTrait.textColor : look.label, ids === undefined ? themeLabelFamily(theme) : undefined, labelSize, look.ownSize, edgeTrait.textSize));
+      write(node.id, paintText(data, look.own.has('text') ? edgeTrait.textColor : look.label, ids === undefined ? themeLabelFamily(theme) : undefined, sizeFrom(labelSize, previous?.labelSize), look.ownSize, edgeTrait.textSize));
       continue;
     }
     if (trait !== null && 'offPageTag' in trait) {
-      if (ids === undefined) write(node.id, paintTag(data, theme, labelSize));
+      if (ids === undefined) write(node.id, paintTag(data, theme, sizeFrom(labelSize, previous?.labelSize)));
       continue;
     }
     if (trait !== null && 'mark' in trait) continue;
@@ -306,7 +324,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const ownerLook = owner === null ? null : lookOf(owner);
     if (ownerLook === null || typeof data.text !== 'string' || (ids !== undefined && !ids.has(owner!))) continue;
     // A region's header has a fixed depth, so its title is built at one size in every theme.
-    const sized = ownerLook.kind === 'region' || ownerLook.kind === 'lane' ? undefined : size;
+    const sized = ownerLook.kind === 'region' || ownerLook.kind === 'lane' ? undefined : sizeFrom(size, previous?.size);
     const ownerNode = scene.get(owner as never)!;
     const pool = ownerLook.kind === 'lane' ? ownerNode.parent : null;
     const restacking = pool !== null && scene.laneOrderOf?.(pool) !== undefined;

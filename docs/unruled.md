@@ -5080,6 +5080,10 @@ Calls the lanes made without a ruling:
   layout and the route writers already do. A locked shape keeps its old theme colors and size; a sequence with
   any locked part is not drawn again. The alternative, writing through `scene.unlocked`, would treat a theme
   as part of the document rather than an edit of the node.
+- 2026-12-29 (the ruling's direction, scour fix 2503): a theme change remembers in the document the theme
+  baseline of each node whose write it defers, including rows whose body must keep its text face. The next
+  unlocked apply uses that baseline for connector ends and unstamped text. The baselines undo and redo with
+  the theme change. A deferred write leaves the locked node's data alone.
 - Ruled 2026-11-16: a Mermaid flowchart node's `@{ … }` metadata that is not `key: value` pairs throws, naming
   the line, as a kanban card's does; the flowchart had read `shape` alone as a key with an empty value.
 - Ruled 2026-11-16: the Diagram JSON reader refuses a file whose theme object does not check (`diagramThemeErrors`),

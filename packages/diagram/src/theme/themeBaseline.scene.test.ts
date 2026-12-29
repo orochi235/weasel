@@ -150,6 +150,7 @@ describe('choosing a role for a split connector', () => {
     expect(data(scene, TAG).fill.paint.color).toBe(DIAGRAM_THEMES.paper!.label.fill);
   });
 });
+
 it('keeps a locked connector’s label and tag as drawn', () => {
   const scene = sceneIn(night);
   scene.setLocked(AB as never, true);
@@ -160,4 +161,41 @@ it('keeps a locked connector’s label and tag as drawn', () => {
   scene.setLocked(AB as never, false);
   applyDiagramTheme(scene, labelSized(28));
   expect(ids.map((id) => sizeOf(scene, id))).toEqual([26, 26]);
+});
+
+it('remembers the original size of legacy rows held through several themes', () => {
+  const scene = sceneIn(night);
+  for (const id of ['b/1', 'b/2']) {
+    const { themeFontSize: _, ...legacy } = scene.get(id as never)!.data as Record<string, unknown>;
+    scene.update(id as never, { data: legacy });
+  }
+  scene.setLocked('b/1' as never, true);
+  applyDiagramTheme(scene, sized(16));
+  applyDiagramTheme(scene, sized(18));
+  scene.setLocked('b/1' as never, false);
+  applyDiagramTheme(scene, sized(20));
+  const sizes = () => ['b/1', 'b/2'].map((id) => sizeOf(scene, id));
+  expect(sizes()).toEqual([20, 20]);
+  scene.undo();
+  expect(sizes()).toEqual([12, 12]);
+  scene.redo();
+  expect(sizes()).toEqual([20, 20]);
+});
+
+it('catches up the ends of a connector held through a theme change', () => {
+  const scene = sceneIn(night);
+  const stroke = () => (scene.get(AB as never)!.data as { stroke: unknown }).stroke;
+  const before = stroke();
+  const next = { ...forkTheme(night), edge: { ...night.edge, markerStart: 'circle', markerEnd: null, trim: { start: 0.2, end: 0.8 } } } satisfies DiagramTheme;
+  scene.setLocked(AB as never, true);
+  applyDiagramTheme(scene, next);
+  expect(stroke()).toEqual(before);
+  scene.setLocked(AB as never, false);
+  applyDiagramTheme(scene, next);
+  const expected = (sceneIn(next).get(AB as never)!.data as { stroke: unknown }).stroke;
+  expect(stroke()).toEqual(expected);
+  scene.undo();
+  expect(stroke()).toEqual(before);
+  scene.redo();
+  expect(stroke()).toEqual(expected);
 });

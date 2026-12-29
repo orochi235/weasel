@@ -13,7 +13,7 @@ import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
-import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
+import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeBaselineOf, themeLine, themeWrites, type ThemedScene, type ThemedNode } from './themeWrites';
 import { diagramThemeErrors } from './themeFile';
 import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
@@ -63,7 +63,10 @@ function inOldFace(was: Data, data: Data): Data | null {
 /** Writes each node's new data, then lays out again every body whose text changed face: its size,
  *  its family, or anything else it measures by; and sizes each label and off-page tag whose own did. A locked node keeps its look, as it keeps its place
  *  through a layout; and where a lock keeps a body from being laid out, all of its text keeps its face. */
-function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText): void {
+function writeAll(
+  scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText,
+  settled?: (node: ThemedNode, deferred: boolean) => void,
+): void {
   const bodies: string[] = [];
   const refaced: string[] = [];
   const held = new Map<string, boolean>();
@@ -76,12 +79,16 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
   };
   for (const [id, data] of writes) {
     const node = scene.get(id as never)!;
-    if (appearanceLocked(scene, node)) continue;
+    if (appearanceLocked(scene, node)) {
+      settled?.(node, true);
+      continue;
+    }
     if (faceChanged(node.data as Faced, data as Faced)) {
       const cluster = headingOwners.get(id);
       if ((node.parent !== null && heldBody(node.parent)) || (cluster !== undefined && headingLocked(scene, cluster, headings.get(cluster)!))) {
         const colored = inOldFace(node.data as Data, data as Data);
         if (colored !== null) scene.update(id as never, { data: colored });
+        settled?.(node, true);
         continue;
       }
       if (cluster !== undefined) resizedHeadings.add(cluster);
@@ -89,10 +96,28 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
       if (node.parent !== null) bodies.push(node.parent);
     }
     scene.update(id as never, { data });
+    settled?.(node, false);
   }
   relayoutBodies(scene as unknown as RelayoutScene, bodies, measure);
   fitConnectorText(scene, refaced, measure);
   reflowHeadings(scene, headings, resizedHeadings, measure);
+}
+
+const DEFERRED_THEME_KEY = 'diagram:deferredTheme';
+
+function writeTheme(scene: AnyScene, theme: DiagramTheme, from: DiagramTheme, measure?: MeasureRowText): void {
+  type Entry = readonly [string, ReturnType<typeof themeBaselineOf>];
+  const saved = scene.doc.get<readonly Entry[]>(DEFERRED_THEME_KEY);
+  const previous = Array.isArray(saved) ? saved : [];
+  const deferred = new Map<string, ReturnType<typeof themeBaselineOf>>(previous);
+  for (const id of deferred.keys()) if (scene.get(id as never) === undefined) deferred.delete(id);
+  const themed = scene as unknown as ThemedScene;
+  writeAll(scene, themeWrites(themed, theme, undefined, from, deferred), measure, (node, held) => {
+    if (!held) deferred.delete(node.id);
+    else if (!deferred.has(node.id)) deferred.set(node.id, themeBaselineOf(node, from));
+  });
+  const next = [...deferred];
+  if (!deepEqual(next, previous)) scene.doc.set(DEFERRED_THEME_KEY, next.length > 0 ? next : undefined);
 }
 
 /** Options for {@link applyDiagramTheme}. */
@@ -116,7 +141,7 @@ export function applyDiagramTheme(
   if (errors.length > 0) throw new RangeError(errors.join('; '));
   const from = opts.from ?? diagramThemeOf(scene);
   scene.batch(label, () => {
-    writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, undefined, from), opts.measure);
+    writeTheme(scene, theme, from, opts.measure);
     scene.doc.set(DIAGRAM_THEME_KEY, themeDocValue(theme));
     redrawSequences(scene, { theme, ...(opts.measure ? { measure: opts.measure } : {}) });
   }, opts.coalesceKey !== undefined ? { coalesceKey: opts.coalesceKey } : {});
