@@ -6,7 +6,7 @@ import { documentPose, effectivePose, type PosedNode, type PoseSource } from '..
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
 import {
-  animateGlide, anyCarried, carried, createGlide, createGlideFeed, halt, restAt, wayTo, type Glide,
+  animateGlide, anyCarried, carried, createGlide, createGlideFeed, halt, restAt, wayTo, type Glide, type GlideFeed,
 } from './reflowGlide';
 import { SWEEP_FLOOR } from './targetSweep';
 import type { AnimationHandle, Animator, KeyEasing, SpringPresetName } from '@weasel-js/animator';
@@ -109,6 +109,10 @@ function createClaims<TPose>(scene: ReflowScene<TPose>, animator: Animator, empt
   };
   return {
     stop, gone,
+    stopSettling(id: string): void {
+      const g = glides.get(id);
+      if (g?.settling && !g.run?.starting && !carried(animator, g)) stop(id);
+    },
     stopAll(): void {
       for (const id of [...glides.keys()]) stop(id);
     },
@@ -137,52 +141,22 @@ function createClaims<TPose>(scene: ReflowScene<TPose>, animator: Animator, empt
   };
 }
 
-/** `letsGo`: a settling glide stopped from outside lets go of its node, rather than holding it to be asked again. */
-function makeGlides<TPose>(
+function createGlideStarter<TPose>(
   scene: ReflowScene<TPose>,
   animator: Animator,
-  read: () => ReflowTransitionOptions<TPose>,
+  glides: ReturnType<typeof createClaims<TPose>>,
+  feed: GlideFeed,
   letsGo: boolean,
-): Omit<AnimatedReflow<TPose>, 'over'> {
-  const glides = createClaims(scene, animator, () => feed.close());
-  const { stop, install, claim } = glides;
-
-  const letGoIfStopped = (id: string): void => {
-    const g = glides.held(id);
-    if (g?.settling && !g.run?.starting && !carried(animator, g)) stop(id);
-  };
-
-  const feed = createGlideFeed(
-    scene.overrides, animator, () => anyCarried(animator, glides.all()),
-    letsGo ? (key) => { if (key.startsWith(KEY)) letGoIfStopped(key.slice(KEY.length)); } : undefined,
-  );
-
-  const make = (id: string, pose: TPose, by: PoseDescriptor<TPose>): Glide<TPose> =>
-    createGlide(pose, by, feed.mark, scene.incarnation?.(id as NodeId));
-
-  const land = (id: string, g: Glide<TPose> | undefined, to: TPose, settling: boolean, by: PoseDescriptor<TPose>): void => {
-    if (settling) {
-      stop(id);
-      return;
-    }
-    const next = g ?? make(id, to, by);
-    if (g) {
-      const previous = { ...g };
-      g.run = null;
-      g.settling = false;
-      restAt(g, to, by, feed.mark);
-      halt(previous);
-      if (glides.held(id) !== g || g.run !== null) return;
-    }
-    claim(id, next);
-    install(id, next);
-    scene.overrides.commit();
-  };
-
-  const startGlide = (
-    id: string, next: Glide<TPose>, g: Glide<TPose> | undefined, start: TPose, to: TPose,
-    opts: ReflowTransitionOptions<TPose>, by: PoseDescriptor<TPose>, settling: boolean, shows: boolean, reuse: boolean,
+) {
+  const { stop, claim, install } = glides;
+  return (
+    id: string, next: Glide<TPose>, g: Glide<TPose> | undefined,
+    request: {
+      start: TPose; to: TPose; opts: ReflowTransitionOptions<TPose>; by: PoseDescriptor<TPose>;
+      settling: boolean; shows: boolean; reuse: boolean;
+    },
   ): void => {
+    const { start, to, opts, by, settling, shows, reuse } = request;
     const previous = g && { ...g };
     const pose = g?.entry.pose;
     const run = { starting: true, finished: false };
@@ -192,7 +166,7 @@ function makeGlides<TPose>(
     next.settling = settling;
     let handle: AnimationHandle;
     try {
-      if (g && !reuse) restAt(next, start, by, feed.mark);
+      if (g && !reuse) restAt(next, start, by, feed);
       const target = next.target;
       handle = animateGlide(animator, next, start, to, opts, KEY + id, () => {
         if (owns()) run.finished = true;
@@ -216,10 +190,53 @@ function makeGlides<TPose>(
     }
     next.handle = handle;
     run.starting = false;
-    if (letsGo) letGoIfStopped(id);
+    if (letsGo) glides.stopSettling(id);
     if (!owns()) return;
-    feed.open();
+    if (carried(animator, next)) feed.open(!next.target);
     if (shows) install(id, next);
+    scene.overrides.commit();
+  };
+}
+
+/** `letsGo`: a settling glide stopped from outside lets go of its node, rather than holding it to be asked again. */
+function makeGlides<TPose>(
+  scene: ReflowScene<TPose>,
+  animator: Animator,
+  read: () => ReflowTransitionOptions<TPose>,
+  letsGo: boolean,
+): Omit<AnimatedReflow<TPose>, 'over'> {
+  const glides = createClaims(scene, animator, () => feed.close());
+  const { stop, install, claim } = glides;
+
+  const feed = createGlideFeed(
+    scene.overrides, animator, () => {
+      if (letsGo) for (const g of glides.all()) if (g.settling) return true;
+      return anyCarried(animator, glides.all());
+    },
+    letsGo ? (key) => { if (key.startsWith(KEY)) glides.stopSettling(key.slice(KEY.length)); } : undefined,
+  );
+
+  const startGlide = createGlideStarter(scene, animator, glides, feed, letsGo);
+
+  const make = (id: string, pose: TPose, by: PoseDescriptor<TPose>): Glide<TPose> =>
+    createGlide(pose, by, feed, scene.incarnation?.(id as NodeId));
+
+  const land = (id: string, g: Glide<TPose> | undefined, to: TPose, settling: boolean, by: PoseDescriptor<TPose>): void => {
+    if (settling) {
+      stop(id);
+      return;
+    }
+    const next = g ?? make(id, to, by);
+    if (g) {
+      const previous = { ...g };
+      g.run = null;
+      g.settling = false;
+      restAt(g, to, by, feed);
+      halt(previous);
+      if (glides.held(id) !== g || g.run !== null) return;
+    }
+    claim(id, next);
+    install(id, next);
     scene.overrides.commit();
   };
 
@@ -248,7 +265,7 @@ function makeGlides<TPose>(
       return;
     }
     const reuse = way === 'on' && from === undefined && !g?.run?.starting;
-    startGlide(id, g ?? make(id, start, by), g, start, to, opts, by, settling, shows, reuse);
+    startGlide(id, g ?? make(id, start, by), g, { start, to, opts, by, settling, shows, reuse });
   };
 
   return {

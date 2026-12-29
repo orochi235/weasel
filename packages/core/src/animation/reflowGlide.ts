@@ -25,7 +25,7 @@ export interface Glide<TPose> {
 }
 
 /** A target over where `g` is shown, or null for a pose with no axes. */
-function targetFor<TPose>(g: Glide<TPose>, shown: () => void): Target<TPose> | null {
+function targetFor<TPose>(g: Glide<TPose>, feed: GlideFeed): Target<TPose> | null {
   let slot = g.slot;
   const axes = liveAxes(g.by, () => slot);
   if (!axes) return null;
@@ -40,31 +40,32 @@ function targetFor<TPose>(g: Glide<TPose>, shown: () => void): Target<TPose> | n
       // One replaced since it was stopped is still owed the frame it came to rest on.
       if (g.target !== target) return;
       g.entry.pose = pose;
-      shown();
+      if (!g.run?.starting) feed.mark();
     },
+    publish: feed.publish,
   });
   return target;
 }
 
 /** A glide resting at `pose`, with an animation target when `by` gives the pose axes.
- *  `shown` runs whenever the target moves the pose on screen. */
+ *  The target marks and publishes through the shared feed. */
 export function createGlide<TPose>(
   pose: TPose,
   by: PoseDescriptor<TPose>,
-  shown: () => void,
+  feed: GlideFeed,
   born?: number,
 ): Glide<TPose> {
   const g: Glide<TPose> = { entry: { pose }, slot: pose, born, settling: false, by, target: null, handle: null, run: null };
-  g.target = targetFor(g, shown);
+  g.target = targetFor(g, feed);
   return g;
 }
 
 /** Gives a glide a fresh mapping without stopping the old animation until its replacement starts. */
-export function restAt<TPose>(g: Glide<TPose>, pose: TPose, by: PoseDescriptor<TPose>, shown: () => void): void {
+export function restAt<TPose>(g: Glide<TPose>, pose: TPose, by: PoseDescriptor<TPose>, feed: GlideFeed): void {
   g.slot = pose;
   g.entry.pose = pose;
   g.by = by;
-  g.target = targetFor(g, shown);
+  g.target = targetFor(g, feed);
   g.handle = null;
 }
 
@@ -96,35 +97,46 @@ export function anyCarried<TPose>(animator: Animator, glides: Iterable<Glide<TPo
   return ids.size > 0 && animator.live().some(({ id }) => ids.has(id));
 }
 
-/** What a transition hears of the animator, from `open` until a frame finds nothing `moving` or `close`: each frame,
- *  to commit once for every override marked in it, and through `stopped` the key of each animation that was stopped. */
+export interface GlideFeed {
+  mark(): void;
+  publish(): void;
+  open(axisless: boolean): void;
+  close(): void;
+}
+
+/** Targets share one publisher. Axisless glides batch their changes through the frame tick. */
 export function createGlideFeed(
   overrides: { commit(): void },
   animator: Animator,
   moving: () => boolean,
   stopped?: (key: string) => void,
-): { mark(): void; open(): void; close(): void } {
+): GlideFeed {
   let dirty = false;
-  let offs: (() => void)[] = [];
+  let unwatch: (() => void) | undefined;
+  let untick: (() => void) | undefined;
   const close = (): void => {
-    for (const off of offs.splice(0)) off();
+    untick?.();
+    unwatch?.();
+    untick = unwatch = undefined;
+  };
+  const publish = (): void => {
+    if (dirty) {
+      dirty = false;
+      overrides.commit();
+    }
+    if ((untick || unwatch) && !moving()) close();
   };
   return {
     mark: () => { dirty = true; },
-    open() {
-      if (offs.length > 0) return;
-      offs = [animator.onTick(() => {
-        if (dirty) {
-          dirty = false;
-          overrides.commit();
-        }
-        // Here and not as an animation ends: its last pose is shown after that, and committed above.
-        if (!moving()) close();
-      })];
-      if (stopped) {
-        offs.push(animator.watch(({ type, animation: { key } }) => {
-          if (key !== undefined && (type === 'cancel' || type === 'interrupt' || type === 'error')) stopped(key);
-        }));
+    publish,
+    open(axisless) {
+      if (axisless && !untick) untick = animator.onTick(publish);
+      if ((axisless || stopped) && !unwatch) {
+        unwatch = animator.watch(({ type, animation: { key } }) => {
+          if (key === undefined || (type !== 'cancel' && type !== 'interrupt' && type !== 'error')) return;
+          stopped?.(key);
+          if (!moving()) publish();
+        });
       }
     },
     close,

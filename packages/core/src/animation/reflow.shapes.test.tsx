@@ -16,6 +16,7 @@ function setup<TPose>(pose: TPose, opts: ReflowTransitionOptions<TPose>) {
   const cbs: ((t: number) => void)[] = [];
   let clock = 0;
   let listening = 0;
+  let watching = 0;
   const { result } = renderHook(() => useAnimator({
     requestFrame: (cb) => { cbs.push(cb); return cbs.length; },
     cancelFrame: () => {},
@@ -27,6 +28,11 @@ function setup<TPose>(pose: TPose, opts: ReflowTransitionOptions<TPose>) {
   };
   const animator: Animator = {
     ...result.current,
+    watch: (cb) => {
+      const off = result.current.watch(cb);
+      watching++;
+      return () => { watching--; off(); };
+    },
     onTick: (cb) => {
       const off = result.current.onTick(cb);
       listening++;
@@ -41,7 +47,7 @@ function setup<TPose>(pose: TPose, opts: ReflowTransitionOptions<TPose>) {
   };
   const options = { ms: 100, easing: linear, ...opts };
   const reflow = createReflowTransition(scene, animator, options);
-  return { frame, scene, node, reflow, options, listening: () => listening, shown: () => scene.overrides.read(A)?.pose };
+  return { animator, frame, scene, node, reflow, options, listening: () => listening, watching: () => watching, shown: () => scene.overrides.read(A)?.pose };
 }
 
 const at = (x: number, y = 0): RectPose => ({ x, y, width: 10, height: 10 });
@@ -52,7 +58,7 @@ describe('a reflow between frames', () => {
     const published: (number | undefined)[] = [];
     scene.overrides.subscribe(() => { published.push(shown()?.x); });
     act(() => { reflow.glide(A, at(100)); });
-    expect(listening()).toBe(1);
+    expect(listening()).toBe(0);
     frame(0);
     frame(50);
     frame(100);
@@ -61,7 +67,7 @@ describe('a reflow between frames', () => {
     expect(shown()?.x).toBe(100);
 
     act(() => { reflow.glide(A, at(200)); });
-    expect(listening()).toBe(1);
+    expect(listening()).toBe(0);
     frame(100);
     frame(150);
     expect(published.at(-1)).toBeCloseTo(150);
@@ -156,3 +162,27 @@ it('reinstalls a cleared preview for the same destination', () => {
   expect(shown()).toEqual(at(0));
 });
 
+describe.each([false, true])('canceling a preview (no axes: %s)', (noAxes) => {
+  it.each(['cancelAll', 'cancelKey'] as const)('publishes the resting pose and releases its feed after %s', (cancel) => {
+    const tagged = (x: number) => ({ ...at(x), tag: 'point' });
+    const pose = noAxes ? tagged : at;
+    const geometry = noAxes ? {
+      ...RECT_POSE_DESCRIPTOR, axes: () => null,
+      lerp: (from: RectPose, to: RectPose, t: number) => pose(from.x + (to.x - from.x) * t),
+    } : RECT_POSE_DESCRIPTOR;
+    const { reflow, animator, frame, shown, listening, watching } = setup(pose(0), { geometry });
+    reflow.glide(A, pose(100));
+    frame(0);
+    frame(50);
+    expect(shown()?.x).toBeCloseTo(50);
+    expect(listening()).toBe(noAxes ? 1 : 0);
+    expect(watching()).toBe(noAxes ? 1 : 0);
+    if (cancel === 'cancelAll') animator.cancelAll();
+    else animator.cancelKey(`reflow:${A}`);
+    expect(listening()).toBe(0);
+    expect(watching()).toBe(0);
+    if (cancel === 'cancelKey' && !noAxes) frame(50);
+    expect(shown()).toBe(reflow.poseOf(A));
+    expect(shown()?.x).toBeCloseTo(50);
+  });
+});
