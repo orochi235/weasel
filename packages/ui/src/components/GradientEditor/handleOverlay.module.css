@@ -21,7 +21,6 @@
 .handle {
   fill: #ffffff;
   stroke: #222222;
-  stroke-width: 2;
   cursor: var(--_held-cursor, grab);
   pointer-events: auto;
   /* A finger's drag on a handle moves it, never the page under it. */
@@ -42,7 +41,6 @@
 .control {
   fill: #222222;
   stroke: #ffffff;
-  stroke-width: 1.5;
 }
 
 /* A patch edge: the outline the handles reshape, solid so it reads as the
