@@ -114,7 +114,7 @@ export const Back = { tags: ['test'] };
     const own = `const __forge_options = { slow: true };\n${source}`;
     const code = (await transformer({ stories: ['*.stories.tsx'] })(own, `${ROOT}/a.stories.tsx`)) ?? '';
     expect(code.match(/const __forge_options\b/g)).toHaveLength(1);
-    expect(code).toContain('__forge1_test("Counter", () => __forge1_run("Counter"), __forge1_timeout);');
+    expect(code).toContain('__forge1_test("Counter", ({ signal }) => __forge1_run("Counter", signal), __forge1_timeout);');
   });
 
   it('keeps every test line short, whatever the file path', async () => {
