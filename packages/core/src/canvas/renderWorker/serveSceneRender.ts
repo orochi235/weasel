@@ -116,7 +116,8 @@ function openPainting(
 }
 
 /** Bring the worker's copy and `painting` to what `msg` carries. Each input that fails is skipped
- *  and the rest still land; returns what each failure threw, and whether the scene's was among them. */
+ *  and the rest still land. Scene refusal also skips node state and extra drawing commands. The camera,
+ *  layer visibility and order, tiling, and LOD are view settings and still apply to the scene it holds. */
 function takeInputs(
   msg: Extract<ToWorker, { type: 'frame' }>, mirror: SceneMirror, alphas: Map<string, number>, painting: Painting,
 ): { errors: unknown[]; sceneRefused: boolean } {
@@ -128,16 +129,19 @@ function takeInputs(
   if (msg.scene) {
     const delta = msg.scene;
     sceneRefused = !step(() => mirror.apply(delta));
-    // Only once the reset landed: a refused one leaves the old scene showing, dimmed as it was.
-    if (delta.reset && !sceneRefused) alphas.clear();
   }
-  if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
-  if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
-  for (const [id, a] of msg.alpha ?? []) {
-    if (a === 1) alphas.delete(id);
-    else alphas.set(id, a);
+  if (!sceneRefused) {
+    if (msg.scene?.reset) alphas.clear();
+    if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
+    if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
+    for (const [id, a] of msg.alpha ?? []) {
+      if (a === 1) alphas.delete(id);
+      else alphas.set(id, a);
+    }
+    if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
+    if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
+    if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
   }
-  if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
   if (msg.view) painting.view = msg.view;
   if (msg.layers) painting.inputs.layers = msg.layers;
   if (msg.cull !== undefined) painting.inputs.cull = msg.cull;
@@ -145,8 +149,6 @@ function takeInputs(
   if (msg.reducedMotion !== undefined) painting.inputs.reducedMotion = msg.reducedMotion;
   if (msg.tiles !== undefined) painting.inputs.tiles = msg.tiles;
   if (msg.tileBudget !== undefined) painting.inputs.tileBudget = msg.tileBudget;
-  if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
-  if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
   if (msg.size) {
     const size = msg.size;
     painting.size = size;

@@ -354,7 +354,7 @@ describe('hostSceneRender', () => {
         { id: 'c', kind: 'mark', layer: 'main', parent: 'g', pose: { cx: 5, cy: 5, width: 2, height: 2 }, data: {} },
       ],
     };
-    send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never } });
+    send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never }, alpha: [['a', 1]] });
     expect(render.mock.calls.at(-1)![0]).toEqual(dimmed);
   });
 
