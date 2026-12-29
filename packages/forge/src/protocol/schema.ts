@@ -109,6 +109,11 @@ function pathKeys(path: string): string[] {
   return keys;
 }
 
+/** The dotted config path an action sees for a protocol path. */
+export function configPathFromProtocol(path: string): string {
+  return pathKeys(path).join('.');
+}
+
 type ResolvedGroup = ReturnType<typeof resolveConfigSchema>['group'];
 
 const DROPPED = Symbol('dropped');
