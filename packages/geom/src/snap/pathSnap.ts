@@ -210,11 +210,23 @@ function segmentsIn(index: PathSnapIndex, box: readonly number[]): (readonly [nu
 /**
  * The snap target nearest `probe` within `query.radius`, or null when none
  * is in range. Every enabled kind competes on distance, except `nearest`,
- * which answers only when no other target is in range.
+ * which answers only when no other target is in range. Screen distances
+ * tied to rounding break by world distance, then by list order.
  */
 export function findPathSnap(index: PathSnapIndex, probe: Point, query: PathSnapQuery): PathSnapHit | null {
+  const hits = findPathSnaps(index, probe, query);
+  const least = hits.reduce((min, hit) => Math.min(min, hit.distance), Infinity);
+  const slack = 8 * Number.EPSILON * least;
   let best: PathSnapHit | null = null;
-  for (const hit of findPathSnaps(index, probe, query)) if (!best || hit.distance < best.distance) best = hit;
+  let gap = Infinity;
+  for (const hit of hits) {
+    if (hit.distance > least + slack) continue;
+    const world = Math.hypot(hit.x - probe.x, hit.y - probe.y);
+    if (!best || world < gap) {
+      best = hit;
+      gap = world;
+    }
+  }
   return best;
 }
 
@@ -296,18 +308,21 @@ function nearestInMetric(pts: Point[], probe: Point, sx: number, sy: number): Po
 /** The point of `pts` nearest `probe` along one axis alone, the nearest in the plane among those that tie. */
 function nearestAlong(pts: Point[], probe: Point, axis: 'x' | 'y'): Point {
   if (pts.every((p) => p[axis] === pts[0]![axis])) return nearestOnSeg(pts, probe);
-  const off = pts.map((p) => p[axis] - probe[axis]);
-  const slack = 1e-12 * Math.max(Math.abs(probe[axis]), ...pts.map((p) => Math.abs(p[axis])));
-  let best: Point | null = null;
-  let bestOff = Infinity, bestGap = Infinity;
-  for (const t of [0, 1, ...segmentExtremaT(pts), ...bernsteinRoots(off)]) {
-    const p = evalSeg(pts, t);
-    const o = Math.abs(p[axis] - probe[axis]), gap = Math.hypot(p.x - probe.x, p.y - probe.y);
-    if (o < bestOff - slack || (o <= bestOff + slack && gap < bestGap)) {
+  const shifted = pts.map((p) => ({ x: p.x - probe.x, y: p.y - probe.y }));
+  const off = shifted.map((p) => p[axis]);
+  const slack = 8 * Number.EPSILON * Math.max(...off.map(Math.abs));
+  const candidates = [0, 1, ...segmentExtremaT(shifted), ...bernsteinRoots(off)]
+    .map((t) => evalSeg(shifted, t));
+  const least = Math.min(...candidates.map((p) => Math.abs(p[axis])));
+  let best = candidates[0]!;
+  let gap = Infinity;
+  for (const p of candidates) {
+    if (Math.abs(p[axis]) > least + slack) continue;
+    const world = Math.hypot(p.x, p.y);
+    if (world < gap) {
       best = p;
-      bestOff = Math.min(o, bestOff);
-      bestGap = gap;
+      gap = world;
     }
   }
-  return best!;
+  return { x: probe.x + best.x, y: probe.y + best.y };
 }

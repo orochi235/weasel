@@ -231,3 +231,19 @@ describe('anchors as authored', () => {
     expect(findPathSnap(index, { x: 1, y: 1 }, { radius: 3, kinds: ['anchor'] })).toMatchObject({ x: 0, y: 0 });
   });
 });
+
+it('keeps the nearest point when a stroke is subdivided along a collapsed axis', () => {
+  for (const d of ['M0 0 L20 0', 'M0 0 L10 0 L20 0', 'M20 0 L10 0 L0 0']) {
+    const index = createPathSnapIndex([pathFromD(d)]);
+    expect(findPathSnap(index, { x: 18, y: 1 }, { scale: { x: 0, y: 1 }, radius: 2, kinds: ['nearest'] }))
+      .toMatchObject({ x: 18, y: 0 });
+  }
+});
+
+it('measures collapsed-axis ties relative to the probe at large coordinates', () => {
+  for (const x of [0, 1e9]) {
+    const index = createPathSnapIndex([pathFromD(`M${x - 0.0005} 0 L${x + 0.0005} 10`)]);
+    expect(findPathSnap(index, { x, y: 10 }, { scale: { x: 1e6, y: 0 }, radius: 8, kinds: ['nearest'] }))
+      .toMatchObject({ x, y: 5 });
+  }
+});
