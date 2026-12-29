@@ -47,6 +47,7 @@ export interface Session2dInputs {
   store: SnapOutcomeStore;
   /** What the gesture's view draws each node as, read each frame. */
   lod?: () => DrawnRungs | undefined;
+  layerIsPainted?: (layer: string) => boolean;
   /** Nodes that offer no targets. Default `req.ids`. */
   exclude?: readonly string[];
   /** Where each frame's candidates are recorded, cleared at `end`. */
