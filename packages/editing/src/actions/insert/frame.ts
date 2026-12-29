@@ -5,7 +5,6 @@ import { snapMods } from '@weasel-js/core/engine';
 import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint, SnapMods } from '@weasel-js/core/engine';
 import { landedBounds } from './lands';
-import type { InsertLiveGesture } from './live';
 import { insertShape } from './shape';
 import { frameInputs, type InsertFrame, type InsertSession } from './session';
 
@@ -48,7 +47,7 @@ function resizeFrame(
   raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
   userRotation: number,
-): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs'> {
+): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs' | 'carryModifiers'> {
   const gctx = session.gestureCtx;
   const origin = prev.origin;
   const mods = snapMods(moveCtx);
@@ -108,7 +107,7 @@ function carryFrame(
   raw: Pick<InsertFrame, 'pointer' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
   userRotation: number,
-): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs'> {
+): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs' | 'carryModifiers'> {
   const step = minus(raw.pointer, prev.pointer);
   const site = plus(prev.site, step);
   // The container under the carried site is the one the start snaps in.
@@ -173,6 +172,17 @@ export function frameLandingAt(frame: Pick<InsertFrame, 'shaped' | 'landings'>):
   return (p) => (samePoint(p, frame.shaped.start) ? frame.landings.start : samePoint(p, frame.shaped.current) ? frame.landings.end : undefined);
 }
 
+/** Whether this event keeps the last frame in carry mode. */
+export function carriesFrame(prev: InsertFrame, ctx: InvocationCtx, repositioning: boolean): boolean {
+  if (repositioning) return true;
+  const before = prev.carryModifiers;
+  if (!before || !samePoint(prev.pointer, ctx.world)) return false;
+  const after = ctx.modifiers;
+  const mods = snapMods(ctx);
+  return before.alt === after.alt && before.ctrl === after.ctrl && before.meta === after.meta && before.shift === after.shift
+    && prev.startMods.suspend === mods.suspend && prev.startMods.constrain === mods.constrain;
+}
+
 /** One pump event's pointer, modifiers, and trail, and the frame they shape
  *  from `prev`. Each behavior's `onMove` runs once per call. While the shape is
  *  being repositioned the frame is `prev` carried, so nothing resizes. Moves the
@@ -183,18 +193,22 @@ export function nextFrame(
   readers: GestureReaders,
   prev: InsertFrame,
   moveCtx: InvocationCtx,
-  live: Pick<InsertLiveGesture, 'userRotation' | 'repositioning'>,
+  carrying: boolean,
+  userRotation: number,
 ): InsertFrame {
   const pointer = { x: moveCtx.world.x, y: moveCtx.world.y };
   // The dispatcher mutates its own per-gesture trail in place but attaches the array reference to each
   // InvocationCtx.drag: keep the latest reference in case it swaps it.
   const points = moveCtx.drag?.points ? moveCtx.drag.points : prev.points;
   // Alt flips the origin mode on the next move tick; a carry keeps the mode it had.
-  const altHeld = live.repositioning ? prev.altHeld : moveCtx.modifiers.alt;
-  const shaped = live.repositioning
-    ? carryFrame(session, readers, prev, { pointer, points }, moveCtx, live.userRotation)
-    : resizeFrame(session, readers, prev, { pointer, altHeld, points }, moveCtx, live.userRotation);
-  return { pointer, points, altHeld, ...shaped, inputs: frameInputs(session, live.userRotation) };
+  const altHeld = carrying ? prev.altHeld : moveCtx.modifiers.alt;
+  const shaped = carrying
+    ? carryFrame(session, readers, prev, { pointer, points }, moveCtx, userRotation)
+    : resizeFrame(session, readers, prev, { pointer, altHeld, points }, moveCtx, userRotation);
+  return {
+    pointer, points, altHeld, ...shaped, inputs: frameInputs(session, userRotation),
+    ...(carrying ? { carryModifiers: { ...moveCtx.modifiers } } : {}),
+  };
 }
 
 /** Put the session's site, start and snap back where `frame` left them, after a frame shaped from it was dropped or

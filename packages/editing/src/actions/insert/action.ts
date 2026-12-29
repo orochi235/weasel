@@ -6,7 +6,7 @@ import { SNAP_ROLE_MODS, SNAP_ROLES, type CommitSelection } from '@weasel-js/cor
 import { cancelQuietly } from '../../cancelQuietly';
 import { releaseFrameAt } from '../endRun';
 import { closeInsert, commitInsert } from './commit';
-import { nextFrame, restoreFrame } from './frame';
+import { carriesFrame, nextFrame, restoreFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
 import { beginInsert, frameInputs, sameInputs, viewPlaneOf, type InsertFrame } from './session';
@@ -83,10 +83,10 @@ export const insertAction: Action = inPlane(defineAction({
         // Where the pointer came back after a release the page never saw is no point of the drag.
         if (moveCtx.unseenRelease === true) return;
         sampled = true;
-        const carrying = gesture.repositioning;
+        const carrying = carriesFrame(frame, moveCtx, gesture.repositioning);
         let next: InsertFrame;
         try {
-          next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, frame, moveCtx, gesture), shownBy);
+          next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, frame, moveCtx, carrying, gesture.userRotation), shownBy);
         } catch (err) {
           restoreFrame(session, frame, carrying);
           throw err;

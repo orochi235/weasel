@@ -192,6 +192,31 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
     expect(b.y).toBeCloseTo(handed.current.y, 9);
   });
 
+  it('keeps the carried extent on a stationary release near an end snap', () => {
+    const s = scope();
+    const snap: SnapDep = {
+      begin: () => ({
+        at: (p) => p.x >= 95 ? { point: { x: 100, y: p.y }, held: true, marks: [] } : { point: p, held: false, marks: [] },
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const at = (x: number, y: number) => {
+      const event = s.ctx(x, y);
+      return { ...event, deps: { ...event.deps, snap } };
+    };
+    if (insertAction.invoker?.timing !== 'ongoing' || insertRepositionAction.invoker?.timing !== 'ongoing') {
+      throw new Error('expected ongoing invokers');
+    }
+    const h = insertAction.invoker.start(at(0, 0), { params: { kind: 'rect' } });
+    h.onMove?.(at(50, 20));
+    const space = insertRepositionAction.invoker.start(at(50, 20), undefined);
+    h.onMove?.(at(98, 20));
+    space.onEnd?.(at(98, 20), 'commit');
+    h.onEnd?.(at(98, 20), 'commit');
+    expect(s.committed[0]?.bounds).toEqual({ x: 48, y: 0, width: 50, height: 20 });
+  });
+
   it('leaves an end a target holds where the target put it', () => {
     const committed: Array<{ extras: InsertExtras }> = [];
     const insert: InsertDep = { commit: (_b, extras) => { committed.push({ extras }); return 'n' as NodeId; } };

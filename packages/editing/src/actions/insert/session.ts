@@ -120,6 +120,7 @@ export interface InsertFrame {
   /** How far carries have moved the shape in all, which an explicit `center` param moves by too. */
   readonly carried: InsertPoint;
   readonly inputs: InsertFrameInputs;
+  readonly carryModifiers?: InvocationCtx['modifiers'];
 }
 
 /** What a frame was shaped with beside the pointer and the keys: the container it lands in, the user's turn, and
