@@ -21,7 +21,8 @@ export const UNION_OF_CHILDREN = 'kit:unionOfChildren';
  * A container's pose as the envelope of what it holds — `unionAabb`, so a
  * rotated member contributes the extent of its ink rather than its unrotated
  * box. Paired with `dependsOn: 'children'`, this is what makes a group's
- * bounds track its members.
+ * bounds track its members. A rect container keeps its own extra pose fields,
+ * with no rotation or transform on the resulting axis-aligned bounds.
  *
  * Returns `null` for an emptied container, which falls back to its authored
  * pose.
@@ -32,7 +33,7 @@ export const UNION_OF_CHILDREN = 'kit:unionOfChildren';
  * under {@link UNION_OF_CHILDREN} — the consumer's entry wins the collision.
  */
 export function unionOfChildren<TPose>(
-  _node: unknown,
+  node: unknown,
   deps: readonly ({ pose: TPose } | undefined)[],
 ): TPose | null {
   const poses: RectPose[] = [];
@@ -44,9 +45,11 @@ export function unionOfChildren<TPose>(
   }
   if (poses.length === 0) return null;
   const union = unionAabb(poses);
-  // Sound by the check above: every member read as a rect, so the union is one
-  // too, and a scene holding rect poses is a scene whose `TPose` is one.
-  return union === null ? null : (union as unknown as TPose);
+  if (union === null) return null;
+  const pose = asRectPose((node as { pose?: unknown } | null | undefined)?.pose);
+  if (pose === null) return union as unknown as TPose;
+  const { rotation: _rotation, transform: _transform, ...fields } = pose;
+  return { ...fields, ...union } as unknown as TPose;
 }
 
 /** `pose` as a rect, or `null` when it is some other shape entirely. */

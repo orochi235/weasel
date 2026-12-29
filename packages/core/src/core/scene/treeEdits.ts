@@ -138,7 +138,9 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
       id, kind: spec.kind, layer: spec.layer, pose: spec.pose, data: spec.data,
       parent, index: slotIndex(spec.index ?? Infinity, siblingsOf(parent).length),
     };
-    if (spec.dependsOn !== undefined) payload.dependsOn = spec.dependsOn;
+    if (spec.dependsOn !== undefined) {
+      payload.dependsOn = spec.dependsOn === 'children' ? spec.dependsOn : [...spec.dependsOn];
+    }
     // The nodes already naming `id` ahead of it, so undo can tell them from a dependent an untracked edit gave it.
     const ahead = [...env.store.dependents.dependentsOf(id)];
     if (ahead.length > 0) payload.dependedBy = ahead;

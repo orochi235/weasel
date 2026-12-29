@@ -27,8 +27,8 @@ export interface DepCarry<TPose> {
 /** `(depId) => how that dependency is read in `reader`'s frame`, `null` for
  *  one in the reader's own frame; or `null` when every pose is already in one
  *  frame — the absolute-pose model. `poseOf` answers each node's own, local
- *  pose. A reader in a singular frame, which draws flat whatever it derives,
- *  is handed the dependency's world pose and its path in world. */
+ *  pose. In a singular reader frame, dependencies in that frame are read as
+ *  stored, and dependencies from other frames are read in world coordinates. */
 export function depFrameRebase<TPose>(
   composition: PoseComposition<TPose> | undefined,
   reader: FramedNode,

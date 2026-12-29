@@ -194,6 +194,7 @@ export function useInsertDepSource(
         ...(parent !== undefined ? { parent } : {}),
         ...(planeOf ? { planeOf } : {}),
       });
+    const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(at).layer;
     /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
     const nodeFor = (
       bounds: Parameters<NonNullable<InsertDep['build']>>[0],
@@ -207,10 +208,14 @@ export function useInsertDepSource(
         const edited = ends?.plane ?? null;
         const planeOf = planes();
         const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
-        const landing = site(edited ? fromPlane(edited, from) : from, ends?.parent, planeOf);
-        // A container the insert was pinned to that is gone or refuses it takes nothing, rather than sending it elsewhere.
+        const at = edited ? fromPlane(edited, from) : from;
+        const landing = site(at, ends?.parent, planeOf);
         if (landing.refused) return null;
-        const { parent, layer, local } = landing;
+        const { parent, local } = landing;
+        const top = registry.get('insert');
+        const named = parent === null && top?.layer !== siteLayer ? top?.layer?.(at) : undefined;
+        if (named !== undefined && !sc.layers.some((layer) => layer.id === named && !layer.locked)) return null;
+        const layer = named ?? landing.layer;
         // A shape carried onto a layer of another plane than the one it was drawn in is stored in that plane's world.
         const across = planeToPlane(edited, planeOf?.(layer) ?? null);
         const style = (extras as { style?: InsertStyle }).style;
@@ -274,7 +279,7 @@ export function useInsertDepSource(
       };
     };
     return {
-      layer: (at) => site(at).layer,
+      layer: siteLayer,
       build,
       peek(bounds, extras, ends) {
         const node = nodeFor(bounds, extras, ends, insertSeqRef.current + 1, true);

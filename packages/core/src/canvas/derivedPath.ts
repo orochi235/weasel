@@ -201,9 +201,10 @@ class SlotDep<TPose> implements DerivedDep<TPose> {
   get path(): Path | null {
     const shown = this.ctx.shown(this.node);
     if (shown !== undefined) return pathAsPainted(shown, this.ctx.local(this.node), this.pose);
-    return resolveDerivedPath(
+    const path = resolveDerivedPath(
       this.node as never, this.ctx.lookup, this.ctx.childrenOf, this.ctx.slot, this.ctx.source,
     );
+    return path && pathAsPainted(path, this.pose, derivedFramePose(this.pose, this.ctx.local(this.node)));
   }
 
   get inherited(): InheritedPaint | undefined {

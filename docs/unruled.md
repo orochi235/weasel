@@ -758,7 +758,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `dropRedo`, `switchBranch`, `dropBranch` and `restore`, and a scene journal's `dropRedo`. A throwing batch reverts
   its edits and could not put such a change back (`core.core.scene.recording` D44).
 - 2026-12-26 (the ruling's direction, scour fix 1917): a scene adopts the journal its active-journal accessor answers
-  when it was not opened on `scene.history`, and tracks it until it closes: `openJournals()` keeps it while it is
+  when it was not opened on `scene.history`, hands out a scene journal for it, and tracks it until it closes: `openJournals()` keeps it while it is
   suspended (so `loadState` refuses), journals opened inside it close with it, and the scene's subscribers hear when
   any tracked journal's lifecycle moves by a step that is not the scene's own. `@weasel-js/history` says closed from
   suspended through the internal `_journalUnclosedInternal` (`core.core.scene.recording` D41, D46).
@@ -11647,3 +11647,19 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   bundler output directory or file in the primary build environment. An output array can place
   different bundles in different directories, so the CLI requires the config to yield destination
   selection to `--out` (forge D104).
+
+## Rect envelope pose fields
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): The built-in envelope keeps extra fields from the
+  container's rect pose. Its bounds are axis-aligned, so the derived pose omits rotation and transform (D40).
+
+## Delegated insert layers
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): A delegated root insert uses the layer named by the
+  covering insert dep and declines a missing or locked layer. Inserts into pages and containers follow the
+  parent's layer rules (D38).
+
+## Dependency reads in singular frames
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): A derivation in a singular frame reads dependencies in
+  that frame as stored. Dependencies from other frames are read in world coordinates (D45).

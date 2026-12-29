@@ -8,9 +8,7 @@
  * none re-triggers itself or another. Undo, redo, and history replays never
  * run passes: they restore an edit whose passes already ran.
  */
-import { appendAll } from '@weasel-js/registry';
 import type { Op } from 'core/ops/types';
-import { unwind } from './boundOps';
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import { NODE_FLAG_KINDS } from './nodeFlags';
 import type { ResizeAnchor } from '@weasel-js/routing';
@@ -70,7 +68,7 @@ export interface EditPassEnv {
   untracked(): boolean;
   /** Apply a pass's ops as part of the edit: how many changed something, and
    *  those that wrote outside the scene where no batch will take them back. */
-  apply(ops: readonly Op[], adapter: unknown): { applied: number; outer: Op[] };
+  apply(ops: readonly Op[], adapter: unknown): number;
 }
 
 export interface EditPasses {
@@ -214,19 +212,13 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     const summary = collecting;
     if (summary === null) return 0;
     let applied = 0;
-    const outer: Op[] = [];
     try {
       for (const { pass } of [...passes]) {
         const ops = pass(summaryOf(summary));
         if (ops === null) continue;
         // An op that reports it changed nothing leaves the edit-pass op elidable.
-        const done = env.apply(ops, env.adapter());
-        applied += done.applied;
-        appendAll(outer, done.outer);
+        applied += env.apply(ops, env.adapter());
       }
-    } catch (err) {
-      unwind(outer);
-      throw err;
     } finally {
       collecting = null;
     }

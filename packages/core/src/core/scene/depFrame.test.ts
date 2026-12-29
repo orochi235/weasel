@@ -35,8 +35,8 @@ describe('a derived path read across frames', () => {
     expect(framedDependency()).toEqual(linePath({ x: 100, y: 0 }, { x: 100, y: 20 }));
   });
 
-  it('is not scaled again by a dependency whose transform has no inverse', () => {
-    expect(framedDependency([0, 0, 0, 2])).toEqual(linePath({ x: 100, y: 0 }, { x: 100, y: 20 }));
+  it('applies a singular dependency transform before carrying the path across frames', () => {
+    expect(framedDependency([0, 0, 0, 2])).toEqual(linePath({ x: 105, y: -5 }, { x: 105, y: 35 }));
   });
 });
 
@@ -48,4 +48,31 @@ describe('carryPathBy', () => {
     expect(carryPathBy(path, [1, 0, 0, 1, 5, 0])).toBe(a);
     expect(carryPathBy(path, [1, 0, 0, 1, 0, 5])).toBe(b);
   });
+});
+
+it('reads siblings as stored and outside dependencies in world under a singular frame', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+  const mark = { kind: 'mark', layer: 'main', data: {} } as const;
+  const frame = scene.add({ ...mark, kind: 'group', pose: rect(100, 0, [0, 0, 0, 1]) });
+  const outside = scene.add({ ...mark, pose: rect(30, 0) });
+  const sibling = scene.add({ ...mark, parent: frame, pose: rect(10, 0) });
+  const reader = scene.add({
+    ...mark, parent: frame, pose: rect(0, 0), dependsOn: [sibling, outside],
+    derivePose: (node, [a, b]) => ({ ...node.pose, x: a!.pose.x, y: b!.pose.x }),
+  });
+  expect(derivedDepOf(scene, reader)?.pose).toMatchObject({ x: 10, y: 30 });
+});
+
+it('reads a derived path with the turn of the node that paints it', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const mark = { kind: 'mark', layer: 'main', data: {} } as const;
+  const anchor = scene.add({ ...mark, pose: rect(0, 0) });
+  const line = scene.add({
+    ...mark, pose: { ...rect(0, 0), rotation: Math.PI / 2 }, dependsOn: [anchor],
+    derivePath: () => linePath({ x: 0, y: 5 }, { x: 10, y: 5 }),
+  });
+  const path = derivedDepOf(scene, line)?.path;
+  expect(path?.kind).toBe('polygon');
+  if (path?.kind !== 'polygon') throw new Error('expected a polygon path');
+  expect([...path.coords]).toEqual([5, expect.closeTo(0, 6), 5, 10]);
 });

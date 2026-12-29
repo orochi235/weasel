@@ -24,7 +24,7 @@ export type DepOutline = (dep: DerivedDep<unknown>) => Path | null;
 
 // The built-in painters' outlines, which every host derives the same way. The painter registry
 // (`canvas/NodeShape`) installs a reader over this when it loads, which adds an app's own painters.
-let outlineOf: DepOutline = (dep) => builtInOutline(dep.node, dep.pose, dep.path);
+let outlineOf: DepOutline = (dep) => dep.path ?? builtInOutline(dep.node, dep.pose, null);
 
 /** @internal Installed by the painter registry (`canvas/NodeShape`). */
 export function setDepOutlineReader(read: DepOutline): void {

@@ -79,3 +79,35 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
     expect(node.pose).toEqual({ x: 20, y: 20, width: 20, height: 10 });
   });
 });
+
+it('uses the covering insert layer for root landings and keeps a pinned parent’s layer', () => {
+  const scene = createScene<unknown, 'back' | 'front' | 'locked', RectPose>({
+    systemLayers: [{ id: 'back' }, { id: 'front' }, { id: 'locked', locked: true }],
+  });
+  const bounds = { x: 5, y: 5, width: 10, height: 10 };
+  const parent = scene.add({ kind: 'group', layer: 'back', pose: bounds, data: {} });
+  let layer = 'front';
+  let registry!: DepRegistry;
+  function Wire() {
+    useInsertDepSource(scene as never, { applyOps: () => {} });
+    registry = useDepRegistry();
+    return null;
+  }
+  function Cover() {
+    useDepSource('insert', (below) => ({
+      layer: () => layer,
+      commit: (...args) => below()!.commit(...args),
+      peek: (...args) => below()!.peek!(...args),
+    }));
+    return null;
+  }
+  render(<DepRegistryProvider><Wire /><Cover /></DepRegistryProvider>);
+  const peek = (ends?: { start: { x: number; y: number }; end: { x: number; y: number }; parent: string }) =>
+    registry.get('insert')!.peek!(bounds, { kind: 'rect' }, ends);
+  expect(peek()).toMatchObject({ parent: null, layer: 'front' });
+  layer = 'locked';
+  expect(peek()).toBeNull();
+  layer = 'missing';
+  expect(peek()).toBeNull();
+  expect(peek({ start: { x: 5, y: 5 }, end: { x: 15, y: 15 }, parent })).toMatchObject({ parent, layer: 'back' });
+});
