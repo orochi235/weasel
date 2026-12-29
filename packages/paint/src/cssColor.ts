@@ -1,8 +1,17 @@
-import { isNamedColor, isPercent, parseAlpha, parseChannel, parseHue, splitChannels, tryParseColor } from './color';
+import { isNamedColor, isPercent, parseAlpha, parseChannel, parseHue, tryParseColor } from './color';
+import { normalizeCssColorText } from './cssColorText';
 import { parseHexBytes } from './hex';
 
 const COLOR_FUNCTION = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/i;
-const KEYWORDS = new Set(['transparent', 'currentcolor']);
+const KEYWORDS = new Set([
+  'transparent', 'currentcolor',
+  'accentcolor', 'accentcolortext', 'activetext', 'buttonborder', 'buttonface', 'buttontext', 'canvas', 'canvastext',
+  'field', 'fieldtext', 'graytext', 'highlight', 'highlighttext', 'linktext', 'mark', 'marktext', 'selecteditem',
+  'selecteditemtext', 'visitedtext',
+  'activeborder', 'activecaption', 'appworkspace', 'background', 'buttonhighlight', 'buttonshadow', 'captiontext',
+  'inactiveborder', 'inactivecaption', 'inactivecaptiontext', 'infobackground', 'infotext', 'menu', 'menutext', 'scrollbar',
+  'threeddarkshadow', 'threedface', 'threedhighlight', 'threedlightshadow', 'threedshadow', 'window', 'windowframe', 'windowtext',
+]);
 
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
@@ -19,12 +28,12 @@ const SUBSTITUTION = /(?<![\w-])(?:var|env|attr|if|inherit|--[\w-]+)\(/i;
 
 /** Whether `value` is a CSS color — the browser's answer where it has `CSS.supports`, a small parser's otherwise. */
 export function parsesAsColor(value: string, supports: ((value: string) => boolean) | null = browserSupports()): boolean {
-  const v = value.trim();
+  const v = normalizeCssColorText(value).trim();
   // `CSS.supports` accepts any CSS-wide keyword for any property.
   if (!v || SUBSTITUTION.test(v) || CSS_WIDE.has(v.toLowerCase())) return false;
   // jsdom's CSS.supports recurses per nesting level and overflows the stack on long runs of brackets.
   if (!couldBeColor(v)) return false;
-  if (supports) return supports(v);
+  if (supports) return supports(value.trim());
   return isColor(v);
 }
 
@@ -62,8 +71,7 @@ function closeOf(v: string, open: number): number {
 }
 
 /** A color function whose own parenthesis closes at the end of `v`, so nothing follows it. One `parseColor` reads
- *  in full is a color only where it parses, so the two never disagree; relative syntax and a nested function such as
- *  `calc()` are taken by that shape alone. */
+ *  in full is a color only where it parses. Other functions must have valid channel structure. */
 function isColorFunction(v: string): boolean {
   if (PARSED_FUNCTION.test(v)) return tryParseColor(v) !== null;
   const open = COLOR_FUNCTION.exec(v);
@@ -71,24 +79,58 @@ function isColorFunction(v: string): boolean {
   const name = open[1]!.toLowerCase();
   const body = v.slice(open[0].length, -1).trim().toLowerCase();
   if (name === 'color-mix') return isColorMix(body);
-  if (body.includes('(') || /^from\s/.test(body)) return true;
   return hasChannels(name, body);
 }
 
-const PREDEFINED_SPACE = /^(?:srgb(?:-linear)?|display-p3(?:-linear)?|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)\s+/;
+const RGB_SPACE = /^(?:srgb(?:-linear)?|display-p3(?:-linear)?|a98-rgb|prophoto-rgb|rec2020)$/;
+const XYZ_SPACE = /^xyz(?:-d50|-d65)?$/;
 
 const isNumeric = (tok: string): boolean => parseChannel(tok, 1) !== null;
 const isHue = (tok: string): boolean => parseHue(tok) !== null;
+const words = (text: string): string[] => splitTopLevel(text, /\s/).filter(Boolean);
 
-/** Whether `body` holds the channels `name` takes and at most a slash alpha after them, for a function
- *  `parseColor` does not read. None of these has a comma form. */
+function isMath(token: string): boolean {
+  const open = /^(?:calc|min|max|clamp|round|mod|rem|sin|cos|tan|asin|acos|atan|atan2|pow|sqrt|hypot|log|exp|abs|sign)\(/.exec(token);
+  return open !== null && token.length > open[0].length + 1 && closeOf(token, open[0].length - 1) === token.length - 1;
+}
+
+function channelNames(name: string): string {
+  switch (name) {
+    case 'rgb': case 'rgba': return 'rgb';
+    case 'hsl': case 'hsla': return 'hsl';
+    case 'hwb': return 'hwb';
+    case 'lab': case 'oklab': return 'lab';
+    case 'lch': case 'oklch': return 'lch';
+    default: return '';
+  }
+}
+
 function hasChannels(name: string, body: string): boolean {
-  const space = name === 'color' ? PREDEFINED_SPACE.exec(body) : null;
-  if (name === 'color' && !space) return false;
-  const channels = splitChannels(space ? body.slice(space[0].length) : body);
-  if (!channels || channels.legacy || parseAlpha(channels.alpha) === null) return false;
-  const [first, second, third] = channels.rgb;
-  return (name === 'hwb' ? isHue(first) : isNumeric(first)) && isNumeric(second) && (name === 'lch' ? isHue(third) : isNumeric(third));
+  const slash = splitTopLevel(body, /\//);
+  if (slash.length > 2) return false;
+  const commas = splitTopLevel(slash[0]!, /,/);
+  const legacy = commas.length > 1;
+  const tokens = legacy ? commas : words(slash[0]!);
+  const relative = tokens[0] === 'from';
+  if (relative) {
+    tokens.shift();
+    const origin = tokens.shift();
+    if (origin === undefined || !isColor(origin)) return false;
+  }
+  let names = channelNames(name);
+  if (name === 'color') {
+    const space = tokens.shift() ?? '';
+    names = RGB_SPACE.test(space) ? 'rgb' : XYZ_SPACE.test(space) ? 'xyz' : '';
+    if (!names) return false;
+  }
+  if (legacy && (relative || slash.length > 1 || (names !== 'rgb' && names !== 'hsl'))) return false;
+  const alpha = legacy && tokens.length === 4 ? tokens.pop() : slash[1];
+  const valid = (token: string, parse: (token: string) => boolean): boolean =>
+    isMath(token) || (relative && (token === 'alpha' || (token.length === 1 && names.includes(token))))
+    || ((!legacy || token !== 'none') && parse(token));
+  return tokens.length === 3
+    && tokens.every((token, i) => valid(token, names[i] === 'h' ? isHue : isNumeric))
+    && (alpha === undefined || valid(alpha, (token) => token !== '' && parseAlpha(token) !== null));
 }
 
 const MIX_METHOD = /^in\s+(?:srgb(?:-linear)?|display-p3(?:-linear)?|a98-rgb|prophoto-rgb|rec2020|lab|oklab|xyz(?:-d50|-d65)?|(?:hsl|hwb|lch|oklch)(?:\s+(?:shorter|longer|increasing|decreasing)\s+hue)?)$/;
@@ -105,7 +147,7 @@ function isColorMix(body: string): boolean {
 /** A `color-mix()` component's percentage, NaN where it names none or computes it, or null where the component is not
  *  one color with at most a percentage of 0 to 100 on either side of it. */
 function mixShare(component: string): number | null {
-  const tokens = splitTopLevel(component, /\s/).filter((t) => t !== '');
+  const tokens = words(component);
   if (tokens.length === 1) return isColor(tokens[0]!) ? Number.NaN : null;
   if (tokens.length !== 2) return null;
   const [share, color] = isPercent(tokens[0]!) || tokens[0]!.startsWith('calc(') ? tokens : [tokens[1]!, tokens[0]!];
