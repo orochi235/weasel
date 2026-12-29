@@ -9,6 +9,7 @@ import { isPolar } from './colorSpaces';
 import { easeKey } from './ease';
 import { isSolidPaint } from './commandPaint';
 import { mixColor } from './mix';
+import { mixStop } from './mixStop';
 import { isGradientPaint } from './gradient';
 import { paintAlpha, paintWithAlpha } from './paintDefaults';
 import { lerpRamps } from './lerpRamps';
@@ -40,9 +41,10 @@ function solidRgba(paint: Paint): Rgba | null {
 
 /** `paint` at `share` of its opacity, `0..1`: itself at 1, or fully transparent, still in its own colors, at 0. */
 function fadedPaint(paint: Paint, share: number): Paint {
+  if (share === 1) return paint;
   const rgba = solidRgba(paint);
   if (rgba !== null) return solidOf([rgba[0], rgba[1], rgba[2], rgba[3] * share]);
-  return share === 1 ? paint : paintWithAlpha(paint, paintAlpha(paint) * share);
+  return paintWithAlpha(paint, paintAlpha(paint) * share);
 }
 
 /**
@@ -54,10 +56,13 @@ function fadedPaint(paint: Paint, share: number): Paint {
  * differ in space, hue direction, or a stop's ease, a paint between them has
  * more stops, sampled from both and as many at every `t`, and blends in sRGB. Any other pair — a pattern, two unlike gradients, a
  * color `parseColor` cannot read — holds `a` until halfway and `b` after.
+ * Stop colors mix by their effective alpha, including the paint opacity.
  */
 export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number): Paint | undefined {
   if (a === undefined) return b && fadedPaint(b, t);
   if (b === undefined) return fadedPaint(a, 1 - t);
+  if (t === 0) return a;
+  if (t === 1) return b;
   const sa = solidRgba(a);
   const sb = solidRgba(b);
   if (sa !== null && sb !== null) return solidOf(mixColor(sa, sb, t));
@@ -70,12 +75,12 @@ export function lerpPaint(a: Paint | undefined, b: Paint | undefined, t: number)
 
 /** Stops paired in offset order, as a ramp reads them, not in the order each list holds them; `null` where a pair
  *  of colors cannot be mixed. */
-function lerpStops(a: readonly GradStop[], b: readonly GradStop[], t: number): GradStop[] | null {
-  const to = placedStops(b);
+function lerpStops(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | null {
+  const to = placedStops(b.stops);
   const out: GradStop[] = [];
-  for (const [i, stop] of placedStops(a).entries()) {
+  for (const [i, stop] of placedStops(a.stops).entries()) {
     const other = to[i]!;
-    const color = mixStopColor(stop.color, other.color, t);
+    const color = mixStopColor(stop.color, other.color, t, a.opacity ?? 1, b.opacity ?? 1);
     if (color === null) return null;
     const { ease } = t < 0.5 ? stop : other;
     out.push({ offset: lerp(stop.offset, other.offset, t), color, ...(ease === undefined ? {} : { ease }) });
@@ -92,10 +97,10 @@ function blendAlike(a: GradientPaint, b: GradientPaint): boolean {
 }
 
 /** A stop's color `t` of the way from `a` to `b`, alpha included, or `null` where either cannot be read. */
-function mixStopColor(a: string, b: string, t: number): string | null {
+function mixStopColor(a: string, b: string, t: number, from: number, to: number): string | null {
   if (a === b) return a;
   const p = rgbaOf(a, 1), q = rgbaOf(b, 1);
-  return p === null || q === null ? null : rgbaToHex(mixColor(p, q, t));
+  return p === null || q === null ? null : rgbaToHex(mixStop(p, q, t, from, to));
 }
 
 /** `t` of the way from angle `a` to `b` in radians, the short way round; exactly `b` at `t = 1`. */
@@ -107,20 +112,19 @@ function lerpGradient(a: GradientPaint, b: GradientPaint, t: number): Paint | nu
   if (a.kind !== b.kind || a.stops.length !== b.stops.length) return null;
   if ((a.units ?? 'screen') !== (b.units ?? 'screen')) return null;
   const pt = (p: { x: number; y: number }, q: { x: number; y: number }) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
-  // Each end keeps its own stops, space, and hue direction; between them, no one ramp blends as both do.
-  const ramp = t !== 0 && t !== 1 && !blendAlike(a, b) ? lerpRamps(a, b, t) : null;
-  const stops = ramp ?? lerpStops(a.stops, b.stops, t);
+  const sampled = !blendAlike(a, b);
+  const stops = sampled ? lerpRamps(a, b, t) : lerpStops(a, b, t);
   if (stops === null) return null;
   const opacity = a.opacity === undefined && b.opacity === undefined
     ? undefined
     : lerp(a.opacity ?? 1, b.opacity ?? 1, t);
   const near = t < 0.5 ? a : b;
-  const interpolate = ramp ? 'rgb' : near.interpolate;
+  const interpolate = sampled ? 'rgb' : near.interpolate;
   const common = {
     stops,
     ...(near.units === undefined ? {} : { units: near.units }),
     ...(interpolate === undefined ? {} : { interpolate }),
-    ...(ramp || near.hue === undefined ? {} : { hue: near.hue }),
+    ...(sampled || near.hue === undefined ? {} : { hue: near.hue }),
     ...(opacity === undefined ? {} : { opacity }),
   };
   if (a.kind === 'linear-gradient' && b.kind === 'linear-gradient') {
@@ -146,10 +150,12 @@ export function lerpFill(a: Fill | null | undefined, b: Fill | null | undefined,
   return paint === undefined ? {} : { paint };
 }
 
+const screenWidth = (width: ScreenLength | undefined): width is { px: number } => typeof width === 'object';
+
 function lerpWidth(a: ScreenLength | undefined, b: ScreenLength | undefined, t: number): ScreenLength | undefined {
   if (a === undefined && b === undefined) return undefined;
-  if (typeof a === 'object' && typeof b === 'object') return { px: lerp(a.px, b.px, t) };
-  if (typeof a !== 'object' && typeof b !== 'object') return lerp(a ?? 1, b ?? 1, t);
+  if (screenWidth(a) && screenWidth(b)) return { px: lerp(a.px, b.px, t) };
+  if (!screenWidth(a) && !screenWidth(b)) return lerp(a ?? 1, b ?? 1, t);
   return t < 0.5 ? a : b;
 }
 
@@ -180,13 +186,18 @@ function lerpPerAnchor<T>(
 const scaledLength = (length: ScreenLength, k: number): ScreenLength =>
   typeof length === 'object' ? { px: length.px * k } : length * k;
 
-/** `ref` at `k` times its own size. One with none is sized by the stroke's width, and follows that. */
 function scaledMarker(ref: MarkerRef, k: number): MarkerRef {
-  return typeof ref === 'string' || ref.size === undefined ? ref : { ...ref, size: scaledLength(ref.size, k) };
+  const marker = typeof ref === 'string' ? { key: ref } : ref;
+  return {
+    ...marker,
+    ...(marker.size === undefined ? {} : { size: scaledLength(marker.size, k) }),
+    opacity: (marker.opacity ?? 1) * k,
+  };
 }
 
 /** `stroke` at `share` of its opacity and of every width in it, `0..1`: at 0, the stroke a missing side is. */
 function thinnedStroke(stroke: Stroke, share: number): Stroke {
+  if (share === 1) return stroke;
   const { paint, vertexWidths, markerStart, markerMid, markerEnd } = stroke;
   return {
     ...stroke,
@@ -197,6 +208,14 @@ function thinnedStroke(stroke: Stroke, share: number): Stroke {
     ...(markerMid && { markerMid: scaledMarker(markerMid, share) }),
     ...(markerEnd && { markerEnd: scaledMarker(markerEnd, share) }),
   };
+}
+
+function lerpDashOffset(a: Stroke, b: Stroke, t: number): number | undefined {
+  const from = a.dashOffset, to = b.dashOffset;
+  if (from === undefined && to === undefined) return undefined;
+  const phase = (offset: number | undefined): number => offset !== undefined && Number.isFinite(offset) ? offset : 0;
+  if (screenWidth(a.width) !== screenWidth(b.width)) return phase(t < 0.5 ? from : to);
+  return lerp(phase(from), phase(to), t);
 }
 
 /**
@@ -214,9 +233,7 @@ export function lerpStroke(a: Stroke | null | undefined, b: Stroke | null | unde
   const width = lerpWidth(a.width, b.width, t);
   const { paint: _p, width: _w, vertexColors: _vc, vertexWidths: _vw, dashOffset: _o, ...rest } = near;
   void _p; void _w; void _vc; void _vw; void _o;
-  // An offset slides the pattern, so it moves smoothly where the dash itself snaps.
-  const from = a.dashOffset, to = b.dashOffset;
-  const dashOffset = from === undefined && to === undefined ? undefined : lerp(from ?? 0, to ?? 0, t);
+  const dashOffset = lerpDashOffset(a, b, t);
   const vertexWidths = lerpPerAnchor(a, b, near, (s) => s.vertexWidths, (p, q) => lerpVertexWidths(p, q, t));
   const vertexColors = lerpPerAnchor(a, b, near, (s) => s.vertexColors, (p, q) => p.vertexColors!.map((c, i) => lerp(c, q.vertexColors![i]!, t)));
   return {
