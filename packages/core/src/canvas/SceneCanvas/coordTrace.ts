@@ -13,6 +13,7 @@ export interface CoordTraceEntry {
   via: 'canvas' | 'override' | 'fallback';
 }
 
+/** How one `clientToWorld` call mapped its point: which conversion answered, and the rect and view it used. */
 export type CoordMapping = Pick<CoordTraceEntry, 'via' | 'rect' | 'view' | 'fallback'>;
 
 export const FALLBACK_MAPPING: CoordMapping = { via: 'fallback', rect: null, view: null, fallback: true };

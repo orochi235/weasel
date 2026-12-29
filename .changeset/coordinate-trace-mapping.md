@@ -7,4 +7,6 @@ Coordinate traces show which mapping produced a world point and report it before
 
 Consumers that construct coordinate trace entries supply `via` as `canvas`, `override`, or `fallback`.
 
-<!-- entry: rank=3 fix breaking -->
+`CanvasExtensionApi.clientToWorld` takes an optional callback that receives the mapping as a `CoordMapping`.
+
+<!-- entry: rank=3 fix api breaking -->
