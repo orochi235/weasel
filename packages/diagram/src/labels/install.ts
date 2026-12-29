@@ -27,7 +27,7 @@ import { DIAGRAM_PASS_ORDER } from '../passOrder';
 import { simplifyStops } from '../polyline';
 import { diagramNodeOf, type DiagramNodeReader } from '../trait';
 import { labelFitOps } from './fit';
-import { placeLabels, type PlaceLabel, type PlaceLabelsOptions, type PlaceRoute } from './place';
+import { labelBoxAround, placeLabels, type PlaceLabel, type PlaceLabelsOptions, type PlaceRoute } from './place';
 import { labelRoute, runsOf } from './route';
 import { labelCenter } from './station';
 import { growRect, rectsEqual, rectsIntersect, transformPath, type Affine } from '@weasel-js/geom';
@@ -117,7 +117,7 @@ function read(
     const placement = diagramLabelOf(node);
     if (placement !== null) {
       const { width, height } = sizes?.get(node.id) ?? poseDescriptor.getBounds(node.pose);
-      if (ends[0] !== undefined) out.labels.push({ id: node.id, edge: ends[0], placement, size: { width, height }, node });
+      if (ends[0] !== undefined) out.labels.push({ id: node.id, edge: ends[0], placement, size: { width, height, rotation: poseDescriptor.getRotation?.(world(node.id)) ?? 0 }, node });
       continue;
     }
     if (diagramContainerOf(node) !== null || diagramClusterOf(node) !== null || diagramNodeOf(node as never, reader) === null) continue;
@@ -148,7 +148,7 @@ function boxesOf(scene: Reading, label: PlaceLabel, gap: number): Bounds[] {
   const out: Bounds[] = [];
   for (const placement of placed === undefined ? [preferred] : [label.placement, preferred]) {
     const c = labelCenter(route.path, placement, label.size);
-    if (c !== null) out.push(growRect({ x: c.x - label.size.width / 2, y: c.y - label.size.height / 2, ...label.size }, gap));
+    if (c !== null) out.push(growRect(labelBoxAround(c, label.size), gap));
   }
   return out;
 }

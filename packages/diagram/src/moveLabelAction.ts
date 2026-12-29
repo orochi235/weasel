@@ -10,6 +10,7 @@ import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import type { Affine } from '@weasel-js/geom';
 import { LABEL_PLACEMENT, diagramLabelOf, draggedLabel, type DiagramLabel, type LabelSpot } from './labelTrait';
+import type { LabelSize } from './labels/extent';
 import { labelCenter, labelSpotAt } from './labels/station';
 import { labelEditable, labelScratchOf } from './labelDragLayer';
 import { carried, labelPlaceOf } from './labelPlace';
@@ -81,7 +82,7 @@ interface LabelPress {
 interface LabelNow {
   data: unknown;
   pose: unknown;
-  size: { width: number; height: number };
+  size: LabelSize;
   center: Vec2;
   path: Path;
   /** World to that frame; `null` where they are the same. */
@@ -100,7 +101,7 @@ function labelNow(scene: InvocationCtx['deps']['scene'], labelId: string, edgeId
   return {
     data: node.data, pose: place.pose, path: place.path, toLocal: place.toLocal,
     center: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-    size: { width: box.width, height: box.height },
+    size: { width: box.width, height: box.height, rotation: AUTO_LAYOUT_FRAME.rotation?.(place.pose) ?? 0 },
   };
 }
 

@@ -9,7 +9,8 @@ import { nearestOnSegment, rectBetween, growRect } from '@weasel-js/geom';
 import { SpatialHash } from '../avoid/hash';
 import type { DiagramLabel, LabelSpot } from '../labelTrait';
 import type { Bounds } from '../outline';
-import { extentAlong, labelCenter, namedStation } from './station';
+import { labelCenter, namedStation } from './station';
+import { extentAlong, labelExtents, type LabelSize } from './extent';
 
 /** A connector's route as placement reads it: every point it runs through,
  *  its ends included. */
@@ -32,7 +33,7 @@ export interface PlaceLabel {
   /** Its trait. `at` and `offset` are the preferred station; `placed`, where
    *  it stands now; `dodge: false`, never move it. */
   placement: DiagramLabel;
-  size: { width: number; height: number };
+  size: LabelSize;
   /** Whether it may move now. Default true. One that may not is an
    *  obstacle where it stands. */
   moving?: boolean;
@@ -175,8 +176,10 @@ function candidatesOf(label: PlaceLabel, route: Route, tries: number, spacing: n
   return out;
 }
 
-const boxAround = (c: Vec2, size: { width: number; height: number }): Bounds =>
-  ({ x: c.x - size.width / 2, y: c.y - size.height / 2, width: size.width, height: size.height });
+export function labelBoxAround(c: Vec2, size: LabelSize): Bounds {
+  const { width, height } = labelExtents(size);
+  return { x: c.x - width / 2, y: c.y - height / 2, width, height };
+}
 
 /** What a label standing on `box` costs, in the order it counts: area over shapes, then area over other labels, then
  *  how many other routes it covers. */
@@ -211,7 +214,7 @@ function settle(label: PlaceLabel, route: Route, field: Field, tries: number, sp
     if (center === null) continue;
     const first = home === null;
     home ??= center;
-    const box = boxAround(center, label.size);
+    const box = labelBoxAround(center, label.size);
     const cost = costOf(box, label.edge, field);
     const moved = Math.hypot(center.x - home.x, center.y - home.y);
     if (best === null || better(cost, moved, best.cost, best.moved)) best = { spot: c.spot, box, cost, moved };
@@ -262,7 +265,7 @@ export function placeLabels(input: PlaceLabelsInput, opts: PlaceLabelsOptions = 
     }
     const center = labelCenter(route.path, label.placement, label.size);
     if (center === null) continue;
-    const box = boxAround(center, label.size);
+    const box = labelBoxAround(center, label.size);
     field.labels.insert(box, box);
   }
   moving.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

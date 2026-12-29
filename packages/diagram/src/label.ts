@@ -40,7 +40,7 @@ export function labelDerivePose<TPose>(
     if (edge === undefined || path === null) return null;
 
     const bounds = frame.box(node.pose);
-    const center = labelCenter(labelRoute(edge.node, path), label, bounds);
+    const center = labelCenter(labelRoute(edge.node, path), label, { ...bounds, rotation: frame.rotation?.(node.pose) ?? 0 });
     if (center === null) return null;
 
     return frame.translate(

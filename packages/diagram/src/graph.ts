@@ -6,6 +6,7 @@
  * every add, delete, reparent, and `dependsOn` edit, and layout is not on the
  * hot path.
  */
+import { labelExtents } from './labels/extent';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { DEFAULT_CLUSTER_INSET, insetOf, type ClusterInset } from './cluster';
@@ -209,7 +210,7 @@ export function buildGraph<TPose>(
     if (label !== null) {
       const deps = node.dependsOn;
       if (Array.isArray(deps) && deps.length === 1) {
-        const { width, height } = frame.box(pose);
+        const { width, height } = labelExtents({ ...frame.box(pose), rotation: frame.rotation?.(pose) ?? 0 });
         const room = { width, height, ...(label.offset ? { offset: label.offset } : {}) };
         wanting.set(deps[0]!, [...(wanting.get(deps[0]!) ?? []), {
           id: node.id, at: label.at, room, ...(hidden === true ? { hidden } : {}), ...(locked === true ? { locked } : {}),
