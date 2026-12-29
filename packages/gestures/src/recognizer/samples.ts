@@ -48,8 +48,11 @@ export function modifiersOf(e: EventModifiers): EventModifiers {
   return { altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey };
 }
 
-export function pressFactsOf(s: PressSample): PressFacts {
+let nextPressId = 0;
+
+export function pressFactsOf(s: PressSample): PressFacts & { pressId: number } {
   return {
+    pressId: ++nextPressId,
     target: s.target,
     clientX: s.clientX,
     clientY: s.clientY,

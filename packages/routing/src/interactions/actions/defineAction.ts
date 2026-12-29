@@ -49,6 +49,7 @@ export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>> exte
     carried?: Carried,
     params?: Readonly<Partial<P>>,
     viewId?: string | null,
+    pressId?: number,
   ) => true | ActionUnavailable;
   active?: (deps?: ActionDeps, params?: Readonly<Partial<P>>) => boolean;
   preview?: (deps: ActionDeps, params?: Partial<PreviewParamsOf<P>>) => (() => void) | void;

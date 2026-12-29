@@ -199,6 +199,7 @@ export interface ActionDispatch extends BindingSource {
     carried?: Carried,
     params?: Readonly<Record<string, unknown>>,
     viewId?: string | null,
+    pressId?: number,
   ) => true | ActionUnavailable;
   /**
    * Whether the action reads as held down right now: bold on the selected

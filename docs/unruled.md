@@ -1319,8 +1319,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
-- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
-  double-click's press recorded (`pressRecords`, keyed on the canvas's selection) and falls back to the canvas's
+- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit recorded by the press that
+  completed the double-click (`pressRecords`, matched by press ID within the canvas's selection) and falls back to the canvas's
   ordinary hit, never `selectTool.pickBest` again. Re-picking with the tool's picker over the changed selection was
   the alternative, and could enter a third group.
 ## Audit scour fix 1727 (2026-12-24): pages

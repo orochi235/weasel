@@ -36,7 +36,7 @@ export function createSelectDeepAction(opts: SelectDeepOptions): Action {
         const mods = { ctrl: false, meta: false, shift: p.mods?.shift === true };
         const hit = opts.pickHit(p.world, false, selection.get(), p.viewId);
         // Replaces the last press's record, so an earlier `select.pick` at this point cannot answer for this press.
-        pressRecords.record(selection, { hit, world: p.world, viewId: p.viewId ?? null });
+        if (p.pressId !== undefined) pressRecords.record(selection, { hit, pressId: p.pressId });
         opts.settled(selection);
         const intent = selection.intentOf(mods);
         if (hit === null || extendPressLocked(intent, mods.shift, opts.extendLocked)) return;

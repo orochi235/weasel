@@ -46,7 +46,7 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         const sel = selection.get();
         const hit = opts.pickHit(p.world, mods.alt, sel, p.viewId);
         // Kept before the selection changes, so a double-click enters what this press resolved (`group.enter`).
-        pressRecords.record(selection, { hit, world: p.world, viewId: p.viewId ?? null });
+        if (p.pressId !== undefined) pressRecords.record(selection, { hit, pressId: p.pressId });
         if (hit === null) {
           opts.pressed(selection, null);
           return;
