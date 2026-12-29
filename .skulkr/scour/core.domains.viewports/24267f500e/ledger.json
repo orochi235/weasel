@@ -19,7 +19,8 @@
   "packages/core/src/domains/viewports/viewMarker.ts",
   "packages/core/src/domains/viewports/viewMarkerDrag.ts",
   "packages/core/src/domains/viewports/viewResolver.ts",
-  "packages/core/src/domains/viewports/viewportLayer.ts"
+  "packages/core/src/domains/viewports/viewportLayer.ts",
+  "packages/core/src/domains/viewports/viewportLayer.typetest.ts"
  ],
  "occasions": [
   {
@@ -86,6 +87,78 @@
    "costUsd": 0.3120459,
    "minutes": 1.3524333333333334,
    "at": "2026-12-24T04:52:59.869Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6269307,
+   "minutes": 4.059283333333333,
+   "at": "2026-12-29T01:51:41.610Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5467375999999999,
+   "minutes": 3.235533333333333,
+   "at": "2026-12-29T01:56:01.541Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6199696,
+   "minutes": 3.9512,
+   "at": "2026-12-29T02:00:48.153Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6427634999999999,
+   "minutes": 4.126966666666667,
+   "at": "2026-12-29T02:05:27.610Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5901003,
+   "minutes": 3.7927166666666663,
+   "at": "2026-12-29T02:09:58.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6301189,
+   "minutes": 4.535783333333333,
+   "at": "2026-12-29T02:16:29.464Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
   }
@@ -461,7 +534,8 @@
    "severity": "low",
    "scenario": "A typed command supplies both by: 1 and end: 'last'. The step action claims one variant per invocation, but its parameter schema accepts both and requestOf silently jumps to the last slide.",
    "fix": [
-    "packages/core/src/interactions/actions/actionParamSchema.ts"
+    "packages/core/src/interactions/actions/actionParamSchema.ts",
+    "packages/core/src/domains/presentation/presentationStep.ts"
    ],
    "size": "design",
    "cause": "variant fields are independently optional",
@@ -469,12 +543,14 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      5,
-     6
+     6,
+     7
     ]
    }
   },
@@ -515,6 +591,479 @@
      6
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "A pose run can cover a gesture override acquired during frame production",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:189 (tick)",
+   "severity": "medium",
+   "scenario": "A producer coordinates a drag by publishing its first override during step, then returns a layout pose for that same node. The run captured pinned before calling step and publishes its own new override above the drag. The node should remain at the drag pose from the moment the drag owns it.",
+   "fix": [
+    "packages/core/src/domains/poseRun/usePoseRun.ts"
+   ],
+   "size": "function",
+   "cause": "pin ownership snapshot predates caller code",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Rapid presentation steps can zoom back in with the zoom-out-only fit",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:112 (stepPresentation)",
+   "severity": "medium",
+   "scenario": "Start on a small page at scale 1, then advance to a large page whose fit needs scale 0.25. While the glide is still at scale 0.8, advance again to a small page that fits at scale 0.8. The next page is chosen relative to the large page's pending target, but its fit uses the intermediate scale and ends at 0.8. Waiting for the same first step to finish yields 0.25. With `fit.zoom: 'out'`, the next step should carry forward the pending target's zoom constraint.",
+   "fix": [
+    "packages/core/src/domains/presentation/presentationStep.ts"
+   ],
+   "size": "function",
+   "cause": "navigation and fitting use different reference views",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A marker drag gives a replacement source the previous source's aim",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:170 (grabViewMarker)",
+   "severity": "medium",
+   "scenario": "Begin dragging a marker for a zoomed-in view, then change the marker's `source` prop to a zoomed-out view while keeping its id and target. The next move writes the first view's press-time extent and flips into the replacement, abruptly changing its zoom and position. A move must preserve the replacement's own aim geometry or end the old grab.",
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarker.ts"
+   ],
+   "size": "function",
+   "cause": "live writer paired with a different source's captured aim",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Entered boolean chrome reads stored visibility while the boolean reads preview visibility",
+   "where": "packages/core/src/domains/selection/enteredOperands.ts:30 (enteredOperandOutlines)",
+   "severity": "medium",
+   "scenario": "Enter a boolean group and call `scene.overrides.hold().show` with a child entry carrying `hidden: true`. The effective boolean derivation drops the child, but the chrome still draws its outline because the walk checks `scene.get(child).hidden`. Conversely, preview-showing a stored-hidden child puts it in the result without its operand outline.",
+   "fix": [
+    "packages/core/src/domains/selection/enteredOperands.ts"
+   ],
+   "size": "function",
+   "cause": "visibility read bypasses the effective dependency node",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reparenting can change entered-group scope without invalidating it",
+   "where": "packages/core/src/domains/selection/enteredGroupScope.ts:40 (createEnteredGroupScope)",
+   "severity": "medium",
+   "scenario": "Enter a group, subscribe to its scope, then move a mark out of that group with `scene.move`. The mark switches from lit and interactive to dim and out of scope, but the entered id stays the same, so the entered store sends no event and the scope version does not advance. A subscriber or cache using the documented NodeScope contract retains the previous answer.",
+   "fix": [
+    "packages/core/src/domains/selection/enteredGroupScope.ts"
+   ],
+   "size": "design",
+   "cause": "invalidation watches entered id only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Custom presentation pages still require a scene dependency",
+   "where": "packages/core/src/domains/presentation/presentationContribution.ts:69 (presentationAction)",
+   "severity": "low",
+   "scenario": "Install the contribution on a surface dispatcher with a view dependency and supply `pages: () => pages` from the host. The callback and the view provide everything needed to navigate, but routing disables both actions for a missing scene before consulting the callback.",
+   "fix": [
+    "packages/core/src/domains/presentation/presentationContribution.ts"
+   ],
+   "size": "line",
+   "cause": "default page provider's dependency required for custom providers",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Hidden-source chrome can reveal a source the effect no longer hides",
+   "where": "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts:36 (useEffectSourcesLayer)",
+   "severity": "low",
+   "scenario": "Move a source hidden by a path effect into a hidden parent, then clear the source's own hidden flag without deleting the effect. Selecting the effect still draws the source outline because `sc.isHidden` is true through the parent. The effect has stopped hiding the source, as the own-flag check in `hiddenSourcesTakenWith` recognizes.",
+   "fix": [
+    "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts"
+   ],
+   "size": "line",
+   "cause": "effective visibility mistaken for effect-owned hiding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Marker hit testing treats clipped-away frame area as available to the view",
+   "where": "packages/core/src/domains/viewports/viewMarker.ts:158 (grabViewMarker)",
+   "severity": "medium",
+   "scenario": "Nest a 200×100 target so its parent clips it to the leftmost 100×100. A marker spanning exactly that visible 100×100 covers every available target pixel, yet the hit test measures 50% coverage against the full rectangle and grabs its center. The advertised rim-only behavior should leave those interior presses to the target when the marker fills its visible frame.",
+   "fix": [
+    "packages/core/src/domains/viewports/aim.ts",
+    "packages/core/src/canvas/viewMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "coverage calculation lacks the target's visible clip",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Marker dragging drops the pointer-up position",
+   "where": "packages/core/src/domains/viewports/viewMarkerDrag.ts:45 (createViewMarkerDragAction)",
+   "severity": "medium",
+   "scenario": "Drag a minimap marker and release after the pointer has traveled beyond the last delivered move. Routing supplies the release coordinates in the end context, but this handle only consumes move contexts. The source stops at the last move instead of the release point. The normal viewport drag expressly handles this same input sequence.",
+   "fix": [
+    "packages/core/src/domains/viewports/viewMarkerDrag.ts"
+   ],
+   "size": "function",
+   "cause": "missing commit-end position update",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Scene replacement can call the pose producer after synchronous cancellation",
+   "where": "packages/core/src/domains/poseRun/usePoseRun.ts:181 (tick)",
+   "severity": "medium",
+   "scenario": "Switch scenes during a run with published poses. The next tick drops the old scene's hold, which synchronously notifies override subscribers. A subscriber responding to that drop can cancel the run, but the interrupted tick still creates a hold in the new scene and calls `step` before checking that the run ended. A producer such as diagram live layout may itself publish route previews, so discarding its returned poses does not undo the callback's effects.",
+   "fix": [
+    "packages/core/src/domains/poseRun/usePoseRun.ts"
+   ],
+   "size": "function",
+   "cause": "run identity unchecked after notifying old-scene cleanup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Relative presentation steps get stuck on pages with identical fits",
+   "where": "packages/core/src/domains/presentation/presentationStep.ts:71 (pageShown)",
+   "severity": "medium",
+   "scenario": "Supply three placed pages through the documented pages callback. Put A and B at the same center with different sizes and use fit.zoom 'keep', then put C elsewhere. Next from A reports B, but A and B produce the same camera. The next press finds A again and selects B indefinitely. A step after a successful arrival at B should advance to C while the camera stays at that fit.",
+   "size": "design",
+   "cause": "camera fit used as sole page identity",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/presentation/presentationContribution.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A path effect reads a turned derived source at its unturned outline",
+   "where": "packages/core/src/domains/pathEffects/readSource.ts:45 (readShape)",
+   "severity": "medium",
+   "scenario": "Use a root derived-path mark with a non-square outline and a 90-degree rotation on its pose as a path-effect source. This is a supported derived mark: the derived painter hands the path to the node wrapper, which rotates it around the pose. The dependency's derived path has no such wrapper, and readShape returns it verbatim. The effect and hidden-source chrome use the horizontal outline even though the source paints vertically. The stored override path branch of SceneDep already applies its pose frame, so these paths need to be distinguished.",
+   "fix": [
+    "packages/core/src/core/scene/effectivePose.ts",
+    "packages/core/src/core/scene/nodeFnTypes.ts",
+    "packages/core/src/canvas/derivedPath.ts"
+   ],
+   "size": "design",
+   "cause": "raw derived path treated as fully framed geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The marker hit predicate throws on non-string discriminators",
+   "where": "packages/core/src/domains/viewports/viewMarkerDrag.ts:22 (isViewMarkerHit)",
+   "severity": "low",
+   "scenario": "A host uses the exported `unknown` predicate to classify a hit object from another hit-test system, such as `{ kind: 0 }`. The non-null kind makes the code call a missing `startsWith` method. The predicate should return false for a hit that has no marker discriminator.",
+   "size": "line",
+   "cause": "unchecked discriminator type",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A painter's effect items are discarded when it has no silhouette",
+   "where": "packages/core/src/domains/pathEffects/readSource.ts:28 (readEffectSource)",
+   "severity": "low",
+   "scenario": "Register a painter with the optional `effectItems` hook returning nonempty rigid pieces and no `silhouette` hook, as the beads painter in `effectSources.test.ts` does. Use its node as the first dependency of a `textAlong` node created through `pathEffectNode`. The reader returns null before consulting the items, so the effect draws nothing even though the painter supplies exactly the pieces it needs and the second dependency supplies a usable path.",
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/source.ts",
+    "packages/core/src/core/scene/pathEffects/effects.ts"
+   ],
+   "size": "design",
+   "cause": "whole-outline requirement on an item-only read",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An entered boolean group's own clip is ignored by its operand outlines",
+   "where": "packages/core/src/domains/selection/enteredOperands.ts:42 (enteredOperandOutlines)",
+   "severity": "medium",
+   "scenario": "Give the outermost entered boolean group a custom rectangular clip and place a rectangle across its boundary. The operand chrome outlines the full rectangle because the walk starts with no clip. It should cut the outline to the holding group's clip, as it does when the same clip is on an inner group.",
+   "size": "function",
+   "cause": "initial walk omits the outermost group's clip",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The documented present.go end request is rejected by typed callers",
+   "where": "packages/core/src/domains/presentation/presentationContribution.ts:108 (createPresentationContribution)",
+   "severity": "low",
+   "scenario": "Invoke `present.go` with `{ end: 'last' }` through the typed action params. The presentation guide documents this request and requestOf handles it, but ActionParams for present.go declares only to, so the typed call fails. The schema should expose the documented end request.",
+   "fix": [
+    "packages/core/src/interactions/actions/actionParamSchema.ts"
+   ],
+   "size": "design",
+   "cause": "the action's param declaration omits an implemented field",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A custom presentation page provider can read deps the action never supplies",
+   "where": "packages/core/src/domains/presentation/presentationContribution.ts:22 (PresentationOptions)",
+   "severity": "low",
+   "scenario": "A host implements pages as a callback that filters its placed pages using deps.selection. ActionDeps exposes selection and the callback typechecks. Routing builds the bag from the fixed view and scene requirements, so the read throws in development and yields undefined in production even when the selection dep is registered on the canvas.",
+   "size": "design",
+   "cause": "page provider takes the full dependency type with a fixed runtime subset",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Delete can strand hidden group sources that would be safe to remove together",
+   "where": "packages/core/src/domains/pathEffects/hiddenSources.ts:52 (hiddenSourcesTakenWith)",
+   "severity": "low",
+   "scenario": "A hide-sources effect references two ordinary groups. Each group contains a node that depends on the other group, for example a derived connector inside each group anchored to the opposite group. Deleting the effect leaves both groups hidden. Each candidate's removal closure contains a dependent in the other group, so neither candidate is ever added to going. Removing both groups would leave no surviving reader of either one.",
+   "size": "function",
+   "cause": "testing mutually dependent removal candidates one at a time",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Presentation consumes navigation keys on a controlled canvas with no view writer, so the keys are claimed without moving the camera",
+   "where": "packages/core/src/domains/presentation/presentationContribution.ts:72 (presentationAction)",
+   "severity": "medium",
+   "scenario": "Mount a measured SceneCanvas with two pages and a fixed view prop without onViewChange. A Next request has a valid fit so the action claims the arrow key and calls onPage, but the controlled camera drops the write. The key should fall through when the camera cannot move, and onPage should not report arrival.",
+   "fix": [
+    "packages/core/src/interactions/actions/engineDeps.ts",
+    "packages/core/src/canvas/deps/view.ts"
+   ],
+   "size": "design",
+   "cause": "applicability checks the fit without checking camera writability",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -538,7 +1087,7 @@
  },
  "lines": 1457,
  "firstArea": "core.domains_2",
- "reviewAt": "507b30b67b15aecadb423eee425c48367f2b945d",
+ "reviewAt": "59a5499e689c9de8babe4f45ed50e7bb4a89e6d7",
  "fixMoves": [
   {
    "run": 575,
@@ -554,6 +1103,66 @@
    "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
    "to": "507b30b67b15aecadb423eee425c48367f2b945d",
    "kept": 0.938
+  },
+  {
+   "after": 6,
+   "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "to": "1ec77f70f8c97eb111bc7671975220113441f082",
+   "kept": 0.975,
+   "gained": 1
+  },
+  {
+   "after": 11,
+   "from": "1ec77f70f8c97eb111bc7671975220113441f082",
+   "to": "59a5499e689c9de8babe4f45ed50e7bb4a89e6d7",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "507b30b67b15aecadb423eee425c48367f2b945d",
+   "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": false
   }
  ]
 }

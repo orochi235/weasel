@@ -1,0 +1,295 @@
+{
+ "run": 2481,
+ "areas": [
+  {
+   "area": "core.domains.viewports",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/poseRun/usePoseRun.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/presentation/presentationContribution.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/presentation/presentationContribution.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarkerDrag.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarkerDrag.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/pathEffects/hiddenSources.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/source.ts",
+        "packages/core/src/core/scene/pathEffects/effects.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/effectivePose.ts",
+        "packages/core/src/core/scene/nodeFnTypes.ts",
+        "packages/core/src/canvas/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/pathEffects/useEffectSourcesLayer.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/engineDeps.ts",
+        "packages/core/src/canvas/deps/view.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/actionParamSchema.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/presentation/presentationStep.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/selection/enteredGroupScope.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/selection/enteredOperands.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/viewports/aim.ts",
+        "packages/core/src/canvas/viewMarkers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Pose producer runs after scene-switch cancellation (scour) | fixed d5ea88116b",
+       "sha": "d5ea88116b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Pose run overwrites a gesture pin acquired during frame production (scour) | fixed e1878ae46e",
+       "sha": "e1878ae46e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Presentation page providers can read undeclared dependencies (scour) | fixed 1d31c6f224",
+       "sha": "1d31c6f224"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Presentation steps stall on pages with identical fits (scour) | fixed f390f8bd0c",
+       "sha": "f390f8bd0c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Marker hit predicate throws on non-string kinds (scour) | fixed 2b766b449c. Verified with a throwaway test.",
+       "sha": "2b766b449c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Marker drag drops the pointer-up position (scour) | fixed da35502114",
+       "sha": "da35502114"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Delete and replace strand mutually dependent hidden sources (scour) | fixed c6428c8f8d",
+       "sha": "c6428c8f8d"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Path effects discard painter items without a silhouette (scour) | fixed d4e1f62d7d",
+       "sha": "d4e1f62d7d"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Effects read rotated derived outlines in the wrong frame (scour) | fixed 362b89e9e5",
+       "sha": "362b89e9e5"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Effect chrome reveals sources hidden only by an ancestor (scour) | fixed dcedfaaaa9",
+       "sha": "dcedfaaaa9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Read-only cameras consume presentation keys (scour) | fixed 7cd6114a66",
+       "sha": "7cd6114a66"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Typed `present.go` rejects the documented `end` parameter (scour) | fixed 8e375d0ec7",
+       "sha": "8e375d0ec7"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Rapid presentation steps lose the pending zoom constraint (scour) | fixed 2084a0a509",
+       "sha": "2084a0a509"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Reparenting leaves entered-group scope caches stale (scour) | fixed 6cdda4964f",
+       "sha": "6cdda4964f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Entered boolean chrome ignores preview visibility (scour) | fixed a33f7a4ad3",
+       "sha": "a33f7a4ad3"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Marker coverage counts clipped-away frame area (scour) | fixed 5cfc44b8ad",
+       "sha": "5cfc44b8ad"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour2481-core.domains.viewports-b1",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.432713,
+     "minutes": 12.594583333333333
+    },
+    {
+     "n": 2,
+     "on": "95d1b4b97fcfd899d1169daa368a7996a5b32fe0",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/viewports/viewMarker.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Replacement source receives the previous source’s aim (scour) | fixed b42d54a829. The grab ends when the marker disappears or its ID, source, or target changes. Recorded that behavior in `docs/unruled.md`.",
+       "sha": "b42d54a829"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2481-core.domains.viewports-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 69,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.8645393,
+     "minutes": 5.639833333333334
+    }
+   ]
+  }
+ ],
+ "commit": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+ "on": "main",
+ "started": "2026-12-29T08:09:54.836Z"
+}
