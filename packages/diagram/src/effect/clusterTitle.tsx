@@ -41,7 +41,10 @@ export function useClusterTitle(
     if (id === undefined || over === undefined) return null;
     const done = (text: string | null) => {
       setRenaming(null);
-      if (text !== null && text !== was.trim()) latest.current.onChange(renameCluster(latest.current.doc, id, text), 'Rename group');
+      if (text === null) return;
+      const current = latest.current;
+      const title = current.doc.pipeline.clusters?.find((g) => g.id === id)?.label ?? '';
+      if (text !== title.trim()) current.onChange(renameCluster(current.doc, id, text), 'Rename group');
     };
     const placement = over === id ? TOP : 'center';
     // Keyed by the cluster: what it is held over differs by look, and a new field would lose what was typed.
@@ -49,14 +52,15 @@ export function useClusterTitle(
   }, [id, was, over, setRenaming, latest]);
 }
 
-/** A text field holding `initial`: Enter or leaving it hands `onDone` the text, Escape hands it `null`. */
+/** A text field holding `initial`: Enter or blur hands `onDone` edited text. Escape or unchanged text hands it `null`. */
 export function ClusterTitleField({ initial, onDone }: { initial: string; onDone: (text: string | null) => void }): ReactElement {
   const [text, setText] = useState(initial);
+  const [original] = useState(() => initial.trim());
   const done = useRef(false);
   const finish = (value: string | null) => {
     if (done.current) return;
     done.current = true;
-    onDone(value);
+    onDone(value === original ? null : value);
   };
   return (
     <input
