@@ -125,9 +125,9 @@ function patchedLeaves(patch: Readonly<Record<string, unknown>>, values: Readonl
   return out;
 }
 
-/** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
 let nextRunId = 0;
 
+/** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
 export class LastOperationKeeper implements LastOperationStore {
   private held: Held | null = null;
   private busy = false;
