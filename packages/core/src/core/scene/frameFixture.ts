@@ -91,12 +91,16 @@ export function makeFrameFixture(
 export function expectSamePose(actual: RectPose | null, expected: RectPose, tolerance = 1e-9): void {
   if (actual === null) throw new Error(`pose mismatch\n  actual:   null\n  expected: ${JSON.stringify(expected)}`);
   const near = (a: number, b: number) => Math.abs(a - b) < tolerance;
+  const identity = [1, 0, 0, 1] as const;
+  const [a, b, c, d] = actual.transform ?? identity;
+  const [e, f, g, h] = expected.transform ?? identity;
   const ok =
     near(actual.x, expected.x) &&
     near(actual.y, expected.y) &&
     near(actual.width, expected.width) &&
     near(actual.height, expected.height) &&
-    near(actual.rotation ?? 0, expected.rotation ?? 0);
+    near(actual.rotation ?? 0, expected.rotation ?? 0) &&
+    near(a, e) && near(b, f) && near(c, g) && near(d, h);
   if (!ok) {
     throw new Error(
       `pose mismatch\n  actual:   ${JSON.stringify(actual)}\n  expected: ${JSON.stringify(expected)}`,
