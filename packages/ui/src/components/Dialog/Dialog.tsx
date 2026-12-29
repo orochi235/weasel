@@ -34,7 +34,7 @@ export type DialogProps = Omit<
      *  heading, so name it with `aria-label`; children always go in the scrolling body. */
     title?: ReactNode;
     /** Show the built-in close button. Defaults to true when `onOpenChange`
-     *  is wired so the user has an escape hatch. */
+     *  is wired so the user has an escape hatch. Controlled dialogs require `onOpenChange`. */
     showCloseButton?: boolean;
     /** Body content. */
     children?: ReactNode;
@@ -91,8 +91,8 @@ export function Dialog(props: DialogProps) {
   } = props;
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
-  // Inline, nothing but `onOpenChange` can close it, so with none there is no close button to offer.
-  const showClose = (showCloseButton ?? Boolean(onOpenChange)) && (!inline || Boolean(onOpenChange));
+  const canClose = Boolean(onOpenChange) || (!inline && open === undefined);
+  const showClose = canClose && (showCloseButton ?? Boolean(onOpenChange));
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const containedRoot = useContainedRoot(portalContainer);
   const unheld = containedRoot ? CONTAINED_UNHELD_OVERLAY_PROPS.filter((k) => rest[k] !== undefined).join(', ') : '';
