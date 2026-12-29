@@ -1,3 +1,5 @@
+import { pref, type PrefObject } from '@weasel-js/prefs-schema';
+import { describeSchema, schemaFromDescription } from '../protocol/schema';
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
 import { argsToSchema } from '../csf/argsToSchema';
@@ -385,4 +387,20 @@ describe('a story key starting with $', () => {
 
 it('accepts bounds in a public number knob literal', () => {
   expect(decodeKnob('20', { kind: 'number', default: 5, annotations: { min: 1, max: 10 } })).toEqual({ value: 10 });
+});
+
+it('keeps scalar storage for object knobs in both document and isolated stories', () => {
+  const stroke: PrefObject = {
+    kind: 'object', name: 'Stroke', description: '', default: { paint: '#000000', width: 1 },
+    children: { paint: pref.string('Paint', '#000000'), width: pref.number('Width', 1, { max: 10 }) },
+    fromScalar: (held) => ({ paint: held, width: held === 'wide' ? 20 : 1 }),
+  };
+  const schema = f.prefs(pref.section('Drawing', { stroke }));
+  const rebuilt = schemaFromDescription(describeSchema(schema), { hidden: () => false, errors: () => [] });
+  for (const candidate of [schema, rebuilt]) {
+    const config = { stroke: '#ff0000' };
+    expect(paramsToKnobs(candidate, knobsToParams(candidate, config))).toEqual(config);
+  }
+  expect(paramsToKnobs(schema, { stroke: '"wide"' })).toEqual({ stroke: { paint: 'wide', width: 10 } });
+  expect(decodeKnob('"#ff0000"', f.object({ paint: f.string('#000000') }))).toBeUndefined();
 });

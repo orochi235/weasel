@@ -138,7 +138,7 @@ function dataOf(value: unknown, keepsKeys = false, copies = new WeakMap<object, 
   for (const [key, member] of Object.entries(value)) {
     const data = dataOf(member, false, copies);
     if (data !== DROPPED) setOwn(out, key, data);
-    else if (key === 'encoding' && described) setOwn(out, key, null);
+    else if ((key === 'encoding' || key === 'fromScalar') && described) setOwn(out, key, null);
   }
   return out;
 }
