@@ -372,3 +372,13 @@ describe('settling followers once content lands', () => {
     expect(scene.get('c' as NodeId)!.parent).toBe('p');
   });
 });
+
+it.each([
+  { pose: { x: 85, y: 20, width: 40, height: 4, rotation: Math.PI / 2 }, x: 81 },
+  { pose: { x: 105, y: 20, width: 4, height: 20, transform: [1, 0, 2, 1] as const }, x: 105 },
+])('places a transformed mark according to its drawn box', ({ pose, x }) => {
+  const scene = load([]);
+  createPageRun(scene, [TWO.pages[0]!]);
+  const [id] = addOnPages(scene, [{ ...rect('mark', 0), pose }]);
+  expect(scene.get(id!)!.pose.x).toBeCloseTo(x);
+});

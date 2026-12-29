@@ -1,6 +1,6 @@
 import type { BooleanShapeOp, AnyScene } from '@weasel-js/core/engine';
 import { booleanGroupFields, followerMoveOps, followerMoves, requiresContent, rootsAmong, inPaintOrder, slotAbove, writesLocked } from '@weasel-js/core';
-import { asNodeId, groupingSite, pageIdOf, commitOps, defaultCommitAdapter, AUTO_POSE_DESCRIPTOR, unionBounds, scenePoseFrame } from '@weasel-js/core/engine';
+import { asNodeId, groupingSite, pageIdOf, commitOps, defaultCommitAdapter, AUTO_POSE_DESCRIPTOR, unionBounds, scenePoseFrame, poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor } from '@weasel-js/core/engine';
 import type { Op, SceneNode as Node, NodeId } from '@weasel-js/core';
 import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
@@ -35,17 +35,19 @@ export function booleanGroupOps(
   const front = nodes.at(-1)!;
   const frame = scenePoseFrame(scene);
   const worlds = new Map(nodes.map((n) => [n.id, frame.world(n.id)]));
-  const { translate, getBounds } = AUTO_POSE_DESCRIPTOR;
-  const { parent, shift } = groupingSite(scene, nodes.map((n) => n.id), unionBounds([...worlds.values()].map(getBounds)));
-  if (shift.dx !== 0 || shift.dy !== 0) for (const [id, p] of worlds) worlds.set(id, translate!(p, shift.dx, shift.dy));
+  const descriptorOf = (id: NodeId) => poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(id)!);
+  const bounds = unionBounds([...worlds].map(([id, pose]) => visualBoundsViaDescriptor(pose, descriptorOf(id))));
+  const { parent, shift } = groupingSite(scene, nodes.map((n) => n.id), bounds);
+  const shifted = shift.dx !== 0 || shift.dy !== 0;
+  const translate = (id: NodeId, pose: unknown) => translatePoseViaDescriptor(pose, shift.dx, shift.dy, descriptorOf(id));
+  if (shifted) for (const [id, pose] of worlds) worlds.set(id, translate(id, pose));
   const index = slotAbove(scene, parent, front.id);
   const own = (front.data ?? {}) as Record<string, unknown>;
   const data = { boolean: op, ...Object.fromEntries(PAINT_KEYS.filter((k) => Object.hasOwn(own, k)).map((k) => [k, own[k]])) };
   const page = parent === null ? null : pageIdOf(scene, parent);
   // A follower under a member goes where the members' shift carries it.
-  const shifted = shift.dx !== 0 || shift.dy !== 0;
   const followers = followerMoves(scene, new Map(nodes.map((n) => [n.id as string, page])),
-    shifted ? (id) => translate!(frame.world(id), shift.dx, shift.dy) : undefined);
+    shifted ? (id) => translate(id, frame.world(id)) : undefined);
   const locals = new Map<NodeId, unknown>();
   for (const n of nodes) {
     const local = frame.localUnder(parent, worlds.get(n.id)!);

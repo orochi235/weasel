@@ -5,7 +5,7 @@ import { admitsChild } from 'interactions/actions/admitsChild';
 import { composesFrames } from 'core/scene/composeFrame';
 import { scenePoseFrame } from 'interactions/actions/poseFrame';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
 import { pageIdOf } from 'core/pages/pageNodes';
 import type { PlacedPage } from 'core/pages/pages';
@@ -49,7 +49,7 @@ export function siteIn(sc: AnyScene, parentId: NodeId | null): InsertSite {
 
 /** `world`, measured by `d`, shifted by {@link keepOnPage}, so part of it is on `page`. */
 function ontoPage(page: PlacedPage, world: unknown, d: PoseDescriptor<unknown>): unknown {
-  const { dx, dy } = keepOnPage(page, d.getBounds(world));
+  const { dx, dy } = keepOnPage(page, visualBoundsViaDescriptor(world, d));
   return dx === 0 && dy === 0 ? world : translatePoseViaDescriptor(world, dx, dy, d);
 }
 

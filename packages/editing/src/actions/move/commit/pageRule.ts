@@ -1,6 +1,6 @@
 import type { NodeId } from '@weasel-js/core';
 import { isFollower, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/core';
-import { pageAt, pageIdOf, pageNodeOf, pageOfBounds, placedPagesOf, refusalOf, sceneViewPoseAdapter, type DropVerdict, type PlacedPage } from '@weasel-js/core/engine';
+import { pageAt, pageIdOf, pageNodeOf, pageOfBounds, placedPagesOf, refusalOf, sceneViewPoseAdapter, visualBoundsViaDescriptor, type DropVerdict, type PlacedPage } from '@weasel-js/core/engine';
 import type { Rect } from '@weasel-js/geom';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import type { MoveDelta, MoveSession } from '../session';
@@ -87,7 +87,7 @@ export function pagePlaces(
     const { parent } = node;
     const paged = parent === null ? pasteboard : scene.get(parent)?.page !== undefined;
     if (!paged || isFollower(node)) continue;
-    const bounds = session.descriptorOf(id).getBounds(draggedWorldPose(session, grabbed, id, delta));
+    const bounds = visualBoundsViaDescriptor(draggedWorldPose(session, grabbed, id, delta), session.descriptorOf(id));
     boxes.set(id, { from: pageIdOf(scene, id), bounds });
   }
   const pages = landingPages(session, at, boxes, ask);

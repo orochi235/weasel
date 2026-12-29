@@ -444,3 +444,12 @@ describe('resolveDrop in a paged scene', () => {
     expect(resolveDrop(admits as never, { x: 165, y: 15 })).toMatchObject({ newParent: PAGE_B, hitSibling: R2 });
   });
 });
+
+it.each([
+  { pose: { x: 65, y: 20, width: 40, height: 4, rotation: Math.PI / 2 }, x: 81 },
+  { pose: { x: 85, y: 20, width: 4, height: 20, transform: [1, 0, 2, 1] as const }, x: 105 },
+])('keeps a transformed drag on its page by its drawn box', ({ pose, x }) => {
+  const moved = drag(20, { ids: [R2], add: [rect(R2, PAGE_A, pose.x, { pose })], from: { x: 70, y: 22 } });
+  expect(moved.node.parent).toBe(PAGE_A);
+  expect(moved.pose.x).toBeCloseTo(x);
+});

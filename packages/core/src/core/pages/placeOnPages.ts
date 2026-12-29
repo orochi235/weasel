@@ -1,5 +1,5 @@
 /** Putting content placed in world space onto a paged scene's pages. */
-import { poseDescriptorForNode, translatePoseViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
+import { poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/composePose';
 import { sameValue } from '../scene/sameValue';
@@ -64,7 +64,7 @@ function destinations(
       content.set(id, { page: stated, shift: STILL });
       continue;
     }
-    const bounds = poseDescriptorForNode(descriptor, node).getBounds(composeWorldPose(poses, id, scene.composition.compose));
+    const bounds = visualBoundsViaDescriptor(composeWorldPose(poses, id, scene.composition.compose), poseDescriptorForNode(descriptor, node));
     const page = pageForBounds(scene, bounds, placed);
     if (page) content.set(id, { page: page.id, shift: pasteboard ? STILL : keepOnPage(page, bounds) });
   }
