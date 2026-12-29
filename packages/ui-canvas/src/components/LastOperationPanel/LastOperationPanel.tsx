@@ -1,21 +1,13 @@
 import { useLastOperation, useLastOperationStore } from '@weasel-js/routing/react';
 import type { LastOperation, LastOperationStore } from '@weasel-js/routing';
 import { nestPrefValues } from '@weasel-js/prefs';
+import { identityKeyOf } from '@weasel-js/registry';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 import s from './LastOperationPanel.module.css';
 
-const legacyRuns = new WeakMap<LastOperation, number>();
-let nextLegacyRun = 0;
-
 function operationKey(operation: LastOperation): string {
-  if (operation.runId !== undefined) return `run:${operation.runId}`;
-  let key = legacyRuns.get(operation);
-  if (key === undefined) {
-    key = ++nextLegacyRun;
-    legacyRuns.set(operation, key);
-  }
-  return `snapshot:${key}`;
+  return operation.runId !== undefined ? `run:${operation.runId}` : `snapshot:${identityKeyOf(operation)}`;
 }
 
 /** Props for {@link LastOperationPanel}. */
