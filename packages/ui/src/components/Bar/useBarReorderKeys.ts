@@ -3,7 +3,7 @@ import type { PrefOrder } from '@weasel-js/prefs';
 import { isEditableTarget } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { BAR_IN, BAR_UNIT } from './barOrder';
-import { BAR_ITEM, BAR_LEAD, BAR_MORE } from './barMarks';
+import { BAR_LEAD } from './barMarks';
 import type { BarFold } from './useBarFold';
 import { containerUnits, grabbedUnit, movedInto, ownUnitAt, ownUnits } from './useBarReorder';
 import { controlsOf, useReorderShortcuts } from './useReorderShortcuts';
@@ -84,7 +84,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
   // Each move renders, so a refocus a host's refusal leaves unanswered is dropped then, not on some later render.
   const [moves, setMoves] = useState(0);
   const pending = useRef<{ container: string; key: string; from: number; name: string } | null>(null);
-  const refocus = useRef<{ container: string; key: string; item: string | null; index: number } | null>(null);
+  const refocus = useRef<{ container: string; key: string; index: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -114,8 +114,6 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
         // into view, so this does.
         const kept = activeNear(found);
         if (kept instanceof HTMLElement && found.contains(kept)) latest.current.reveal(kept);
-      } else if (!found && fold.rest.some((item) => item.key === want.item) && focusIsNowhere(el)) {
-        el.querySelector<HTMLElement>(`:scope > [${BAR_MORE}] button`)?.focus();
       }
     }
   });
@@ -148,7 +146,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
     const next = movedInto(was, container, listOf?.(container) ?? units, key, { key: neighbor, after: !back });
     if (next === was) return;
     const index = focusableControlsOf(grabbed).indexOf(activeNear(grabbed) as HTMLElement);
-    if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, item: grabbed.closest(`[${BAR_ITEM}]`)?.getAttribute(BAR_ITEM) ?? null, index };
+    if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, index };
     pending.current = { container, key, from, name: nameOf(containerUnits(el, container, () => 0).find((unit) => unit.key === key)!.els[0]!) };
     setMoves((n) => n + 1);
     done(next);

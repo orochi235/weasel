@@ -1,3 +1,4 @@
+import { BarFoldFocus } from './BarFoldFocus';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
@@ -139,31 +140,33 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   );
 
   return (
-    <Root
-      {...rootAttrs}
-      {...along.rootProps}
-      onKeyDownCapture={keys.onKeyDownCapture}
-      onKeyDown={(e) => {
-        if (!closesMenu(e, fold) && props.roving) rove.onKeyDown(e, screenDirection(run, along.band.current));
-      }}
-      ref={(el: HTMLElement | null) => {
-        rootRef.current = el as HTMLDivElement | null;
-        roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
-      }}
-      className={[s.root, props.sm && f.sm, className].filter(Boolean).join(' ')}
-      {...{ [BAR_ROOT]: props.onReorder && '' }}
-      data-shape={shape.kind}
-      data-overflow={menu ? 'menu' : undefined}
-      role={role}
-      aria-label={label}
-    >
-      <RunBand row={along} run={run} />
-      {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={b.status}>{keys.announcement}</span>}
-      <DockBarContext.Provider value={null}>
-        <RunScope fresh>{props.fit ? <FitScope value={fit}>{runItems}</FitScope> : runItems}</RunScope>
-      </DockBarContext.Provider>
-      <RunEnds row={along} run={run} />
-    </Root>
+    <BarFoldFocus root={rootRef} fold={fold} layer={cells.layer}>
+      <Root
+        {...rootAttrs}
+        {...along.rootProps}
+        onKeyDownCapture={keys.onKeyDownCapture}
+        onKeyDown={(e) => {
+          if (!closesMenu(e, fold) && props.roving) rove.onKeyDown(e, screenDirection(run, along.band.current));
+        }}
+        ref={(el: HTMLElement | null) => {
+          rootRef.current = el as HTMLDivElement | null;
+          roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
+        }}
+        className={[s.root, props.sm && f.sm, className].filter(Boolean).join(' ')}
+        {...{ [BAR_ROOT]: props.onReorder && '' }}
+        data-shape={shape.kind}
+        data-overflow={menu ? 'menu' : undefined}
+        role={role}
+        aria-label={label}
+      >
+        <RunBand row={along} run={run} />
+        {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={b.status}>{keys.announcement}</span>}
+        <DockBarContext.Provider value={null}>
+          <RunScope fresh>{props.fit ? <FitScope value={fit}>{runItems}</FitScope> : runItems}</RunScope>
+        </DockBarContext.Provider>
+        <RunEnds row={along} run={run} />
+      </Root>
+    </BarFoldFocus>
   );
 }
 

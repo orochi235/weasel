@@ -1,3 +1,4 @@
+import { BarFoldFocus } from './BarFoldFocus';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { barLead, drawBarItem, type LineItem } from './barItems';
 import { BarLane, BarOverflow } from './BarOverflow';
@@ -104,27 +105,29 @@ export function BarLine(props: BarLineProps) {
     </RunScope>
   );
   return (
-    <Root
-      {...rootAttrs}
-      ref={(el: HTMLElement | null) => {
-        barRef.current = el as HTMLDivElement | null;
-        roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
-      }}
-      onKeyDownCapture={keys.onKeyDownCapture}
-      onKeyDown={(e) => {
-        if (!closesMenu(e, fold) && props.roving) rove.onKeyDown(e);
-      }}
-      className={[s.bar, s.lineSizes, frameClass(framed), (framed === true || framed === 'band' || framed === 'segmented') && !menu && f.scrollStrip, props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
-      {...{ [BAR_ROOT]: props.onReorder && '' }}
-      data-orientation={orientation}
-      data-overflow={menu ? 'menu' : undefined}
-      data-divided={divides ? '' : undefined}
-      style={natural === undefined ? undefined : ({ '--bar-natural': `${natural}px` } as CSSProperties)}
-      role={root.role}
-      aria-label={label}
-      aria-orientation={root.role === undefined ? undefined : orientation}
-    >
-      <DockBarContext.Provider value={null}>{props.fit ? <FitScope value={fit}>{content}</FitScope> : content}</DockBarContext.Provider>
-    </Root>
+    <BarFoldFocus root={barRef} fold={fold} layer={cells.layer}>
+      <Root
+        {...rootAttrs}
+        ref={(el: HTMLElement | null) => {
+          barRef.current = el as HTMLDivElement | null;
+          roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
+        }}
+        onKeyDownCapture={keys.onKeyDownCapture}
+        onKeyDown={(e) => {
+          if (!closesMenu(e, fold) && props.roving) rove.onKeyDown(e);
+        }}
+        className={[s.bar, s.lineSizes, frameClass(framed), (framed === true || framed === 'band' || framed === 'segmented') && !menu && f.scrollStrip, props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
+        {...{ [BAR_ROOT]: props.onReorder && '' }}
+        data-orientation={orientation}
+        data-overflow={menu ? 'menu' : undefined}
+        data-divided={divides ? '' : undefined}
+        style={natural === undefined ? undefined : ({ '--bar-natural': `${natural}px` } as CSSProperties)}
+        role={root.role}
+        aria-label={label}
+        aria-orientation={root.role === undefined ? undefined : orientation}
+      >
+        <DockBarContext.Provider value={null}>{props.fit ? <FitScope value={fit}>{content}</FitScope> : content}</DockBarContext.Provider>
+      </Root>
+    </BarFoldFocus>
   );
 }
