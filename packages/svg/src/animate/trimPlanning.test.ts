@@ -67,3 +67,9 @@ it.each([
   if (t > 0) d.push({ t: 3000, value: 'M0 0L300 0' });
   expect(at(exportPlan([end, track('d', d)]).keys('stroke-dashoffset'), 0)).toBeCloseTo(offset);
 });
+
+it('keeps native CSS steps on a visible trim without a fallback warning', () => {
+  const output = exportPlan([track('trim.end', [{ t: 0, value: 0.6 }, { t: 1000, value: 1, easing: { steps: 6000 } }])]);
+  expect(output.keys('stroke-dasharray').at(-1)?.easing).toEqual({ steps: 6000 });
+  expect(output.warnings).toEqual([]);
+});

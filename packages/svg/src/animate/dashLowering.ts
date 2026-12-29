@@ -7,7 +7,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import { easingRange, easingTurns, lottieTangentsOf } from './easing';
-import { passesAt, piecesInto, SAMPLES } from './keysThrough';
+import { passesAt, piecesInto, SAMPLES, type WarnExpansion } from './keysThrough';
 
 /** The keys of each edge, undefined for one that rests. */
 export type EdgeKeys = [start: ClipKey[] | undefined, end: ClipKey[] | undefined];
@@ -176,7 +176,7 @@ function changes(span: Span): boolean {
 
 /** `edges` with each key's easing that jumps or bends written out as keys where the dash cannot carry it: a span the
  *  edges move through by different easings, or one through part of which the trim is empty. */
-function writtenOut(edges: EdgeKeys, rest: TrimEdges): EdgeKeys {
+function writtenOut(edges: EdgeKeys, rest: TrimEdges, warn?: WarnExpansion): EdgeKeys {
   const times = keyTimes(edges);
   // In time order, so each edge's keys find the spans they overlap by walking forward.
   const spans = times.slice(1).map((to, i) => spanOf(edges, rest, times[i], to)).filter((span) => !span.exact || changes(span));
@@ -189,7 +189,7 @@ function writtenOut(edges: EdgeKeys, rest: TrimEdges): EdgeKeys {
       while (next < spans.length && spans[next].to <= from.t) next++;
       if (!(next < spans.length && spans[next].from < to.t)) return [to];
       if ('hold' in lottieTangentsOf(to.easing)) return [{ t: to.t, value: from.value }, { t: to.t, value: to.value }];
-      return piecesInto(from, to, (v) => lerp(from.value as number, to.value as number, v));
+      return piecesInto(from, to, (v) => lerp(from.value as number, to.value as number, v), warn);
     });
   }) as EdgeKeys;
 }
@@ -208,8 +208,8 @@ function timesOf(edges: EdgeKeys, rest: TrimEdges): number[] {
 }
 
 /** The keys of the dash array and the dash offset that draw a trim whose edges move by `given`, one with no keys resting at `rest`. */
-export function dashKeysOf(given: EdgeKeys, rest: TrimEdges): { dash: ClipKey[]; offset: ClipKey[] } {
-  const edges = writtenOut(given, rest);
+export function dashKeysOf(given: EdgeKeys, rest: TrimEdges, warn?: WarnExpansion): { dash: ClipKey[]; offset: ClipKey[] } {
+  const edges = writtenOut(given, rest, warn);
   const moments = timesOf(edges, rest).map((t): Moment => ({ t, edges: [sideAt(edges[0], rest[0], t), sideAt(edges[1], rest[1], t)] }));
   const gap = gapOf(edges, rest, moments);
   return {

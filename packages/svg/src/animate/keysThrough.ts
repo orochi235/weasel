@@ -1,9 +1,11 @@
 /** A track's keys taken through a map its easings cannot follow. */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
-import { easingRange, easingTurns, lottieTangentsOf } from './easing';
+import { easingRange, easingTurns, lottieTangentsOf, stepsPastBudget } from './easing';
 
 /** The samples a span takes where its easing cannot carry the mapped value exactly. */
+export type WarnExpansion = (steps: number) => void;
+
 export const SAMPLES = 24;
 
 const EPS = 1e-9;
@@ -14,9 +16,11 @@ const keyAt = (t: number, value: ClipKey['value'], easing?: ClipKey['easing']): 
 
 /** The span `from`–`to` as spans that are each straight, one bezier, or a hold, ending on `to`; `valueAt` is the value
  *  a share of the way from one to the other. */
-export function piecesInto(from: ClipKey, to: ClipKey, valueAt: (v: number) => ClipKey['value']): ClipKey[] {
+export function piecesInto(from: ClipKey, to: ClipKey, valueAt: (v: number) => ClipKey['value'], warn?: WarnExpansion): ClipKey[] {
   const tangents = lottieTangentsOf(to.easing);
   if (!('expand' in tangents)) return [to];
+  const many = stepsPastBudget(to.easing);
+  if (many) warn?.(many);
   const pts = tangents.expand;
   const at = (u: number): number => lerp(from.t, to.t, u);
   const last = pts[pts.length - 1];
@@ -53,7 +57,7 @@ export function passesAt(value: (u: number) => number, breaks: readonly number[]
 }
 
 /** The keys into `to` of one span of {@link keysThrough}. */
-function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, breaks: readonly number[]): ClipKey[] {
+function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, breaks: readonly number[], warn?: WarnExpansion): ClipKey[] {
   const [a, b] = [from.value as number, to.value as number];
   const whole = keyAt(to.t, map(b), to.easing);
   if (to.t <= from.t) return [whole];
@@ -64,8 +68,8 @@ function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, bre
   const [lo, hi] = [Math.min(a, b, ...reached), Math.max(a, b, ...reached)];
   const inside = breaks.filter((v) => v > lo + EPS && v < hi - EPS);
   if (inside.length === 0) return [whole];
-  const pieces = piecesInto(from, to, (v) => lerp(a, b, v));
-  if (pieces.length > 1) return pieces.flatMap((k, n) => spanThrough(pieces[n - 1] ?? from, k, map, breaks));
+  const pieces = piecesInto(from, to, (v) => lerp(a, b, v), warn);
+  if (pieces.length > 1) return pieces.flatMap((k, n) => spanThrough(pieces[n - 1] ?? from, k, map, breaks, warn));
   const tangents = lottieTangentsOf(to.easing);
   if ('hold' in tangents) return [whole];
   const straight = 'o' in tangents && tangents.o.x === tangents.o.y && tangents.i.x === tangents.i.y;
@@ -81,6 +85,6 @@ function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, bre
  * two breaks keeps its easing, a straight one is keyed where it passes a break, and any other is sampled,
  * straight between; a jump stays a jump.
  */
-export function keysThrough(keys: readonly ClipKey[], map: (v: number) => number, breaks: readonly number[]): ClipKey[] {
-  return keys.flatMap((k, n) => (n === 0 ? [{ ...k, value: map(k.value as number) }] : spanThrough(keys[n - 1], k, map, breaks)));
+export function keysThrough(keys: readonly ClipKey[], map: (v: number) => number, breaks: readonly number[], warn?: WarnExpansion): ClipKey[] {
+  return keys.flatMap((k, n) => (n === 0 ? [{ ...k, value: map(k.value as number) }] : spanThrough(keys[n - 1], k, map, breaks, warn)));
 }

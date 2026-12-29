@@ -12,7 +12,7 @@ import { inSeatFrame } from '../stroke/seatCut';
 import { trimCuts, withTrimsDrawn } from '../stroke/trimmedStroke';
 import { withTextMode } from '../text/textModes';
 import { IDENTITY_MATRIX, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
-import { stepsPastBudget, stepsPastBudgetWarning } from './easing';
+import { stepsPastBudgetWarning } from './easing';
 import { framedOverPlan } from './framing';
 import { groupReachesIn } from './reach';
 import { withOwnPaints } from './ownPaints';
@@ -95,9 +95,6 @@ function withTrimsAsDashes(
       warn(pastEndWarning(target!, duration));
       return false;
     }
-    // The dash is keyed through steps it cannot carry as they are.
-    const many = keys.map((k) => stepsPastBudget(k.easing)).find((n) => n !== null);
-    if (many) warn(stepsPastBudgetWarning(target!, many, format));
     return true;
   }) };
   const paths = pathsIn(nodes);
@@ -137,7 +134,9 @@ function withTrimsAsDashes(
     const node = paths.get(id);
     return node && trimEdgesOf(stillTrimShape(node, dOf(id)));
   };
-  const { clip: lowered, trimmed } = dashTracksOf(trimsByLength({ ...clip, tracks }, (id) => paths.get(id), dOf), restOf);
+  const warnExpansion = (id: string, steps: number) => warn(stepsPastBudgetWarning(`#${id} trim`, steps, format));
+  const measured = trimsByLength({ ...clip, tracks }, (id) => paths.get(id), dOf, warnExpansion);
+  const { clip: lowered, trimmed } = dashTracksOf(measured, restOf, warnExpansion);
   return { nodes: withPathsEdited(nodes, kept, (n) => ({ ...n, stroke: bareStroke(n.stroke!) })), clip: lowered, trimmed };
 }
 

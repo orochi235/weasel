@@ -10,7 +10,7 @@ import { framedContentOf } from '../geometry/framedPath';
 import { pathFormOf } from '../write/pathForm';
 import type { SvgPathNode } from '../types';
 import { dashKeysOf, type EdgeKeys, type TrimEdges } from './dashLowering';
-import { keysThrough, SAMPLES } from './keysThrough';
+import { keysThrough, SAMPLES, type WarnExpansion } from './keysThrough';
 import { lerpFor } from './lerpFor';
 
 export type { TrimEdges } from './dashLowering';
@@ -70,11 +70,11 @@ function anchorMapOf(node: SvgPathNode): ((v: number) => number) | null {
 
 /** `keys` of one of `node`'s trim edges, whose fractions follow its trim's pace, as fractions of its path's length.
  *  Within a segment an anchor-paced edge goes by length (`lengthAtAnchor`), so the map is straight between anchors. */
-function edgeKeysByLength(node: SvgPathNode, keys: ClipKey[]): ClipKey[] {
+function edgeKeysByLength(node: SvgPathNode, keys: ClipKey[], warn?: WarnExpansion): ClipKey[] {
   if (node.stroke?.trim?.pace !== 'anchor' || !holdsFractions(keys)) return keys;
   const map = anchorMapOf(node);
   const { segments } = strokedLengthsOf(node);
-  return map ? keysThrough(keys, map, Array.from({ length: segments + 1 }, (_, k) => k / segments)) : keys;
+  return map ? keysThrough(keys, map, Array.from({ length: segments + 1 }, (_, k) => k / segments), warn) : keys;
 }
 
 /** What `d` keys show at `t`: a key there, the last of several, or between two, what the later eases to. */
@@ -135,7 +135,10 @@ function edgesThroughMorph(node: SvgPathNode, d: readonly ClipKey[], edges: Edge
  * pace by anchor instead. Where `dOf` gives the node's `d` keys and they move, the fractions follow the path at each
  * time, and an edge resting at a length or an anchor gets a track of its own.
  */
-export function trimsByLength(clip: Clip, nodeOf: (id: string) => SvgPathNode | undefined, dOf: (id: string) => readonly ClipKey[] | undefined = () => undefined): Clip {
+export function trimsByLength(
+  clip: Clip, nodeOf: (id: string) => SvgPathNode | undefined, dOf: (id: string) => readonly ClipKey[] | undefined = () => undefined,
+  warn?: (id: string, steps: number) => void,
+): Clip {
   const byId = new Map<string, EdgeKeys>();
   for (const track of clip.tracks) {
     const id = trimmedIdOf(track);
@@ -155,7 +158,7 @@ export function trimsByLength(clip: Clip, nodeOf: (id: string) => SvgPathNode | 
     const node = nodeOf(id ?? '');
     if (!node || track.kind !== 'sampled') return track;
     const moved = morphed.get(id!);
-    if (!moved) return { ...track, keys: edgeKeysByLength(stillTrimShape(node, dOf(id!)), track.keys) };
+    if (!moved) return { ...track, keys: edgeKeysByLength(stillTrimShape(node, dOf(id!)), track.keys, (steps) => warn?.(id!, steps)) };
     const k = TRIM.exec(track.target!)![2] === 'start' ? 0 : 1;
     return { ...track, keys: moved[k] ?? track.keys };
   });
@@ -186,7 +189,7 @@ export function holdsFractions(keys: readonly ClipKey[]): boolean {
  * drawn on `pathLength="1"`.
  */
 export function dashTracksOf(
-  clip: Clip, restOf: (id: string) => TrimEdges | undefined = () => undefined,
+  clip: Clip, restOf: (id: string) => TrimEdges | undefined = () => undefined, warn?: (id: string, steps: number) => void,
 ): { clip: Clip; trimmed: ReadonlySet<string> } {
   const edges = new Map<string, EdgeKeys>();
   const tracks: ClipTrack[] = [];
@@ -206,7 +209,7 @@ export function dashTracksOf(
     return id !== undefined && !kept.has(id);
   }));
   for (const [id, pair] of numeric) {
-    const { dash, offset } = dashKeysOf(pair, restOf(id) ?? UNTRIMMED);
+    const { dash, offset } = dashKeysOf(pair, restOf(id) ?? UNTRIMMED, (steps) => warn?.(id, steps));
     const track = (prop: string, keys: ClipKey[]): ClipSampledTrack => ({ kind: 'sampled', label: `#${id} trim`, target: `${id}.${prop}`, keys });
     tracks.push(track('stroke-dasharray', dash), track('stroke-dashoffset', offset));
   }
