@@ -31,7 +31,7 @@ function grabIn(affordance: unknown): ViewMarkerGrab | null {
   return typeof grab?.moveTo === 'function' ? grab as ViewMarkerGrab : null;
 }
 
-/** Drags the grabbed marker. There is nothing to commit, so a cancel ends where a release does. */
+/** Drags the grabbed marker through its release position. Cancellation leaves it at its last live position. */
 export function createViewMarkerDragAction(): Action {
   return {
     id: VIEW_MARKER_DRAG,
@@ -41,9 +41,18 @@ export function createViewMarkerDragAction(): Action {
       start: (ctx: InvocationCtx) => {
         const grab = grabIn(ctx.drag?.affordance);
         if (!grab) return {};
+        let last: { x: number; y: number } | undefined;
+        const moveTo = (at: { x: number; y: number }): void => {
+          last = { x: at.x, y: at.y };
+          grab.moveTo(at);
+        };
         return {
           kind: VIEW_MARKER_DRAG,
-          onMove: (m: InvocationCtx) => { grab.moveTo(m.drag?.current ?? m.world); },
+          onMove: (m) => { moveTo(m.drag?.current ?? m.world); },
+          onEnd: (end, reason) => {
+            const at = end.drag?.current;
+            if (reason === 'commit' && at && (last?.x !== at.x || last?.y !== at.y)) moveTo(at);
+          },
         };
       },
     },
