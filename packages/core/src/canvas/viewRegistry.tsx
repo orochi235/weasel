@@ -184,6 +184,7 @@ const ViewRegistryContext = createContext<ViewRegistry | null>(null);
 export function ViewRegistryProvider({ children }: { children: ReactNode }) {
   const entriesRef = useRef(new Map<ViewRegistration, number>());
   const seqRef = useRef(0);
+  const ownerOrderRef = useRef(new WeakMap<object, number>());
   const versionRef = useRef(0);
   const surfaceRef = useRef<SurfaceHandle | null>(null);
   const markersRef = useRef(new Set<RegisteredMarker>());
@@ -239,8 +240,13 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       resolver,
       register: createViewIdClaims({
         get,
-        add: (reg) => {
-          entriesRef.current.set(reg, seqRef.current++);
+        add: (reg, owner) => {
+          let order = ownerOrderRef.current.get(owner);
+          if (order === undefined) {
+            order = seqRef.current++;
+            ownerOrderRef.current.set(owner, order);
+          }
+          entriesRef.current.set(reg, order);
           changed();
         },
         remove: (reg) => entriesRef.current.delete(reg),

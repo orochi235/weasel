@@ -62,4 +62,20 @@ describe('createViewIdClaims', () => {
     expect(held.get('x')).toBe(rebuilt);
     vi.restoreAllMocks();
   });
+  it.each([false, true])('preserves the order of two rebuilding waiters (reverse cleanup: %s)', (reverse) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { held, claim } = claims();
+    const releaseHolder = claim(view('x'), {});
+    const first = {}, second = {};
+    const releaseFirst = claim(view('x'), first);
+    const releaseSecond = claim(view('x'), second);
+    for (const release of reverse ? [releaseSecond, releaseFirst] : [releaseFirst, releaseSecond]) release();
+    const rebuilt = view('x');
+    claim(rebuilt, first);
+    claim(view('x'), second);
+    releaseHolder();
+    expect(held.get('x')).toBe(rebuilt);
+    error.mockRestore();
+  });
+
 });
