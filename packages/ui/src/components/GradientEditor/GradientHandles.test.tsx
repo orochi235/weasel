@@ -184,6 +184,22 @@ describe('GradientHandles', () => {
     expect(onChange.mock.calls[0][0].angle).toBeCloseTo(Math.PI / 2);
   });
 
+  it.each([1, -1])('keeps a full conic turn in direction %s', (direction) => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
+    const handle = screen.getByLabelText('Gradient angle');
+    const start = { clientX: Number(handle.getAttribute('cx')), clientY: Number(handle.getAttribute('cy')), pointerId: 1 };
+    fireEvent.pointerDown(handle, start);
+    for (const [x, y] of [[110, 170], [60, 121], [60, 119], [110, 70]]) {
+      fireEvent.pointerMove(handle, { ...start, clientX: x, clientY: 120 + direction * (y - 120) });
+    }
+    expect(onInput.mock.calls[2][0].angle * direction).toBeGreaterThan(Math.PI);
+    fireEvent.pointerMove(handle, start);
+    fireEvent.pointerUp(handle, start);
+    expect(onChange.mock.calls[0][0].angle).toBeCloseTo(direction * 2 * Math.PI);
+  });
+
   it('renders only the handles its kind has', () => {
     const { rerender } = render(
       <GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={() => {}} width={400} height={300} />,
