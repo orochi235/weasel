@@ -3,7 +3,7 @@ import { useControlDrags } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { activeNear } from '../../focusNear';
 import { DOCK_HANDLE } from './dockContext';
-import { barElement, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
+import { barElement, DOCK_ROOT, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { barDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
 import { floatOf, resolveLayout, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
@@ -82,16 +82,20 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
   const kept = useMemo(() => (holding ? resolveLayout(docks, bars, held.next) : null), [holding, held, docks, bars]);
   const layout = kept ?? given;
   const latest = useLatest({ docks, bars, layout, source, onLayoutChange, movable });
-  const refocus = useRef<string | null>(null);
+  const refocus = useRef<{ id: string; handle: HTMLElement } | null>(null);
   const [view, setView] = useState<DockDragView | null>(null);
   const [announcement, setAnnouncement] = useState('');
 
   // A moved bar may be drawn afresh in its new row, or in the floating layer, so its handle is found again by the bar's mark.
   useLayoutEffect(() => {
-    const id = refocus.current;
+    const moved = refocus.current;
     refocus.current = null;
-    if (id === null || !root.current) return;
-    const handle = barElement(root.current, id)?.querySelector<HTMLElement>(`[${DOCK_HANDLE}]`);
+    const dock = root.current;
+    if (!moved || !dock) return;
+    const slot = barElement(dock, moved.id);
+    const handle = slot?.contains(moved.handle) ? moved.handle : Array.from(
+      slot?.querySelectorAll<HTMLElement>(`[${DOCK_HANDLE}]`) ?? [],
+    ).find((el) => el.closest(`[${DOCK_ROOT}]`) === dock);
     if (handle && handle !== activeNear(handle)) handle.focus();
   });
 
@@ -136,7 +140,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
       moved = next && { next, words: placeWords(drawnLayout(next, drawn, barId), specs, bar) };
     }
     if (!moved) return;
-    refocus.current = barId;
+    refocus.current = { id: barId, handle: e.currentTarget };
     setAnnouncement(moved.words);
     commit(moved.next);
   };
