@@ -1,4 +1,4 @@
-import { operandMethods, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
+import { operandMethods, poseDescriptorOf, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, allShapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
@@ -167,7 +167,7 @@ export function buildGestureContext(
     plane: readers.plane(),
     kitSettings: readers.kitSettings,
     frames: sceneGestureFrames(scene, ctx.deps),
-    adapter: moveGestureAdapter(scene, undefined, operandMethods(ctx.deps.operands)),
+    adapter: moveGestureAdapter(scene, undefined, operandMethods(ctx.deps.operands), poseDescriptorOf(ctx.deps.poseDescriptor)),
     scratch: {},
   };
 }

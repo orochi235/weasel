@@ -124,8 +124,9 @@ On an adapter without one, the item starts at `from` once its delay is over.
   where it is at the speed it has. A rewinding tween's easing defaults to `easeOutQuad`.
 
 **On an adapter without one,** or where it answers `undefined`, `setPose` is written each frame along
-`geometry.lerp` (default `RECT_POSE_DESCRIPTOR`'s), and a new move on the node cancels the one running. A
-`geometry` with no `lerp` throws an `Error`. The op is recorded after the animation is registered.
+`geometry.lerp` (defaulting to the adapter’s descriptor, then `RECT_POSE_DESCRIPTOR`), and a new move on the node cancels the one running. A
+`geometry` with no `lerp` throws an `Error`. The helper records the op after registering the animation, then restores the starting pose until the first frame.
+An undo or another write to the stored pose ends the animation and leaves the written pose in place.
 
 ## Animating writes
 
@@ -193,8 +194,9 @@ serve both props.
 | `PoseTransitionSeat<TPose>` | Default | Meaning |
 |---|---|---|
 | `transition` | required | The `ReflowTransition` that shows each glide. |
-| `glides(write)` | `glidesByDefault` | Whether a `PoseWrite` glides. |
+| `glides(write)` | `glidesByDefault` | Whether an existing node’s pose write glides. |
 | `enter(pose)` | none: added nodes appear in place | Where an added node is first shown, given the pose it was added at. |
+| `enters(write)` | every addition but an untracked one | Whether an added node enters through `enter`. Exclude action commits to skip entrances on drawing drag release. |
 | `exit(pose)` | none: removed nodes vanish | Where a removed node's ghost glides, fading out, given where it was shown. Needs a transition from `useAnimatedReflow` or `createReflowTransition`. |
 | `exits(removal)` | every removal but an untracked one | Whether a `PoseRemoval` is seen off through `exit`. |
 

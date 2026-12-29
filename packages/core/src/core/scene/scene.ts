@@ -1,3 +1,4 @@
+import { markLoaded } from './loadVersion';
 import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
@@ -300,6 +301,7 @@ function buildScene<TData, TLayer extends string, TPose>(
       // clearing once the loaded document is built, too: what it does then is done to that document.
       notifier.deferred(() => {
         // Session state, and every id is a new node after this.
+        markLoaded(scene);
         sessions.clearShown();
         journal.reset();
         doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);

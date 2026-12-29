@@ -33,6 +33,22 @@ describe('a pose move the animator refuses', () => {
   }
 
   for (const rewind of [false, true]) {
+    it(`leaves a target owned by another animator alone (rewind: ${rewind})`, () => {
+      const { animator, scene, a, adapter } = setup(true);
+      const { animator: other } = setup(true);
+      tweenPose(animator, adapter, { id: a, to: at(50), ms: 100 });
+      const entries = scene.historyEntries().length;
+      const shown = adapter.getPose(a);
+      const generation = scene.overrides.getGeneration();
+      expect(() => tweenPose(other, adapter, { id: a, to: at(100), ms: 100, rewind })).toThrow(/another animator/);
+      expect(scene.get(a)!.pose).toEqual(at(50));
+      expect(() => springPose(other, adapter, { id: a, to: at(100), rewind })).toThrow(/another animator/);
+      expect(scene.get(a)!.pose).toEqual(at(50));
+      expect(scene.historyEntries()).toHaveLength(entries);
+      expect(adapter.getPose(a)).toEqual(shown);
+      expect(scene.overrides.getGeneration()).toBe(generation);
+    });
+
     it(`leaves the document, history and overrides alone, whichever option is refused${rewind ? ', with `rewind`' : ''}`, () => {
       const { animator, scene, a, adapter, entries } = setup(true);
       const tween = (o: object) => () => tweenPose(animator, adapter, { id: a, to: at(100), ms: 100, rewind, ...o });

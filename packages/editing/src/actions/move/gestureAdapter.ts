@@ -5,7 +5,7 @@
  * an `applyOps` of its own).
  */
 import type { Op } from '@weasel-js/core';
-import type { CommitSelectionMethods, SceneNode as Node, PoseOverride, Scene, MoveAdapter } from '@weasel-js/core/engine';
+import type { CommitSelectionMethods, SceneNode as Node, PoseOverride, Scene, MoveAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { asNodeId, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { scenePoseTarget } from '@weasel-js/core';
 
@@ -20,6 +20,7 @@ export function moveGestureAdapter<TPose>(
   scene: Scene<unknown, string, TPose>,
   commit?: (ops: Op[], label: string, adapter: MoveGestureAdapter<TPose>) => void,
   selection?: CommitSelectionMethods,
+  poseDescriptor?: PoseDescriptor<TPose>,
 ): MoveGestureAdapter<TPose> {
   const previews = new Map<string, PoseOverride<TPose>>();
   const adapter: MoveGestureAdapter<TPose> = {
@@ -43,8 +44,9 @@ export function moveGestureAdapter<TPose>(
       }
       overrides.commit();
     },
+    poseDescriptor,
     untracked: (fn) => scene.untracked(fn),
-    poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor),
+    poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor ?? poseDescriptor),
   };
   return adapter;
 }

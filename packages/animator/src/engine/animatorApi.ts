@@ -179,6 +179,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
       handoffs.retime();
     },
     timeScale: () => clock.timeScale,
+    playbackDirection: table.direction,
     pauseKey: (key) => eachUnder(table, key, (a) => [true, a.timeScale]),
     resumeKey: (key) => eachUnder(table, key, (a) => [false, a.timeScale]),
     setTimeScaleByKey: (key, s) => {

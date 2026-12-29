@@ -232,6 +232,19 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
       return scene.renderOrderNodes().filter((n) => !gates.hidden(n.id));
     },
     ...scenePoseReads(scene),
+    poseHistory: {
+      index: scene.historyIndex,
+      lastApplied() {
+        const index = scene.historyIndex();
+        return index > 0 ? scene.historyEntries().at(index - 1)?.id : undefined;
+      },
+      isApplied(id) {
+        const at = scene.historyEntries().findIndex((entry) => entry.id === id);
+        return at >= 0 && at < scene.historyIndex();
+      },
+    },
+    getDocumentPose: (id) => scene.get(asNodeId(id))?.pose,
+    poseDescriptor: d,
     untracked: (fn) => scene.untracked(fn),
     poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor ?? d),
     getLayers: () => scene.layers.map((l) => ({ id: l.id, visible: l.visible, locked: l.locked, parallax: l.parallax })),

@@ -243,7 +243,7 @@ function pressStart(
       scratch: {},
     };
     // With no scene the `insert` dep mints the node itself, and no adapter exists to hand over.
-    if (scene) gestureCtx.adapter = moveGestureAdapter(scene, undefined, operandMethods(selection));
+    if (scene) gestureCtx.adapter = moveGestureAdapter(scene, undefined, operandMethods(selection), poseDescriptorOf(ctx.deps.poseDescriptor));
     // A throw here has cleaned up the behaviors that started already.
     runBehaviorStart(behaviors, gestureCtx);
     started = gestureCtx;

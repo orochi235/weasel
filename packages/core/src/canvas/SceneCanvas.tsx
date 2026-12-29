@@ -7,8 +7,7 @@
  * as-is — the internal tool registry is ignored in that case.
  */
 import { createActiveModeReader } from '@weasel-js/modes';
-import { useLatest, useStableByContent } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { useLatest } from '@weasel-js/react';
 import { DepRank, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import type { NodeId, Scene } from 'core/scene/types';
 import { useCanvasCamera } from './SceneCanvas/useCanvasCamera';
@@ -48,7 +47,6 @@ import { useScenePicking } from './SceneCanvas/useScenePicking';
 import { useNodeKinds } from './SceneCanvas/useNodeKinds';
 import { usePresetTraits } from './SceneCanvas/usePresetTraits';
 import { useMagnificationCheck } from './SceneCanvas/useMagnificationCheck';
-import { useStandInLayers } from './paintStandIns';
 import { CHILD_DEP_RANK, PresetComponents } from './SceneCanvas/PresetComponents';
 import { useSceneViewSampling, useSurfaceViewInputs } from './SceneCanvas/useSurfaceViewInputs';
 import type { CanvasExtensionApi, SceneCanvasApi } from './canvasExtension';
@@ -111,13 +109,10 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   const { dispatcher, resolveAll, resolverRef, gestureSource, previewIdsExtra, previewPoseExtra } = useCanvasDispatcher(actionsRegistry, scene as Scene<unknown, string, unknown>);
   useMagnificationCheck(scene as Scene<unknown, string, unknown>);
 
-  // An inline `layers` object is new each render; a new one rebuilds the overlays, which drops their caches.
-  const givenLayers = useStableByContent(props.layers, deepEqual);
-  const layers = useStandInLayers(scene, internalCanvasRef, givenLayers);
   const layered = useSceneCanvasLayers({
-    layers, presetLayers: enabled.layers, targetScale: deviceProfile.targetScale, scene, adapter, poseDescriptor: descriptor,
+    props, canvasRef: internalCanvasRef, presetLayers: enabled.layers, targetScale: deviceProfile.targetScale, scene, adapter, poseDescriptor: descriptor,
     enteredGroup: picking.enteredGroup, alphaFor: props.alphaFor, paintOverrides: props.animator, boundsOf, planeOfNode,
-    poseTransition: props.poseTransition, previewIds: previewIdsExtra, dispatcher, snapReadout: props.snap?.readout !== false, snapReadoutStyle: props.snap?.readoutStyle, pathEditState,
+    previewIds: previewIdsExtra, dispatcher, snapReadout: props.snap?.readout !== false, snapReadoutStyle: props.snap?.readoutStyle, pathEditState,
     slops: debug !== undefined && debug !== false && debug.slops === true,
     boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.tiles as Readonly<Record<string, TileOptions>> | undefined, redrawOn: props.redrawOn,
   });
