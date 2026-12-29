@@ -134,7 +134,10 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
   const { scene, departures, capture = true } = args;
   type N = Node<TData, TLayer, TPose>;
 
-  const placed = useMemo(() => new WeakMap<object, Held<N, TPose>>(), []);
+  const placed = useMemo(() => {
+    const held = new WeakMap<object, Held<N, TPose>>();
+    return { get: held.get.bind(held), set: held.set.bind(held) };
+  }, []);
   useEffect(() => {
     if (!capture) return;
     return scene.onPoseWrite((_writes, removals) => {
