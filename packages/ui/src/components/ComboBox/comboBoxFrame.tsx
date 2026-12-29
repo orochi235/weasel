@@ -14,6 +14,9 @@ import s from './ComboBox.module.css';
 export function ComboBoxFrame({
   inputRef,
   placeholder,
+  controlledInput,
+  missingText,
+  userInput,
   loading,
   pickRef,
   repickRef,
@@ -27,6 +30,9 @@ export function ComboBoxFrame({
 }: {
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
+  controlledInput: boolean;
+  missingText: RefObject<string | undefined>;
+  userInput: RefObject<boolean>;
   loading?: boolean;
   /** Set from an Enter or Tab on a highlighted option until React Aria's handler has run. */
   pickRef: RefObject<boolean>;
@@ -51,23 +57,7 @@ export function ComboBoxFrame({
   useLayoutEffect(() => {
     if (held && state?.isOpen) state.toggle(null, 'manual');
   });
-  // React Aria puts the selected row's text back into the input on a blur, or as the rows change, and finds none once
-  // a replaced `options` drops that row, emptying the field while the key stays selected. The text last seen for the
-  // selected key goes back instead.
-  const known = useRef<{ key: Key; text: string } | null>(null);
-  useLayoutEffect(() => {
-    if (!state) return;
-    // The state's value, not its `selectedKey`, which React Aria reads through the collection and so loses with the row.
-    const key = state.value as Key | null;
-    if (key != null && state.selectedItem) {
-      known.current = { key, text: state.selectedItem.textValue };
-      return;
-    }
-    const kept = known.current;
-    if (key != null && kept?.key === key && kept.text !== '' && !state.isFocused && state.inputValue === '') {
-      state.setInputValue(kept.text);
-    }
-  });
+  useRetainedText(state, controlledInput, missingText);
   // React Aria opens the list only as the text changes or a non-empty collection lands, so a load failing after the
   // user stops typing would show its error at the next keystroke. Its arrival opens the list instead.
   const wasFailed = useRef(failed);
@@ -124,6 +114,10 @@ export function ComboBoxFrame({
         {...holdAttrs}
         placeholder={placeholder}
         aria-busy={loading || undefined}
+        onChangeCapture={() => {
+          userInput.current = true;
+          queueMicrotask(() => { userInput.current = false; });
+        }}
         onKeyDownCapture={onKeyDownCapture}
         onKeyDown={settled}
       />
@@ -133,6 +127,20 @@ export function ComboBoxFrame({
       </RACButton>
     </div>
   );
+}
+
+function useRetainedText(state: ComboBoxState | null, controlled: boolean, missing: RefObject<string | undefined>) {
+  const known = useRef<{ key: Key; text: string } | null>(null);
+  useLayoutEffect(() => {
+    if (!state) return;
+    // The value survives removal from the collection, unlike React Aria's selected key.
+    const key = state.value as Key | null;
+    if (key != null && state.selectedItem) known.current = { key, text: state.selectedItem.textValue };
+    else if (known.current?.key !== key) known.current = null;
+    const text = state.selectedItem ? undefined : known.current?.text;
+    missing.current = text;
+    if (!controlled && text && !state.isFocused && state.inputValue === '') state.setInputValue(text);
+  });
 }
 
 /** React Aria's state for a combo box, as its context hands it out. */

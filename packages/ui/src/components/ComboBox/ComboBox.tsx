@@ -140,6 +140,8 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   // Read-only, or disabled with or without a reason: the list shuts, and every change is dropped.
   const held = hold.access.state !== 'enabled';
+  const missingText = useRef<string | undefined>(undefined);
+  const userInput = useRef(false);
   const stateRef = useRef<ComboBoxState | null>(null);
   // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
   // a revert and a form reset as selection changes, which nobody picked.
@@ -164,6 +166,11 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
       // match rather than a reimplementation of it.
       defaultFilter={filter === undefined ? rest.defaultFilter : filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
       allowsEmptyCollection={loadError !== null || (rest.allowsEmptyCollection ?? filter === 'none')}
+      onInputChange={(text) => {
+        const typed = userInput.current;
+        userInput.current = false;
+        rest.onInputChange?.(rest.inputValue !== undefined && text === '' && !typed ? missingText.current ?? text : text);
+      }}
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
       onSelectionChange={(k) => {
@@ -188,6 +195,9 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
       <ComboBoxFrame
         inputRef={ref}
         placeholder={placeholder}
+        controlledInput={rest.inputValue !== undefined}
+        missingText={missingText}
+        userInput={userInput}
         loading={loading}
         pickRef={pickRef}
         repickRef={repickRef}
