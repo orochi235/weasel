@@ -152,10 +152,11 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
       const i = detentOf(next);
       // The pointer has not left the detent it chose, though the list under it changed.
       if (i === undefined || (previewed.current?.index === i && previewed.current.value !== items[i]!.value)) return;
-      const was = (driven.current?.open ? resolve(items, driven.current.now()) : undefined) ?? index;
+      const before = driven.current?.open ? driven.current.now() : { value, index };
+      const was = resolve(items, before) ?? index;
       if (i === was) {
         const detent = items[i]!;
-        if (detent.value !== value) {
+        if (detent.value !== before.value) {
           previewed.current = { value: detent.value, index: i };
           slider.onInput(previewed.current);
         }
