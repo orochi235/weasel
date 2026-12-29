@@ -25,9 +25,10 @@ export function useContainedDismissal(
     };
   }, [root, modal, open]);
 
+  const owned = `[data-weasel-overlay-owner~="${CSS.escape(owner)}"]`;
   const canDismiss = () => roots.get(root)?.at(-1) === modal
     && !layer?.querySelector(POPUP)
-    && !root.querySelector(`:scope > [data-weasel-overlay-owner~="${CSS.escape(owner)}"]:is(${POPUP}), :scope > [data-weasel-overlay-owner~="${CSS.escape(owner)}"] :is(${POPUP})`);
+    && !root.querySelector(`${owned}:is(${POPUP}), ${owned} :is(${POPUP})`);
   const startedHere = useRef(false);
   const allows = (event: PointerEvent) => {
     const target = event.composedPath()[0];

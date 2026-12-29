@@ -147,7 +147,7 @@ export function Dialog(props: DialogProps) {
         isExiting={rest.isExiting}
       >
         <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
-          {({ close }) => <ModalContent>{box(close)}</ModalContent>}
+          {({ close }) => box(close)}
         </RACDialog>
       </ContainedModal>
     );
