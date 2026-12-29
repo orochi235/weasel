@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { pathFromD } from '@weasel-js/geom';
+import { boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import { INHERIT } from '@weasel-js/paint';
+import { sceneDepLookup } from 'canvas/derivedPath';
+import { derivedDepOf } from 'core/scene/effectivePose';
+import { operandOf } from 'core/scene/booleanOfChildren';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
@@ -14,6 +17,24 @@ const BLUE = { color: '#00f', width: 2 } as const;
 const BAR = pathFromD('M0 0 L1 0 L1 1 Z');
 
 describe('readEffectSource', () => {
+  it('reads a turned derived outline in the same frame as a boolean operand', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const source = scene.add({ kind: 'mark', layer: 'main', pose: BOX, data: {} });
+    const id = scene.add({
+      kind: 'mark', layer: 'main', pose: { ...BOX, rotation: Math.PI / 2 }, data: {},
+      dependsOn: [source], derivePath: () => rectPath(0, 0, BOX.width, BOX.height),
+    });
+    for (const dep of [derivedDepOf(scene, id), sceneDepLookup(scene)(id)]) {
+      const effect = readEffectSource(dep!);
+      const outline = operandOf(dep!);
+      for (const path of [effect?.world, outline]) {
+        const bounds = boundsOfPath(path!);
+        expect(bounds.width).toBeCloseTo(BOX.height);
+        expect(bounds.height).toBeCloseTo(BOX.width);
+      }
+    }
+  });
+
   it("lays a source's items in the paint it inherits", () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }],

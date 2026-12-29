@@ -6,6 +6,7 @@
  * stores. A reader of `node.pose` disagrees with the render about where a
  * dragged or derived node is.
  */
+import { poseFrameOf } from '@weasel-js/geom';
 import { deriveRecorded, emptyDepRecord, sameDeps, type DepRecord } from './depMemo';
 import { composesFrames, type PoseComposition } from './composeFrame';
 import { carryPathBy, depFrameRebase, frameAffineOf, pathAsPainted, type DepCarry } from './depFrame';
@@ -289,13 +290,15 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
   get path(): Path | null {
     if (this.shown !== undefined) return pathAsPainted(this.shown, this.pose, this.pose);
     const { source, reading } = this;
-    return resolveDerivedPath(
+    const path = resolveDerivedPath(
       this.posed,
       depsAsRead(source, this.posed, reading),
       (depId) => source.childrenOf(depId),
       PATH_SLOT[reading],
       source,
     );
+    const frame = path === null ? null : poseFrameOf(this.pose);
+    return path !== null && frame !== null ? carryPathBy(path, frame) : path;
   }
 
   get inherited(): InheritedPaint | undefined {
