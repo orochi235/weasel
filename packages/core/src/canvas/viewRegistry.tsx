@@ -35,6 +35,7 @@ export interface SurfaceHandle {
   view(): View;
   /** The canvas's CSS-pixel size. */
   dims(): Dims;
+  layerData?(): unknown;
   /** The stack a view paints through its own camera, unless it narrows it. */
   layers(): readonly RenderLayer<unknown>[];
   requestRedraw(): void;

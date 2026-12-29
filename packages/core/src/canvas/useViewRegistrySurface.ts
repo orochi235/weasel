@@ -62,6 +62,7 @@ export function useViewRegistrySurface(
     return viewRegistry.attachSurface({
       view: () => viewRef.current,
       dims: () => dimsRef.current,
+      layerData: () => helpersRef.current,
       layers: () => surfaceLayersRef.current,
       requestRedraw,
       chromeState: () => helpersRef.current!.getChromeState(),

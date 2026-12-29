@@ -69,12 +69,12 @@ export function useViewDispatchDeps(
     own: ReturnType<typeof useViewOwnDeps>;
     /** What this view answers through its own camera and layer gate, which deps the view brings replace: a 3D
      *  host's projection wins. */
-    projected: Pick<DepSchema, 'nodeAtPoint' | 'worldToClient'>;
+    projected: Pick<DepSchema, 'nodeAtPoint' | 'worldToClient' | 'colorAt'>;
     depRegistryRef: { readonly current: DepRegistry | null };
   },
 ): () => Partial<DepSchema> {
   const broughtRef = useLatest(brought);
-  const { nodeAtPoint, worldToClient } = projected;
+  const { nodeAtPoint, worldToClient, colorAt } = projected;
   return useMemo(() => {
     const own: Partial<DepSchema> = {
       view: viewApi,
@@ -86,7 +86,7 @@ export function useViewDispatchDeps(
     const snapOf = snapsIn(viewId);
     return () => {
       const surface = depRegistryRef.current?.get('snap');
-      return { ...(surface ? { snap: snapOf(surface) } : {}), nodeAtPoint, worldToClient, ...broughtRef.current(), ...own };
+      return { ...(surface ? { snap: snapOf(surface) } : {}), nodeAtPoint, worldToClient, ...(colorAt ? { colorAt } : {}), ...broughtRef.current(), ...own };
     };
-  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, nodeAtPoint, worldToClient, broughtRef, depRegistryRef]);
+  }, [viewId, dispatcher, classifyTarget, viewApi, ingestionApi, nodeAtPoint, worldToClient, colorAt, broughtRef, depRegistryRef]);
 }

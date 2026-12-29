@@ -1,3 +1,5 @@
+import type { ColorAtSource } from './deps/colorAt';
+import type { RenderLayer } from 'core/layers/render';
 /**
  * What {@link useViewHelpers} needs that belongs to the surface rather than to
  * one view: the adapter, the geometry and the bounds resolver.
@@ -53,6 +55,12 @@ export interface SurfaceViewInputs
   /** The surface's chrome-caps rule table, evaluated against a view's own
    *  context. */
   chromeCaps?: ChromeCaps;
+  /** Inputs the declared views share with the surface's document color sampler. */
+  sampling?: Pick<ColorAtSource, 'shaders' | 'imageMinification' | 'flattenTolerance'> & {
+    dpr: number | undefined;
+    sampleLayers: readonly RenderLayer<unknown>[] | undefined;
+    documentLayers: () => readonly RenderLayer<unknown>[];
+  };
   /** The surface's selection, its session's, which every view on it acts on. */
   selectionApi: SelectionApi;
   /** The rotate badge the surface's selection overlay paints, which every

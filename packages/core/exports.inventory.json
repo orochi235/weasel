@@ -2857,7 +2857,7 @@
     "shapeKindInfo": "function",
     "shapeKindsWhere": "function",
     "shapePathOf": "function",
-    "shapePropertiesSchema": "function",
+    "shapePropertiesEntry": "function",
     "shapeSources": "function",
     "shareToolOptions": "function",
     "showDataField": "function",

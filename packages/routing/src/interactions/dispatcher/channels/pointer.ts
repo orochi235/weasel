@@ -24,7 +24,7 @@ import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
 import type { InputEvent } from '../matcher';
 
-type WorldObserver = ((world: { x: number; y: number }) => void) | undefined;
+type WorldObserver = ((world: { x: number; y: number }, viewId: string | null) => void) | undefined;
 
 /** Read through thunks, so each answers for the hook's latest render. */
 export interface PointerInputOptions {
@@ -159,7 +159,8 @@ function createRecognizer(
     leaderPress = before !== undefined && core.keymaps()?.openings?.() !== before ? (ev.pointerId ?? null) : null;
     return result;
   };
-  return createPointerRecognizer({
+  let releaseView: string | null = null;
+  const recognizer = createPointerRecognizer({
     // A press that opened a keymap is spent like one that opened a gesture: the keymap stays open, tapped, for the
     // next input rather than taking the press's own click or drag as it.
     sink: { dispatch, multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) || leaderPress === id },
@@ -174,12 +175,12 @@ function createRecognizer(
     clicks: opts.clicks,
     multitouch: opts.multitouch,
     observer: {
-      click: (world) => { opts.onClick()?.(world); },
+      click: (world) => { opts.onClick()?.(world, releaseView); },
       doubleClick: (world) => {
         const observer = opts.onDoubleClick();
         if (!observer) return;
         doubleClickObserved();
-        observer(world);
+        observer(world, releaseView);
       },
       holdChanged: holdPublisher(core, opts.longPress),
       longPress: () => {
@@ -190,6 +191,18 @@ function createRecognizer(
       },
     },
   });
+  return {
+    ...recognizer,
+    release(sample: PointerSample) {
+      const previous = releaseView;
+      releaseView = core.target().id;
+      try {
+        return recognizer.release(sample);
+      } finally {
+        releaseView = previous;
+      }
+    },
+  };
 }
 
 /** The button a press on `canvas` is taken with, and whether it landed on a

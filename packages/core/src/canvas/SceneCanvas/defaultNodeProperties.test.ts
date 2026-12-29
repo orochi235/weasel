@@ -178,6 +178,21 @@ describe('the stroke leaf\'s nib', () => {
   });
 });
 
+it('edits a fixed-pixel stroke width without changing its dash units', () => {
+  const entry = inferredNodeProperties.find((kind) => kind.name === 'path')!;
+  const appearance = entry.schema.members.appearance as PrefSection;
+  const { children } = appearance.members['data.stroke'] as PrefObject;
+  const { encoding } = children.width as PrefNumber;
+  const stroke = { width: { px: 4 }, dash: [12, 8] };
+  expect(encoding!.read(stroke.width, stroke)).toBe(4);
+  const width = encoding!.write(8, stroke);
+  const prev = { data: { stroke }, pose: {} };
+  const next = { ...prev, data: { stroke: { ...stroke, width } } };
+  expect(entry.settle!(next, prev)).toEqual({
+    ...next, data: { stroke: { width: { px: 8 }, dash: [24, 16] } },
+  });
+});
+
 describe('the stroke leaf\'s trim', () => {
   const strokeLeaf = (): PrefObject => {
     const entry = inferredNodeProperties.find((e) => e.name === 'path')!;
@@ -209,6 +224,8 @@ describe('the stroke leaf\'s trim', () => {
     expect(pace.options.map((o) => o.value)).toEqual(['length', 'anchor']);
     const shown = (held: Record<string, unknown>) => prefIsShown(pace, (path) => held[path]);
     expect(shown({})).toBe(false);
+    expect(shown({ 'data.stroke.trim.start': { length: 10 }, 'data.stroke.trim.end': { anchor: 2 } })).toBe(false);
+    expect(shown({ 'data.stroke.trim.start': { subpath: 1 }, 'data.stroke.trim.end': 0.75 })).toBe(true);
     expect(shown({ 'data.stroke.trim.end': 0.5 })).toBe(true);
     expect(shown({ 'data.stroke.trim.start': 0 })).toBe(true);
   });

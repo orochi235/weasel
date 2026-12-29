@@ -42,6 +42,13 @@ describe('inferredNodeRouting', () => {
     }
   });
 
+  it('routes child consumers as boolean nodes regardless of node kind', () => {
+    const r = createNodeRouting();
+    for (const entry of inferredNodeRouting) r.register(entry);
+    expect(r.classify({}, { kind: 'group', consumesChildren: true })).toBe('boolean');
+    expect(r.classify({}, { kind: 'mark', consumesChildren: true })).toBe('boolean');
+  });
+
   it('defaultNodeRouting still matches by data.kind tag', () => {
     const r = createNodeRouting();
     for (const k of defaultNodeRouting) r.register(k);

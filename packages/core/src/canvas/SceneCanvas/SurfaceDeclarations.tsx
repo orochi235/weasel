@@ -33,7 +33,7 @@ export function SurfaceDeclarations({ views, entries, added }: {
   return (
     <>
       {given.map((v, i) => <CanvasView key={givenKeys[i]} {...v} order={v.order ?? i} />)}
-      {contributed.map((v, i) => <CanvasView key={contributedKeys[i]} {...v} />)}
+      {contributed.map((v, i) => <CanvasView key={contributedKeys[i]} {...v} order={v.order ?? given.length + i} />)}
       {added.map((v, i) => <CanvasView key={addedKeys[i]} {...v} />)}
       {markers.map((m, i) => <ViewMarker key={markerKeys[i]} {...m} />)}
     </>

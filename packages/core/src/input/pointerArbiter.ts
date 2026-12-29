@@ -6,7 +6,7 @@ import type { PointerContextValue, PointerWorldPos } from '@weasel-js/routing/re
 interface Publisher {
   readonly el: HTMLElement;
   readonly held: HeldPointers;
-  readonly locate: (e: PointerEvent) => PointerWorldPos;
+  readonly locate: (e: PointerEvent, released: boolean) => PointerWorldPos;
   /** The document whose moves it hears: the element's, followed when the element is adopted into another. */
   doc: Document | null;
 }
@@ -113,8 +113,8 @@ function createArbiter(store: PointerContextValue) {
     return null;
   };
 
-  const publish = (pub: Publisher, e: PointerEvent): void => {
-    const at = pub.locate(e);
+  const publish = (pub: Publisher, e: PointerEvent, released = false): void => {
+    const at = pub.locate(e, released);
     if (!at) {
       if (owned()?.pointerId === e.pointerId) clearOwner();
       return;
@@ -163,7 +163,7 @@ function createArbiter(store: PointerContextValue) {
     if (!e) {
       if (!over(el, o.clientX, o.clientY, () => o.overElement)) clearOwner();
     } else if (e.type !== 'pointercancel' && over(el, e.clientX, e.clientY, () => e.composedPath().includes(el))) {
-      publish(o.pub, e);
+      publish(o.pub, e, true);
     } else {
       clearOwner();
     }
@@ -171,7 +171,7 @@ function createArbiter(store: PointerContextValue) {
   const presses = createPressWatch(ended);
 
   const arbiter = {
-    add(el: HTMLElement, locate: (e: PointerEvent) => PointerWorldPos): () => void {
+    add(el: HTMLElement, locate: (e: PointerEvent, released: boolean) => PointerWorldPos): () => void {
       const pub: Publisher = { el, held: heldPointers(el), locate, doc: null };
       publishers.add(pub);
       if (!byElement.has(el)) byElement.set(el, pub);

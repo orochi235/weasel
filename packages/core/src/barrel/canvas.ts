@@ -130,7 +130,7 @@ export {
   defaultNodeProperties,
   inferredNodeProperties,
   rotationDegreesUnit,
-  shapePropertiesSchema,
+  shapePropertiesEntry,
   type ShapePropertiesExtras,
 } from '../canvas/SceneCanvas/defaultNodeProperties';
 export { registerPaintStandIn, type KeepPaint, type PaintStandIn } from '../canvas/paintStandIns';

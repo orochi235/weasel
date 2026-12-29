@@ -5,12 +5,36 @@ import type { SurfaceContribution } from '../surfaceContribution';
 import { SurfaceDeclarations } from './SurfaceDeclarations';
 
 const mounted: string[] = [];
-vi.mock('../CanvasView', () => ({ CanvasView: (p: { id: string }) => { mounted.push(`view:${p.id}`); return null; } }));
+const viewOrders = new Map<string, number | undefined>();
+vi.mock('../CanvasView', () => ({
+  CanvasView: ({ id, order }: CanvasViewProps) => {
+    mounted.push(`view:${id}`);
+    viewOrders.set(id, order);
+    return null;
+  },
+}));
 vi.mock('../ViewMarker', () => ({ ViewMarker: (p: { id: string }) => { mounted.push(`marker:${p.id}`); return null; } }));
 
-afterEach(() => { mounted.length = 0; vi.restoreAllMocks(); });
+afterEach(() => { mounted.length = 0; viewOrders.clear(); vi.restoreAllMocks(); });
 
 describe('SurfaceDeclarations', () => {
+  it('updates default paint and hit order when contributed views move', () => {
+    const views = [{ id: 'prop' }] as CanvasViewProps[];
+    const first = { id: 'first' } as CanvasViewProps;
+    const second = { id: 'second' } as CanvasViewProps;
+    const explicit = { id: 'explicit', order: -1 } as CanvasViewProps;
+    const entries = (ordered: CanvasViewProps[]): SurfaceContribution[] => [
+      { id: 'insets', views: ordered },
+      { id: 'pinned', views: [explicit] },
+    ];
+    const { rerender } = render(
+      <SurfaceDeclarations views={views} entries={entries([first, second])} added={[]} />,
+    );
+    expect(Object.fromEntries(viewOrders)).toEqual({ prop: 0, first: 1, second: 2, explicit: -1 });
+    rerender(<SurfaceDeclarations views={views} entries={entries([second, first])} added={[]} />);
+    expect(Object.fromEntries(viewOrders)).toEqual({ prop: 0, first: 2, second: 1, explicit: -1 });
+  });
+
   it('mounts each of two contributions declaring one view or marker id under a key of its own', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const entry = (id: string) => ({ id, views: [{ id: 'inset' }], markers: [{ id: 'pin' }] }) as unknown as SurfaceContribution;
