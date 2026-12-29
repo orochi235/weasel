@@ -7,9 +7,10 @@ it('ends hover when an attached input is replaced or removed', () => {
   const second = document.createElement('div');
   const onLeave = vi.fn();
   const onHover = vi.fn();
-  const { rerender } = renderHook(({ element }: { element: HTMLElement | null }) => {
+  const initialProps: { element: HTMLElement | null } = { element: first };
+  const { rerender } = renderHook(({ element }) => {
     useSurfaceInput({ current: element }, { focusOnPress: false, onHover, onLeave });
-  }, { initialProps: { element: first } });
+  }, { initialProps });
   first.dispatchEvent(new MouseEvent('pointermove'));
   rerender({ element: second });
   expect(onLeave).toHaveBeenCalledTimes(1);
