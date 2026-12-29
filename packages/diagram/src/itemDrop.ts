@@ -115,16 +115,27 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
           const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world, landAt, deps.canDropInto);
           return { drop, gap, verdict: canDrop(item, drop) };
         };
+        let pointer = { ...ctx.world };
+        let generation = participants.generation?.();
         let now = over(ctx);
         let open = true;
         return {
           kind: 'diagram-item-drop',
           onMove(moveCtx) {
+            pointer = { ...moveCtx.world };
+            generation = participants.generation?.();
             now = over(moveCtx);
           },
           overlay(): readonly OngoingOverlay[] | null {
+            if (!open) return null;
+            const current = participants.generation?.();
+            if (current === undefined || generation === undefined || current.length !== generation.length ||
+              current.some((key, i) => !Object.is(key, generation?.[i]))) {
+              now = over({ ...ctx, world: pointer });
+              generation = current;
+            }
             const { drop, gap, verdict } = now;
-            if (!open || verdict === false) return null;
+            if (verdict === false) return null;
             const reason = refusalOf(verdict);
             // Over bare canvas there is nothing to outline, but a refusal still says why at the pointer.
             if (drop.target === null) return reason === null ? null : [{ kind: 'reason', at: drop.at, text: reason }];

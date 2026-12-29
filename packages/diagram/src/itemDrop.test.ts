@@ -43,7 +43,7 @@ function setup(opts: Partial<Parameters<typeof createItemDropAction>[0]> = {}, c
   const invoker = action.invoker!;
   if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
   const carry = (x: number, y: number): OngoingHandle => invoker.start(ctxAt(x, y));
-  return { report, carry, ctxAt };
+  return { scene, report, carry, ctxAt };
 }
 
 describe('the item drop', () => {
@@ -220,4 +220,22 @@ it('uses the view admission rule for both preview and release', () => {
   expect(overlaysOf(handle).some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(false);
   handle.onEnd!(ctxAt(240, 160), 'commit');
   expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'row', container: null, index: null });
+});
+
+it.each([
+  ['locked', (scene: ReturnType<typeof setup>['scene']) => scene.update('row' as never, { locked: true })],
+  ['removed', (scene: ReturnType<typeof setup>['scene']) => scene.remove('row' as never)],
+  ['moved', (scene: ReturnType<typeof setup>['scene']) => scene.setPose('row' as never, { x: 40, y: 900, width: 320, height: 100 })],
+] as const)('refreshes a stationary preview when its container is %s', (_change, change) => {
+  const canDrop = vi.fn((_item: unknown, drop: { container: string | null }) =>
+    drop.container === null ? { refuse: 'No holder' } : true);
+  const { scene, report, carry, ctxAt } = setup({ canDrop });
+  const handle = carry(240, 160);
+  expect(overlaysOf(handle).some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(true);
+  overlaysOf(handle);
+  expect(canDrop).toHaveBeenCalledTimes(1);
+  change(scene);
+  expect(overlaysOf(handle)).toContainEqual({ kind: 'reason', at: { x: 240, y: 160 }, text: 'No holder' });
+  handle.onEnd!(ctxAt(240, 160), 'commit');
+  expect(report).not.toHaveBeenCalled();
 });
