@@ -2,6 +2,7 @@ import type { ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import { fixedPx } from '../properties/fontSize';
 import { dimension } from '../properties/propertyLengths';
+import { INTERPOLATIONS } from '../smil/interpolations';
 import { pathPartsOf, sameCommands, writePathData } from '../smil/smilPathData';
 import { dashesAlike, smilKind, smilValue, type SmilKind } from '../smil/smilValues';
 import { numText } from './easing';
@@ -60,7 +61,9 @@ export function lerpFor(prop: string, a: ClipKey['value'], b: ClipKey['value'], 
   if (typeof x === 'number' && typeof y === 'number') return lerp(x, y, k);
   if (Array.isArray(x) || Array.isArray(y)) {
     if (!Array.isArray(x) || !Array.isArray(y)) return null;
-    const dashes = smilKind(prop) === 'dashes' && x.length > 0 && y.length > 0 && x.length !== y.length;
+    const kind = smilKind(prop);
+    if (kind === 'color') return x.length === 4 && y.length === 4 ? INTERPOLATIONS['svg-color'](x, y, k) : null;
+    const dashes = kind === 'dashes' && x.length > 0 && y.length > 0 && x.length !== y.length;
     const [from, to] = dashes ? dashesAlike([x, y], null).values as number[][] : [x, y];
     return from.length === to.length ? from.map((v, i) => lerp(v, to[i], k)) : null;
   }

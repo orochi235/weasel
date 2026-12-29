@@ -176,6 +176,13 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-stroke-dasharray')).toContain('100% { stroke-dasharray: 6 3 3 3 }');
   });
 
+  it('keeps the hue when cutting a fade to transparent', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.fill': [{ t: 0, value: [1, 0, 0, 1] }, { t: 1000, value: [0, 0, 0, 0] }],
+    }, { duration: 500 }));
+    expect(keyframes(out, 'a-fill')).toContain('100% { fill: rgba(255, 0, 0, 0.5) }');
+  });
+
   it('cuts a color or length tween at the value it shows there, rather than holding its first', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({
       'a.stroke': [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }],
