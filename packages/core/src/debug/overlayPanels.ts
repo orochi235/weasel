@@ -170,6 +170,11 @@ export function emitPanels(out: DrawCommand[], panels: OverlayPanels, dims: Dims
   const layersY = stacked && frame.length ? 2 * MARGIN + panelHeight(frame) : MARGIN;
   const layers = fitRows(layerRows, rowsThatFit(limitAt(layersX) - layersY));
   if (layers.length) emitTextPanel(out, layers, layersX, layersY, theme.layerText, theme.layerTextBg);
-  if (frame.length) emitTextPanel(out, frame, MARGIN, MARGIN, theme.fpsText, theme.fpsTextBg);
+  if (frame.length) {
+    const framePanel = stacked && !layers.length && layerRows.length && frameCapacity > frameMinimum
+      ? [...frame.slice(0, frameCapacity - 1), clip(`… ${layerRows.length} layer rows hidden`, chars)]
+      : frame;
+    emitTextPanel(out, framePanel, MARGIN, MARGIN, theme.fpsText, theme.fpsTextBg);
+  }
   if (hasViewport) emitTextPanel(out, viewport, MARGIN, viewportY, theme.viewport, theme.layerTextBg);
 }
