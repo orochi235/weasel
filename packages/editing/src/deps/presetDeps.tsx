@@ -1,24 +1,26 @@
+import { useMemo } from 'react';
 import type { PresetComponentProps } from '@weasel-js/core';
 import { useLiveOperands } from '@weasel-js/core';
 import { useDepSource } from '@weasel-js/routing/react';
-import { useAreaSelectDepSource } from './areaSelect';
-import { useBooleansAdapterDepSource } from './booleans';
-import { useInsertDepSource } from './insert';
-import { useLassoSelectDepSource } from './lassoSelect';
+import { areaSelectDep } from './areaSelect';
+import { createSceneBooleansAdapter } from './sceneLeaves';
+import { useInsertDepReads } from './insert';
+import { lassoSelectDep } from './lassoSelect';
 import { resizePolicyOf, resizePolicyOptions } from './resizePolicy';
 
 /** Publishes the `areaSelect` and `lassoSelect` deps over the canvas's scene, selection and pickers. */
 export function RegionSelectDeps({ canvas }: PresetComponentProps) {
   const { pick } = canvas;
-  const alphaOf = pick.alphaOf();
-  useAreaSelectDepSource(canvas.scene(), canvas.selection(), canvas.poseDescriptor(), alphaOf, pick.reachable, pick.targetOf, pick.lodFor);
-  useLassoSelectDepSource(canvas.scene(), canvas.selection(), canvas.poseDescriptor(), alphaOf, pick.reachable, pick.targetOf, pick.lodFor);
+  const args = (): Parameters<typeof areaSelectDep> =>
+    [canvas.scene(), canvas.selection(), canvas.poseDescriptor(), pick.alphaOf(), pick.reachable, pick.targetOf, pick.lodFor];
+  useDepSource('areaSelect', () => areaSelectDep(...args()));
+  useDepSource('lassoSelect', () => lassoSelectDep(...args()));
   return null;
 }
 
 /** Publishes the `insert` dep, minting into the canvas's scene with its insert factories. */
 export function InsertDeps({ canvas }: PresetComponentProps) {
-  useInsertDepSource(canvas.scene(), canvas.adapter(), canvas.insertNodeFactories());
+  useInsertDepReads({ scene: canvas.scene, adapter: canvas.adapter, factories: canvas.insertNodeFactories });
   return null;
 }
 
@@ -40,6 +42,9 @@ export function ResizePolicyDeps({ canvas }: PresetComponentProps) {
 /** Publishes the `booleansAdapter` dep over the canvas's path leaves, acting on `operands`. */
 export function BooleansDeps({ canvas }: PresetComponentProps) {
   const operands = useLiveOperands();
-  useBooleansAdapterDepSource(canvas.scene(), operands, canvas.adapter(), canvas.poseDescriptor());
+  const adapter = useMemo(() => createSceneBooleansAdapter({
+    scene: canvas.scene, applier: canvas.adapter, poseDescriptor: canvas.poseDescriptor, operands: () => operands,
+  }), [canvas, operands]);
+  useDepSource('booleansAdapter', () => adapter);
   return null;
 }

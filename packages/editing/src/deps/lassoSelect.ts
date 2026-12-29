@@ -10,7 +10,7 @@ import type { Scene, NodeId, ScenePickSourceOptions } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import { hitTestRect, hitTestLassoPolygon, regionPickOptions } from '@weasel-js/core';
 
-export function useLassoSelectDepSource(
+export function lassoSelectDep(
   scene: Scene<unknown, string, unknown>,
   selection: SelectionApi,
   descriptor?: PoseDescriptor<unknown>,
@@ -23,32 +23,20 @@ export function useLassoSelectDepSource(
   /** What a view draws each node as (`CanvasPickers.lodFor`), so a group drawn as one box is taken as one item.
    *  Absent, every node is tested at full detail. */
   lodFor?: (view?: PickingView) => ScenePickSourceOptions<unknown>['lod'],
-): void {
-  const sceneRef = useLatest(scene);
-  const selectionRef = useLatest(selection);
-  const descriptorRef = useLatest(descriptor);
-  const alphaOfRef = useLatest(alphaOf);
-  const reachableRef = useLatest(reachable);
-  const targetOfRef = useLatest(targetOf);
-  const lodForRef = useLatest(lodFor);
+): LassoSelectDep {
+  const keep = (ids: NodeId[]): NodeId[] => (reachable ? ids.filter((id) => reachable(id)) : ids);
+  return {
+    hitTestLasso: (polygon, mode, view) =>
+      keep(hitTestLassoPolygon(scene, polygon, mode, regionPickOptions(view, alphaOf, lodFor?.(view)), descriptor)),
+    hitTestArea: (bounds, view) =>
+      keep(hitTestRect(scene, bounds, regionPickOptions(view, alphaOf, lodFor?.(view)), descriptor)),
+    ...(targetOf ? { targetOf } : {}),
+    getSelection: () => selection.current as NodeId[],
+    setSelection: (ids) => selection.set(ids as NodeId[]),
+  };
+}
 
-  useDepSource('lassoSelect', (): LassoSelectDep => {
-    const sc = sceneRef.current;
-    const s = selectionRef.current;
-    const d = descriptorRef.current;
-    const a = alphaOfRef.current;
-    const r = reachableRef.current;
-    const t = targetOfRef.current;
-    const l = lodForRef.current;
-    const keep = (ids: NodeId[]): NodeId[] => (r ? ids.filter((id) => r(id)) : ids);
-    return {
-      hitTestLasso: (polygon, mode, view) =>
-        keep(hitTestLassoPolygon(sc, polygon, mode, regionPickOptions(view, a, l?.(view)), d)),
-      hitTestArea: (bounds, view) =>
-        keep(hitTestRect(sc, bounds, regionPickOptions(view, a, l?.(view)), d)),
-      ...(t ? { targetOf: t } : {}),
-      getSelection: () => s.current as NodeId[],
-      setSelection: (ids) => s.set(ids as NodeId[]),
-    };
-  });
+export function useLassoSelectDepSource(...args: Parameters<typeof lassoSelectDep>): void {
+  const latest = useLatest(args);
+  useDepSource('lassoSelect', () => lassoSelectDep(...latest.current));
 }
