@@ -3,7 +3,7 @@
  * on: each ghost through the scene slot's `drawOne`, at the pose and opacity
  * its glide shows, inside the frame of a parent still in the scene.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { clamp01 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -15,10 +15,10 @@ import { definesFrame, effectivePose } from 'core/scene/effectivePose';
 import { hiddenAtOrAbove } from 'core/scene/nodeGates';
 import { sceneAncestors } from 'core/scene/inheritedPaint';
 import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeAsShown';
-import type { RemovedNode } from 'core/scene/poseWrites';
+import type { PoseRemoval, RemovedNode } from 'core/scene/poseWrites';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Departures } from '../../animation/departures';
-import { copyLevels, type CopyLevel } from '../copiesAbove';
+import { copyLevels, ownCopiesOf, type CopyLevel } from '../copiesAbove';
 import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../ghostTree';
 import { isCustomEntry, type LayersMap } from '../layerSlots';
 
@@ -52,6 +52,46 @@ function heldUnder<TData, TLayer extends string, TPose>(
   }
   const containers = [...sceneAncestors((id: never) => scene.get(id), { parent } as Node<TData, TLayer, TPose>)];
   return { frame, levels: copyLevels(scene, parent, poseOf), containers: containers.map((n) => nodeAsShown(scene.overrides, n)) };
+}
+
+/** A report's removed containers, including descendants carried by the reported roots. */
+function removedById<TPose, N>(roots: readonly PoseRemoval<TPose, N>[]): ReadonlyMap<NodeId, RemovedNode<TPose, N>> {
+  const removed = new Map<NodeId, RemovedNode<TPose, N>>();
+  const visit = (r: RemovedNode<TPose, N>) => {
+    removed.set(r.id, r);
+    for (const child of r.children) visit(child);
+  };
+  for (const root of roots) visit(root);
+  return removed;
+}
+
+function heldThrough<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, parent: NodeId | null,
+  gone: ReadonlyMap<NodeId, RemovedNode<TPose, Node<TData, TLayer, TPose>>>,
+  drawnPose: ((node: Node<TData, TLayer, TPose>, pose: TPose) => TPose) | undefined,
+): Held<Node<TData, TLayer, TPose>, TPose> {
+  type N = Node<TData, TLayer, TPose>;
+  const chain: { node: N; pose: TPose; scroll: RemovedNode<TPose, N>['scroll'] }[] = [];
+  for (let id = parent; id !== null;) {
+    const removed = gone.get(id);
+    const live = scene.get(id);
+    if (live) chain.push({ node: nodeAsShown(scene.overrides, live), pose: effectivePose(scene, live), scroll: scene.scroll?.get(id) });
+    else if (removed) chain.push({ node: shownAsRemoved(removed) as N, pose: removed.pose, scroll: removed.scroll });
+    const node: N | undefined = live ?? removed?.node;
+    id = node?.parent ?? null;
+  }
+  const { compose, scroll } = scene.composition;
+  const framed = composesFrames(scene.composition);
+  let frame: TPose | null = null;
+  const levels: CopyLevel[] = [];
+  for (const reading of [...chain].reverse()) {
+    const { node, pose } = reading;
+    const world: TPose = frame === null ? pose : compose(frame, pose);
+    if (framed && definesFrame(node)) frame = reading.scroll && scroll ? scroll(world, reading.scroll) : world;
+    const copies = ownCopiesOf(node, drawnPose ? drawnPose(node, world) : world);
+    if (copies.length > 0) levels.push({ container: node.id, layer: node.layer, copies });
+  }
+  return { frame, levels, containers: chain.map(({ node }) => node) };
 }
 
 /** Removals next to each other that stand under the same copying container, or under none, drawn in one walk. */
@@ -92,8 +132,34 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
   const { departures } = args;
   type N = Node<TData, TLayer, TPose>;
 
+  const placements = useMemo(() => ({
+    held: new WeakMap<object, Held<N, TPose>>(),
+    gone: new WeakMap<object, Map<NodeId, RemovedNode<TPose, N>>>(),
+  }), [args.scene, departures]);
+  useEffect(() => args.scene.onPoseWrite((_writes, removals) => {
+    if (removals.length === 0) return;
+    const scene = args.scene;
+    const slot = slotRef.current;
+    const removed = removedById(removals);
+    const tracking = new Set([...removals, ...departures.shown().map(({ removal }) => removal)]);
+    for (const removal of tracking) {
+      if (removal.parent === null) continue;
+      const gone = placements.gone.get(removal) ?? new Map<NodeId, RemovedNode<TPose, N>>();
+      for (let id: NodeId | null = removal.parent; id !== null;) {
+        const goneNow = removed.get(id);
+        if (goneNow) gone.set(id, goneNow);
+        const node: N | undefined = scene.get(id) ?? gone.get(id)?.node;
+        id = node?.parent ?? null;
+      }
+      if (gone.size > 0) placements.gone.set(removal, gone);
+      if (scene.get(removal.parent) || gone.has(removal.parent)) {
+        placements.held.set(removal, heldThrough(scene, removal.parent, gone, slot && !isCustomEntry(slot) ? slot.drawnPose : undefined));
+      }
+    }
+  }), [args.scene, departures, placements, slotRef]);
+
   return useMemo<RenderLayer<unknown>>(() => {
-    const placed = new WeakMap<object, Held<N, TPose>>();
+    const placed = placements.held;
     return {
       id: 'departure-ghost',
       label: 'Departing nodes',
@@ -130,5 +196,5 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         }));
       },
     };
-  }, [departures, sceneRef, slotRef]);
+  }, [departures, placements, sceneRef, slotRef]);
 }

@@ -58,6 +58,25 @@ describe('useDepartureGhostLayer', () => {
     expect(rectsIn(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([130, 134]);
   });
 
+  it('places a departing child before the first draw, using its ancestors’ final frames', () => {
+    const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
+    const outer = scene.add({ kind: 'group', layer: 'main', pose: at(100), data: null });
+    const parent = scene.add({ kind: 'group', layer: 'main', pose: at(20), data: null, parent: outer });
+    const child = scene.add({ kind: 'mark', layer: 'main', pose: at(4), data: null, parent });
+    const leaving: ShownDeparture<RectPose, N>[] = [];
+    const off = scene.onPoseWrite((_writes, removed) => {
+      for (const removal of removed) if (removal.id === child) leaving.push({ removal, pose: removal.pose, alpha: 1 });
+    });
+    const { result } = renderHook(() => useDepartureGhostLayer({ scene, sceneSlot: { drawOne }, departures: departing(leaving) }));
+    scene.remove(child);
+    scene.setPose(parent, at(30));
+    scene.remove(parent);
+    scene.setPose(outer, at(200));
+    scene.remove(outer);
+    expect(rectsIn(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([234]);
+    off();
+  });
+
   it('keeps a ghost in the frame of a parent that leaves during its glide', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
     const p = scene.add({ kind: 'group', layer: 'main', pose: at(100), data: null });
