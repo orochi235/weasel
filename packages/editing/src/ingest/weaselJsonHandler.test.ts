@@ -208,7 +208,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     const adapter = stubAdapter();
     const c = ctx({ clipboard: { adapter }, point: { x: 300, y: 200 } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
-    expect(adapter.commitPaste.mock.calls[0][2].dropPoint).toEqual({ x: 300, y: 200 });
+    expect(adapter.commitPaste.mock.calls[0][2]?.dropPoint).toEqual({ x: 300, y: 200 });
   });
 
   it('commits the paste through ctx.clipboard.adapter and applies insert + selection ops', async () => {
