@@ -157,7 +157,7 @@ function applyMove(move: Move, scroller: Element, content: ScrolledContent): voi
       return;
     }
     case 'held':
-      writeAll(move.copy, heldStyle(move.source, move.anchor.source, scroller));
+      writeAll(move.copy, heldStyle(move.source, move.anchor.source));
       return;
     default:
       // The copy's scroller stands at its start, where a box stuck to its far edge would stick again.

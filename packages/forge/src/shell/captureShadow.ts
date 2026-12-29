@@ -108,7 +108,7 @@ function copyTopLayer(host: Element, out: Element, capture: Capture): void {
   }
   for (const el of topLayerOrder(capture.topLayer)) {
     const copy = copies.get(el)!;
-    writeAll(copy, { ...heldStyle(el, host, host), ...ON_TOP });
+    writeAll(copy, { ...heldStyle(el, host), ...ON_TOP });
     const backdrop = backdropOf(el, host, capture);
     out.append(...(backdrop ? [backdrop] : []), copy);
   }

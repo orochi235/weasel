@@ -10,11 +10,48 @@ interface Point {
   y: number;
 }
 
-/** How many of the window's pixels one of `el`'s own is drawn as, on a zoomed stage. */
-function scaleOf(el: Element): Point {
-  const { width, height } = el.getBoundingClientRect();
-  const { offsetWidth = 0, offsetHeight = 0 } = el as Partial<HTMLElement>;
-  return { x: offsetWidth && width ? width / offsetWidth : 1, y: offsetHeight && height ? height / offsetHeight : 1 };
+function parentOf(el: Element): Element | null {
+  const root = el.getRootNode();
+  return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+}
+
+function angleInDegrees(value: string): number {
+  const angle = parseFloat(value);
+  if (value.endsWith('turn')) return angle * 360;
+  if (value.endsWith('grad')) return angle * 0.9;
+  if (value.endsWith('rad')) return (angle * 180) / Math.PI;
+  return angle;
+}
+
+function linearTransform(style: CSSStyleDeclaration): DOMMatrix {
+  const matrix = new DOMMatrix();
+  const zoom = parseFloat(style.getPropertyValue('zoom')) || 1;
+  matrix.scaleSelf(zoom, zoom, zoom);
+  if (style.display === 'contents' || style.display === 'inline') return matrix;
+  if (style.rotate && style.rotate !== 'none') {
+    const [first = '0deg', second, third, fourth] = style.rotate.split(' ');
+    const axes = fourth ? [Number(first), Number(second), Number(third)] : [Number(first === 'x'), Number(first === 'y'), Number(first !== 'x' && first !== 'y')];
+    const [x = 0, y = 0, z = 1] = axes;
+    matrix.rotateAxisAngleSelf(x, y, z, angleInDegrees(fourth ?? second ?? first));
+  }
+  if (style.scale && style.scale !== 'none') {
+    const [x = 1, y = x, z = 1] = style.scale.split(' ').map(Number);
+    matrix.scaleSelf(x, y, z);
+  }
+  if (style.transform && style.transform !== 'none') {
+    const own = new DOMMatrix(style.transform);
+    own.m41 = own.m42 = own.m43 = 0;
+    matrix.multiplySelf(own);
+  }
+  return matrix;
+}
+
+/** Converts a viewport displacement into the layout axes of `el`. */
+export function localDisplacement(el: Element, x: number, y: number): Point {
+  let matrix = new DOMMatrix();
+  for (let at: Element | null = el; at; at = parentOf(at)) matrix = linearTransform(getComputedStyle(at)).multiply(matrix);
+  const inverse = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, 0, 0]).inverse();
+  return Number.isFinite(inverse.a) ? inverse.transformPoint({ x, y }) : { x, y };
 }
 
 const PROBE = 'rgb(1, 254, 3)';
@@ -59,23 +96,25 @@ function boxWithInline(el: HTMLElement, values: readonly (readonly [string, stri
 
 /** How far the sticky `el` stands from its place in the flow, in `scroller`'s own pixels. */
 export function stuckOffset(el: Element, scroller: Element): Point {
-  const scale = scaleOf(scroller);
   const [stands, flows] = [el.getBoundingClientRect(), boxWith(el, { position: 'static' })];
-  return { x: (stands.left - flows.left) / scale.x, y: (stands.top - flows.top) / scale.y };
+  return localDisplacement(parentOf(el) ?? scroller, stands.left - flows.left, stands.top - flows.top);
 }
 
 /**
  * What puts a copy of `el` where `el` stands live from `anchor`, whose copy holds it: an absolute box of its laid-out
- * size, before its own transforms. `scaled` is an element at the scale both are drawn at.
+ * size, before its own transforms.
  */
-export function heldStyle(el: Element, anchor: Element, scaled: Element): Record<string, string> {
+export function heldStyle(el: Element, anchor: Element): Record<string, string> {
   const box = boxWith(el, { transform: 'none', translate: 'none', rotate: 'none', scale: 'none' });
-  const [scale, style, border] = [scaleOf(scaled), getComputedStyle(el), getComputedStyle(anchor)];
+  const [style, border] = [getComputedStyle(el), getComputedStyle(anchor)];
   const px = (value: string) => parseFloat(value) || 0;
   // An anchor broken over lines holds a box from the first of them.
   const from = anchor.getClientRects()[0] ?? anchor.getBoundingClientRect();
-  const left = (box.left - from.left) / scale.x - px(border.borderLeftWidth);
-  const top = (box.top - from.top) / scale.y - px(border.borderTopWidth);
+  const center = localDisplacement(anchor, box.x + box.width / 2 - from.x - from.width / 2, box.y + box.height / 2 - from.y - from.height / 2);
+  const held = el as HTMLElement;
+  const frame = anchor as HTMLElement;
+  const left = center.x + (frame.offsetWidth - held.offsetWidth) / 2 - px(border.borderLeftWidth);
+  const top = center.y + (frame.offsetHeight - held.offsetHeight) / 2 - px(border.borderTopWidth);
   // A content box computes as what its scrollbars leave, and is asked for with them.
   const bars = el instanceof HTMLElement && style.boxSizing === 'content-box' ? scrollbarsOf(el, style) : { across: 0, down: 0 };
   return {
