@@ -1,4 +1,3 @@
-import type { ArcTrackShape } from '@weasel-js/geom';
 import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useRun } from '../Run';
 import { useInlineDirection } from '../Along/useRowRun';
@@ -158,7 +157,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} thumbAt={(i) => thumbEls.current[i] ?? null} place={geometry.place} arc={shape.kind === 'arc' && 'arc' in shape ? (shape as ArcTrackShape).arc : undefined} band={bandRef} />
+          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} thumbAt={(i) => thumbEls.current[i] ?? null} place={geometry.place} />
         )}
       </div>,
     );

@@ -456,7 +456,7 @@
 
 /* Its near edge `--drop` past the offset: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
-  transform: var(--on-run) translateY(calc(var(--readout-side, 1) * (var(--_rp-readout-off) + var(--drop, 0px) + 50%))) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--_rp-readout-off) + var(--drop, 0px))) translateY(50%) var(--upright);
 }
 
 /* Never seen: as wide as a thumb, so an empty curved slider insets its span by the thumb it will draw. */
