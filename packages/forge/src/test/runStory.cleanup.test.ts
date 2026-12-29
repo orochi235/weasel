@@ -1,4 +1,5 @@
 import { createElement, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CsfPlayContext } from '../csf/types';
@@ -206,10 +207,15 @@ it('reports a render fault while play is still pending', async () => {
 it.each(['before paint', 'during play'])('keeps the same canvas when the story goes offscreen %s', async (when) => {
   let report = (_isIntersecting: boolean) => {};
   class Intersection {
-    constructor(callback: IntersectionObserverCallback) {
-      report = (isIntersecting) => callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+    constructor(private readonly callback: IntersectionObserverCallback) {}
+    observe(target: Element) {
+      if (!target.matches('.fg-story')) return;
+      report = (isIntersecting) => {
+        flushSync(() => this.callback(
+          [{ isIntersecting, target } as IntersectionObserverEntry], this as unknown as IntersectionObserver,
+        ));
+      };
     }
-    observe() {}
     disconnect() {}
   }
   vi.stubGlobal('IntersectionObserver', Intersection);
@@ -222,11 +228,10 @@ it.each(['before paint', 'during play'])('keeps the same canvas when the story g
   let canvas: HTMLCanvasElement | null = null;
   const Offscreen = story({
     render: () => createElement('canvas'),
-    play: async ({ canvasElement }) => {
+    play: ({ canvasElement }) => {
       expect(canvasElement.querySelector('canvas')).toBe(canvas);
       if (when === 'during play') {
         report(false);
-        await new Promise((resolve) => requestAnimationFrame(resolve));
         expect(canvasElement.querySelector('canvas')).toBe(canvas);
       }
     },
@@ -238,7 +243,6 @@ it.each(['before paint', 'during play'])('keeps the same canvas when the story g
     canvas = document.querySelector('canvas');
     if (when === 'before paint') {
       report(false);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
       expect(document.querySelector('canvas')).toBe(canvas);
     }
     releaseFonts();
@@ -273,8 +277,9 @@ it('aborts a hanging play and unmounts when its caller cancels the run', async (
     await vi.waitFor(() => expect(playing?.reason).toBe(reason));
     await expect(run).rejects.toBe(reason);
     expect(document.querySelector('canvas')).toBeNull();
-  } finally {
+  } catch (error) {
     await runStory(mod, 'Plain', FILE, 'Auto');
     await run.catch(() => {});
+    throw error;
   }
 });
