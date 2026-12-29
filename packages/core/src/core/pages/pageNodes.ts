@@ -252,7 +252,7 @@ export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
   /** Content may sit outside every page. Default off. */
   pasteboard?: boolean;
   /** The layer the run and its pages go on. Default the lower of the one that takes an insert (`insertLayerOf`)
-   *  and the lowest layer a root is on, locked or not, since nothing placed on the pages may sit below them. */
+   *  and the lowest layer that holds content, locked or not, since nothing placed on the pages may sit below them. */
   layer?: TLayer;
 };
 
@@ -278,17 +278,17 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   const s = asAny(scene);
   const { run, ids } = assignPageIds(s, pages);
   return s.batch('Add pages', () => {
-    for (const spec of pageRunSpecs(s, run, pages, options.layer ?? defaultRunLayer(s), options, ids)) s.add(spec);
+    for (const spec of pageRunSpecs(s, run, pages, options.layer ?? defaultRunLayer(s, s.roots.map((id) => s.get(id)!.layer)), options, ids)) s.add(spec);
     return run;
   });
 }
 
 /** The layer a new page run goes on: the lowest of the one that takes an insert (`insertLayerOf`) and every
- *  layer a root is on, since what is placed on the pages may not sit below them. A locked layer is no bar: page
+ *  layer that holds content, since what is placed on the pages may not sit below them. A locked layer is no bar: page
  *  structure ignores layer locks. */
-function defaultRunLayer(scene: AnyScene): string {
+function defaultRunLayer(scene: AnyScene, contentLayers: readonly string[]): string {
   const insert = insertLayerOf(scene)!;
-  return lowestLayerOf(scene, [insert, ...scene.roots.map((id) => scene.get(id)!.layer)]) ?? insert;
+  return lowestLayerOf(scene, [insert, ...contentLayers]) ?? insert;
 }
 
 /** The pages a scene is made with (`SceneOptions.pages`): their list and layout, and the run's layer and
@@ -331,14 +331,15 @@ function* pageRunSpecs(
 export function initialPageSpecs<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   { pages, layout, layer, pasteboard }: InitialPages<TLayer>,
-  initialIds: Iterable<string> = [],
+  initial: readonly Pick<AddNodeSpec<TData, TLayer, TPose>, 'id' | 'layer'>[],
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   requireValidPages(pages, 'createScene');
   requireValidPageLayout(layout, 'createScene');
   const s = asAny(scene);
   const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
-  const { run, ids } = assignPageIds(s, pages, initialIds);
-  return [...pageRunSpecs(s, run, pages, layer ?? insertLayerOf(s)!, options, ids)] as never;
+  const { run, ids } = assignPageIds(s, pages, initial.flatMap(({ id }) => id === undefined ? [] : [id]));
+  const runLayer = layer ?? defaultRunLayer(s, initial.map((spec) => spec.layer));
+  return [...pageRunSpecs(s, run, pages, runLayer, options, ids)] as never;
 }
 
 /** Add `page` at the end of `run`, using a substitute node ID if its requested ID is occupied. */

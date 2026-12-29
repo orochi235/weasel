@@ -27,6 +27,19 @@ describe('a scene made with its pages', () => {
     expect(scene.canUndo()).toBe(false);
   });
 
+  it('puts the page run on a locked layer that holds initial page content', () => {
+    const scene = createScene<null, 'paper' | 'ink'>({
+      systemLayers: [{ id: 'paper', locked: true }, { id: 'ink' }],
+      pages: { pages: [{ id: 'p1', width: 100, height: 50 }] },
+      initial: [
+        { id: asNodeId('box'), parent: PAGE, kind: 'mark', layer: 'paper', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null },
+      ],
+    });
+    expect(scene.get(pageRunOf(scene)!)?.layer).toBe('paper');
+    expect(scene.get(PAGE)?.layer).toBe('paper');
+    expect(scene.get(asNodeId('box'))).toMatchObject({ parent: PAGE, layer: 'paper' });
+  });
+
   it('answers the same placed pages until a page changes', () => {
     const { result } = renderHook(() => {
       const scene = useDoc();
