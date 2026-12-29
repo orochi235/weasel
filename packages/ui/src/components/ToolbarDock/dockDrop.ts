@@ -142,7 +142,7 @@ export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): Doc
         const across = vertical ? (mirrored ? { start: -b.right, end: -b.left } : { start: b.left, end: b.right }) : { start: b.top, end: b.bottom };
         // A bar clear of the line before it, across the dock, starts the next line of a wrapped row.
         const last = lines.at(-1);
-        if (!last || across.start >= last.end) lines.push(across);
+        if (!last || across.start >= last.end || across.end <= last.start) lines.push(across);
         else lines[lines.length - 1] = { start: Math.min(last.start, across.start), end: Math.max(last.end, across.end) };
         return { id: slotBar(bar), at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
       });

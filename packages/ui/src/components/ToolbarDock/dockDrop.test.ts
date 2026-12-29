@@ -99,6 +99,19 @@ describe('dropAt', () => {
     expect(dropAt(boxes, bar, { clientX: 90, clientY: 400 })?.target).toEqual({ dock: 'left', row: 0, index: 0, newRow: true });
   });
 
+  it('finds the wrap line of an RTL column in an LTR side dock', () => {
+    const root = document.createElement('div');
+    root.setAttribute('data-toolbar-dock', '');
+    root.innerHTML = '<div data-dock="left" style="direction:ltr"><div data-dock-row="0" style="direction:rtl"><div data-dock-bar="l1">x</div><div data-dock-bar="l2">x</div><div data-dock-bar="l3">x</div></div></div>';
+    const [dock, row, first, second, wrapped] = root.querySelectorAll('[data-dock], [data-dock-row], [data-dock-bar]');
+    dock!.getBoundingClientRect = row!.getBoundingClientRect = () => new DOMRect(0, 0, 80, 80);
+    first!.getBoundingClientRect = () => new DOMRect(40, 0, 40, 40);
+    second!.getBoundingClientRect = () => new DOMRect(40, 40, 40, 40);
+    wrapped!.getBoundingClientRect = () => new DOMRect(0, 0, 40, 40);
+    const boxes = measureDocks(root, [{ id: 'left', edge: 'left' }]);
+    expect(dropAt(boxes, bar, { clientX: 20, clientY: 10 })?.target).toMatchObject({ index: 2 });
+  });
+
   it('sends a bar to the column drawn on its left with Alt+Left in a right-to-left side dock', () => {
     const layout = { docks: { left: [['l1'], ['b']] }, floating: {} };
     const specs = [{ id: 'left', edge: 'left' as const }];
