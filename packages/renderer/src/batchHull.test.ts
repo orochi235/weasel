@@ -44,6 +44,15 @@ describe('hullOf', () => {
     expect(inside(hull.set, 16383, 30)).toBe(false);
   });
 
+  it('refuses a crossing edge outside the packable origin range but classifies edges outside the viewport', () => {
+    const tile = windowMap(mat3.toUniform(mat3.screenToClip(1000, 256)), [17000, 0], 1000, 256);
+    const polygon = (right: number) => pathFromD(`M -2000 -10 L ${right} -10 L ${right} 300 L -2000 300 Z`);
+    expect(hullOf(polygon(400), ID, tile)).toBeNull();
+    expect(snappedRectOf({ kind: 'rect', x: -2000, y: -10, width: 2400, height: 310 }, ID, tile)).toBeNull();
+    expect(inside(hullOf(polygon(1200), ID, tile)!.set, 17500, 100)).toBe(true);
+    expect(inside(hullOf(polygon(-100), ID, tile)!.set, 17500, 100)).toBe(false);
+  });
+
   it('keeps a diagonal through the far corner when its center projection is outside the viewport', () => {
     const map = windowMap(mat3.toUniform(mat3.screenToClip(16384, 16384)), [0, 0], 16384, 16384);
     const hull = hullOf(pathFromD('M 15000 1384 L 17000 6384 L 17000 1384 Z'), ID, map)!;
