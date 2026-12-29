@@ -62,7 +62,7 @@ const CARRIES: Record<ClipFormat, Partial<Record<SvgNode['kind'], ReadonlySet<st
 };
 
 /** The element a node of each kind is written as, for warnings. */
-const ELEMENTS: Record<SvgNode['kind'], string> = { path: 'a path', group: 'a group', text: 'text', image: 'an image' };
+export const ELEMENTS: Record<SvgNode['kind'], string> = { path: 'a path', group: 'a group', text: 'text', image: 'an image' };
 
 /**
  * Dash properties, written to 7 decimals: a trim's dash is measured on `pathLength="1"`, where 4

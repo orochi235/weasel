@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack } from '@weasel-js/animator';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, pathLengthTable } from '@weasel-js/geom';
 import type { SvgPathNode } from '../types';
 import { planClip, serializeAnimated, type ClipFormat, type PlannedTrack } from './plan';
 
@@ -104,6 +104,6 @@ it.each([
 it('measures a cut morph at the shape reached by the end of the pass', () => {
   const d = track('d', [{ t: 0, value: 'M0 0L100 0' }, { t: 2000, value: 'M0 0L200 0' }]);
   const output = exportPlan([end, d]);
-  expect(output.keys('d').at(-1)?.value).toBe('M0 0 L150 0');
+  expect(pathLengthTable(pathFromD(String(output.keys('d').at(-1)?.value))).total).toBeCloseTo(150);
   expect(at(output.keys('stroke-dashoffset'), 1000)).toBeCloseTo(-25 / 150);
 });

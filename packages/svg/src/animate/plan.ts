@@ -19,7 +19,7 @@ import { withOwnPaints } from './ownPaints';
 import { dashTracksOf, drawnSubpathsOf, holdsFractions, localShapeOf, stillTrimShape, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
 import {
-  clipTimingOf, createWarnOnce, keysForPass, nodeKindsIn, pastEndWarning, planClip, targetOf, writableTracks,
+  clipTimingOf, createWarnOnce, ELEMENTS, keysForPass, nodeKindsIn, pastEndWarning, planClip, targetOf, writableTracks,
   type ClipFormat, type ClipPlan, type Warn,
 } from './clipPlan';
 
