@@ -1,3 +1,4 @@
+import { createHostedAnimator } from '@weasel-js/animator';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
@@ -6,6 +7,16 @@ import { AnimatedTransport } from './AnimatedTransport';
 import { fakeHandle } from './timelineHandle.fixtures';
 
 describe('useTimelinePlayback', () => {
+  it('updates the reverse switch when the animator reverses a paused timeline', () => {
+    const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+    const handle = animator.timeline({ tracks: [], duration: 1000, autoplay: false });
+    renderWithIcons(<AnimatedTransport handle={handle} />);
+    const reverse = screen.getByRole('switch', { name: 'Reverse' });
+    expect(reverse).not.toBeChecked();
+    act(() => animator.setTimeScale(-1));
+    expect(reverse).toBeChecked();
+  });
+
   it('reads a timeline played backward to 0 as stopped', () => {
     const h = fakeHandle();
     h.setTimeScale(-1);
