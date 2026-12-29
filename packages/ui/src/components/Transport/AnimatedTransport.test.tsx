@@ -24,6 +24,20 @@ describe('AnimatedTransport', () => {
     expect(screen.queryByRole('slider', { name: 'Position' })).toBeNull();
   });
 
+  it.each(['Position', 'Rate'])('keeps a canceled handle untouched after a %s drag', (name) => {
+    const h = fakeHandle();
+    renderWithIcons(<AnimatedTransport handle={h} rates={[0.5, 1, 2]} />);
+    const thumb = screen.getByRole('slider', { name });
+    stubRect(thumb.parentElement!, { left: 0, width: 200, right: 200 });
+    fireEvent.pointerDown(thumb, { clientX: name === 'Rate' ? 100 : 0, clientY: 4, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 4, pointerId: 1 });
+    const write = name === 'Rate' ? h.setTimeScale : h.seek;
+    expect(write).toHaveBeenCalledTimes(1);
+    act(() => h.cancel());
+    fireEvent.pointerUp(document, { clientX: 100, clientY: 4, pointerId: 1 });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
   it('ends a scrub begun on one handle when given another', () => {
     const a = fakeHandle();
     const b = fakeHandle();

@@ -1,7 +1,9 @@
 .transport {
   display: flex;
   align-items: center;
-  gap: var(--wzl-space-4);
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: var(--wzl-space-2) var(--wzl-space-4);
   padding: var(--wzl-space-2) var(--wzl-space-3);
   border-bottom: 1px solid var(--wzl-border);
   background: var(--wzl-surface-raised);
@@ -31,9 +33,7 @@
   color: var(--wzl-accent-fg);
 }
 
-/* The playhead rewrites this every frame and gains a digit at 10s. Its sizer
-   holds the cell at the widest of its readings at the start and the end, so a
-   transport sized to its content does not widen; last in the row, it also takes whatever slack the row has. */
+
 .time {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   display: inline-grid;
@@ -42,7 +42,9 @@
   color: var(--wzl-fg-muted);
 }
 
-.rate { display: inline-flex; align-items: center; gap: var(--wzl-space-3); color: var(--wzl-fg-muted); }
+.time > * { justify-self: end; inline-size: max-content; white-space: nowrap; }
+
+.rate { display: inline-flex; flex: none; align-items: center; gap: var(--wzl-space-3); color: var(--wzl-fg-muted); }
 
 .rateSlider { width: 88px; }
 

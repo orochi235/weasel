@@ -155,6 +155,12 @@ describe('Transport', () => {
     expect(container.textContent).toContain('4 fps');
   });
 
+  it.each([0.125, 0.004, 0.999])('reads and speaks a fractional rate of %s', (rate) => {
+    const { container } = renderWithIcons(<Transport {...props} rate={rate} />);
+    expect(container.querySelector('data:not([aria-hidden] *)')).toHaveTextContent(`${rate}x`);
+    expect(screen.getByRole('slider', { name: 'Rate' })).toHaveAttribute('aria-valuetext', `${rate} times`);
+  });
+
   it('speaks the rate rather than the detent index', () => {
     renderWithIcons(<Transport {...props} rate={4} />);
     expect(screen.getByRole('slider', { name: /rate/i })).toHaveAttribute('aria-valuetext', '4 times');

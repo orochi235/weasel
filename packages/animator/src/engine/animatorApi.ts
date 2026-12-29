@@ -27,7 +27,7 @@ import { startOffsetTween } from './offsetTween';
 import { startPhysics } from './physicsAnimation';
 import { timeScaleOf, type Table } from './table';
 import { checkTweenMs, startTween } from './tweenAnimation';
-import type { Emitter } from '@weasel-js/registry';
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 
 /** What {@link createAnimatorApi} needs of the animator around it. */
 export interface ApiHost {
@@ -74,7 +74,7 @@ function liveRows(table: Table): LiveAnimation[] {
   return rows;
 }
 
-function startTimeline(host: ApiHost, o: TimelineOptions): ReturnType<Animator['timeline']> {
+function startTimeline(host: ApiHost, o: TimelineOptions, watchDirection: Emitter['subscribe']): ReturnType<Animator['timeline']> {
   const { ctx, table, hub } = host;
   const id = ctx.nextId();
   const info = (): AnimationInfo | undefined => {
@@ -106,13 +106,14 @@ function startTimeline(host: ApiHost, o: TimelineOptions): ReturnType<Animator['
   }, hold, table.direction, () => {
     const a = table.animations.get(id);
     return a ? { paused: a.heldPaused, timeScale: a.heldScale } : UNHELD;
-  });
+  }, watchDirection);
 }
 
 /** The animator's public surface over its table, clock, and primitives. */
 export function createAnimatorApi(host: ApiHost): Animator {
   const { ctx, table, clock, hub, handoffs } = host;
   const { animations } = table;
+  const directionChanged = createEmitter();
   const createSupervisor = supervisors({
     nextId: ctx.nextId,
     issued: ctx.issued,
@@ -175,7 +176,10 @@ export function createAnimatorApi(host: ApiHost): Animator {
       const scale = timeScaleOf(s);
       handoffs.settle();
       if ((scale < 0) === (clock.timeScale < 0)) clock.timeScale = scale;
-      else table.turn(() => { clock.timeScale = scale; });
+      else {
+        table.turn(() => { clock.timeScale = scale; });
+        directionChanged.emit();
+      }
       handoffs.retime();
     },
     timeScale: () => clock.timeScale,
@@ -198,7 +202,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
         factory as never,
         staggerOpts,
       )) as Animator['stagger'],
-    timeline: (o: TimelineOptions) => startTimeline(host, o),
+    timeline: (o: TimelineOptions) => startTimeline(host, o, directionChanged.subscribe),
     colorOverrides: host.colorOverrides,
     trimOverrides: host.trimOverrides,
     onTick: (cb) => host.subscribers.subscribe(cb),

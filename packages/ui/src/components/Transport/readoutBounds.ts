@@ -1,22 +1,41 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { watchResize } from '@weasel-js/react';
+import { layoutWidth } from '../Along/layoutWidth';
 
-/** The most readings a readout's sizer keeps, oldest dropped first. */
-const KEPT = 64;
-
-/** Where the sizer samples a reading between `start` and the end: every tenth of the duration. */
 const SPREAD = 10;
 
-/** The readings a readout over `[start, start + duration]` sizes its cell from: `read` at both ends and at a spread
- *  of points between, since a custom reading need not be widest at an end. Readings seen while mounted are kept, so
- *  the cell only grows. */
-export function useReadoutBounds(read: (playhead: number) => string, start: number, duration: number): readonly string[] {
-  const samples = [read(start), read(start + duration)];
+/** Readings used to size the cell before playback shows them. */
+export function readoutSamples(read: (playhead: number) => string, start: number, duration: number): readonly string[] {
+  const samples = [read(start)];
   if (Number.isFinite(duration)) {
-    for (let i = 1; i < SPREAD; i++) samples.push(read(start + (duration * i) / SPREAD));
+    samples.push(read(start + duration));
+    for (let i = 1; i < SPREAD; i++) samples.push(read(start + duration * (i / SPREAD)));
   }
-  const [kept, setKept] = useState<readonly string[]>([]);
-  const bounds = [...new Set([...kept, ...samples])].slice(-KEPT);
-  const grew = bounds.length !== kept.length || bounds.some((text, i) => text !== kept[i]);
-  if (grew) setKept(bounds);
-  return bounds;
+  return [...new Set(samples)];
+}
+
+/** Keep the widest measured reading in em so the reserve scales with the text. */
+export function useReadoutWidth(): {
+  cell: RefObject<HTMLSpanElement | null>;
+  shown: RefObject<HTMLSpanElement | null>;
+  samples: RefObject<HTMLSpanElement | null>;
+} {
+  const cell = useRef<HTMLSpanElement>(null);
+  const shown = useRef<HTMLSpanElement>(null);
+  const samples = useRef<HTMLSpanElement>(null);
+  const widest = useRef(0);
+
+  const measure = () => {
+    if (!cell.current || !shown.current || !samples.current) return;
+    const font = Number.parseFloat(getComputedStyle(cell.current).fontSize);
+    const width = Math.max(layoutWidth(shown.current), layoutWidth(samples.current));
+    const em = width / font;
+    if (em > widest.current) {
+      widest.current = em;
+      cell.current.style.minInlineSize = `${em}em`;
+    }
+  };
+  useLayoutEffect(measure);
+  useLayoutEffect(() => watchResize([shown.current, samples.current], measure), []);
+  return { cell, shown, samples };
 }

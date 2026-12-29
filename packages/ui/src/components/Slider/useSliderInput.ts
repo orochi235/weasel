@@ -1,4 +1,5 @@
-import { useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { SliderDragState } from './sliderDragState';
+import { useContext, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { markPressed } from '../InlineRange/pressedRanges';
@@ -27,6 +28,7 @@ const keepTaken = (e: ReactPointerEvent): void => { if (e.nativeEvent.defaultPre
 /** A slider's drags, regions, presses, and keys unless it refuses them, each an edit from the one `edits`: while one is open the
  *  rest start nothing. */
 export function useSliderInput<T extends Thumb>({ props, edits, refuses, span, scale, geometry, trackRef, thumbAt, keyDirection, direction }: SliderInputArgs<T>) {
+  const dragState = useLatest(useContext(SliderDragState));
   const { thumbs, step, constraint } = props;
   const { stops, min, max } = span;
   // A thumb that draws itself differently while held is found again in each render's list.
@@ -39,6 +41,7 @@ export function useSliderInput<T extends Thumb>({ props, edits, refuses, span, s
       pressed = thumb && trackRef.current;
       if (pressed) markPressed(pressed, true);
       setHeld(thumb);
+      dragState.current?.(thumb !== null);
     });
   });
   useControlDrags(trackRef, drags);
