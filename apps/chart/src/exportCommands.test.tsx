@@ -69,8 +69,10 @@ beforeAll(() => {
     { x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON: () => ({}) },
   );
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // The session's last save, run on unmount, lands a task later; clear storage after it.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   saved.length = 0;
   png.mockClear();
   pdf.mockClear();
