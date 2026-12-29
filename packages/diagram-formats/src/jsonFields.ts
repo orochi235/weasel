@@ -26,7 +26,7 @@ export const JSON_COVERAGE: GraphCoverage = {
     divider: { inset: 'kept' },
   },
   edge: {
-    id: 'kept', from: 'kept', to: 'kept', fromPort: 'kept', toPort: 'kept', label: 'kept', endLabels: 'kept', labelPlacement: 'kept', router: 'kept',
+    id: 'kept', from: 'kept', to: 'kept', fromPort: 'kept', toPort: 'kept', label: 'kept', endLabels: 'kept', endLabelPlacements: 'kept', labelPlacement: 'kept', router: 'kept',
     waypoints: 'kept', routed: 'kept', routedPorts: 'kept', style: 'kept', colors: 'kept',
   },
   edgeStyle: { stroke: 'kept', width: 'kept', dash: 'kept', markerStart: 'kept', markerEnd: 'kept', label: 'kept', trim: 'kept' },

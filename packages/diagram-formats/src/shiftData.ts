@@ -12,11 +12,16 @@ function shiftPlacement(label: DiagramLabel, by: Vec2): DiagramLabel {
 /** `e` with its waypoints, laid-out route, and label points moved by `by`. */
 export function shiftEdge(e: DataEdge, by: Vec2): DataEdge {
   if (by.x === 0 && by.y === 0) return e;
+  const ends = e.endLabelPlacements;
   return {
     ...e,
     ...(e.waypoints !== undefined ? { waypoints: e.waypoints.map((p) => shift(p, by)) } : {}),
     ...(e.routed !== undefined ? { routed: e.routed.map((p) => shift(p, by)) } : {}),
     ...(e.labelPlacement !== undefined ? { labelPlacement: shiftPlacement(e.labelPlacement, by) } : {}),
+    ...(ends !== undefined ? { endLabelPlacements: {
+      ...(ends.from !== undefined ? { from: shiftPlacement(ends.from, by) } : {}),
+      ...(ends.to !== undefined ? { to: shiftPlacement(ends.to, by) } : {}),
+    } } : {}),
   };
 }
 
