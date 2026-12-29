@@ -1,10 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi } from '@weasel-js/routing';
-import { asNodeId, type Node, type NodeId, type Scene } from 'core/scene/types';
+import type { Node, NodeId, Scene } from 'core/scene/types';
 import { useLegalSelection } from 'core/selection/legalSelection';
 import { readOnlySelection } from 'core/selection/readOnlySelection';
 import { isSelectionApi, type SelectionFactory } from 'core/selection/selectionContract';
+import { useSeedSelection } from 'core/selection/useSeedSelection';
 import { usePublishSceneSelection } from 'core/selection/usePublishSceneSelection';
 import { viewerSelection } from 'core/selection/viewerSelection';
 import type { SceneCanvasProps } from './props';
@@ -42,23 +43,10 @@ export function useCanvasSelection<TData, TLayer extends string, TPose>(args: {
   })), [describeKind, kindOf]);
   const live = useLatest(options ?? {});
   const own = useMemo(() => (factory ? factory(scene, () => live.current) : viewerSelection(scene)), [factory, scene, live]);
-  useSyncExternalStore(scene.subscribe, () => scene.getSelection());
-  useSeed(scene, options?.initial);
+  const ids = useSyncExternalStore(scene.subscribe, () => scene.getSelection());
+  useSeedSelection(scene, options?.initial, ids);
   const base = useLegalSelection(supplied ?? own, scene);
   const selection = selectable ? base : readOnlySelection(base);
   usePublishSceneSelection(scene, selection.current as readonly NodeId[], describe);
   return selection;
-}
-
-/** Seed an empty `scene` with the `initial` passed beside it, once per scene, so returning to one does not seed it again:
- *  a scene that already holds a selection keeps it. In a layout effect, not during render, since the scene has other subscribers. */
-function useSeed(scene: Scene<unknown, string, unknown> | Scene<never, never, never>, initial: readonly (NodeId | string)[] | undefined): void {
-  const latest = useLatest(initial);
-  const seeded = useRef(new WeakSet<object>()).current;
-  useLayoutEffect(() => {
-    if (seeded.has(scene)) return;
-    seeded.add(scene);
-    const ids = latest.current;
-    if (ids && ids.length > 0 && scene.getSelection().length === 0) scene.setSelection(ids.map(asNodeId));
-  }, [scene, latest, seeded]);
 }

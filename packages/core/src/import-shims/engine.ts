@@ -166,6 +166,7 @@ export { useEditingSession } from '../core/scene/useEditingSession';
 export type { FoldsRigidly, QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';
 export type { PlacedSpec } from '../core/scene/worldSave';
+export { useSeedSelection } from '../core/selection/useSeedSelection';
 export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core/selection/selectionContract';
 export { viewerSelection } from '../core/selection/viewerSelection';
 export { KIT_SHAPE_KINDS, SHAPE_KINDS, kitShapeKindsOf, shapeKindInfo, shapeKindsWhere } from '../core/shapeKinds';
