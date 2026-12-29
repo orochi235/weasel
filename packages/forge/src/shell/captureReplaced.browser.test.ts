@@ -144,3 +144,12 @@ test('a paused video seek back to zero keeps the poster dismissed', async () => 
     stop();
   }
 });
+
+test('a transparent canvas pixel and an opaque black pixel have distinct alpha', async () => {
+  const host = hostOf('<canvas width="20" height="20"></canvas>');
+  host.style.background = 'transparent';
+  const canvas = host.querySelector('canvas')!;
+  canvas.getContext('2d')!.fillRect(0, 0, 10, 20);
+  const picture = await pictureOf(host);
+  expect([picture.rgbaAt(canvas, 5, 5), picture.rgbaAt(canvas, 15, 5)]).toEqual(['0,0,0,255', '0,0,0,0']);
+});
