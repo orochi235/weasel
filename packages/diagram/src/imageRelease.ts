@@ -4,6 +4,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useReleaseOnUnmount } from './releaseOnUnmount';
 
 type Image = { src: string; previous?: string };
+const slotKeys = new WeakMap<Image, string>();
+
+/** Identifies an unnamed image slot within a particular body row structure. */
+export function imageSlot<T extends Image>(image: T, key: string): T {
+  slotKeys.set(image, key);
+  return image;
+}
+
 type WithImage = { id?: unknown; data?: unknown };
 
 const imageOf = (s: WithImage): Image | undefined => {
@@ -22,11 +30,14 @@ export function withPreviousImages<T extends WithImage>(specs: readonly T[], bef
   return specs.map((s) => {
     const image = imageOf(s);
     const was = image === undefined ? undefined : before.get(s.id);
-    if (image === undefined || was === undefined) return s;
+    if (image === undefined || was === undefined || slotKeys.get(image) !== slotKeys.get(was)) return s;
     // Only a picture still decoded stands in: one released since, after its replacement failed, draws nothing.
     const previous = was.src === image.src ? ready(was.previous) : ready(was.src) ?? ready(was.previous);
     if (previous === undefined || previous === image.previous) return s;
-    return { ...s, data: { ...(s.data as object), image: { ...image, previous } } };
+    const held = { ...image, previous };
+    const key = slotKeys.get(image);
+    if (key !== undefined) imageSlot(held, key);
+    return { ...s, data: { ...(s.data as object), image: held } };
   });
 }
 

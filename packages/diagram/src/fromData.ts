@@ -22,6 +22,7 @@ import { warnIgnoredRegionFields, warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
 import { scenePageSplits } from './dataPages';
+import { imageSlot } from './imageRelease';
 import { dataLabelPlacement, dataRouteTraitOf, edgeSpecs, wireLabels } from './dataEdges';
 import {
   DEFAULT_NODE_STYLE, outlineOf,
@@ -90,8 +91,11 @@ function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom
 }
 
 /** The scene node of slot `row`, the body's `bodyRow`th: its image, else an empty frame for one with an id, else none. */
-function slotData(row: Extract<Row, { kind: 'slot' }>, bodyRow: number, style: NodeStyle): DiagramSceneData | null {
-  if (row.image !== undefined) return { image: { ...row.image }, bodyRow };
+function slotData(row: Extract<Row, { kind: 'slot' }>, bodyRow: number, style: NodeStyle, rowKinds: string): DiagramSceneData | null {
+  if (row.image !== undefined) {
+    const image = { ...row.image };
+    return { image: row.id === undefined ? imageSlot(image, `${bodyRow}:${rowKinds}`) : image, bodyRow };
+  }
   return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME } }, stroke: { paint: { color: style.stroke }, width: 1 } };
 }
 
@@ -101,6 +105,7 @@ function nodeSpecs(
   look: { style: NodeStyle; text: (row: Row | undefined) => DiagramTextStyle; measure: MeasureRowText },
 ): DiagramSpec[] {
   const { style } = look;
+  const rowKinds = body.rows.map((row) => row.kind).join(',');
   const textData = (text: string, row: Row | undefined): DiagramSceneData =>
     ({ text, style: look.text(row), fill: { paint: { color: rowTextColor(row, style) } } });
   const built = buildBody<DiagramSceneData, 'main', RectPose>(body, box, {
@@ -119,7 +124,7 @@ function nodeSpecs(
     }),
     row: (text, at) =>
       at.row.kind === 'slot'
-        ? slotData(at.row, at.index, style)
+        ? slotData(at.row, at.index, style, rowKinds)
         : text === '' ? null : { ...textData(text, at.row), bodyRow: at.index, ...(at.row.kind === 'field' ? { bodyField: at.row.label } : {}) },
     aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
     portLabel: (text, at) => ({ ...textData(text, undefined), bodyPort: at.port.id }),

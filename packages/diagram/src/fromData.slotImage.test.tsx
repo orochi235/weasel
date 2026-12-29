@@ -58,6 +58,21 @@ describe('a swapped picture', () => {
     expect(withPreviousImages([spec('c')], new Map([['n/0', { src: 'b', previous: 'a' }]]))[0]!.data.image).toEqual({ src: 'c', previous: 'a' });
   });
 
+
+  it.each([undefined, 'first'])('matches an image across a row insertion only with an explicit id (%s)', async (id) => {
+    getImageBitmap('a');
+    getImageBitmap('other');
+    await flush();
+    const build = (insert: boolean) => diagramScene({ nodes: [node([
+      ...(insert ? [{ kind: 'label' as const, text: 'new row' }] : []),
+      { kind: 'slot', height: 20, ...(id === undefined ? {} : { id }), image: { src: insert ? 'b' : 'a' } },
+      { kind: 'slot', height: 20, image: { src: 'other' } },
+    ])], edges: [] }, { layout: 'none' });
+    const { result, rerender } = renderHook(({ specs }) => useHeldImages(specs), { initialProps: { specs: build(false) } });
+    rerender({ specs: build(true) });
+    expect(result.current.find((s) => s.data.image?.src === 'b')?.data.image?.previous).toBe(id === undefined ? undefined : 'a');
+  });
+
   it('holds the old picture until the new one decodes, then frees it', async () => {
     const { result, rerender, unmount } = renderHook(({ specs }) => {
       const held = useHeldImages(specs);
