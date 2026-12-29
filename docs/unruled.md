@@ -11188,9 +11188,9 @@ Calls the lanes made without a ruling:
   one of the story's own knobs changes, so it runs twice for a trial that opens on a throw
   (`forge.shell.frames~b2` D29).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a scrolled panel's sticky, fixed, and
-  outside-held absolute boxes where the screen shows them. In the picture a stuck box is a relative one, and a fixed or
-  absolute box carried inside a row of the panel is an absolute one of its laid-out size. A sticky `::before` or
-  `::after` moves with the content (`forge.shell.frames~b2` D22, D30, D40, D45).
+  outside-held absolute boxes where the screen shows them. A stuck element or generated box is positioned relative
+  to its place in the flow. A generated box that cannot be measured keeps its computed style
+  (`forge.shell.frames~b2` D22, D30, D40, D45; scour fix 2462 D87).
 - 2026-12-29 (the fixer's call, scour fix 2462): a scrolled panel's capture draws scrollbar tracks and thumbs
   in the room they take live, with each thumb placed and sized from the scroll offset and range. Bars lying
   over the content are omitted. This applies to panels and leaves the text field and textarea rule above in place (D88).

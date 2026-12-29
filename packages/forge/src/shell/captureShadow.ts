@@ -5,6 +5,7 @@ import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
 import { holdsFixed, keepScroll, keepStuck, type Shown } from './captureScroll';
+import { stickyPseudoOffset } from './captureStickyPseudo';
 import { inTopLayer, topLayerOrder } from './captureTopLayer';
 
 /** What a copy is made with, and the rules it needs beside its inlined styles: each pseudo-element an element showed. */
@@ -91,32 +92,40 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
     const rule = (selector: string, body: string) => void capture.rules.push(`${selector}{${body}}`);
     const mark = () => `[${MARK}="${markOf(pseudoHost, capture)}"]`;
     restatePseudos(el, capture.baselines, rule, mark);
-    if (!holds) keepViewportPseudos(el, capture.host, rule, mark);
+    keepGeneratedPositions(el, capture, holds, rule, mark);
   }
   keepLive(el, out);
 }
 
-function keepViewportPseudos(
+function keepGeneratedPositions(
   el: Element,
-  host: HTMLElement,
+  { host, unscrolled }: Capture,
+  held: boolean,
   rule: (selector: string, body: string) => void,
   mark: () => string,
 ): void {
-  for (const name of ['::before', '::after']) {
+  for (const name of ['::before', '::after'] as const) {
     const style = getComputedStyle(el, name);
-    if (style.position !== 'fixed' || style.content === 'none' || style.content === 'normal') continue;
-    const rect = host.getBoundingClientRect();
-    const [x, y] = [rect.left + host.clientLeft, rect.top + host.clientTop];
-    const viewport = host.ownerDocument.documentElement;
-    const edge = (value: string, offset: number) => value === 'auto' ? 'auto' : `calc(${value} + ${offset}px)`;
-    const inset = [
-      edge(style.top, -y),
-      edge(style.right, x + host.clientWidth - viewport.clientWidth),
-      edge(style.bottom, y + host.clientHeight - viewport.clientHeight),
-      edge(style.left, -x),
-    ].join(' ');
-    rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `inset:${inset} !important`);
+    const sticky = stickyPseudoOffset(el, name, style, unscrolled);
+    if (sticky !== undefined) {
+      rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `position:relative !important;inset:${sticky} !important`);
+    } else if (!held && style.position === 'fixed' && style.content !== 'none' && style.content !== 'normal') {
+      rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `inset:${fixedPseudoInsets(style, host)} !important`);
+    }
   }
+}
+
+function fixedPseudoInsets(style: CSSStyleDeclaration, host: HTMLElement): string {
+  const rect = host.getBoundingClientRect();
+  const [x, y] = [rect.left + host.clientLeft, rect.top + host.clientTop];
+  const viewport = host.ownerDocument.documentElement;
+  const edge = (value: string, offset: number) => value === 'auto' ? 'auto' : `calc(${value} + ${offset}px)`;
+  return [
+    edge(style.top, -y),
+    edge(style.right, x + host.clientWidth - viewport.clientWidth),
+    edge(style.bottom, y + host.clientHeight - viewport.clientHeight),
+    edge(style.left, -x),
+  ].join(' ');
 }
 
 /**

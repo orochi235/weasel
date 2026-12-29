@@ -151,3 +151,16 @@ test('a captured scrollbar thumb shows the scroll position', async () => {
   const picture = await pictureOf(host);
   expect([10, 50, 90].map((y) => picture.at(box, 92, y))).toEqual(['0,0,255', '0,255,0', '0,0,255']);
 });
+
+test.each([false, true])('generated sticky headers and footers stay in place in the main scroller (%s)', async (main) => {
+  const css = '<style>.generated::before,.generated::after{content:"";display:block;position:sticky;height:20px}' +
+    '.generated::before{top:0;background:red}.generated::after{bottom:0;background:blue}</style>';
+  const host = storyHost(main ? css + ROWS : css + scroller(ROWS), 400, 100);
+  added.push(host);
+  const box = host.querySelector<HTMLElement>(main ? '.fg-story__scroll' : '.scroller')!;
+  box.classList.add('generated');
+  box.style.cssText = 'height:100px;overflow:auto;scrollbar-width:none';
+  box.scrollTop = 70;
+  const picture = await pictureOf(host);
+  expect([10, 90].map((y) => picture.at(box, 5, y))).toEqual(['255,0,0', '0,0,255']);
+});
