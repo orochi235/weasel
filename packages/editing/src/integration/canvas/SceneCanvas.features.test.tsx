@@ -11,7 +11,7 @@ import { useSelection } from '../../selection/useSelection';
 import * as corePresets from '@weasel-js/core/presets';
 import type { FeaturePreset, CanvasHelpers, Scene, NodeId, ToolsApi } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import { polygonFromPoints } from '@weasel-js/geom';
+import { polygonFromPoints, rectPath, type RectPath } from '@weasel-js/geom';
 import { useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { Action, SelectionApi } from '@weasel-js/routing';
 import { KIT_STANDARD_ACTION_IDS } from '@weasel-js/editing';
@@ -19,11 +19,12 @@ import { drawPreset, pickPreset, transformPreset } from '../../presets/composite
 import { editPreset } from '../../presets/edit';
 import { insertPreset } from '../../presets/insert';
 import { booleansPreset } from '../../presets/booleans';
+import { applyBooleanOp } from '../../booleans/booleans';
 import { selectPreset } from '../../presets/select';
 import { selectToolsOfferedPreset, shapeToolsOfferedPreset } from '../../presets/tools';
 import { movePreset, outlinePreset, resizePreset, rotatePreset } from '../../presets/transform';
 
-type D = { kind: 'rect' };
+type D = { kind: 'rect'; path?: RectPath };
 type L = 'main';
 type P = { x: number; y: number; width: number; height: number; rotation: number };
 
@@ -38,12 +39,12 @@ beforeAll(() => {
   proto.releasePointerCapture = vi.fn();
 });
 
-function makeScene(): { scene: Scene<D, L, P>; id: NodeId } {
+function makeScene(data: D = { kind: 'rect' }): { scene: Scene<D, L, P>; id: NodeId } {
   const s = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
   let id!: NodeId;
   s.batch('seed', () => {
     id = s.add({
-      kind: 'mark', data: { kind: 'rect' }, layer: 'main' as L,
+      kind: 'mark', data, layer: 'main' as L,
       pose: { x: 0, y: 0, width: 50, height: 50, rotation: 0 } as P,
     });
   });
@@ -433,7 +434,11 @@ describe('<SceneCanvas pathEdit>', () => {
 
 it('reads the replacement canvas inputs after a single commit', () => {
   const a = makeScene();
-  const b = makeScene();
+  const data = { kind: 'rect' as const, path: rectPath(0, 0, 50, 50) };
+  const b = makeScene(data);
+  const peer = b.scene.add({
+    kind: 'mark', layer: 'main', data, pose: { x: 35, y: 0, width: 50, height: 50, rotation: 0 },
+  });
   const oldFactory = vi.fn(() => ({ data: { kind: 'rect' as const } }));
   const newFactory = vi.fn(() => ({ data: { kind: 'rect' as const } }));
   const features = [insertPreset, selectToolsOfferedPreset, booleansPreset];
@@ -462,9 +467,13 @@ it('reads the replacement canvas inputs after a single commit', () => {
   const booleans = registry.get('booleansAdapter')!;
   expect(area.getSelection()).toEqual([]);
   expect(lasso.getSelection()).toEqual([]);
-  act(() => { lasso.setSelection([b.id]); });
-  expect(currentSelection.get()).toEqual([b.id]);
+  const box = { x: -1, y: -1, width: 100, height: 70 };
+  expect(area.hitTestArea(box)).toContain(peer);
+  expect(lasso.hitTestArea(box)).toContain(peer);
+  act(() => { lasso.setSelection([b.id, peer]); });
+  expect(currentSelection.get()).toEqual([b.id, peer]);
   expect(booleans.getNode(b.id)).toBe(b.scene.get(b.id));
+  act(() => { expect(applyBooleanOp(booleans, 'union').kind).toBe('applied'); });
   act(() => { registry.get('insert')!.commit({ x: 60, y: 60, width: 10, height: 10 }, { kind: 'rect' }); });
   expect(oldFactory).not.toHaveBeenCalled();
   expect(newFactory).toHaveBeenCalledOnce();
