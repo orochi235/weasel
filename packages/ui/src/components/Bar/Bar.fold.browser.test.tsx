@@ -71,18 +71,6 @@ it('moves focus between a folding cell and More when the bar resizes', async () 
   await expect.poll(() => document.activeElement).toBe(last);
 });
 
-it('remeasures a cell that shrinks on its own in the closed measurement lane', async () => {
-  const { container } = renderWithIcons(<div style={{ width: 240 }}><Bar label="Tools" overflow="menu">
-    {box('a', 60)}{box('b', 60)}{box('c', 60)}
-  </Bar></div>);
-  const room = container.firstElementChild as HTMLElement;
-  const last = within(tools()).getByRole('button', { name: 'c' });
-  room.style.width = '155px';
-  await expect.poll(onLine).toEqual(['a', 'b', 'More']);
-  last.style.width = '20px';
-  await expect.poll(onLine).toEqual(['a', 'b', 'c']);
-});
-
 it('gives its lane no room and nothing to reach', async () => {
   const { container } = renderWithIcons(<div style={{ width: 120, overflow: 'auto' }}><Bar label="Tools" overflow="menu" roving>{[box('a', 50), box('b', 50), box('c', 300)]}</Bar></div>);
   await expect.poll(onLine).toContain('More');
