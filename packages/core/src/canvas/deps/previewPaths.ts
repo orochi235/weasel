@@ -33,10 +33,13 @@ export function createPreviewPaths(api: () => CanvasExtensionApi | null): Previe
   };
   return {
     show(paths) {
-      const canvas = api();
-      if (!canvas) return () => {};
       const mine = shows.take();
+      const canvas = api();
       if (attached && attached.canvas !== canvas) takeDown();
+      if (!canvas) {
+        overlay.clear();
+        return () => {};
+      }
       overlay.set(paths);
       attached ??= { canvas, detach: canvas.registerLayer(overlay.layer) };
       canvas.requestRedraw();
