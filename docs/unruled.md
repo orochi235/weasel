@@ -12,7 +12,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 ## Audit scour fix 2481 (2026-12-29): View marker drags
 
 - 2026-12-29 (the fixer's call, scour fix 2481): an active view marker drag ends when a move finds the marker missing
-  or its id, source, or target changed. The next press starts a fresh grab (`core.domains.viewports~b2` D20).
+  or its id, source, or target changed. A by-value source made anew is the same source while its aim has the same view
+  id, kind and, for a rect, size and flip, so a re-render with a literal keeps the drag. The next press starts a fresh grab (`core.domains.viewports~b2` D20).
 
 ## Audit scour fix 2409 (2026-12-28): SVG metadata
 

@@ -138,10 +138,13 @@ describe('grabViewMarker', () => {
     expect(source.setAim.mock.lastCall![0].extent).toEqual({ x: 80, y: 0, width: 400, height: 300 });
   });
 
-  it('ends the grab when the marker switches sources', () => {
+  it.each([
+    ['another view', rectAim('other', R)],
+    ['a view at another zoom', rectAim(null, { ...R, width: 560, height: 420 })],
+  ])('ends the grab when the marker switches to the source of %s', (_name, aim) => {
     const source = { aim: () => rectAim(null, R), setAim: vi.fn() };
     const replacement = {
-      aim: () => rectAim('other', { ...R, width: 560, height: 420 }),
+      aim: () => aim,
       setAim: vi.fn(),
     };
     const pressed = { ...props, source };
@@ -154,6 +157,15 @@ describe('grabViewMarker', () => {
     grab.moveTo({ x: 320, y: 80 });
     expect(replacement.setAim).not.toHaveBeenCalled();
     expect(source.setAim).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the grab when the marker names another view id', () => {
+    const setAim = vi.fn();
+    const live: ViewMarkerHost = { aimOf: (id) => rectAim(id, R), setAim, canSetAim: () => true };
+    const pressed: ViewMarkerProps = { ...props, source: 'a' };
+    const grab = grabViewMarker(pressed, live, space, { x: 50, y: 20 }, () => ({ ...pressed, source: 'b' }))!;
+    grab.moveTo({ x: 240, y: 120 });
+    expect(setAim).not.toHaveBeenCalled();
   });
 
   it('does not grab a source with no writer, or a marker that is not interactive', () => {
