@@ -146,8 +146,9 @@ export function shows(slot: ReactNode): boolean {
   if (isValidElement<{ children?: ReactNode }>(slot) && slot.type === Fragment) return shows(slot.props.children);
   if (slot != null && typeof slot === 'object') {
     const iterable = slot as Partial<Iterable<ReactNode>>;
-    if (typeof iterable[Symbol.iterator] === 'function') {
-      const iterator = iterable[Symbol.iterator]();
+    const iterate = iterable[Symbol.iterator];
+    if (typeof iterate === 'function') {
+      const iterator = iterate.call(iterable);
       if (Object.is(iterator, slot)) return true;
       for (const child of { [Symbol.iterator]: () => iterator }) {
         if (shows(child)) return true;
