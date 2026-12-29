@@ -6,7 +6,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { blockFrame, clientToBlock } from '../../overlays/blockFrame';
 import { DOCK_HANDLE } from './dockContext';
 import { barElement, DOCK_BAR, DOCK_ROOT, drawnBars, isDrawn, movedLayout, spreadTarget, type DockDropMark, type DockPoint } from './dockDrop';
-import { emptyDocks, holdBar, measureEdges, measureScene, tearStep, type DockHold } from './dockTear';
+import { barOrientation, emptyDocks, measureBar, measureEdges, measureScene, tearStep, type DockHold } from './dockTear';
 import { canEnter, floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import type { DockDragView } from './useDockDrag';
 
@@ -77,7 +77,7 @@ function drawnParts(root: HTMLElement, layer: HTMLElement, { docks, layout }: Ba
 
 /**
  * One bar's drag from `press`, calling `over` as it ends. Only the press's own facts are kept from move to move: the
- * point pressed, in the floating layer's px, and the bar's place and size as it lifted. The bar, the docks and their
+ * point pressed, in the floating layer's px, and where the bar was when it lifted. The bar, the docks and their
  * boxes are read afresh at every step and at the release, so a drop always answers to the dock as drawn then.
  */
 function barRun(
@@ -88,6 +88,7 @@ function barRun(
   const pressed = clientToBlock(press.at, blockFrame(layer));
   const torn = { now: false };
   let hold: DockHold | null = null;
+  let orientation: FloatPlace['orientation'] | undefined;
   let shown = '';
   let measured: BarDragNow | null = null;
   let queued = false;
@@ -97,14 +98,14 @@ function barRun(
 
   // Commits what the view draws from the bar and docks before anything is hit tested, so the strips of empty docks
   // are there to drop on from the first step, and a dock emptied or filled since gains or loses its strip.
-  const draw = (n: BarDragNow, bar: DockBar, h: DockHold, lifting: boolean): void => {
+  const draw = (n: BarDragNow, bar: DockBar, h: DockHold, facing: FloatPlace['orientation'], lifting: boolean): void => {
     const parts = drawnParts(root, layer, n, bar);
     const key = JSON.stringify(parts);
     if (key === shown) return;
     shown = key;
     const fresh = { ...parts, unavailable: new Set(parts.unavailable) };
     // A bar that floats already is drawn under the pointer from the lift; a docked one once it tears off.
-    const float = floatOf(n.layout, barId) ? h.from : null;
+    const float = floatOf(n.layout, barId) ? { ...h.from, orientation: facing } : null;
     flushSync(() => setView((v) => (v === null || lifting ? { barId, drop: null, float, size: h.size, ...fresh } : { ...v, ...fresh })));
   };
 
@@ -119,19 +120,24 @@ function barRun(
     measured = n;
     if (!bar) return null;
     const lifting = hold === null;
-    hold ??= holdBar(root, layer, n.docks, barId, n.layout);
-    draw(n, bar, hold, lifting);
+    const facing = barOrientation(n.layout, n.docks, barId);
+    if (!hold || facing !== orientation) {
+      const measuredBar = measureBar(root, layer, barId);
+      hold = { ...measuredBar, from: hold?.from ?? measuredBar.from };
+      orientation = facing;
+    }
+    draw(n, bar, hold, facing, lifting);
     const frame = blockFrame(layer);
     const scene = measureScene(root, layer, n.docks, barId, frame);
     const at = clientToBlock(p, frame);
-    const step = tearStep({ scene, hold, floating: floatOf(n.layout, barId) !== undefined, bar, docks: n.docks, p: at, travel: { x: at.x - pressed.x, y: at.y - pressed.y } }, torn);
+    const step = tearStep({ scene, hold, orientation: facing, floating: floatOf(n.layout, barId) !== undefined, bar, docks: n.docks, p: at, travel: { x: at.x - pressed.x, y: at.y - pressed.y } }, torn);
     const was = n.layout;
     const next = step.drop ? movedLayout(was, barId, spreadTarget(was, barId, step.drop.target, drawnBars(root))) : step.float && movedLayout(was, barId, { float: step.float });
-    return { next, mark: next && step.drop ? step.drop.mark : null, float: step.float };
+    return { next, mark: next && step.drop ? step.drop.mark : null, float: step.float, size: hold.size };
   };
   const preview = (p: DockPoint) => {
     const step = stepAt(p);
-    setView((v) => (!step ? null : v === null || (same(v.drop, step.mark) && same(v.float, step.float)) ? v : { ...v, drop: step.mark, float: step.float }));
+    setView((v) => (!step ? null : v === null || (same(v.drop, step.mark) && same(v.float, step.float) && v.size === step.size) ? v : { ...v, drop: step.mark, float: step.float, size: step.size }));
   };
 
   return {

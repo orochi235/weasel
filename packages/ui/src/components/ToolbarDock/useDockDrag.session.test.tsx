@@ -275,3 +275,21 @@ describe('the bars a drag passes over', () => {
     release([150, 45]);
   });
 });
+
+it.each(['reorients', 'redocks', 'moves'] as const)('keeps the grab position when the host %s the dragged bar', (change) => {
+  const offered = [bar('file', { float: true }), bars[1]!];
+  const onChange = vi.fn<(l: ToolbarLayout) => void>();
+  const initial: ToolbarLayout = {
+    docks: { top: [['view']] },
+    floating: { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } },
+  };
+  const { rerender } = render(host(offered, initial, onChange));
+  press(handle('File'), [310, 210], [[320, 210], [400, 300]]);
+  rerender(host(offered, change === 'redocks'
+    ? start([['view']], [['file']])
+    : { ...initial, floating: { file: { x: 200, y: 100, anchor: null, orientation: change === 'reorients' ? 'vertical' : 'horizontal' } } }, onChange));
+  release([410, 310]);
+  expect(onChange.mock.calls[0]![0].floating.file).toMatchObject({
+    x: 400, y: 300, orientation: change === 'moves' ? 'horizontal' : 'vertical',
+  });
+});

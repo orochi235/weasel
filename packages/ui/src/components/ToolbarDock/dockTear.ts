@@ -28,7 +28,7 @@ interface LayerPoint {
 /** What a handle's drag keeps from the moment the bar lifts to its end, in the floating layer's px. */
 export interface DockHold {
   /** The bar's place in the floating layer as it lifted. */
-  from: FloatPlace;
+  from: { x: number; y: number; anchor: null };
   /** Its size then: the room its slot keeps while it floats. */
   size: { w: number; h: number };
 }
@@ -90,13 +90,17 @@ function rowOf(boxes: readonly DockBox[], id: string): DockScene['row'] {
   return null;
 }
 
-/** What lifting bar `id` keeps: where it is drawn in `layer`, and its size, both in the layer's px. */
-export function holdBar(root: HTMLElement, layer: HTMLElement, docks: readonly DockSpec[], id: string, layout: ToolbarLayout): DockHold {
+/** The orientation the current layout assigns to a bar. */
+export function barOrientation(layout: ToolbarLayout, docks: readonly DockSpec[], id: string): FloatPlace['orientation'] {
   const at = locateBar(layout, id);
-  const orientation = floatOf(layout, id)?.orientation ?? (isVerticalEdge(docks.find((d) => d.id === at?.dock)?.edge) ? 'vertical' : 'horizontal');
+  return floatOf(layout, id)?.orientation ?? (isVerticalEdge(docks.find((d) => d.id === at?.dock)?.edge) ? 'vertical' : 'horizontal');
+}
+
+/** The bar’s current position and size in the floating layer’s pixels. */
+export function measureBar(root: HTMLElement, layer: HTMLElement, id: string): DockHold {
   const el = barElement(root, id);
   const box = el ? boxInLayer(el.getBoundingClientRect(), frameOf(layer)) : { x: 0, y: 0, w: 0, h: 0 };
-  return { from: { x: box.x, y: box.y, anchor: null, orientation }, size: { w: box.w, h: box.h } };
+  return { from: { x: box.x, y: box.y, anchor: null }, size: { w: box.w, h: box.h } };
 }
 
 /** The docks `bar` may enter that draw no bar, hidden ones aside, shown as strips to drop on. */
@@ -145,6 +149,7 @@ function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['
 export interface DockTearInput {
   scene: DockScene;
   hold: DockHold;
+  orientation: FloatPlace['orientation'];
   floating: boolean;
   /** The bar and the docks on offer now: one the host took away or closed to the bar since the press takes no drop. */
   bar: DockBar;
@@ -162,7 +167,7 @@ export interface DockTearInput {
  * following the pointer while it does. `torn` carries the lift from move to move. A bar no longer allowed to float
  * offers no floating place, and one that may no longer run vertical floats horizontal.
  */
-export function tearStep({ scene, hold, floating, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
+export function tearStep({ scene, hold, orientation, floating, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
   const enters = (id: string) => docks.some((d) => d.id === id && canEnter(bar, d));
   const offered = (id: string) => docks.some((d) => d.id === id);
   const boxes = scene.boxes.filter((d) => offered(d.id));
@@ -177,7 +182,7 @@ export function tearStep({ scene, hold, floating, bar, docks, p, travel }: DockT
   if (!bar.float || (!floating && !torn.now)) return { drop, float: null };
   const ctx = { container: scene.container, item: floatingItem(hold.size), options: { inset: DEFAULT_INSET } };
   const at = dragPlacement(hold.from, travel.x, travel.y, ctx);
-  const float = { x: at.x, y: at.y, anchor: at.anchor, orientation: bar.vertical ? hold.from.orientation : 'horizontal' } as const;
+  const float = { x: at.x, y: at.y, anchor: at.anchor, orientation: orientation } as const;
   return { drop, float };
 }
 

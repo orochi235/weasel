@@ -88,7 +88,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
 
   const hosts = useMovedHosts(bars.map((b) => b.id), dressHost);
   const drawn = (id: string, orientation: BarOrientation) => drawsIn(byId.get(id), orientation);
-  const at = orientations(docks, shown, view);
+  const at = orientations(docks, shown);
   const [leasts, setLeasts] = useState<Readonly<Record<string, number>>>({});
   const setLeast = useCallback((id: string, px: number | undefined) => setLeasts((prev) => (getOwn(prev, id) === px ? prev : withLeast(prev, id, px))), []);
 
@@ -176,10 +176,10 @@ function drawsIn(bar: DockBar | undefined, orientation: BarOrientation): boolean
 }
 
 /** The orientation each placed bar is drawn in where it is now: its dock's, or the one it floats with. */
-function orientations(docks: readonly DockSpec[], layout: ToolbarLayout, view: DockDragView | null): Map<string, BarOrientation> {
+function orientations(docks: readonly DockSpec[], layout: ToolbarLayout): Map<string, BarOrientation> {
   const at = new Map<string, BarOrientation>();
   for (const dock of docks) for (const row of dockRows(layout, dock.id) ?? []) for (const id of row) at.set(id, isVerticalEdge(dock.edge) ? 'vertical' : 'horizontal');
-  for (const [id, place] of floatPlaces(layout, view)) at.set(id, place.orientation);
+  for (const [id, place] of floatPlaces(layout, null)) at.set(id, place.orientation);
   return at;
 }
 
