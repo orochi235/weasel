@@ -19,7 +19,8 @@ export function viewMarkerAffordance(grab: ViewMarkerGrab): AffordanceHit {
 
 /** Whether an affordance hit is on a view marker: for a binding that leaves a marker's press to its drag. */
 export function isViewMarkerHit(hit: unknown): boolean {
-  return (hit as { kind?: string } | null | undefined)?.kind?.startsWith(MARKER_KIND_PREFIX) ?? false;
+  const kind = (hit as { kind?: unknown } | null | undefined)?.kind;
+  return typeof kind === 'string' && kind.startsWith(MARKER_KIND_PREFIX);
 }
 
 /** The marker grab a press holds, or `null` for an affordance of another kind, or a marker's whose payload is no
