@@ -25,9 +25,9 @@ function behaviorProposer(session: FrameSession, readers: GestureReaders, raw: P
   gctx.pointer = pointerStateOf(raw.pointer, moveCtx);
   gctx.view = readers.view();
   gctx.plane = readers.plane();
-  return (start: InsertPoint, current: InsertPoint) => {
+  return (start: InsertPoint, current: InsertPoint, carried = raw.carried) => {
     // The extent the preview draws and the commit stores, measured where the dep would store it.
-    const shape = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld, carried: raw.carried }, raw.points, userRotation, session.place.site);
+    const shape = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld, carried }, raw.points, userRotation, session.place.site);
     const { bounds } = landedBounds(session, shape);
     return { start, current, bounds, pose: bounds };
   };
@@ -118,15 +118,15 @@ function carryFrame(
   const origin = placeStart(session, rawStart, startMods);
   session.gestureCtx.start = origin;
   const d = minus(origin, prev.origin);
-  const carried = plus(prev.carried, d);
+  const displacement = (start: InsertPoint) => plus(prev.carried, minus(start, prev.shaped.start));
   const size = minus(prev.shaped.current, prev.shaped.start);
   let start = origin;
   if (session.behaviors.length > 0) {
     const startHeld = session.snap.startHeld();
-    const propose = behaviorProposer(session, readers, { ...raw, altHeld: prev.altHeld, carried }, moveCtx, userRotation);
+    const propose = behaviorProposer(session, readers, { ...raw, altHeld: prev.altHeld, carried: prev.carried }, moveCtx, userRotation);
     session.gestureCtx.current = plus(start, size);
     for (const b of session.behaviors) {
-      const r = b.onMove?.(session.gestureCtx, propose(start, plus(start, size)));
+      const r = b.onMove?.(session.gestureCtx, propose(start, plus(start, size), displacement(start)));
       if (!r?.start || startHeld) continue;
       start = r.start;
       session.gestureCtx.current = plus(start, size);
@@ -148,7 +148,7 @@ function carryFrame(
     origin,
     rawStart,
     startMods,
-    carried,
+    carried: displacement(start),
   };
 }
 

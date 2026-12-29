@@ -228,6 +228,29 @@ describe('insert: a frame whose inputs change with the pointer still', () => {
     return { h, seen };
   }
 
+  it('carries an explicit center by the displacement the behaviors accepted', () => {
+    const s = scope();
+    if (insertAction.invoker?.timing !== 'ongoing' || insertRepositionAction.invoker?.timing !== 'ongoing') {
+      throw new Error('expected ongoing invokers');
+    }
+    let shift = 5;
+    const h = insertAction.invoker.start(s.ctx(0, 0), {
+      params: { kind: 'polygon', sides: 4, center: { x: 10, y: 10 } },
+      behaviors: [{ onMove: (_ctx, proposal) => ({ start: { x: proposal.start.x + shift, y: proposal.start.y } }) }],
+    });
+    h.onMove?.(s.ctx(40, 40));
+    const space = insertRepositionAction.invoker.start(s.ctx(40, 40), undefined);
+    shift = 8;
+    h.onMove?.(s.ctx(60, 40));
+    const center = () => (h.overlay!() as InsertPreviewLike & { extras: { center: InsertPoint } }).extras.center;
+    expect(center()).toEqual({ x: 33, y: 10 });
+    shift = 0;
+    h.onMove?.(s.ctx(70, 40));
+    expect(center()).toEqual({ x: 35, y: 10 });
+    space.onEnd?.(s.ctx(70, 40), 'commit');
+    h.onEnd?.(s.ctx(70, 40), 'cancel');
+  });
+
   it('is shaped again when Shift+wheel turns the shape, so the behaviors see the turn before the release', () => {
     const s = scope();
     const { h, seen } = polygon(s, { kind: 'polygon', originMode: 'center', sides: 6 });
