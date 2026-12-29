@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { ToolbarDock } from './ToolbarDock';
 import { useDockDrag } from './useDockDrag';
 import type { ToolbarLayout } from './layout';
@@ -8,6 +8,7 @@ import { bar, bars, docks, handle, installDockGeometry, press, pt, release, scro
 installDockGeometry();
 
 const ghost = bar('ghost', { render: () => null });
+const Hidden = () => null;
 
 describe('a drag beside a bar drawn as nothing', () => {
   it('calls nothing for a drop back in the slot the bar was drawn in', () => {
@@ -89,17 +90,29 @@ describe('a drag while the host changes what the bar may do', () => {
     expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['file']], left: [['shape', 'view']], bottom: [] });
   });
 
-  it('floats nothing once the bar may no longer float, showing it back in its slot', () => {
+  it('returns a toolbar to its slot when floating is revoked while the pointer is still', async () => {
     const onChange = vi.fn<(l: ToolbarLayout) => void>();
     const layout = start([['file', 'view']]);
     const floats = [bar('file', { float: true }), bars[1]!];
     const { rerender } = render(host(floats, layout, onChange));
     press(handle('File'), [50, 15], [[50, 30], [400, 300]]);
     expect(document.querySelector('[data-dock-held="file"]')).not.toBeNull();
-    rerender(host([bar('file'), bars[1]!], layout, onChange));
-    fireEvent.pointerMove(document, pt(410, 300));
+    await act(async () => rerender(host([bar('file'), bars[1]!], layout, onChange)));
     expect(document.querySelector('[data-dock-held]')).toBeNull();
     release([410, 300]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([() => null, () => <Hidden />])('cancels a lifted toolbar that stops drawing', (hidden) => {
+    const onChange = vi.fn();
+    const layout = start([['file', 'view']]);
+    const file = bar('file', { float: true });
+    const { rerender } = render(host([file, bars[1]!], layout, onChange));
+    press(handle('File'), [50, 15], [[400, 300]]);
+    expect(document.querySelector('[data-dock-held="file"]')).not.toBeNull();
+    rerender(host([{ ...file, render: hidden }, bars[1]!], layout, onChange));
+    expect(document.querySelector('[data-dock-held]')).toBeNull();
+    release([400, 300]);
     expect(onChange).not.toHaveBeenCalled();
   });
 
