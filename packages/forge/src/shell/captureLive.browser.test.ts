@@ -108,7 +108,7 @@ test('hidden stable gutters keep the live width of a flattened box and a scrolle
   field.value = '█'.repeat(80);
   field.scrollTop = 20;
   const picture = await pictureOf(host);
-  expect(picture.at(box, box.offsetWidth - 2, 5)).toBe('0,255,0');
   const edge = field.clientLeft;
-  expect([picture.at(field, edge - 2, 10), picture.at(field, edge + 5, 10)]).toEqual(['255,255,255', '255,0,0']);
+  expect([picture.at(box, box.offsetWidth - 2, 5), picture.at(field, edge - 2, 10), picture.at(field, edge + 5, 10)])
+    .toEqual(['0,255,0', '255,255,255', '255,0,0']);
 });
