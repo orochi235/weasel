@@ -182,7 +182,7 @@ export function tearStep({ scene, hold, bar, docks, p, travel }: DockTearInput, 
   const ctx = { container: scene.container, item: floatingItem(hold.size), options: { inset: DEFAULT_INSET } };
   const at = dragPlacement(hold.from, travel.x, travel.y, ctx);
   const float = { x: at.x, y: at.y, anchor: at.anchor, orientation: bar.vertical ? hold.from.orientation : 'horizontal' } as const;
-  return { drop, float: drop && row ? null : float };
+  return { drop, float };
 }
 
 /**
