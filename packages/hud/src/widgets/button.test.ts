@@ -7,6 +7,7 @@ import { registerDefaultFont, DEFAULT_FONT_FAMILY } from '../fonts/registerDefau
 import { resolveFontVariant } from '@weasel-js/font';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { solidFill } from '@weasel-js/paint';
 
 const DEFAULT_RESOLVED_TOKENS = resolveTheme(weaselTheme, { mode: 'dark' });
 const ctx = { dims: { width: 100, height: 100 }, defaultFont: 'D', color: () => '#000000', tokens: DEFAULT_RESOLVED_TOKENS };
@@ -237,7 +238,7 @@ describe('button keyboard', () => {
     const b = createButton({ id: 'b', x: 0, y: 0, width: 80, height: 24, label: 'Save', onChange });
     const resting = b.draw(ctx)[0];
     b.onKey!(k(' '));
-    expect(b.draw(ctx)[0]).toMatchObject({ fill: { paint: { color: ctx.tokens['--wzl-surface-pressed'] } } });
+    expect(b.draw(ctx)[0]).toMatchObject({ fill: solidFill(ctx.tokens['--wzl-surface-pressed']) });
     expect(onChange).toHaveBeenCalledTimes(1);
     b.onKey!({ ...k(' '), repeat: true });
     expect(onChange).toHaveBeenCalledTimes(1);

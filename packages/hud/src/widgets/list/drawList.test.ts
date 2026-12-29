@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { solidFill } from '@weasel-js/paint';
 import { exactly, fixedWidth } from '@weasel-js/ui-logic';
 import { hudItemList, type HudListState } from './drawList';
 import { createList } from './list';
@@ -69,9 +70,10 @@ it('resolves the cut color hook for the lines and label', () => {
   const rows = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
   const state = { ...base, rows, cuts: { names: ['b'], editable: false, label: () => 'Cut' } };
   const fg = '#abc123';
+  const cutTokens = { ...tokens, '--wzl-fg': fg, '--wzl-cut-color': 'currentColor' };
   const cmds = hudItemList.draw(state, {
     bounds: { x: 0, y: 0, width: 240, height: 240 },
-    ctx: { ...ctx, tokens: { ...tokens, '--wzl-fg': fg, '--wzl-cut-color': 'currentColor' } },
+    ctx: { ...ctx, tokens: cutTokens },
   });
   const cut = textsOf(cmds).find((c) => c.runs.some((r) => r.text === 'Cut'));
   expect(cut?.runs[0]?.fill).toMatchObject({ paint: { color: fg } });
@@ -95,7 +97,7 @@ it.each(['ltr', 'rtl'] as const)('clips an overflowing swatch in a narrow %s lis
 it('paints the hover wash on an unselected row', () => {
   const state = { ...base, rows: [{ id: 'a', label: 'A' }], hover: 0 };
   const cmds = hudItemList.draw(state, { bounds: { x: 0, y: 0, width: 200, height: 100 }, ctx });
-  expect(cmds[0]).toMatchObject({ fill: { paint: { color: tokens['--wzl-surface-hover'] } } });
+  expect(cmds[0]).toMatchObject({ fill: solidFill(tokens['--wzl-surface-hover']) });
 });
 
 it('uses the HUD paragraph direction for rows, cuts, heads, and empty text', () => {
