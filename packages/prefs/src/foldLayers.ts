@@ -1,7 +1,7 @@
 // What several layers hold for one pref, as the one value they read as
 // together. Pure: the store says what each holds and what the schema gives.
 
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefChainOf, type PrefOverrides, type PrefOverridesLookup, type PrefScope } from '@weasel-js/prefs-schema';
 import { mapScopeValues, PREF_NO_MEMBER, prefScopeSupplier, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 
@@ -108,7 +108,7 @@ function foldSplit(
   if (!isOutermost && [...reads.values()].every((read) => readsSame(read, rest))) return rest;
   /** What `option` would read if it were not named. */
   const without = (option: string): unknown => {
-    if (proposals) return foldPlaces([], proposals[option], lists, chainOf);
+    if (proposals) return foldPlaces([], getOwn(proposals, option), lists, chainOf);
     const above = chainOf?.(by, option).find((id) => id !== option && reads.has(id));
     return above === undefined ? rest : reads.get(above);
   };

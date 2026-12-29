@@ -2,6 +2,7 @@
 // the layers a store has: reading them, and sending what was written to them,
 // those it has left behind included.
 
+import { createEmitter } from '@weasel-js/registry';
 import { emptyLayer, isFixedSource, type LayerCache, type LayerState, type PrefCacheLayers, type PrefLayerSource, type StoreCache } from './layers';
 import type { OpenedLayers } from './layeredSource';
 import type { Snapshot, Snapshots } from './snapshot';
@@ -31,7 +32,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   /** Whether one of them was left with a write that will never land. */
   let isLost = false;
   /** What waits on layers that may be replaced before it is done. */
-  const waiting = new Set<() => void>();
+  const askedAgain = createEmitter();
   let replaced = 0;
 
   const leave = ({ cache, stop }: LayerState): void => {
@@ -54,11 +55,11 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         const at = replaced;
         ask().then((answer) => {
           if (at !== replaced) return;
-          waiting.delete(again);
+          stop();
           resolve(answer);
         }, reject);
       };
-      waiting.add(again);
+      const stop = askedAgain.subscribe(again);
       again();
     });
   };
@@ -95,7 +96,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       }
       leave(was);
       replaced++;
-      for (const again of [...waiting]) again();
+      askedAgain.emit();
       tell(changed, before);
     },
     read: () => ofLayersNow(() => opened.cacheNow().read()),

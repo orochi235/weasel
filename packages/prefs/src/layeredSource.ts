@@ -1,7 +1,7 @@
 // How a store reads several layers: which caches they are, and the snapshots it
 // takes of what they amount to.
 
-import { createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { createEmitter, createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
 import { isPrefScope, LOCKS_RECORD, PREF_ELSE, type PrefLeaf, type PrefScope, repairPrefValue } from '@weasel-js/prefs-schema';
 import { prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
@@ -48,13 +48,13 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
   }
   const isPlain = layers.length === 1 && !layers[0]!.readOnly && nowhere.size === 0;
   const joined = isPlain ? undefined : joinLayers(layers, () => writes, (layer, record) => mayHold(leaves.get(record), layer));
-  const listening = new Set<(index: number) => void>();
+  const replacing = createEmitter<[index: number]>();
   /** The last notice of each layer's cache that was heard, by its number. */
   const heard: number[] = [];
   const put = (index: number, layer: StoreLayer, writesTo: number): void => {
     layers[index] = layer;
     writes = writesTo;
-    for (const move of listening) move(index);
+    replacing.emit(index);
   };
   return {
     layers,
@@ -75,13 +75,12 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
         });
       };
       const stops = layers.map((_, index) => hear(index));
-      const move = (index: number): void => {
+      const stopMoving = replacing.subscribe((index) => {
         stops[index]!();
         stops[index] = hear(index);
-      };
-      listening.add(move);
+      });
       return () => {
-        listening.delete(move);
+        stopMoving();
         stops.forEach((stop) => stop());
       };
     },

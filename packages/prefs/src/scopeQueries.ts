@@ -97,7 +97,7 @@ export function overridesBelow(source: SnapshotSource, now: Snapshot, path: stri
   }
   if (!isPrefScope(held)) return [];
   const { $in } = held;
-  const isGiven = (option: string): boolean => deepEqual($in[option], givenMemberOf(given, selector, option, lists));
+  const isGiven = (option: string): boolean => deepEqual(getOwn($in, option), givenMemberOf(given, selector, option, lists));
   const kept = Object.keys($in);
   const list = lists(selector);
   const proposals = list && !Array.isArray(list) ? prefOverrideOptions(list).filter((option) => !Object.hasOwn($in, option)) : [];
