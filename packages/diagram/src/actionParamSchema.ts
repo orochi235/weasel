@@ -9,8 +9,8 @@ import type { SeqFragment, SeqMark } from './sequence/types';
 
 /** Where a click was let go and pressed, and the affordance it pressed. */
 type PressAt = Pick<ImmediateParams, 'world' | 'press' | 'affordance'>;
-/** A click's affordance and the modifiers held. */
-type PressWithMods = Pick<ImmediateParams, 'affordance' | 'mods'>;
+/** A click's affordance, the modifiers held, and the routed view. */
+type PressWithMods = Pick<ImmediateParams, 'affordance' | 'mods' | 'viewId'>;
 /** Where a click was let go and pressed. */
 type ClickAt = Pick<ImmediateParams, 'world' | 'press'>;
 

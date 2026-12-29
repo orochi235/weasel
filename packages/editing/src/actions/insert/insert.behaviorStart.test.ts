@@ -295,9 +295,12 @@ describe('insert: a frame whose inputs change with the pointer still', () => {
       throw new Error('expected ongoing invokers');
     }
     let shift = 5;
+    const offset: InsertBehavior<unknown> = {
+      onMove: (_ctx, proposal) => ({ start: { x: proposal.start.x + shift, y: proposal.start.y } }),
+    };
     const h = insertAction.invoker.start(s.ctx(0, 0), {
       params: { kind: 'polygon', sides: 4, center: { x: 10, y: 10 } },
-      behaviors: [{ onMove: (_ctx, proposal) => ({ start: { x: proposal.start.x + shift, y: proposal.start.y } }) }],
+      behaviors: [offset],
     });
     h.onMove?.(s.ctx(40, 40));
     const space = insertRepositionAction.invoker.start(s.ctx(40, 40), undefined);
