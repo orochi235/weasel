@@ -88,6 +88,10 @@
 }
 
 /* The room a lifted bar's slot keeps while the bar floats under the pointer. */
+.slot[data-dock-held] {
+  flex: none;
+}
+
 .hold {
   inline-size: var(--dock-hold-w);
   block-size: var(--dock-hold-h);
