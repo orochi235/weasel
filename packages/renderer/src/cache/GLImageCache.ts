@@ -11,6 +11,7 @@
  * divides the alpha back out before any color math (`STRAIGHT_RGB_GLSL`).
  */
 
+import { hasBitmapOwner } from '../images/bitmapOwners';
 import type { GpuDevice, GpuFilter, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import type { TextureWrap } from './GLTextureCache';
@@ -71,7 +72,8 @@ function* liveCaches(): Generator<GLImageCache> {
  *  a source and will never draw the old one again — a later draw of it simply
  *  re-uploads. */
 export function releaseImageSource(key: object): void {
-  for (const cache of liveCaches()) cache.release(key);
+  const keepDraw = hasBitmapOwner(key);
+  for (const cache of liveCaches()) cache.release(key, keepDraw);
 }
 
 /** Whether any live renderer drew `key` in the latest frame it rendered. */
@@ -223,9 +225,9 @@ export class GLImageCache {
     this.pendingDeletes.length = 0;
   }
 
-  /** Forget the draw record and delete any texture owned for `key`. */
-  release(key: object): void {
-    this.drawn.at.delete(key);
+  /** Delete any texture owned for `key`, keeping draw history for a still-owned bitmap. */
+  release(key: object, keepDraw = false): void {
+    if (!keepDraw) this.drawn.at.delete(key);
     const tex = this.map.get(key);
     if (!tex) return;
     this.gpu.deleteTexture(tex);

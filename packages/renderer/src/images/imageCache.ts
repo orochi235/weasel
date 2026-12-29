@@ -13,9 +13,10 @@
 
 import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
 import {
-  _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned,
+  _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps,
   type BitmapLoad,
 } from './bitmapHolds';
+import { owned } from './bitmapOwners';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, noteReleasedPicture, retireBitmapName,
 } from './bitmapNames';

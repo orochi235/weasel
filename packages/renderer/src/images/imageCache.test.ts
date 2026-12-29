@@ -675,6 +675,26 @@ describe('imageCache — release and retry', () => {
     gl.dispose();
   });
 
+  it('keeps budget protection for a drawn bitmap after releasing its runtime name', async () => {
+    setImageCacheBudget(20);
+    const shared = fakeBitmap();
+    __setImageLoaderForTests(async (src) => src === 'shared' ? shared : fakeBitmap());
+    getImageBitmap('shared');
+    await imageLoadsSettled();
+    const name = bitmapSrc(shared);
+    const gl = new GLImageCache(webglDevice(createGLRecorder().gl));
+    try {
+      gl.beginFrame();
+      gl.upload(shared, shared);
+      releaseImage(name);
+      getImageBitmap('pressure');
+      await imageLoadsSettled();
+      expect(imageStatus('shared')).toBe('ready');
+    } finally {
+      gl.dispose();
+    }
+  });
+
   it('releaseImage drops a load in flight, whose result is then ignored', async () => {
     const d = deferred<ImageBitmap>();
     __setImageLoaderForTests(() => d.promise);
