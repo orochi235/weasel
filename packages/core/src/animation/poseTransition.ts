@@ -142,6 +142,14 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   scene: PoseTransitionScene<TPose, TNode>,
   seat: () => PoseTransitionSeat<TPose> | null | undefined,
   departures?: Departures<TPose, TNode>,
+): () => void {
+  return bindCanvasPoseTransitions(scene, seat, departures);
+}
+
+function bindCanvasPoseTransitions<TPose, TNode>(
+  scene: PoseTransitionScene<TPose, TNode>,
+  seat: () => PoseTransitionSeat<TPose> | null | undefined,
+  departures?: Departures<TPose, TNode>,
   reflow?: () => ReflowTransition<TPose> | null | undefined,
 ): () => void {
   const settles = ownedSettles<TPose>();
@@ -183,6 +191,13 @@ export function bindPoseTransition<TPose, TNode = unknown>(
 export function usePoseTransition<TPose, TNode = unknown>(
   scene: PoseTransitionScene<TPose, TNode>,
   seat: PoseTransitionSeat<TPose> | null | undefined,
+): Departures<TPose, TNode> {
+  return useCanvasPoseTransitions(scene, seat);
+}
+
+export function useCanvasPoseTransitions<TPose, TNode>(
+  scene: PoseTransitionScene<TPose, TNode>,
+  seat: PoseTransitionSeat<TPose> | null | undefined,
   reflow?: ReflowTransition<TPose> | null,
 ): Departures<TPose, TNode> {
   const latest = useLatest(seat);
@@ -192,7 +207,7 @@ export function usePoseTransition<TPose, TNode = unknown>(
   const departures = useMemo(() => createDepartures<TPose, TNode>((id) => scene.get?.(id) !== undefined), [scene]);
   useEffect(() => {
     if (!on) return undefined;
-    return bindPoseTransition(scene, () => latest.current, departures, () => layout.current);
+    return bindCanvasPoseTransitions(scene, () => latest.current, departures, () => layout.current);
   }, [on, transition, scene, latest, departures, layout]);
   const hasSeat = !!seat;
   useEffect(() => {

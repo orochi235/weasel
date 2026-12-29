@@ -1,3 +1,5 @@
+import { useStableByContent } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { type RedrawSource, type RenderLayer } from 'core/layers/render';
@@ -19,15 +21,15 @@ import { useTargetBasePx } from 'core/device/useTargetBasePx';
 import { targetSizesPx } from 'core/device/targets';
 import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import { layersOverPresets, mergeLayersWithDefaults } from './mergeLayers';
-import type { SceneCanvasLayers } from './props';
+import type { SceneCanvasProps } from './props';
+import { useStandInLayers } from '../paintStandIns';
 import type { EnabledPresets } from './features';
 import { useDispatcherOverlayLayer } from './useDispatcherOverlayLayer';
 import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
 import { useEffectSourcesLayer } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Departures } from '../../animation/departures';
-import type { ReflowTransition } from '../../layout/types';
-import { usePoseTransition, type PoseTransitionSeat } from '../../animation/poseTransition';
+import { useCanvasPoseTransitions } from '../../animation/poseTransition';
 import { useSceneSlotLayers } from './useSceneSlotLayers';
 import { useSelectionOverlayLayer } from './useSelectionOverlayLayer';
 import { drawnBoundsScene } from '../derivedPath';
@@ -41,8 +43,8 @@ import type { TileOptions } from 'core/layers/tiles';
 import type { SnapReadoutStyle } from 'domains/snap/types';
 
 interface SceneCanvasLayersArgs<TData, TLayer extends string, TPose> {
-  /** `<SceneCanvas layers>`. Omitted, the result is the full default set. */
-  layers: SceneCanvasLayers<Node<TData, TLayer, TPose>, TPose> | undefined;
+  props: Pick<SceneCanvasProps<TData, TLayer, TPose>, 'layers' | 'poseTransition' | 'reflowTransition'>;
+  canvasRef: MutableRefObject<HTMLElement | null>;
   /** The enabled presets' layers, beneath `layers`: a slot both name is `layers`'. */
   presetLayers: EnabledPresets['layers'];
   /** The device profile's, which sizes the default handles. */
@@ -55,9 +57,6 @@ interface SceneCanvasLayersArgs<TData, TLayer extends string, TPose> {
   paintOverrides: PaintOverrides | undefined;
   boundsOf: (id: string) => Bounds | null; enteredGroup: EnteredGroupApi;
   planeOfNode: (id: string, view: View) => PlaneMap | null;
-  /** `<SceneCanvas poseTransition>`, whose ghosts of removed nodes this draws. */
-  poseTransition: PoseTransitionSeat<TPose> | null | undefined;
-  reflowTransition?: ReflowTransition<TPose> | null;
   /** Ids an in-flight gesture is ghosting. */
   previewIds: () => Iterable<string> | null;
   dispatcher: Dispatcher;
@@ -112,10 +111,12 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
 } {
   const { scene, adapter, poseDescriptor, alphaFor, dispatcher, pathEditState, slops, targetScale } = args;
 
+  const givenLayers = useStableByContent(args.props.layers, deepEqual);
+  const callerLayers = useStandInLayers(scene, args.canvasRef, givenLayers);
   const baseSizes = useTargetBasePx();
   const merged = useMemo(
-    () => mergeLayersWithDefaults(layersOverPresets(args.presetLayers, args.layers), targetScale, baseSizes),
-    [args.layers, args.presetLayers, targetScale, baseSizes],
+    () => mergeLayersWithDefaults(layersOverPresets(args.presetLayers, callerLayers), targetScale, baseSizes),
+    [callerLayers, args.presetLayers, targetScale, baseSizes],
   );
 
   const { config: sceneSlot, layers: sceneLayers } = useSceneSlotLayers({
@@ -132,7 +133,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   });
   // Takes the scene-wired slot, so a ghosted derived node still resolves its path.
   const previewLayer = usePreviewGhostLayer<TData, TLayer, TPose>({ scene, sceneSlot, dispatcher });
-  const departures = usePoseTransition(scene, args.poseTransition, args.reflowTransition);
+  const departures = useCanvasPoseTransitions(scene, args.props.poseTransition, args.props.reflowTransition);
   const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures });
   const effectSourcesLayer = useEffectSourcesLayer(scene);
   const gestureSlot = merged.dispatcherOverlay;
