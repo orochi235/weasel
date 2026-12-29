@@ -1,0 +1,304 @@
+{
+ "run": 2450,
+ "areas": [
+  {
+   "area": "diagram.containers",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "567cc6ded6ba503c8f816215ede26fd88fef1a15",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneStack.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneBoundaryLayer.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerTitle.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/regionSpecs.ts",
+        "packages/diagram/src/containers/containerLayout.ts",
+        "packages/diagram/src/containers/laneStack.ts",
+        "packages/diagram/src/containers/containerStencils.ts",
+        "packages/diagram/src/containers/containerActions.ts",
+        "packages/diagram/src/containers/containerTitle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Locked title blocked releasing the only lane (scour) | fixed f646b46efc",
+       "sha": "f646b46efc"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Layout-free pool blocked edits over a restack that never ran (scour) | fixed f646b46efc",
+       "sha": "f646b46efc"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Adding a lane could straighten a locked lane (scour) | fixed f646b46efc",
+       "sha": "f646b46efc"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Layout-free pool offered and accepted Add lane (scour) | fixed f646b46efc",
+       "sha": "f646b46efc"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Release ignored the destination layout’s refusal (scour) | fixed f646b46efc",
+       "sha": "f646b46efc"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Indexed insertion misplaced a lane in an overlapping stack (scour) | fixed f196962946",
+       "sha": "f196962946"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Release moved the contents of derived groups (scour) | fixed b4db0d60de",
+       "sha": "b4db0d60de"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Remaining lanes kept their old theme slots (scour) | fixed f89f4a15ad",
+       "sha": "f89f4a15ad"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Title edit consumed a double-click after its lookup missed (scour) | fixed 0a24fcc45c",
+       "sha": "0a24fcc45c"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Duplicated regions lost their title association (scour) | fixed 0b0e5c223f",
+       "sha": "0b0e5c223f"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2450-diagram.containers-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3728,
+       "total": 3728
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.3770684,
+     "minutes": 23.1366
+    },
+    {
+     "n": 2,
+     "on": "931a356c23e096c05db2c765541cba039821e58a",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencilTool.ts",
+        "packages/core/src/canvas/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/regionSpecs.ts",
+        "packages/diagram/src/stencilTool.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Clipped stencil drop targets (scour) — fixed `58a09f170e`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Lane boundaries outside ancestor clips (scour) — fixed `58a09f170e`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Resize layout for turned translation-only pools (scour) — fixed `b95593782a`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Member displacement in later lanes (scour) — fixed `9a9626a639`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Concurrent resize overwritten by a drag (scour) — fixed `c2863fee33`. The drag cancels when its baseline changes, as recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Captured add-lane click on a hidden pool (scour) — fixed `2c9b50e77d`",
+       "sha": null
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Client coordinates in add-lane callbacks (scour) — fixed `6c33c44c5b`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Stencil title typeface (scour) — fixed `cb67102815` with follow-up `9bb9d8df60` for themed lane additions. The palette ghost renders an outline without title text.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2450-diagram.containers-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3728,
+       "total": 3728
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.9295257000000001,
+     "minutes": 23.430216666666666
+    }
+   ]
+  }
+ ],
+ "commit": "567cc6ded6ba503c8f816215ede26fd88fef1a15",
+ "on": "main",
+ "started": "2026-12-29T03:08:16.453Z"
+}
