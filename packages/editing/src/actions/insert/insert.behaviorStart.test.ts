@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint, SnapDep } from '@weasel-js/core/engine';
-import { insertPreviewExtent, type InsertPreviewLike } from '@weasel-js/core/engine';
+import { createScene, insertPreviewExtent, OUTPUT_GRID_KEY, type InsertPreviewLike } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
@@ -194,7 +194,16 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
 
   it.each([true, false])('keeps the end and its exact landing together when a behavior moves the start (%s)', (held) => {
     const commits: unknown[] = [];
-    const insert: InsertDep = { commit: (_b, _e, ends) => { commits.push(ends); return 'n' as NodeId; } };
+    const proposals: unknown[] = [];
+    const insert: InsertDep = {
+      commit: (_b, _e, ends) => { commits.push(ends); return 'n' as NodeId; },
+      peek: (_b, _e, ends) => { proposals.push(ends?.landings); return null; },
+    };
+    const scene = createScene({
+      systemLayers: [{ id: 'main' }],
+      doc: { [OUTPUT_GRID_KEY]: { pitch: 10, origin: { x: 0, y: 0 } } },
+      quantize: { stored: () => ({}) },
+    });
     const snap: SnapDep = {
       begin: ({ origin }) => ({
         at: (p) => !origin ? { point: p, held: false, marks: [] } : {
@@ -210,7 +219,7 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
     const s = scope();
     const at = (x: number, y: number) => {
       const event = s.ctx(x, y);
-      return { ...event, deps: { ...event.deps, insert, snap } };
+      return { ...event, deps: { ...event.deps, insert, snap, scene } };
     };
     if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
     const h = insertAction.invoker.start(at(0, 0), {
@@ -222,6 +231,8 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
     });
     h.onMove?.(at(30, 20));
     h.onEnd?.(at(30, 20), 'commit');
+    expect(proposals).toContainEqual({ end: 'original' });
+    expect(proposals).toContainEqual({ end: 'shifted' });
     expect(commits).toMatchObject([{
       end: { x: 30, y: held ? 30 : 20 },
       landings: { end: held ? 'shifted' : 'original' },
