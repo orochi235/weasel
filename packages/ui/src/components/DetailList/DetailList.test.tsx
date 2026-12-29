@@ -190,7 +190,7 @@ describe('DetailList styles', () => {
     expect(body).toMatch(/composes:\s*numeric from '@weasel-js\/theme\/numeric\.module\.css'/);
     expect(body).toMatch(/justify-content:\s*flex-end/);
     expect(body).toMatch(/text-align:\s*end/);
-    expect(body).toMatch(/min-width:\s*var\(--wzl-detail-figure-min-width,\s*8ch\)/);
+    expect(body).toMatch(/min-inline-size:\s*var\(--wzl-detail-figure-min-width,\s*8ch\)/);
     expect(body).toMatch(/white-space:\s*pre/);
   });
 
@@ -232,7 +232,7 @@ describe('DetailList styles', () => {
 
   it('wraps a long value inside its column instead of widening the list', () => {
     const body = rule('.value');
-    expect(body).toMatch(/min-width:\s*0/);
+    expect(body).toMatch(/min-inline-size:\s*0/);
     expect(body).toMatch(/flex-wrap:\s*wrap/);
     expect(body).toMatch(/overflow-wrap:\s*anywhere/);
   });
