@@ -54,7 +54,8 @@ export type ComboBoxRACOwned =
   | 'children' | 'className' | 'items' | 'defaultItems' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
   | 'value' | 'defaultValue' | 'onChange' | 'selectionMode' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired';
 
-type ComboBoxSelection<T extends OptionKey> = ListSelection<T> & {
+/** A {@link ComboBox}'s selected keys, and the callbacks that receive a change and a commit. */
+export type ComboBoxSelection<T extends OptionKey> = ListSelection<T> & {
   /**
    * Fires when the user commits — Enter or Tab on the highlighted option, a
    * click on one, or, when `allowsCustomValue` is set, Enter with no option
