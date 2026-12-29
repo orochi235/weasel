@@ -114,7 +114,7 @@ export function setPages<TData, TLayer extends string, TPose>(
     const poses = pagePoses(next.pages, next.layout);
     for (const page of next.pages) {
       const id = pageNodeOf(s, page.id);
-      if (id === null) addPageNode(s, run, page, poses.get(page.id)!);
+      if (id === null) addPageNode(s, run, page, poses.get(page.id)!, keep);
       else writePageInfo(s, id, page);
     }
     orderPages(s, run, next.pages.map((p) => pageNodeOf(s, p.id)!));

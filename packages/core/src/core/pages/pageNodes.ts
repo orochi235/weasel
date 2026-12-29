@@ -260,9 +260,9 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   requireValidPageLayout(options, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
   const s = asAny(scene);
-  const run = mintRunId(s, new Set(pages.map((p) => p.id)));
+  const { run, ids } = assignPageIds(s, pages);
   return s.batch('Add pages', () => {
-    for (const spec of pageRunSpecs(run, pages, options.layer ?? defaultRunLayer(s), options, (page) => freePageId(s, page))) s.add(spec);
+    for (const spec of pageRunSpecs(run, pages, options.layer ?? defaultRunLayer(s), options, ids)) s.add(spec);
     return run;
   });
 }
@@ -279,18 +279,28 @@ function defaultRunLayer(scene: AnyScene): string {
  *  pasteboard, as {@link createPageRun} takes them. */
 export interface InitialPages<TLayer extends string> extends PagesDoc, Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> {}
 
-/** A fresh id for a page run that is none of `taken`: ids its pages are to have as nodes, and any other a node
- *  not yet added will hold. Each of `taken` can turn away at most one minted id, so that many tries settle it. */
-function mintRunId(scene: AnyScene, taken: ReadonlySet<string>): NodeId {
-  let run = scene.mintId();
-  for (let tries = taken.size; tries > 0 && taken.has(run); tries--) run = scene.mintId();
-  return run;
+function mintOutside(scene: AnyScene, reserved: Set<string>): NodeId {
+  for (let tries = reserved.size; tries >= 0; tries--) {
+    const id = scene.mintId();
+    if (reserved.has(id)) continue;
+    reserved.add(id);
+    return id;
+  }
+  throw new Error('scene: generateId keeps giving reserved page or node ids');
 }
 
-/** The nodes of a new page run `run` on `layer`, the run first, then each of `pages` under the id `idOf` gives it,
- *  asked for only once the node before it has been taken: added as they come, no minted id meets a later page's. */
+function assignPageIds(scene: AnyScene, pages: readonly Page[], initialIds: Iterable<string> = []) {
+  const occupied = new Set(initialIds);
+  const reserved = new Set([...occupied, ...pages.map((page) => page.id)]);
+  const run = mintOutside(scene, reserved);
+  const ids = new Map(pages.map(({ id }) => [
+    id, occupied.has(id) || scene.get(id as NodeId) !== undefined ? mintOutside(scene, reserved) : id as NodeId,
+  ]));
+  return { run, ids };
+}
+
 function* pageRunSpecs(
-  run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, idOf: (page: Page) => NodeId,
+  run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, ids: ReadonlyMap<string, NodeId>,
 ): Generator<AddNodeSpec<undefined, string, RectPose>> {
   const { pasteboard, layer: _layer, ...layout } = options;
   const poses = pagePoses(pages, layout);
@@ -298,12 +308,10 @@ function* pageRunSpecs(
     id: run, kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
     layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
   };
-  for (const page of pages) yield pageNodeSpec(run, layer, page, idOf(page), poses.get(page.id)!);
+  for (const page of pages) yield pageNodeSpec(run, layer, page, ids.get(page.id)!, poses.get(page.id)!);
 }
 
-/** The nodes `createScene` adds ahead of `initial` for {@link InitialPages}, on a scene that holds nothing yet:
- *  each page under its own id, and the run under one none of them nor of `initialIds`, the ids the scene's
- *  initial nodes state, holds. Throws on a page list {@link pagesFault} refuses. */
+/** The page structure `createScene` adds ahead of `initial`, with node IDs that avoid explicit initial IDs. */
 export function initialPageSpecs<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   { pages, layout, layer, pasteboard }: InitialPages<TLayer>,
@@ -313,19 +321,16 @@ export function initialPageSpecs<TData, TLayer extends string, TPose>(
   requireValidPageLayout(layout, 'createScene');
   const s = asAny(scene);
   const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
-  const taken = new Set<string>([...pages.map((p) => p.id), ...initialIds]);
-  return [...pageRunSpecs(mintRunId(s, taken), pages, layer ?? insertLayerOf(s)!, options, (page) => page.id as NodeId)] as never;
+  const { run, ids } = assignPageIds(s, pages, initialIds);
+  return [...pageRunSpecs(run, pages, layer ?? insertLayerOf(s)!, options, ids)] as never;
 }
 
-/** Add `page` as a node at the end of `run`, at `pose` in the run's frame: under the page's id, or a fresh
- *  one when a node already holds it. */
-export function addPageNode(scene: AnyScene, run: NodeId, page: Page, pose: RectPose): void {
-  scene.add(pageNodeSpec(run, scene.get(run)!.layer, page, freePageId(scene, page), pose));
+/** Add `page` at the end of `run`, using a substitute node ID if its requested ID is occupied. */
+export function addPageNode(scene: AnyScene, run: NodeId, page: Page, pose: RectPose, reserved: Set<string>): void {
+  const requested = page.id as NodeId;
+  const id = scene.get(requested) === undefined ? requested : mintOutside(scene, reserved);
+  scene.add(pageNodeSpec(run, scene.get(run)!.layer, page, id, pose));
 }
-
-/** `page`'s id, or a fresh one when a node already holds it. */
-const freePageId = (scene: AnyScene, page: Page): NodeId =>
-  scene.get(page.id as NodeId) === undefined ? page.id as NodeId : scene.mintId();
 
 /** The node for `page` under `run`, as `id`, at `pose` in the run's frame. */
 function pageNodeSpec(run: NodeId, layer: string, page: Page, id: NodeId, pose: RectPose): AddNodeSpec<undefined, string, RectPose> {
