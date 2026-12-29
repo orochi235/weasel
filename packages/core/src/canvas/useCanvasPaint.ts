@@ -116,13 +116,13 @@ export function useCanvasPaint(
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
     try {
-      const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
-        tile: rect,
+      const options = {
         flattenTolerance: paintFlattenTolerance,
         retainBudget: retain ? retain.budget : undefined,
         imageMinification,
         shaders: paintShaders,
-      });
+      };
+      const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, { ...options, tile: rect });
       // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
       if (!renderer) return false;
 
@@ -135,7 +135,7 @@ export function useCanvasPaint(
         stack.paint({
           layers: paintLayers, helpers: helpersRef.current, visibility: vis ?? NO_LAYER_VISIBILITY, order, view,
           dims: { width: w, height: h, dpr }, cache: layerCacheRef.current, groups, retain: retainPolicy(retain),
-          options: { flattenTolerance: paintFlattenTolerance, imageMinification, shaders: paintShaders },
+          options,
           paints: stack.paints, inputs: stack.inputs(), timed: timedRuns, tileBudget,
         }, renderer);
         const stats = renderer.lastFrameStats();
