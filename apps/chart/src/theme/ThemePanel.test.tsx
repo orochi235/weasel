@@ -47,6 +47,13 @@ function pick(label: string, hex: string): void {
 }
 
 describe('ThemePanel', () => {
+  it('offers lane stroke and text controls for pool lanes', () => {
+    setup();
+    expect(screen.queryByLabelText('Lane 1 fill')).toBeNull();
+    expect(screen.getByLabelText('Lane 1 stroke')).toBeTruthy();
+    expect(screen.getByLabelText('Lane 1 text')).toBeTruthy();
+  });
+
   it('forks a shipped theme at the first edit, recolors the chart, and undoes in one step', () => {
     const { scene, depth } = setup();
     expect(screen.getByText('Paper. The first edit makes a copy kept in this chart.')).toBeTruthy();

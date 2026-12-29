@@ -42,7 +42,7 @@ export interface DiagramTheme {
   label: { fill: string; font?: DiagramFont };
   /** A cluster's or a container's box, its `text` the title's color. */
   container: NodeStyle;
-  /** A pool's header, and its lanes' bodies in turn. */
+  /** A pool's header, and its lanes' bodies in turn. Lane fills are drawn by the lanes effect look. */
   lane: { header: NodeStyle; bodies: readonly NodeStyle[] };
   /** The page a document is drawn on. */
   page: string;
