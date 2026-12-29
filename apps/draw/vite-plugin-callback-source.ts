@@ -11,7 +11,7 @@
 import { parseAst, type Plugin } from 'vite';
 import MagicString from 'magic-string';
 import { walk } from 'estree-walker';
-import type { Node } from 'estree';
+import type { FunctionExpression, Node, Property } from 'estree';
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -27,8 +27,7 @@ export function callbackSourcePlugin(opts: Options): Plugin {
     enforce: 'pre',
     transform(code, id) {
       if (!shouldTransform(id, opts.includeDirs)) return null;
-      // Cheap bail: no object literals with function values worth touching.
-      if (!/=>|function\s*\(/.test(code)) return null;
+      if (!code.includes('(') && !code.includes('=>')) return null;
 
       const lang = id.endsWith('.tsx') ? 'tsx'
         : id.endsWith('.ts') ? 'ts'
@@ -47,13 +46,12 @@ export function callbackSourcePlugin(opts: Options): Plugin {
       let mutated = false;
       const lineOffsets = buildLineOffsets(code);
 
-      const tag = (fn: Node): void => {
-        const range = (fn as unknown as { start?: number; end?: number });
-        if (range.start == null || range.end == null) return;
-        const { line, col } = offsetToLineCol(lineOffsets, range.start);
+      const tag = (fn: Node, start = offsetOf(fn), prefix = '', origin = start): void => {
+        const end = offsetOf(fn, 'end');
+        const { line, col } = offsetToLineCol(lineOffsets, origin);
         const meta = JSON.stringify({ file: id, line, col });
-        ms.appendLeft(range.start, '/*#__PURE__*/Object.assign(');
-        ms.appendRight(range.end, `,{__source:${meta}})`);
+        ms.appendLeft(start, `${prefix}/*#__PURE__*/Object.assign(`);
+        ms.appendLeft(end, `,{__source:${meta}})`);
         mutated = true;
       };
 
@@ -63,13 +61,14 @@ export function callbackSourcePlugin(opts: Options): Plugin {
             if (node.shorthand) return;
             const v = node.value;
             if (v.type !== 'FunctionExpression' && v.type !== 'ArrowFunctionExpression') return;
-            // Skip getters/setters/methods — they aren't plain function-valued
-            // properties.
             if (node.kind !== 'init') return;
-            if ((node as { method?: boolean }).method) return;
-            // Computed keys are tagged too: route sub-tables key on
-            // `[mods('shift')]`.
-            tag(v);
+            if (node.method && v.type === 'FunctionExpression') {
+              if (usesSuper(v)) return;
+              rewriteMethodKey(ms, node, v);
+              const keyword = `${v.async ? 'async ' : ''}function${v.generator ? '*' : ''}`;
+              tag(v, offsetOf(v), ': ', offsetOf(node.key));
+              ms.appendLeft(offsetOf(v), keyword);
+            } else tag(v);
             return;
           }
           // Named handler consts (`const collapseDeferredClick = (ctx) => …`)
@@ -93,6 +92,38 @@ export function callbackSourcePlugin(opts: Options): Plugin {
       return { code: ms.toString(), map: ms.generateMap({ hires: 'boundary' }) };
     },
   };
+}
+
+function offsetOf(node: Node, edge: 'start' | 'end' = 'start'): number {
+  const range = node as Node & { start: number; end: number };
+  return edge === 'start' ? range.start : range.end;
+}
+
+function usesSuper(fn: FunctionExpression): boolean {
+  let found = false;
+  walk(fn, {
+    enter(node) {
+      if (node.type === 'Super') found = true;
+      if (found) this.skip();
+    },
+  });
+  return found;
+}
+
+function rewriteMethodKey(ms: MagicString, method: Property, fn: FunctionExpression): void {
+  const start = offsetOf(method);
+  const keyStart = offsetOf(method.key);
+  const keyEnd = offsetOf(method.key, 'end');
+  const params = offsetOf(fn);
+  ms.remove(start, keyStart);
+  ms.remove(keyEnd, params);
+  const key = method.key;
+  // A colon after a bare __proto__ key would change the object's prototype.
+  const special = key.type === 'Identifier' ? key.name === '__proto__' : key.type === 'Literal' && key.value === '__proto__';
+  if (method.computed) {
+    ms.appendRight(keyStart, '[(');
+    ms.appendLeft(keyEnd, ')]');
+  } else if (special) ms.overwrite(keyStart, keyEnd, '["__proto__"]');
 }
 
 function buildLineOffsets(code: string): readonly number[] {
