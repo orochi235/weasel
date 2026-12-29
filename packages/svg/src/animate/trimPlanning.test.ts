@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack } from '@weasel-js/animator';
+import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/geom';
 import type { SvgPathNode } from '../types';
 import { planClip, serializeAnimated, type ClipFormat, type PlannedTrack } from './plan';
@@ -72,4 +72,38 @@ it('keeps native CSS steps on a visible trim without a fallback warning', () => 
   const output = exportPlan([track('trim.end', [{ t: 0, value: 0.6 }, { t: 1000, value: 1, easing: { steps: 6000 } }])]);
   expect(output.keys('stroke-dasharray').at(-1)?.easing).toEqual({ steps: 6000 });
   expect(output.warnings).toEqual([]);
+});
+
+it.each([1, 4])('keeps a resting trim length through a %i-step path change', (steps) => {
+  const d = track('d', [{ t: 0, value: 'M0 0L100 0' }, { t: 1000, value: 'M0 0L200 0', easing: { steps } }]);
+  const offset = exportPlan([end, d]).keys('stroke-dashoffset');
+  const jump = 1000 / steps;
+  expect(at(offset, jump - 1)).toBeCloseTo(-0.25, 7);
+  expect(at(offset, jump + 1)).toBeCloseTo(-25 / (100 + 100 / steps), 7);
+});
+
+it('keeps the trim easing over the still part of a morph', () => {
+  const node: SvgPathNode = { ...path, stroke: { ...path.stroke!, trim: { pace: 'anchor' } } };
+  const d = track('d', [{ t: 0, value: 'M0 0L50 0L100 0' }, { t: 500, value: 'M0 0L50 0L100 0' }, { t: 1000, value: 'M0 0L50 0L200 0' }]);
+  const easing = 'easeInQuad';
+  const end = track('trim.end', [{ t: 0, value: 0.1 }, { t: 500, value: 0.4, easing }]);
+  const dash = at(exportPlan([end, d], node).keys('stroke-dasharray'), 250) as number[];
+  expect(dash[0]).toBeCloseTo(0.1 + 0.3 * resolveKeyEasing(easing)(0.5), 6);
+});
+
+it.each([
+  [[{ t: 500, value: 'M0 0L100 0' }, { t: 500, value: 'M0 0L200 0' }]],
+  [[{ t: 1000, value: 'M0 0L100 0L200 0' }]],
+])('keeps the resting length when the path changes shape at 500 ms', (keys) => {
+  const d = track('d', [{ t: 0, value: 'M0 0L100 0' }, ...keys]);
+  const offset = exportPlan([end, d]).keys('stroke-dashoffset');
+  expect(at(offset, 499)).toBeCloseTo(-0.25, 7);
+  expect(at(offset, 501)).toBeCloseTo(-0.125, 7);
+});
+
+it('measures a cut morph at the shape reached by the end of the pass', () => {
+  const d = track('d', [{ t: 0, value: 'M0 0L100 0' }, { t: 2000, value: 'M0 0L200 0' }]);
+  const output = exportPlan([end, d]);
+  expect(output.keys('d').at(-1)?.value).toBe('M0 0 L150 0');
+  expect(at(output.keys('stroke-dashoffset'), 1000)).toBeCloseTo(-25 / 150);
 });

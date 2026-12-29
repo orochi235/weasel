@@ -3,14 +3,17 @@
  * the trimmed span, moved along by its offset (`dashLowering`). Which paths can carry it, where their own trim
  * puts its edges, and a clip's trim tracks replaced by the dash's.
  */
-import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
+import { isBlitsEasing, resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
 import { lerp, pathFromD, pathLengthTable } from '@weasel-js/geom';
 import { resolveTrim } from '@weasel-js/stroke';
 import { framedContentOf } from '../geometry/framedPath';
+import { turnedOver } from '../smil/dashSwitch';
 import { pathFormOf } from '../write/pathForm';
 import type { SvgPathNode } from '../types';
 import { dashKeysOf, type EdgeKeys, type TrimEdges } from './dashLowering';
-import { keysThrough, SAMPLES, type WarnExpansion } from './keysThrough';
+import { keysWithin } from './cutKeys';
+import { breakpointsOf, easingTurns, isHold, stepsOf } from './easing';
+import { keysThrough, piecesInto, SAMPLES, type WarnExpansion } from './keysThrough';
 import { lerpFor } from './lerpFor';
 
 export type { TrimEdges } from './dashLowering';
@@ -77,57 +80,102 @@ function edgeKeysByLength(node: SvgPathNode, keys: ClipKey[], warn?: WarnExpansi
   return map ? keysThrough(keys, map, Array.from({ length: segments + 1 }, (_, k) => k / segments), warn) : keys;
 }
 
-/** What `d` keys show at `t`: a key there, the last of several, or between two, what the later eases to. */
-function dAt(keys: readonly ClipKey[], t: number): string {
-  let n = keys.findIndex((k) => k.t > t);
-  if (n < 0) n = keys.length;
-  if (n === 0 || keys[n - 1].t === t || n === keys.length) return String(keys[Math.max(0, n - 1)].value);
-  const [from, to] = [keys[n - 1], keys[n]];
-  const u = resolveKeyEasing(to.easing)((t - from.t) / (to.t - from.t));
-  // Path data whose commands differ turns from one to the other halfway, as CSS's does.
-  return String(lerpFor('d', from.value, to.value, u) ?? (u < 0.5 ? from.value : to.value));
+type Blend = (a: ClipKey['value'], b: ClipKey['value'], u: number) => ClipKey['value'] | null;
+const blendD: Blend = (a, b, u) => lerpFor('d', a, b, u);
+const blendEdge: Blend = (a, b, u) => lerp(a as number, b as number, u);
+
+function holdInto(from: ClipKey, to: ClipKey): ClipKey[] {
+  return [{ t: to.t, value: from.value }, { t: to.t, value: to.value }];
 }
 
-/** The times `d` and `edges` are keyed at, and {@link SAMPLES} even steps through each span `d` moves in. */
-function morphTimes(d: readonly ClipKey[], edges: readonly (readonly ClipKey[] | undefined)[]): number[] {
-  const keyed = [...new Set([...d, ...edges.flatMap((e) => e ?? [])].map((k) => k.t))].sort((a, b) => a - b);
-  return keyed.flatMap((t, i) => {
-    const next = keyed[i + 1];
-    if (next === undefined || dAt(d, t) === dAt(d, next)) return [t];
-    return Array.from({ length: SAMPLES }, (_, k) => lerp(t, next, k / SAMPLES));
+/** Represent a discontinuity by its incoming and outgoing values at the same time. */
+function jumpsIn(keys: readonly ClipKey[], blend: Blend, warn?: WarnExpansion): ClipKey[] {
+  return keys.flatMap((to, i) => {
+    const from = keys[i - 1];
+    if (!from || from.t === to.t || from.value === to.value) return [to];
+    if (isHold(to.easing)) return holdInto(from, to);
+    const at = (u: number) => blend(from.value, to.value, u) ?? (u < 0.5 ? from.value : to.value);
+    if (stepsOf(to.easing)) return piecesInto(from, to, at, warn);
+    if (blend(from.value, to.value, 0) !== null) {
+      const ease = to.easing;
+      const points = isBlitsEasing(ease) && 'linear' in ease && ease.linear ? breakpointsOf(ease.linear) : [];
+      return points.some((point, i) => point.t === points[i - 1]?.t) ? piecesInto(from, to, at, warn) : [to];
+    }
+    return turnedOver(from, to, (u) => u >= 0.5)
+      .flatMap((key, i, turned) => isHold(key.easing) ? holdInto(turned[i - 1] ?? from, key) : [key]);
   });
 }
 
-/**
- * The trim edges of `node`, whose `d` moves by `d`, as fractions of the length of the path at each time: an edge paced
- * by anchor, or one resting at a length or an anchor, moves along the length as the path does. Keyed where either
- * moves, sampled through each span the path moves in. Null for an edge whose fraction the morph leaves alone.
- */
-function edgesThroughMorph(node: SvgPathNode, d: readonly ClipKey[], edges: EdgeKeys): EdgeKeys {
+const edgeAt = (keys: ClipKey[], t: number) =>
+  sampleTrack({ kind: 'sampled', keys } as SampledTrack<number>, t) as number;
+
+function edgeWindow(keys: ClipKey[], from: number, to: number): ClipKey[] {
+  const inside = keysWithin(keys.map((key) => ({ ...key, t: key.t - from })), to - from, blendEdge)
+    .map((key) => ({ ...key, t: key.t + from }));
+  const middle = inside.filter((key) => key.t > from && key.t < to);
+  const first = inside.findLast((key) => key.t === from) ?? { t: from, value: edgeAt(keys, from) };
+  const last = inside.find((key) => key.t === to) ?? { t: to, value: edgeAt(keys, to) };
+  return [{ t: from, value: first.value }, ...middle, last];
+}
+
+function sampledEdge(
+  from: ClipKey, to: ClipKey, edge: ClipKey[] | undefined, measure: (d: string, v?: number) => number,
+): ClipKey[] {
+  const times = Array.from({ length: SAMPLES + 1 }, (_, k) => lerp(from.t, to.t, k / SAMPLES));
+  for (const { t } of easingTurns(to.easing)) times.push(lerp(from.t, to.t, t));
+  edge?.forEach((key, i) => {
+    times.push(key.t);
+    if (i > 0) for (const { t } of easingTurns(key.easing)) times.push(lerp(edge[i - 1].t, key.t, t));
+  });
+  const keyed = new Map<number, ClipKey[]>();
+  for (const key of edge ?? []) {
+    const at = keyed.get(key.t) ?? [];
+    at.push(key);
+    keyed.set(key.t, at);
+  }
+  const ease = resolveKeyEasing(to.easing);
+  return [...new Set(times)].sort((a, b) => a - b).flatMap((t) => {
+    const d = t === from.t ? from.value : t === to.t ? to.value
+      : blendD(from.value, to.value, ease((t - from.t) / (to.t - from.t)));
+    const values = keyed.get(t)?.map((key) => key.value as number) ?? [edge && edgeAt(edge, t)];
+    return values.map((v) => ({ t, value: measure(String(d), v) }));
+  });
+}
+
+function morphEdge(
+  node: SvgPathNode, d: ClipKey[], given: ClipKey[] | undefined, k: 0 | 1, warn?: WarnExpansion,
+): ClipKey[] {
+  const edge = given && jumpsIn(given, blendEdge, warn);
+  const first = d[0], last = d[d.length - 1];
+  const head = Math.min(0, first.t, edge?.[0].t ?? first.t);
+  const tail = Math.max(last.t, edge?.at(-1)?.t ?? last.t);
+  const shapes = [{ t: head, value: first.value }, ...d, { t: tail, value: last.value }];
+  const local = new Map<string, SvgPathNode>();
+  const shape = (data: string) => local.get(data) ?? local.set(data, localShapeOf(node, data)).get(data)!;
+  const measure = (data: string, v?: number) => v === undefined ? trimEdgesOf(shape(data))[k] : anchorMapOf(shape(data))?.(v) ?? v;
+  const mapped = shapes.flatMap((to, i) => {
+    const from = shapes[i - 1];
+    if (!from || to.t === from.t) return [];
+    const keys = edge && edgeWindow(edge, from.t, to.t);
+    if (from.value !== to.value) return sampledEdge(from, to, keys, measure);
+    const data = String(from.value);
+    return keys ? edgeKeysByLength(shape(data), keys, warn) : [{ t: from.t, value: measure(data) }, { t: to.t, value: measure(data) }];
+  });
+  mapped.push({ t: tail, value: measure(String(last.value), edge && edgeAt(edge, tail)) });
+  return mapped.filter((key, i) => key.t !== mapped[i - 1]?.t || key.value !== mapped[i - 1]?.value);
+}
+
+function edgesThroughMorph(node: SvgPathNode, d: readonly ClipKey[], edges: EdgeKeys, warn?: WarnExpansion): EdgeKeys {
   const trim = node.stroke?.trim;
-  const anchored = trim?.pace === 'anchor';
-  // An edge with no track rests where the node's own trim puts it, which moves along the length where it is not a
-  // fraction of it.
-  const restMoves = (k: 0 | 1): boolean => {
+  const moving = (k: 0 | 1) => {
+    if (edges[k]) return trim?.pace === 'anchor';
     const at = k === 0 ? trim?.start : trim?.end;
-    return at !== undefined && (anchored || typeof at !== 'number');
+    return at !== undefined && (trim?.pace === 'anchor' || typeof at !== 'number');
   };
-  if (!anchored && !restMoves(0) && !restMoves(1)) return edges;
-  const times = morphTimes(d, edges);
-  const shapeAt = new Map<number, SvgPathNode>();
-  const at = (t: number): SvgPathNode => shapeAt.get(t) ?? shapeAt.set(t, localShapeOf(node, dAt(d, t))).get(t)!;
-  return ([0, 1] as const).map((k) => {
-    const keys = edges[k];
-    if (!keys) return restMoves(k) ? times.map((t) => ({ t, value: trimEdgesOf(at(t))[k] })) : undefined;
-    if (!anchored) return keys;
-    const value = (t: number, v: number): number => anchorMapOf(at(t))?.(v) ?? v;
-    // A key keeps its own time, jumps included; between, the edge is sampled where the path moves.
-    return times.flatMap((t) => {
-      const here = keys.filter((key) => key.t === t);
-      if (here.length > 0) return here.map((key) => ({ t, value: value(t, key.value as number) }));
-      return [{ t, value: value(t, sampleTrack({ kind: 'sampled', keys } as SampledTrack<number>, t) as number) }];
-    });
-  }) as EdgeKeys;
+  if (!moving(0) && !moving(1)) return edges;
+  const shapes = jumpsIn(d, blendD, warn);
+  const lower = (k: 0 | 1) => moving(k) ? morphEdge(node, shapes, edges[k], k, warn) : edges[k];
+  return [lower(0), lower(1)];
 }
 
 /**
@@ -151,7 +199,7 @@ export function trimsByLength(
   for (const [id, pair] of byId) {
     const node = nodeOf(id);
     const d = dOf(id);
-    if (node && d && d.length > 1 && d.some((k) => k.value !== d[0].value)) morphed.set(id, edgesThroughMorph(node, d, pair));
+    if (node && d && d.length > 1 && d.some((k) => k.value !== d[0].value)) morphed.set(id, edgesThroughMorph(node, d, pair, (steps) => warn?.(id, steps)));
   }
   const tracks: ClipTrack[] = clip.tracks.map((track) => {
     const id = trimmedIdOf(track);
