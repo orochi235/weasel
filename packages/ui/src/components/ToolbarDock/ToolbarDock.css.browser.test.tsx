@@ -99,9 +99,9 @@ test('the pointer fixture matches browser geometry for visible slots and empty t
   for (const el of root.querySelectorAll('[data-dock-bar], [data-dock-empty]')) {
     const actual = el.getBoundingClientRect();
     const expected = fixture.get(el);
-    expect([actual.left, actual.top, actual.width, actual.height]).toEqual(
-      expected ? [expected.left, expected.top, expected.width, expected.height] : [0, 0, 0, 0],
-    );
+    // A slot that draws nothing takes no room, wherever its row aligns it.
+    if (!expected) expect([actual.width, actual.height]).toEqual([0, 0]);
+    else expect([actual.left, actual.top, actual.width, actual.height]).toEqual([expected.left, expected.top, expected.width, expected.height]);
   }
 });
 

@@ -26,15 +26,25 @@ export function observeDockHost(host: HTMLElement): () => void {
   const resize = view?.ResizeObserver && new view.ResizeObserver(update);
   const observeContents = () => {
     resize?.disconnect();
+    // Bare text and an inline element report no size of their own, so the slot around them is watched for them. A box
+    // that reports its own is not: one that grows as a deeper observer settles it would grow the slot too late in the
+    // same delivery, which is a ResizeObserver loop.
+    let unreported = false;
     const observeChildren = (parent: Element) => {
-      for (const child of parent.children) {
+      for (const child of parent.childNodes) {
+        if (!isElement(child)) {
+          unreported ||= child.nodeType === child.TEXT_NODE && child.textContent?.trim() !== '';
+          continue;
+        }
         resize?.observe(child);
-        if (view?.getComputedStyle(child).display === 'contents') observeChildren(child);
+        const display = view?.getComputedStyle(child).display;
+        if (display === 'contents') observeChildren(child);
+        else unreported ||= display === 'inline' || display === 'none';
       }
     };
     if (resize) {
-      if (host.parentElement) resize.observe(host.parentElement);
       observeChildren(host);
+      if (unreported && host.parentElement) resize.observe(host.parentElement);
     }
     update();
   };
