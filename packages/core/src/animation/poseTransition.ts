@@ -14,11 +14,14 @@ import { createDepartures, type Departures } from './departures';
 export interface PoseTransitionSeat<TPose> {
   /** Shows each glide through a pose override; writes nothing. */
   transition: ReflowTransition<TPose>;
-  /** Whether `write` glides. Default {@link glidesByDefault}. */
+  /** Whether an existing node’s pose write glides. Default {@link glidesByDefault}. */
   glides?: (write: PoseWrite<TPose>) => boolean;
   /** Where a node the scene adds is first shown, given the pose it was added
    *  at. Absent, an added node appears in place. */
   enter?: (pose: TPose) => TPose;
+  /** Whether an addition enters through `enter`. Default: every addition but an untracked
+   *  one. Exclude action commits to skip entrances on the release of a drawing drag. */
+  enters?: (write: PoseWrite<TPose>) => boolean;
   /** Where a node the scene removes is seen off to, given the pose it was
    *  shown at: a ghost of it glides there fading out, drawn but never picked,
    *  selected or recorded. Absent, a removed node vanishes. Needs a
@@ -39,6 +42,8 @@ export interface PoseTransitionSeat<TPose> {
 export function glidesByDefault(write: PoseWrite<unknown>): boolean {
   return write.origin === 'call' || write.origin === 'undo' || write.origin === 'redo';
 }
+
+const entersByDefault = (write: PoseWrite<unknown>): boolean => write.origin !== 'untracked';
 
 const exitsByDefault = (removal: PoseRemoval<unknown>): boolean => removal.origin !== 'untracked';
 
@@ -80,7 +85,9 @@ export function bindPoseTransition<TPose, TNode = unknown>(
     }
     for (const w of writes) {
       const id = w.id as string;
-      if (!glides(w)) {
+      const returning = back.get(id);
+      const animates = w.from === undefined ? returning !== undefined || (s.enters ?? entersByDefault)(w) : glides(w);
+      if (!animates) {
         if (w.origin !== 'layout' && t.settling?.(id)) t.stop(id);
         continue;
       }
@@ -90,7 +97,7 @@ export function bindPoseTransition<TPose, TNode = unknown>(
         continue;
       }
       if (scene.overrides.read(w.id as NodeId)?.pose !== undefined) continue;
-      const from = w.from ?? back.get(id) ?? s.enter?.(w.to);
+      const from = w.from ?? returning ?? s.enter?.(w.to);
       if (from !== undefined) t.settle(id, { from });
     }
   });

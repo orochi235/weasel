@@ -11647,3 +11647,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   bundler output directory or file in the primary build environment. An output array can place
   different bundles in different directories, so the CLI requires the config to yield destination
   selection to `--out` (forge D104).
+
+## Pose entrances (2026-12-29)
+
+- 2026-12-29 (the fixer's call): `enters` decides which additions use `enter`, including action insertions by default.
+  Untracked additions appear in place. A node returning from a departure starts at its ghost's pose.

@@ -194,8 +194,9 @@ serve both props.
 | `PoseTransitionSeat<TPose>` | Default | Meaning |
 |---|---|---|
 | `transition` | required | The `ReflowTransition` that shows each glide. |
-| `glides(write)` | `glidesByDefault` | Whether a `PoseWrite` glides. |
+| `glides(write)` | `glidesByDefault` | Whether an existing node’s pose write glides. |
 | `enter(pose)` | none: added nodes appear in place | Where an added node is first shown, given the pose it was added at. |
+| `enters(write)` | every addition but an untracked one | Whether an added node enters through `enter`. Exclude action commits to skip entrances on drawing drag release. |
 | `exit(pose)` | none: removed nodes vanish | Where a removed node's ghost glides, fading out, given where it was shown. Needs a transition from `useAnimatedReflow` or `createReflowTransition`. |
 | `exits(removal)` | every removal but an untracked one | Whether a `PoseRemoval` is seen off through `exit`. |
 
