@@ -124,6 +124,7 @@ function SelectInner<T extends OptionKey>(props: SelectProps<T>, ref: Ref<HTMLBu
     id,
     className,
     portalContainer,
+    ref: _ref,
     shortcut,
     tooltip,
     size,
@@ -218,9 +219,11 @@ function SelectInner<T extends OptionKey>(props: SelectProps<T>, ref: Ref<HTMLBu
  * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the field's label, description and
  * error. `id` and `ref` reach the trigger `<button>`.
  */
-export const Select = forwardRef(SelectInner) as <T extends OptionKey = string>(
-  props: SelectProps<T>,
-) => ReactElement;
+export const Select = forwardRef(SelectInner) as {
+  <T extends OptionKey = string>(props: Extract<SelectProps<T>, { options: unknown }>): ReactElement;
+  (props: Extract<SelectProps, { options?: undefined }>): ReactElement;
+  <T extends OptionKey = string>(props: SelectProps<T>): ReactElement;
+};
 
 /** A select's list in its popover, landed over the trigger for `popup='over'`, under it for `'below'`. */
 function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, options, children }: Pick<SelectProps<T>, 'options' | 'children'> & {

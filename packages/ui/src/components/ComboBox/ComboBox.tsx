@@ -125,6 +125,7 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
     width = 'fill',
     className,
     portalContainer,
+    ref: _ref,
     invalid,
     required,
     ...given
@@ -253,9 +254,11 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
  * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the
  * field's label, description and error. `ref` reaches the text `<input>`.
  */
-export const ComboBox = forwardRef(ComboBoxInner) as <T extends OptionKey = string>(
-  props: ComboBoxProps<T>,
-) => ReactElement;
+export const ComboBox = forwardRef(ComboBoxInner) as {
+  <T extends OptionKey = string>(props: Extract<ComboBoxProps<T>, { options: unknown }>): ReactElement;
+  (props: Extract<ComboBoxProps, { options?: undefined }>): ReactElement;
+  <T extends OptionKey = string>(props: ComboBoxProps<T>): ReactElement;
+};
 
 /** `options` drawn as rows, or undefined for none, so the children are drawn. */
 function useOptionRows<T extends OptionKey>(options: ReadonlyArray<ComboBoxOption<T>> | undefined): ReactNode[] | undefined {
