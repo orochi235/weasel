@@ -143,19 +143,20 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return each((path) => puckerBloatPath(path, center ? { ...effect, center } : effect));
     }
   }
-  if (b?.world == null) return null;
+  const path = b?.world;
+  if (path == null) return null;
   switch (effect.kind) {
     case 'tween': {
       const spine = sources[2]?.world;
       if (sources.length >= 3 && spine == null) return null;
-      return tweenParts(effect, { ...a, world: a.world }, { ...b, world: b.world }, spine ?? undefined);
+      return tweenParts(effect, { ...a, world: a.world }, { ...b, world: path }, spine ?? undefined);
     }
     case 'bendAlong': {
-      const parts = each((path) => bendAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
+      const parts = each((part) => bendAlongPath(part, path, frame ? { ...effect, frame } : effect));
       return parts.length === 0 ? null : parts;
     }
     case 'repeatAlong':
-      return each((path) => repeatAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
+      return each((part) => repeatAlongPath(part, path, frame ? { ...effect, frame } : effect));
   }
   // A kind this build does not know, as a document saved before a rename holds.
   return null;
