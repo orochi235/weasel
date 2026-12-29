@@ -59,7 +59,8 @@ function lines(pipeline: EffectPipeline): DrawableWire[][] {
 
 /** The compact look: each stage one line, its title alone, and no ports
  *  drawn. Wires between two stages share one line, with a separate line per
- *  decision exit to each destination. For a
+ *  decision exit to each destination. The line uses the styled wire’s
+ *  label, the only distinct authored label, or the decision exit name. For a
  *  pipeline too big to read as a node graph. */
 export const compact: EffectLook<CompactOptions> = (pipeline, options = {}) => {
   const theme = options.theme ?? LOOK_THEME;
@@ -69,8 +70,10 @@ export const compact: EffectLook<CompactOptions> = (pipeline, options = {}) => {
   const edges = lines(pipeline).map((line): { edge: DataEdge; style: EdgeStyle } => {
     // Drawn as the data wire among them, if there is one.
     const first = line.find((d) => !isControl(pipeline, d.type)) ?? line[0]!;
+    const labels = new Set(line.flatMap(({ wire }) => wire.label === undefined ? [] : [wire.label]));
+    const label = first.wire.label ?? (labels.size === 1 ? [...labels][0] : exitLabel(first));
     return {
-      edge: wireEdge(first.wire.from, first.wire.to, exitLabel(first), wireEdgeId(first)),
+      edge: wireEdge(first.wire.from, first.wire.to, label, wireEdgeId(first)),
       style: wireStyle(color(first.type), line.every((d) => isControl(pipeline, d.type)), line.some((d) => d.problem)),
     };
   });

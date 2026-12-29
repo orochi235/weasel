@@ -1312,7 +1312,8 @@ another `branch` draws at that symbol's own size. Wires between two stages
 draw as one line, in the color of a data wire among them, dashed only when
 every one is a control wire, and in the warning color when any was flagged;
 a decision keeps one line per exit, labeled, so a run can fade the exits it
-did not take.
+did not take. A line takes the styled wire’s label when present, then the
+only distinct authored label, then the decision exit name when applicable.
 
 With `collapseSkips` (default true), `rack` draws a decision as an arc over the
 stages it skips, not as a symbol, when all of these hold:
