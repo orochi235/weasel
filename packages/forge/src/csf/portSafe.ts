@@ -1,7 +1,7 @@
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
 import { isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
-import { escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, markOf, unescapeKey, UNSENT } from './unsentMark';
+import { escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, markOf, omissionMark, unescapeKey, UNSENT } from './unsentMark';
 
 function hasBuiltinPrototype(value: object, proto: object): boolean {
   const parent = Object.getPrototypeOf(proto);
@@ -112,7 +112,7 @@ function project(value: unknown, marks: boolean): Projection {
         const row = Array.isArray(v) && arrayIndex(own);
         if (marks && row && child.kind === 'split' && !Object.hasOwn(child.value, UNSENT)) setOwn(child.value as Record<string, unknown>, UNSENT, at);
         if (child.kind !== 'omitted') setOwn(out, key, child.value);
-        else if (row) setOwn(out, key, marks ? { [UNSENT]: at } : null);
+        else if (row) setOwn(out, key, marks ? omissionMark(at) : null);
       }
     } finally {
       walking.delete(v);
@@ -172,7 +172,9 @@ function restoring(root: Projection | undefined, value: unknown): unknown {
     if (!isBranch(sent)) return sent;
     const mark = markOf(sent);
     const plan = mark && root ? planAt(root, mark) : keyed;
-    if (plan?.kind !== 'split' && isOmissionMark(sent)) return plan?.kind === 'omitted' ? left(plan) : null;
+    if (isOmissionMark(sent) || (plan?.kind === 'omitted' && mark && Object.keys(sent).length === 1)) {
+      return plan?.kind === 'omitted' ? left(plan) : null;
+    }
     const split = plan?.kind === 'split' && Array.isArray(plan.value) === Array.isArray(sent) ? plan : undefined;
     if (!split && !reserved) return sent;
     const held = done.get(sent)?.get(split);

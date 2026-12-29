@@ -3,7 +3,7 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 
 /**
  * The key a list row carries when it left something in the frame, holding the path of its original in the arg: what
- * puts the row's callback back wherever an edit moves it. A row that is nothing but this key left all of itself behind.
+ * puts the row's callback back wherever an edit moves it. A wholly omitted row wraps that path in an omission mark.
  */
 export const UNSENT = '$unsent';
 
@@ -16,14 +16,22 @@ export const unescapeKey = (key: string): string => (RESERVED.test(key) && key !
 /** Whether `v` is a list or a plain record, which a walk of sent data goes into. */
 export const isBranch = (v: unknown): v is Record<string, unknown> | unknown[] => Array.isArray(v) || isPlainObject(v);
 
-/** The path of the original `v` stands for, or undefined where it carries no mark. */
+const markValue = (v: object): unknown => getOwn(v as Record<string, unknown>, UNSENT);
+const isPath = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((step) => typeof step === 'string');
+
+export const omissionMark = (path: readonly string[]) => ({ [UNSENT]: { omitted: path } });
+
+/** The path of the original `v` stands for, or undefined where it carries no origin. */
 export function markOf(v: object): readonly string[] | undefined {
-  const path = getOwn(v as Record<string, unknown>, UNSENT);
-  return Array.isArray(path) && path.every((step) => typeof step === 'string') ? path : undefined;
+  const mark = markValue(v);
+  const path = isPlainObject(mark) ? getOwn(mark, 'omitted') : mark;
+  return isPath(path) ? path : undefined;
 }
 
 /** Whether `v` stands for a list entry none of which was sent. */
-export const isOmissionMark = (v: unknown): boolean => isPlainObject(v) && Object.keys(v).length === 1 && markOf(v) !== undefined;
+export const isOmissionMark = (v: unknown): boolean =>
+  isPlainObject(v) && Object.keys(v).length === 1 && isPlainObject(markValue(v)) && markOf(v) !== undefined;
 
 /** Whether `value` holds a mark or an escaped key anywhere. */
 export function holdsReservedKey(value: unknown, seen = new Set<object>()): boolean {

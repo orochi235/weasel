@@ -168,14 +168,22 @@ describe('withUnsent', () => {
   it('marks a list entry that left something behind with where its original is', () => {
     const original = { rows: [{ id: 'a', render }, cancel, { id: 'whole' }] };
     expect(sentPart(original)).toEqual({
-      value: { rows: [{ id: 'a', $unsent: ['rows', '0'] }, { $unsent: ['rows', '1'] }, { id: 'whole' }] },
+      value: { rows: [{ id: 'a', $unsent: ['rows', '0'] }, { $unsent: { omitted: ['rows', '1'] } }, { id: 'whole' }] },
     });
     expect(unmarked(sentPart(original)?.value)).toEqual({ rows: [{ id: 'a' }, null, { id: 'whole' }] });
   });
 
   it('gives an unmarked entry nothing, and one whose original is gone only what was sent', () => {
     const original = [{ id: 'a', render }, cancel];
-    expect(withUnsent([{ id: 'a' }, null, { id: 'b', $unsent: ['7'] }, { $unsent: ['7'] }], original)).toEqual([{ id: 'a' }, null, { id: 'b' }, null]);
+    expect(withUnsent([{ id: 'a' }, null, { id: 'b', $unsent: ['7'] }, { $unsent: { omitted: ['7'] } }], original)).toEqual([{ id: 'a' }, null, { id: 'b' }, null]);
+  });
+
+  it('keeps an empty split record distinct from an omitted row', () => {
+    const original = [{ cancel }, cancel];
+    const sent = sentPart(original)?.value;
+    expect(unmarked(sent)).toEqual([{}, null]);
+    expect(withUnsent(sent, original)).toEqual(original);
+    expect(withUnsent([{ $unsent: ['1'] }], original)).toEqual([cancel]);
   });
 
   it('takes a key of the arg’s own spelled like the mark as data', () => {

@@ -6,7 +6,7 @@ import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { sentPart } from './portSafe';
 import { isConfigArg } from './configArg';
-import { isOmissionMark } from './unsentMark';
+import { isOmissionMark, markOf } from './unsentMark';
 import { CHOICE_META, choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
@@ -192,7 +192,10 @@ function shaped(shape: ArgShape, given: unknown): Leaf | null {
         [...variants].map(([name, member]) => [name, f.object(fieldsOf(member, held === name ? value : undefined, tag) ?? {})]),
       );
       const node = f.union(tag, nodes);
-      const start = typeof held === 'string' && variants.has(held) ? value : node.default;
+      const marked = isPlainObject(value) && markOf(value) !== undefined;
+      const start = (typeof held === 'string' && variants.has(held)) || (held === undefined && marked)
+        ? value
+        : node.default;
       return new UnionNode(start, node.annotations, node.options) as unknown as Leaf;
     }
     default:
