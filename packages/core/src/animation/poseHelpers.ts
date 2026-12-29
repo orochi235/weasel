@@ -12,6 +12,7 @@ import { holds, rewindingSpring, rewindingTween, type RewindingSpring, type Rewi
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
 export interface PoseAnimationAdapter<TPose> {
+  /** The pose shown on screen, including any override. */
   getPose(id: string): TPose;
   setPose(id: string, pose: TPose): void;
   applyOps?(ops: Op[], label: string): void;
@@ -186,7 +187,7 @@ export function springPose<TPose>(
       target,
       // Read ahead of the op: the spring starts from the pose on screen, wherever that commit
       // and the interrupted moves leave the committed one.
-      from: opts.from ?? target.read(),
+      from: opts.from ?? adapter.getPose(opts.id),
       to: opts.to,
       preset: opts.preset,
       stiffness: opts.stiffness,
