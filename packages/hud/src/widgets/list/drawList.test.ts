@@ -84,3 +84,10 @@ it('reserves space only for decorations the HUD can draw', () => {
   expect(measure([row])).toEqual(measure([{ id: 'a', label: 'A' }]));
   expect(measure([{ ...row, swatch: '#ff0000' }])).toEqual(measure([{ id: 'a', label: 'A', swatch: '#ff0000' }]));
 });
+
+it.each(['ltr', 'rtl'] as const)('clips an overflowing swatch in a narrow %s list', (direction) => {
+  const bounds = { x: 0, y: 0, width: 16, height: 100 };
+  const state = { ...base, rows: [{ id: 'a', label: 'Red', swatch: '#ff0000' }] };
+  expect(hudItemList.draw(state, { bounds, ctx: { ...ctx, direction } })[0])
+    .toMatchObject({ kind: 'group', clip: { kind: 'rect', ...bounds } });
+});

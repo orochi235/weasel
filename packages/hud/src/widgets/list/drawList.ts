@@ -1,5 +1,5 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import { roundRectPath, type Rect } from '@weasel-js/geom';
+import { growRect, roundRectPath, type Rect } from '@weasel-js/geom';
 import {
   envPx, exactly, measureRowList, type HeadlessComponent, type ListMode, type RowFace, type RowListFace, type RowListLayout,
 } from '@weasel-js/ui-logic';
@@ -123,6 +123,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     const out: DrawCommand[] = [];
     const scroll = state.scrollTop ?? 0;
     const top = b.y - scroll;
+    let swatchOverflows = false;
     if (layout.empty) {
       const e = layout.empty;
       const lineHeight = layout.metrics.lineHeight;
@@ -139,12 +140,15 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
       const fill = row.selected ? t['--wzl-border'] : state.hover === i ? t['--wzl-surface'] : undefined;
       if (fill) out.push({ kind: 'path', path: roundRectPath(x, y, r.width, r.height, radius), fill: solidFill(fill) });
       if (row.swatch && box.leading) {
-        const l = box.leading;
+        const { x, y, height } = box.leading;
+        const swatch = { x, y: y + (height - SWATCH_SIZE) / 2, width: SWATCH_SIZE, height: SWATCH_SIZE };
+        const strokeWidth = 1;
+        swatchOverflows ||= passes(growRect(swatch, strokeWidth / 2), b.width, b.height, scroll);
         out.push({
           kind: 'path',
-          path: { kind: 'rect', x: b.x + l.x, y: top + l.y + (l.height - SWATCH_SIZE) / 2, width: SWATCH_SIZE, height: SWATCH_SIZE },
+          path: { kind: 'rect', ...swatch, x: b.x + swatch.x, y: top + swatch.y },
           fill: solidFill(row.swatch),
-          stroke: { paint: { kind: 'solid', color: t['--wzl-border'] }, width: 1 },
+          stroke: { paint: { kind: 'solid', color: t['--wzl-border'] }, width: strokeWidth },
         });
       }
       out.push(text(rowFace, box.labelText, b.x + box.label.x, y, box.label.width, r.height, row.muted ? subtle : fg));
@@ -155,7 +159,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     });
     const marks = state.cutMarks ?? { focused: null, dragging: null, hover: null };
     out.push(...drawCutParts(layout, { ...marks, ring: state.ring }, t, { x: b.x, y: top }, family, radius));
-    const overflows = scroll > 0 || drawnRects(layout).some((r) => passes(r, b.width, b.height, scroll));
+    const overflows = scroll > 0 || swatchOverflows || drawnRects(layout).some((r) => passes(r, b.width, b.height, scroll));
     const drawn: DrawCommand[] = overflows ? [{ kind: 'group', clip: { kind: 'rect', ...b }, children: out }] : out;
     // A focused list with no rows still shows its focus: the same ring around its bounds, which do not scroll.
     if (state.ring && layout.rows.length === 0) drawn.push(insetRing(b, radius, t['--wzl-focus-ring']));
