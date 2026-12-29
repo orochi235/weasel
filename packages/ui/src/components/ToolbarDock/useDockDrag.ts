@@ -119,6 +119,11 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
 
   // Drawn as moved until the host's layout arrives, which it may send a tick later.
   const commit = (next: ToolbarLayout): void => {
+    pending.current = null;
+    offer(next);
+  };
+
+  const offer = (next: ToolbarLayout): void => {
     setHeld({ next, over: latest.current.source });
     latest.current.onLayoutChange?.(next);
   };
@@ -155,7 +160,7 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     if (!moved) return;
     refocus.current = { id: barId, handle: e.currentTarget };
     pending.current = { id: barId, sequence: ++sequence.current, over: latest.current.source, toggled: floats };
-    commit(moved);
+    offer(moved);
   };
 
   const handlers = useStableHandlers(onKeyDown, bars);
