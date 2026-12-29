@@ -56,9 +56,9 @@ describe('dragging a bar by its handle', () => {
 
   it('makes a new row above the first row, within half a row of it', () => {
     const onChange = setup(start([['file', 'view']], [], [['shape']]));
-    press(handle('File'), [50, 15], [[50, 30], [50, 490]]);
+    press(handle('File'), [50, 15], [[50, 30], [50, 560]]);
     expect(document.querySelector('[data-dock="bottom"] [data-dock-drop="row"]')).not.toBeNull();
-    release([50, 490]);
+    release([50, 560]);
     expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['view']], left: [], bottom: [['file'], ['shape']] });
   });
 

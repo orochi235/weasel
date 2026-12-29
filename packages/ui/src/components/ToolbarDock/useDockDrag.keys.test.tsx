@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { act, fireEvent } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+import { ToolbarDock } from './ToolbarDock';
 import { useDockHandle } from './dockContext';
 import { placeWords } from './dockDrop';
 import type { DockSpec } from './layout';
-import { bar, bars, handle, installDockGeometry, setup, start } from './testing/dockHarness';
+import { bar, bars, docks, handle, installDockGeometry, setup, start } from './testing/dockHarness';
 
 installDockGeometry();
 
@@ -31,6 +33,42 @@ describe('Alt+arrows in a row whose direction differs from the handle’s', () =
 });
 
 describe('what a keyboard move announces', () => {
+  it.each(['synchronous', 'late', 'unanswered'])('follows a %s host response', (response) => {
+    const original = start([['file', 'view', 'shape']]);
+    const reset = { ...original };
+    const draw = () => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={change} />;
+    let layout = original;
+    const change = vi.fn(() => {
+      if (response === 'synchronous') {
+        layout = reset;
+        rerender(draw());
+      }
+    });
+    const { rerender } = render(draw());
+    key(handle('File'), 'ArrowRight');
+    const status = document.querySelector('[data-dock-announce]');
+    expect(status).toHaveTextContent(`position ${response === 'synchronous' ? 1 : 2} of 3`);
+    if (response === 'late') {
+      layout = reset;
+      rerender(draw());
+      expect(status).toHaveTextContent('position 1 of 3');
+    }
+  });
+
+  it('replaces the live text when the same move is repeated after a host reset', () => {
+    const original = start([['file', 'view', 'shape']]);
+    const change = vi.fn();
+    const draw = (layout: typeof original) => <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={change} />;
+    const { rerender } = render(draw(original));
+    key(handle('File'), 'ArrowRight');
+    const status = document.querySelector('[data-dock-announce]')!;
+    const first = status.firstChild;
+    rerender(draw({ ...original }));
+    key(handle('File'), 'ArrowRight');
+    expect(status).toHaveTextContent('position 2 of 3');
+    expect(status.firstChild).not.toBe(first);
+  });
+
   it('names the dock the bar moved into', () => {
     setup(start([['file']], [], [['view']]));
     key(handle('File'), 'ArrowDown');
@@ -65,3 +103,40 @@ describe('a custom bar built on useDockHandle', () => {
     expect(handle('Custom')).toHaveFocus();
   });
 });
+
+it('offers move grips only when the host accepts layout changes', () => {
+  const { container } = render(<ToolbarDock docks={docks} bars={bars} movable />);
+  expect(container.querySelector('[data-dock-handle], [data-dock-announce]')).toBeNull();
+});
+
+it('leaves keyboard moves to the host for a floating-only bar', () => {
+  const onLayoutChange = vi.fn();
+  render(<ToolbarDock docks={[]} bars={[{ ...bars[0]!, float: true }]} movable onLayoutChange={onLayoutChange} />);
+  const grip = handle('File');
+  expect(grip).not.toHaveAttribute('aria-keyshortcuts');
+  expect(fireEvent.keyDown(grip, { key: 'Enter', altKey: true })).toBe(true);
+  expect(fireEvent.keyDown(grip, { key: 'ArrowLeft', altKey: true })).toBe(true);
+});
+
+it('skips an empty portal host in an iframe', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const moves: ReturnType<typeof start>[] = [];
+  const offered = [bars[0]!, { ...ghost, render: () => <Nothing /> }, bars[1]!];
+  const layout = start([['file', 'ghost', 'view']]);
+  const { unmount } = render(createPortal(
+    <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={(next) => moves.push(next)} />,
+    frame.contentDocument!.body,
+  ));
+  try {
+    const grip = frame.contentDocument!.querySelector('[aria-label="Move File toolbar"]')!;
+    key(grip, 'ArrowRight');
+    expect(moves[0]?.docks.top).toEqual([['ghost', 'view', 'file']]);
+  } finally {
+    unmount();
+    frame.remove();
+  }
+});
+
+function Nothing() {
+  return null;
+}

@@ -6,6 +6,21 @@ import { bar, bars, docks, handle, installDockGeometry, press, release, start } 
 
 installDockGeometry();
 
+it('returns keyboard focus to the moved handle when its toolbar contains a nested dock', () => {
+  const file = bar('file');
+  const inner = [bar('inner')];
+  const outer = [{ ...file, render: (orientation: Parameters<typeof file.render>[0]) => (
+    <>
+      <ToolbarDock docks={docks} bars={inner} movable onLayoutChange={() => {}} />
+      {file.render(orientation)}
+    </>
+  ) }, bars[1]!];
+  render(<ToolbarDock docks={docks} bars={outer} layout={start([['file'], ['view']])} movable onLayoutChange={() => {}} />);
+  handle('File').focus();
+  fireEvent.keyDown(handle('File'), { key: 'ArrowDown', altKey: true });
+  expect(handle('File')).toHaveFocus();
+});
+
 describe('a ToolbarDock nested in another’s workspace', () => {
   it('leaves the outer dock’s drag to the outer dock’s own rows', () => {
     const onChange = vi.fn<(l: ToolbarLayout) => void>();

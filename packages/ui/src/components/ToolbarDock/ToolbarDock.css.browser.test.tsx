@@ -1,11 +1,12 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import { useDockHandle } from '@weasel-js/ui/components/ToolbarDock';
 import { ToolbarDock } from './ToolbarDock';
 import type { DockBar, DockSpec, ToolbarLayout } from './layout';
+import { dockGeometry } from './testing/dockHarness';
 import s from './ToolbarDock.browser.test.module.css';
 
 beforeEach(async () => {
@@ -33,13 +34,75 @@ function Grip({ label }: { label: string }) {
 }
 
 test('a custom handle spreading useDockHandle’s props takes no touch scroll', () => {
-  const bars: DockBar[] = [{ id: 'custom', label: 'Custom', docks: ['top'], render: () => <Grip label="Custom" /> }];
+  const bars: DockBar[] = [{ id: 'custom', label: 'Custom', docks: ['top'], render: () => <div><Grip label="Custom" /></div> }];
   render(
     <div className={s.frame}>
-      <ToolbarDock docks={top} bars={bars} movable />
+      <ToolbarDock docks={top} bars={bars} movable onLayoutChange={() => {}} />
     </div>,
   );
-  expect(getComputedStyle(screen.getByRole('button', { name: 'Move Custom toolbar' })).touchAction).toBe('none');
+  const style = getComputedStyle(screen.getByRole('button', { name: 'Move Custom toolbar' }));
+  expect(style.touchAction).toBe('none');
+  expect(style.display).not.toBe('inline');
+});
+
+test('empty dock targets share a short and narrow workspace', async () => {
+  const docks: DockSpec[] = [...top];
+  for (const edge of ['top', 'bottom', 'left', 'right'] as const) {
+    for (let i = 0; i < 3; i++) docks.push({ id: `${edge}-${i}`, edge });
+  }
+  const bars: DockBar[] = [{
+    id: 'file', label: 'File', docks: docks.map((dock) => dock.id), vertical: true, float: true,
+    render: () => <Grip label="File" />,
+  }];
+  const { container } = render(
+    <div className={`${s.frame} ${s.compact}`}>
+      <ToolbarDock docks={docks} bars={bars} movable onLayoutChange={() => {}} />
+    </div>,
+  );
+  const grip = mid(handle('File'));
+  await commands.pointer([to(grip), { down: true }, ...line(grip, { x: grip.x, y: grip.y + 70 }).map(to)]);
+  const strips = Array.from(container.querySelectorAll('[data-dock-empty]'));
+  expect(strips).toHaveLength(12);
+  const rectangles = strips.map((el) => el.getBoundingClientRect());
+  for (const [index, box] of rectangles.entries()) {
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.height).toBeGreaterThan(0);
+    for (const other of rectangles.slice(index + 1)) {
+      const overlap = Math.min(box.right, other.right) - Math.max(box.left, other.left) > 0.1 &&
+        Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 0.1;
+      expect(overlap).toBe(false);
+    }
+  }
+});
+
+test('the pointer fixture matches browser geometry for visible slots and empty targets', async () => {
+  const docks: DockSpec[] = [...top, { id: 'left', edge: 'left' }, { id: 'bottom', edge: 'bottom' }];
+  const bars: DockBar[] = ['Start', 'Hidden', 'End', 'Floating'].map((label) => ({
+    id: label, label, docks: docks.map((dock) => dock.id), vertical: true, float: true,
+    render: () => label === 'Hidden' ? <Nothing /> : <div className={s.fixtureBar}><Grip label={label} /></div>,
+  }));
+  const layout: ToolbarLayout = {
+    docks: { top: [['Start', 'Hidden', 'End']] },
+    atEnd: ['End'],
+    floating: { Floating: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } },
+  };
+  const { container } = render(
+    <div className={s.fixture}>
+      <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />
+    </div>,
+  );
+  const grip = mid(handle('Floating'));
+  await commands.pointer([to(grip), { down: true }, to({ x: grip.x + 30, y: grip.y })]);
+  const root = container.querySelector<HTMLElement>('[data-toolbar-dock]')!;
+  expect(root.querySelectorAll('[data-dock-empty]')).toHaveLength(2);
+  const fixture = dockGeometry(root);
+  for (const el of root.querySelectorAll('[data-dock-bar], [data-dock-empty]')) {
+    const actual = el.getBoundingClientRect();
+    const expected = fixture.get(el);
+    expect([actual.left, actual.top, actual.width, actual.height]).toEqual(
+      expected ? [expected.left, expected.top, expected.width, expected.height] : [0, 0, 0, 0],
+    );
+  }
 });
 
 test('a floating bar being dragged paints over the floating bars that stay put', async () => {
@@ -144,7 +207,7 @@ test('a wrapping dock carries a row too long for it onto a second line, each bar
   const layout: ToolbarLayout = { docks: { top: [['one', 'two', 'three']] }, floating: {} };
   render(
     <div className={`${s.frame} ${s.narrow}`}>
-      <ToolbarDock docks={[{ id: 'top', edge: 'top', wrap: true }]} bars={bars} layout={layout} movable />
+      <ToolbarDock docks={[{ id: 'top', edge: 'top', wrap: true }]} bars={bars} layout={layout} movable onLayoutChange={() => {}} />
     </div>,
   );
   const [one, two, three] = ['one', 'two', 'three'].map((id) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect());
@@ -165,7 +228,7 @@ test('a dock whose bars all render an element that draws nothing takes no room',
     </div>,
   );
   const dock = container.querySelector('[data-dock="top"]')!;
-  expect(getComputedStyle(dock).display).toBe('none');
+  expect(getComputedStyle(dock).position).toBe('absolute');
 });
 
 const CORNER: DockSpec[] = [{ id: 'top', edge: 'top' }, { id: 'left', edge: 'left' }, { id: 'home', edge: 'bottom' }];
@@ -260,6 +323,35 @@ for (const edge of ['top', 'left'] as const) {
 
   test(`a ${edge} wrap dock spends no room on end bars that are all hidden`, () => {
     wrapped(edge, ['one', 'ghost'], ['ghost']);
-    expect(getComputedStyle(document.querySelector('[data-dock-ends]')!).display).toBe('none');
+    expect(getComputedStyle(document.querySelector('[data-dock-ends]')!).position).toBe('absolute');
   });
 }
+
+test('a hidden toolbar gives up its gap and keyboard slot, then rejoins its row when shown', async () => {
+  const ids = ['one', 'quiet', 'two'];
+  const bars: DockBar[] = ids.map((id) => ({
+    id, label: id, docks: ['top'], render: () => <div hidden={id === 'quiet'} className={s.fixtureBar}><Grip label={id} /></div>,
+  }));
+  const layout: ToolbarLayout = { docks: { top: [ids] }, floating: {} };
+  const moves: ToolbarLayout[] = [];
+  const { container } = render(
+    <div className={s.fixture}><ToolbarDock docks={top} bars={bars} layout={layout} movable onLayoutChange={(next) => moves.push(next)} /></div>,
+  );
+  const slot = (id: string) => container.querySelector(`[data-dock-bar="${id}"]`)!;
+  expect(slot('two').getBoundingClientRect().left).toBe(slot('one').getBoundingClientRect().right);
+  fireEvent.keyDown(handle('one'), { key: 'ArrowRight', altKey: true });
+  expect(moves[0]?.docks.top).toEqual([['quiet', 'two', 'one']]);
+  slot('quiet').querySelector('[hidden]')!.removeAttribute('hidden');
+  await expect.poll(() => getComputedStyle(slot('quiet')).position).toBe('static');
+  expect(slot('quiet').getBoundingClientRect().width).toBe(100);
+});
+
+test('a dock with only CSS-hidden content collapses and opens again', async () => {
+  const bars: DockBar[] = [{ id: 'quiet', label: 'Quiet', docks: ['top'], render: () => <div style={{ display: 'none', height: 40 }}>Quiet</div> }];
+  const { container } = render(<div className={s.frame}><ToolbarDock docks={top} bars={bars} /></div>);
+  const dock = container.querySelector('[data-dock="top"]')!;
+  const edge = dock.parentElement!;
+  expect(edge.getBoundingClientRect().height).toBe(0);
+  dock.querySelector<HTMLElement>('[style*="display"]')!.style.display = '';
+  await expect.poll(() => edge.getBoundingClientRect().height).toBe(40);
+});

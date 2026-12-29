@@ -5,8 +5,8 @@ export interface DockBarContextValue {
   barId: string;
   label: string;
   movable: boolean;
-  /** Whether the bar may float, which Alt+Enter on its handle toggles. */
-  float?: boolean;
+  arrows: boolean;
+  toggle: boolean;
   /** What the handle does with a key: Alt+arrows move the bar, and Alt+Enter floats or docks it. */
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   /** Takes the shortest the bar can be along its line and still draw something past its lead, so a squeezed row leaves it that. */
@@ -48,7 +48,7 @@ export function useDockHandle(): DockHandle | null {
       tabIndex: 0,
       ...({ [DOCK_HANDLE]: '' } as HTMLAttributes<HTMLElement>),
       'aria-label': `Move ${bar.label} toolbar`,
-      'aria-keyshortcuts': bar.float ? `${KEYS} Alt+Enter` : KEYS,
+      'aria-keyshortcuts': [bar.arrows ? KEYS : '', bar.toggle ? 'Alt+Enter' : ''].filter(Boolean).join(' ') || undefined,
       onKeyDown: bar.onKeyDown,
     },
   };
