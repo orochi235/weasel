@@ -143,7 +143,7 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const {
     getView: camera, setView, setViewFromInput, subscribeView,
-    adoptControlled, announceControlled, clearSubscribers, held, aim, setAim, canSetAim, cameraAt,
+    adoptControlled, announceControlled, clearSubscribers, held, aim, setAim, canSetAim, cameraAt, reclamp,
   } = useViewAim({ props, id, registry, derivedAt, rectAt, rectNow });
   useInsertionEffect(adoptControlled);
   useLayoutEffect(announceControlled);
@@ -193,6 +193,7 @@ export function CanvasView(props: CanvasViewProps): null {
     paint,
     held,
     followsView: () => live.current.follows !== undefined,
+    reclamp,
     aim,
     setAim,
     canSetAim,
@@ -214,7 +215,7 @@ export function CanvasView(props: CanvasViewProps): null {
       // another.
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
-  }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
+  }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt, reclamp,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
        layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps]);
 

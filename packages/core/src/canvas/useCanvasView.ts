@@ -179,9 +179,12 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   const clampedForRef = useRef<string | null>(null);
   const reclamp = useCallback(() => {
     const { viewBounds: bounds, dims: size } = live.current;
+    if (!bounds || typeof bounds === 'function' || !writable()) {
+      clampedForRef.current = null;
+      return;
+    }
     const dims = size();
-    // An unmeasured canvas shows nothing to hold inside anything.
-    if (!bounds || typeof bounds === 'function' || !writable() || !(dims.width > 0 && dims.height > 0)) {
+    if (!(dims.width > 0 && dims.height > 0)) {
       clampedForRef.current = null;
       return;
     }

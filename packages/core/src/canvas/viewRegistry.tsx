@@ -121,6 +121,8 @@ export interface ViewRegistration {
   interactive: boolean;
   /** Whether this view draws from another view and is skipped by source lookup. */
   followsView?(): boolean;
+  /** Hold the camera within its limits for the current frame size. */
+  reclamp?(): void;
   /** `false` leaves `layer` for a host to draw — a HUD window's interior — so
    *  the surface does not paint it too. */
   paint: boolean;
