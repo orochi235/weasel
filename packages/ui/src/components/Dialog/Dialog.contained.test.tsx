@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
-import { Button, DialogTrigger } from 'react-aria-components';
+import { Button, DialogTrigger, Popover } from 'react-aria-components';
 import { renderWithIcons } from '../../testing/withIcons';
 import { OverlayPortalProvider } from '../../overlays/portalHost';
 import { Dialog } from './Dialog';
@@ -200,4 +200,43 @@ describe('Dialog in a contained portal, given ModalOverlay props', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ignores onExit'));
     warn.mockRestore();
   });
+});
+
+it.each([false, true])('dismisses the focused dialog when separate roots open in either order (%s)', (firstLast) => {
+  const closeFirst = vi.fn();
+  const closeSecond = vi.fn();
+  const view = (first: boolean, second: boolean) => (
+    <>
+      <div data-testid="first"><Page open={first} onOpenChange={closeFirst} /></div>
+      <div data-testid="second"><Page open={second} onOpenChange={closeSecond} /></div>
+    </>
+  );
+  const { rerender } = renderWithIcons(view(!firstLast, firstLast));
+  rerender(view(true, true));
+  const inside = screen.getByTestId('first').querySelector('[role="dialog"] button:not([aria-label])')!;
+  fireEvent.keyDown(inside, { key: 'Escape' });
+  expect(closeFirst).toHaveBeenCalledWith(false);
+  expect(closeSecond).not.toHaveBeenCalled();
+});
+
+it('keeps a nested dialog closed and hosts an open React Aria popover inside the kept tree', () => {
+  function Preview() {
+    const [root, setRoot] = useState<HTMLDivElement | null>(null);
+    return <div ref={setRoot}>{root && (
+      <OverlayPortalProvider container={root} contained>
+        <Dialog open title="Preferences">
+          <Dialog title="Confirmation" onOpenChange={() => {}}>confirm</Dialog>
+          <DialogTrigger defaultOpen>
+            <Button>Show options</Button>
+            <Popover><button type="button" data-testid="option">Option</button></Popover>
+          </DialogTrigger>
+        </Dialog>
+      </OverlayPortalProvider>
+    )}</div>;
+  }
+  renderWithIcons(<Preview />);
+  expect(screen.queryByText('Confirmation')).toBeNull();
+  const option = screen.getByTestId('option');
+  expect(option.closest('[data-contained]')).not.toBeNull();
+  expect(option.closest('[inert]')).toBeNull();
 });
