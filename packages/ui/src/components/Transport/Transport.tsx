@@ -4,7 +4,7 @@ import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { useFieldLocale } from '../../useFieldLocale';
 import { secondsText } from './timeText';
-import { useReadoutBounds } from './readoutBounds';
+import { readoutSamples, useReadoutWidth } from './readoutBounds';
 import { Slider } from '../Slider';
 import { TransportRate } from './TransportRate';
 import s from './Transport.module.css';
@@ -93,11 +93,12 @@ export function PlayheadReadout({
   const locale = useFieldLocale();
   const read = formatTime ?? ((time: PlayheadTime) => readouts[timeReadout](time, (ms) => secondsText(ms, 2, locale).text));
   const shown = Math.min(Math.max(playhead, start), start + duration);
-  const bounds = useReadoutBounds((at) => read({ playhead: at, start, duration }), start, duration);
+  const width = useReadoutWidth();
+  const bounds = readoutSamples((at) => read({ playhead: at, start, duration }), start, duration);
   return (
-    <span className={s.time}>
-      <span data-testid="timeline-time">{read({ playhead: shown, start, duration })}</span>
-      <span className={s.sizer} aria-hidden="true">
+    <span className={s.time} ref={width.cell}>
+      <span data-testid="timeline-time" ref={width.shown}>{read({ playhead: shown, start, duration })}</span>
+      <span className={s.sizer} ref={width.samples} aria-hidden="true">
         {bounds.map((text) => <span key={text}>{text}</span>)}
       </span>
     </span>

@@ -40,6 +40,19 @@ test('the transport keeps its width as the playhead gains a digit', async () => 
   expect(await widthAt({ playhead: 10000 })).toBe(await widthAt({ playhead: 9990 }));
 });
 
+test('the time readout keeps the widest cue it has displayed across duration changes', async () => {
+  const formatTime = ({ playhead, duration }: { playhead: number; duration: number }) =>
+    playhead === 17 ? 'A cue between the sampled positions' : `${playhead} / ${duration}`;
+  const { getByTestId, rerender } = renderWithIcons(<Transport {...base} playhead={17} formatTime={formatTime} />);
+  await document.fonts.ready;
+  const width = () => getByTestId('timeline-time').parentElement!.getBoundingClientRect().width;
+  const cueWidth = width();
+  for (let i = 0; i < 8; i++) {
+    rerender(<Transport {...base} playhead={0} duration={2003 + i * 11} formatTime={formatTime} />);
+    expect(width()).toBe(cueWidth);
+  }
+});
+
 test('the scrub bar takes the slack of a transport given room', async () => {
   const { getByRole } = renderWithIcons(
     <div style={{ width: 900 }}>
