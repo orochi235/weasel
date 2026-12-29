@@ -108,7 +108,7 @@ function keepGeneratedPositions(
     const style = getComputedStyle(el, name);
     const sticky = stickyPseudoOffset(el, name, style, unscrolled);
     if (sticky !== undefined) {
-      rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `position:relative !important;inset:${sticky} !important`);
+      rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `position:relative !important;isolation:isolate !important;inset:${sticky} !important`);
     } else if (!held && style.position === 'fixed' && style.content !== 'none' && style.content !== 'normal') {
       rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `inset:${fixedPseudoInsets(style, host)} !important`);
     }

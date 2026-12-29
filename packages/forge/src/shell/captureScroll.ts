@@ -60,7 +60,7 @@ function keepPositions(scroller: Element, parent: Element, children: Children, s
     if (scrolled && owner === scroller) writeAll(out, shiftInsets(style, -scroller.scrollLeft, -scroller.scrollTop));
     if (seat.sticks && style.position === 'sticky') {
       const { x, y } = stuckOffset(el, scroller);
-      writeAll(out, { position: 'relative', inset: `${y}px auto auto ${x}px` });
+      writeAll(out, { position: 'relative', isolation: 'isolate', inset: `${y}px auto auto ${x}px` });
     }
     if (el.localName === 'svg') continue;
     keepPositions(scroller, el, children, {
