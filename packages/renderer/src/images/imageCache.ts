@@ -3,7 +3,7 @@
  * and decoding an image is async, so `getImageBitmap` is a synchronous read
  * that returns the decoded `ImageBitmap` when ready, and otherwise returns
  * `undefined` and lazily kicks off a de-duped async load. When a load
- * resolves (or errors), every `subscribeImageReady` listener fires.
+ * resolves, fails, or is released, every `subscribeImageReady` listener fires.
  *
  * `src` is any browser-loadable image string: a remote URL, a `blob:` URL, or
  * a `data:image/…;base64,…` URI. The decoded bitmap lives only here, keyed by

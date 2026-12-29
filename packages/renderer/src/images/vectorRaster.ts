@@ -16,8 +16,7 @@ export interface VectorRaster {
   pending?: BitmapLoad;
   /** Scales whose rasterizing failed since a raster last landed. */
   failed: Set<number>;
-  /** Scales answered at another size, each with the scale the answer came to, until a raster at least that large
-   *  lands as asked. */
+  /** Actual dimensions and scale for each mismatched or refused answer, for comparison at the current cap. */
   missed: Map<number, ImageRasterSize & { scale: number }>;
   /** The scale the last shrink left, until something asks for more. */
   shrunkTo?: number;

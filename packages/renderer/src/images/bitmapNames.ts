@@ -16,7 +16,7 @@ let minted = 0;
 let generation = 0;
 
 /** A number that rises whenever a picture that drew stops being the one its `src` answers: a {@link bitmapSrc} name is
- *  found retired, or its bitmap closed or collected, or `releaseImage` drops a loaded source, which loads again when
+ *  found retired, or its bitmap closed or collected, or `releaseImage` drops a cache entry, which loads again when
  *  next read. Pixels kept from an earlier draw are stale once it has moved. One dropped to fit the cache's budget
  *  does not count: what it drew is still right. */
 export function bitmapNameGeneration(): number {
@@ -24,7 +24,7 @@ export function bitmapNameGeneration(): number {
   return generation;
 }
 
-/** Count a loaded source `releaseImage` dropped in {@link bitmapNameGeneration}. */
+/** Count a cache entry `releaseImage` dropped in {@link bitmapNameGeneration}. */
 export function noteReleasedPicture(): void { generation++; }
 
 function forgetName(src: string): void {
