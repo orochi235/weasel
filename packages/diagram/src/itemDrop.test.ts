@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createScene, overlaysOf, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, overlaysOf, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, type DiagramData, type DiagramSceneData } from './fromData';
 import { createItemDropAction, DIAGRAM_ITEM_CARRY, type ItemDrop } from './itemDrop';
@@ -31,14 +31,14 @@ const DATA: DiagramData = {
   ],
 };
 
-function setup(opts: Partial<Parameters<typeof createItemDropAction>[0]> = {}) {
+function setup(opts: Partial<Parameters<typeof createItemDropAction>[0]> = {}, canDropInto?: CanDropIntoDep) {
   const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
   for (const spec of diagramScene(DATA, { layout: 'none' })) scene.add(spec as never);
   const report = vi.fn<(drop: ItemDrop, deps: unknown, mods: SnapMods) => void>();
   const action = createItemDropAction({ participants: sceneParticipants<RectPose>(scene as never), report, ...opts });
   const ctxAt = (x: number, y: number, ctrl = false) => ({
     world: { x, y }, screen: { x, y }, modifiers: { alt: false, shift: false, meta: false, ctrl },
-    deps: { scene }, carry: { type: DIAGRAM_ITEM_CARRY, value: { kind: 'blur' } },
+    deps: { scene, canDropInto }, carry: { type: DIAGRAM_ITEM_CARRY, value: { kind: 'blur' } },
   }) as unknown as InvocationCtx;
   const invoker = action.invoker!;
   if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
@@ -143,7 +143,7 @@ describe('the item drop', () => {
   it('asks for the deps named in requires, and hands report the ones the carry came over with', () => {
     const { report, ctxAt } = setup();
     const action = createItemDropAction({ participants: (() => []) as never, report, requires: ['insert', 'scene'] });
-    expect(action.requires).toEqual(['scene', 'insert']);
+    expect(action.requires).toEqual(['scene', 'canDropInto', 'insert']);
     const invoker = action.invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
     const start = ctxAt(0, 0);
@@ -212,4 +212,12 @@ describe('the item drop of an item the host places by its own rule', () => {
     expect(overlays.some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(false);
     expect(drop).toEqual(['row', 'row', null]);
   });
+});
+
+it('uses the view admission rule for both preview and release', () => {
+  const { report, carry, ctxAt } = setup({}, (parent) => parent !== 'row');
+  const handle = carry(240, 160);
+  expect(overlaysOf(handle).some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(false);
+  handle.onEnd!(ctxAt(240, 160), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'row', container: null, index: null });
 });

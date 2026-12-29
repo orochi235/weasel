@@ -3,7 +3,7 @@
  * container under the pointer, the container that would hold it, and its
  * place among that container's members.
  */
-import { nodeOutline, worldPoseOf, type Bounds, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
+import { nodeOutline, worldPoseOf, type Bounds, type CanDropIntoDep, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
 import { asPolygonPath, flatSubpaths } from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
 import { bodyAt } from './connectTargets';
@@ -65,6 +65,7 @@ export function itemDropTargetAt(
   participants: ParticipantSource<RectPose>,
   at: Vec2,
   landing?: (at: Vec2) => string | null,
+  canDropInto?: CanDropIntoDep,
 ): ItemDropTarget & { gap: ReorderGap | null } {
   const point = { x: at.x, y: at.y };
   if (landing !== undefined) {
@@ -72,7 +73,7 @@ export function itemDropTargetAt(
     return { target: into, container: into, index: null, at: point, gap: null };
   }
   const hit = bodyAt(participants, point);
-  const container = diagramDropParentAt(scene, point, null);
+  const container = diagramDropParentAt(scene, point, null, canDropInto);
   const place = container === null ? null : placeAmong(scene, container, point);
   // What is drawn under the pointer, a container's header included; a lane is no participant, so the holder stands in.
   return { target: hit?.end.nodeId ?? container, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };

@@ -96,7 +96,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
     label: 'Drop an item',
     group: 'diagram',
     modifierRoles: SNAP_ROLES,
-    requires: [...new Set<DepName>(['scene', ...requires])],
+    requires: [...new Set<DepName>(['scene', 'canDropInto', ...requires])],
     defaultBinding: [{
       spec: { kind: 'carry', types: [DIAGRAM_ITEM_CARRY], mods: { alt: ANY, ctrl: ANY, meta: ANY, shift: ANY } },
       opts: { id: `${DROP_ITEM_ACTION_ID}.carry` },
@@ -112,7 +112,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
         // Asked at each move, not once per place: the target hands the host the pointer too.
         const landAt = landing === undefined ? undefined : (at: Vec2) => landing(item, at, deps);
         const over = (c: InvocationCtx) => {
-          const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world, landAt);
+          const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world, landAt, deps.canDropInto);
           return { drop, gap, verdict: canDrop(item, drop) };
         };
         let now = over(ctx);
