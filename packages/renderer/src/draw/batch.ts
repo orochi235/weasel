@@ -158,13 +158,7 @@ export function stageGlyphs(
 /**
  * Open or continue a run for geometry filled from the ramp atlas, flushing
  * first if the run would overflow, has no slot left, or if baking `ramp` would
- * move the rows already staged.
- *
- * **That last one is the trap.** A staged vertex names its ramp by where the
- * row sits, so growing the atlas — which changes every row's `v` — or recycling
- * a row repaints geometry already staged with somebody else's gradient. Both
- * are irreversible once done, so the question is asked before the bake, not
- * after.
+ * recycle a row that staged vertices could still sample.
  */
 function stageRamps(
   ctx: DrawContext, ramp: ColorRamp, vertices: number,
