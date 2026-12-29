@@ -8,6 +8,11 @@
   block-size: 400px;
 }
 
+.compact {
+  inline-size: 110px;
+  block-size: 120px;
+}
+
 .narrow {
   inline-size: 420px;
 }

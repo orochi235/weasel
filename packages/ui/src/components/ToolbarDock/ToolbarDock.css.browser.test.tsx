@@ -44,6 +44,36 @@ test('a custom handle spreading useDockHandle’s props takes no touch scroll', 
   expect(style.display).not.toBe('inline');
 });
 
+test('empty dock targets share a short and narrow workspace', async () => {
+  const docks: DockSpec[] = [...top];
+  for (const edge of ['top', 'bottom', 'left', 'right'] as const) {
+    for (let i = 0; i < 3; i++) docks.push({ id: `${edge}-${i}`, edge });
+  }
+  const bars: DockBar[] = [{
+    id: 'file', label: 'File', docks: docks.map((dock) => dock.id), vertical: true, float: true,
+    render: () => <Grip label="File" />,
+  }];
+  const { container } = render(
+    <div className={`${s.frame} ${s.compact}`}>
+      <ToolbarDock docks={docks} bars={bars} movable onLayoutChange={() => {}} />
+    </div>,
+  );
+  const grip = mid(handle('File'));
+  await commands.pointer([to(grip), { down: true }, ...line(grip, { x: grip.x, y: grip.y + 70 }).map(to)]);
+  const strips = Array.from(container.querySelectorAll('[data-dock-empty]'));
+  expect(strips).toHaveLength(12);
+  const rectangles = strips.map((el) => el.getBoundingClientRect());
+  for (const [index, box] of rectangles.entries()) {
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.height).toBeGreaterThan(0);
+    for (const other of rectangles.slice(index + 1)) {
+      const overlap = Math.min(box.right, other.right) - Math.max(box.left, other.left) > 0.1 &&
+        Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 0.1;
+      expect(overlap).toBe(false);
+    }
+  }
+});
+
 test('a floating bar being dragged paints over the floating bars that stay put', async () => {
   const bars: DockBar[] = ['one', 'two'].map((id) => ({ id, label: id, docks: ['top'], float: true, render: () => <Grip label={id} /> }));
   const layout: ToolbarLayout = { docks: { top: [] }, floating: { one: { x: 40, y: 40, anchor: null, orientation: 'horizontal' }, two: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } } };
