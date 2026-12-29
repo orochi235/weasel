@@ -5,7 +5,8 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { Slider, useDetents } from '../Slider';
 import s from './Transport.module.css';
 
-const RATE = multiplier({ symbol: 'x' });
+// Fifteen significant digits preserve decimal rates without exposing floating-point noise.
+const RATE = multiplier({ symbol: 'x', figures: 15 });
 
 /** `offered`, with `rate` given a detent of its own when it is off them: the handle's scale is whatever anything
  *  holding it set, and `useDetents` would otherwise round it to the nearest and label the thumb with a rate the
