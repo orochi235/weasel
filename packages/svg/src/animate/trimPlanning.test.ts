@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest';
+import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack } from '@weasel-js/animator';
+import { pathFromD } from '@weasel-js/geom';
+import type { SvgPathNode } from '../types';
+import { planClip, serializeAnimated, type ClipFormat, type PlannedTrack } from './plan';
+
+const path: SvgPathNode = {
+  kind: 'path', id: 'line', path: pathFromD('M0 0L100 0'), fill: { kind: 'none' },
+  stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, trim: { start: { length: 25 } } },
+};
+const track = (prop: string, keys: ClipKey[], options?: Partial<ClipSampledTrack>): ClipSampledTrack =>
+  ({ kind: 'sampled', target: `line.${prop}`, keys, ...options });
+const clip = (...tracks: ClipSampledTrack[]): Clip => ({ version: 1, duration: 1000, tracks });
+const end = track('trim.end', [{ t: 0, value: 0.6 }, { t: 1000, value: 1 }]);
+function exportPlan(tracks: ClipSampledTrack[], node = path, format: ClipFormat = 'CSS') {
+  const warnings: string[] = [];
+  let planned: PlannedTrack[] = [];
+  serializeAnimated([node], clip(...tracks), { viewBox: { x: 0, y: 0, width: 200, height: 100 }, onWarn: (m) => warnings.push(m) }, format, (plan) => {
+    planned = plan.tracks;
+    return {};
+  });
+  const keys = (prop: string): ClipKey[] => {
+    const result = planned.find((item) => item.prop === prop);
+    return result?.still ? [result.still] : result?.frames ?? [];
+  };
+  return { warnings, keys };
+}
+const at = (keys: ClipKey[], t: number) => sampleTrack({ kind: 'sampled', keys }, t);
+
+it.each(['CSS', 'SMIL', 'Lottie'] as const)('settles weights before planning %s tracks', (format) => {
+  const warn = (message: string) => warnings.push(message);
+  const warnings: string[] = [];
+  const kinds = new Map([['line', 'path']] as const);
+  const opacity = [{ t: 0, value: 0.8 }];
+  const plan = planClip(clip(track('opacity', opacity, { weight: 0.5 }), track('opacity', opacity, { weight: 'fade' }),
+    track('opacity', opacity, { weight: 0 }), track('opacity', opacity, { weight: 0.25, composite: 'add' })), kinds, format, warn);
+  expect(plan.tracks.map((t) => t.frames[0]?.value)).toEqual(format === 'Lottie' ? [] : [0.2]);
+  expect(warnings.filter((m) => m.includes('weight'))).toHaveLength(2);
+});
+
+it.each(['CSS', 'SMIL'] as const)('keeps the replacing trim beneath unsupported %s layers', (format) => {
+  const output = exportPlan([end, track('trim.end', [{ t: 0, value: 0.4 }], { composite: 'add' }),
+    track('trim.end', [{ t: 0, value: 0.5 }], { weight: 0.5 })], path, format);
+  expect(at(output.keys('stroke-dasharray'), 1000)).toEqual([0.75, 1.0001]);
+  expect(output.warnings).toHaveLength(2);
+});

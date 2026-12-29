@@ -18,7 +18,7 @@ import { keysWithin } from './cutKeys';
 import { fineText, numText, stepsPastBudget, stepsPastBudgetWarning } from './easing';
 import { framedOverPlan } from './framing';
 import { groupReachesIn, type GroupReach } from './reach';
-import { lerpFor } from './lerpFor';
+import { lerpFor, scaleValueFor } from './lerpFor';
 import { withOwnPaints } from './ownPaints';
 import { dashTracksOf, drawnSubpathsOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
@@ -163,15 +163,32 @@ export function clipTimingOf(clip: Clip): ClipTiming {
   return { duration: clip.duration ?? last, passes };
 }
 
-/** Whether the weight of `track` is keyed, so no writer can carry the track; warns, and of any other weight the format
- *  drops, which the Lottie writer reports by itself. */
-function weighsKeyed({ target, weight }: ClipSampledTrack, format: ClipFormat, warn: Warn): boolean {
-  if (Array.isArray(weight)) {
-    warn(`${target} mixes with what is beneath it by a weight that moves, which ${format} cannot carry; it is skipped`);
-    return true;
-  }
-  if (format !== 'Lottie' && weight !== undefined && weight !== 1) warn(`${target} is weighed against what is beneath it, which ${format} cannot do; it is written whole`);
-  return false;
+/** The tracks that can contribute at their declared strength in this format. */
+export function writableTracks(clip: Clip, duration: number, format: ClipFormat, warn: Warn): Clip {
+  const tracks = clip.tracks.flatMap((track): ClipTrack[] => {
+    if (track.kind !== 'sampled' || !track.target || !track.keys.length) return [track];
+    const { target, weight } = track;
+    if (weight === 0) return [];
+    const prop = targetOf(target)?.[1];
+    if (prop === undefined || transformSplit(target)) return [track];
+    const adds = track.composite === 'add';
+    if (adds && (format === 'Lottie' || !STACKS.has(smilKind(prop)) || !(duration > 0))) {
+      const why = duration > 0 ? `which ${format} cannot add for it` : 'which a clip of no duration cannot carry';
+      warn(`${target} adds onto the ${prop} beneath it, ${why}; it is skipped`);
+      return [];
+    }
+    if (weight === undefined || weight === 1) return [track];
+    if (adds && typeof weight === 'number' && Number.isFinite(weight)) {
+      const values = track.keys.map((key) => scaleValueFor(prop, key.value, weight));
+      if (values.every((value) => value !== null)) {
+        return [{ ...track, weight: 1, keys: track.keys.map((key, i) => ({ ...key, value: values[i]! })) }];
+      }
+    }
+    const weighting = Array.isArray(weight) ? 'mixes with what is beneath it by a weight that moves' : `has weight ${String(weight)}`;
+    warn(`${target} ${weighting}, which ${format} cannot carry; it is skipped`);
+    return [];
+  });
+  return { ...clip, tracks };
 }
 
 const pastEndWarning = (target: string, duration: number): string => `${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`;
@@ -186,9 +203,10 @@ export function planClip(
   clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn, reaches: ReadonlyMap<string, GroupReach> = new Map(),
   timing: ClipTiming = clipTimingOf(clip),
 ): ClipPlan {
-  const sampled = clip.tracks.filter((t): t is ClipSampledTrack => t.kind === 'sampled');
-  if (sampled.length < clip.tracks.length) warn(`the clip has event or nested timeline tracks, which ${format} cannot carry; they are skipped`);
   const { duration, passes } = timing;
+  const eligible = writableTracks(clip, duration, format, warn);
+  const sampled = eligible.tracks.filter((t): t is ClipSampledTrack => t.kind === 'sampled');
+  if (sampled.length < eligible.tracks.length) warn(`the clip has event or nested timeline tracks, which ${format} cannot carry; they are skipped`);
   const tracks: PlannedTrack[] = [];
   for (const track of sampled) {
     const target = track.target;
@@ -217,16 +235,7 @@ export function planClip(
       warn(`${target} moves ${prop}, which ${format} cannot animate on ${reach.as}; it is skipped`);
       continue;
     }
-    if (weighsKeyed(track, format, warn)) continue;
     const adds = track.composite === 'add';
-    if (adds && (format === 'Lottie' || !STACKS.has(smilKind(prop)))) {
-      warn(`${target} adds onto the ${prop} beneath it, which ${format} cannot add for it; it is skipped`);
-      continue;
-    }
-    if (adds && !(duration > 0)) {
-      warn(`${target} adds onto the ${prop} beneath it in a clip of no duration, which no animation can carry; it is skipped`);
-      continue;
-    }
     const keys = keysWithin(track.keys, duration, (a, b, k) => lerpFor(prop, a, b, k));
     if (keys.length === 0) {
       warn(pastEndWarning(target, duration));
@@ -308,7 +317,6 @@ function withTrimsAsDashes(
   // An edge that starts after the pass never plays in it: it rests at the node's own trim, as an edge with no track.
   const clip = { ...given, tracks: given.tracks.filter((t) => {
     if (trimmedIdOf(t) === undefined) return true;
-    if (weighsKeyed(t as ClipSampledTrack, format, warn)) return false;
     const { target, keys } = t as ClipSampledTrack;
     if (keys[0].t > duration) {
       warn(pastEndWarning(target!, duration));
@@ -393,7 +401,7 @@ export function serializeAnimated(
   const copied = withCopyTracks(clip, copies);
   // Timed before any track is lowered or refused, so none of that moves where the pass ends.
   const timing = clipTimingOf(copied);
-  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, copied, timing.duration, format, warn);
+  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, writableTracks(copied, timing.duration, format, warn), timing.duration, format, warn);
   const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
   // Text is planned as what it is written as; `serializeSvg` says what that loses.
   const asWritten = withTextMode(nodes, opts.text ?? 'live', () => {}).nodes;

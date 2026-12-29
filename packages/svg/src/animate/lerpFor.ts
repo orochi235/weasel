@@ -60,3 +60,15 @@ export function lerpFor(prop: string, a: ClipKey['value'], b: ClipKey['value'], 
   }
   return blendLengths(typeof x === 'number' ? x : x.terms, typeof y === 'number' ? y : y.terms, k);
 }
+
+/** Scale a stackable delta in its own units. */
+export function scaleValueFor(prop: string, value: ClipKey['value'], weight: number): ClipKey['value'] | null {
+  const read = readOf(prop, value);
+  if (read === null) return null;
+  if (typeof read === 'number') return Number.isFinite(read * weight) ? read * weight : null;
+  if (Array.isArray(read)) {
+    const scaled = read.map((n) => n * weight);
+    return scaled.every(Number.isFinite) ? scaled : null;
+  }
+  return blendLengths(0, read.terms, weight);
+}

@@ -840,6 +840,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   resolves those sums using its existing unit rules. `parseSvg` does not evaluate these sums on re-import
   (`svg.animate~b1` D105).
 
+- 2026-12-29 (the ruling's direction, scour fix 2496): Animated SVG and Lottie export omit zero-weight
+  tracks. A constant numeric weight scales a supported additive delta. Other weights besides one skip the
+  track with a warning, including weights on replacing trim edges (`svg.animate~b2` D95 and D88).
+
 ## Audit scour fix 1887 (2026-12-25): labkit's scene trials
 
 - 2026-12-25 (the ruling's direction, scour fix 1887): a trial's reported tool keys are held per owner, the newest
