@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { createPart } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
@@ -69,7 +69,7 @@ function samePoseDeep(a: unknown, b: unknown): boolean {
   const ka = Object.keys(a);
   if (ka.length !== Object.keys(b).length) return false;
   for (const k of ka) {
-    if (!Object.hasOwn(b, k) || !samePoseDeep((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+    if (!Object.hasOwn(b, k) || !samePoseDeep(getOwn(a as Record<string, unknown>, k), getOwn(b as Record<string, unknown>, k))) return false;
   }
   return true;
 }
@@ -170,17 +170,16 @@ function makeGlides<TPose>(
   ): void => {
     const opts = read();
     const by = opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
-    const start = from ?? (g ? g.entry.pose as TPose : effectivePose(scene, node));
-    if (samePoseDeep(start, to)) {
-      land(id, g, to, settling, by);
-      return;
-    }
-    // A glide settled from nowhere new is left out of the table if something has cleared it.
     const shows = !settling || from !== undefined;
-    // Already on its way there: whatever is moving it finishes the job.
-    if (g?.target?.active && from === undefined && samePoseDeep(g.slot, to)) {
+    if (g && from === undefined && g.by === by && samePoseDeep(g.slot, to)
+      && (g.target?.active || (g.settling === settling && onCourse(animator, g)))) {
       g.settling = settling;
       if (shows) install(id, g);
+      return;
+    }
+    const start = from ?? (g?.by === by ? g.entry.pose as TPose : effectivePose(scene, node));
+    if (samePoseDeep(start, to)) {
+      land(id, g, to, settling, by);
       return;
     }
     const way = wayTo(g, by, start, to);
@@ -212,7 +211,6 @@ function makeGlides<TPose>(
       if (!node) return;
       const from = opts?.from;
       const g = glides.of(id);
-      if (g && from === undefined && !g.settling && samePoseDeep(g.slot, pose) && onCourse(animator, g)) return;
       run(id, node, g, from, pose, false);
     },
     settle(id, opts) {
@@ -222,7 +220,6 @@ function makeGlides<TPose>(
       const node = scene.get(id as NodeId);
       if (!node) { stop(id); return; }
       const home = documentPose(scene, node);
-      if (g?.settling && from === undefined && samePoseDeep(g.slot, home) && onCourse(animator, g)) return;
       run(id, node, g, from, home, true);
     },
     stop,

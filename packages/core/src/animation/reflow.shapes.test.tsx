@@ -4,7 +4,7 @@ import { linear, polygonFromPoints, type Path } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
 import type { Animator } from '@weasel-js/animator';
 import { pathPoseDescriptor } from '../core/geometry/pathPoseDescriptor';
-import type { PoseDescriptor } from '../core/geometry/poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { createPoseOverrides } from '../core/scene/poseOverrides';
 import type { NodeId, RectPose } from '../core/scene/types';
 import { createReflowTransition, type ReflowScene, type ReflowTransitionOptions } from './reflow';
@@ -136,3 +136,23 @@ describe('a reflow whose geometry changes', () => {
     expect(shown()).toMatchObject({ x: 50, y: 100 });
   });
 });
+
+it('restarts an unchanged destination when the descriptor changes', () => {
+  const { reflow, frame, options, shown } = setup(at(0), {});
+  reflow.glide(A, at(100));
+  frame(0);
+  frame(50);
+  options.geometry = { ...RECT_POSE_DESCRIPTOR, lerp: (from) => from };
+  reflow.glide(A, at(100));
+  frame(75);
+  expect(shown()?.x).toBeCloseTo(50);
+});
+
+it('reinstalls a cleared preview for the same destination', () => {
+  const { scene, reflow, shown } = setup(at(0), {});
+  reflow.glide(A, at(100));
+  scene.overrides.clear(A);
+  reflow.glide(A, at(100));
+  expect(shown()).toEqual(at(0));
+});
+
