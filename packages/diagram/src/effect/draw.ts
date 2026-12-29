@@ -8,7 +8,7 @@ import { DIAGRAM_THEMES } from '../theme/themes';
 import { defaultRoleStyle, type DiagramTheme } from '../theme/types';
 import type { PortSpec } from '../types';
 import { checkPipeline, RESERVED_ID_PREFIX } from './check';
-import { declaredIds, declaredOver } from './sceneIds';
+import { declaredIds, declaredOver, namespacesOf } from './sceneIds';
 import { formatParam } from './stageTypes';
 import { uniqueStages } from './unique';
 import type { EffectPipeline, EffectPort, EffectStage, EffectWire } from './types';
@@ -129,14 +129,16 @@ export interface DrawableWire {
 /** The wires a look can draw: each one whose two stages and two ports exist,
  *  in the pipeline's order. A wire `checkPipeline` reported and that still has
  *  both ends is kept, with `problem` set; one whose id a stage, a group, or an earlier wire has is
- *  kept without it, as are an id under one of theirs or another wire's and ids starting with `~` or `edge:`, since `diagramScene` throws on a scene id naming two things. */
+ *  kept without it. An ID under any declared ID, above a stage or cluster ID, or starting with `~` or `edge:`
+ *  also draws under a generated ID. */
 export function drawableWires(pipeline: EffectPipeline): DrawableWire[] {
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const flagged = new Set(checkPipeline(pipeline).flatMap((p) => (p.wire === undefined ? [] : [p.wire])));
   const ids = new Set([...stages.keys(), ...(pipeline.clusters ?? []).map((g) => g.id)]);
+  const occupied = namespacesOf(ids);
   const declared = declaredIds(pipeline);
   return pipeline.wires.flatMap((given, index) => {
-    const unusable = given.id !== undefined && (ids.has(given.id)
+    const unusable = given.id !== undefined && (ids.has(given.id) || occupied.has(given.id)
       || declaredOver(given.id, declared) !== undefined
       || given.id.startsWith(RESERVED_ID_PREFIX) || given.id.startsWith(GENERATED_EDGE_ID_PREFIX));
     if (given.id !== undefined) ids.add(given.id);

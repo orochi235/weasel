@@ -35,18 +35,22 @@ export function drawnOn(s: SeqStep, known: { has(id: string): boolean }): readon
  * draws on it. A `create` below such a step is no creation, since that step needs the lifeline already there; its head
  * stays at the top. Authoring refuses to make one, and layout reads one this way.
  */
-export function createdHeads(data: SequenceData): Set<string> {
+export function effectiveCreates(data: SequenceData): Map<string, number> {
   const known = new Set(data.participants.map((p) => p.id));
   const named = new Set<string>();
-  const created = new Set<string>();
+  const created = new Map<string, number>();
+  let at = -1;
   for (const s of flatSteps(data.steps)) {
+    at++;
     for (const id of drawnOn(s, known)) {
-      if (s.kind === 'create' && !named.has(id)) created.add(id);
+      if (s.kind === 'create' && !named.has(id)) created.set(id, at);
       named.add(id);
     }
   }
   return created;
 }
+
+export const createdHeads = (data: SequenceData): Set<string> => new Set(effectiveCreates(data).keys());
 
 /**
  * The places among `flatSteps` of `data`'s `deactivate` marks that end nothing, no activation being open on their
@@ -112,6 +116,9 @@ function needsOf(
 ): Need[] {
   // Bars nested on one lifeline stay clear of the next one, whatever messages pass between them.
   const out: Need[] = spans.widest.map((reach, a) => ({ a, b: a + 1, room: reach + SEQ.textPad + SEQ.barWidth / 2 }));
+  for (const [b, reach] of spans.beforeCreatedHead) {
+    out.push({ a: b - 1, b, room: reach + SEQ.textPad + half(b) });
+  }
   let at = -1;
   for (const s of flatSteps(data.steps)) {
     at++;

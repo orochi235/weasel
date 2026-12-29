@@ -5027,6 +5027,8 @@ Calls the lanes made without a ruling:
   nothing: a `deactivate` with no activation open there, or a second `create` of a participant, wherever it stands.
   Storing the invisible mark was the alternative. A `deactivate` placed ahead of the one that ends the same activation
   is taken, and the later one then ends nothing (`diagram.sequence.authoring~b2` D34, D40).
+- Moving a sequence step or reconnecting a message refuses to strand an effective creation or deactivation mark.
+  Letting the mark go idle was the alternative (`diagram.sequence.layout` D40, D46).
 - 2026-12-27 (the fixer's call, scour fix 2225): a note dragged across sequence lifelines names every one between its
   ends but those whose head is created further down, since naming one would undo its creation. Refusing such a note was
   the alternative (`diagram.sequence.authoring~b2` D17).
@@ -11602,3 +11604,13 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   path. Labkit uses it on trial settings, Reset seeds, snapshots, and saved trial undo during hydration and
   instrument replacement. The instrument supplies the path mapping because a value migration can compute on
   its inputs and does not expose which paths moved.
+
+
+## Sequence parts and imported boxes (2026-12-28)
+
+- A surviving sequence part keeps its scene ID when its generated key changes. Renaming the node and migrating its
+  scene relationships was the alternative (`diagram.sequence.layout` D34, D35, D39, D41).
+
+- Imported sequence boxes gather their known participants at the first member's column. A participant listed in two
+  boxes belongs to the first. Refusing the document or drawing a box in several runs were the alternatives
+  (`diagram.sequence.layout` D50).

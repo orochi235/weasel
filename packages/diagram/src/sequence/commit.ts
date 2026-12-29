@@ -49,7 +49,7 @@ export function proposedLayout(scene: AnyScene, id: string, data: SequenceData, 
 function rebuild(scene: AnyScene, id: string, data: SequenceData, opts: SequenceDrawOptions): void {
   const theme = opts.theme ?? diagramThemeOf(scene);
   const face = sequenceFaceOf(scene, id, theme);
-  rebuildParts(scene, id, data, sequenceSpecs(data, {
+  rebuildParts(scene, id, sequenceSpecs(data, {
     id, at: worldPose(scene, id), theme, layer: scene.get(id as never)!.layer, composition: scene.composition as never,
     ...(opts.measure ? { measure: opts.measure } : {}),
     // A font of the theme's goes in unnamed, so the root holds none and the next theme moves it.

@@ -25,8 +25,12 @@ function idsOver(id: string): string[] {
 export const declaredOver = (id: string, declared: { has(id: string): boolean }): string | undefined =>
   idsOver(id).find((over) => declared.has(over));
 
+/** Namespaces already needed by declared descendants. */
+export const namespacesOf = (ids: Iterable<string>): Set<string> =>
+  new Set([...ids].flatMap(idsOver));
+
 /** Every id a new declaration may not take: the declared ones, and each that one of them is under. */
 export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
   const declared = [...declaredIds(pipeline).keys()];
-  return new Set([...declared, ...declared.flatMap(idsOver)]);
+  return new Set([...declared, ...namespacesOf(declared)]);
 }

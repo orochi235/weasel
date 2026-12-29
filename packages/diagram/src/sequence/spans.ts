@@ -5,7 +5,7 @@
  * so the columns are spaced from the same numbers the rows are drawn with.
  */
 import { minOf } from '@weasel-js/geom';
-import { drawnOn, flatSteps } from './columns';
+import { createdHeads, drawnOn, flatSteps } from './columns';
 import { SEQ, type SeqMeasure } from './metrics';
 import type { SeqMessage, SequenceData } from './types';
 
@@ -29,6 +29,8 @@ export interface StepSpans {
   /** By a step's place among `flatSteps`; none for a step layout skips. */
   messages: ReadonlyMap<number, MessageSpan>;
   notes: ReadonlyMap<number, NoteSpan>;
+  /** The bar reach on the previous lifeline when a created head appears, by column. */
+  beforeCreatedHead: ReadonlyMap<number, number>;
   /** By participant index, how far right its bars ever reach. */
   widest: readonly number[];
 }
@@ -44,6 +46,8 @@ export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
   const widest = data.participants.map(() => 0);
   const messages = new Map<number, MessageSpan>();
   const notes = new Map<number, NoteSpan>();
+  const created = createdHeads(data);
+  const beforeCreatedHead = new Map<number, number>();
   const reach = (i: number) => barEdge(depth[i] ?? 0, 1);
   const open = (id: string) => {
     const i = index.get(id)!;
@@ -88,8 +92,12 @@ export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
       notes.set(at, { own: reach(first), before: reach(first - 1) });
     } else if (s.kind === 'activate') open(s.participant);
     else if (s.kind === 'deactivate') close(s.participant);
+    else if (s.kind === 'create' && created.delete(s.participant)) {
+      const column = index.get(s.participant)!;
+      if (column > 0) beforeCreatedHead.set(column, reach(column - 1));
+    }
   }
-  return { messages, notes, widest };
+  return { messages, notes, widest, beforeCreatedHead };
 }
 
 /** Where a note on `side` of a lifeline starts, off the lifeline: past the bars open on that side. */
