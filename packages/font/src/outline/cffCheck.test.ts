@@ -110,6 +110,25 @@ function cff2Selecting(glyphs: number, payload: number[]): DataView {
   return new DataView(new Uint8Array([2, 0, 5, 0, top.length, ...top, 0, 0, 0, 0, ...charStrings, ...fdArray, ...payload]).buffer);
 }
 
+describe('CFF2 FDSelect coverage', () => {
+  it.each([
+    ['a short sentinel', [3, 0, 1, 0, 0, 0, 0, 2]],
+    ['a first range after glyph zero', [3, 0, 1, 0, 1, 0, 0, 3]],
+    ['repeated range starts', [3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 3]],
+    ['no ranges', [3, 0, 0, 0, 3]],
+  ])('refuses %s', (_what, selector) => {
+    expect(() => checkCff(cff2Selecting(3, selector))).toThrow(/FDSelect ranges/);
+  });
+
+  it.each([
+    [0, 0, 1, 0],
+    [3, 0, 1, 0, 0, 1, 0, 3],
+    [4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3],
+  ].map((selector) => [selector]))('refuses a missing Font DICT in %j', (selector) => {
+    expect(() => checkCff(cff2Selecting(3, selector))).toThrow(/FDSelect names a missing Font DICT/);
+  });
+});
+
 describe('checkCff on what a Top DICT offset points at', () => {
   const [CHARSET, ENCODING, FDSELECT] = [[15], [16], [12, 37]];
 

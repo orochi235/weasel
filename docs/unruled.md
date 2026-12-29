@@ -11065,6 +11065,9 @@ Calls the lanes made without a ruling:
   with no readable PairSet in format 1, is passed over. An empty PairSet is readable, and complete records before a
   cut PairSet record still apply (D36, D42, D44).
 
+- 2026-12-28 (the ruling's direction, scour fix 2437): the outline parser refuses a CFF2 table whose FDSelect
+  fails to cover every glyph in order or names a Font DICT outside its FDArray (D40).
+
 ## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
 
 - 2026-12-27 (the ruling's direction, scour fix 2216): two params of an effect stage with one key, its `id` or else its
