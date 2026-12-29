@@ -23,13 +23,13 @@ import { aimRectOf, isRectAim, rectAim, viewForAim, type ViewAim } from 'domains
 import { createViewMarkerRegistry, type RegisteredMarker, type ViewMarkerRegistry } from './viewMarkers';
 import { createViewIdClaims } from './viewIdClaims';
 
+export type ChromeLayerSlot = 'selectionOverlay' | 'pathEditingOverlay';
+
 /**
  * What a view needs from the surface hosting it.
  *
  * @internal Attached by the surface, read by `<CanvasView>`.
  */
-export type ChromeLayerSlot = 'selectionOverlay' | 'pathEditingOverlay';
-
 export interface SurfaceHandle {
   /** A client point in the surface's own world — the conversion the surface
    *  itself makes, its `clientToWorld` override included. Null where it has none. */

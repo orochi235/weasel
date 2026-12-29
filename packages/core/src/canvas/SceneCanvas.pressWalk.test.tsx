@@ -12,8 +12,9 @@ import { useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import { createScene } from 'core/scene/scene';
 import type { RenderLayer } from 'core/layers/render';
 import type { SceneCanvasApi } from './canvasExtension';
+import type { CanvasHelpers } from './useViewHelpers';
 import type { SceneCanvasLayers } from './SceneCanvas/props';
-import type { Node } from 'core/scene/types';
+import { asNodeId, type Node } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import { rectAim } from 'domains/viewports/aim';
 import type { ViewMarkerProps } from 'domains/viewports/viewMarker';
@@ -57,20 +58,26 @@ type Props = {
   layerVisibility?: Record<string, boolean>;
   markers?: ViewMarkerProps[];
   pip?: boolean;
+  pipOrder?: string[];
+  selected?: boolean;
 };
 
-function mount({ markers = [], pip = false, ...props }: Props): ViewRegistry {
+function mount({ markers = [], pip = false, pipOrder, selected, ...props }: Props): ViewRegistry {
   let registry: ViewRegistry | null = null;
   function Probe() {
     registry = useOptionalViewRegistry();
     return null;
   }
   const api = createRef<SceneCanvasApi>();
-  const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
+  const id = asNodeId('selected');
+  const scene = createScene<D, 'main', P>({
+    systemLayers: [{ id: 'main' }],
+    initial: selected ? [{ id, layer: 'main', kind: 'mark', data: { kind: 'rect' }, pose: { x: 40, y: 40, width: 60, height: 60 } }] : [],
+  });
   render(
-    <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api} {...props}>
+    <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api} selection={{ initial: selected ? [id] : [] }} {...props}>
       <Probe />
-      {pip ? <CanvasView {...PIP} /> : null}
+      {pip ? <CanvasView {...PIP} layerOrder={pipOrder} /> : null}
       {markers.map((m) => <ViewMarker key={m.id} {...m} />)}
     </SceneCanvas>,
   );
@@ -105,6 +112,33 @@ describe('a press on the root', () => {
 });
 
 describe('a press in a view', () => {
+  it('does not grab selection chrome omitted by the view order', () => {
+    const shown = mount({ pip: true, selected: true });
+    expect(shown.get('pip')!.target.affordanceAt!({ x: 40, y: 40 })).not.toBeNull();
+    cleanup();
+    const hidden = mount({ pip: true, selected: true, pipOrder: ['scene:main'] });
+    expect(hidden.get('pip')!.target.affordanceAt!({ x: 40, y: 40 })).toBeNull();
+  });
+
+  it('passes through a marker omitted by the view order', () => {
+    const registry = mount({ pip: true, pipOrder: ['scene:main'], markers: [marker('m', 100, 'pip')] });
+    expect(registry.get('pip')!.target.affordanceAt!({ x: 150, y: 150 })).toBeNull();
+  });
+
+  it('hands custom layer hits the same surface and view data as their draws', () => {
+    const draw = vi.fn((_data: unknown) => []);
+    const hitTest = vi.fn(((_x, _y, data) => ((data as CanvasHelpers<unknown>).viewId === 'pip' ? {} : null)) satisfies NonNullable<RenderLayer<unknown>['hitTest']>);
+    const registry = mount({ pip: true, layers: { probe: { layer: { ...claiming('probe'), draw, hitTest } } } });
+    const view = registry.get('pip')!;
+    const surface = registry.surface()!;
+    view.layer.draw(surface.helpers!(), ROOT, { width: 400, height: 300, dpr: 1 });
+    expect(view.target.affordanceAt!({ x: 50, y: 50 })?.owner).toBe('probe');
+    const data = draw.mock.calls.at(-1)![0] as CanvasHelpers<unknown>;
+    expect(data.viewId).toBe('pip');
+    expect((hitTest.mock.calls.at(-1)![2] as CanvasHelpers<unknown>).canvasKey).toBe(data.canvasKey);
+    expect((hitTest.mock.calls.at(-1)![2] as CanvasHelpers<unknown>).getDebug).toBe(data.getDebug);
+  });
+
   it('gives a marker painted over a slot that claims the point the press', () => {
     const layers = { probe: { layer: claiming('probe'), after: 'scene' as const } };
     const registry = mount({ layers, pip: true, markers: [marker('m', 100, 'pip')] });
