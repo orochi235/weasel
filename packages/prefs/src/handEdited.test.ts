@@ -222,6 +222,51 @@ describe('a store over a file', () => {
     expect(store.layers()[1]!.locks).toEqual(['gates.max', 'gates.limit']);
   });
 
+  it.each([true, false])('a lock and an unlock change the list the file holds as they land, watched: %s', async (watch) => {
+    const file = fileOf({ $locks: ['gates.max', 'gates.unseen'] });
+    const store = storeOver(file.open({ watch }));
+    store.lock('gates.limit', { layer: 'machine' });
+    store.unlock('gates.max', { layer: 'machine' });
+    file.write(text({ $locks: ['gates.max', 'gates'] }));
+    expect(await store.flush()).toBe(true);
+    expect([file.json().$locks, store.layers()[1]!.locks]).toEqual([['gates', 'gates.limit'], ['gates', 'gates.limit']]);
+    store.unlock('gates', { layer: 'machine' });
+    expect(await store.flush()).toBe(true);
+    expect([file.json().$locks, store.layers()[1]!.locks]).toEqual([['gates.limit'], ['gates.limit']]);
+  });
+
+  it('an unlock of the only lock leaves one a person added', async () => {
+    const file = fileOf({ $locks: ['gates.max'] });
+    const store = storeOver(file.open({ watch: false }));
+    store.unlock('gates.max', { layer: 'machine' });
+    file.write(text({ $locks: ['gates.max', 'gates.limit'] }));
+    expect(await store.flush()).toBe(true);
+    expect([file.json().$locks, store.layers()[1]!.locks]).toEqual([['gates.limit'], ['gates.limit']]);
+  });
+
+  it('a lock taken back by hand once it landed stays so when another is made', async () => {
+    const file = fileOf({ 'gates.max': 1 });
+    const store = storeOver(file.open({ watch: false }));
+    store.lock('gates.max', { layer: 'machine' });
+    await store.flush();
+    file.write(text({ $locks: [], 'gates.max': 1 }));
+    store.lock('gates.limit', { layer: 'machine' });
+    expect(await store.flush()).toBe(true);
+    expect([file.json().$locks, store.layers()[1]!.locks]).toEqual([['gates.limit'], ['gates.limit']]);
+  });
+
+  it('an unlock made as the file is deleted does not undo that lock made by hand later', async () => {
+    const file = fileOf({ $locks: ['gates.max'] });
+    const store = storeOver(file.open({ watch: false }));
+    store.unlock('gates.max', { layer: 'machine' });
+    rmSync(file.path);
+    expect(await store.flush()).toBe(true);
+    file.write(text({ $locks: ['gates.max'] }));
+    store.lock('gates.limit', { layer: 'machine' });
+    expect(await store.flush()).toBe(true);
+    expect(file.json().$locks).toEqual(['gates.max', 'gates.limit']);
+  });
+
   it('is watched only while a store is open over it, and its adapter is never closed', async () => {
     const file = fileOf({ 'gates.max': 40 });
     const storage = file.open();

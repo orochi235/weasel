@@ -5,9 +5,8 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqualNow, type OwnedRecordCache, type RecordChange, type StorageAdapter } from '@weasel-js/storage';
-import { VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { isLateLocks, noteStoredLocks, settleLateLocks } from './lateLocks';
-import { locksIn } from './layers';
+import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
+import { createLockChanges, type LockChanges } from './lockChanges';
 import { bringUp, type MigrationFault, type PrefsMigration } from './migrated';
 import type { PrefsFileAdapter } from './prefsFile';
 import { readRecord } from './stamp';
@@ -33,12 +32,13 @@ function isSame(a: unknown, b: unknown, target: number): boolean {
 }
 
 /** Those of the app's writes to `raw` that have not landed, over what storage holds under their names. */
-function createOwnWrites(raw: OwnedRecordCache) {
+function createOwnWrites(raw: OwnedRecordCache, locks: LockChanges) {
   const stored = new Map<string, unknown>();
   /** Once `raw` is done, what is written to it never lands. */
   let isDone = false;
   return {
     done: () => { isDone = true; },
+    isDone: () => isDone,
     names: () => stored.keys(),
     /** Take note that `name` is about to be written. */
     add(name: string): void {
@@ -57,7 +57,7 @@ function createOwnWrites(raw: OwnedRecordCache) {
     },
     /** `records` with those written. */
     over(records: Records): Map<string, unknown> {
-      return withRecords(records, new Map([...stored.keys()].map((name) => [name, raw.get(name)])));
+      return withRecords(records, new Map([...stored.keys()].map((name) => [name, name === LOCKS_RECORD ? locks.over(records) : raw.get(name)])));
     },
   };
 }
@@ -72,9 +72,9 @@ function withRecords(records: Iterable<[string, unknown]>, changes: Records): Ma
 }
 
 /** What `raw` holds as `migrations` leave it, with the app's writes over that, and what of it no notice has told of yet. */
-function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]) {
+function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly PrefsMigration[], locks: LockChanges) {
   const target = migrations.length;
-  const own = createOwnWrites(raw);
+  const own = createOwnWrites(raw, locks);
   const untold = new Map<string, RecordChange>();
   let held: Records = new Map();
   let fault: MigrationFault | undefined;
@@ -89,7 +89,6 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
     fault = up.fault;
     if (fault) return wasGood ? held : up.records;
     wasGood ||= isRead;
-    noteStoredLocks(raw, locksIn(up.records));
     // They are at this version, whatever storage says until the app writes.
     return up.records.set(VERSION_RECORD, target);
   };
@@ -107,6 +106,11 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
   };
   upToDate();
   untold.clear();
+  /** Has `raw` hold the locks as they are read, for the next write of them to be told from what it holds. */
+  const seedLocks = (): void => {
+    upToDate();
+    raw.seed([[LOCKS_RECORD, held.get(LOCKS_RECORD)]]);
+  };
 
   return {
     done: own.done,
@@ -125,6 +129,7 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
     write(name: string, record: unknown): void {
       upToDate();
       if (record === undefined && isRead && !held.has(name)) return;
+      if (name === LOCKS_RECORD) locks.made(held, record);
       own.add(name);
       untold.set(name, { name, value: record, origin: 'local' });
       // It may be there only by an older name, and `raw` deletes only what it holds.
@@ -136,6 +141,14 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
       for (const [name, record] of changes) own.overrule(name, record);
       // What is read may change, though nothing `raw` holds does.
       raw.seed(changes.map(([name]) => [name, raw.get(name)]));
+      if (changes.some(([name]) => name === LOCKS_RECORD)) seedLocks();
+    },
+    /** Take note that the app's changes to the locks landed. */
+    locksLanded(): void {
+      const left = locks.landed();
+      if (!left || own.isDone()) return;
+      own.overrule(LOCKS_RECORD, left.record);
+      seedLocks();
     },
     hasWrites(): boolean {
       own.forgetLanded();
@@ -175,17 +188,28 @@ export interface HandEditedOptions {
  */
 export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migrations, open }: HandEditedOptions): OwnedRecordCache {
   const target = migrations.length;
-  const amending = (hasLateLocks: boolean) => storage.amending(prefix, (found) => {
-    const { changes, fault } = broughtUp(found, migrations);
+  const locks = createLockChanges(target);
+  const current = storage.amending(prefix, (found, written) => {
+    const { records: now, changes, fault } = broughtUp(found, migrations);
     if (fault) throw new Error(`[prefs] the layer "${layer}" ${fault[0]}`, { cause: fault[1] });
-    // Written now, they would go over those the file holds.
-    if (hasLateLocks) throw new Error(`[prefs] the locks of the layer "${layer}" are still to be put together with those stored`);
-    return found.get(VERSION_RECORD) === target ? changes : [[VERSION_RECORD, target], ...changes];
+    const amended = new Map(changes.filter(([name]) => !written.has(name)));
+    if (found.get(VERSION_RECORD) !== target) amended.set(VERSION_RECORD, target);
+    if (written.has(LOCKS_RECORD)) amended.set(LOCKS_RECORD, locks.sending(now));
+    return amended;
   });
-  const [current, late] = [amending(false), amending(true)];
-  // Asked of the list sent: while one is on its way, another may take its place in the cache.
-  const raw = open({ ...current, set: (key, value) => (isLateLocks(value) ? late : current).set(key, value) });
-  const records = createMigratedRecords(raw, migrations);
+  /** Hears when a write of the locks has landed, before `raw` does. */
+  const heardOf = async (key: string, write: () => Promise<void>): Promise<void> => {
+    const isLocks = key === prefix + LOCKS_RECORD;
+    if (isLocks) locks.begin();
+    await write();
+    if (isLocks) records.locksLanded();
+  };
+  const raw = open({
+    ...current,
+    set: (key, value) => heardOf(key, () => current.set(key, value)),
+    delete: (key) => heardOf(key, () => current.delete(key)),
+  });
+  const records = createMigratedRecords(raw, migrations, locks);
   const told = createEmitter<[RecordChange[]]>();
 
   /** The fault last warned of, until it is put right. */
@@ -209,27 +233,17 @@ export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migr
     set: records.write,
     delete: (name: string) => records.write(name, undefined),
   };
-  const settleLocks = (): void => {
-    if (!raw.writable || records.fault()) return;
-    // Sent at once: a list without the stored ones may be on its way.
-    if (settleLateLocks(cache, target)) void raw.flush();
-  };
   heedFault();
-  // The locks first, as a fault that has gone sends whatever waited on it.
   raw.subscribe(() => {
-    settleLocks();
     heedFault();
     told.emit(records.news());
   });
   raw.onOverruled((changes) => {
     records.overruled(changes);
-    settleLocks();
     const isHeeded = heedFault();
     // `raw` took none of them, so it may raise no notice.
     if (isHeeded || records.hasNews()) raw.seed([], 'remote');
   });
-  // A file with nothing in it raises no notice.
-  void raw.whenRead({ isIdle: true }).then(settleLocks);
 
   const ended = <T>(end: () => T) => (): T => {
     records.done();

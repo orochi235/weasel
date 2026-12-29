@@ -26,9 +26,9 @@ export const pause = (ms: number): Promise<void> => new Promise((done) => { afte
 /** A layer whose records are brought up to date by the writes made for it. */
 export interface AmendedLayer {
   prefix: string;
-  /** What to change of the records found under the prefix, by their names there, `undefined` deleting one. Throws where
-   *  nothing may be written beside them. */
-  amend: (found: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>;
+  /** What to change of the records found under the prefix, by their names there, `undefined` deleting one. Of those
+   *  `written`, what it answers is stored instead. Throws where nothing may be written beside them. */
+  amend: (found: ReadonlyMap<string, unknown>, written: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>;
 }
 
 /** A record to store under a key, `undefined` to delete it. */
@@ -41,14 +41,18 @@ export interface FileWrite {
 /** `record` as it will read back. Throws where JSON has no text for it. */
 const asStored = (record: unknown): unknown => (record === undefined ? undefined : JSON.parse(toJson(record)));
 
-/** What `writes` change in a file that holds `values`, by key: what they bring up to date, and over that what they write. */
+/** What `writes` change in a file that holds `values`, by key: what they write, and over that what their layers amend. */
 function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>): Map<string, unknown> {
-  const changes = new Map<string, unknown>();
+  const amended = new Map<string, unknown>();
   for (const layer of new Set(writes.map((write) => write.layer))) {
     if (!layer) continue;
-    for (const [name, record] of layer.amend(layerRecordsIn(values, layer.prefix))) changes.set(layer.prefix + name, asStored(record));
+    const written = new Map(writes.filter((write) => write.layer === layer).map(({ key, record }) => [key.slice(layer.prefix.length), record]));
+    for (const [name, record] of layer.amend(layerRecordsIn(values, layer.prefix), written)) amended.set(layer.prefix + name, asStored(record));
   }
-  for (const { key, record } of writes) changes.set(key, record);
+  const written = new Map(writes.map(({ key, record }) => [key, record]));
+  // Those not written go first, so that `$version` heads a new file.
+  const changes = new Map([...amended].filter(([key]) => !written.has(key)));
+  for (const [key, record] of written) changes.set(key, amended.has(key) ? amended.get(key) : record);
   return changes;
 }
 

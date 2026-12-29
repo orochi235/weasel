@@ -278,19 +278,20 @@ describe('what prefsFile hears', () => {
 describe('a write for a layer whose records it brings up to date', () => {
   const file = (records: object): TempFile => fileOf(JSON.stringify(records));
 
-  it('makes the changes given for the records found, less those it writes itself, and tells of them', async () => {
+  it('makes the changes given for the records found, over what it writes itself, and tells of the others', async () => {
     const at = file({ $version: 1, old: 1, both: 2, mine: 3 });
     const adapter = at.open({ watch: false });
     const { batches } = hearing(adapter);
     at.write(JSON.stringify({ $version: 1, old: 5, both: 2, mine: 3 }));
-    const amend = vi.fn((found: ReadonlyMap<string, unknown>) => [
+    const amend = vi.fn((found: ReadonlyMap<string, unknown>, _written: ReadonlyMap<string, unknown>) => [
       ['$version', 2], ['old', undefined], ['new', { $at: 2, value: (found.get('old') as { value: number }).value * 2 }], ['both', { $at: 2, value: 7 }],
     ] as const);
     const layer = adapter.amending('', amend);
     await Promise.all([layer.set('both', { $at: 2, value: 9 }), layer.set('more', { $at: 2, value: 1 })]);
-    expect(at.json()).toEqual({ $version: 2, both: 9, mine: { $at: 1, value: 3 }, new: 10, more: 1 });
+    expect(at.json()).toEqual({ $version: 2, both: 7, mine: { $at: 1, value: 3 }, new: 10, more: 1 });
     expect(batches).toEqual([[['$version', 2], ['old', undefined], ['new', { $at: 2, value: 10 }]]]);
     expect(amend).toHaveBeenCalledTimes(1);
+    expect(amend.mock.calls[0]![1]).toEqual(new Map([['both', { $at: 2, value: 9 }], ['more', { $at: 2, value: 1 }]]));
   });
 
   it('is refused where they are, with what was found told of', async () => {

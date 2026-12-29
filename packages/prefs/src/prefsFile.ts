@@ -13,10 +13,11 @@ export interface PrefsFileAdapter extends SyncStorageAdapter {
    *  as it opens or because of an edit, and sends migrated records with the app's next write. */
   readonly handEdited: true;
   /** This storage, for writes that also bring the records under `prefix` up to date. As each is made, `amend` is given the
-   *  records there at that moment, by their names after the prefix, and answers what to change of them, `undefined`
-   *  deleting one: all of it lands together or not at all. Where it throws, nothing is written, and the write is
-   *  refused. What it changes is told of as another's change is. */
-  amending(prefix: string, amend: (found: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>): SyncStorageAdapter;
+   *  records there at that moment and those being written, by their names after the prefix, and answers what to change,
+   *  `undefined` deleting one. What it answers for one being written is stored in its place. All of it lands together or
+   *  not at all: where it throws, nothing is written, and the write is refused. What else it changes is told of as
+   *  another's change is. */
+  amending(prefix: string, amend: (found: ReadonlyMap<string, unknown>, written: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>): SyncStorageAdapter;
   /** Stop watching the file, for good. Reading and writing it still work, and a write still tells of the changes it finds. */
   close(): void;
 }
