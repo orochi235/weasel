@@ -45,6 +45,7 @@ export interface Link {
   disconnect: () => void;
   /** Audits waiting on an answer carrying the same id. */
   pending: Map<string, (outcome: A11yOutcome) => void>;
+  closed: boolean;
   status: LinkStatus;
   setFault: FrameLinkOptions['setFault'];
   /** Audits held until the first render. */
@@ -73,10 +74,14 @@ function setStatus(
   }
 }
 
+const FRAME_GONE = { ok: false, message: 'The frame went away' } as const;
+
 export function closeLink(link: RefObject<Link | null>): void {
   if (!link.current) return;
+  link.current.closed = true;
   clearTimeout(link.current.timer);
-  for (const settle of link.current.pending.values()) settle({ ok: false, message: 'The frame went away' });
+  link.current.queued.length = 0;
+  for (const settle of link.current.pending.values()) settle(FRAME_GONE);
   link.current.pending.clear();
   link.current.disconnect();
   link.current.channel.close();
@@ -275,6 +280,10 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
   // Held until the frame says it rendered: before that there is no story to judge.
   const audit = (): Promise<A11yOutcome> =>
     new Promise((resolve) => {
+      if (current.closed) {
+        resolve(FRAME_GONE);
+        return;
+      }
       const failure = storyFault(current.status);
       if (failure) {
         resolve({ ok: false, message: failure.message });
@@ -303,6 +312,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     inputs: 0,
     disconnect,
     pending: waiting,
+    closed: false,
     status: { kind: 'starting' },
     setFault,
     queued: [],

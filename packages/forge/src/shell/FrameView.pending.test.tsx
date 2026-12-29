@@ -234,12 +234,14 @@ describe('a frame whose document changes under its story', () => {
     'faults and settles a running audit when it goes to %s',
     async (_, next) => {
       const { view, iframe } = await mountRendered();
-      const audit = frames.get('t1').audit!();
+      const retained = frames.get('t1').audit!;
+      const audit = retained();
       navigate(iframe, next());
       load(iframe);
       await expect(audit).resolves.toEqual({ ok: false, message: 'The frame went away' });
       expect(faultOf(view.container)).toBe('The frame left its story');
       expect(frames.get('t1').audit).toBeNull();
+      await expect(retained()).resolves.toEqual({ ok: false, message: 'The frame went away' });
     },
   );
 
