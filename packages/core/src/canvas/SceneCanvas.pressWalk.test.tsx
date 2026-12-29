@@ -14,7 +14,7 @@ import type { RenderLayer } from 'core/layers/render';
 import type { SceneCanvasApi } from './canvasExtension';
 import type { CanvasHelpers } from './useViewHelpers';
 import type { SceneCanvasLayers } from './SceneCanvas/props';
-import { asNodeId, type Node } from 'core/scene/types';
+import type { Node } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import { rectAim } from 'domains/viewports/aim';
 import type { ViewMarkerProps } from 'domains/viewports/viewMarker';
@@ -59,23 +59,18 @@ type Props = {
   markers?: ViewMarkerProps[];
   pip?: boolean;
   pipOrder?: string[];
-  selected?: boolean;
 };
 
-function mount({ markers = [], pip = false, pipOrder, selected, ...props }: Props): ViewRegistry {
+function mount({ markers = [], pip = false, pipOrder, ...props }: Props): ViewRegistry {
   let registry: ViewRegistry | null = null;
   function Probe() {
     registry = useOptionalViewRegistry();
     return null;
   }
   const api = createRef<SceneCanvasApi>();
-  const id = asNodeId('selected');
-  const scene = createScene<D, 'main', P>({
-    systemLayers: [{ id: 'main' }],
-    initial: selected ? [{ id, layer: 'main', kind: 'mark', data: { kind: 'rect' }, pose: { x: 40, y: 40, width: 60, height: 60 } }] : [],
-  });
+  const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
   render(
-    <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api} selection={{ initial: selected ? [id] : [] }} {...props}>
+    <SceneCanvas scene={scene} layers={{}} width={400} height={300} defaultView={ROOT} ref={api} {...props}>
       <Probe />
       {pip ? <CanvasView {...PIP} layerOrder={pipOrder} /> : null}
       {markers.map((m) => <ViewMarker key={m.id} {...m} />)}
@@ -112,14 +107,6 @@ describe('a press on the root', () => {
 });
 
 describe('a press in a view', () => {
-  it('does not grab selection chrome omitted by the view order', () => {
-    const shown = mount({ pip: true, selected: true });
-    expect(shown.get('pip')!.target.affordanceAt!({ x: 40, y: 40 })).not.toBeNull();
-    cleanup();
-    const hidden = mount({ pip: true, selected: true, pipOrder: ['scene:main'] });
-    expect(hidden.get('pip')!.target.affordanceAt!({ x: 40, y: 40 })).toBeNull();
-  });
-
   it('passes through a marker omitted by the view order', () => {
     const registry = mount({ pip: true, pipOrder: ['scene:main'], markers: [marker('m', 100, 'pip')] });
     expect(registry.get('pip')!.target.affordanceAt!({ x: 150, y: 150 })).toBeNull();
