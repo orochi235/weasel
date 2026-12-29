@@ -71,5 +71,8 @@ it('reads a derived path with the turn of the node that paints it', () => {
     ...mark, pose: { ...rect(0, 0), rotation: Math.PI / 2 }, dependsOn: [anchor],
     derivePath: () => linePath({ x: 0, y: 5 }, { x: 10, y: 5 }),
   });
-  expect(derivedDepOf(scene, line)?.path).toEqual(linePath({ x: 5, y: 0 }, { x: 5, y: 10 }));
+  const path = derivedDepOf(scene, line)?.path;
+  expect(path?.kind).toBe('polygon');
+  if (path?.kind !== 'polygon') throw new Error('expected a polygon path');
+  expect([...path.coords]).toEqual([5, expect.closeTo(0, 6), 5, 10]);
 });
