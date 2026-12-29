@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { act, screen, fireEvent, within } from '@testing-library/react';
-import type { GradientPaint, Paint } from '@weasel-js/paint';
+import { isGradientPaint, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { stubRect } from '../Slider/testing/stubRect';
 import { GradientEditor } from './GradientEditor';
+import { PaintInput } from '../PaintInput';
 import { renderWithIcons } from '../../testing/withIcons';
 
 const THREE: GradientPaint = {
@@ -91,6 +92,19 @@ describe('GradientEditor selection', () => {
     expect(handle(1)).toHaveAttribute('aria-valuenow', '0.2');
     expect(handle(2)).toHaveAttribute('aria-valuenow', '0.375');
     expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('inserts into the paint the owner applied when it finished an open pick', () => {
+    const commit = vi.fn((next: Paint | null) => {
+      if (!isGradientPaint(next) || next.stops.length !== 3) return next;
+      return { ...next, stops: [{ ...next.stops[0], color: '#abcdef' }, ...next.stops.slice(1)] };
+    });
+    renderWithIcons(<PaintInput value={THREE} onChange={commit} />);
+    fireEvent.input(screen.getByLabelText('Stop 1'), { target: { value: '#123456' } });
+    pressTrackAt(75);
+    expect(commit.mock.calls[1]?.[0]).toMatchObject({
+      stops: [{ offset: 0, color: '#abcdef' }, THREE.stops[1], THREE.stops[2], { offset: 0.375 }],
+    });
   });
 
   it('finishes an open color pick and adds a stop on a press on bare track', () => {
