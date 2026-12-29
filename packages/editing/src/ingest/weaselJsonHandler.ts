@@ -103,7 +103,6 @@ function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { t
   });
   if (!result) return;
   ctx.applyOps(result.ops, 'Paste');
-  ctx.operands.set(result.newIds as NodeId[]);
   if (cell) cell.run = result.run;
   ctx.clipboard?.onPaste?.(result.newIds as NodeId[], result.omitted);
 }
