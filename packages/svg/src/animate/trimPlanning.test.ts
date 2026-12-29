@@ -44,3 +44,12 @@ it.each(['CSS', 'SMIL'] as const)('keeps the replacing trim beneath unsupported 
   expect(at(output.keys('stroke-dasharray'), 1000)).toEqual([0.75, 1.0001]);
   expect(output.warnings).toHaveLength(2);
 });
+
+it('measures animated geometry in the stroke frame under nonuniform scaling', () => {
+  const node: SvgPathNode = {
+    ...path, frame: [2, 0, 0, 1, 0, 0],
+    stroke: { ...path.stroke!, trim: { pace: 'anchor', start: 0.5 } },
+  };
+  const d = track('d', [{ t: 0, value: 'M0 0L100 0L100 100' }, { t: 1000, value: 'M0 0L100 0L100 200' }]);
+  expect(at(exportPlan([track('trim.end', [{ t: 0, value: 1 }]), d], node).keys('stroke-dashoffset'), 0)).toBeCloseTo(-0.5);
+});

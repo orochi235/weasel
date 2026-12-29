@@ -30,6 +30,12 @@ export const writesOnePath = (node: SvgPathNode): boolean => pathFormOf(node) ==
 /** The lengths of `node`'s path where its stroke is drawn: in its frame's own coordinates where it has one. */
 const strokedLengthsOf = (node: SvgPathNode) => pathLengthTable(framedContentOf(node)?.path ?? node.path);
 
+/** A shape supplied by a d key is already in the stroke's drawing coordinates. */
+export function localShapeOf(node: SvgPathNode, d: string): SvgPathNode {
+  const { stroke } = framedContentOf(node) ?? node;
+  return { ...node, frame: undefined, stroke, path: pathFromD(d) };
+}
+
 /** How many subpaths of `node`'s path have a length for a stroke to be drawn along. */
 export function drawnSubpathsOf(node: SvgPathNode): number {
   const { runStart } = strokedLengthsOf(node);
@@ -104,7 +110,7 @@ function edgesThroughMorph(node: SvgPathNode, d: readonly ClipKey[], edges: Edge
   if (!anchored && !restMoves(0) && !restMoves(1)) return edges;
   const times = morphTimes(d, edges);
   const shapeAt = new Map<number, SvgPathNode>();
-  const at = (t: number): SvgPathNode => shapeAt.get(t) ?? shapeAt.set(t, { ...node, path: pathFromD(dAt(d, t)) }).get(t)!;
+  const at = (t: number): SvgPathNode => shapeAt.get(t) ?? shapeAt.set(t, localShapeOf(node, dAt(d, t))).get(t)!;
   return ([0, 1] as const).map((k) => {
     const keys = edges[k];
     if (!keys) return restMoves(k) ? times.map((t) => ({ t, value: trimEdgesOf(at(t))[k] })) : undefined;

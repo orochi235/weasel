@@ -4,7 +4,7 @@
  * caller's decoration.
  */
 import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
-import { multiply, pathFromD } from '@weasel-js/geom';
+import { multiply } from '@weasel-js/geom';
 import { serializeSvg } from '../write/serialize';
 import type { SerializeOptions } from '../write/serializeOptions';
 import { smilKind, STACKS } from '../smil/smilValues';
@@ -20,7 +20,7 @@ import { framedOverPlan } from './framing';
 import { groupReachesIn, type GroupReach } from './reach';
 import { lerpFor, scaleValueFor } from './lerpFor';
 import { withOwnPaints } from './ownPaints';
-import { dashTracksOf, drawnSubpathsOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
+import { dashTracksOf, drawnSubpathsOf, holdsFractions, localShapeOf, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
 /** Where a writer reports what it could not write as given. */
 export type Warn = (message: string) => void;
@@ -300,7 +300,7 @@ function trimRefusal(
   const { markerStart, markerMid, markerEnd } = node.stroke;
   if (markerStart ?? markerMid ?? markerEnd) return `#${id}'s trim is drawn as a dash, which SVG leaves the stroke's markers out of; its trim tracks are skipped`;
   // A dash starts again on each subpath of the path as it is at every time, a morph's included.
-  const shapes = [node, ...(d ?? []).filter((k) => typeof k.value === 'string').map((k) => ({ ...node, path: pathFromD(k.value as string) }))];
+  const shapes = [node, ...(d ?? []).filter((k) => typeof k.value === 'string').map((k) => localShapeOf(node, k.value as string))];
   if (shapes.some((shape) => drawnSubpathsOf(shape) > 1)) return `#${id}'s trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped`;
   return null;
 }
