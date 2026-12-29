@@ -4,7 +4,7 @@ import type { SelectionStore } from './selectionContract';
 
 const seeded = new WeakSet<SelectionStore>();
 
-/** Seed a shared store once, in commit order across its consumers. */
+/** @internal Seed a shared store once, in commit order across its consumers. */
 export function useSeedSelection(
   store: SelectionStore | undefined,
   initial: readonly string[] | undefined,
