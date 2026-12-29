@@ -90,14 +90,14 @@ export function forgeTest(options: ForgeTestOptions): Plugin[] {
           `  setup: ${options.frameConfig ? `${p}_frame_config` : 'undefined'},`,
           ...(entries[0]?.metaId === undefined ? [] : [`  metaId: ${q(entries[0].metaId)},`]),
           '};',
-          `const ${p}_run = async (exportName) => ${p}_runStory(await import(/* @vite-ignore */ import.meta.url), exportName, ${p}_file, ${p}_title, ${p}_options);`,
+          `const ${p}_run = async (exportName, signal) => ${p}_runStory(await import(/* @vite-ignore */ import.meta.url), exportName, ${p}_file, ${p}_title, { ...${p}_options, signal });`,
           // A story file another one imports runs its stories under its own test file only.
           `if (${p}_runner.getCurrentSuite().file?.filepath === ${p}_file) {`,
           // An isolated story asks for a document of its own, which the test page is not; its reason goes in the name.
           ...entries.map((entry) => {
             if (!entry.tags?.includes(TEST_TAG)) return `${p}_test.skip(${q(`${entry.name} (tagged !test)`)}, () => {});`;
             return entry.isolate === undefined
-              ? `${p}_test(${q(entry.name)}, () => ${p}_run(${q(entry.exportName)}), ${p}_timeout);`
+              ? `${p}_test(${q(entry.name)}, ({ signal }) => ${p}_run(${q(entry.exportName)}, signal), ${p}_timeout);`
               : `${p}_test.skip(${q(`${entry.name} (isolated: ${entry.isolate})`)}, () => {});`;
           }),
           '}',

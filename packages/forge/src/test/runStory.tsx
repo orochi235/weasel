@@ -80,6 +80,8 @@ export interface RunStoryOptions {
   check?: (host: HTMLElement) => unknown;
   /** The file's index entry `metaId`, where its meta names an `id`. */
   metaId?: string;
+  /** Cancels the run and unmounts its story, including while play is pending. */
+  signal?: AbortSignal;
 }
 
 /** Stops the story a timed-out test left mounted. */
@@ -99,8 +101,9 @@ export async function runStory(
   file: string,
   /** The file's index entry title. */
   title: string,
-  { setup = {}, globals = {}, check, metaId }: RunStoryOptions = {},
+  { setup = {}, globals = {}, check, metaId, signal: caller }: RunStoryOptions = {},
 ): Promise<void> {
+  caller?.throwIfAborted();
   leftover?.();
   let story: LoadedStory | undefined;
   try {
@@ -113,6 +116,7 @@ export async function runStory(
     throw new Error(`load fault: "${exportName}" in ${file} needs a document of its own, which a story test does not give it: ${story.isolate}`);
   }
 
+  caller?.throwIfAborted();
   const container = document.createElement('div');
   // The workshop gives a story's viewport to its stage, a box of that size, not to the window.
   if (story.viewport) container.style.width = `${story.viewport.width}px`;
@@ -140,7 +144,8 @@ export async function runStory(
   });
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
-    if (leftover === stop) leftover = null;
+    if (leftover === supersede) leftover = null;
+    caller?.removeEventListener('abort', cancel);
     let thrown: { error: unknown } | null = null;
     run.abort(new Error('the story run ended'));
     try {
@@ -153,11 +158,14 @@ export async function runStory(
     }
     return thrown;
   };
-  const stop = () => {
-    run.abort(new Error('another story run started'));
+  const stop = (reason: unknown) => {
+    run.abort(reason);
     cleanup();
   };
-  leftover = stop;
+  const supersede = () => stop(new Error('another story run started'));
+  const cancel = () => stop(caller?.reason);
+  leftover = supersede;
+  caller?.addEventListener('abort', cancel, { once: true });
 
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;

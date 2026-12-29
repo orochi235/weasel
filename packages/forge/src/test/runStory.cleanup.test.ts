@@ -252,3 +252,29 @@ it.each(['before paint', 'during play'])('keeps the same canvas when the story g
     vi.unstubAllGlobals();
   }
 });
+
+it('aborts a hanging play and unmounts when its caller cancels the run', async () => {
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  let playing: AbortSignal | undefined;
+  const Pending = story({
+    render: () => createElement('canvas'),
+    play: ({ abortSignal }) => {
+      playing = abortSignal;
+      return new Promise<void>(() => {});
+    },
+  });
+  const run = runStory({ ...mod, Pending }, 'Pending', FILE, 'Auto', options);
+  void run.catch(() => {});
+  const reason = new Error('test timed out');
+  try {
+    await vi.waitFor(() => expect(playing).toBeDefined());
+    controller.abort(reason);
+    await vi.waitFor(() => expect(playing?.reason).toBe(reason));
+    await expect(run).rejects.toBe(reason);
+    expect(document.querySelector('canvas')).toBeNull();
+  } finally {
+    await runStory(mod, 'Plain', FILE, 'Auto');
+    await run.catch(() => {});
+  }
+});
