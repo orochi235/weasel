@@ -1,8 +1,8 @@
 import type { PoseDescriptor } from '../core/geometry/poseDescriptor';
 import type { PoseOverride } from '../core/scene/types';
 import { defaultMotionMs } from './motionMs';
-import { liveAxes, poseAxes } from './poseTarget';
-import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
+import { axesMapPose, liveAxes, poseAxes } from './poseTarget';
+import { createTarget, type Target } from '@weasel-js/animator';
 import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import type { ReflowTransitionOptions } from './reflow';
 
@@ -21,12 +21,6 @@ export interface Glide<TPose> {
   target: Target<TPose> | null;
   /** The latest animation carrying it. */
   handle: AnimationHandle | null;
-}
-
-/** Whether `pose` has a finite number on every one of `axes`: a polygon with a point more than they map has not. */
-function mapsTo<TPose>(axes: TargetAxes<TPose>, pose: TPose): boolean {
-  const flat = axes.to(pose);
-  return flat.length === axes.count && flat.every(Number.isFinite);
 }
 
 /** A target over where `g` is shown, or null for a pose with no axes. */
@@ -65,7 +59,7 @@ export function standAt<TPose>(g: Glide<TPose>, pose: TPose, by: PoseDescriptor<
   halt(g);
   g.slot = pose;
   g.entry.pose = pose;
-  if (g.target && g.by === by && mapsTo(g.target.axes, pose)) return;
+  if (g.target && g.by === by && axesMapPose(g.target.axes, pose, poseAxes(by, pose))) return;
   g.by = by;
   g.target = targetFor(g, shown);
 }
@@ -75,10 +69,11 @@ export function standAt<TPose>(g: Glide<TPose>, pose: TPose, by: PoseDescriptor<
 export function wayTo<TPose>(
   g: Glide<TPose> | undefined, by: PoseDescriptor<TPose>, start: TPose, to: TPose,
 ): 'on' | 'afresh' | null {
-  const on = g !== undefined && g.by === by && (!g.target || mapsTo(g.target.axes, start));
-  const axes = on ? g.target?.axes : poseAxes(by, start);
+  const startAxes = poseAxes(by, start);
+  const on = g !== undefined && g.by === by && (!g.target || axesMapPose(g.target.axes, start, startAxes));
+  const axes = on ? g.target?.axes : startAxes;
   if (!axes && !by.lerp) throw new Error('useAnimatedReflow: this pose has no axes; supply geometry: { ..., lerp }');
-  if (axes && !(mapsTo(axes, start) && mapsTo(axes, to))) return null;
+  if (axes && !(axesMapPose(axes, start, startAxes) && axesMapPose(axes, to, poseAxes(by, to)))) return null;
   return on ? 'on' : 'afresh';
 }
 

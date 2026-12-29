@@ -1,4 +1,4 @@
-import { createPart } from '@weasel-js/registry';
+import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { documentPose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
@@ -39,6 +39,20 @@ export function poseAxes<TPose>(
   return descriptor?.axes?.(like) ?? (axesOf(like) as TargetAxes<TPose> | null);
 }
 
+function sameAxisLayout<TPose>(a: TargetAxes<TPose>, b: TargetAxes<TPose>): boolean {
+  return a === b || (a.count === b.count && deepEqual(a.names, b.names)
+    && deepEqual(a.paths, b.paths) && deepEqual(a.angles, b.angles)
+    && deepEqual(a.rotations, b.rotations));
+}
+
+export function axesMapPose<TPose>(
+  axes: TargetAxes<TPose>, pose: TPose, next: TargetAxes<TPose> | null,
+): boolean {
+  if (!next || !sameAxisLayout(axes, next)) return false;
+  const flat = axes.to(pose);
+  return flat.length === axes.count && flat.every(Number.isFinite);
+}
+
 /** One function per overrides table, so every target publishing into it shares one commit a frame. */
 const publisherOf = createPart((overrides: { commit(): void }): (() => void) => () => overrides.commit());
 
@@ -59,7 +73,7 @@ export function liveAxes<TPose>(
     const now = get();
     if (now !== like) {
       const next = poseAxes(descriptor, now);
-      if (next && next.count === count) axes = next;
+      if (next && axesMapPose(axes!, now, next)) axes = next;
       like = now;
     }
     return axes!;
@@ -187,6 +201,7 @@ interface NodeTarget extends Built<unknown> {
   descriptor: PoseDescriptor<unknown>;
   /** The node it moves, by {@link PoseTargetScene.incarnation}: a later one under its id is another. */
   born: number | undefined;
+  checkedPose: unknown;
 }
 
 const sceneTargets = createPart((_overrides: object): SweptTable<NodeTarget> => ({ targets: new Map(), sweepAt: SWEEP_FLOOR }));
@@ -200,7 +215,7 @@ function samePoseShallow(a: unknown, b: unknown): boolean {
   let count = 0;
   for (const k in ra) {
     if (!Object.hasOwn(ra, k)) continue;
-    if (!Object.hasOwn(rb, k) || ra[k] !== rb[k]) return false;
+    if (!Object.hasOwn(rb, k) || getOwn(ra, k) !== getOwn(rb, k)) return false;
     count++;
   }
   for (const k in rb) if (Object.hasOwn(rb, k)) count--;
@@ -243,7 +258,12 @@ export function scenePoseTarget<TPose>(
     if (was && !was.target.active) made.delete(id);
     return undefined;
   }
-  if (was && poseAxes(by, documentPose(scene, node))?.count === was.target.axisCount) return was.target as Target<TPose>;
+  const pose = documentPose(scene, node);
+  const previous = was?.target as Target<TPose> | undefined;
+  if (was && previous && (was.checkedPose === pose || axesMapPose(previous.axes, pose, poseAxes(by, pose)))) {
+    was.checkedPose = pose;
+    return previous;
+  }
   // A pose that has changed shape, a polygon given more points, needs axes made for it. What is
   // still moving the old shape has been written over.
   was?.drop();
@@ -252,7 +272,7 @@ export function scenePoseTarget<TPose>(
   const replaced = (): boolean => scene.get(nid) !== undefined && scene.incarnation?.(nid) !== born;
   const own = (): PosedNode<TPose> | undefined => (replaced() ? undefined : scene.get(nid));
   // A node removed or replaced mid-flight keeps answering with the last pose it had.
-  let last = documentPose(scene, node);
+  let last = pose;
   /** The node's pose as an animation last left it, or as it was when the first one started. */
   let mine: TPose | undefined;
   /** While this target's own commit is being written. */
@@ -295,7 +315,7 @@ export function scenePoseTarget<TPose>(
     return !!n && mine !== undefined && !samePoseShallow(n.pose, mine);
   }, () => scene.get(nid) === undefined);
   if (!built) return undefined;
-  entry = { ...built, descriptor: by, born } as unknown as NodeTarget;
+  entry = { ...built, descriptor: by, born, checkedPose: pose } as unknown as NodeTarget;
   sceneWrites.set(built.target, writeOwnPose);
   made.set(id, entry);
   return built.target;
