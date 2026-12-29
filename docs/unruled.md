@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2481 (2026-12-29): View marker drags
+
+- 2026-12-29 (the fixer's call, scour fix 2481): an active view marker drag ends when a move finds the marker missing
+  or its id, source, or target changed. A by-value source made anew is the same source while its aim has the same view
+  id, kind and, for a rect, size and flip, so a re-render with a literal keeps the drag. The next press starts a fresh grab (`core.domains.viewports~b2` D20).
+
 ## Audit scour fix 2409 (2026-12-28): SVG metadata
 
 - 2026-12-28 (the ruling's direction, scour fix 2409): an SVG metadata element that inherits `xml:space="preserve"`
@@ -11680,3 +11686,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (scour fix 2477): A view's explicit layer order includes its marker layers by ID. An unlisted marker
   neither draws nor takes input in that view.
+## Presentation page provider dependencies
+
+- 2026-12-29 (the ruling's direction, scour fix 2481): a presentation page provider receives optional `view` and `scene` deps. Providers that need other dependencies close over them. The alternative was configurable action requirements (D34).
+
+## Presentation pages with the same fit
+
+- 2026-12-29 (the ruling's direction, scour fix 2481): the last page reached breaks ties between pages with the same fit or the same best overlap. The live view or its glide target still determines the candidates, and removing a page removes it from consideration (D28).

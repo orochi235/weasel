@@ -149,7 +149,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   useSceneStandardActions({
     props, viewOn: p.viewOn,
     selection, enteredGroup: picking.enteredGroup, scene, adapter: picking.adapter, standardActions: p.tools.standardActions,
-    currentViewRef: viewState.viewRef, onViewChange: viewState.setViewFromInput,
+    currentViewRef: viewState.viewRef, onViewChange: viewState.setViewFromInput, canSetView: viewState.writable,
     poseDescriptor: p.descriptor, dispatcher: p.dispatcher,
     pickEvery: picking.pickEvery, layerGate: picking.viewLayerGate,
     viewAnimation: p.camera.viewAnimation, contentBounds, editAnchorsExternalState: p.pathEdit.state,

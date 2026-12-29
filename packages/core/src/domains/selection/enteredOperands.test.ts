@@ -31,6 +31,15 @@ const boxes = (paths: readonly Path[]) => paths.map((p) => {
   return [x, y, width, height];
 });
 
+it('outlines operands according to their preview visibility', () => {
+  const { scene, inner } = makeScene();
+  const [shown, hidden] = scene.childrenOf(inner);
+  const hold = scene.overrides.hold();
+  hold.show(new Map([[shown!, { hidden: true }], [hidden!, { hidden: false }]]));
+  expect(boxes(enteredOperandOutlines(scene, inner))).toEqual([[0, 0, 100, 100], [300, 300, 100, 100]]);
+  hold.drop();
+});
+
 describe('enteredOperandOutlines', () => {
   it('outlines each shown node under an entered boolean group, a group\'s members each on their own', () => {
     const { scene, group, inner } = makeScene();

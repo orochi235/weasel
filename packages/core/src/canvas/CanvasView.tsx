@@ -177,7 +177,7 @@ export function CanvasView(props: CanvasViewProps): null {
   useEffect(() => clearSubscribers, [clearSubscribers]);
   useImperativeHandle(cameraRef, () => ({ getView: camera, setView, subscribeView }), [camera, setView, subscribeView]);
 
-  const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef);
+  const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef, canSetAim);
 
   const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera, inputs?.scene);
   const inputsRef = useLatest(inputs);

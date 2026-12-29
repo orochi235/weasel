@@ -62,6 +62,31 @@ describe('registerMarker', () => {
 });
 
 describe('createViewMarkerRegistry', () => {
+  it.each([
+    { rect: { x: 0, y: 0, width: 200, height: 100 }, clip: { x: 0, y: 0, width: 100, height: 100 } },
+    { rect: { x: -100, y: 0, width: 200, height: 100 } },
+    { rect: { x: 0, y: 0, width: 200, height: 100 }, within: [{ x: 0, y: 0, width: 100, height: 100 }] },
+    { rect: { x: 0, y: 0, width: 100, height: 100 }, shape: 'round' as const },
+  ])('leaves marker interior presses to the view when the marker fills its visible frame', (frame) => {
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const registry = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
+      host: { aimOf: () => null, setAim: () => false, canSetAim: () => false },
+      surface: () => ({ view: () => view, dims: () => ({ width: 400, height: 300 }) }),
+      resolve: () => ({ id: 'pip', view, ...frame }),
+      changed: () => {},
+    });
+    const x = frame.rect.x < 0 ? 100 : 0;
+    const source = {
+      aim: () => rectAim(null, { x: x + 3, y: 3, width: 94, height: 94 }),
+      setAim: vi.fn(),
+    };
+    registry.gateMarkers(() => true);
+    registry.registerMarker(() => ({ id: 'm', source, target: 'pip' }));
+    const layer = registry.markerLayers('pip')[0]!;
+    expect(registry.markerHit('pip', layer, { x: x + 50, y: 50 })).toBeNull();
+    expect(registry.markerHit('pip', layer, { x: x + 50, y: 3 })).not.toBeNull();
+  });
+
   it('lists a marker in the frame it registered for until it registers again', () => {
     const registry = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
       host: {} as ViewMarkerHost, surface: () => null, resolve: () => undefined, changed: vi.fn(),

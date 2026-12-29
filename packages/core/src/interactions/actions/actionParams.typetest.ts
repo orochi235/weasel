@@ -1,7 +1,7 @@
 // Checked by the typecheck, never run: what `ActionParamSchema` types once an extension merges an entry in, read
 // through the published entries alone.
 import {
-  bindAction, defineAction, defineTool, dynamicActionId, resolveParams, useCommand, useOngoingAction,
+  bindAction, createPresentationContribution, defineAction, defineTool, dynamicActionId, resolveParams, useCommand, useOngoingAction,
   type ActionsRegistry, type ActionTunings, type GestureBinding,
 } from '@weasel-js/core';
 import type { Action } from '@weasel-js/routing';
@@ -14,6 +14,16 @@ declare const registry: ActionsRegistry;
 declare const size: () => number;
 declare const runtimeId: string;
 const spec = { kind: 'click' } as const;
+bindAction(spec, 'present.go', { params: { end: 'last' } });
+createPresentationContribution({
+  pages: (deps) => {
+    void deps.scene;
+    void deps.view;
+    // @ts-expect-error the presentation action does not supply selection
+    void deps.selection;
+    return [];
+  },
+});
 
 // An action `defineAction` made is an `Action`, its id kept.
 const registered: Action = stampAction;

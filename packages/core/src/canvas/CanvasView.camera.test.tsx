@@ -73,6 +73,16 @@ function mount(props: HarnessProps = {}) {
 }
 
 describe('<CanvasView> camera', () => {
+  it('exposes live writability through the nested view dependency', () => {
+    const { viewDep, rerender } = mount({ view: at(0) });
+    const dep = viewDep();
+    expect(dep.canSet?.()).toBe(false);
+    rerender({ view: at(0), onViewChange: vi.fn() });
+    expect(dep.canSet?.()).toBe(true);
+    rerender({ view: at(0) });
+    expect(dep.canSet?.()).toBe(false);
+  });
+
   it('setView takes an updater, built on the camera as it stands', () => {
     const { camera } = mount({ defaultView: at(5) });
     act(() => {

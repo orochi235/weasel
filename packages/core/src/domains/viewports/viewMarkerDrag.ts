@@ -19,7 +19,8 @@ export function viewMarkerAffordance(grab: ViewMarkerGrab): AffordanceHit {
 
 /** Whether an affordance hit is on a view marker: for a binding that leaves a marker's press to its drag. */
 export function isViewMarkerHit(hit: unknown): boolean {
-  return (hit as { kind?: string } | null | undefined)?.kind?.startsWith(MARKER_KIND_PREFIX) ?? false;
+  const kind = (hit as { kind?: unknown } | null | undefined)?.kind;
+  return typeof kind === 'string' && kind.startsWith(MARKER_KIND_PREFIX);
 }
 
 /** The marker grab a press holds, or `null` for an affordance of another kind, or a marker's whose payload is no
@@ -30,7 +31,7 @@ function grabIn(affordance: unknown): ViewMarkerGrab | null {
   return typeof grab?.moveTo === 'function' ? grab as ViewMarkerGrab : null;
 }
 
-/** Drags the grabbed marker. There is nothing to commit, so a cancel ends where a release does. */
+/** Drags the grabbed marker through its release position. Cancellation leaves it at its last live position. */
 export function createViewMarkerDragAction(): Action {
   return {
     id: VIEW_MARKER_DRAG,
@@ -40,9 +41,18 @@ export function createViewMarkerDragAction(): Action {
       start: (ctx: InvocationCtx) => {
         const grab = grabIn(ctx.drag?.affordance);
         if (!grab) return {};
+        let last: { x: number; y: number } | undefined;
+        const moveTo = (at: { x: number; y: number }): void => {
+          last = { x: at.x, y: at.y };
+          grab.moveTo(at);
+        };
         return {
           kind: VIEW_MARKER_DRAG,
-          onMove: (m: InvocationCtx) => { grab.moveTo(m.drag?.current ?? m.world); },
+          onMove: (m) => { moveTo(m.drag?.current ?? m.world); },
+          onEnd: (end, reason) => {
+            const at = end.drag?.current;
+            if (reason === 'commit' && at && (last?.x !== at.x || last?.y !== at.y)) moveTo(at);
+          },
         };
       },
     },

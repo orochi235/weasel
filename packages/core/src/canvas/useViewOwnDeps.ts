@@ -19,6 +19,7 @@ export function useViewOwnDeps(
   rectNow: () => ViewRect,
   { layerIsPainted, layerRanks }: Pick<ViewRegistration, 'layerIsPainted' | 'layerRanks'>,
   depRegistryRef: { readonly current: DepRegistry | null },
+  canSetAim: ViewRegistration['canSetAim'],
 ): { viewApi: ViewApi; ingestionApi: IngestionDep } {
   const channel = useMemo(() => ({ get: camera, set: setViewFromInput }), [camera, setViewFromInput]);
   const cameraRef = useMemo(() => ({ get current() { return camera(); } }), [camera]);
@@ -26,7 +27,7 @@ export function useViewOwnDeps(
   // behind: that is the root camera's home, and a consumer's may move the root itself.
   const contentBounds = useMemo(() => () => depRegistryRef.current?.get('rootView')?.contentBounds?.() ?? null, [depRegistryRef]);
   const viewApi = useViewDepSource(
-    cameraRef, setViewFromInput, undefined, rectNow, useViewAnimation(channel), useDecayLoop(), layerIsPainted, contentBounds, layerRanks,
+    cameraRef, setViewFromInput, undefined, rectNow, useViewAnimation(channel), useDecayLoop(), layerIsPainted, contentBounds, layerRanks, canSetAim,
   );
 
   // Paste placement is a camera question, so it is this view's when the paste
