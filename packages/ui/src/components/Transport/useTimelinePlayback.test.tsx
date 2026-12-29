@@ -1,4 +1,4 @@
-import { createHostedAnimator } from '@weasel-js/animator';
+import { createHostedAnimator, type Track } from '@weasel-js/animator';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
@@ -72,9 +72,10 @@ describe('useTimelinePlayback', () => {
 
   it('shows a duration an edit changes', () => {
     const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
-    const h = animator.timeline({ tracks: [], autoplay: false });
+    const tracks: Track[] = [];
+    const h = animator.timeline({ tracks, autoplay: false });
     renderWithIcons(<AnimatedTransport handle={h} />);
-    act(() => h.edit(() => h.tracks().push({ kind: 'event', events: [{ t: 2000 }] })));
+    act(() => h.edit(() => tracks.push({ kind: 'event', events: [{ t: 2000 }] })));
     expect(screen.getByTestId('timeline-time').textContent).toBe('0.00s / 2.00s');
   });
 
