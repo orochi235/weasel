@@ -3,7 +3,7 @@
  * the next. A no-op returns the data it was given, so a caller can tell
  * nothing changed by identity.
  */
-import { effectiveCreates, flatSteps, idleDeactivates } from './columns';
+import { effectiveCreates, idleDeactivates } from './columns';
 import type { SeqFragment, SeqStep, SeqTextTarget, SequenceData, StepPlace } from './types';
 
 /** Whether two places are in the same list. */
@@ -106,20 +106,30 @@ export function withList(steps: readonly SeqStep[], parent: StepPlace['parent'],
 
 type MarkKind = 'create' | 'deactivate';
 
-function markEffects(data: SequenceData, kind: MarkKind): Map<SeqStep, boolean[]> {
+type MarkEffects = Map<SeqStep, boolean[]>;
+
+function markEffects(data: SequenceData, kind: MarkKind): Map<string, MarkEffects> {
   const creates = kind === 'create' ? effectiveCreates(data) : undefined;
   const idle = kind === 'deactivate' ? idleDeactivates(data) : undefined;
-  const effects = new Map<SeqStep, boolean[]>();
+  const lists = new Map<string, MarkEffects>();
   let at = -1;
-  for (const step of flatSteps(data.steps)) {
-    at++;
-    if (step.kind !== kind) continue;
-    const active = creates === undefined ? !idle!.has(at) : creates.get(step.participant) === at;
-    const occurrences = effects.get(step);
-    if (occurrences === undefined) effects.set(step, [active]);
-    else occurrences.push(active);
-  }
-  return effects;
+  const visit = (steps: readonly SeqStep[], key: string) => {
+    const effects: MarkEffects = new Map();
+    for (const step of steps) {
+      at++;
+      if (step.kind === 'fragment') {
+        step.sections.forEach((section, index) => visit(section.steps, JSON.stringify([step.id, index])));
+      } else if (step.kind === kind) {
+        const active = creates === undefined ? !idle!.has(at) : creates.get(step.participant) === at;
+        const occurrences = effects.get(step);
+        if (occurrences === undefined) effects.set(step, [active]);
+        else occurrences.push(active);
+      }
+    }
+    if (effects.size > 0) lists.set(key, effects);
+  };
+  visit(data.steps, '');
+  return lists;
 }
 
 /** Whether every formerly effective mark still draws, and every new creation draws a head. */
@@ -127,11 +137,20 @@ function keepsMarks(before: SequenceData, after: SequenceData, kind: MarkKind): 
   if (before === after) return true;
   const next = markEffects(after, kind);
   const previous = markEffects(before, kind);
-  for (const [mark, effects] of previous) {
-    if (effects.some((active, at) => active && next.get(mark)?.[at] !== true)) return false;
+  for (const [key, marks] of previous) {
+    const now = next.get(key);
+    for (const [mark, effects] of marks) {
+      if (effects.some((active, at) => active && now?.get(mark)?.[at] !== true)) return false;
+    }
   }
   if (kind === 'deactivate') return true;
-  return [...next].every(([mark, effects]) => effects.slice(previous.get(mark)?.length ?? 0).every(Boolean));
+  for (const [key, marks] of next) {
+    const was = previous.get(key);
+    for (const [mark, effects] of marks) {
+      if (!effects.slice(was?.get(mark)?.length ?? 0).every(Boolean)) return false;
+    }
+  }
+  return true;
 }
 
 export function keepingCreates(before: SequenceData, after: SequenceData): SequenceData {

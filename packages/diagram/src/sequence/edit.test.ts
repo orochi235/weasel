@@ -135,11 +135,12 @@ it('refuses to move or reconnect an opener that would strand its closing mark', 
   expect(moveStep(nested, 'f', { parent: null, index: 2 })).toBe(nested);
 });
 
-it('refuses to replace an effective creation with an imported idle creation', () => {
+it.each([false, true])('preserves the effective creation when its mark object is shared: %s', (shared) => {
+  const create = { kind: 'create', participant: 'b' } as const;
   const seq: SequenceData = {
     ...data, steps: [
-      { kind: 'create', participant: 'b' },
-      { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [{ kind: 'create', participant: 'b' }] }] },
+      create,
+      { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [shared ? create : { ...create }] }] },
     ],
   };
   expect(moveStep(seq, 'f', { parent: null, index: 0 })).toBe(seq);
