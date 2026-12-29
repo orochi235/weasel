@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { documentDepOf } from '@weasel-js/core';
+import { createResetLabelAction } from '../labelCommands';
+import { movedLabelData } from '../moveLabelAction';
+import { labelSpotAt } from './station';
 import { EDGE_DERIVE_PATH } from '../edge';
 import { edgeLabelSpec } from '../edgeLabel';
 import { diagramLabelOf, type DiagramLabel } from '../labelTrait';
@@ -70,6 +74,18 @@ it('stations the destination label on the last stub and returns it to the whole 
   move('b', 300);
   const split = boxOf(scene, 'destination');
   expect(split.x + split.width / 2).toBeCloseTo(300);
+  const destination = scene.get('destination' as never)!;
+  const route = documentDepOf(scene as never, 'ab' as never)!.path!;
+  const label = diagramLabelOf(destination)!;
+  const spot = labelSpotAt(route, { x: 288, y: 15 }, split, label)!;
+  scene.update(destination.id, { data: movedLabelData(destination.data, spot) as never });
+  expect(diagramLabelOf(scene.get(destination.id)!)?.run).toBe('last');
+  const dragged = boxOf(scene, 'destination');
+  expect(dragged.x + dragged.width / 2).toBeCloseTo(288);
+  const reset = createResetLabelAction({ selected: () => ['ab'] }).invoker!;
+  if (reset.timing !== 'immediate') throw new Error('expected an immediate reset');
+  reset.run({ scene } as never, undefined);
+  expect(diagramLabelOf(scene.get(destination.id)!)?.at).toBe('end');
   move('b', 120);
   const whole = boxOf(scene, 'destination');
   expect(whole.x + whole.width / 2).toBeCloseTo(120);

@@ -29,15 +29,17 @@ function inputOf(specs: readonly DiagramSpec[], composition: PoseComposition<Rec
     const ends = Array.isArray(spec.dependsOn) ? spec.dependsOn : [];
     if (diagramEdgeOf(spec) !== null) {
       const route = routeOf(spec, ends.map(dep));
-      // A connector split across pages draws only its stubs, and its label stands on the first.
+
       if (route?.stubs !== undefined) routes.push({ id, points: route.stubs[0], more: [route.stubs[1]] });
       else if (route !== null && route.points.length >= 2) routes.push({ id, points: route.points as Vec2[] });
       continue;
     }
     const placement = diagramLabelOf(spec);
     if (placement !== null) {
-      const { width, height } = spec.pose;
-      if (ends[0] !== undefined) labels.push({ id, edge: ends[0] as string, placement, size: { width, height } });
+      const { width, height, rotation } = world.get(id) ?? spec.pose;
+      if (ends[0] !== undefined) labels.push({ id, edge: ends[0] as string, placement,
+        size: { width, height, ...(rotation !== undefined ? { rotation } : {}) },
+      });
       continue;
     }
     const node = { id, kind: spec.kind, data: spec.data };
@@ -54,7 +56,7 @@ const keyOf = (input: PlaceLabelsInput): string => JSON.stringify([
   // label (`dodge: false`) stands at its `placed`, so there it is part of what placement reads.
   input.labels.map(({ id, edge, placement, size }) => {
     const { placed: _p, ...preferred } = placement;
-    return [id, edge, placement.dodge === false ? placement : preferred, size.width, size.height];
+    return [id, edge, placement.dodge === false ? placement : preferred, size.width, size.height, size.rotation ?? 0];
   }),
 ]);
 
