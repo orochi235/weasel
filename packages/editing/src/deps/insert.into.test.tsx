@@ -77,6 +77,14 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
     const node = (built!.ops[0].args as { node: { parent?: string | null; pose: RectPose } }).node;
     expect(node.parent).toBe(group);
     expect(node.pose).toEqual({ x: 20, y: 20, width: 20, height: 10 });
+    for (const extras of [{ kind: 'polygon', sides: 6 }, { kind: 'star', points: 5, innerRadiusRatio: 0.4 }]) {
+      const bounds = { x: 40, y: 40, width: 40, height: 40 };
+      const ends = { start: { x: 40, y: 40 }, end: { x: 80, y: 80 }, plane };
+      const insert = reg.get('insert')!;
+      const peeked = insert.peek!(bounds, extras, ends);
+      expect(peeked?.data).toMatchObject({ path: expect.any(Object), generator: extras });
+      expect(insert.build!(bounds, extras, ends)?.ops[0].args).toMatchObject({ node: peeked });
+    }
   });
 });
 

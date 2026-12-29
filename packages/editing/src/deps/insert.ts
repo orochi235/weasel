@@ -122,6 +122,17 @@ function boxKindData(
   }
 }
 
+function radialGenerator(geom: ReturnType<typeof insertPreviewExtent>['geometry']): PolygonGenerator | StarGenerator | undefined {
+  if (geom.kind === 'polygon') return { kind: 'polygon', sides: geom.sides, rotation: geom.rotation };
+  if (geom.kind === 'star') return {
+    kind: 'star',
+    points: geom.points,
+    innerRadiusRatio: geom.outerRadius === 0 ? 0.5 : geom.innerRadius / geom.outerRadius,
+    rotation: geom.rotation,
+  };
+  return undefined;
+}
+
 /** The data the kit builds for an insert of `kind` filling `extent`, or `null`
  *  for a box kind it has none for. */
 function kitData(
@@ -129,28 +140,19 @@ function kitData(
   extent: ReturnType<typeof insertPreviewExtent>,
   extras: InsertExtras,
   painted: (as?: string) => Painted,
+  sourceGeometry: ReturnType<typeof insertPreviewExtent>['geometry'],
 ): unknown {
   const geom = extent.geometry;
+  const generator = radialGenerator(sourceGeometry);
   switch (geom.kind) {
     case 'line':
       return { path: linePath(geom.a, geom.b), ...painted(), fill: null } satisfies KitInsertData['line'];
     case 'polygon':
-      return {
-        path: regularPolygonPath(geom.center, geom.radius, geom.sides, geom.rotation),
-        generator: { kind: 'polygon', sides: geom.sides, rotation: geom.rotation },
-        ...painted(),
-      } satisfies KitInsertData['polygon'];
+      return { path: regularPolygonPath(geom.center, geom.radius, geom.sides, geom.rotation), generator, ...painted() };
     case 'star':
-      return {
-        path: starPath(geom.center, geom.outerRadius, geom.points, geom.innerRadius, geom.rotation),
-        generator: {
-          kind: 'star',
-          points: geom.points,
-          innerRadiusRatio: geom.outerRadius === 0 ? 0.5 : geom.innerRadius / geom.outerRadius,
-          rotation: geom.rotation,
-        },
-        ...painted(),
-      } satisfies KitInsertData['star'];
+      return { path: starPath(geom.center, geom.outerRadius, geom.points, geom.innerRadius, geom.rotation), generator, ...painted() };
+    case 'path':
+      return { path: geom.path, ...(generator ? { generator } : {}), ...painted() };
     case 'pencil': {
       const samples = geom.samples as { x: number; y: number }[];
       if (samples.length >= 4) return { path: schneiderFit(samples, 2.0), ...painted() } satisfies KitInsertData['pencil'];
@@ -241,7 +243,7 @@ export function useInsertDepSource(
           return { parent, layer, pose: local(built.pose ?? pose), data: built.data, batch: built.batch, inserted: built.inserted };
         }
 
-        let data = kitData(kind, extent, extras, painted);
+        let data = kitData(kind, extent, extras, painted, drawn.geometry);
         if (data === null) {
           if (!quiet) {
             console.warn(
