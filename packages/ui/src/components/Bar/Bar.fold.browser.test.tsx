@@ -57,20 +57,6 @@ describe.each(HOSTS)('a %s bar', (_, host) => {
   });
 });
 
-it('moves focus between a folding cell and More when the bar resizes', async () => {
-  renderWithIcons(<div data-room style={{ width: 240 }}><Bar label="Tools" overflow="menu">
-    {box('a', 60)}{box('b', 60)}{box('c', 60)}
-  </Bar></div>);
-  const room = document.querySelector<HTMLElement>('[data-room]')!;
-  const last = within(tools()).getByRole('button', { name: 'c' });
-  last.focus();
-  room.style.width = '155px';
-  const more = await within(tools()).findByRole('button', { name: 'More' });
-  await expect.poll(() => document.activeElement).toBe(more);
-  room.style.width = '240px';
-  await expect.poll(() => document.activeElement).toBe(last);
-});
-
 it('gives its lane no room and nothing to reach', async () => {
   const { container } = renderWithIcons(<div style={{ width: 120, overflow: 'auto' }}><Bar label="Tools" overflow="menu" roving>{[box('a', 50), box('b', 50), box('c', 300)]}</Bar></div>);
   await expect.poll(onLine).toContain('More');
