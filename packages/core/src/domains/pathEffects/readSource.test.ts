@@ -5,6 +5,7 @@ import { sceneDepLookup } from 'canvas/derivedPath';
 import { derivedDepOf } from 'core/scene/effectivePose';
 import { operandOf } from 'core/scene/booleanOfChildren';
 import { createScene } from 'core/scene/scene';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import type { EffectItem } from 'core/scene/pathEffects/source';
@@ -32,6 +33,27 @@ describe('readEffectSource', () => {
         expect(bounds.width).toBeCloseTo(BOX.height);
         expect(bounds.height).toBeCloseTo(BOX.width);
       }
+    }
+  });
+
+  it('applies only the own turn when the painted dependencies already include a parent turn', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION,
+    });
+    const parent = scene.add({ kind: 'group', layer: 'main', pose: { ...BOX, rotation: Math.PI / 2 }, data: {} });
+    const source = scene.add({ kind: 'mark', layer: 'main', parent, pose: BOX, data: {} });
+    const id = scene.add({
+      kind: 'mark', layer: 'main', parent, pose: { ...BOX, rotation: Math.PI / 2 }, data: {},
+      dependsOn: [source], derivePath: (_node, [dep]) => {
+        const pose = dep!.pose;
+        return pose.rotation ? rectPath(40, -40, 20, 100) : rectPath(0, 0, 100, 20);
+      },
+    });
+    const dep = sceneDepLookup(scene)(id)!;
+    for (const path of [readEffectSource(dep)?.world, operandOf(dep)]) {
+      const bounds = boundsOfPath(path!);
+      expect(bounds.width).toBeCloseTo(BOX.width);
+      expect(bounds.height).toBeCloseTo(BOX.height);
     }
   });
 
