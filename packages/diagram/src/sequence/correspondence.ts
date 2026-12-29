@@ -41,7 +41,7 @@ function pairSections(before: readonly SeqSection[], after: readonly SeqSection[
   return pairs;
 }
 
-function markGroups(list: List, pairedIds: ReadonlySet<string>, taken: { has(index: number): boolean }): Map<string, number[]> {
+function markGroups(list: List, pairedIds: ReadonlySet<string>, taken: (index: number) => boolean): Map<string, number[]> {
   const next = new Map<number, string | undefined>();
   let anchor: string | undefined;
   for (let index = list.length - 1; index >= 0; index--) {
@@ -54,7 +54,7 @@ function markGroups(list: List, pairedIds: ReadonlySet<string>, taken: { has(ind
   list.forEach((step, index) => {
     if ('id' in step) {
       if (pairedIds.has(step.id)) anchor = step.id;
-    } else if (!taken.has(index)) {
+    } else if (!taken(index)) {
       const key = JSON.stringify([anchor, next.get(index), step.kind, step.participant]);
       groups.set(key, [...(groups.get(key) ?? []), index]);
     }
@@ -62,7 +62,8 @@ function markGroups(list: List, pairedIds: ReadonlySet<string>, taken: { has(ind
   return groups;
 }
 
-function pairMarks(before: List, after: List): ReadonlyMap<number, number> {
+/** Pairs the marks of two lists, leaving out of the pairing by position each one `placed` answers for. */
+function pairMarks(before: List, after: List, placed: (step: SeqStep) => boolean): ReadonlyMap<number, number> {
   const pairs = new Map<number, number>();
   uniquePairs(before, after, pairs, (step) => 'id' in step ? undefined : step);
   const ids = new Set(after.flatMap((step) => stepId(step) ?? []));
@@ -70,12 +71,24 @@ function pairMarks(before: List, after: List): ReadonlyMap<number, number> {
     const id = stepId(step);
     return id !== undefined && ids.has(id) ? [id] : [];
   }));
-  const next = markGroups(after, pairedIds, new Set(pairs.values()));
-  for (const [key, indexes] of markGroups(before, pairedIds, pairs)) {
+  const used = new Set(pairs.values());
+  const next = markGroups(after, pairedIds, (index) => used.has(index) || placed(after[index]!));
+  for (const [key, indexes] of markGroups(before, pairedIds, (index) => pairs.has(index) || placed(before[index]!))) {
     const matches = next.get(key);
     if (matches?.length === indexes.length) indexes.forEach((index, k) => pairs.set(index, matches[k]!));
   }
   return pairs;
+}
+
+/** Every place each mark object stands at in `data`, nested lists included. */
+function markPlaces(data: SequenceData): ReadonlyMap<SeqStep, readonly StepPlace[]> {
+  const found = new Map<SeqStep, StepPlace[]>();
+  const visit = (list: List, parent: StepPlace['parent']) => list.forEach((step, index) => {
+    if (step.kind === 'fragment') step.sections.forEach((s, section) => visit(s.steps, { fragment: step.id, section }));
+    else if (!('id' in step)) found.set(step, [...(found.get(step) ?? []), { parent, index }]);
+  });
+  visit(data.steps, null);
+  return found;
 }
 
 export function sequenceCorrespondence(before: SequenceData, after: SequenceData) {
@@ -99,8 +112,20 @@ export function sequenceCorrespondence(before: SequenceData, after: SequenceData
   }
   const lists = new Map<List, ReadonlyMap<number, number>>();
   const section = (fragment: string, index: number) => sections.get(fragment)?.get(index);
+  const [was, is] = [markPlaces(before), markPlaces(after)];
+  /** Whether the object alone settles where `step` went: it is in both sequences, and not repeated equally in each. */
+  const placed = (step: SeqStep) => {
+    const [old, now] = [was.get(step)?.length ?? 0, is.get(step)?.length ?? 0];
+    return old > 0 && now > 0 && (old === 1 || old !== now);
+  };
   const mark = ({ parent, index }: StepPlace): StepPlace | undefined => {
     const from = stepListOf(before.steps, parent);
+    const step = from?.[index];
+    if (step !== undefined && placed(step)) {
+      // An object that became several, or fewer, does not say which one this was.
+      const places = is.get(step)!;
+      return places.length === 1 && was.get(step)!.length === 1 ? places[0] : undefined;
+    }
     const toSection = parent === null ? undefined : section(parent.fragment, parent.section);
     if (parent !== null && toSection === undefined) return undefined;
     const toParent = parent === null ? null : { fragment: parent.fragment, section: toSection! };
@@ -108,7 +133,7 @@ export function sequenceCorrespondence(before: SequenceData, after: SequenceData
     if (from === null || to === null) return undefined;
     let pairs = lists.get(from);
     if (pairs === undefined) {
-      pairs = pairMarks(from, to);
+      pairs = pairMarks(from, to, placed);
       lists.set(from, pairs);
     }
     const at = pairs.get(index);
