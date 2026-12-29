@@ -62,11 +62,13 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
     });
     const group = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
     let reg!: DepRegistry;
+    let cameraX = 0;
+    const applied: Op[][] = [];
     function Wire() {
       // The camera at scale 2 sees the far plane, which does not zoom, at scale 1: its world is the camera's doubled.
-      useDepSource('view', () => ({ get: () => ({ x: 0, y: 0, scale: { x: 2, y: 2 } }) }) as never);
+      useDepSource('view', () => ({ get: () => ({ x: cameraX, y: 0, scale: { x: 2, y: 2 } }) }) as never);
       useDepSource('insertInto', () => ({ get: () => group }));
-      useInsertDepSource(scene as never, { applyOps: () => {} });
+      useInsertDepSource(scene as never, { applyOps: (ops) => { applied.push(ops); } });
       reg = useDepRegistry();
       return null;
     }
@@ -85,6 +87,21 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
       expect(peeked?.data).toMatchObject({ path: expect.any(Object), generator: extras });
       expect(insert.build!(bounds, extras, ends)?.ops[0].args).toMatchObject({ node: peeked });
     }
+    const insert = reg.get('insert')!;
+    const bounds = { x: 40, y: 40, width: 40, height: 40 };
+    const ends = { start: { x: 40, y: 40 }, end: { x: 80, y: 80 }, plane };
+    let landing: unknown;
+    insert.commit(bounds, { kind: 'polygon', sides: 4 }, {
+      ...ends, replayLanding: { kind: 'record', record: (value) => { landing = value; } },
+    });
+    cameraX = 100;
+    insert.commit(bounds, { kind: 'polygon', sides: 8 }, {
+      ...ends, parent: group, replayLanding: { kind: 'pinned', value: landing },
+    });
+    const pose = (ops: Op[]) => (ops[0].args as { node: { pose: RectPose } }).node.pose;
+    expect(landing).toBeDefined();
+    expect(pose(applied[1]!)).toEqual(pose(applied[0]!));
+
   });
 });
 

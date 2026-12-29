@@ -7,10 +7,16 @@ import { scale as scaleBy, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { unitUpFor } from './camera';
 import { fromAimPoint, groundAxes, groundHit, toAimPoint } from './ground';
 import type { Pose3 } from './pose3';
+import type { Viewport3d } from './project';
 import { landing3dOf } from './snap/landing';
 import type { Scene3d, World3d } from './world';
 import type { Rect } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
+
+interface LandingProjection {
+  vp: Viewport3d;
+  up: Vec3;
+}
 
 /** The ground-plane rectangle a drag swept out, in world units. */
 export interface Footprint {
@@ -158,10 +164,14 @@ export function createInsert3dDep<TData = unknown, TLayer extends string = strin
   const footprintOf = (
     bounds: Rect, ends: InsertEnds | undefined,
   ): Footprint | null => {
-    // Read per call, as the camera reads it: a host may turn the world's up between gestures.
-    const up = unitUpFor(opts.world.up);
+    const replay = ends?.replayLanding;
+    const projection = replay?.kind === 'pinned' ? replay.value as LandingProjection : {
+      up: unitUpFor(opts.world.up),
+      vp: opts.world.viewport(opts.viewId),
+    };
+    if (replay?.kind === 'record') replay.record(structuredClone(projection));
+    const { up, vp } = projection;
     const axes = groundAxes(up);
-    const vp = opts.world.viewport(opts.viewId);
     const { points: hits, center: given } = footprintPoints(bounds, ends, (p) => groundHit(vp, p, up));
     if (hits.length === 0) return null;
 

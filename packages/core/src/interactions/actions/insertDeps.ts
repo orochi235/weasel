@@ -108,6 +108,9 @@ export interface InsertEnds {
    *  are in: the plane of the layer `layer` named at the press. Absent in the camera's own world. A dep that
    *  lands the node on a layer of another plane (a shape carried onto a page there) carries the shape into it. */
   plane?: PlaneMap;
+  /** The insert dep's coordinate conversion for replay. The original commit can record it, and a replay supplies
+   *  the recorded value back to the same dep. The action treats the value as opaque. */
+  replayLanding?: { kind: 'record'; record: (value: unknown) => void } | { kind: 'pinned'; value: unknown };
   /** The host's own exact reading of an end a snap put where it is
    *  (`SnapOutcome.landing`), for a host that would otherwise recover it from
    *  the point to within rounding. Absent for an end no snap placed, or one a

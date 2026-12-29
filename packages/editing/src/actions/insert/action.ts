@@ -65,6 +65,7 @@ export const insertAction: Action = inPlane(defineAction({
       let trail: readonly DragSample[] | null = null;
       // The container the commit landed in, which a replay lands in again rather than picking one live.
       let landed: NodeId | null | undefined;
+      let landingConversion: unknown;
       let committedSelection: CommitSelection | undefined;
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
@@ -148,6 +149,7 @@ export const insertAction: Action = inPlane(defineAction({
               const parent = scene ? session.place.parent() : undefined;
               committed = commitInsert(session, frame, trail, gesture.userRotation, {
                 told: () => { told = true; },
+                replayLanding: { kind: 'record', record: (value) => { landingConversion = value; } },
                 recordSelection: (selection) => { committedSelection = selection; },
               });
               if (committed) landed = parent;
@@ -171,6 +173,7 @@ export const insertAction: Action = inPlane(defineAction({
             return commitInsert(again, frame, trail, gesture.userRotation, {
               ...(landed === undefined ? {} : { parent: landed }),
               replay: { selection: committedSelection },
+              ...(landingConversion !== undefined ? { replayLanding: { kind: 'pinned', value: landingConversion } } : {}),
             }) ? undefined : false;
           },
         } : {}),

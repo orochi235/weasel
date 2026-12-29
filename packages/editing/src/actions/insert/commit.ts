@@ -1,6 +1,6 @@
 import type { DragSample } from '@weasel-js/routing';
 import { resolveParams } from '@weasel-js/routing';
-import { defaultCommitAdapter, operandMethods, type CommitSelection } from '@weasel-js/core/engine';
+import { defaultCommitAdapter, operandMethods, type CommitSelection, type InsertEnds } from '@weasel-js/core/engine';
 import { commitRunOps, type NodeId, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
 import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
 import { insertShape } from './shape';
@@ -32,6 +32,7 @@ export interface InsertCommitOptions {
   parent?: NodeId | null;
   /** Selection recorded by the original commit, including an intentional absence of a clear. */
   replay?: { selection: CommitSelection | undefined };
+  replayLanding?: InsertEnds['replayLanding'];
   recordSelection?: (selection: CommitSelection | undefined) => void;
 }
 
@@ -43,7 +44,7 @@ export function commitInsert(
   frame: Pick<InsertFrame, 'shaped' | 'altHeld'> & Partial<Pick<InsertFrame, 'carried' | 'landings' | 'site'>>,
   points: ReadonlyArray<DragSample> | null,
   userRotation: number,
-  { told, parent, replay, recordSelection }: InsertCommitOptions = {},
+  { told, parent, replay, replayLanding, recordSelection }: InsertCommitOptions = {},
 ): boolean {
   // Resolve params at commit time so thunked params (polygon
   // `sides` adjusted mid-drag, etc.) see the latest tool state.
@@ -68,7 +69,10 @@ export function commitInsert(
   const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, frame.site ?? session.place.site);
 
   const plane = session.plane();
-  const pinned = { ...ends, ...(plane ? { plane } : {}), ...(parent === undefined ? {} : { parent }) };
+  const pinned = {
+    ...ends, ...(plane ? { plane } : {}), ...(parent === undefined ? {} : { parent }),
+    ...(replayLanding ? { replayLanding } : {}),
+  };
   const selection = replay ? replay.selection : clearedSelection(session);
   const id = session.dep.commit(bounds, extras, pinned, selection);
   if (id !== null) recordSelection?.(selection);

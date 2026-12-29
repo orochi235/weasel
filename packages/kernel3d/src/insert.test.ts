@@ -1,4 +1,6 @@
 import { createScene, type NodeId } from '@weasel-js/core';
+import { insertAction } from '@weasel-js/editing';
+import type { InvocationCtx } from '@weasel-js/routing';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { describe, expect, it } from 'vitest';
 import { aimSpace3d } from './aim';
@@ -21,6 +23,26 @@ function footprintOf(vp: Viewport3d, up: Vec3 | undefined): Footprint | null {
 }
 
 describe('createInsert3dDep', () => {
+  it('replays the insert through its original viewport after the camera moves', () => {
+    const footprints: Footprint[] = [];
+    const vp = { ...TOP, camera: createCamera({ pitch: Math.PI / 2 - 1e-6 }) };
+    const insert = createInsert3dDep({
+      world: { viewport: () => vp },
+      mint: (footprint) => { footprints.push(footprint); return 'n' as NodeId; },
+    });
+    const at = (x: number, y: number): InvocationCtx => ({
+      world: { x, y }, screen: { x, y }, modifiers: { alt: false, meta: false, ctrl: false, shift: false }, deps: { insert },
+    });
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = insertAction.invoker.start(at(50, 25), { params: { kind: 'polygon', sides: 4 } });
+    handle.onMove?.(at(150, 75));
+    handle.onEnd?.(at(150, 75), 'commit');
+    vp.camera.target.x += 20;
+    handle.replay?.({ kind: 'polygon', sides: 8 });
+    expect(footprints).toHaveLength(2);
+    expect(footprints[1]).toEqual(footprints[0]);
+  });
+
   it('casts through the camera of the view it was built for, as the other dep factories do', () => {
     const right: Viewport3d = { ...TOP, camera: { ...TOP.camera, target: { x: 5, y: 0, z: 0 } } };
     const asked: (string | null | undefined)[] = [];

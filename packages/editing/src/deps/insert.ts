@@ -30,6 +30,11 @@ import type { Stroke, Fill } from '@weasel-js/paint';
 import { DEFAULT_STROKE_WIDTH, type InsertStyle } from '../actions/insert/style';
 import * as ops from '@weasel-js/core/ops';
 
+interface LandingConversion {
+  layer: string;
+  across: ReturnType<typeof planeToPlane>;
+}
+
 type Hooks = Pick<InsertedNode, 'batch' | 'inserted'>;
 
 interface Painted { fill?: Fill | null; stroke?: Stroke | null }
@@ -224,12 +229,15 @@ export function useLiveInsertDepSource(read: () => InsertReads): void {
         const landing = site(sc, at, ends?.parent, planeOf);
         if (landing.refused) return null;
         const { parent, local } = landing;
+        const replay = ends?.replayLanding;
+        const pinned = replay?.kind === 'pinned' ? replay.value as LandingConversion : undefined;
         const top = registry.get('insert');
-        const named = parent === null && top?.layer !== siteLayer ? top?.layer?.(at) : undefined;
+        const named = pinned?.layer ?? (parent === null && top?.layer !== siteLayer ? top?.layer?.(at) : undefined);
         if (named !== undefined && !sc.layers.some((layer) => layer.id === named && !layer.locked)) return null;
         const layer = named ?? landing.layer;
         // A shape carried onto a layer of another plane than the one it was drawn in is stored in that plane's world.
-        const across = planeToPlane(edited, planeOf?.(layer) ?? null);
+        const across = pinned ? pinned.across : planeToPlane(edited, planeOf?.(layer) ?? null);
+        if (replay?.kind === 'record') replay.record({ layer, across } satisfies LandingConversion);
         const style = (extras as { style?: InsertStyle }).style;
         const painted = (as: string = kind) => paintOf(as, style, seq);
 
@@ -239,7 +247,7 @@ export function useLiveInsertDepSource(read: () => InsertReads): void {
         // A drag that made nothing to draw (no area, a line of no length, a pencil short of two samples) makes no
         // node. Only a gesture's: a pen path or a paste arrives with no ends, and a straight one has no height.
         if (ends && !isInsertPreviewDrawn(drawn)) return null;
-        const extent = across ? insertExtentInPlane(drawn, edited, planeOf?.(layer) ?? null) : drawn;
+        const extent = across ? insertExtentInPlane(drawn, null, across) : drawn;
         const box = across ? rectToPlane(across, bounds) : bounds;
         const pose: unknown = extent.bounds;
 
