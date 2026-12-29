@@ -80,18 +80,41 @@ describe('insert: a snap session whose end throws', () => {
 });
 
 describe('insert: a refused move', () => {
-  it('leaves the release behaviors the last accepted point', () => {
+  it('leaves the release behaviors the last accepted input', () => {
     let poison = false;
     let seen: unknown;
     const r = rig('rect', [{
       onMove: () => (poison ? { current: { x: NaN, y: NaN } } : undefined),
-      onEnd: (ctx) => { seen = ctx.current; return undefined; },
+      onEnd: (ctx) => { seen = { current: ctx.current, pointer: ctx.pointer.worldX, shift: ctx.modifiers.shift }; return undefined; },
     }]);
     r.handle.onMove!(r.at(40, 30));
     poison = true;
-    r.handle.onMove!(r.at(60, 50));
-    r.handle.onEnd!(r.at(60, 50), 'commit');
-    expect(seen).toEqual({ x: 40, y: 30 });
+    r.handle.onMove!(r.at(60, 50, { shift: true }));
+    r.handle.onEnd!(r.at(60, 50, { shift: true }), 'commit');
+    expect(seen).toEqual({ current: { x: 40, y: 30 }, pointer: 40, shift: false });
     expect(r.committed[0]!.bounds).toEqual({ x: 0, y: 0, width: 40, height: 30 });
   });
+
+  it('shows the accepted snap query again after a move throws', () => {
+    let guide = '';
+    const snap: SnapDep = {
+      begin: ({ origin }) => ({
+        at: (point) => {
+          guide = `${origin ? 'end' : 'start'}:${point.x}`;
+          return { point, held: false, marks: [] };
+        },
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const r = rig('line', [{
+      onMove: (ctx) => { if (ctx.pointer.worldX > 50) throw new Error('rejected'); },
+    }], snap);
+    r.handle.onMove!(r.at(40, 30));
+    expect(guide).toBe('end:40');
+    expect(() => r.handle.onMove!(r.at(60, 50))).toThrow('rejected');
+    expect(guide).toBe('end:40');
+    r.handle.onEnd!(r.at(40, 30), 'cancel');
+  });
+
 });

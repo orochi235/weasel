@@ -78,6 +78,11 @@ export function restoreSelection(session: Pick<InsertSession, 'priorSelection' |
   if (session.priorSelection.length > 0 && clearStillHolds(session)) session.selection?.set([...session.priorSelection]);
 }
 
+export function insertBehaviorFrame(ctx: InsertGestureContext<unknown>): InsertFrame['behavior'] {
+  const { scratch: _scratch, ...published } = ctx;
+  return published;
+}
+
 /** What a frame was shaped with beside the pointer and the keys (`frameInputs`). */
 export interface InsertFrameInputs {
   /** The container it lands in. */
@@ -120,6 +125,9 @@ export interface InsertFrame {
   /** How far carries have moved the shape in all, which an explicit `center` param moves by too. */
   readonly carried: InsertPoint;
   readonly inputs: InsertFrameInputs;
+  readonly behavior: Omit<InsertGestureContext<unknown>, 'scratch'>;
+  /** The resize's final snap query. A press or carry only queried its start. */
+  readonly endQuery?: { point: InsertPoint; mods: SnapMods; about?: InsertPoint };
   readonly carryModifiers?: InvocationCtx['modifiers'];
 }
 
@@ -216,6 +224,7 @@ function initialFrame(session: InsertSession, ctx: InvocationCtx, startPoint: In
     startMods: snapMods(ctx),
     carried: { x: 0, y: 0 },
     inputs: frameInputs(session, 0),
+    behavior: insertBehaviorFrame(session.gestureCtx),
   };
 }
 

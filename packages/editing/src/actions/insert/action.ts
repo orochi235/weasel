@@ -88,7 +88,9 @@ export const insertAction: Action = inPlane(defineAction({
         try {
           next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, frame, moveCtx, carrying, gesture.userRotation), shownBy);
         } catch (err) {
-          restoreFrame(session, frame, carrying);
+          try {
+            restoreFrame(session, frame, carrying);
+          } catch { /* Preserve the error from shaping the refused frame. */ }
           throw err;
         }
         tried = moveCtx;

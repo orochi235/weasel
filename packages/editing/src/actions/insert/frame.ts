@@ -6,7 +6,7 @@ import type { GestureReaders } from '@weasel-js/core';
 import type { InsertPoint, SnapMods, SnapOutcome } from '@weasel-js/core/engine';
 import { landedBounds } from './lands';
 import { insertShape } from './shape';
-import { frameInputs, type InsertFrame, type InsertSession } from './session';
+import { frameInputs, insertBehaviorFrame, type InsertFrame, type InsertSession } from './session';
 
 const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.y === b.y;
 const plus = (a: InsertPoint, b: InsertPoint): InsertPoint => ({ x: a.x + b.x, y: a.y + b.y });
@@ -47,13 +47,14 @@ function resizeFrame(
   raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
   userRotation: number,
-): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs' | 'carryModifiers'> {
+): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs' | 'carryModifiers' | 'behavior'> {
   const gctx = session.gestureCtx;
   const origin = prev.origin;
   const mods = snapMods(moveCtx);
   const toward = plus(raw.pointer, prev.offset);
   const aimed = session.snap.end(toward, mods);
   let end = aimed;
+  let about: InsertPoint | undefined;
   let start = origin;
   let current = aimed.point;
   if (session.behaviors.length > 0) {
@@ -68,7 +69,8 @@ function resizeFrame(
         start = r.start;
         // The end the snap placed turns about the start as it now stands.
         if (!claimed && !end.held) {
-          end = samePoint(start, origin) ? aimed : session.snap.end(toward, mods, start);
+          about = samePoint(start, origin) ? undefined : start;
+          end = about ? session.snap.end(toward, mods, about) : aimed;
           current = end.point;
         }
       }
@@ -84,6 +86,7 @@ function resizeFrame(
     aim: aimed.point,
     offset: prev.offset,
     landings: resizeLandings(session, start, current, end),
+    endQuery: { point: toward, mods, ...(about ? { about } : {}) },
     site: prev.site,
     origin,
     rawStart: prev.rawStart,
@@ -110,7 +113,7 @@ function carryFrame(
   raw: Pick<InsertFrame, 'pointer' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
   userRotation: number,
-): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs' | 'carryModifiers'> {
+): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs' | 'carryModifiers' | 'behavior'> {
   const step = minus(raw.pointer, prev.pointer);
   const site = plus(prev.site, step);
   // The container under the carried site is the one the start snaps in.
@@ -210,16 +213,16 @@ export function nextFrame(
     : resizeFrame(session, readers, prev, { pointer, altHeld, points }, moveCtx, userRotation);
   return {
     pointer, points, altHeld, ...shaped, inputs: frameInputs(session, userRotation),
+    behavior: insertBehaviorFrame(session.gestureCtx),
     ...(carrying ? { carryModifiers: { ...moveCtx.modifiers } } : {}),
   };
 }
 
-/** Put the session's site, start and snap back where `frame` left them, after a frame shaped from it was dropped or
- *  threw. `replace` re-places the snap's start, which only a carry moved. */
-export function restoreFrame(session: Pick<InsertSession, 'place' | 'gestureCtx' | 'snap' | 'startShift'>, frame: InsertFrame, replace: boolean): void {
+/** Restore the accepted context and snap query after a move is refused or throws. */
+export function restoreFrame(session: Pick<InsertSession, 'place' | 'gestureCtx' | 'snap' | 'startShift'>, frame: InsertFrame, movedStart: boolean): void {
   session.place.site = frame.site;
-  session.gestureCtx.start = frame.origin;
-  session.gestureCtx.current = frame.shaped.current;
-  if (replace) placeStart(session, frame.rawStart, frame.startMods);
+  Object.assign(session.gestureCtx, frame.behavior);
+  const end = frame.endQuery;
+  if (movedStart || !end) placeStart(session, frame.rawStart, frame.startMods);
+  if (end) session.snap.end(end.point, end.mods, end.about);
 }
-
