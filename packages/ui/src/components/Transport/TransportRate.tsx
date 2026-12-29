@@ -34,7 +34,7 @@ export function TransportRate({ rate, offered, formatRate, onRateChange }: {
   const detents = useDetents({
     items: rates.map((r) => ({ value: r, ariaLabel: rateSpoken(r) })),
     value: rate,
-    onInput: onRateChange,
+    onInput: (next) => onRateChange(next),
     formatLabel: rateText,
   });
 
