@@ -78,10 +78,10 @@ function sizedInPlace(scene: AnyScene, pose: RectPose, size: { width: number; he
  * Draws root `id`, which now holds `data`, as `own` and `parts` in the caller's batch, `own` its root's spec. Writes
  * nothing where a part that goes would take a locked node with it.
  */
-export function rebuildParts(scene: AnyScene, id: string, data: SequenceData, [own, ...parts]: readonly DiagramSpec[]): void {
+export function rebuildParts(scene: AnyScene, id: string, [own, ...parts]: readonly DiagramSpec[]): void {
   const root = scene.get(id as never)!;
   const isPart = new Set((scene.childrenOf(id as never) as readonly string[]).filter((n) => sequencePartOf(scene.get(n as never)!) !== null));
-  const kept = partsKept(scene, id, data, parts);
+  const kept = partsKept(scene, id, sequenceRootOf(own!)!.sequence, parts);
   const gone = [...isPart].filter((n) => !kept.has(n));
   if (scene.removalClosure(gone as never).some((n) => scene.isLocked(n))) return;
   const siblings = scene.childrenOf(id as never) as readonly string[];

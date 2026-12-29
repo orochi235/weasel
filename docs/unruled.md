@@ -11585,3 +11585,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - Moving a sequence step or reconnecting a message refuses to strand an effective creation or deactivation mark.
   Letting the mark go idle was the alternative (`diagram.sequence.layout` D40, D46).
+
+- Imported sequence boxes gather their known participants at the first member's column. A participant listed in two
+  boxes belongs to the first. Refusing the document or drawing a box in several runs were the alternatives
+  (`diagram.sequence.layout` D50).

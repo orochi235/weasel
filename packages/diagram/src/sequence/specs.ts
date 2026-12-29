@@ -4,6 +4,7 @@
  * parts take no press of their own; an edit replaces the root's data and
  * builds them again.
  */
+import { normalizeBoxMembership } from './boxMembership';
 import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type PoseComposition, type RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { getOwn } from '@weasel-js/registry';
@@ -252,6 +253,7 @@ const crossGrip = (x: number, y: number): Rect => {
  * participants or two boxes do.
  */
 export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData, opts: SequenceSpecsOptions<TLayer>): DiagramSpec<TLayer>[] {
+  data = normalizeBoxMembership(data);
   const stepIds = new Set<string>();
   for (const s of flatSteps(data.steps)) {
     if (s.kind === 'note' && s.side !== undefined && s.over.length !== 1) {
