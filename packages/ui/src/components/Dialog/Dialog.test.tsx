@@ -86,11 +86,6 @@ describe('Dialog', () => {
 });
 
 
-it('keeps the fragment target of an inline dialog', () => {
-  const { container } = renderWithIcons(<Dialog inline id="preferences-preview">body</Dialog>);
-  expect(container.querySelector('#preferences-preview')).toContainElement(screen.getByRole('dialog'));
-});
-
 it('omits the close button when a controlled dialog cannot close', () => {
   renderWithIcons(<Dialog open title="Preferences" showCloseButton>body</Dialog>);
   expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
