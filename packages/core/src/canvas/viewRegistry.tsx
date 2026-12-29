@@ -1,4 +1,3 @@
-import type { CanvasHelpers } from './useViewHelpers';
 /**
  * The seam between a canvas surface and the views drawn on it.
  *
@@ -22,6 +21,7 @@ import type { ViewAt } from './canvasExtension';
 import { aimRectOf, isRectAim, rectAim, viewForAim, type ViewAim } from 'domains/viewports/aim';
 import { createViewMarkerRegistry, type RegisteredMarker, type ViewMarkerRegistry } from './viewMarkers';
 import { createViewIdClaims } from './viewIdClaims';
+import type { CanvasHelpers } from './useViewHelpers';
 
 export type ChromeLayerSlot = 'selectionOverlay' | 'pathEditingOverlay';
 

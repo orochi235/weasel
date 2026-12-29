@@ -1,5 +1,3 @@
-import { viewEnvelope } from './drawEnvelope';
-import type { CanvasViewHelpers } from './useViewHelpers';
 /**
  * `<CanvasView>` — a second view on an existing canvas: its own camera over a
  * rect of the surface, with input routed to it.
@@ -16,7 +14,8 @@ import { createViewportLayer } from 'domains/viewports/viewportLayer';
 import { NO_SELECTION } from 'core/selection/viewerSelection';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { useViewHelpers } from './useViewHelpers';
+import { useViewHelpers, type CanvasViewHelpers } from './useViewHelpers';
+import { viewEnvelope } from './drawEnvelope';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
 import { useViewPicking } from './useViewPicking';
@@ -217,7 +216,7 @@ export function CanvasView(props: CanvasViewProps): null {
     },
   }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
-       layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
+       layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps]);
 
   // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
   const owner = useRef<object>({}).current;

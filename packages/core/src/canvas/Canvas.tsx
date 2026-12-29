@@ -112,11 +112,12 @@ function CanvasInner<TPose>(
   // calling it once — not a loop in this body.
   const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
   const above = { viewRegistry, debugOverlay, cursorLayer: paintedCursorLayer };
-  const stackInputs = useLatest({ layers, above });
+  const stackInputs = useRef({ layers, above });
+  useInsertionEffect(() => { stackInputs.current = { layers, above }; });
   const compose = useCallback((extras: ReadonlySet<RenderLayer<unknown>>) => {
     const current = stackInputs.current;
     return composeLayers(current.layers, current.above, extras);
-  }, [stackInputs]);
+  }, []);
   const { extrasRef, extrasVersion, registerLayer, painted, isLayerPainted, hitTestExtrasIn, pressIn } =
     useExtraLayers(gateRef, useLatest(slots), compose);
   const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);

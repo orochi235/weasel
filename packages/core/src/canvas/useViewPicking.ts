@@ -1,4 +1,3 @@
-import { viewEnvelope } from './drawEnvelope';
 /** What a press inside a `<CanvasView>` lands on: its chrome affordance, and the node it targets. */
 import { useMemo } from 'react';
 import type { RenderLayer } from 'core/layers/render';
@@ -9,6 +8,7 @@ import type { DepRegistry, SelectionApi } from '@weasel-js/routing';
 import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget } from './affordanceAt';
 import { useChromeAffordances } from './SceneCanvas/useChromeAffordances';
 import { pathFromPlane } from './planeClips';
+import { viewEnvelope } from './drawEnvelope';
 import { gateSnapshot } from './sceneLayerPaint';
 import { nodeAtPointOf } from './deps/nodeAtPoint';
 import type { SurfaceViewInputs } from './viewInputs';
@@ -23,7 +23,6 @@ export interface ViewPickingInputs {
   camera: () => View;
   rectNow: () => ViewRect;
   paintedStack: () => readonly RenderLayer<unknown>[];
-  /** The visibility the view's viewport layer applies over what it draws, its markers included. */
   layerGate: Pick<ViewRegistration, 'layerIsPainted' | 'layerRanks'>;
   selectionNow: () => SelectionApi;
   helpersRef: { readonly current: CanvasViewHelpers<unknown> };

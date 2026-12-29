@@ -70,8 +70,8 @@ export function useComposedLayers(
   );
 
   // The versions invalidate composition when the registries change without changing identity.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const composed = useMemo(() => composeLayers(layers, above, extrasRef.current),
+  const composed = useMemo(() => composeLayers(layers, { viewRegistry, debugOverlay, cursorLayer }, extrasRef.current),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [layers, viewRegistry, debugOverlay, cursorLayer, extrasRef, extrasVersion, viewRegistryVersion]);
 
   useEffect(() => {
@@ -81,7 +81,6 @@ export function useComposedLayers(
 
   return composed;
 }
-
 
 export function composeLayers(
   layers: readonly RenderLayer<unknown>[],
