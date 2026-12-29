@@ -168,7 +168,7 @@ export function markSpecs(
         dependsOn: [nodeId as never],
         derivePose: MARK_DERIVE_POSE as never,
         data: {
-          diagram: { mark: { d: mark.d } },
+          diagram: { mark: { d: mark.d }, ownStyle: [...(mark.fill !== undefined ? ['fill' as const] : []), ...(mark.stroke !== undefined ? ['stroke' as const] : [])] },
           ...(mark.fill !== undefined ? { fill: { paint: paint(mark.fill) } } : {}),
           ...(stroke !== undefined
             ? { stroke: { paint: paint(stroke), width: mark.strokeWidth ?? 1.5, ...(mark.dash ? { dash: mark.dash } : {}) } }
@@ -190,7 +190,7 @@ export function markSpecs(
         height: size.height,
       },
       data: {
-        diagram: { anchor: { at: mark.at, self, ...(mark.offset ? { offset: mark.offset } : {}) } },
+        diagram: { anchor: { at: mark.at, self, ...(mark.offset ? { offset: mark.offset } : {}) }, ownStyle: mark.color === undefined ? [] : ['text'] },
         text: mark.text,
         style: ctx.textStyle(mark.style),
         ...ownRowFont(mark.style),

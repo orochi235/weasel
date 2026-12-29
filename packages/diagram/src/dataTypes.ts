@@ -285,7 +285,7 @@ export type DiagramRouter = 'straight' | 'bezier' | 'orthogonal' | 'avoid';
 export interface DiagramSceneData {
   /** Marks the text child that titles its parent region. */
   regionTitle?: true;
-  diagram?: DiagramNode | DiagramEdge | { label: DiagramLabel } | { anchor: DiagramAnchor } | { mark: DiagramMark } | { offPageTag: OffPageTag };
+  diagram?: DiagramNode | DiagramEdge | { label: DiagramLabel } | { anchor: DiagramAnchor; ownStyle?: readonly 'text'[] } | { mark: DiagramMark; ownStyle?: readonly ('fill' | 'stroke')[] } | { offPageTag: OffPageTag };
   fill?: { paint: { color: string; opacity?: number } };
   stroke?: Stroke;
   /** A body's header band, when it is not drawn in the stroke's paint. */

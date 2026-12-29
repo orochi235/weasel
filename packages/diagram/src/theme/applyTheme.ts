@@ -13,7 +13,7 @@ import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
-import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeBaselineOf, themeLine, themeWrites, type ThemedScene, type ThemedNode } from './themeWrites';
+import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, markColorWrites, ownerTextColor, themeBaselineOf, themeLine, themeWrites, type ThemedScene, type ThemedNode } from './themeWrites';
 import { diagramThemeErrors } from './themeFile';
 import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
@@ -112,7 +112,7 @@ function writeTheme(scene: AnyScene, theme: DiagramTheme, from: DiagramTheme, me
   const deferred = new Map<string, ReturnType<typeof themeBaselineOf>>(previous);
   for (const id of deferred.keys()) if (scene.get(id as never) === undefined) deferred.delete(id);
   const themed = scene as unknown as ThemedScene;
-  writeAll(scene, themeWrites(themed, theme, undefined, from, deferred), measure, (node, held) => {
+  writeAll(scene, themeWrites(themed, theme, undefined, from, { deferred }), measure, (node, held) => {
     if (!held) deferred.delete(node.id);
     else if (!deferred.has(node.id)) deferred.set(node.id, themeBaselineOf(node, from));
   });
@@ -172,13 +172,14 @@ export function setDiagramStyle(scene: AnyScene, ids: readonly string[], role: s
   const theme = opts.theme ?? diagramThemeOf(scene);
   const styled = ids.filter((id) => editableStyleOf(scene, id) !== null);
   if (styled.length === 0) return;
+  const previousMarkText = new Map(styled.map((id) => [id, ownerTextColor(scene.get(id as never)!, theme)]));
   scene.batch(opts.label ?? 'Set style', () => {
     for (const id of styled) {
       const data = scene.get(id as never)!.data as Data;
       const { ownStyle: _, ownBand: __, textColor: ___, ...trait } = data.diagram!;
       scene.update(id as never, { data: withTrait(data, { ...trait, style: role }) });
     }
-    writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, new Set(styled)));
+    writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, new Set(styled), undefined, { previousMarkText }));
   });
 }
 
@@ -257,6 +258,9 @@ export function diagramFontSizeOf(scene: AnyScene, id: string): number | undefin
 export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: StyleField, color: string, opts: DiagramStyleEditOptions = {}): void {
   const theme = opts.theme ?? diagramThemeOf(scene);
   scene.batch(opts.label ?? `Set ${field} color`, () => {
+    const owners = new Set(ids.filter((id) => editableStyleOf(scene, id)?.kind === 'shape'));
+    const marks = field === 'fill' || owners.size === 0 ? undefined
+      : markColorWrites(scene as unknown as ThemedScene, owners, field, color, theme);
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
       if (state === null || (state.kind === 'connector' && field === 'fill')) continue;
@@ -274,6 +278,9 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
         const text = scene.get(t as never)!.data as Data;
         scene.update(t as never, { data: { ...text, fill: painted(text.fill, color) } });
       }
+    }
+    for (const [id, data] of marks ?? []) {
+      if (!appearanceLocked(scene, scene.get(id as never)!)) scene.update(id as never, { data });
     }
   });
 }

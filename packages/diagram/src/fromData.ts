@@ -86,7 +86,7 @@ function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom
 /** The scene node of slot `row`, the body's `bodyRow`th: its image, else an empty frame for one with an id, else none. */
 function slotData(row: Extract<Row, { kind: 'slot' }>, bodyRow: number, style: NodeStyle): DiagramSceneData | null {
   if (row.image !== undefined) return { image: { ...row.image }, bodyRow };
-  return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME } }, stroke: { paint: { color: style.stroke }, width: 1 } };
+  return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME }, ownStyle: [] }, stroke: { paint: { color: style.stroke }, width: 1 } };
 }
 
 /** A node's box, its rows' text and slots, and its port labels, laid out in `box`. */

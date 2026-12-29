@@ -14,7 +14,9 @@ function marksWithout(node: DataNode, drop: readonly number[]): DataMark[] {
     systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
     initial: specs.filter((s) => !gone.has(s.id)) as never,
   });
-  return readMarks(scene as never, scene.get(node.id as never) as unknown as ReadNode, {}, DIAGRAM_THEMES.night!);
+  const theme = DIAGRAM_THEMES.night!;
+  const { stroke, text } = theme.roles.default!;
+  return readMarks(scene as never, scene.get(node.id as never) as unknown as ReadNode, { stroke, text }, theme);
 }
 
 describe('readMarks', () => {
@@ -33,4 +35,12 @@ describe('readMarks', () => {
   it('reads every mark past a missing text mark', () => {
     expect(marksWithout(node, [1]).map((m) => ('d' in m ? m.d : m.text))).toEqual(['M0 0 L1 1', 'M1 0 L0 1', 'y']);
   });
+});
+
+it('reads explicit mark colors even when they match the owner', () => {
+  const { stroke, text } = DIAGRAM_THEMES.night!.roles.default!;
+  const d = 'M0 0 L1 1';
+  const at = { u: 0, v: 0 };
+  const marks = [{ d }, { d, stroke }, { text: 'inherited', at }, { text: 'own', at, color: text }];
+  expect(marksWithout({ id: 'n', at: { x: 0, y: 0 }, width: 100, height: 60, marks }, [])).toEqual(marks);
 });
