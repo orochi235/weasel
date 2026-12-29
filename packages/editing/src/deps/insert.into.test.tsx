@@ -96,7 +96,7 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
     });
     cameraX = 100;
     insert.commit(bounds, { kind: 'polygon', sides: 8 }, {
-      ...ends, parent: group, replayLanding: { kind: 'pinned', value: landing },
+      ...ends, parent: group, plane: { ...plane, offset: { x: -100, y: 0 } }, replayLanding: { kind: 'pinned', value: landing },
     });
     const pose = (ops: Op[]) => (ops[0].args as { node: { pose: RectPose } }).node.pose;
     expect(landing).toBeDefined();

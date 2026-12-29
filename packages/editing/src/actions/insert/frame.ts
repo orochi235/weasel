@@ -63,7 +63,7 @@ function resizeFrame(
     gctx.current = current;
     let claimed = false;
     for (const b of session.behaviors) {
-      const r = b.onMove?.(gctx, propose(start, current, resizeLandings(session, start, current, end)));
+      const r = b.onMove?.(gctx, propose(start, current, resizeLandings(prev, start, current, end)));
       if (!r) continue;
       if (r.start && !startHeld && !samePoint(r.start, start)) {
         start = r.start;
@@ -85,12 +85,13 @@ function resizeFrame(
     shaped: { start, current },
     aim: aimed.point,
     offset: prev.offset,
-    landings: resizeLandings(session, start, current, end),
+    landings: resizeLandings(prev, start, current, end),
     endQuery: { point: toward, mods, ...(about ? { about } : {}) },
     site: prev.site,
     origin,
     rawStart: prev.rawStart,
     startMods: prev.startMods,
+    startLanding: prev.startLanding,
     carried: prev.carried,
   };
 }
@@ -121,12 +122,13 @@ function carryFrame(
   const rawStart = plus(prev.rawStart, step);
   const startMods = snapMods(moveCtx);
   const origin = placeStart(session, rawStart, startMods);
+  const startLanding = session.snap.landingAt(origin);
   session.gestureCtx.start = origin;
   const d = minus(origin, prev.origin);
   const displacement = (start: InsertPoint) => plus(prev.carried, minus(start, prev.shaped.start));
   const size = minus(prev.shaped.current, prev.shaped.start);
   const landings = (start: InsertPoint) => endpointLandings(
-    session.snap.startLandingAt(start),
+    samePoint(start, origin) ? startLanding : undefined,
     samePoint(start, prev.shaped.start) ? prev.landings.end : undefined,
   );
   let start = origin;
@@ -152,6 +154,7 @@ function carryFrame(
     origin,
     rawStart,
     startMods,
+    startLanding,
     carried: displacement(start),
   };
 }
@@ -169,8 +172,11 @@ function endpointLandings(start: unknown, end: unknown): InsertFrame['landings']
   return { ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}) };
 }
 
-function resizeLandings(session: FrameSession, start: InsertPoint, current: InsertPoint, end: SnapOutcome): InsertFrame['landings'] {
-  return endpointLandings(session.snap.startLandingAt(start), samePoint(current, end.point) ? end.landing : undefined);
+function resizeLandings(prev: InsertFrame, start: InsertPoint, current: InsertPoint, end: SnapOutcome): InsertFrame['landings'] {
+  return endpointLandings(
+    samePoint(start, prev.origin) ? prev.startLanding : undefined,
+    samePoint(current, end.point) ? end.landing : undefined,
+  );
 }
 
 /** A frame's landing for an end at `p` (`insertShape`'s `landingAt`). */

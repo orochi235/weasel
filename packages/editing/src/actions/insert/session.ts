@@ -120,6 +120,7 @@ export interface InsertFrame {
   readonly origin: InsertPoint;
   /** The start as pressed and carried, unsnapped. */
   readonly rawStart: InsertPoint;
+  readonly startLanding: unknown;
   /** The keys the start last snapped under. */
   readonly startMods: SnapMods;
   /** How far carries have moved the shape in all, which an explicit `center` param moves by too. */
@@ -222,6 +223,7 @@ function initialFrame(session: InsertSession, ctx: InvocationCtx, startPoint: In
     origin: startPoint,
     rawStart: { x: ctx.world.x, y: ctx.world.y },
     startMods: snapMods(ctx),
+    startLanding,
     carried: { x: 0, y: 0 },
     inputs: frameInputs(session, 0),
     behavior: insertBehaviorFrame(session.gestureCtx),

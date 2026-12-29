@@ -20,7 +20,6 @@ export interface SpanSnap {
   /** The host's landing (`SnapOutcome.landing`) for an end at `p`: the start's
    *  or the end's, when `p` is where that one last snapped to. */
   landingAt(p: Point): unknown;
-  startLandingAt(p: Point): unknown;
   /** Clears the gesture's marks. */
   close(): void;
 }
@@ -114,7 +113,6 @@ export function createSpanSnap(
     },
     startHeld: () => held,
     landingAt: (p) => at(startOut, p) ?? at(endOut, p),
-    startLandingAt: (p) => at(startOut, p),
     close: drop,
   };
 }

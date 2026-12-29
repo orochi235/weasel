@@ -223,14 +223,15 @@ export function useLiveInsertDepSource(read: () => InsertReads): void {
         const kind = extras.kind;
         // The gesture was measured in the plane `ends.plane` maps into; the page it lands on is found from the camera's world.
         const edited = ends?.plane ?? null;
-        const planeOf = planes(sc);
+        const replay = ends?.replayLanding;
+        const pinned = replay?.kind === 'pinned' ? replay.value as LandingConversion : undefined;
+        const planeOf = pinned ? null : planes(sc);
         const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
         const at = edited ? fromPlane(edited, from) : from;
         const landing = site(sc, at, ends?.parent, planeOf);
         if (landing.refused) return null;
         const { parent, local } = landing;
-        const replay = ends?.replayLanding;
-        const pinned = replay?.kind === 'pinned' ? replay.value as LandingConversion : undefined;
+        if (parent !== null && pinned && pinned.layer !== landing.layer) return null;
         const top = registry.get('insert');
         const named = pinned?.layer ?? (parent === null && top?.layer !== siteLayer ? top?.layer?.(at) : undefined);
         if (named !== undefined && !sc.layers.some((layer) => layer.id === named && !layer.locked)) return null;
