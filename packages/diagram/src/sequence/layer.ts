@@ -45,6 +45,8 @@ export interface SequenceScratch {
   /** The participant's, step's, or box's id; for a mark's part, the part's id under the root (`act:0`). */
   id: string;
   end?: 'from' | 'to';
+  /** The visible component to select when the part's body is outside the view. */
+  painted?: string;
 }
 
 /** Read a sequence press's scratch back off the hit an action was handed. */
@@ -158,34 +160,40 @@ function paintRanks(scene: AnyScene, state: ChromeState, all: readonly PlacedSeq
 interface RankedRegion { region: AffordanceRegion; rank: number }
 interface EndRegion extends RankedRegion { side: number }
 interface RootRegions { parts: RankedRegion[]; ends: EndRegion[] }
-type RankOf = (...parts: string[]) => number;
+interface PartPaint {
+  rank: (key: string) => number;
+  selection: (primary: string, keys: readonly string[]) => { painted?: string };
+}
 
 function messageRegions(
-  m: SequenceGeometry['messages'][number], root: string, offset: Vec2, rankOf: RankOf, out: RootRegions,
+  m: SequenceGeometry['messages'][number], root: string, offset: Vec2, paint: PartPaint, out: RootRegions,
 ): void {
   const own = seqPartId('msg', m.id);
-  const line = rankOf(own);
-  const text = rankOf(`${own}/text`);
-  const number = rankOf(`${own}/number`, `${own}/number/text`);
+  const line = paint.rank(own);
+  const textKey = `${own}/text`;
+  const badge = [`${own}/number`, `${own}/number/text`];
+  const text = paint.rank(textKey);
+  const number = Math.max(...badge.map(paint.rank));
   const reach = messageReach(m, (part) => ({ line, text, number })[part] >= 0);
   const scratch: SequenceScratch = { targetId: root, root, part: 'step', id: m.id };
   if (reach !== null) {
-    out.parts.push({ region: region(`${root}/${own}`, reach, offset, scratch, 'ns-resize'), rank: Math.max(line, text, number) });
+    out.parts.push({ region: region(`${root}/${own}`, reach, offset, { ...scratch, ...paint.selection(own, [textKey, ...badge]) }, 'ns-resize'), rank: Math.max(line, text, number) });
   }
   const side = m.loopY !== undefined ? [1, 1] as const : [m.x2 - m.x1, m.x1 - m.x2] as const;
   const ends = [['from', m.x1, m.y, side[0], '/cross:from'], ['to', m.x2, m.loopY ?? m.y, side[1], '/cross']] as const;
   for (const [end, x, y, toLine, suffix] of ends) {
-    const cross = rankOf(own + suffix);
+    const cross = paint.rank(own + suffix);
     const rank = Math.max(line, cross);
     if (rank < 0) continue;
+    const picked = paint.selection(own, [own + suffix]);
     if (cross >= 0) {
       const half = SEQ.cross * 0.4;
       const grip = { x: x - half, y: y - half, width: half * 2, height: half * 2 };
-      out.parts.push({ region: region(`${root}/${own}${suffix}`, grip, offset, scratch, 'ns-resize'), rank: cross });
+      out.parts.push({ region: region(`${root}/${own}${suffix}`, grip, offset, { ...scratch, ...picked }, 'ns-resize'), rank: cross });
     }
     const r = { x: x - END, y: y - END, width: END * 2, height: END * 2 };
     out.ends.push({
-      region: region(`${root}/${own}/${end}`, r, offset, { ...scratch, part: 'end', end }, 'crosshair'), side: toLine, rank,
+      region: region(`${root}/${own}/${end}`, r, offset, { ...scratch, ...picked, part: 'end', end }, 'crosshair'), side: toLine, rank,
     });
   }
 }
@@ -195,10 +203,16 @@ function rootRegions(placed: PlacedSequence, offset: Vec2, ranks: ReadonlyMap<st
   const out: RootRegions = { parts: [], ends: [] };
   const { id: root, geometry } = placed;
   const nodes = placed.nodes();
-  const rankOf: RankOf = (...keys) => Math.max(...keys.map((key) => ranks.get(nodes.get(key) ?? '') ?? -1));
+  const rankOf = (key: string) => ranks.get(nodes.get(key) ?? '') ?? -1;
+  const selection: PartPaint['selection'] = (primary, keys) => {
+    if (rankOf(primary) >= 0) return {};
+    const top = keys.reduce((best, key) => rankOf(key) > rankOf(best) ? key : best, '');
+    const painted = nodes.get(top);
+    return painted === undefined ? {} : { painted };
+  };
   const add = (part: SequenceScratch['part'], under: string, id: string, r: Rect, cursor: string, keys: string[]) => {
-    const rank = rankOf(...keys);
-    if (rank >= 0) out.parts.push({ region: region(`${root}/${under}`, r, offset, { targetId: root, root, part, id }, cursor), rank });
+    const rank = Math.max(...keys.map(rankOf));
+    if (rank >= 0) out.parts.push({ region: region(`${root}/${under}`, r, offset, { targetId: root, root, part, id, ...selection(under, keys) }, cursor), rank });
   };
   const body = (part: SequenceScratch['part'], key: string, id: string, grip: Rect, cursor: string) =>
     add(part, key, id, grip, cursor, [key, `${key}/text`]);
@@ -211,7 +225,7 @@ function rootRegions(placed: PlacedSequence, offset: Vec2, ranks: ReadonlyMap<st
     add('step', key, f.id, f.grip, 'ns-resize', keys);
   }
   for (const n of geometry.notes) body('step', seqPartId('note', n.id), n.id, n.box, 'ns-resize');
-  for (const m of geometry.messages) messageRegions(m, root, offset, rankOf, out);
+  for (const m of geometry.messages) messageRegions(m, root, offset, { rank: rankOf, selection }, out);
   return out;
 }
 

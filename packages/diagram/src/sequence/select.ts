@@ -21,7 +21,8 @@ import { commitDeleteToScene, createDeleteAction } from '@weasel-js/editing';
 export const SELECT_SEQUENCE_PART_ACTION_ID = 'diagram.sequence.select';
 
 /** The id of the node that draws what `s` names, among its root's parts: a head, a message, a note, a fragment's box, a box. */
-export function sequencePartNodeOf(scene: AnyScene, s: Pick<SequenceScratch, 'root' | 'part' | 'id'>): string | null {
+export function sequencePartNodeOf(scene: AnyScene, s: Pick<SequenceScratch, 'root' | 'part' | 'id' | 'painted'>): string | null {
+  if (s.painted !== undefined && scene.get(s.painted as never)?.parent === s.root) return s.painted;
   const names = s.part === 'mark' ? [s.id]
     : s.part === 'head' ? [seqPartId('head', s.id)]
     : s.part === 'box' ? [seqPartId('box', s.id)]

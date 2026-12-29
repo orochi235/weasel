@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { SEQ_FIXTURE as data } from './fixture';
 import { createSequenceLayer, shownSequences, sequenceScratchOf, type SequenceScratch } from './layer';
+import { sequencePartNodeOf } from './select';
 import { sequenceSpecs } from './specs';
 import type { SequenceData } from './types';
 
@@ -141,9 +142,13 @@ it('offers the visible cross and number text when the rest of a message is hidde
   const m = geometry(scene).messages[0]!;
   scene.setHidden('seq/msg:m' as never, true);
   scene.setHidden('seq/msg:m/number' as never, true);
-  expect(pressed(scene, m.x2, m.y)).toMatchObject({ part: 'end', id: 'm', end: 'to' });
+  const cross = pressed(scene, m.x2, m.y);
+  expect(cross).toMatchObject({ part: 'end', id: 'm', end: 'to' });
+  expect(sequencePartNodeOf(scene, cross!)).toBe('seq/msg:m/cross');
   expect(pressed(scene, m.x1, m.y)).toBeNull();
-  expect(pressed(scene, ...middle(m.number!.box))).toMatchObject({ part: 'step', id: 'm' });
+  const number = pressed(scene, ...middle(m.number!.box));
+  expect(number).toMatchObject({ part: 'step', id: 'm' });
+  expect(sequencePartNodeOf(scene, number!)).toBe('seq/msg:m/number/text');
 });
 
 it('uses the top painted part through layer filters and locked roots', () => {
