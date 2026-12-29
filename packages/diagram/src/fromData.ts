@@ -17,6 +17,7 @@ import { DEFAULT_BODY_GAP, bodyTrait, type BodySpec, type MeasureRowText, type R
 import { buildBody } from './buildBody';
 import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
+import { deepEqual, isDev } from '@weasel-js/registry';
 import { warnIgnoredRegionFields, warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
@@ -139,6 +140,32 @@ function withTextColorHeld(specs: DiagramSpec[], id: string, color: string): Dia
   return specs.map((s) => (s === body ? { ...s, data: { ...s.data, diagram: { ...trait, textColor: color } } } : s));
 }
 
+function edgeFields(edge: DataEdge): Omit<DataEdge, 'id'> {
+  const { id: _id, endLabels, ...fields } = edge;
+  const from = endLabels?.from || undefined;
+  const to = endLabels?.to || undefined;
+  return from === undefined && to === undefined ? fields : { ...fields, endLabels: {
+    ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}),
+  } };
+}
+
+function distinctEdges(edges: readonly DataEdge[], ids: ReadonlySet<string>): DataEdge[] {
+  const seen = new Map<string, DataEdge>();
+  return edges.filter((edge) => {
+    if (!ids.has(edge.from) || !ids.has(edge.to)) return false;
+    const id = edgeIdOf(edge);
+    const earlier = seen.get(id);
+    if (earlier === undefined) {
+      seen.set(id, edge);
+      return true;
+    }
+    if (deepEqual(edgeFields(earlier), edgeFields(edge), { undefinedAsAbsent: true })) return false;
+    if (earlier.id !== undefined || edge.id !== undefined) throw new Error(`diagramScene: edge id "${id}" names two different edges`);
+    if (isDev()) console.warn(`@weasel-js/diagram: generated edge id "${id}" names different edges; only the first is drawn`);
+    return false;
+  });
+}
+
 /** Every spec carries an id — a node's own, `<id>/<k>` for its text,
  *  `<id>/mark:<i>` for its marks, `<edge id>/label`, a cluster's own and
  *  `<cluster id>/label` and `<cluster id>/row:<i>`, a region's own and `<region id>/title` — so a later call's
@@ -146,8 +173,9 @@ function withTextColorHeld(specs: DiagramSpec[], id: string, color: string): Dia
  *  nodes, clusters, containers and lanes, which names two things as one, and on any
  *  other id two specs would share: an edge's `id` given to a different edge, or an
  *  item's id that another item's part is named (`a/1` beside a node `a`). An edge
- *  whose end is not a node is dropped, and so is a repeat of an earlier edge with
- *  the same ends, ports, label and end labels: it would draw exactly on top of the first. An
+ *  whose end is not a node is dropped. Explicit ids may repeat only for equal edges.
+ *  Edges without ids are deduplicated by ends, ports, label, and end labels, with
+ *  a development warning if their other fields differ. An
  *  edge end or a member naming an id the data never declares warns in
  *  development, once per id. */
 export function diagramScene<TLayer extends string>(data: DiagramData, opts: DiagramSceneOptions<TLayer> & { layer: TLayer }): DiagramSpec<TLayer>[];
@@ -192,18 +220,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
   });
   warnUnknownRefs(data, ids);
   warnIgnoredRegionFields(data);
-  const seen = new Map<string, string>();
-  const edges = data.edges.filter((e) => {
-    const id = edgeIdOf(e);
-    if (!ids.has(e.from) || !ids.has(e.to)) return false;
-    const { id: _own, ...ends } = e;
-    const drawn = edgeIdOf(ends);
-    const earlier = seen.get(id);
-    if (earlier !== undefined && earlier !== drawn) throw new Error(`diagramScene: edge id "${id}" names two different edges`);
-    if (earlier !== undefined) return false;
-    seen.set(id, drawn);
-    return true;
-  });
+  const edges = distinctEdges(data.edges, ids);
 
   const bodies = data.nodes.map((n) => dataBodyOf(n, opts));
   // Seeded on the diagonal in source order, so whichever axis a layout reads

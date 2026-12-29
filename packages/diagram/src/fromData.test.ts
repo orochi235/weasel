@@ -422,3 +422,10 @@ it('seeds layout from a persisted route when both ends have positions', () => {
     edges: [{ from: 'a', to: 'b', routed }] }, { layout });
   expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ waypoints: routed })] }), expect.anything());
 });
+
+it('rejects distinct routes under the same explicit id and drops true repeats', () => {
+  const edge = { id: 'link', from: 'a', to: 'b', waypoints: [{ x: 0, y: 2 }] };
+  const build = (edges: readonly DataEdge[]) => diagramScene({ nodes: DATA.nodes, edges });
+  expect(() => build([edge, { ...edge, waypoints: [{ x: 0, y: 3 }] }])).toThrow('names two different edges');
+  expect(build([edge, { ...edge, endLabels: { from: '' } }]).filter((s) => s.id === 'link')).toHaveLength(1);
+});
