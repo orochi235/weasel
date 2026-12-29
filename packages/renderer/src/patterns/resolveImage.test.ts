@@ -6,6 +6,7 @@ import { PATH_M as M, PATH_L as L, PATH_Z as Z, type PolygonPath } from '@weasel
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createGLRecorder } from '../testing/glRecorder';
 import { glUniformLocation } from '../gpu/webgl/GlProgram';
+import { rendererParts } from '../rendererParts';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry } from '../textures/registerTexture';
@@ -202,6 +203,28 @@ describe('drawing an image pattern', () => {
     draw(paint);
     await settle();
     expect(sizes.at(-1)).toEqual({ width: 64, height: 64 });
+  });
+
+  it('records tile size for direct, batched, and retained pattern draws', async () => {
+    const paint = resolvePaintPattern({ kind: 'image', src: SRC, width: 12, height: 6 });
+    getImageBitmap(SRC);
+    await settle();
+    const bitmap = getImageBitmap(SRC)!;
+    const { r } = draw(paint);
+    try {
+      const latest = () => rendererParts(r).imageCache.latestDraw(bitmap);
+      expect(latest()).toMatchObject({ width: 12, height: 6 });
+      const group: DrawCommand = { kind: 'group', retain: 'small-tiles', children: [
+        { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 36, height: 18 }, fill: { paint } },
+      ] };
+      r.render([group]);
+      expect(latest()).toMatchObject({ width: 12, height: 6 });
+      r.render([group]);
+      expect(r.lastFrameStats().retained.composited).toBe(1);
+      expect(latest()).toMatchObject({ width: 12, height: 6 });
+    } finally {
+      r.dispose();
+    }
   });
 
   it('draws nothing and says nothing while the picture loads', () => {

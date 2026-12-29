@@ -12,11 +12,13 @@ export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap, size?: Drawn
 
 /** Upload `source`, registered under `id`, to the texture cache. `false` when there is nothing to draw: `source` is
  *  an image element with no picture to show, failed or still loading, and no earlier one is kept under `id`. */
-export function uploadRegistered(ctx: DrawContext, id: string, source: TextureEntry['source'], wrap: TextureWrap): boolean {
-  const uploaded = ctx.textureCache.uploadRegistered(id, source, wrap);
+export function uploadRegistered(
+  ctx: DrawContext, id: string, source: TextureEntry['source'], wrap: TextureWrap, size?: DrawnSize,
+): boolean {
+  const uploaded = ctx.textureCache.uploadRegistered(id, source, wrap, size);
   const displayed = uploaded ? ctx.textureCache.sourceUnder(id) : undefined;
   const shown = source === displayed ? ctx.textureCache.shownUnder(id) : undefined;
-  ctx.retainedSources?.addRegistered(id, source, shown, displayed);
+  ctx.retainedSources?.addRegistered(id, source, shown, displayed, size);
   return uploaded;
 }
 
@@ -35,13 +37,13 @@ export function registeredDraws(ctx: DrawContext, id: string, source: TextureEnt
  * `null` when there is nothing to draw; see {@link uploadRegistered}.
  */
 export function uploadTexture(
-  ctx: DrawContext, id: string, entry: TextureEntry, wrap: TextureWrap = 'clamp',
+  ctx: DrawContext, id: string, entry: TextureEntry, wrap: TextureWrap = 'clamp', size?: DrawnSize,
 ): GpuTexture | null {
   if (!entry.weak) {
-    return uploadRegistered(ctx, id, entry.source, wrap) ? ctx.textureCache.texture(id) : null;
+    return uploadRegistered(ctx, id, entry.source, wrap, size) ? ctx.textureCache.texture(id) : null;
   }
   const key = entry.source;
-  uploadBitmap(ctx, key as ImageBitmap);
+  uploadBitmap(ctx, key as ImageBitmap, size);
   ctx.imageCache.setMagFilter(key, 'linear');
   ctx.imageCache.setMinFilter(key, false);
   ctx.imageCache.setWrap(key, wrap);

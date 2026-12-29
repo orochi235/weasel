@@ -83,7 +83,7 @@ describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
     for (const source of [previous.image, element().image]) {
       expect(cache.pixelSizeFor('pattern', source)).toEqual({ width: 8, height: 8 });
       cache.uploadRegistered('pattern', source);
-      expect(drawn).toHaveBeenLastCalledWith(previous.image);
+      expect(drawn).toHaveBeenLastCalledWith(previous.image, undefined);
     }
   });
 

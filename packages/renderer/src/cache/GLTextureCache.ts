@@ -49,7 +49,7 @@ export class GLTextureCache {
   private sweptVersion = -1;
 
   /** `drew` hears of each registry-backed source a draw binds, so the image cache spares it. */
-  constructor(private readonly gpu: GpuDevice, private readonly drew?: (source: TexSource) => void) {}
+  constructor(private readonly gpu: GpuDevice, private readonly drew?: (source: TexSource, size?: DrawnSize) => void) {}
 
   has(id: string): boolean {
     return this.map.has(id);
@@ -111,7 +111,7 @@ export class GLTextureCache {
   /** `upload` for an id from the texture registry, which a sweep deletes once
    *  the registry drops it. A registered texture is an image, so its texels
    *  are premultiplied. Returns whether `id` has a texture to draw. */
-  uploadRegistered(id: string, source: TexSource, wrap: TextureWrap = 'clamp'): boolean {
+  uploadRegistered(id: string, source: TexSource, wrap: TextureWrap = 'clamp', size?: DrawnSize): boolean {
     if (this.collidesWithPage(id)) return true;
     if (!this.holdsOrCanUpload(id, source)) return false;
     if (!this.registered.has(id)) {
@@ -121,7 +121,7 @@ export class GLTextureCache {
     }
     this.ensure(id, source, wrap, true);
     const displayed = this.sourceUnder(id);
-    if (displayed) this.drew?.(displayed);
+    if (displayed) this.drew?.(displayed, size);
     return true;
   }
 

@@ -119,7 +119,7 @@ export class ContextResources {
       this.textLayers = new TextLayers(gpu);
 
       this.meshCache = new GLMeshCache(gpu);
-      this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
+      this.textureCache = new GLTextureCache(gpu, (source, size) => this.imageCache.noteDrawn(source, size));
       this.imageCache = new GLImageCache(gpu, imageMinification);
       this.gradRamps = new GradientRampAtlas(gpu);
       this.uploadQuadGeometry();
@@ -223,7 +223,7 @@ export class ContextResources {
     this.whiteTexture = null;
     this.textLayers.abandon();
     this.meshCache = new GLMeshCache(gpu);
-    this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
+    this.textureCache = new GLTextureCache(gpu, (source, size) => this.imageCache.noteDrawn(source, size));
     this.imageCache.abandon();
     this.gradRamps = new GradientRampAtlas(gpu);
   }

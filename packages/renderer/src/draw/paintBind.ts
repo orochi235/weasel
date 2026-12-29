@@ -139,7 +139,9 @@ export function bindPattern(
   if (!inverse) return null;
   const tileSpace = patternTileSpace(inverse, fill.origin ?? { x: 0, y: 0 }, fill.transform);
   if (!tileSpace) return null;
-  const texture = uploadTexture(ctx, tex.id, entry, 'repeat');
+  const [tw, th] = tileExtent(ctx, fill, entry);
+  const size = noteTileDrawnAt(ctx, tex.id, tileSpace, tw, th);
+  const texture = uploadTexture(ctx, tex.id, entry, 'repeat', size);
   if (!texture) return null;
 
   // A path fill mesh carries a_position only, so the tile coordinate is
@@ -148,8 +150,6 @@ export function bindPattern(
   // the image-fill shader, whose a_uv such a mesh leaves unbound.
   setProjAndModel(ctx, prog, model);
   setColorMatrixUniforms(ctx, prog);
-  const [tw, th] = tileExtent(ctx, fill, entry);
-  noteTileDrawnAt(ctx, tex.id, tileSpace, tw, th);
   // The tile repeats, so whole tiles come out of the translation here, in
   // doubles: far from the origin a float32 has no bits left for the texel.
   tileSpace[6] -= Math.floor(tileSpace[6] / tw) * tw;
