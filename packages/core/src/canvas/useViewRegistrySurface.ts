@@ -11,7 +11,7 @@ import type { HitTestExtrasIn } from './useExtraLayers';
 export interface SurfaceFrame {
   viewRef: { readonly current: View };
   dimsRef: { readonly current: Dims };
-  helpersRef: { readonly current: Pick<CanvasHelpers<unknown>, 'getChromeState'> | null };
+  helpersRef: { readonly current: CanvasHelpers<unknown> | null };
 }
 
 /** What the canvas does for a view that asks. */
@@ -62,6 +62,7 @@ export function useViewRegistrySurface(
       layers: () => surfaceLayersRef.current,
       requestRedraw,
       chromeState: () => helpersRef.current!.getChromeState(),
+      helpers: () => helpersRef.current,
       pressIn,
       pressAt,
       clientToWorld,

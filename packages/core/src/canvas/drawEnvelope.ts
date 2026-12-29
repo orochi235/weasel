@@ -13,6 +13,10 @@ import type { DebugSink } from '../debug/types';
 import { viewKeyOf, type LodState } from './lod/lodState';
 import type { CanvasSurfaceHelpers, CanvasViewHelpers } from './useViewHelpers';
 
+export function viewEnvelope(outer: unknown, helpers: CanvasViewHelpers<unknown>, viewId: string): object {
+  return { ...(outer as object), ...helpers, viewId };
+}
+
 type PartialEnvelope = Partial<CanvasViewHelpers<unknown>>;
 
 function thunk<K extends keyof CanvasViewHelpers<unknown>>(

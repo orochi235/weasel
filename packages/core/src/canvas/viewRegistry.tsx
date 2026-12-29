@@ -1,3 +1,4 @@
+import type { CanvasHelpers } from './useViewHelpers';
 /**
  * The seam between a canvas surface and the views drawn on it.
  *
@@ -41,6 +42,7 @@ export interface SurfaceHandle {
   /** The canvas's own view chrome — its selection, its overlay-aware bounds.
    *  What a `<CanvasView>` answers for itself, answered for view zero. */
   chromeState(): ChromeState;
+  helpers?(): CanvasHelpers<unknown> | null;
   /**
    * What a press at a world point takes in a frame: the topmost entry of `stack` that claims it, walked from the
    * top. A marker's layer answers through `marker`, which returns its grab, `null` for a miss, or `undefined` for a

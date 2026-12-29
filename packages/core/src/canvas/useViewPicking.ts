@@ -1,3 +1,4 @@
+import { viewEnvelope } from './drawEnvelope';
 /** What a press inside a `<CanvasView>` lands on: its chrome affordance, and the node it targets. */
 import { useMemo } from 'react';
 import type { RenderLayer } from 'core/layers/render';
@@ -62,7 +63,7 @@ export function useViewPicking({
       if (registry && surface) {
         const stack = paintedStack();
         const top = surface.pressIn(
-          world.x, world.y, camera(), rectNow(), helpersRef.current, stack, (layer) => registry.markerHit(id, layer, world),
+          world.x, world.y, camera(), rectNow(), viewEnvelope(surface.helpers?.(), helpersRef.current, id), stack, (layer) => registry.markerHit(id, layer, world),
         );
         if (top) return top;
       }

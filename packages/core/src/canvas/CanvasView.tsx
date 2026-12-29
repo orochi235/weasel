@@ -1,3 +1,5 @@
+import { viewEnvelope } from './drawEnvelope';
+import type { CanvasViewHelpers } from './useViewHelpers';
 /**
  * `<CanvasView>` — a second view on an existing canvas: its own camera over a
  * rect of the surface, with input routed to it.
@@ -78,7 +80,7 @@ function viewLayer({
   cameraAt: (outer: View, dims: Dims) => View;
   rectAt: (outer: View, dims: Dims) => ViewRect;
   frameIn: (outer: View, dims: Dims) => { clip?: ViewRect; within?: readonly ViewRect[] } | null;
-  helpersRef: { readonly current: object };
+  helpersRef: { readonly current: CanvasViewHelpers<unknown> };
 }) {
   return createViewportLayer<unknown, unknown>({
     id,
@@ -94,7 +96,7 @@ function viewLayer({
     // The surface half of the envelope passes through; the view half is
     // this view's, so its layers paint its chrome rather than the
     // surface's.
-    data: (outer) => ({ ...(outer as object), ...helpersRef.current, viewId: id }),
+    data: (outer) => viewEnvelope(outer, helpersRef.current, id),
     ...(background !== undefined ? { background } : {}),
   }, true);
 }
