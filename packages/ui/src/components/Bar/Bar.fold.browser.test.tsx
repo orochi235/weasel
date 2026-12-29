@@ -59,6 +59,21 @@ describe.each(HOSTS)('a %s bar', (_, host) => {
   });
 });
 
+it('moves focus to More and back to the returned control as the bar resizes', async () => {
+  const { container } = renderWithIcons(
+    <div style={{ width: LINE }}><Bar label="Tools" overflow="menu">{[box('a', 50), box('b', 50), box('c', 50)]}</Bar></div>,
+  );
+  const host = container.firstElementChild as HTMLElement;
+  await expect.poll(onLine).toEqual(['a', 'b', 'c']);
+  const last = screen.getByRole('button', { name: 'c' });
+  last.focus();
+  host.style.width = '130px';
+  await expect.poll(() => document.activeElement?.getAttribute('aria-label')).toBe('More');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  host.style.width = `${LINE}px`;
+  await expect.poll(() => document.activeElement).toBe(last);
+});
+
 it('gives its lane no room and nothing to reach', async () => {
   const { container } = renderWithIcons(<div style={{ width: 120, overflow: 'auto' }}><Bar label="Tools" overflow="menu" roving>{[box('a', 50), box('b', 50), box('c', 300)]}</Bar></div>);
   await expect.poll(onLine).toContain('More');
