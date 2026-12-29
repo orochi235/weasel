@@ -12,8 +12,8 @@ import * as corePresets from '@weasel-js/core/presets';
 import type { FeaturePreset, CanvasHelpers, Scene, NodeId, ToolsApi } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import { polygonFromPoints, rectPath, type RectPath } from '@weasel-js/geom';
-import { useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
-import type { Action, SelectionApi } from '@weasel-js/routing';
+import { lastOperationOf, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
+import type { Action, LastOperationStore, SelectionApi } from '@weasel-js/routing';
 import { KIT_STANDARD_ACTION_IDS } from '@weasel-js/editing';
 import { drawPreset, pickPreset, transformPreset } from '../../presets/composites';
 import { editPreset } from '../../presets/edit';
@@ -73,13 +73,14 @@ function key(k: string): void {
   act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); });
 }
 
-interface Seen { actionIds: string[]; selection: SelectionApi | null }
+interface Seen { actionIds: string[]; selection: SelectionApi | null; lastOperation?: LastOperationStore | null }
 
 function Probe({ into }: { into: Seen }) {
   const reg = useActionsRegistry();
   const deps = useDepRegistry();
   useEffect(() => {
     into.actionIds = reg ? reg.list().map((a) => a.id) : [];
+    into.lastOperation = lastOperationOf(reg);
     into.selection = (deps.get('selection') as SelectionApi | undefined) ?? null;
   });
   return null;
@@ -479,4 +480,19 @@ it('reads the replacement canvas inputs after a single commit', () => {
   expect(newFactory).toHaveBeenCalledOnce();
   expect(a.scene.nodes.size).toBe(1);
   expect(b.scene.nodes.size).toBe(2);
+});
+
+it('keeps the selection cleared when the last polygon is adjusted', () => {
+  const t = mount({ features: [drawPreset], defaultTools: ['polygon'] });
+  act(() => {
+    t.seen.selection!.set([t.id]);
+    t.tools().setActive('polygon');
+  });
+  drag(t.canvas, [80, 80], [140, 140]);
+  expect(t.seen.selection!.get()).toEqual([]);
+  expect(t.seen.lastOperation?.get()?.id).toBe('insert');
+  act(() => { expect(t.seen.lastOperation!.adjust({ sides: 8 })).toBe(true); });
+  expect(t.seen.selection!.get()).toEqual([]);
+  act(() => { t.scene.undo(); });
+  expect(t.seen.selection!.get()).toEqual([t.id]);
 });
