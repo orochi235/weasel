@@ -7,7 +7,7 @@ import { IDLE_PRESS, isPressKey, pressStep, type PressInput, type PressState } f
 import {
   envPx, exactly, measureButton, type ButtonFace, type ButtonLayout, type ButtonSize, type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { hudFace, hudMeasureEnv, startX } from '../measureEnv';
+import { hudFace, hudMeasureEnv, lineExtent, startX } from '../measureEnv';
 import { ellipsize } from '../menu/textWidth';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
@@ -94,7 +94,7 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
     const { bounds: b, ctx } = target;
     const t = ctx.tokens;
     const env = hudMeasureEnv(ctx, target.fontFamily, fontOverride(target.fontSize));
-    const { layout } = measureButton(state, exactly(b.width, b.height), env);
+    const { layout, baseline } = measureButton(state, exactly(b.width, b.height), env);
     const color = state.press.held ? target.pressedFill ?? t['--wzl-surface-pressed']
       : state.press.hovered ? target.hoverFill ?? t['--wzl-surface-hover']
         : target.fill ?? t['--wzl-surface-raised'];
@@ -107,6 +107,9 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
     // The face the measure fitted the label in: its weight and style as well as its size.
     const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont, ctx.direction);
     const { font } = face;
+    const { ascent, descent, capHeight } = lineExtent(font.fontFamily, font.fontSize, font.fontWeight, font.fontStyle);
+    // With no leading, the line's baseline sits one ascent below its origin.
+    const trimmed = capHeight === undefined ? undefined : { ...font, lineHeight: (ascent + descent) / font.fontSize };
     const ink = target.textColor ?? t['--wzl-fg'];
     // Every part the measure laid out, each in its rect, which already reads right to left where the ctx does.
     for (const { part, rect } of layout.parts) {
@@ -121,10 +124,10 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
       // The text the measure fitted, held to the label part's width, which it trims to what the button leaves it.
       const label = ellipsize(layout.labelText, rect.width, font.fontSize, font.fontFamily, face.measure);
       out.push(textCommandFromRuns(
-        b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), b.y,
+        b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), trimmed ? b.y + baseline - ascent : b.y,
         [{ text: label, fill: solidFill(ink) }],
-        font,
-        undefined, b.height, 'center',
+        trimmed ?? font,
+        undefined, trimmed ? undefined : b.height, trimmed ? undefined : 'center',
       ));
     }
     const overflows = layout.parts.some(({ rect }) =>

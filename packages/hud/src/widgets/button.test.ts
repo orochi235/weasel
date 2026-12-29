@@ -187,7 +187,10 @@ describe('button label placement', () => {
     const interJson = await import('../fonts/inter.json');
     const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
     global.fetch = vi.fn(async (url: string) => {
-      if (url.endsWith('.json')) return new Response(JSON.stringify(interJson.default ?? interJson));
+      if (url.endsWith('.json')) {
+        const data = interJson.default ?? interJson;
+        return new Response(JSON.stringify({ ...data, faceMetrics: { ...data.faceMetrics, capHeight: 0.65 } }));
+      }
       if (url.endsWith('.png')) return new Response(fakePng);
       throw new Error('unexpected url ' + url);
     }) as never;
@@ -201,24 +204,25 @@ describe('button label placement', () => {
 
   // Where the renderer puts the line box (draw.ts drawText): the layout from
   // the command's origin, shifted by the verticalAlign slack.
-  const lineBoxCenter = (cmd: TextDrawCommand): number => {
+  const baselineOf = (cmd: TextDrawCommand): number => {
     const style = resolveTextStyle(cmd.style);
     const laid = layoutRuns(cmd.runs, {
       maxWidth: cmd.maxWidth ?? Infinity, lineHeight: style.lineHeight, align: cmd.align ?? style.align,
     });
     const line = laid.lines[0]!;
     const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
-    return dy + (line.y0 + line.y1) / 2;
+    return dy + line.baselineY;
   };
 
   it.each([
     { y: 0, h: 24, fontSize: 13 },
     { y: 40, h: 32, fontSize: 18 },
-  ])('centers the line box in a $h px button at $fontSize px', ({ y, h, fontSize }) => {
-    const b = createButton({ id: 'b', x: 0, y, width: 120, height: h, label: 'Shape', fontSize });
+  ])('centers the cap box in a $h px button at $fontSize px', ({ y, h, fontSize }) => {
+    const b = createButton({ id: 'b', x: 0, y, width: 120, height: h, label: 'SHAPE', fontSize });
     const text = b.draw({ ...ctx, defaultFont: DEFAULT_FONT_FAMILY })
       .find((c): c is TextDrawCommand => c.kind === 'text')!;
-    expect(Math.abs(lineBoxCenter(text) - (y + h / 2))).toBeLessThanOrEqual(1);
+    const cap = 0.65 * fontSize;
+    expect(baselineOf(text) - cap / 2).toBeCloseTo(y + h / 2);
   });
 });
 

@@ -1,5 +1,5 @@
-import type { FontSpec, InlineDirection, MeasureEnv } from '@weasel-js/ui-logic';
-import { cachedFontVariant, glyphMetricsOf } from '@weasel-js/font';
+import type { FontSpec, InlineDirection, MeasureEnv, TextExtent } from '@weasel-js/ui-logic';
+import { cachedFontVariant, faceMetricsOf, glyphMetricsOf } from '@weasel-js/font';
 import { expandVars, type ResolvedTheme } from '@weasel-js/theme';
 import { textLine, textWidth, type TextFaceStyle, type TextMeasure } from './menu/textWidth';
 import { getOwn } from '@weasel-js/registry';
@@ -37,12 +37,15 @@ export function startX(part: { x: number; width: number }, width: number, direct
  *  estimate. */
 export function lineExtent(
   family: string, size: number, weight = 400, style: TextFaceStyle = 'normal',
-): { ascent: number; descent: number } {
-  const metrics = glyphMetricsOf(cachedFontVariant(family, weight, style));
+): Omit<TextExtent, 'width'> {
+  const face = cachedFontVariant(family, weight, style);
+  const metrics = glyphMetricsOf(face);
+  const cap = faceMetricsOf(face)?.capHeight;
   const em = metrics ? size / metrics.size : 0;
   return {
     ascent: metrics ? metrics.ascent * em : size * 0.8,
     descent: metrics?.descent !== undefined ? metrics.descent * em : size * 0.2,
+    ...(cap !== undefined ? { capHeight: cap * size } : {}),
   };
 }
 
