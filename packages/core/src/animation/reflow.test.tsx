@@ -475,3 +475,14 @@ describe('createReflowTransition once another node has the id', () => {
     expect(where(a).x).toBeCloseTo(100);
   });
 });
+
+it('releases a deleted preview when its glide ends', () => {
+  const { animator, scene, a, frame } = setup();
+  const transition = createReflowTransition(scene, animator(), TWEEN);
+  transition.glide(a, at(100));
+  scene.remove(a);
+  frame(0);
+  frame(100);
+  expect(transition.poseOf(a)).toBeUndefined();
+});
+

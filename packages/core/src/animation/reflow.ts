@@ -8,6 +8,7 @@ import type { ReflowTransition } from '../layout/types';
 import {
   animateGlide, anyCarried, carried, createGlide, createGlideFeed, halt, standAt, wayTo, type Glide,
 } from './reflowGlide';
+import { SWEEP_FLOOR } from './targetSweep';
 import type { Animator, KeyEasing, SpringPresetName } from '@weasel-js/animator';
 
 /** How a reflowed sibling travels: a duration and easing, or a spring. */
@@ -94,8 +95,10 @@ function makeReflow<TPose>(
 }
 
 /** The glides one transition holds, each shown through an override of its own; `emptied` runs as the last is stopped. */
-function createClaims<TPose>(scene: ReflowScene<TPose>, emptied: () => void) {
+function createClaims<TPose>(scene: ReflowScene<TPose>, animator: Animator, emptied: () => void) {
   const glides = new Map<string, Glide<TPose>>();
+  let sweepAt = SWEEP_FLOOR;
+  const gone = (id: string): boolean => scene.get(id as NodeId) === undefined;
   const stop = (id: string): void => {
     const g = glides.get(id);
     if (!g) return;
@@ -105,7 +108,7 @@ function createClaims<TPose>(scene: ReflowScene<TPose>, emptied: () => void) {
     if (glides.size === 0) emptied();
   };
   return {
-    stop,
+    stop, gone,
     stopAll(): void {
       for (const id of [...glides.keys()]) stop(id);
     },
@@ -114,12 +117,17 @@ function createClaims<TPose>(scene: ReflowScene<TPose>, emptied: () => void) {
     /** The glide of the node `id` names now: one left from a node that had the id before it ends here. */
     of(id: string): Glide<TPose> | undefined {
       const g = glides.get(id);
-      if (!g || !scene.incarnation || !scene.get(id as NodeId) || scene.incarnation(id as NodeId) === g.born) return g;
+      if (!g) return undefined;
+      if (!gone(id) && (!scene.incarnation || scene.incarnation(id as NodeId) === g.born)) return g;
       stop(id);
       return undefined;
     },
     /** Installed as a ply only if it is not one: its place among other writers' is left alone. */
     install(id: string, g: Glide<TPose>): void {
+      if (!glides.has(id) && glides.size >= sweepAt) {
+        for (const [key, held] of glides) if (gone(key) && !carried(animator, held)) stop(key);
+        sweepAt = Math.max(SWEEP_FLOOR, glides.size * 2);
+      }
       glides.set(id, g);
       if (!scene.overrides.has(id as NodeId, g.entry)) scene.overrides.set(id as NodeId, g.entry);
     },
@@ -133,7 +141,7 @@ function makeGlides<TPose>(
   read: () => ReflowTransitionOptions<TPose>,
   letsGo: boolean,
 ): Omit<AnimatedReflow<TPose>, 'over'> {
-  const glides = createClaims(scene, () => feed.close());
+  const glides = createClaims(scene, animator, () => feed.close());
   const { stop, install } = glides;
 
   const letGoIfStopped = (id: string): void => {
@@ -189,7 +197,7 @@ function makeGlides<TPose>(
     }
     const next = g && way === 'on' && from === undefined ? g : at(id, g, start, by);
     const onDone = (): void => {
-      if (!next.target?.active && next.settling) stop(id);
+      if (!next.target?.active && (next.settling || glides.gone(id))) stop(id);
     };
     // Not settling while it changes hands: the animation this one interrupts was not stopped from outside.
     next.settling = false;
