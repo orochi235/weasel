@@ -3,6 +3,7 @@
  */
 import type { ContainerBounds, LayoutStrategy } from '../../layout/types';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
+import type { AnyScene } from './anyScene';
 import { documentScene } from './editingSession';
 import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource, type LayoutPassSource, type ResolvedLayoutFrame } from './layoutPass';
 import { sameValue } from './sameValue';
@@ -29,7 +30,6 @@ export interface DepartedPoses {
   arranged: readonly NodeId[];
 }
 
-type AnyScene = Scene<unknown, string, unknown>;
 type LayoutOf = (id: NodeId) => LayoutStrategy<unknown> | null;
 
 const ownFrames = new WeakMap<object, ResolvedLayoutFrame<unknown>>();
