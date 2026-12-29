@@ -210,8 +210,9 @@ export function layerAffordance(layerId: string, claim: LayerHit): AffordanceHit
   return {
     kind: claim.kind ?? `layer:${layerId}`,
     owner: layerId,
-    strength: claim.strength ?? 'shared',
-    ...(claim.claimedKinds !== undefined ? { claimedKinds: claim.claimedKinds } : {}),
+    ...(claim.strength === 'exclusive'
+      ? { strength: claim.strength, ...(claim.claimedKinds === undefined ? {} : { claimedKinds: claim.claimedKinds }) }
+      : { strength: 'shared' as const }),
     ...(claim.floats ? { floats: true } : {}),
     ...(claim.cursor !== undefined ? { cursor: claim.cursor } : {}),
     ...(claim.initialScratch !== undefined ? { payload: claim.initialScratch } : {}),

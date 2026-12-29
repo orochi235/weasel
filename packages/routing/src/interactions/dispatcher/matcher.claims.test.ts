@@ -205,6 +205,7 @@ describe('per-kind claims', () => {
   });
 
   it('a shared claim never bars, whatever it lists', () => {
+    // @ts-expect-error Shared claims cannot declare gesture restrictions.
     const e = wheelOn({ kind: 'layer:weasel-hud', strength: 'shared', claimedKinds: ['wheel'] });
     const out = matchSorted(e, [viewportZoom], false, undefined, () => {});
     expect(out.map((m) => m.binding.actionId)).toEqual(['viewport.zoom']);

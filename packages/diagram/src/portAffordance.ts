@@ -1,3 +1,4 @@
+import type { AffordanceClaim } from '@weasel-js/routing';
 /**
  * Ports as affordances — what makes a painted port a grabbable one.
  *
@@ -149,7 +150,7 @@ function withPaint(paint: PointRegionPaint | undefined): { paint?: PointRegionPa
 }
 
 /** A port's region: a point, however it is painted. */
-type PortRegion = AffordanceRegionBase & { shape: PointRegionShape; paint?: PointRegionPaint };
+type PortRegion = AffordanceRegionBase & AffordanceClaim & { shape: PointRegionShape; paint?: PointRegionPaint };
 
 /** Every participant's port, with its region once one is asked for and that region in the theme's look. */
 interface PortAt<TPose> {
@@ -230,8 +231,7 @@ export function createPortAffordance<TPose>(
     shape: { kind: 'point', x: port.point.x, y: port.point.y, hitRadiusPx },
     ...(fillIsLive || themed ? {} : withPaint(paintOf(port))),
     ...(opts.cursor !== undefined ? { cursor: opts.cursor } : {}),
-    strength,
-    claimedKinds: ['pointer'],
+    ...(strength === 'exclusive' ? { strength, claimedKinds: ['pointer'] as const } : { strength }),
     bind: () => ({
       initialScratch: {
         targetId: node.id,

@@ -93,8 +93,9 @@ export function composeAffordanceLayer(
         ...hit.binding,
         ...(hitKind !== undefined ? { kind: hitKind } : {}),
         ...(cursor !== undefined ? { cursor } : {}),
-        ...(strength !== undefined ? { strength } : {}),
-        ...(claimedKinds !== undefined ? { claimedKinds } : {}),
+        ...(strength === 'exclusive'
+          ? { strength, ...(claimedKinds === undefined ? {} : { claimedKinds }) }
+          : strength === undefined ? {} : { strength }),
       };
     },
   };

@@ -500,3 +500,5 @@ Not yet covered here, and still to be read from the source: the outline tracing 
 `edgeCarry.ts`); `useChromeCaps` and `surfaceRuleCtx`, which build the rule context per view; the
 `selectionOverlay` slot's own config (`SelectionOverlaySlotConfig`); and the path-edit overlay that draws the
 anchors the anchor affordances hit.
+
+Declare `strength: 'exclusive'` when supplying `claimedKinds` on a region or a layer hit.

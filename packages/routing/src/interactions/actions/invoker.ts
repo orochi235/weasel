@@ -31,6 +31,11 @@ export type Point2 = Point;
  */
 export type WorldPoint = Point2;
 
+/** Exclusive hits can restrict which gestures they bar. */
+export type AffordanceClaim =
+  | { strength: 'exclusive'; claimedKinds?: readonly ClaimableGesture[] }
+  | { strength?: 'shared'; claimedKinds?: undefined };
+
 /**
  * Which UI affordance was hit at pointerdown. Populated by the dispatcher when
  * the `affordanceAt` thunk is provided to `useGestureDispatcher`.
@@ -43,18 +48,12 @@ export type WorldPoint = Point2;
  *   - `'rotate-handle'` — the rotation affordance.
  *   - `'anchor:N'` — a path anchor at index N.
  */
-export interface AffordanceHit {
+export type AffordanceHit = AffordanceClaim & {
   /** Discriminator string, e.g. `'handle:bottom-right'`. */
   kind: string;
   /** Id of whatever produced this hit — a kit affordance's `id`, or the
    *  registered layer's id. */
   owner?: string;
-  /** `'exclusive'` means no binding may act on this point unless its target
-   *  consults the affordance. `'shared'` (the default) competes on scope and
-   *  specificity as bindings always have. */
-  strength?: 'exclusive' | 'shared';
-  /** Which gestures an exclusive claim bars. Omitted bars all of them. */
-  claimedKinds?: readonly ClaimableGesture[];
   /** UI floating over the canvas, a HUD, rather than chrome on its document: a binding targeting
    *  `THROUGH_CHROME` (the hand, the eyedropper) does not reach through it, so it takes the press under any tool. */
   floats?: boolean;
@@ -77,7 +76,7 @@ export interface AffordanceHit {
    * *which* of its pieces was hit.
    */
   payload?: unknown;
-}
+};
 
 /**
  * One accumulated point on a drag trail: world-space position plus whatever
