@@ -11,7 +11,7 @@ const ELLIPSE_SAMPLES = 96;
 
 /**
  * The draw commands painting an annulus region: the (contracted) outer ellipse
- * minus the (expanded) inner rect, in target-local coords carried to the screen
+ * minus the inner rect, in target-local coords carried to the screen
  * by `toScreen`. The fill is the ring split into disjoint pieces, one above the
  * rect, one below and one either side, so it is the ring under either fill rule
  * wherever the rect sits. The stroke is the ring's own outline, a closed contour
@@ -30,10 +30,10 @@ export function annulusCommands(
   if (rx <= 0 || ry <= 0) return [];
   const { cx, cy } = shape;
   const cut: Cut = {
-    l: shape.innerX - insetLocal.x,
-    r: shape.innerX + shape.innerWidth + insetLocal.x,
-    t: shape.innerY - insetLocal.y,
-    b: shape.innerY + shape.innerHeight + insetLocal.y,
+    l: shape.innerX,
+    r: shape.innerX + shape.innerWidth,
+    t: shape.innerY,
+    b: shape.innerY + shape.innerHeight,
   };
   const ellipse: Pt[] = [];
   for (let i = 0; i < ELLIPSE_SAMPLES; i++) {
