@@ -207,7 +207,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
     },
   };
   return {
-    observeJournal: journalChanged.subscribe,
+    observeJournal: (listener) => env.deliver(listener, journalChanged.subscribe),
     begin(opts) {
       env.refuseInBatch('history.beginJournal');
       adopt();
