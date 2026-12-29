@@ -73,9 +73,10 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
   hidden, and where the point it maps to lies under the lens, so the lens's own chrome is never picked as artwork.
   A surface whose `samplesUnder` answers true for that point has the content there, and is sampled.
   The mapping uses the rect `lens()` returns, with its `shows` and `factor` where given.
-- **When `color` settles.** On a surface with `subscribeFrame`, an aim is sampled on the next landed frame, so `color`
-  trails the aim by a frame. Without it, the aim is sampled at once if the lens can see it, and otherwise on the next
-  call into the model that finds it can.
+- **When `color` settles.** A framed surface samples the initial Glass or pinned aim, a changed aim, or a forgotten
+  readout on the next visible frame that can sample the point. A Follow loupe starts without a sample. Without frames,
+  the model samples immediately if it can, or on the next call that can read the aim. Use `resample()` when the
+  pixels change under a still aim.
 - **A surface answers at once.** `surface.sample` returning a promise throws a `TypeError`; an asynchronous sampler
   belongs to `createEyedropperModel`.
 - **Disposal follows the surface.** Once `surface.gone()` answers true, the next call into the model, or the next
