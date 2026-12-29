@@ -77,11 +77,12 @@ export function useFrameLoop(paint: () => boolean, options: FrameLoopOptions = {
     const time = Math.max(at, lastTimeRef.current);
     lastTimeRef.current = time;
     dirtyRef.current = false;
-    const content = contentRef.current;
-    contentRef.current = false;
+    let content = contentRef.current;
     paintingRef.current = true;
     try {
       beforeRef.current.emit(time);
+      content = contentRef.current;
+      contentRef.current = false;
       const landed = paintRef.current();
       // Any paint that returns ends the recovery, so a later throw gets its own retry.
       retriedRef.current = false;
