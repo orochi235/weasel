@@ -46,7 +46,7 @@
 
 .value {
   margin: 0;
-  min-width: 0;
+  min-inline-size: 0;
   /* The floor a property row stands on, so the two share a rhythm side by side. */
   min-height: var(--wzl-prop-row-h, var(--wzl-field-h, var(--wzl-control-h)));
   display: flex;
@@ -75,14 +75,14 @@
   justify-content: flex-end;
   text-align: end;
   /* On the cell, not the track, so ch measures the figures' own face. */
-  min-width: var(--wzl-detail-figure-min-width, 8ch);
+  min-inline-size: var(--wzl-detail-figure-min-width, 8ch);
   white-space: pre;
   overflow-wrap: normal;
 }
 
 /* Keep figure spacing, but let narrow stacked rows break before digits can be clipped. */
 .list[data-layout='block'] .figures {
-  min-width: 0;
+  min-inline-size: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -111,11 +111,10 @@
   letter-spacing: var(--wzl-params-label-tracking, var(--wzl-tracking-wide));
 }
 
-/* Temporarily resolve one pair at its intrinsic floor, including a declared label rail. */
 .list[data-measuring][data-columns='auto']:not([data-layout='block']) {
-  grid-template-columns: var(--wzl-params-label-width, max-content) min-content;
+  grid-template-columns: repeat(2, var(--wzl-params-label-width, max-content) min-content);
 }
 
-.list[data-measuring] > .row > .value:not(.figures) {
-  contain: inline-size;
+.list[data-measuring][data-columns='auto']:not([data-layout='block']) > .row {
+  grid-column: span 2;
 }

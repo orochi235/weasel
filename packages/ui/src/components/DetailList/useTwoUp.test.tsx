@@ -11,7 +11,7 @@ describe('DetailList columns="auto"', () => {
     let resize: (target: Element, width: number) => void = () => {};
     vi.stubGlobal('ResizeObserver', class {
       constructor(cb: ResizeObserverCallback) {
-        resize = (target, width) => cb([{ target, contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        resize = (target, width) => cb([{ target, contentBoxSize: [{ inlineSize: width, blockSize: 0 }] } as ResizeObserverEntry], this as unknown as ResizeObserver);
       }
       observe() {}
       unobserve() {}
