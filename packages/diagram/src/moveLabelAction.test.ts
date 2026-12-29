@@ -252,6 +252,26 @@ describe('a label inside a group', () => {
     if (turn !== 0) expect(labelUnder(scene as never, { x: drawn.x + box.width / 2 - 1, y: drawn.y })).toBeNull();
   });
 
+
+  it('moves the hit target with scroll and drags from the drawn label', () => {
+    const scene = grouped(0);
+    const original = worldOf(0, centerOf(storedBox(scene)));
+    expect(labelUnder(scene as never, original)).not.toBeNull();
+    scene.scroll.set('g' as never, { x: 0, y: 40 });
+    const drawn = { x: original.x, y: original.y - 40 };
+    expect(labelUnder(scene as never, original)).toBeNull();
+    expect(labelUnder(scene as never, drawn)).not.toBeNull();
+    const deps = { scene, nodeAtPoint: () => null } as unknown as ActionDeps;
+    expect(createEditEdgeLabelAction().enabled!(deps, drawn)).toBe(true);
+    const to = { x: drawn.x + 3, y: drawn.y - 2 };
+    const { handle, ctxAt } = drag(scene, drawn);
+    handle.onMove!(ctxAt(to));
+    handle.onEnd!(ctxAt(to), 'commit');
+    const moved = worldOf(0, centerOf(storedBox(scene)));
+    expect(moved.x).toBeCloseTo(to.x);
+    expect(moved.y - 40).toBeCloseTo(to.y);
+  });
+
   it.each([['translated', 0], ['turned', Math.PI / 2]] as const)('follows a small drag without a jump, and commits where it previewed, %s', (_, turn) => {
     const scene = grouped(turn);
     const box = storedBox(scene);

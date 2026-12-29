@@ -11703,3 +11703,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Presentation pages with the same fit
 
 - 2026-12-29 (the ruling's direction, scour fix 2481): the last page reached breaks ties between pages with the same fit or the same best overlap. The live view or its glide target still determines the candidates, and removing a page removes it from consideration (D28).
+
+## Audit scour fix 2498 (2026-12-29): diagram labels
+
+- 2026-12-29 (the ruling's direction, scour fix 2498): label hit testing, double-click editing, and dragging use the
+  document pose with its ancestors' view scroll offsets. A drag stores its placement in the document frame (D27).

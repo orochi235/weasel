@@ -5,7 +5,7 @@
  * hit region are in world. The label drag layer and the drag both read a label through here, so the box a press lands
  * on and the label the drag moves agree.
  */
-import { documentDepOf, documentPose, worldPoseOf, type Bounds as FramedBounds, type AnyScene } from '@weasel-js/core';
+import { composeWorldPose, documentDepOf, documentPose, sceneViewPoseAdapter, type Bounds as FramedBounds, type AnyScene } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import { boxFrameOf, invert, multiply, poseLinearOf, transformPath, transformPoint, type Affine } from '@weasel-js/geom';
 import { labelRoute } from './labels/route';
@@ -46,7 +46,7 @@ function framedOf(pose: unknown): FramedBounds {
 /**
  * Label `labelId` on edge `edgeId` at the poses and route the document holds, with no in-flight gesture counted, or
  * `null` when either is missing, the edge derives no route, or the label's parent frame is singular. Its parent frames
- * compose as `worldPoseOf` composes them.
+ * compose with the view’s scroll offsets.
  */
 export function labelPlaceOf(scene: AnyScene, labelId: string, edgeId: string): LabelPlace | null {
   const node = scene.get(labelId as never);
@@ -57,7 +57,8 @@ export function labelPlaceOf(scene: AnyScene, labelId: string, edgeId: string): 
   const path = labelRoute(edge, drawn);
   const pose = documentPose(scene as never, node as never);
   const box = AUTO_LAYOUT_FRAME.box(pose);
-  const world = node.parent == null ? pose : worldPoseOf(scene as never, labelId as never, 'document');
+  const world = node.parent == null ? pose
+    : composeWorldPose(sceneViewPoseAdapter(scene), labelId, scene.composition.compose);
   if (world === pose) return { pose, box, path, toWorld: null, toLocal: null, worldBox: framedOf(pose), worldPath: path };
   const local = boxFrameOf(pose);
   const inWorld = boxFrameOf(world);
