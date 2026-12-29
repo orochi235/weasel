@@ -22,9 +22,9 @@ import {
 } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
 import { keyedIndex } from '../keyedIndex';
-import { seqPartId } from './partId';
+import { escapeSeqId, seqPartId } from './partId';
 import { partNodesOf } from './parts';
-import { sequencePartOf, sequenceRootOf, type SequenceGeometry } from './trait';
+import { sequencePartOf, sequenceRootOf, type SequenceGeometry, type SequenceRootTrait } from './trait';
 import { payloadOf } from '../payload';
 import { rectContainsPoint, unionRects, type Rect } from '@weasel-js/geom';
 import { SEQ } from './metrics';
@@ -77,6 +77,21 @@ export function placedSequences(scene: AnyScene): PlacedSequence[] {
   return shownSequences(scene).filter((placed) => !sequenceLocked(scene, placed.id));
 }
 
+/** Saved geometry can name a destruction by the unescaped participant ID. */
+function geometryWithPartKeys(root: SequenceRootTrait, nodes: () => ReadonlyMap<string, string>): SequenceGeometry {
+  const { geometry, sequence } = root;
+  if (geometry.marks === undefined || geometry.marks.length === 0) return geometry;
+  const renamed = new Map(sequence.participants.flatMap(({ id }) =>
+    escapeSeqId(id) === id ? [] : [[`destroy:${id}`, seqPartId('destroy', id)] as const]));
+  if (renamed.size === 0 || !geometry.marks.some(({ id }) => renamed.has(id))) return geometry;
+  const legacy = geometry.marks.some(({ id }) => renamed.has(id) && !nodes().has(id));
+  const marks = geometry.marks.map((mark) => {
+    const id = renamed.get(mark.id);
+    return id !== undefined && (legacy || !nodes().has(mark.id)) ? { ...mark, id } : mark;
+  });
+  return { ...geometry, marks };
+}
+
 /** Every sequence root in `scene` that is not hidden, bottom to top, those a lock holds included. */
 export function shownSequences(scene: AnyScene): PlacedSequence[] {
   const out: PlacedSequence[] = [];
@@ -87,15 +102,9 @@ export function shownSequences(scene: AnyScene): PlacedSequence[] {
     const pose = worldOf(node.id) as RectPose;
     const frame = targetTransformOf(pose);
     let nodes: ReadonlyMap<string, string> | undefined;
-    const geometry = root.geometry;
-    const destroys = new Map(root.sequence.participants.map(({ id }) => [`destroy:${id}`, seqPartId('destroy', id)]));
-    const known = new Set(destroys.values());
-    const marks = geometry.marks?.map((mark) => {
-      const id = known.has(mark.id) ? mark.id : destroys.get(mark.id) ?? mark.id;
-      return id === mark.id ? mark : { ...mark, id };
-    });
+    const parts = () => (nodes ??= partNodesOf(scene, node.id));
     out.push({
-      id: node.id, pose, geometry: marks === undefined ? geometry : { ...geometry, marks }, nodes: () => (nodes ??= partNodesOf(scene, node.id)),
+      id: node.id, pose, geometry: geometryWithPartKeys(root, parts), nodes: parts,
       toWorld: (x, y) => localToWorld(frame, pose.x + x, pose.y + y),
       toLocal: (point) => {
         const local = worldToLocal(frame, point.x, point.y);

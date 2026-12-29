@@ -1,6 +1,5 @@
 /**
- * An `EffectDoc` read from a file or storage, checked on the way in: every field the editor and the looks read is
- * checked before layout uses it, with the path to the first invalid field reported.
+ * Reads an effect document from a file or storage, reporting the path to the first invalid field before layout.
  */
 import { getOwn } from '@weasel-js/registry';
 import type { EffectDoc } from './types';
@@ -133,7 +132,7 @@ export function readEffectDoc(value: unknown): EffectDoc {
   doc(named, 'doc');
   const parsed = named as EffectDoc;
   const pageIds = new Set<string>();
-  parsed.pages?.forEach(({ id }, index) => {
+  getOwn(parsed, 'pages')?.forEach(({ id }, index) => {
     if (pageIds.has(id)) fail(`doc.pages[${index}].id`, 'duplicates a page ID');
     pageIds.add(id);
   });
