@@ -85,18 +85,26 @@ export function otherOps(
   others: ReadonlyMap<string, PathEditOther>,
   label: string,
   extensions: readonly PathEditExtension[],
-): { ops: Op[]; removed: readonly NodeId[] } {
+): { ops: Op[]; removed: readonly NodeId[] } | null {
   const roots = [...others.values()].flatMap((o) => o.remove ? [o.id as NodeId] : []);
   const removed = sc.removalClosure(roots);
   const gone = new Set(removed);
-  const ops = [...others.values()].flatMap((o) => {
+  const ops: Op[] = [];
+  for (const o of others.values()) {
     const node = sc.get(o.id as NodeId);
-    if (!node) return [];
-    if (o.remove) return [createDeleteOp({ node, label })];
-    if (gone.has(node.id)) return [];
-    if (o.path) return reshapeOps(sc, o.id, o.path, label, o.data ?? null, extensions);
-    return o.data ? [createSetDataOp({ id: o.id, from: node.data, to: { ...(node.data as object), ...o.data }, label })] : [];
-  });
+    if (!node) continue;
+    if (o.remove) {
+      ops.push(createDeleteOp({ node, label }));
+    } else if (!gone.has(node.id)) {
+      if (o.path) {
+        const reshape = reshapeOps(sc, o.id, o.path, label, o.data ?? null, extensions);
+        if (reshape.length === 0) return null;
+        ops.push(...reshape);
+      } else if (o.data) {
+        ops.push(createSetDataOp({ id: o.id, from: node.data, to: { ...(node.data as object), ...o.data }, label }));
+      }
+    }
+  }
   return { ops, removed };
 }
 
@@ -186,7 +194,8 @@ export function transformOps(
   const after = extensions.some((e) => e.finishTransform) ? writtenBy(sc, ops) : null;
   if (!after || after.size === 0) return [...ops];
   const others = transformOthers(sc, extensions, after);
-  return others && [...ops, ...otherOps(sc, others, label, extensions).ops];
+  const batch = others && otherOps(sc, others, label, extensions);
+  return batch && [...ops, ...batch.ops];
 }
 
 /**
@@ -212,6 +221,7 @@ export function createTransformPreview(
   const others = transformOthers(sc, extensions, after);
   if (!others || others.size === 0) return [];
   const batch = otherOps(sc, others, 'preview', extensions);
+  if (!batch) return [];
   const written = writtenBy(sc, batch.ops);
   const removals = batch.removed.map((id): TransformPreviewRemoval => ({ id, remove: true }));
   return [...[...(written ?? [])].flatMap(([id, w]): TransformPreviewNode[] => {
