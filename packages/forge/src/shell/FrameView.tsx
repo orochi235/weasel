@@ -57,11 +57,11 @@ interface FrameMount {
   src: string;
   slotRef: RefObject<HTMLDivElement | null>;
   iframeRef: RefObject<HTMLIFrameElement | null>;
-  latest: { readonly current: { pool: { claim(): HTMLIFrameElement | null } | null; title: string; copy?: FrameViewProps['copy'] } };
+  latest: { readonly current: { src: string; pool: { claim(): HTMLIFrameElement | null } | null; title: string; copy?: FrameViewProps['copy'] } };
   connect: { readonly current: (frame: HTMLIFrameElement) => void };
   link: RefObject<Link | null>;
   handedOn: () => boolean;
-  presses: string[];
+  presses: RefObject<string[]>;
   setFault: Dispatch<SetStateAction<Fault | null>>;
   setActionFault: (message: string | null) => void;
   /** Faults the view while it has no link, dropping the presses held for its frame. */
@@ -118,7 +118,7 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
     frame.removeEventListener('load', onLoad);
     clearTimeout(unheard);
     if (handedOn()) return;
-    if (link.current) presses.push(...link.current.presses);
+    if (link.current && latestRef.current.src === src) presses.current.push(...link.current.presses);
     closeLink(link);
     frame.remove();
     iframeRef.current = null;
@@ -151,7 +151,7 @@ export function FrameView(props: FrameViewProps) {
   const inView = useNearViewport(hostRef, IN_VIEW_MARGIN);
   // A copy's frame renders the trial's state, seeded already; only the trial's own frame waits for a deep link's knobs.
   const routeHold = useRouteHold(copy ? null : trialId);
-  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold });
+  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold, src });
   const [fault, setFault] = useState<Fault | null>(null);
   const [actionFault, setActionFault] = useState<string | null>(null);
   // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page. What is
@@ -163,15 +163,13 @@ export function FrameView(props: FrameViewProps) {
 
   // Presses of the story's action buttons made before its frame can take them: held, as the document path never drops
   // one, and sent once the frame has its `init`.
-  const presses = useMemo(() => {
-    const held: string[] = [];
-    return { src, held };
-  }, [src]).held;
+  const presses = useRef<string[]>([]);
+  useEffect(() => () => void presses.current.splice(0), [src]);
   const fail = useCallback((message: string) => {
     setFault({ phase: null, message });
     setActionFault(null);
-    presses.length = 0;
-  }, [presses]);
+    presses.current.length = 0;
+  }, []);
 
   const { connect, adopt, link } = useFrameLink({
     latest: latestRef,
@@ -261,7 +259,7 @@ function useFrameActions(
   setConfig: FrameViewProps['ctx']['setConfig'],
   link: { readonly current: Link | null },
   fault: Fault | null,
-  presses: string[],
+  presses: RefObject<string[]>,
 ): void {
   const latestFault = useLatest(fault);
   useEffect(
@@ -271,7 +269,7 @@ function useFrameActions(
         if (current?.actionFault != null) showActionFault(current, null);
         if (current ? neverStarted(current.status) : latestFault.current) return;
         if (current?.sent) current.channel.send({ type: 'action', path });
-        else (current?.presses ?? presses).push(path);
+        else (current?.presses ?? presses.current).push(path);
       }),
     [actions, setConfig, link, latestFault, presses],
   );

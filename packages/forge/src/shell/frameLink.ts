@@ -163,7 +163,7 @@ export interface FrameLinkOptions {
   copy: boolean;
   /** Action presses made while no frame had been sent `init`, in order: sent right after the next `init`, and dropped
    *  when the story faults before it renders. */
-  presses: string[];
+  presses: RefObject<string[]>;
   /** The inputs sent to the frame whenever one changes. */
   config: unknown;
   state: unknown;
@@ -270,7 +270,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
 /** Hands `frame` a fresh port, closing the link before it, and holds the new link in `link`. */
 function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFrameElement): void {
   const { latest: latestRef, src, trialId, frames, setFault, setActionFault, setPending } = deps;
-  const presses = [...(link.current?.presses ?? []), ...deps.presses.splice(0)];
+  const presses = [...(link.current?.presses ?? []), ...deps.presses.current.splice(0)];
   closeLink(link);
   setPending(true);
   setActionFault(null);
@@ -370,7 +370,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
   const connect = (frame: HTMLIFrameElement): void => openLink(deps, link, frame);
 
   const adopt = (adopted: Link): void => {
-    adopted.presses.push(...presses.splice(0));
+    adopted.presses.push(...presses.current.splice(0));
     if (adopted.sent) sendPresses(adopted);
     adopted.deliver = (msg) => receive(deps, adopted, msg);
     adopted.setFault = setFault;
