@@ -2,9 +2,9 @@
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { boundsOfPath } from '@weasel-js/core';
 import {
-  layoutTextPose, resolveTextStyle, separatesWords, TextOutlinesError, textToPathsByPaint, type StyledRun, type TextPoseLayout,
+  layoutTextPose, resolveTextStyle, separatesWords, TextOutlinesError, textToPathsByPaint, type LaidOutCell, type LaidOutLineBox, type StyledRun, type TextPoseLayout,
 } from '@weasel-js/text';
-import { splitAtBreaks } from './hardBreaks';
+import { HARD_BREAKS, splitAtBreaks } from './hardBreaks';
 import { usableLayout, wordStarts } from './laidLines';
 import { heldOf } from './textAnchor';
 import type { SvgTextNode } from '../types';
@@ -19,15 +19,19 @@ export type Box = { minX: number; minY: number; maxX: number; maxY: number };
  * placed it there, and what its width is made of, so it can be grown as SVG grows it.
  */
 export interface InkLine extends Box {
-  /** How many glyphs it sets. */
-  glyphs: number;
-  /** How many of those take the node's own letter spacing, rather than a run's. */
-  tracked: number;
-  /** How many of those are spaces, which word spacing widens. */
-  spaces: number;
+  advances: readonly InkAdvance[];
+  scalableY: readonly [number, number];
   /** Which point of it, from its left edge at 0 to its right at 1, its `x` anchors, so it stays put as it grows. */
   held: number;
   baseline?: number;
+}
+
+export interface InkAdvance {
+  glyph: number;
+  scales: boolean;
+  letter: number;
+  tracks: boolean;
+  word: boolean;
 }
 
 /** What live text inks: `box` in its unturned frame, and how far its `{ px }` strokes reach past it in root units. */
@@ -112,13 +116,8 @@ function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout
  */
 function chunksOf(drawn: SvgTextNode, layout: TextPoseLayout, held: number, laid: boolean): InkLine[] {
   const text = drawn.runs && drawn.runs.length > 0 ? drawn.runs.map((r) => r.text).join('') : drawn.text;
-  // Where each run with its own letter spacing starts and ends, whose glyphs the node's spacing does not reach.
-  const own: [number, number][] = [];
-  let at = 0;
-  for (const run of drawn.runs ?? []) {
-    if (run.letterSpacing !== undefined) own.push([at, at + run.text.length]);
-    at += run.text.length;
-  }
+  const style = resolveTextStyle(drawn.style);
+  const runs = runRanges(drawn);
   const out: InkLine[] = [];
   for (const line of layout.laid.lines) {
     if (line.cells.length === 0) continue;
@@ -132,14 +131,89 @@ function chunksOf(drawn: SvgTextNode, layout: TextPoseLayout, held: number, laid
         : [Math.min(...cells.map((c) => c.x)), Math.max(...cells.map((c) => c.x + c.advance))];
       out.push({
         minX: layout.x + minX, minY: layout.y + line.y0, maxX: layout.x + maxX, maxY: layout.y + line.y1,
-        glyphs: cells.length,
-        tracked: cells.filter((c) => !own.some(([a, b]) => c.srcIndex >= a && c.srcIndex < b)).length,
-        spaces: cells.filter((c) => separatesWords(text.codePointAt(c.srcIndex) ?? 0)).length,
+        advances: [...cells].sort((a, b) => a.x - b.x).map((cell) => advanceOf(cell, runs, style.letterSpacing, text)),
+        scalableY: scalableYOf(layout.y, line, cells, runs, style.fontSize, style.lineHeight, laid),
         held, ...(laid ? { baseline: layout.y + line.baselineY } : {}),
       });
     });
   }
   return out;
+}
+
+export function estimatedLines(node: SvgTextNode): InkLine[] {
+  const heldAt = heldOf(node, false);
+  const style = resolveTextStyle(node.style);
+  const runs = runRanges(node);
+  let at = 0;
+  return node.text.split(new RegExp(`(${HARD_BREAKS.source})`, 'u')).flatMap((line, i) => {
+    const start = at;
+    at += line.length;
+    if (i % 2 !== 0) return [];
+    let offset = start;
+    const parts = Array.from(line, (char) => {
+      const run = runAt(runs, offset);
+      offset += char.length;
+      return {
+        size: resolveScreenLength(run?.fontSize ?? style.fontSize, 1),
+        scales: run?.fontSize === undefined,
+        letter: resolveScreenLength(run?.letterSpacing ?? style.letterSpacing, 1),
+        tracks: run?.letterSpacing === undefined,
+        word: separatesWords(char.codePointAt(0)!),
+      };
+    });
+    const sizeSum = parts.reduce((sum, part) => sum + part.size, 0);
+    const advanceSum = Math.max(0, node.width - parts.reduce((sum, part) => sum + part.letter, 0));
+    return [{
+      minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height,
+      advances: parts.map(({ size, ...part }) => ({ ...part, glyph: sizeSum > 0 ? advanceSum * size / sizeSum : 0 })),
+      scalableY: [node.y, node.y + (parts.some(({ scales }) => scales) ? node.height : 0)] as const, held: heldAt(i / 2),
+    }];
+  });
+}
+
+function runRanges(node: SvgTextNode) {
+  let end = 0;
+  return (node.runs ?? []).map((run) => ({ run, start: end, end: end += run.text.length }));
+}
+
+function runAt(runs: ReturnType<typeof runRanges>, offset: number): StyledRun | undefined {
+  return runs.find(({ start, end }) => offset >= start && offset < end)?.run;
+}
+
+function advanceOf(cell: LaidOutCell, runs: ReturnType<typeof runRanges>, spacing: number, text: string): InkAdvance {
+  const run = runAt(runs, cell.srcIndex);
+  const tracked = cell.clusterEnd !== false;
+  const letter = tracked ? resolveScreenLength(run?.letterSpacing ?? spacing, 1) : 0;
+  return {
+    glyph: cell.advance - letter, scales: run?.fontSize === undefined, letter,
+    tracks: tracked && run?.letterSpacing === undefined,
+    word: separatesWords(text.codePointAt(cell.srcIndex) ?? 0),
+  };
+}
+
+function scalableYOf(
+  y: number, line: LaidOutLineBox, cells: readonly LaidOutCell[], runs: ReturnType<typeof runRanges>,
+  size: number, lineHeight: number, laid: boolean,
+): [number, number] {
+  const anchor = laid ? line.baselineY : line.y0;
+  const inherits = (cell: LaidOutCell) => runAt(runs, cell.srcIndex)?.fontSize === undefined;
+  if (!cells.some(inherits)) return [y + anchor, y + anchor];
+  let top = line.y0;
+  let bottom = line.y1;
+  if (line.cells.some((cell) => !inherits(cell)) && line.glyphs?.length) {
+    const glyphs = line.glyphs.filter((glyph) => cells.includes(line.cells[glyph.cell]) && inherits(line.cells[glyph.cell]));
+    if (glyphs.length > 0) {
+      const bounds = glyphs.map(({ metrics, baselineY }) => {
+        const scale = size / metrics.size;
+        const ascent = metrics.ascent * scale;
+        const leading = metrics.descent === undefined ? 0 : (size * lineHeight - ascent - metrics.descent * scale) / 2;
+        return baselineY - ascent - leading;
+      });
+      top = Math.min(...bounds);
+      bottom = Math.max(...bounds) + size * lineHeight;
+    }
+  }
+  return [y + top, y + bottom];
 }
 
 /**

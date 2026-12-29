@@ -83,6 +83,28 @@ describe('the frame of an animated document', () => {
     expect(framed([node], { 'a.font-size': to(0, 48) })).toEqual(framed([text()], { 'a.font-size': to(16, 48) }));
   });
 
+  it('frames run sizing and tracking from their own advances', () => {
+    const layoutFor = (advance: number) => () => ({
+      x: 0, y: 0, laid: { bounds: { width: advance * 2, height: 16 }, lines: [{
+        x0: 0, x1: advance * 2, y0: 0, y1: 16, baselineY: 12, srcEnd: 2,
+        cells: [{ srcIndex: 0, x: 0, advance }, { srcIndex: 1, x: advance, advance }],
+      }] },
+    }) as unknown as TextPoseLayout;
+    const grow = { 'a.font-size': to(16, 32) };
+    expect.soft(framed([text({ width: 20, runs: [{ text: 'Hi', fontSize: 16 }] })], grow, { textLayout: layoutFor(10) }))
+      .toEqual(box(0, 0, 20, 20));
+    expect.soft(framed([text({ width: 20, runs: [{ text: 'H', fontSize: 16 }, { text: 'i' }] })], grow, { textLayout: layoutFor(10) }).right)
+      .toBe(30);
+    expect.soft(framed([text({ width: 16, runs: [{ text: 'Hi', letterSpacing: -2 }] })], grow, { textLayout: layoutFor(8) }).right)
+      .toBe(36);
+    const track = { 'a.letter-spacing': to(0, -24) };
+    for (const [align, expected] of [
+      ['left', box(-28, 0, 20, 20)], ['center', box(-4, 0, 34, 20)], ['right', box(0, 0, 58, 20)],
+    ] as const) {
+      expect.soft(framed([text({ width: 20, style: { fontSize: 16, align } })], track, { textLayout: layoutFor(10) })).toEqual(expected);
+    }
+  });
+
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {
     expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
     expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));

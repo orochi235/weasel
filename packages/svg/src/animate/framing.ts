@@ -11,7 +11,7 @@ import { fitSvgBounds } from '../write/serializeBounds';
 import { textInkBox, type TextLayoutOf } from '../text/textBounds';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 import { easingRange } from './easing';
-import { grownLines } from './grownLines';
+import { grownLines, type Range } from './grownLines';
 import { resolveLengthSum } from './lengthSum';
 import { lerpFor } from './lerpFor';
 import type { ClipPlan, PlannedTrack } from './plan';
@@ -24,8 +24,16 @@ type Moves = ReadonlyMap<string, Move>;
 const valuesAt = (moves: Moves, prop: string): readonly Value[] => moves.get(prop)?.values ?? [];
 const additionsAt = (moves: Moves, prop: string): readonly Value[][] => moves.get(prop)?.additions ?? [];
 
-function addedTo(moves: Moves, prop: string, resolve: (values: readonly Value[]) => number[]): number {
-  return additionsAt(moves, prop).reduce((sum, values) => sum + Math.max(0, ...resolve(values)), 0);
+function addedTo(moves: Moves, prop: string, resolve: (values: readonly Value[]) => number[], extreme = Math.max): number {
+  return additionsAt(moves, prop).reduce((sum, values) => sum + extreme(0, ...resolve(values)), 0);
+}
+
+function rangeOf(moves: Moves, prop: string, rest: number, resolve: (values: readonly Value[]) => number[]): Range {
+  const given = resolve(valuesAt(moves, prop));
+  return [
+    Math.min(rest, ...given) + addedTo(moves, prop, resolve, Math.min),
+    Math.max(rest, ...given) + addedTo(moves, prop, resolve),
+  ];
 }
 
 const STROKE_PROPS: ReadonlySet<string> = new Set(['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset']);
@@ -186,32 +194,23 @@ function copied<T extends SvgNode>(origins: Origins, node: SvgNode, copy: T): T 
 
 function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c: StateContext): SvgNode[] {
   const { layoutOf, origins, leftOut } = c;
-  const sizesOf = (values: readonly Value[]) => fontSizesOf(values, above, leftOut);
-  const added = addedTo(moves, 'font-size', sizesOf);
-  const given = sizesOf(valuesAt(moves, 'font-size'));
-  const sizes = added > 0 ? [...given, resolveTextStyle(node.style).fontSize].map((n) => n + added) : given;
-  // Its own lengths in em are of its own size, at its largest.
-  const em = Math.max(resolveTextStyle(node.style).fontSize, ...sizes);
+  const font = resolveTextStyle(node.style).fontSize;
+  const [least, largest] = rangeOf(moves, 'font-size', font, (values) => fontSizesOf(values, above, leftOut));
+  const sizes: Range = [Math.max(0, least), Math.max(0, largest)];
+  const em = sizes[1];
   const base = node.stroke?.paint ? node.stroke : paints(moves, 'stroke') ? { ...node.stroke, paint: BLACK } : undefined;
   const strokes = base ? widestOf(base, moves, em, leftOut) : [node.stroke];
   const states = strokes.map((stroke): SvgTextNode => copied(origins, node, { ...node, stroke }));
-  // An amount added onto a spacing is added onto the most it is otherwise given or rests at.
-  const spacingOf = (prop: string, rest: number): number | undefined => {
-    const lengths = (values: readonly Value[]) => lengthsOf(values, prop, em, leftOut);
-    const given = lengths(valuesAt(moves, prop));
-    const added = addedTo(moves, prop, lengths);
-    return given.length === 0 && added === 0 ? undefined : Math.max(rest, ...given) + added;
-  };
-  const restLetter = resolveScreenLength(node.style?.letterSpacing ?? 0, 1);
-  const letter = spacingOf('letter-spacing', restLetter);
+  const spacingOf = (prop: string, rest: number): Range => rangeOf(moves, prop, rest, (values) =>
+    sizes.flatMap((size) => lengthsOf(values, prop, size, leftOut)));
+  if (![...FONT_PROPS].some((prop) => moves.has(prop))) return states;
+  const letter = spacingOf('letter-spacing', resolveScreenLength(node.style?.letterSpacing ?? 0, 1));
   const word = spacingOf('word-spacing', 0);
-  if (sizes.length === 0 && letter === undefined && word === undefined) return states;
   const frame = poseFrameOf(node);
   const boxes = states.map((state): SvgPathNode => {
-    const largest = Math.max(0, ...sizes);
-    const fromZero = largest > 0 && resolveTextStyle(state.style).fontSize === 0;
+    const fromZero = largest > 0 && font === 0;
     const measured = fromZero ? { ...state, style: { ...state.style, fontSize: DEFAULT_FONT_SIZE } } : state;
-    const { box, pxReach } = grownLines(measured, textInkBox(measured, fromZero ? undefined : layoutOf), largest, { letter: letter ?? restLetter, word: word ?? 0 });
+    const { box, pxReach } = grownLines(measured, textInkBox(measured, fromZero ? undefined : layoutOf), sizes, { letter, word });
     return {
       kind: 'path', path: rectPath(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY), fill: BLACK,
       ...(pxReach > 0 ? { stroke: { paint: BLACK, width: { px: 2 * pxReach } } } : {}),
