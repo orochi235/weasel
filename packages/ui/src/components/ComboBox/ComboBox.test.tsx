@@ -297,6 +297,20 @@ describe('ComboBox async surface', () => {
     expect(await screen.findByText('No parts')).toBeTruthy();
   });
 
+  it('honors an explicit empty-collection setting with server filtering', async () => {
+    const user = userEvent.setup();
+    const at = (options: typeof OPTIONS) => (
+      <ComboBox label="Part" options={options} filter="none" allowsEmptyCollection={false} emptyLabel="No parts" />
+    );
+    const { rerender } = render(at(OPTIONS));
+    await user.tab();
+    await user.keyboard('br');
+    await screen.findByRole('listbox');
+    rerender(at([]));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.queryByText('No parts')).toBeNull();
+  });
+
   it('claims no empty result while the first load is in flight', async () => {
     const user = userEvent.setup();
     render(<ComboBox label="Part" options={[]} filter="none" emptyLabel="No parts" loading />);

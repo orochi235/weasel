@@ -1,5 +1,6 @@
 import { useCallback, useRef, type InputHTMLAttributes, type ReactElement, type RefObject } from 'react';
 import type { Edit } from '@weasel-js/ui-input';
+import { useAttachRef } from '../../useAttachRef';
 import { useControlEdits } from '../../useControlEdits';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { usePickerClose } from './usePickerClose';
@@ -30,6 +31,7 @@ export interface ColorChipProps
   onCancel?: () => void;
   /** Drop every pick: the chip is disabled or read-only. */
   refuses?: boolean;
+  editOwner?: number;
   /** Set to the native input while it is mounted. */
   inputRef?: RefObject<HTMLInputElement | null>;
 }
@@ -42,7 +44,7 @@ const sameHex = (a: string, b: string): boolean => a.toLowerCase() === b.toLower
  * does every paint editor built on it.
  */
 export function ColorChip(
-  { value, placeholder = false, onInput, onChange, onCancel, refuses = false, inputRef, onClick, ...input }: ColorChipProps,
+  { value, placeholder = false, onInput, onChange, onCancel, refuses = false, editOwner, inputRef, onClick, ...input }: ColorChipProps,
 ): ReactElement {
   const recordApplied = useRecordApplied();
   // The pick under way: its edit, and whether it began on a placeholder, which a gesture keeps though a preview makes
@@ -53,16 +55,17 @@ export function ColorChip(
     onInput: onInput && ((rgb) => onInput(rgb, began())),
     onChange: (rgb) => recordApplied(onChange(rgb, began()), rgb),
     onCancel,
-  }, { refuses });
+  }, { refuses, owner: editOwner });
   const picker = usePickerClose(close);
-  const ref = useCallback((el: HTMLInputElement | null) => {
+  const attach = useCallback((el: HTMLInputElement) => {
     if (inputRef) inputRef.current = el;
-    const off = picker(el);
+    picker(el);
     return () => {
       if (inputRef) inputRef.current = null;
-      off?.();
+      picker(null);
     };
   }, [picker, inputRef]);
+  const ref = useAttachRef(attach);
   function close(): void {
     // Ends where the edit has reached: what the owner wrote since the last tick, else that tick.
     pick.current?.edit.commit();

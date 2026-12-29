@@ -1,5 +1,5 @@
 export { Select, SelectItem, SelectSection } from './Select';
-export type { ListOption, RowSource } from '../listOption';
+export type { ListOption, ListSelection, RowSource } from '../listOption';
 export type {
   SelectProps,
   SelectItemProps,
