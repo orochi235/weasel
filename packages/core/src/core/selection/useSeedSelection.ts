@@ -4,7 +4,11 @@ import type { SelectionStore } from './selectionContract';
 
 const seeded = new WeakSet<SelectionStore>();
 
-/** @internal Seed a shared store once, in commit order across its consumers. */
+/**
+ * Seed a selection store with `initial` once, however many hooks and canvases share it: the first to commit with
+ * ids to give seeds it. A store already holding a selection keeps it, and one cleared later stays cleared.
+ * `snapshot` is the selection the caller rendered with.
+ */
 export function useSeedSelection(
   store: SelectionStore | undefined,
   initial: readonly string[] | undefined,
