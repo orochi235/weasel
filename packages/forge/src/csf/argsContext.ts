@@ -6,7 +6,6 @@ type Args = Record<string, unknown>;
 
 export interface LocalArg {
   overlay?: { value: unknown; covers: readonly string[]; resetTo?: string };
-  base?: { value: unknown };
 }
 
 export type LocalArgs = Record<string, LocalArg>;

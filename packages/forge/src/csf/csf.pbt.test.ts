@@ -118,7 +118,7 @@ describe('portSafePart and withUnsent', () => {
         const part = sentPart(v);
         if (part === null) {
           seen.count('nothing sent');
-          expect(withUnsent(null, v)).toBe(v);
+          expect(withUnsent(null, v)).toBeNull();
           return;
         }
         expect(isPortSafe(part.value)).toBe(true);

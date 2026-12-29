@@ -23,6 +23,14 @@ const isPath = (value: unknown): value is readonly string[] =>
 
 export const omissionMark = (path: readonly string[]) => ({ [UNSENT]: { omitted: path } });
 
+const REPLACEMENT = 'replacement';
+
+export const isReplacement = (value: object): boolean => markValue(value) === REPLACEMENT;
+
+export function markReplacement(value: object): void {
+  setOwn(value as Record<string, unknown>, UNSENT, REPLACEMENT);
+}
+
 /** The path of the original `v` stands for, or undefined where it carries no origin. */
 export function markOf(v: object): readonly string[] | undefined {
   const mark = markValue(v);

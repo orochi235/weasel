@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { ArgsContext, coverOf, type LocalArgs } from '../argsContext';
 import { isConfigArg } from '../configArg';
-import { isPortSafe, sentPart } from '../portSafe';
+import { isPortSafe, sentReplacement } from '../portSafe';
 import { getOwn, setOwn } from '@weasel-js/registry';
 
 type Args = Record<string, unknown>;
@@ -37,8 +37,8 @@ export function useArgs(): [
     for (const [key, value] of Object.entries(patch)) {
       const encoded = encode(key, value);
       if (encoded !== undefined && isConfigArg(key) && isPortSafe(encoded)) {
-        setLocal((prev) => ({ ...prev, [key]: { base: { value } } }));
-        send(key, sentPart(encoded)?.value);
+        setLocal((prev) => Object.hasOwn(prev, key) ? without(prev, [key]) : prev);
+        send(key, sentReplacement(encoded, getOwn(original, key)));
       } else {
         const overlay = { value, covers: cover(key) };
         setLocal((prev) => ({ ...prev, [key]: { ...getOwn(prev, key), overlay } }));

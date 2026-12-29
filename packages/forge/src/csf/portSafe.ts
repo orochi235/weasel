@@ -1,7 +1,7 @@
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
 import { isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
-import { copyWalkable, escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, isWalkable, markOf, omissionMark, unescapeKey, UNSENT } from './unsentMark';
+import { copyWalkable, escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, isReplacement, isWalkable, markOf, markReplacement, omissionMark, unescapeKey, UNSENT } from './unsentMark';
 
 function hasBuiltinPrototype(value: object, proto: object): boolean {
   const parent = Object.getPrototypeOf(proto);
@@ -141,6 +141,14 @@ export const portSafePart = (value: unknown): { value: unknown } | null => partO
  *  list row that left something behind is marked with where its original is. */
 export const sentPart = (value: unknown): { value: unknown } | null => partOf(value, true);
 
+/** A port-safe write from the story owns its entire value. */
+export function sentReplacement(value: unknown, original: unknown): unknown {
+  if (!isBranch(value) || isPortSafe(original)) return sentPart(value)?.value;
+  const copy = escaped(value, new Map<object, object>()) as object;
+  markReplacement(copy);
+  return copy;
+}
+
 /** The projection at `path` under `plan`. */
 function planAt(plan: Projection, path: readonly string[]): Projection | undefined {
   let at: Projection | undefined = plan;
@@ -154,9 +162,8 @@ function planAt(plan: Projection, path: readonly string[]): Projection | undefin
  * nothing. An object `sent` holds in two places comes back as one.
  */
 export function withUnsent(sent: unknown, original: unknown): unknown {
-  const root = project(original, true);
-  if (root.kind === 'omitted') return sent === null ? original : unmarked(sent);
-  return restoring(root, sent);
+  if (isBranch(sent) && isReplacement(sent)) return unmarked(sent);
+  return restoring(project(original, true), sent);
 }
 
 /** `sent`, a config value, as data alone: its marks taken off, and null for an entry that is only a mark. */
@@ -192,7 +199,7 @@ function restoring(root: Projection | undefined, value: unknown): unknown {
     const outer = split && rebuilt.get(split.original);
     if (split) rebuilt.set(split.original, out);
     for (const key of new Set([...(split?.children.keys() ?? []), ...Object.keys(sent)])) {
-      if (mark && key === UNSENT) continue;
+      if ((mark || isReplacement(sent)) && key === UNSENT) continue;
       const row = Array.isArray(sent) && arrayIndex(key);
       const child = row ? undefined : split?.children.get(key);
       if (Object.hasOwn(sent, key)) {

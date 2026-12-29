@@ -351,7 +351,6 @@ export function argsToSchema(
   matchers: ControlMatchers = {},
   local?: (config: Record<string, unknown>, trialId: string | null) => Readonly<Record<string, unknown>>,
   readGlobal?: ArgReader,
-  restoreBase?: (key: string, trialId: string | null) => { value: unknown } | undefined,
 ): ConfigSchema<unknown> {
   const nodes: Record<string, Leaf> = {};
   const choices = argChoices(argTypes);
@@ -361,7 +360,7 @@ export function argsToSchema(
     const held = getOwn(config, arg);
     const original = getOwn(args, arg);
     if (held === undefined) return original;
-    return restoreArg(held, getOwn(choices, arg), original, restoreBase?.(arg, trialId));
+    return restoreArg(held, getOwn(choices, arg), original);
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
     if (!isConfigArg(key)) continue;

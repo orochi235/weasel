@@ -20,7 +20,6 @@ import {
   appliedLocal,
   coverOf,
   createLocalsHolder,
-  type LocalArg,
   type LocalArgs,
   type LocalsHolder,
   StoryRoleContext,
@@ -167,48 +166,35 @@ function Scoped({
   }, [reports, trialId, render, local, holder]);
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
-  const { defaults } = scope;
   const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
-    const echoed = new Set<string>();
     for (const [key, writes] of pending) {
       const current = coverOf(getOwn(config, key));
       const at = writes.lastIndexOf(current);
-      if (at >= 0) echoed.add(key);
       if (at === writes.length - 1 || (at < 0 && current !== coverOf(getOwn(previous.current, key)))) {
         pending.delete(key);
       }
       else if (at >= 0) pending.set(key, writes.slice(at + 1));
     }
-    const before = previous.current;
-    const unsettled = new Set([...echoed, ...pending.keys()]);
     previous.current = config;
-    // The default, once the panel puts it back, stands for the story's own arg, not the object the story last wrote.
-    const restarts = (key: string, current: string): boolean =>
-      !unsettled.has(key) && Object.hasOwn(defaults, key) && current === coverOf(getOwn(defaults, key)) && current !== coverOf(getOwn(before, key));
     prune((prev) => {
       let changed = false;
       const next: LocalArgs = {};
       for (const [key, held] of Object.entries(prev)) {
         const current = coverOf(getOwn(config, key));
-        const { base, ...rest } = held;
-        const entry: LocalArg = base && restarts(key, current) ? rest : held;
-        if (entry !== held) changed = true;
-        if (!entry.base && !entry.overlay) continue;
-        const reset = entry.overlay?.resetTo === current && !pending.has(key);
-        const at = reset ? -1 : entry.overlay?.covers.lastIndexOf(current) ?? 0;
-        if (at === 0) setOwn(next, key, entry);
+        const { overlay } = held;
+        const reset = overlay?.resetTo === current && !pending.has(key);
+        const at = reset ? -1 : overlay?.covers.lastIndexOf(current) ?? -1;
+        if (at === 0) setOwn(next, key, held);
         else {
           changed = true;
-          if (entry.overlay && at > 0) {
-            setOwn(next, key, { ...entry, overlay: { ...entry.overlay, covers: entry.overlay.covers.slice(at) } });
-          } else if (entry.base) setOwn(next, key, { base: entry.base });
+          if (overlay && at > 0) setOwn(next, key, { overlay: { ...overlay, covers: overlay.covers.slice(at) } });
         }
       }
       return changed ? next : prev;
     });
-  }, [config, defaults, owns, pending, prune]);
+  }, [config, owns, pending, prune]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },
@@ -266,7 +252,6 @@ export function loadCsfModule(
       args, argTypes, isPlainObject(matchers) ? matchers : {},
       (config, trialId) => appliedLocal(holder.current(trialId), config),
       globalAnswers.read,
-      (key, trialId) => getOwn(holder.current(trialId), key)?.base,
     );
     const choices = argChoices(argTypes);
     const defaults = config.defaults() as Args;
@@ -274,14 +259,14 @@ export function loadCsfModule(
     const renderFn: CsfRender | undefined =
       render ?? (component ? (a) => createElement(component, a) : undefined);
 
-    const withArgs = (config: Args, local: LocalArgs): Args =>
+    const withArgs = (config: Args): Args =>
       Object.fromEntries(
         Object.entries(withoutUndefined(config)).map(([key, held]) => [
-          key, restoreArg(held, getOwn(choices, key), getOwn(args, key), getOwn(local, key)?.base),
+          key, restoreArg(held, getOwn(choices, key), getOwn(args, key)),
         ]),
       );
     const csfContext = (config: unknown, globals: StoryGlobals, local: LocalArgs = {}): CsfContext => ({
-      args: withoutUndefined({ ...args, ...withArgs(config as Args, local), ...appliedLocal(local, config as Args) }),
+      args: withoutUndefined({ ...args, ...withArgs(config as Args), ...appliedLocal(local, config as Args) }),
       globals: { ...globals, ...storyGlobals },
       parameters,
       title,

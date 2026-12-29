@@ -41,9 +41,8 @@ export function restoreArg(
   held: unknown,
   choice: OptionChoice | undefined,
   original: unknown,
-  base?: { value: unknown },
 ): unknown {
   const value = choiceValue(choice, held);
   if (choice && typeof held === 'string' && choice.labels.includes(held)) return value;
-  return withUnsent(value, base ? base.value : original);
+  return withUnsent(value, original);
 }
