@@ -12,7 +12,7 @@ import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
 import { finishColorPicksWithin } from '../ColorField/usePickerClose';
 import { stopTrack } from './stopTrack';
-import { addedStopColor } from './stopColors';
+import { addedStopColor, readableStopColor } from './stopColors';
 import { STOPS, stopPart } from './stopParts';
 import { useTrackEdit, type StopThumb } from './useTrackEdit';
 
@@ -29,7 +29,7 @@ function StopFace({ color, selected, dragged }: { color: string; selected: boole
       data-stop=""
       data-selected={selected ? '' : undefined}
       data-dragged={dragged ? '' : undefined}
-      style={{ '--stop': color } as CSSProperties}
+      style={{ '--stop': readableStopColor(color) } as CSSProperties}
     />
   );
 }

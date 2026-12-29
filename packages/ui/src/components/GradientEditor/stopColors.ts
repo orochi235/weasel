@@ -6,13 +6,17 @@ const UNREADABLE = '#000000ff';
 const readable = (color: string): boolean => tryParseColor(color) !== null;
 const colorOf = (stop: string | GradStop): string => (typeof stop === 'string' ? stop : stop.color);
 
-/** `ramp` with each stop color `parseColor` cannot read (a `var()`, `currentColor`, `lab()`) drawn as black, so the
- *  track can sample it; only CSS can draw such a color, and the ramp here is blended by hand. */
+/** The editor draws unreadable colors as black, as the color field does. */
+export function readableStopColor(color: string): string {
+  return readable(color) ? color : UNREADABLE;
+}
+
+/** The ramp with the same readable colors as the stop faces and fields. */
 export function readableRamp(ramp: ColorRamp): ColorRamp {
-  if (ramp.stops.every((stop) => readable(colorOf(stop)))) return ramp;
   const stops = ramp.stops.map((stop) => {
-    if (readable(colorOf(stop))) return stop;
-    return typeof stop === 'string' ? UNREADABLE : { ...stop, color: UNREADABLE };
+    const color = readableStopColor(colorOf(stop));
+    if (color === colorOf(stop)) return stop;
+    return typeof stop === 'string' ? color : { ...stop, color };
   });
   return { ...ramp, stops };
 }

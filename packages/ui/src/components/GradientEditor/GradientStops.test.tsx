@@ -235,7 +235,7 @@ describe('GradientEditor stops', () => {
     const commits = vi.fn();
     const odd: GradientPaint = { ...THREE, stops: [THREE.stops[0], { offset: 0.5, color }, THREE.stops[2]] };
     renderWithIcons(<Live initial={odd} commits={commits} />);
-    expect(handles()).toHaveLength(3);
+    expect(handles()[1].querySelector<HTMLElement>('[data-stop]')!.style.getPropertyValue('--stop')).toBe('#000000ff');
     fireEvent.focus(handle(2));
     fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
     // The stop nearest the new one lends its color as written, so a var() stays one.
