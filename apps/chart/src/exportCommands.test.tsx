@@ -70,6 +70,9 @@ beforeAll(() => {
   );
 });
 afterEach(() => {
+  // Undone while the app is mounted: unmounting saves the chart, and the next test opens what was saved.
+  act(() => { svgRename.cleanup(); });
+  svgRename.cleanup = () => {};
   cleanup();
   saved.length = 0;
   png.mockClear();
@@ -79,8 +82,6 @@ afterEach(() => {
   between.on = false;
   svgWarns.on = false;
   svgRename.on = false;
-  svgRename.cleanup();
-  svgRename.cleanup = () => {};
   chartPrefs().reset();
   localStorage.clear();
 });
