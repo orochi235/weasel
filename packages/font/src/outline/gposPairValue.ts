@@ -24,18 +24,48 @@ function deviceDelta(v: DataView, at: number, parent: number, deltaOf: ValueDelt
   }) ?? 0;
 }
 
-/** Whether a PairPos subtable starts at `sub`: format 1 or 2, with its header, the array that header sizes, and its
- *  Coverage table's header inside the table. */
-export function isPairPos(v: DataView, sub: number): boolean {
+/** Whether the structures needed to read pairs lie inside the table. */
+export function isPairPos(v: DataView, sub: number, spend: (steps: number) => void): boolean {
   return inRange(() => {
     const format = v.getUint16(sub);
-    const coverage = sub + v.getUint16(sub + 2);
-    const recordSize = valueSize(v.getUint16(sub + 4)) + valueSize(v.getUint16(sub + 6));
-    const end = format === 1 ? sub + 10 + v.getUint16(sub + 8) * 2
-      : format === 2 ? sub + 16 + v.getUint16(sub + 12) * v.getUint16(sub + 14) * recordSize
-        : Infinity;
-    return end <= v.byteLength && coverage + 4 <= v.byteLength;
+    const coverage = v.getUint16(sub + 2);
+    if (coverage === 0 || !readableGlyphArray(v, sub + coverage, false)) return false;
+    const valueBytes = valueSize(v.getUint16(sub + 4)) + valueSize(v.getUint16(sub + 6));
+    if (format === 1) {
+      const count = v.getUint16(sub + 8);
+      const offsets = sub + 10;
+      if (offsets + count * 2 > v.byteLength) return false;
+      for (let i = 0; i < count; i++) {
+        spend(1);
+        const set = pairSetAt(v, sub, i);
+        if (set !== null && (v.getUint16(set) === 0 || completePairs(v, set, valueBytes + 2) > 0)) return true;
+      }
+      return false;
+    }
+    if (format !== 2) return false;
+    const class1 = v.getUint16(sub + 8);
+    const class2 = v.getUint16(sub + 10);
+    const cells = v.getUint16(sub + 12) * v.getUint16(sub + 14);
+    return sub + 16 + cells * valueBytes <= v.byteLength
+      && class1 !== 0 && class2 !== 0
+      && readableGlyphArray(v, sub + class1, true) && readableGlyphArray(v, sub + class2, true);
   }) ?? false;
+}
+
+function readableGlyphArray(v: DataView, at: number, classDef: boolean): boolean {
+  const format = v.getUint16(at);
+  if (format !== 1 && format !== 2) return false;
+  const countAt = at + (format === 1 && classDef ? 4 : 2);
+  return countAt + 2 + v.getUint16(countAt) * (format === 1 ? 2 : 6) <= v.byteLength;
+}
+
+function pairSetAt(v: DataView, sub: number, covIndex: number): number | null {
+  const offset = v.getUint16(sub + 10 + covIndex * 2);
+  return offset !== 0 && sub + offset + 2 <= v.byteLength ? sub + offset : null;
+}
+
+function completePairs(v: DataView, set: number, recordSize: number): number {
+  return Math.min(v.getUint16(set), Math.floor((v.byteLength - set - 2) / recordSize));
 }
 
 /** The subtable's adjustment for this pair, or `null` when it does not apply: a pair whose record runs past the table
@@ -52,14 +82,15 @@ export function pairValue(
 
   if (format === 1) {
     if (covIndex >= v.getUint16(sub + 8)) return null;
-    const pairSet = sub + v.getUint16(sub + 10 + covIndex * 2);
+    const pairSet = pairSetAt(v, sub, covIndex);
+    if (pairSet === null) return null;
     let lo = 0;
-    let hi = v.getUint16(pairSet) - 1;
+    let hi = completePairs(v, pairSet, recordSize) - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       const rec = pairSet + 2 + mid * recordSize;
       const second = v.getUint16(rec);
-      if (second === right) return rec + recordSize <= v.byteLength ? xAdvance(v, rec + 2, vf1, pairSet, deltaOf) : null;
+      if (second === right) return xAdvance(v, rec + 2, vf1, pairSet, deltaOf);
       if (second < right) lo = mid + 1; else hi = mid - 1;
     }
     return null;

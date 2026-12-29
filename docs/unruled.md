@@ -11061,6 +11061,10 @@ Calls the lanes made without a ruling:
   in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
 - 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.
 
+- 2026-12-28 (the ruling's direction, scour fix 2437): a PairPos subtable with a cut Coverage or ClassDef array, or
+  with no readable PairSet in format 1, is passed over. An empty PairSet is readable, and complete records before a
+  cut PairSet record still apply (D36, D42, D44).
+
 ## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
 
 - 2026-12-27 (the ruling's direction, scour fix 2216): two params of an effect stage with one key, its `id` or else its

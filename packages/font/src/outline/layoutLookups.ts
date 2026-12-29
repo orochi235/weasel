@@ -151,7 +151,7 @@ export interface LayoutLookup {
  */
 export function layoutSubtables(
   v: DataView, lookupList: number, index: number, walked: Map<number, LayoutLookup>, spend: (steps: number) => void,
-  gdef: DataView | null, wanted: number, extension: number, readable: (v: DataView, sub: number) => boolean,
+  gdef: DataView | null, wanted: number, extension: number, readable: (v: DataView, sub: number, spend: (steps: number) => void) => boolean,
 ): LayoutLookup {
   let subtables: LayoutLookup = { offsets: [] };
   inRange(() => {
@@ -179,7 +179,7 @@ export function layoutSubtables(
         subType = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }
-      if (subType === wanted && readable(v, sub)) subtables.offsets.push(sub);
+      if (subType === wanted && readable(v, sub, spend)) subtables.offsets.push(sub);
     }
   });
   return subtables;

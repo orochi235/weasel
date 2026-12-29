@@ -101,9 +101,17 @@ describe('a kern lookup with a subtable that cannot be read', () => {
     expect(await kernsAV(lookupOf(9, [[...u16(2), ...u16(2), ...u32(8), ...pairOf(gidA, gidV, -50)]]))).toBe(-77);
   });
 
+  it('keeps complete pairs before a cut PairSet record', () => {
+    const sub = pairPos(2, -50);
+    sub.splice(18, 2, ...u16(3));
+    expect(gposPairKerning(sfntWithGpos(lookupOf(2, [sub])))?.(1, 2)).toBe(-50);
+  });
+
   it.each([
     ['its header', (s: number[]) => s.slice(0, 8)],
     ['its PairSet offsets', (s: number[]) => [...s.slice(0, 8), ...u16(200), ...s.slice(10)]],
+    ['its PairSet target', (s: number[]) => [...s.slice(0, 10), ...u16(200), ...s.slice(12)]],
+    ['its coverage glyph array', (s: number[]) => [...s.slice(0, 14), ...u16(200), ...s.slice(16)]],
     ['its coverage', (s: number[]) => [...s.slice(0, 2), ...u16(0x1000), ...s.slice(4)]],
     ['a format it does not have', (s: number[]) => [...u16(3), ...s.slice(2)]],
   ])('answers null for a font whose one pair subtable is cut short in %s', (_what, damage) => {
