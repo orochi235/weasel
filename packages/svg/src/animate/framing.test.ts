@@ -62,6 +62,11 @@ describe('the frame of an animated document', () => {
     expect(framed([dashed], { 'a.stroke-dashoffset': to(0, -45) })).toEqual(box(0, -2, 50, 2));
   });
 
+  it('resolves animated stroke widths against the path’s animated font size', () => {
+    expect(framed([path('M0 0L10 0', LINE)], { 'a.font-size': to(16, 40), 'a.stroke-width': to('1em', '2em') }))
+      .toEqual(box(0, -40, 10, 40));
+  });
+
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {
     expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
     expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));

@@ -245,7 +245,7 @@ function withStates(nodes: readonly SvgNode[], c: StateContext, above: Moves = S
       return [{ ...node, children: withStates(node.children, c, down, [...new Set([...sizes, ...resolved])]) } satisfies SvgGroupNode];
     }
     if (node.hidden || node.kind === 'image') return [node];
-    return [node, ...(node.kind === 'path' ? pathStates(node, moves, Math.max(...sizes), c.leftOut) : textStates(node, moves, sizes, c))];
+    return [node, ...(node.kind === 'path' ? pathStates(node, moves, Math.max(...sizes, ...fontSizesOf(moves, sizes, c.leftOut)), c.leftOut) : textStates(node, moves, sizes, c))];
   });
 }
 
