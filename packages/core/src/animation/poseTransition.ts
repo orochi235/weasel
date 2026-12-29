@@ -50,6 +50,7 @@ const exitsByDefault = (removal: PoseRemoval<unknown>): boolean => removal.origi
 /** The part of a scene a pose transition hears and reads. */
 export interface PoseTransitionScene<TPose, TNode = unknown> extends Pick<ScenePoseReports<TPose, TNode>, 'onPoseWrite'> {
   readonly overrides: Pick<PoseOverrides<TPose>, 'read'>;
+  get?(id: NodeId): unknown;
   subscribe?(listener: () => void): () => void;
 }
 
@@ -123,7 +124,7 @@ export function usePoseTransition<TPose, TNode = unknown>(
 ): Departures<TPose, TNode> {
   const latest = useLatest(seat);
   const on = !!seat;
-  const departures = useMemo(() => createDepartures<TPose, TNode>(), []);
+  const departures = useMemo(() => createDepartures<TPose, TNode>((id) => scene.get?.(id) !== undefined), [scene]);
   useEffect(() => {
     if (!on) return undefined;
     const unbind = bindPoseTransition(scene, () => latest.current, departures);
