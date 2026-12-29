@@ -289,13 +289,14 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
   get path(): Path | null {
     if (this.shown !== undefined) return pathAsPainted(this.shown, this.pose, this.pose);
     const { source, reading } = this;
-    return resolveDerivedPath(
+    const path = resolveDerivedPath(
       this.posed,
       depsAsRead(source, this.posed, reading),
       (depId) => source.childrenOf(depId),
       PATH_SLOT[reading],
       this.scene,
     );
+    return path && pathAsPainted(path, this.pose, this.pose);
   }
 
   get inherited(): InheritedPaint | undefined {

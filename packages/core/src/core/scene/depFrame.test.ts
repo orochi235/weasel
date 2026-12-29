@@ -35,8 +35,8 @@ describe('a derived path read across frames', () => {
     expect(framedDependency()).toEqual(linePath({ x: 100, y: 0 }, { x: 100, y: 20 }));
   });
 
-  it('is not scaled again by a dependency whose transform has no inverse', () => {
-    expect(framedDependency([0, 0, 0, 2])).toEqual(linePath({ x: 100, y: 0 }, { x: 100, y: 20 }));
+  it('applies a singular dependency transform before carrying the path across frames', () => {
+    expect(framedDependency([0, 0, 0, 2])).toEqual(linePath({ x: 105, y: -5 }, { x: 105, y: 35 }));
   });
 });
 
@@ -61,4 +61,15 @@ it('reads siblings as stored and outside dependencies in world under a singular 
     derivePose: (node, [a, b]) => ({ ...node.pose, x: a!.pose.x, y: b!.pose.x }),
   });
   expect(derivedDepOf(scene, reader)?.pose).toMatchObject({ x: 10, y: 30 });
+});
+
+it('reads a derived path with the turn of the node that paints it', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const mark = { kind: 'mark', layer: 'main', data: {} } as const;
+  const anchor = scene.add({ ...mark, pose: rect(0, 0) });
+  const line = scene.add({
+    ...mark, pose: { ...rect(0, 0), rotation: Math.PI / 2 }, dependsOn: [anchor],
+    derivePath: () => linePath({ x: 0, y: 5 }, { x: 10, y: 5 }),
+  });
+  expect(derivedDepOf(scene, line)?.path).toEqual(linePath({ x: 5, y: 0 }, { x: 5, y: 10 }));
 });
