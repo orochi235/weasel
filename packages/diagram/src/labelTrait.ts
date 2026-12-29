@@ -51,6 +51,7 @@ export interface LabelSpot {
   offset: number;
 }
 
+/** Where a drag leaves a label: its spot, and the run of the route `at` is measured along. */
 export type LabelDragSpot = LabelSpot & Pick<DiagramLabel, 'run'>;
 
 /** Where an edge label sits when neither the edge nor the scene says. */
