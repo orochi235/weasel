@@ -88,8 +88,9 @@ function recordTransformOp<TPose>(
 /** Where a move whose op is recorded goes: the pose the op left stored, which the scene may have rounded,
  *  for the move's own commit to leave alone. `opts.to` where the op moved nothing. */
 function recordMove<TPose>(
-  adapter: PoseAnimationAdapter<TPose>, target: Target<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1],
+  animator: Animator, adapter: PoseAnimationAdapter<TPose>, target: Target<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1],
 ): TPose {
+  if (!animator.canMove(target)) throw new Error('animator: this target is being moved by another animator');
   const before = target.committed();
   recordTransformOp(adapter, opts, before);
   return holds(target, before) ? opts.to : target.committed();
@@ -142,7 +143,7 @@ export function tweenPose<TPose>(
     // The op goes ahead of the move, whose commit it must not find in place, so a move the
     // animator would refuse is refused before anything is written.
     checkTargetTween(target, move);
-    move.to = recordMove(adapter, target, opts);
+    move.to = recordMove(animator, adapter, target, opts);
     return opts.rewind ? rewindingTween(animator, move, committed) : animator.tween<TPose>(move);
   }
   const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
@@ -194,7 +195,7 @@ export function springPose<TPose>(
       onDone: opts.onDone,
     };
     checkTargetSpring(target, move);
-    move.to = recordMove(adapter, target, opts);
+    move.to = recordMove(animator, adapter, target, opts);
     return opts.rewind ? rewindingSpring(animator, move, committed) : animator.spring<TPose>(move);
   }
   const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
