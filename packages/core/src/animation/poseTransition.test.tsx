@@ -144,3 +144,16 @@ describe('a pose transition', () => {
     expect(departures.shown()).toEqual([]);
   });
 });
+
+it('ends a settling glide covered by a live preview when the document pose changes', () => {
+  const { scene, transition, where } = setup();
+  bindPoseTransition(scene, () => ({ transition }));
+  scene.setPose(K, at(100));
+  const preview = { pose: at(50) };
+  scene.overrides.set(K, preview);
+  scene.setPose(K, at(200));
+  expect(where(K)).toBe(50);
+  scene.overrides.clear(K, preview);
+  expect(where(K)).toBe(200);
+});
+

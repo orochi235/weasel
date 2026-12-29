@@ -26,6 +26,7 @@ import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
 import { useEffectSourcesLayer } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Departures } from '../../animation/departures';
+import type { ReflowTransition } from '../../layout/types';
 import { usePoseTransition, type PoseTransitionSeat } from '../../animation/poseTransition';
 import { useSceneSlotLayers } from './useSceneSlotLayers';
 import { useSelectionOverlayLayer } from './useSelectionOverlayLayer';
@@ -56,6 +57,7 @@ interface SceneCanvasLayersArgs<TData, TLayer extends string, TPose> {
   planeOfNode: (id: string, view: View) => PlaneMap | null;
   /** `<SceneCanvas poseTransition>`, whose ghosts of removed nodes this draws. */
   poseTransition: PoseTransitionSeat<TPose> | null | undefined;
+  reflowTransition?: ReflowTransition<TPose> | null;
   /** Ids an in-flight gesture is ghosting. */
   previewIds: () => Iterable<string> | null;
   dispatcher: Dispatcher;
@@ -130,7 +132,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   });
   // Takes the scene-wired slot, so a ghosted derived node still resolves its path.
   const previewLayer = usePreviewGhostLayer<TData, TLayer, TPose>({ scene, sceneSlot, dispatcher });
-  const departures = usePoseTransition(scene, args.poseTransition);
+  const departures = usePoseTransition(scene, args.poseTransition, args.reflowTransition);
   const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures });
   const effectSourcesLayer = useEffectSourcesLayer(scene);
   const gestureSlot = merged.dispatcherOverlay;

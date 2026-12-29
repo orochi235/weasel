@@ -60,6 +60,40 @@ function stopRemoved<TPose>(t: ReflowTransition<TPose>, r: RemovedNode<TPose>): 
   for (const child of r.children) stopRemoved(t, child);
 }
 
+function followWrite<TPose>(
+  scene: PoseTransitionScene<TPose>,
+  w: PoseWrite<TPose>,
+  seat: PoseTransitionSeat<TPose> | null | undefined,
+  layout: ReflowTransition<TPose> | null | undefined,
+  returning: TPose | undefined,
+): void {
+  const id = w.id as string;
+  const t = seat?.transition;
+  let shown = scene.overrides.read(w.id)?.pose;
+  let handoff: TPose | undefined;
+  if (w.origin !== 'layout' && layout && layout !== t && layout.settling?.(id)) {
+    if (shown === layout.poseOf(id)) handoff = shown;
+    layout.stop(id);
+    shown = scene.overrides.read(w.id)?.pose;
+  }
+  if (!seat || !t) return;
+  const own = t.poseOf(id);
+  const animates = w.from === undefined
+    ? returning !== undefined || (seat.enters ?? entersByDefault)(w)
+    : (seat.glides ?? glidesByDefault)(w);
+  if (!animates || (shown !== undefined && shown !== own)) {
+    if (w.origin !== 'layout' && t.settling?.(id)) t.stop(id);
+    return;
+  }
+  if (handoff === undefined && shown !== undefined) {
+    if (t === layout && t.settling?.(id) === false) return;
+    t.settle(id);
+    return;
+  }
+  const from = handoff ?? w.from ?? returning ?? seat.enter?.(w.to);
+  if (from !== undefined) t.settle(id, { from });
+}
+
 /** Hand `scene`'s pose writes to the seat's transition, each gliding from the
  *  pose it was shown at. A node something else poses through an override — a
  *  drag's preview, another animation — is left to it. A write the seat does not
@@ -71,36 +105,21 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   scene: PoseTransitionScene<TPose, TNode>,
   seat: () => PoseTransitionSeat<TPose> | null | undefined,
   departures?: Departures<TPose, TNode>,
+  reflow?: () => ReflowTransition<TPose> | null | undefined,
 ): () => void {
   const unwrites = scene.onPoseWrite((writes, removed) => {
     // With no seat too: a node that is back is never shown beside its ghost.
     const back = new Map<string, TPose | undefined>();
     for (const w of writes) if (w.from === undefined) back.set(w.id as string, departures?.recall(w.id as string));
     const s = seat();
-    if (!s) return;
-    const glides = s.glides ?? glidesByDefault;
-    const t = s.transition;
+    const layout = reflow?.();
     for (const r of removed) {
-      stopRemoved(t, r);
-      if (s.exit && departures && (s.exits ?? exitsByDefault)(r)) departures.leave(r, s.exit, t);
+      if (layout && layout !== s?.transition) stopRemoved(layout, r);
+      if (!s) continue;
+      stopRemoved(s.transition, r);
+      if (s.exit && departures && (s.exits ?? exitsByDefault)(r)) departures.leave(r, s.exit, s.transition);
     }
-    for (const w of writes) {
-      const id = w.id as string;
-      const returning = back.get(id);
-      const animates = w.from === undefined ? returning !== undefined || (s.enters ?? entersByDefault)(w) : glides(w);
-      if (!animates) {
-        if (w.origin !== 'layout' && t.settling?.(id)) t.stop(id);
-        continue;
-      }
-      // One already gliding turns toward the new pose from where it is shown.
-      if (t.poseOf(id) !== undefined) {
-        t.settle(id);
-        continue;
-      }
-      if (scene.overrides.read(w.id as NodeId)?.pose !== undefined) continue;
-      const from = w.from ?? returning ?? s.enter?.(w.to);
-      if (from !== undefined) t.settle(id, { from });
-    }
+    for (const w of writes) followWrite(scene, w, s, layout, back.get(w.id as string));
   });
   let loaded = loadVersion(scene);
   const unchanges = departures && scene.subscribe?.(() => {
@@ -121,18 +140,20 @@ export function bindPoseTransition<TPose, TNode = unknown>(
 export function usePoseTransition<TPose, TNode = unknown>(
   scene: PoseTransitionScene<TPose, TNode>,
   seat: PoseTransitionSeat<TPose> | null | undefined,
+  reflow?: ReflowTransition<TPose> | null,
 ): Departures<TPose, TNode> {
   const latest = useLatest(seat);
-  const on = !!seat;
+  const layout = useLatest(reflow);
+  const on = !!seat || !!reflow;
   const departures = useMemo(() => createDepartures<TPose, TNode>((id) => scene.get?.(id) !== undefined), [scene]);
   useEffect(() => {
     if (!on) return undefined;
-    const unbind = bindPoseTransition(scene, () => latest.current, departures);
+    const unbind = bindPoseTransition(scene, () => latest.current, departures, () => layout.current);
     return () => {
       unbind();
       // Nothing is left to hear one of their nodes come back.
       departures.dispose();
     };
-  }, [on, scene, latest, departures]);
+  }, [on, scene, latest, departures, layout]);
   return departures;
 }
