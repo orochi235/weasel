@@ -57,3 +57,11 @@ it('keeps distinct crossings close in parameter on a long edge', () => {
   const index = createPathSnapIndex([pathFromD('M-1 -1.0005 L1000000 1000000 L-1000000 0 L0 -1000000 Z')]);
   expect(index.targets('quadrant').filter(({ x, y }) => Math.hypot(x, y) < 0.001)).toHaveLength(2);
 });
+
+it('keeps a centerline crossing distinct from the nearby joint of a long edge', () => {
+  const index = createPathSnapIndex([pathFromD('M-1000000 -1000000 L0.0005 0 L1000000 1000000 L-1000000 1000000 Z')]);
+  const nearby = index.targets('quadrant').filter(({ x, y }) => Math.hypot(x, y) < 0.001);
+  expect(nearby).toHaveLength(2);
+  expect(nearby.some(({ y }) => y === 0)).toBe(true);
+  expect(nearby.some(({ y }) => y < -0.0004)).toBe(true);
+});
