@@ -47,7 +47,7 @@ function dividersOf(rows: readonly Row[]): BodyDivider[] {
   return rows.flatMap((r, index) => (r.kind !== 'divider' ? [] : [r.inset === undefined ? { index } : { index, inset: r.inset }]));
 }
 
-type TextData = {
+export type TextData = {
   text?: unknown; bodyRow?: unknown; bodyAside?: unknown; bodyField?: unknown;
   style?: { fontSize?: number; fontFamily?: string; fontWeight?: number; fontStyle?: string; letterSpacing?: number };
 };
@@ -62,7 +62,7 @@ export interface RelayoutScene {
   isLocked?(id: never): boolean;
 }
 
-const rowStyle = (s: TextData['style']): RowTextStyle => ({
+export const rowStyle = (s: TextData['style']): RowTextStyle => ({
   ...(s?.fontSize !== undefined ? { fontSize: s.fontSize } : {}),
   ...(s?.fontFamily !== undefined ? { fontFamily: s.fontFamily } : {}),
   ...(s?.fontWeight === 700 ? { bold: true } : s?.fontWeight !== undefined && s.fontWeight !== 400 ? { weight: s.fontWeight } : {}),

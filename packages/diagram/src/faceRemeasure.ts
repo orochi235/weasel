@@ -8,6 +8,7 @@ import { faceGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import type { Scene, AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from './bodyRelayout';
+import { clusterHeadings, headingLocked, reflowHeadings } from './clusterHeading';
 import { fitConnectorText } from './labels/fit';
 import { diagramLabelOf } from './labelTrait';
 import { offPageTagOf } from './offPage/trait';
@@ -46,6 +47,8 @@ export function remeasureText<TPose>(scene: Scene<unknown, string, TPose>, opts:
   sc.untracked(() => {
     relayoutBodies(sc as unknown as RelayoutScene, bodies, opts.measure);
     fitConnectorText(sc, labels, opts.measure);
+    const headings = clusterHeadings(sc);
+    reflowHeadings(sc, headings, headings.keys(), opts.measure);
     redrawSequences(sc, opts);
   });
 }
@@ -62,6 +65,9 @@ function lockedText(sc: AnyScene): Map<string, () => boolean> {
         ? () => sc.isLocked(id as never)
         : sequenceRootOf(node) !== null ? () => sequenceLocked(sc, id) : null;
     if (locked?.() === true) held.set(id, locked);
+  }
+  for (const [id, lines] of clusterHeadings(sc)) {
+    if (headingLocked(sc, id, lines)) held.set(id, () => headingLocked(sc, id, clusterHeadings(sc).get(id) ?? []));
   }
   return held;
 }

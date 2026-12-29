@@ -60,13 +60,24 @@ function headingOf(
       ...(row.kind === 'field' ? { field: row.label } : {}),
     })),
   ];
+  return stackHeading(texts.map((t) => ({ ...t, ...measureRowText(t.text, t.style ?? {}, measure) })), gap);
+}
+
+/** Stack measured heading lines at a uniform gap. */
+export function stackHeading<T extends { height: number }>(lines: readonly T[], gap: number): (T & { y: number })[] {
   let y = 0;
-  return texts.map((t) => {
-    const size = measureRowText(t.text, t.style ?? {}, measure);
-    const line = { ...t, ...size, y };
-    y += size.height + gap;
-    return line;
+  return lines.map((line) => {
+    const placed = { ...line, y };
+    y += line.height + gap;
+    return placed;
   });
+}
+
+/** The box's insets and width to accommodate a measured heading. */
+export function headingRoom(heading: readonly { y: number; width: number; height: number }[], pad: number) {
+  const last = heading.at(-1);
+  const inset = { top: pad + (last ? last.y + last.height + pad / 2 : 0), right: pad, bottom: pad, left: pad };
+  return { inset, ...(last ? { minWidth: clusterMinWidth(maxOf(heading, (line) => line.width), pad) } : {}) };
 }
 
 /** The width a cluster's box needs to hold a title `title` wide, `pad` in from either side. */
@@ -102,12 +113,8 @@ export function resolveClusters(
     const cluster = declared.get(g.id)!;
     const pad = cluster.padding ?? opts.padding;
     const heading = headingOf(cluster, opts.measure, opts.gap);
-    const last = heading.at(-1);
-    // The heading sits in the top inset, half a pad above what the box holds.
-    const inset = { top: pad + (last ? last.y + last.height + pad / 2 : 0), right: pad, bottom: pad, left: pad };
     return {
-      cluster, direct: g.direct, members: g.members, inset, pad, heading,
-      ...(last ? { minWidth: clusterMinWidth(maxOf(heading, (l) => l.width), pad) } : {}),
+      cluster, direct: g.direct, members: g.members, pad, heading, ...headingRoom(heading, pad),
       ...(g.parent !== undefined ? { parent: g.parent } : {}),
     };
   });

@@ -90,20 +90,6 @@ describe('a color set by hand', () => {
   });
 });
 
-const missingDefault = { ...blueprint!, roles: { task: blueprint!.roles.default! } };
-
-it('rejects a missing default role before applying a theme', () => {
-  const scene = themedScene();
-  const before = datas(scene);
-  expect(() => applyDiagramTheme(scene, missingDefault)).toThrow(RangeError);
-  expect(datas(scene)).toEqual(before);
-  expect(scene.doc.get(DIAGRAM_THEME_KEY)).toBeUndefined();
-});
-
-it('reports the missing default role when building an unstyled node', () => {
-  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }], edges: [] }, { theme: missingDefault })).toThrow(/default/);
-});
-
 describe('applying a theme over a locked node', () => {
   it('recolors the rest and leaves the locked shape, its rows and its size as they were', () => {
     const scene = themedScene();

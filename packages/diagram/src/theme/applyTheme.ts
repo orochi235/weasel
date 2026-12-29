@@ -6,6 +6,7 @@ import type { AnyScene } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
 import type { MeasureRowText } from '../body';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { clusterHeadings, headingLocked, reflowHeadings } from '../clusterHeading';
 import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
@@ -64,6 +65,9 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
   const bodies: string[] = [];
   const refaced: string[] = [];
   const held = new Map<string, boolean>();
+  const headings = clusterHeadings(scene);
+  const headingOwners = new Map([...headings].flatMap(([owner, lines]) => lines.map((line) => [line.id, owner] as const)));
+  const resizedHeadings = new Set<string>();
   const heldBody = (id: string): boolean => {
     if (!held.has(id)) held.set(id, bodyRelayoutLocked(scene as unknown as RelayoutScene, id));
     return held.get(id)!;
@@ -72,11 +76,13 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
     if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
     if (faceChanged(node.data as Faced, data as Faced)) {
-      if (node.parent !== null && heldBody(node.parent)) {
+      const cluster = headingOwners.get(id);
+      if ((node.parent !== null && heldBody(node.parent)) || (cluster !== undefined && headingLocked(scene, cluster, headings.get(cluster)!))) {
         const colored = inOldFace(node.data as Data, data as Data);
         if (colored !== null) scene.update(id as never, { data: colored });
         continue;
       }
+      if (cluster !== undefined) resizedHeadings.add(cluster);
       refaced.push(id);
       if (node.parent !== null) bodies.push(node.parent);
     }
@@ -84,6 +90,7 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
   }
   relayoutBodies(scene as unknown as RelayoutScene, bodies, measure);
   fitConnectorText(scene, refaced, measure);
+  reflowHeadings(scene, headings, resizedHeadings, measure);
 }
 
 /** Options for {@link applyDiagramTheme}. */
