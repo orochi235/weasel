@@ -48,7 +48,7 @@ export interface EditAnchorsDep {
    *  actions can capture origin state at gesture-start and synthesize a
    *  matching `previewPose` / `previewData` during `onMove`. Returns null when
    *  the node is gone. */
-  getNodeShape(id: string): { pose: unknown; data: unknown } | null;
+  getNodeShape(id: string): { pose: unknown; data: unknown; layer?: string } | null;
   /** The pose node `id` stores for the world pose `worldPose`: different
    *  where a container's frame holds it. Absent, the world pose is stored. */
   storedPose?(id: string, worldPose: unknown): unknown;
@@ -87,7 +87,7 @@ export interface EditAnchorsDep {
    *  commit. */
   editedShapes?(
     id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[],
-  ): ReadonlyMap<string, { pose: unknown; data: unknown } | null> | null;
+  ): ReadonlyMap<string, { pose: unknown; data: unknown; layer?: string } | null> | null;
 
   /**
    * Anchors currently selected within the edited path, as **flat anchor
