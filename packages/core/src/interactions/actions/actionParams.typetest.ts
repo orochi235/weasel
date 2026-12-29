@@ -14,6 +14,7 @@ declare const registry: ActionsRegistry;
 declare const size: () => number;
 declare const runtimeId: string;
 const spec = { kind: 'click' } as const;
+bindAction(spec, 'present.go', { params: { end: 'last' } });
 
 // An action `defineAction` made is an `Action`, its id kept.
 const registered: Action = stampAction;

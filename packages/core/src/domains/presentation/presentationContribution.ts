@@ -13,7 +13,7 @@ import { PRESENTATION_GROUP } from '../../interactions/actions/actionGroups';
 export const PRESENTATION_ID = 'weasel-presentation';
 /** Steps through the page order: params `{ by }` or `{ end: 'first' | 'last' }`, one variant each. */
 export const PRESENT_STEP_ACTION_ID = 'present.step';
-/** Shows one page: params `{ to }`, its id or its index; `'first'` and `'last'` are ends only where no page has that id. */
+/** Shows one page: `{ to }` names its id or index and `{ end }` names the first or last page regardless of id. */
 export const PRESENT_GO_ACTION_ID = 'present.go';
 
 /** What {@link createPresentationContribution} takes. */
