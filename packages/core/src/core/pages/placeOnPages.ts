@@ -126,7 +126,7 @@ function relaysOut(was: PageRunInfo | undefined, info: PageRunInfo): boolean {
   return was?.direction !== info.direction || was?.gap !== info.gap || was?.align !== info.align;
 }
 
-export const writePageRunInfo = Symbol('writePageRunInfo');
+export const PAGE_PLACES_WRITTEN_BY_EDIT = Symbol('PAGE_PLACES_WRITTEN_BY_EDIT');
 
 /** `methods`, a scene's edits, with a `setPageRun` that, when it changes how the pages are laid out, writes each
  *  page's new place in the same batch, so what reads the pages before the layout pass reads the new layout; and
@@ -134,9 +134,13 @@ export const writePageRunInfo = Symbol('writePageRunInfo');
  *  (`placeOnPages`), against those new places. One undo entry either way. */
 export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M extends {
   setPageRun(id: NodeId, info: PageRunInfo | null): void;
-}>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M & { [writePageRunInfo]: M['setPageRun'] } {
+}>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M {
   const write = methods.setPageRun;
-  const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
+  const setPageRun = (id: NodeId, info: PageRunInfo | null, places?: typeof PAGE_PLACES_WRITTEN_BY_EDIT): void => {
+    if (places === PAGE_PLACES_WRITTEN_BY_EDIT) {
+      write(id, info);
+      return;
+    }
     const scene = sceneOf();
     const s = scene as unknown as AnyScene;
     const was = scene.get(id)?.pageRun;
@@ -157,7 +161,7 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
       if (closes) placeOnPages(scene, scene.roots.filter((root) => root !== id));
     });
   };
-  return { ...methods, setPageRun, [writePageRunInfo]: write };
+  return { ...methods, setPageRun };
 }
 
 /** Add `specs`, placed in world space, and put each root among them on its page (`placeOnPages`, with
