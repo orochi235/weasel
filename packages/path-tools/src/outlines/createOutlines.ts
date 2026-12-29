@@ -114,7 +114,7 @@ export type CreateOutlinesResult =
   | { kind: 'applied'; resultIds: string[] }
   /** Nothing selected has an outline that inks, or every node that has one
    *  is `held`: see {@link CreateOutlinesReads.getScene}. */
-  | { kind: 'noop'; reason: 'no-outlines' | 'held' }
+  | { kind: 'noop'; reason: 'no-outlines' | 'held' | 'refused' }
   /** Some selected node's outline could not be built; nothing was changed. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
 

@@ -23,8 +23,9 @@ export function dispatchApplyBatch<A>(
   adapter: A,
   ops: Op[],
   label?: string,
-): void {
-  const a = adapter as { applyOps?: (ops: Op[], label?: string) => void };
-  if (a.applyOps) a.applyOps(ops, label);
-  else applyOpsTo(adapter, ops, label);
+): boolean {
+  const a = adapter as { applyOps?: (ops: Op[], label?: string) => void | boolean };
+  if (a.applyOps) return a.applyOps(ops, label) !== false;
+  applyOpsTo(adapter, ops, label);
+  return true;
 }

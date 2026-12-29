@@ -11714,3 +11714,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction, scour fix 2495): Merge unites operands with equal bounds-relative fills only
   when the fills share a bounds box and transform. This keeps a gradient or pattern from stretching across
   previously separate boxes.
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): A Boolean or outline batch refused by the adapter returns
+  `{ kind: 'noop', reason: 'refused' }`. A refused paste leaves the cascade where it was and never reports new IDs.

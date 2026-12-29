@@ -97,13 +97,15 @@ function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { t
   const result = materializePaste(adapter, { items: nodes }, {
     currentSelection: [...ctx.operands.get()],
     dropPoint: ctx.point,
-    onOmitted: ctx.clipboard?.onOmitted,
-    collectOmitted: ctx.clipboard?.onPaste !== undefined,
+    collectOmitted: ctx.clipboard?.onOmitted !== undefined || ctx.clipboard?.onPaste !== undefined,
     ...(cell ? { run: cell.run, key: pasteKeyOfWireText(text) } : {}),
   });
   if (!result) return;
-  ctx.applyOps(result.ops, 'Paste');
-  ctx.operands.set(result.newIds as NodeId[]);
-  if (cell) cell.run = result.run;
-  ctx.clipboard?.onPaste?.(result.newIds as NodeId[], result.omitted);
+  const applied = result.ops.length > 0 && ctx.applyOps(result.ops, 'Paste') !== false;
+  if (applied) {
+    ctx.operands.set(result.newIds as NodeId[]);
+    if (cell) cell.run = result.run;
+  }
+  if (result.omitted.length > 0) ctx.clipboard?.onOmitted?.(result.omitted);
+  if (applied) ctx.clipboard?.onPaste?.(result.newIds as NodeId[], result.omitted);
 }

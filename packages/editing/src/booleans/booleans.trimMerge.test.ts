@@ -65,6 +65,15 @@ describe('applyBooleanOp: trim and merge', () => {
     expect(h.made.map((piece) => piece.span)).toEqual(['0..10', '20..30']);
   });
 
+  it('reports when the adapter refuses the batch', () => {
+    const h = harness([
+      { id: 'a', path: rect(0, 0, 10, 10) },
+      { id: 'b', path: rect(5, 0, 10, 10) },
+    ]);
+    h.adapter.applyOps = () => false;
+    expect(applyBooleanOp(h.adapter, 'union')).toEqual({ kind: 'noop', reason: 'refused' });
+  });
+
   it('merge: an adapter that reports no paint gets a trim', () => {
     const h = harness([
       { id: 'a', path: rect(0, 0, 10, 10) },

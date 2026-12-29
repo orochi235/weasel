@@ -188,6 +188,7 @@ sources' paths as you like, and commit. The Shape Builder is built on them.
 | `{ kind: 'applied', resultIds }` | It committed. |
 | `{ kind: 'noop', reason: 'no-paths' }` | Fewer than two operands, or none. |
 | `{ kind: 'noop', reason: 'too-few-for-subtract' }` | Subtract with one operand. |
+| `{ kind: 'noop', reason: 'refused' }` | The adapter refused the batch. |
 | `{ kind: 'noop', reason: 'empty-result' }` | The operation left no piece. |
 | `{ kind: 'noop', reason: 'operands-changed' }` | `commitBooleanPieces` found a source changed since its operands were read. Nothing changed: the pieces were cut from the old geometry. |
 | `{ kind: 'failed', reason: 'outlines', error }` | An operand's outline could not be built (`NodeOutlineError`). Nothing changed: dropping the operand would commit a different shape than asked. |

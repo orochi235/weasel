@@ -48,7 +48,7 @@ export interface IngestCtx {
    *  coordinates: world on a 2D canvas, screen in a 3D host. */
   snap?: SnapDep;
   /** Raw op commit for handlers that build their own ops. */
-  applyOps(ops: Op[], label?: string): void;
+  applyOps(ops: Op[], label?: string): void | boolean;
   scene: Scene<unknown, string, unknown>;
   /** What the ingest acts on; it hands what it places back here. */
   operands: OperandsDep;

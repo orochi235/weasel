@@ -80,14 +80,16 @@ export function useClipboardOps<TNode extends { id: string }>(
     const result = materializePaste(a, { items: [...items] }, {
       currentSelection: selected(),
       dropPoint: at.dropPoint,
-      onOmitted: omitted,
-      collectOmitted: pasted !== undefined,
+      collectOmitted: omitted !== undefined || pasted !== undefined,
       run: cell.run,
       key: copyKey.current,
     });
-    if (!result) return null;
-    dispatchApplyBatch(a, result.ops, label);
+    if (!result || result.ops.length === 0 || !dispatchApplyBatch(a, result.ops, label)) {
+      omitted?.(result?.omitted ?? []);
+      return null;
+    }
     cell.run = result.run;
+    if (result.omitted.length > 0) omitted?.(result.omitted);
     omittedLast.current = result.omitted;
     return { ids: result.newIds, items };
   }, [live]);

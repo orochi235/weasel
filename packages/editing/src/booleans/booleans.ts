@@ -105,6 +105,7 @@ export type BooleanOpResult =
   /** A source of saved operands is gone, no longer an operand, or gives another path or paint than it did when
    *  they were read. Nothing was changed: pieces cut from the old geometry would overwrite the edit. */
   | { kind: 'noop'; reason: 'operands-changed' }
+  | { kind: 'noop'; reason: 'refused' }
   /** An operand's outline could not be built. Nothing was changed: an op that
    *  quietly dropped the operand would commit a different shape than asked. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
@@ -231,5 +232,6 @@ export function applyBooleanOp(
   if ('kind' in plan) return plan;
   const { entries, pieces } = plan;
   const made = pieces.map((piece) => ({ path: piece.path, source: piece.source, producedBy: op }));
-  return { kind: 'applied', resultIds: commitPieces(adapter, entries, made, LABEL[op]) };
+  const resultIds = commitPieces(adapter, entries, made, LABEL[op]);
+  return resultIds ? { kind: 'applied', resultIds } : { kind: 'noop', reason: 'refused' };
 }

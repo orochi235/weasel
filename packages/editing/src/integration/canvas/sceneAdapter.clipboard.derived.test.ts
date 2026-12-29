@@ -183,13 +183,11 @@ describe('materializePaste', () => {
   it('reports what the paste left out, even when it made nothing', () => {
     const { scene, a, b, edge } = makeScene();
     const adapter = sceneToAdapter(scene);
-    const reported: PasteOmission[][] = [];
     const result = materializePaste(adapter, adapter.snapshotSelection([edge]), {
       currentSelection: [],
-      onOmitted: (o) => reported.push(o),
+      collectOmitted: true,
     });
-    expect(result).toBeNull();
-    expect(reported).toEqual([[{ id: edge, reason: 'dependency-not-copied', missing: [a, b] }]]);
+    expect(result).toMatchObject({ ops: [], omitted: [{ id: edge, reason: 'dependency-not-copied', missing: [a, b] }] });
   });
 
   it('inserts a pasted edge that follows the pasted nodes', () => {
