@@ -273,3 +273,10 @@ function resizeAndCloseGap(scene: S): void {
     layout: { gap: 10 },
   });
 }
+
+it('reorders pages after a locked page that keeps its slot', () => {
+  const { scene } = setup({ ...TWO, pages: [...TWO.pages, { id: 'c', width: 100, height: 100 }] });
+  scene.setLocked('a' as NodeId, true);
+  movePage(scene, 'c', 1);
+  expect(placedPagesOf(scene).map((page) => page.id)).toEqual(['a', 'c', 'b']);
+});

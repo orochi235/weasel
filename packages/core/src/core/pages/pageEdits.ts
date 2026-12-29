@@ -61,8 +61,9 @@ function orderPages(scene: AnyScene, run: NodeId, order: readonly NodeId[]): voi
   if (target.every((id, i) => id === children[i])) return;
   // Pages out of the way first, so the other children close up in their order; then each page into its final
   // index, lowest first, so what precedes it is already as the target has it.
-  for (const at of slots) scene.reorder(children[at]!, children.length - 1);
-  slots.forEach((at) => scene.reorder(target[at]!, at));
+  const changed = slots.filter((at) => target[at] !== children[at]);
+  for (const at of changed) scene.reorder(children[at]!, children.length - 1);
+  for (const at of changed) scene.reorder(target[at]!, at);
 }
 
 /** Bring page node `id` to `page`'s name and meta. */
