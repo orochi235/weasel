@@ -21,16 +21,21 @@ export interface Glide<TPose> {
   target: Target<TPose> | null;
   /** The latest animation carrying it. */
   handle: AnimationHandle | null;
+  run: { starting: boolean; finished: boolean } | null;
 }
 
 /** A target over where `g` is shown, or null for a pose with no axes. */
 function targetFor<TPose>(g: Glide<TPose>, shown: () => void): Target<TPose> | null {
-  const axes = liveAxes(g.by, () => g.slot);
+  let slot = g.slot;
+  const axes = liveAxes(g.by, () => slot);
   if (!axes) return null;
   const target: Target<TPose> = createTarget<TPose>({
     axes,
-    get: () => g.slot,
-    set: (slot) => { g.slot = slot; },
+    get: () => slot,
+    set: (pose) => {
+      slot = pose;
+      if (g.target === target) g.slot = pose;
+    },
     show: (pose) => {
       // One replaced since it was stopped is still owed the frame it came to rest on.
       if (g.target !== target) return;
@@ -49,19 +54,18 @@ export function createGlide<TPose>(
   shown: () => void,
   born?: number,
 ): Glide<TPose> {
-  const g: Glide<TPose> = { entry: { pose }, slot: pose, born, settling: false, by, target: null, handle: null };
+  const g: Glide<TPose> = { entry: { pose }, slot: pose, born, settling: false, by, target: null, handle: null, run: null };
   g.target = targetFor(g, shown);
   return g;
 }
 
-/** Stops `g` and rests it at `pose`, on a target made again where the one it has does not map `pose` by `by`. */
-export function standAt<TPose>(g: Glide<TPose>, pose: TPose, by: PoseDescriptor<TPose>, shown: () => void): void {
-  halt(g);
+/** Gives a glide a fresh mapping without stopping the old animation until its replacement starts. */
+export function restAt<TPose>(g: Glide<TPose>, pose: TPose, by: PoseDescriptor<TPose>, shown: () => void): void {
   g.slot = pose;
   g.entry.pose = pose;
-  if (g.target && g.by === by && axesMapPose(g.target.axes, pose, poseAxes(by, pose))) return;
   g.by = by;
   g.target = targetFor(g, shown);
+  g.handle = null;
 }
 
 /** How `g` gets from `start` to `to` by `by`: `'on'` as it is, or `'afresh'` on a target made for `start`. Null where
@@ -157,7 +161,9 @@ export function animateGlide<TPose>(
   }
   if (!lerp) throw new Error('reflow: a glide with no axes needs a lerp');
   g.slot = to;
+  const run = g.run;
   const onTick = (p: number): void => {
+    if (g.run !== run) return;
     g.entry.pose = lerp(from, to, p);
     shown();
   };

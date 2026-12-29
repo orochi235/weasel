@@ -486,3 +486,51 @@ it('releases a deleted preview when its glide ends', () => {
   expect(transition.poseOf(a)).toBeUndefined();
 });
 
+const tagged = (x: number) => ({ ...at(x), tag: 'point' });
+
+const axislessRect: PoseDescriptor<RectPose> = {
+  ...RECT_POSE_DESCRIPTOR,
+  axes: () => null,
+  lerp: (from, to, t) => tagged(from.x + (to.x - from.x) * t),
+};
+
+describe.each([
+  { name: 'target tween', timing: TWEEN },
+  { name: 'target spring', timing: { spring: {} } },
+  { name: 'axisless tween', timing: { ...TWEEN, geometry: axislessRect } },
+  { name: 'axisless spring', timing: { spring: {}, geometry: axislessRect } },
+])('$name lifecycle', ({ timing }: { timing: ReflowTransitionOptions<RectPose> }) => {
+  const pose = timing.geometry ? tagged : at;
+
+  it.each(['stop', 'dispose', 'replace'] as const)('honors %s during a glide start', (action) => {
+    const { animator, scene, a } = setup();
+    if (timing.geometry) scene.setPose(a, pose(0));
+    const transition = createReflowTransition(scene, animator(), timing);
+    const off = animator().watch(({ type }) => {
+      if (type !== 'start') return;
+      off();
+      if (action === 'stop') transition.stop(a);
+      if (action === 'dispose') transition.dispose();
+      if (action === 'replace') transition.settle(a, { from: pose(200) });
+    });
+    transition.settle(a, { from: pose(100) });
+    expect(transition.poseOf(a)?.x).toBe(action === 'replace' ? 200 : undefined);
+    expect(animator().live()).toHaveLength(action === 'replace' ? 1 : 0);
+  });
+
+  it('keeps a replacement started by a settling glide’s end listener', () => {
+    const { animator, scene, a, frame } = setup();
+    if (timing.geometry) scene.setPose(a, pose(0));
+    const transition = createReflowTransition(scene, animator(), timing);
+    const off = animator().watch(({ type }) => {
+      if (type !== 'end') return;
+      off();
+      transition.stop(a);
+      transition.settle(a, { from: pose(200) });
+    });
+    transition.settle(a, { from: pose(100) });
+    frame(0);
+    frame(3000);
+    expect(transition.settling(a)).toBe(true);
+  });
+});
