@@ -10,6 +10,7 @@
   "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.stories.tsx",
   "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx",
   "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx",
+  "packages/ui-canvas/src/components/PlotDataPanel/editAt.ts",
   "packages/ui-canvas/src/components/PlotDataPanel/index.ts",
   "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
   "packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts",
@@ -93,6 +94,66 @@
    "costUsd": 0.43931509999999996,
    "minutes": 2.0105666666666666,
    "at": "2026-12-23T23:44:37.039Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7386222,
+   "minutes": 3.53165,
+   "at": "2026-12-28T08:17:34.727Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.8004286,
+   "minutes": 4.0578666666666665,
+   "at": "2026-12-28T08:22:03.249Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7765731,
+   "minutes": 4.015483333333333,
+   "at": "2026-12-28T08:26:10.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.8749498000000002,
+   "minutes": 4.533416666666667,
+   "at": "2026-12-28T08:31:00.696Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.563928,
+   "minutes": 2.5932166666666667,
+   "at": "2026-12-28T08:33:40.176Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
   }
@@ -502,6 +563,635 @@
      6
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Removing a Sankey node transfers a surviving row's state to the wrong node",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx:73 (PlotTableView)",
+   "severity": "low",
+   "scenario": "In a Sankey with links A → B and C → D, remove A from the Nodes table. B also disappears because the edit deletes its only link. The panel drops only A's row ID, then truncates the result to two rows, so C inherits B's ID and D inherits C's. The remaining controls should retain the IDs of C and D.",
+   "fix": [
+    "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+    "packages/plot/src/sankey/schema.ts"
+   ],
+   "size": "design",
+   "cause": "fixed one-row shift for a cascading removal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A locked gradient still offers a live draggable handle",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:110 (TargetGradientHandles)",
+   "severity": "medium",
+   "scenario": "Target a gradient-filled node on a locked layer. The overlay supplies enabled controls, so dragging moves the handle's local draft while the canvas gradient stays put. The paint action refuses the locked node and the handle snaps back on release. The overlay should hold the controls as soon as the target is locked.",
+   "size": "function",
+   "cause": "effective scene lock missing from handle props",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A canceled paint action can reopen from the same held gradient handle",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:88 (TargetGradientHandles)",
+   "severity": "medium",
+   "scenario": "Start a gradient drag, then let the dispatcher cancel its action during a tool switch while the overlay keeps the same scene, registry, node and slot. The handle keeps its own pointer session. Its next move or release calls input or commit on the ended action and opens a fresh action, allowing the canceled drag to write. Ending the action should also end the handle session.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientHandles.tsx",
+    "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "independent drag and action lifetimes without onEnded wiring",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Annotation descendants leak into the layer list's content tree",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:167 (useSceneLayerList)",
+   "severity": "medium",
+   "scenario": "Use a scene with an art group on the main layer and a note parented to it on a higher annotation layer. The layer-order rule permits the parentage. With annotations omitted, the recursive content walk still lists the note. With annotations enabled, the note remains under art without its nonprinting mark or removal control, and the annotation layer row only enumerates roots. Annotation filtering and presentation should follow each node's layer.",
+   "size": "design",
+   "cause": "annotation partition applied only to roots",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The layer list allows a drag of nodes locked through an ordinary layer",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:208 (useSceneLayerList)",
+   "severity": "medium",
+   "scenario": "Lock an ordinary scene layer with scene.setLayerLocked, then drag one of its root shapes into an unlocked group. The shape has no own lock flag and the list exposes it as movable. canMove checks the destination layer floor and accepts the drop, then the scene's move rejects the locked shape. The list should refuse that move before dispatching it.",
+   "size": "design",
+   "cause": "move eligibility misses effective scene locks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/LayerList/layerListProps.ts",
+    "packages/ui/src/components/LayerList/layerNodes.tsx"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "An unfinished anchor entry can write to a replacement selection",
+   "where": "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx:72 (AnchorFields)",
+   "severity": "medium",
+   "scenario": "Use the documented fields override for an external anchor selection. Start typing into Y for one anchor, then change the selection through the host while the input remains focused to another anchor with the same Y. Press Enter. The field instance and its draft survive, and the current write callback applies the first anchor's draft to the replacement. An anchor change should end the earlier field edit.",
+   "fix": [
+    "packages/core/src/domains/paths/useAnchorFields.ts"
+   ],
+   "size": "design",
+   "cause": "field identity contains only the coordinate name",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The ruler stories describe tick scales they never demonstrate",
+   "where": "packages/ui-canvas/src/components/Rulers/Rulers.stories.tsx:43 (RulersPreview)",
+   "severity": "low",
+   "scenario": "Open Board. At 10 px/in, the default 100 px major spacing fits a 10-inch step and excludes a one-foot step, so the corner says in despite the story describing feet. At 200 px/in in ZoomedIn, a half-inch step fits exactly and becomes the labeled interval, while the description says tenths. The stories should describe or configure the labeled scales they show.",
+   "size": "line",
+   "cause": "story descriptions disagree with default major tick spacing",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Split ruler units clip in a right-to-left workspace",
+   "where": "packages/ui-canvas/src/components/Rulers/Rulers.module.css:59 (unitTop and unitLeft)",
+   "severity": "low",
+   "scenario": "Render the rulers in a workspace with dir=\"rtl\" and a stretched view whose axes use different units. The top unit is anchored two pixels from the right with text-anchor end, and the left unit two pixels from the left with text-anchor start. Inherited RTL reverses the physical sides of these anchors, so both strings extend out of the corner SVG instead of into it. The two units should stay readable in their physical corner positions.",
+   "fix": [
+    "packages/ui-canvas/src/components/Rulers/Rulers.tsx"
+   ],
+   "size": "line",
+   "cause": "logical SVG text anchors paired with physical coordinates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An interrupted render can move expanded table rows to the wrong items",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts:29 (useRowIds)",
+   "severity": "medium",
+   "scenario": "Open section B in the Gantt table, then have a host pass back a panel reorder of A and B in a React transition. If React renders that update and then interrupts it with an urgent render of the old data, the abandoned render has already moved the IDs and cleared the pending shift. B's detail now belongs to A in the old data, and retrying the reordered data cannot replay the shift.",
+   "size": "function",
+   "cause": "render mutates committed row identity and consumes pending shifts",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Gradient handles stay active on hidden targets",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:100 (TargetGradientHandles)",
+   "severity": "medium",
+   "scenario": "A host uses the documented explicit nodeId to hold the paint target independently of selection, then locks the target or hides its layer. The overlay still mounts focusable, pointer-catching controls over the locked or invisible node. A locked target's handle can show a local draft even when setFill refuses the action, and a hidden but unlocked target can still be edited by the handle. The overlay should stop offering these edits when the target is gated, including during a drag.",
+   "size": "function",
+   "cause": "overlay uses geometry and paint as its only enablement checks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Mixed-layer siblings can be listed in the opposite order from their paint",
+   "where": "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts:158 (useSceneLayerList)",
+   "severity": "medium",
+   "scenario": "Insert a shape on the upper content layer, then an overlapping shape on the lower content layer as its sibling. Reversing sibling insertion order puts the lower-layer shape at the top of the list, even though layer-major rendering paints the upper-layer shape in front. Dragging across that boundary changes sibling order without changing which shape is in front.",
+   "size": "design",
+   "cause": "sibling order is treated as layer-major paint order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An uncommitted parameter can carry over to a different last operation",
+   "where": "packages/ui-canvas/src/components/LastOperationPanel/LastOperationPanel.tsx:36 (LastOperationPanel)",
+   "severity": "medium",
+   "scenario": "With a subscribed LastOperationStore, type an uncommitted edit in a string parameter, then publish a different operation with a string parameter at the same path while the input stays focused. PrefsForm reuses the field at that path, and useTextDraft retains its text across the new props. On blur the new callback calls adjust on the current operation, applying the old operation's draft to the new one.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts"
+   ],
+   "size": "design",
+   "cause": "form drafts have no operation-instance owner",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A Y-only anchor field source is treated as empty",
+   "where": "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx:65 (AnchorFields)",
+   "severity": "low",
+   "scenario": "An inspector supplies fields with values { y: 120 } and a write callback to expose only vertical placement. AnchorFieldValues is a partial map of applicable fields, so this source typechecks. The panel renders the empty state and Y cannot be read or edited.",
+   "size": "line",
+   "cause": "X is used as the presence test for all anchor fields",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A partial handle source offers a coordinate mode with no fields",
+   "where": "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx:85 (AnchorFields)",
+   "severity": "low",
+   "scenario": "Supply the supported partial handle source with X, Y, inAngle and inLength. In the default X / Y mode the panel draws a Handles toggle but neither of the supplied handle fields. Switching to Angle / length reveals them, and the toggle still permits selecting the unavailable X / Y view. A source providing one coordinate form should expose its fields without an empty alternative.",
+   "size": "function",
+   "cause": "available fields only determine whether to show the toggle",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The character chrome predicate accepts controls belonging to another editor",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:44 (isCharacterChrome)",
+   "severity": "medium",
+   "scenario": "Mount two text editors, each with CharacterOptions and the documented isEditorChrome predicate. With a text edit open in one, click the other bar or one of its portaled controls. Both bars share the same class and overlay owner, so the first editor treats the second editor's controls as its own chrome and can keep the wrong edit open.",
+   "size": "design",
+   "cause": "class and overlay owner are shared across editor instances",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A range-axis XY chart shows an empty Category column",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx:37 (PlotTableView)",
+   "severity": "low",
+   "scenario": "In the XY chart story, switch X axis to range. The schema marks Category inapplicable for every row, but the panel still renders its header and reserves a blank cell in every row. The table should show the applicable series columns without the obsolete Category column.",
+   "fix": [
+    "packages/plot/src/xychart/schema.ts"
+   ],
+   "size": "line",
+   "cause": "applicability is evaluated only after the grid column is created",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Add row silently does nothing after the last series is removed from a range-axis chart",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx:106 (PlotTableView)",
+   "severity": "medium",
+   "scenario": "In the XY chart story, switch the X axis to range and remove both series. The Data table still offers Add row. Clicking it produces a new chart object but leaves the row count at zero because the range stores no category labels and there are no series to store a value. The panel should make the prerequisite clear or create a row that persists.",
+   "fix": [
+    "packages/plot/src/xychart/schema.ts",
+    "packages/plot/src/xychart/structure.ts"
+   ],
+   "size": "function",
+   "cause": "insert availability does not reflect whether the chart can represent a row",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The character bar reports zero baseline shift across a mix of superscript and subscript",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:119 (scriptPreset)",
+   "severity": "medium",
+   "scenario": "Apply superscript to one character and subscript to another, then select both in WeaselDraw. The range's script is MIXED and neither run authors baselineShift. The preset lookup treats the mixed script as absent, and Shift shows its default 0% even though one glyph rises and the other falls. Shift should report the differing rendered shifts.",
+   "fix": [
+    "packages/text/src/runs/effectiveRangeStyle.ts",
+    "packages/text/src/runs/inheritedStyle.ts"
+   ],
+   "size": "function",
+   "cause": "mixed scripts are treated as having no effective baseline shift",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Character decoration controls offer to clear inherited decorations but cannot",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:88 (characterPatch)",
+   "severity": "medium",
+   "scenario": "Enable underline for a text node, edit its text and select a word. The character bar shows Underline enabled. Clicking it submits underline false, but run decorations are additive over node decorations, so the word remains underlined and the toggle stays enabled. The control should communicate that the inherited decoration cannot be removed at range level or provide a working range override.",
+   "fix": [
+    "packages/text/src/runs/effectiveRangeStyle.ts",
+    "packages/ui-canvas/src/components/inspector/CharacterOptions/characterSchema.ts"
+   ],
+   "size": "design",
+   "cause": "the range toggle writes false for a decoration inherited additively",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Moving a bounds-gradient handle on a horizontal line changes its stored units",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:150 (paintSpace)",
+   "severity": "medium",
+   "scenario": "Give a horizontal line with a zero-height pose a bounds gradient on its stroke. The overlay resolves the gradient into local coordinates and accepts a handle move. paintToBoundsUnits returns the local paint unchanged for a zero-height box, which the overlay commits. The gradient is now stored in local units and no longer follows the same bounds-relative resize behavior. The edit should preserve bounds units or refuse the move when conversion is unavailable.",
+   "size": "function",
+   "cause": "the overlay assumes bounds conversion always succeeds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Replacing a chart can commit the old chart's draft title onto the replacement",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx:54 (PlotDataPanel)",
+   "severity": "medium",
+   "scenario": "Type a title without settling it, then have the controlled host replace the pie with a Gantt chart in the same panel, for example on a keyboard command during editing. Both schemas use the title key, so React keeps the same text draft. The replacement shows the draft, and Enter or blur sends it to the replacement chart's setter. A draft started on the pie should not modify the Gantt chart.",
+   "size": "function",
+   "cause": "field identity survives replacement by a different chart kind",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A world gradient's handles stay behind when an uncontrolled canvas pans",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:159 (paintSpace)",
+   "severity": "medium",
+   "scenario": "Pass the uncontrolled canvas handle's getView as the documented view thunk and pan or zoom the canvas without editing the scene. The canvas paints with the new view, but the SVG handles retain their previous coordinates until an unrelated React render. The thunk is read during projection and supplies no camera-change subscription. A new press starts at the stale handle position and maps through the new view.",
+   "fix": [
+    "packages/core/src/core/viewport/useNodeOverlayFrame.ts",
+    "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "render-time projections have no viewport invalidation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Bounds and local gradient handles miss the layer's parallax transform",
+   "where": "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx:147 (paintSpace)",
+   "severity": "medium",
+   "scenario": "Render a bounds gradient on a layer with parallax pan factor 0.5, then pan a controlled canvas by 100 world units at zoom 1. The renderer moves the layer by 50 pixels, but the overlay projects through the supplied camera and moves the handles by 100 pixels. The inverse also writes the wrong gradient coordinates when dragged. The handles should use the painted node's plane.",
+   "fix": [
+    "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+   ],
+   "size": "design",
+   "cause": "projection omits the per-layer camera",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The ruler corner can turn a tick label into a different number",
+   "where": "packages/ui-canvas/src/components/Rulers/Rulers.tsx:47 (Rulers)",
+   "severity": "low",
+   "scenario": "Pan until a major tick labeled 100 is just under the corner box, far enough left that the corner covers the leading digit but the last digits extend over the visible strip. The corner is a later opaque SVG, so the visible suffix can read 00 even though the tick is 100. Suppress the entire label for ticks covered by the corner, or place the full label where it can be read.",
+   "size": "line",
+   "cause": "tick label painted across the corner occlusion boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The idle Character Options story collapses the row it says it reserves",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.stories.tsx:21 (Idle)",
+   "severity": "low",
+   "scenario": "Open the Idle story. CharacterOptions provides neither schema nor children, so ToolOptionsBar returns null and the story reserves no row height. The story says the row keeps its height when editing ends.",
+   "size": "line",
+   "cause": "story describes a spacer absent from its render",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A pending plot number can try to edit a chart after it was deleted",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx:44 (PlotDataPanel)",
+   "severity": "medium",
+   "scenario": "Leave an uncommitted number in the chart sidebar, then remove that plot root through a scene update while the numeric control is still mounted. The sidebar disappears and UnitField settles on removal. The old handler edits the captured data and invokes the Chart app's replacePlotData callback on the deleted root. Its root lookup throws outside the panel's error handling, during teardown. The draft should not publish to a removed chart.",
+   "fix": [
+    "apps/chart/src/PlotDataSection.tsx"
+   ],
+   "size": "function",
+   "cause": "unmount settlement uses a retired data and target closure",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Coloring a translucent gradient or pattern can make it opaque",
+   "where": "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx:81 (characterPatch)",
+   "severity": "low",
+   "scenario": "Select characters with a gradient fill at opacity 0.4 and choose an opaque RGB color in Color. The new solid fill has opacity 1. The paint recoloring helper preserves an existing paint's opacity when the new color has no alpha channel, including when replacing a gradient or pattern, but the adapter discards that paint before calling the helper.",
+   "size": "line",
+   "cause": "previous paint passed through only for solid fills",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A plot text draft can edit the wrong item after undo",
+   "where": "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts:29 (useRowIds)",
+   "severity": "medium",
+   "scenario": "In the chart app, reorder two pie slices, start typing a new label into the first row without settling it, then undo the reorder through the host while that draft remains open. PlotDataSection keys the panel by plot root, and the undo has no pending row shift, so the keyed input and draft stay at index zero even though it now names the other slice. Settling the draft writes that label to the other slice.",
+   "fix": [
+    "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+    "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx"
+   ],
+   "size": "design",
+   "cause": "position-based identity on external replacements also preserves uncommitted cell drafts",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -525,7 +1215,7 @@
   "lines": 2254
  },
  "firstArea": "ui-canvas_1",
- "reviewAt": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+ "reviewAt": "61519744e4165ab4a4bee73b58c9e9cd674e320d",
  "fixMoves": [
   {
    "run": 762,
@@ -542,7 +1232,43 @@
    "to": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
    "kept": 0.981,
    "gained": 4
+  },
+  {
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "61519744e4165ab4a4bee73b58c9e9cd674e320d",
+   "kept": 1,
+   "gained": 1
   }
  ],
- "lines": 1189
+ "lines": 1189,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "231a95a17b7ef3dd58bfcb7aaf8ae7a0bd7bd20b",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": true
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  }
+ ]
 }

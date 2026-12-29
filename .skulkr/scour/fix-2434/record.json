@@ -1,0 +1,421 @@
+{
+ "run": 2434,
+ "areas": [
+  {
+   "area": "ui-canvas.panels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3f462efb819def12f02efb36bcf38dc91e1b49a3",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts",
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+        "packages/plot/src/sankey/schema.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/rowIds.ts",
+        "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/AnchorFields/AnchorFields.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/schema.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/schema.ts",
+        "packages/plot/src/xychart/structure.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/Rulers/Rulers.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/Rulers/Rulers.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Hidden targets retain gradient handles | scour | fixed 29bcb1015d",
+       "sha": "29bcb1015d"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Locked targets allow gradient drags | scour | fixed 29bcb1015d",
+       "sha": "29bcb1015d"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Gradient handles miss layer parallax | scour | fixed d3a594294d",
+       "sha": "d3a594294d"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Gradient handles lag an uncontrolled camera | scour | fixed d3a594294d",
+       "sha": "d3a594294d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Flat gradient edits lose bounds units | scour | fixed 7f7d3de02d",
+       "sha": "7f7d3de02d"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Cascading Sankey removal shifts surviving row identities | scour | fixed f46949e534",
+       "sha": "f46949e534"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] An abandoned render changes plot row identities | scour | fixed f46949e534",
+       "sha": "f46949e534"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Undo can send a plot draft to the wrong row | scour | fixed f46949e534",
+       "sha": "f46949e534"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Y-only anchor sources appear empty | scour | fixed 6500bbb7d8",
+       "sha": "6500bbb7d8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Partial anchor sources offer an empty coordinate mode | scour | fixed 6500bbb7d8",
+       "sha": "6500bbb7d8"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Character chrome claims controls from another editor | scour | fixed dbe722e870",
+       "sha": "dbe722e870"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Recoloring translucent character paint drops opacity | scour | fixed 105b58c8d2",
+       "sha": "105b58c8d2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Range charts show an empty Category column | scour | fixed 52feb48983",
+       "sha": "52feb48983"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Add row silently fails on a range chart without series | scour | fixed 58f7f18613",
+       "sha": "58f7f18613"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Ruler units clip in right-to-left workspaces | scour | fixed a60dcab772",
+       "sha": "a60dcab772"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] The ruler corner can partially cover a tick label | scour | fixed e4360f2730",
+       "sha": "e4360f2730"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2434-ui-canvas.panels-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4271,
+       "total": 4271
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.6018298999999998,
+     "minutes": 15.381116666666667
+    },
+    {
+     "n": 2,
+     "on": "4c71630f09382a5de97b2343dee101fca8ecf8c9",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/ui-canvas/src/components/SceneLayerList/useSceneLayerList.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/useAnchorFields.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/inspector/CharacterOptions/CharacterOptions.stories.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/effectiveRangeStyle.ts",
+        "packages/text/src/runs/inheritedStyle.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/PlotDataSection.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/PlotDataPanel/PlotDataPanel.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui-canvas/src/components/Rulers/Rulers.stories.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx",
+        "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/LayerList/layerListProps.ts",
+        "packages/ui/src/components/LayerList/layerNodes.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Mixed-layer sibling order — scour — fixed 313d882c95",
+       "sha": "313d882c95"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Annotation descendants in the content tree — scour — fixed 313d882c95",
+       "sha": "313d882c95"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Anchor drafts applied to a replacement selection — scour — fixed 2bae0aa21b",
+       "sha": "2bae0aa21b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Incorrect idle Character Options story description — scour — fixed a4741d134b",
+       "sha": "a4741d134b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Incorrect baseline shift for mixed scripts — scour — fixed 2665e8af34",
+       "sha": "2665e8af34"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Parameter drafts carried into a new operation — scour — fixed 34e7447a09",
+       "sha": "34e7447a09"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Pending number edits sent to deleted charts — scour — fixed 83aabd7625",
+       "sha": "83aabd7625"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Draft edits carried across chart kinds — scour — fixed e13a6f249e",
+       "sha": "e13a6f249e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Ruler story descriptions mismatched to tick scales — scour — fixed 69e70ba4e3",
+       "sha": "69e70ba4e3"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Canceled gradient drags reopened their actions — scour — fixed ab2fd369f1",
+       "sha": "ab2fd369f1"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Layer-list moves allowed through scene locks — scour — fixed fa67d95ded",
+       "sha": "fa67d95ded"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour2434-ui-canvas.panels-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4271,
+       "total": 4271
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.0837086,
+     "minutes": 14.667066666666667
+    }
+   ]
+  }
+ ],
+ "commit": "3f462efb819def12f02efb36bcf38dc91e1b49a3",
+ "on": "main",
+ "started": "2026-12-29T01:30:02.991Z"
+}
