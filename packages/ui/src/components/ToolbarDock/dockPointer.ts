@@ -145,7 +145,7 @@ function barRun(
       const step = release && at ? stepAt(at) : null;
       setView(() => null);
       if (!step) return;
-      swallowNextClick(root);
+      swallowNextClick(root, { pointerId: press.event.pointerId });
       if (step.next) commit(step.next);
     },
     live() {
