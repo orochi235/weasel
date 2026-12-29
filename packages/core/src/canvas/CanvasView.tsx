@@ -227,9 +227,9 @@ export function CanvasView(props: CanvasViewProps): null {
   useEffect(() => {
     if (!registry) return;
     const unregister = registry.register(registration, owner);
-    if (added) added.layer = registration.layer;
+    added?.(registration.layer);
     return () => {
-      if (added) delete added.layer;
+      added?.(undefined);
       unregister();
     };
   }, [registry, registration, owner, added]);

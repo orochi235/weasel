@@ -6,7 +6,11 @@ import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../ca
 import { IDENTITY_VIEW } from 'core/viewport/view';
 import { useOptionalViewRegistry, type ViewRegistration } from '../viewRegistry';
 
-export interface AddedView { props: CanvasViewProps; key: number; mount: { layer?: ViewRegistration['layer'] } }
+export interface AddedView {
+  props: CanvasViewProps;
+  key: number;
+  mount: (layer: ViewRegistration['layer'] | undefined) => void;
+}
 
 /** Views added through the handle rather than declared as props or children. */
 export function useAddedViews(): {
@@ -21,10 +25,13 @@ export function useAddedViews(): {
   const owners = useRef(new Map<string, AddedView>());
   const sequence = useRef(0);
   const addView = useCallback((props: CanvasViewProps): CanvasViewHandle => {
-    const entry: AddedView = { props, key: ++sequence.current, mount: {} };
+    let mounted: ViewRegistration['layer'] | undefined;
+    const entry: AddedView = {
+      props, key: ++sequence.current, mount: (layer) => { mounted = layer; },
+    };
     owners.current.set(props.id, entry);
     setViews((list) => [...list.filter((v) => v.props.id !== props.id), entry]);
-    const layer = () => owners.current.get(props.id) === entry ? entry.mount.layer : undefined;
+    const layer = () => owners.current.get(props.id) === entry ? mounted : undefined;
     return {
       id: props.id,
       draw: (data, outer, dims) => layer()?.draw(data, outer, dims) ?? [],

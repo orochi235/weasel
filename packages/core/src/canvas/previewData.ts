@@ -99,4 +99,3 @@ function changesOver(origin: unknown, value: unknown): (stored: unknown) => unkn
     return out;
   };
 }
-
