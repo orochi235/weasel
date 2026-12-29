@@ -531,6 +531,6 @@ describe.each([
     transition.settle(a, { from: pose(100) });
     frame(0);
     frame(3000);
-    expect(transition.settling(a)).toBe(true);
+    expect(transition.settling?.(a)).toBe(true);
   });
 });

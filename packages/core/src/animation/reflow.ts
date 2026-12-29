@@ -186,6 +186,9 @@ function createGlideStarter<TPose>(
     } catch (error) {
       if (owns()) {
         if (previous) {
+          if (previous.target && previous.target === next.target && !Object.is(previous.target.committed(), previous.slot)) {
+            previous.target.commit(previous.slot);
+          }
           Object.assign(next, previous);
           next.entry.pose = pose;
         } else glides.forget(id);
@@ -193,7 +196,7 @@ function createGlideStarter<TPose>(
       }
       throw error;
     }
-    if (previous && !reuse) halt(previous);
+    if (previous && (!reuse || !previous.target)) halt(previous);
     if (!owns()) {
       handle.cancel({ commit: false });
       return;

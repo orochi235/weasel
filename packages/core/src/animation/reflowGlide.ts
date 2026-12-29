@@ -179,8 +179,6 @@ export function animateGlide<TPose>(
     g.entry.pose = lerp(from, to, p);
     shown();
   };
-  // The new animation replaces this glide's own and leaves another reflow's under the same key.
-  g.handle?.cancel();
   if (o.spring) return animator.spring<number>({ from: 0, to: 1, ...o.spring, cancelKey, interrupt: false, label, onTick, onDone });
   return animator.tween<number>({
     from: 0, to: 1, ms: o.ms ?? defaultMotionMs(), easing: o.easing, cancelKey, interrupt: false, label, onTick, onDone,
