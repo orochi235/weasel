@@ -30,6 +30,10 @@ it('invalidates scope on reparent, including changes made without a listener', (
   expect(scope.isPointerInteractive(sibling)).toBe(true);
   expect(scope.getVersion()).toBeGreaterThan(before);
   expect(changed).toHaveBeenCalledTimes(2);
+  scene.undo();
+  expect(scope.isPointerInteractive(sibling)).toBe(false);
+  expect(changed).toHaveBeenCalledTimes(3);
+  scene.redo();
   off();
   const inside = scope.getVersion();
   scene.move(sibling, null);
