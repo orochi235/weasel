@@ -2,9 +2,9 @@
  * The change between two values with nothing between them, a dash pattern and `none`, a color and another paint, or paths of different commands:
  * each shows until the animation is halfway there, as CSS and SMIL switch values that do not interpolate.
  */
-import { isBlitsEasing, resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
+import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
-import { breakpointsOf } from '../animate/easing';
+import { easingTurns, stepsOf } from '../animate/easing';
 import { pathPartsOf, sameCommands } from './smilPathData';
 import type { SmilKind, SmilValue } from './smilValues';
 
@@ -64,7 +64,7 @@ export function turnedOver(from: ClipKey, to: ClipKey, turned: (progress: number
 /** The times inside 0 to 1, in order, that `easing` is searched at: even steps, and each side of every point it is
  *  written with, between which it is straight. The end itself is left out, being the next key. */
 function searchedAt(easing: ClipKey['easing']): number[] {
-  const points = isBlitsEasing(easing) && 'linear' in easing && easing.linear !== undefined ? breakpointsOf(easing.linear).map((p) => p.t) : [];
+  const points = stepsOf(easing) ? [] : easingTurns(easing).map(({ t }) => t);
   const steps = Array.from({ length: SAMPLES - 1 }, (_, i) => (i + 1) / SAMPLES);
   return [...steps, ...points, ...[...points, 1].map((t) => t - JUST_BEFORE)].filter((u) => u > 0 && u < 1).sort((a, b) => a - b);
 }

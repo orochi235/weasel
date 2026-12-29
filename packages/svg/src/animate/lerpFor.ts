@@ -48,6 +48,7 @@ const asLength = (r: number | { n: number; unit: string }): { n: number; unit: s
  * Null for `none`, a paint server, `currentColor`, units that cannot be brought together, or a value that only steps.
  */
 export function lerpFor(prop: string, a: ClipKey['value'], b: ClipKey['value'], k: number): ClipKey['value'] | null {
+  if (smilKind(prop) === 'display') return null;
   if (typeof a === 'number' && typeof b === 'number') return lerp(a, b, k);
   if (prop === 'd') {
     if (typeof a !== 'string' || typeof b !== 'string') return null;

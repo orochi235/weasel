@@ -37,7 +37,7 @@ function isLinear(easing: KeyEasing | undefined): boolean {
 }
 
 /** Whether `easing` holds its value to the key and then jumps, as SMIL's discrete and a Lottie hold do. */
-function isHold(easing: KeyEasing | undefined): boolean {
+export function isHold(easing: KeyEasing | undefined): boolean {
   const steps = stepsOf(easing);
   return steps !== null && steps.steps === 1 && (steps.jump ?? 'end') === 'end';
 }

@@ -1,8 +1,9 @@
 /** A track's keys cut to the pass that plays. */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { cubicAxisExtremaTs, cubicEvalAt, lerp } from '@weasel-js/geom';
+import { turnedOver } from '../smil/dashSwitch';
 import { bezierPart, cutEasing, easingPastCut } from '../smil/smilLayout';
-import { lottieTangentsOf, stepsOf, stepValue, type Steps } from './easing';
+import { isHold, lottieTangentsOf, stepsOf, stepValue, type Steps } from './easing';
 import { piecesInto } from './keysThrough';
 
 /** A value `k` of the way from `a` to `b`, or null where they do not blend. */
@@ -40,7 +41,10 @@ function compactSteps(from: ClipKey, to: ClipKey, { steps: n, jump = 'end' }: St
 /** The span `from`–`to` as spans eased by nothing, a bezier written out, a hold, or runs of steps, the forms a cut at
  *  `cuts` can keep part of. */
 function cuttable(from: ClipKey, to: ClipKey, cuts: readonly number[], blend: Blend): ClipKey[] {
-  if (blend(from.value, to.value, 0) === null) return [eased(to, STEP)];
+  if (isHold(to.easing)) return [to];
+  if (blend(from.value, to.value, 0) === null) {
+    return from.value === to.value ? [eased(to, STEP)] : turnedOver(from, to, (u) => u >= 0.5);
+  }
   const steps = stepsOf(to.easing);
   if (steps) return compactSteps(from, to, steps, cuts, blend);
   const pieces = piecesInto(from, to, (v) => blend(from.value, to.value, v)!);
@@ -76,6 +80,7 @@ function valueAt(keys: readonly ClipKey[], t: number, blend: Blend): ClipKey['va
   const from = keys[n < 0 ? keys.length - 1 : n - 1];
   if (n < 0 || from.t === t) return from.value;
   const to = keys[n];
+  if (from.value === to.value) return from.value;
   return blend(from.value, to.value, resolveKeyEasing(to.easing)((t - from.t) / (to.t - from.t))) ?? from.value;
 }
 
