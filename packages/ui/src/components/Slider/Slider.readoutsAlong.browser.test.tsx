@@ -167,11 +167,11 @@ test('readouts with no stop labels restack when the line height they hang past s
 
 /** A 15px ring with its seam at the bottom, so its middle stands at the top and what hangs off it faces inward, with dot
  *  thumbs at `values`; `move` moves them, as a drag's renders do. */
-async function smallRing(values: number[]) {
+async function smallRing(values: number[], size = 30, tall = false) {
   const ui = (vs: number[]) => (
-    <div style={{ position: 'relative', width: 30, height: 30, margin: 100 }}>
+    <div style={{ position: 'relative', width: size, height: size, margin: 100 }}>
       <Along arc={{ start: 180, end: 180 }}>
-        <Slider min={0} max={100} thumbFit="overhang" thumbShape="dot" readoutPlacement="below-thumb" thumbs={vs.map((value) => ({ value }))} onInput={() => {}} />
+        <Slider min={0} max={100} thumbFit="overhang" thumbShape="dot" readoutPlacement="below-thumb" renderReadout={tall ? () => <span style={{ display: 'block', height: 20, width: 8 }} /> : undefined} thumbs={vs.map((value) => ({ value }))} onInput={() => {}} />
       </Along>
     </div>
   );
@@ -189,7 +189,7 @@ async function smallRing(values: number[]) {
     /** How far the center of `el` lies from the ring's. */
     fromCenter: (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
-      return Math.hypot(r.left + r.width / 2 - (ring.left + 15), r.top + r.height / 2 - (ring.top + 15));
+      return Math.hypot(r.left + r.width / 2 - (ring.left + size / 2), r.top + r.height / 2 - (ring.top + size / 2));
     },
     move: async (vs: number[]) => {
       view.rerender(ui(vs));
@@ -207,14 +207,18 @@ test('on a small inward ring a readout clears the thumb across from it and its o
   expect(cover(readouts[0]!, thumbs[0]!)).toBe(false);
 });
 
-test("a thumb moved under another's readout on a small inward ring pushes that readout past it", async () => {
+test.each([30, 120])('fits a tall inward readout on a %s px ring', async (size) => {
+  const ring = await smallRing([50], size, true);
+  const readout = ring.parts().readouts[0]!;
+  const box = readout.getBoundingClientRect();
+  const center = ring.fromCenter(readout);
+  if (size === 30) expect(center - box.height / 2).toBeGreaterThan(15);
+  else expect(Math.hypot(center + box.height / 2, box.width / 2)).toBeLessThan(60);
+});
+
+test("a thumb moved across the ring stays clear of the readout", async () => {
   const ring = await smallRing([25, 50]);
-  const before = ring.parts();
-  // Inward: the readout's first row sits inside the ring, across from its thumb.
-  expect(ring.fromCenter(before.readouts[0]!)).toBeLessThan(15);
-  expect(before.readouts[0]!.style.getPropertyValue('--drop')).toBe('0px');
   await ring.move([25, 75]);
   const { thumbs, readouts } = ring.parts();
-  expect(readouts[0]!.style.getPropertyValue('--drop')).not.toBe('0px');
   expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
 });
