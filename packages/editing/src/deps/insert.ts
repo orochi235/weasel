@@ -14,7 +14,7 @@ import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator,
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { createLayerPlaneLookup, insertSite, minSizeOf, type LayerPlaneOf } from '@weasel-js/core';
 import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
-import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
+import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
   ellipsePath,
@@ -173,32 +173,42 @@ export function useInsertDepSource(
   adapter: OpsApplier,
   factories?: InsertNodeFactories,
 ): void {
-  const factoriesRef = useLatest(factories as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined);
+  const live = useLatest({ scene, adapter, factories });
+  useLiveInsertDepSource(() => live.current);
+}
+
+interface InsertReads {
+  scene: Scene<unknown, string, unknown>;
+  adapter: OpsApplier;
+  factories?: InsertNodeFactories;
+}
+
+export function useLiveInsertDepSource(read: () => InsertReads): void {
+  const reads = useLatest(read);
   const registry = useDepRegistry();
   const insertSeqRef = useRef(0);
   const liveRef = useRef<InsertLive>({ gesture: null });
   useDepSource('insertLive', () => liveRef.current);
 
   const dep = useMemo((): InsertDep => {
-    const sc = scene;
-    const ad = adapter;
 
     /** How the camera's world maps into each layer's, for a scene with parallax layers; null for one without. */
-    const planes = () => {
+    const planes = (sc: InsertReads['scene']) => {
       const view = registry.get('view');
       return view ? createLayerPlaneLookup(sc.layers, view.get()) : null;
     };
     /** Where an insert at `at`, in the camera's world, lands: each page is tested where it sits seen from there. */
-    const site = (at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes()) =>
+    const site = (sc: InsertReads['scene'], at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes(sc)) =>
       insertSite(sc, {
         at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
         descriptor: poseDescriptorOf(registry.get('poseDescriptor')),
         ...(parent !== undefined ? { parent } : {}),
         ...(planeOf ? { planeOf } : {}),
       });
-    const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(at).layer;
+    const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(reads.current().scene, at).layer;
     /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
     const nodeFor = (
+      { scene: sc, factories }: InsertReads,
       bounds: Parameters<NonNullable<InsertDep['build']>>[0],
       extras: InsertExtras,
       ends: InsertEnds | undefined,
@@ -208,10 +218,10 @@ export function useInsertDepSource(
         const kind = extras.kind;
         // The gesture was measured in the plane `ends.plane` maps into; the page it lands on is found from the camera's world.
         const edited = ends?.plane ?? null;
-        const planeOf = planes();
+        const planeOf = planes(sc);
         const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
         const at = edited ? fromPlane(edited, from) : from;
-        const landing = site(at, ends?.parent, planeOf);
+        const landing = site(sc, at, ends?.parent, planeOf);
         if (landing.refused) return null;
         const { parent, local } = landing;
         const top = registry.get('insert');
@@ -235,7 +245,6 @@ export function useInsertDepSource(
 
         // Consumer factory wins over the kit default for this kind. It owns the node's
         // data + optional pose; the dep still supplies id/layer/op.
-        const factories = factoriesRef.current;
         const factory = factories ? getOwn(factories, kind) : undefined;
         if (factory) {
           const built = factory(box, extras);
@@ -258,20 +267,20 @@ export function useInsertDepSource(
         if (min) data = { ...(data as object), minSize: min };
         return { parent, layer, pose: local(pose), data };
     };
-    const make = (...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
+    const make = (inputs: InsertReads, ...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
       const [bounds, extras, ends] = args;
-      const made = nodeFor(bounds, extras, ends, insertSeqRef.current + 1);
+      const made = nodeFor(inputs, bounds, extras, ends, insertSeqRef.current + 1);
       if (made === null) return null;
       insertSeqRef.current++;
       const { batch, inserted, ...node } = made;
-      const id = sc.mintId();
+      const id = inputs.scene.mintId();
       return {
         id, batch, inserted,
         ops: [ops.insert({ node: { id, kind: 'mark', ...node } as unknown as { id: string }, label: `Insert ${extras.kind}` })],
       };
     };
     const build: NonNullable<InsertDep['build']> = (...args) => {
-      const made = make(...args);
+      const made = make(reads.current(), ...args);
       if (made === null) return null;
       const { id, ops: built, batch, inserted } = made;
       return {
@@ -284,11 +293,13 @@ export function useInsertDepSource(
       layer: siteLayer,
       build,
       peek(bounds, extras, ends) {
-        const node = nodeFor(bounds, extras, ends, insertSeqRef.current + 1, true);
+        const node = nodeFor(reads.current(), bounds, extras, ends, insertSeqRef.current + 1, true);
         return node && { kind: 'mark', parent: node.parent, layer: node.layer, pose: node.pose, data: node.data };
       },
       commit(bounds, extras, ends, select): NodeId | null {
-        const built = make(bounds, extras, ends);
+        const inputs = reads.current();
+        const { scene: sc, adapter: ad } = inputs;
+        const built = make(inputs, bounds, extras, ends);
         if (built === null) return null;
         const label = `Insert ${extras.kind}`;
         const outcome: { applied: void | boolean } = { applied: undefined };
@@ -309,6 +320,6 @@ export function useInsertDepSource(
         return built.id;
       },
     };
-  }, [scene, adapter, factoriesRef, registry]);
+  }, [reads, registry]);
   useDepSource('insert', () => dep);
 }

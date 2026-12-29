@@ -7,18 +7,20 @@ import { useEffect } from 'react';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { SceneCanvas } from '@weasel-js/core';
+import { useSelection } from '../../selection/useSelection';
 import * as corePresets from '@weasel-js/core/presets';
 import type { FeaturePreset, CanvasHelpers, Scene, NodeId, ToolsApi } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import { polygonFromPoints } from '@weasel-js/geom';
-import { useActionsRegistry, useDepRegistry } from '@weasel-js/routing/react';
+import { useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { Action, SelectionApi } from '@weasel-js/routing';
 import { KIT_STANDARD_ACTION_IDS } from '@weasel-js/editing';
 import { drawPreset, pickPreset, transformPreset } from '../../presets/composites';
 import { editPreset } from '../../presets/edit';
 import { insertPreset } from '../../presets/insert';
+import { booleansPreset } from '../../presets/booleans';
 import { selectPreset } from '../../presets/select';
-import { shapeToolsOfferedPreset } from '../../presets/tools';
+import { selectToolsOfferedPreset, shapeToolsOfferedPreset } from '../../presets/tools';
 import { movePreset, outlinePreset, resizePreset, rotatePreset } from '../../presets/transform';
 
 type D = { kind: 'rect' };
@@ -427,4 +429,45 @@ describe('<SceneCanvas pathEdit>', () => {
     expect(host.setEditingId).toHaveBeenLastCalledWith(null);
     expect(editAnchors().editingId).toBe('');
   });
+});
+
+it('reads the replacement canvas inputs after a single commit', () => {
+  const a = makeScene();
+  const b = makeScene();
+  const oldFactory = vi.fn(() => ({ data: { kind: 'rect' as const } }));
+  const newFactory = vi.fn(() => ({ data: { kind: 'rect' as const } }));
+  const features = [insertPreset, selectToolsOfferedPreset, booleansPreset];
+  let registry!: DepRegistry;
+  let currentSelection!: SelectionApi;
+  function Capture() {
+    registry = useDepRegistry();
+    return null;
+  }
+  function Canvas({ changed }: { changed: boolean }) {
+    const oldSelection = useSelection({ initial: [a.id] });
+    const newSelection = useSelection({ initial: [] });
+    currentSelection = changed ? newSelection : oldSelection;
+    return (
+      <SceneCanvas scene={changed ? b.scene : a.scene} width={200} height={200}
+        features={features} selection={currentSelection}
+        insertNodeFactories={{ rect: changed ? newFactory : oldFactory }}>
+        <Capture />
+      </SceneCanvas>
+    );
+  }
+  const { rerender } = render(<Canvas changed={false} />);
+  rerender(<Canvas changed />);
+  const area = registry.get('areaSelect')!;
+  const lasso = registry.get('lassoSelect')!;
+  const booleans = registry.get('booleansAdapter')!;
+  expect(area.getSelection()).toEqual([]);
+  expect(lasso.getSelection()).toEqual([]);
+  act(() => { lasso.setSelection([b.id]); });
+  expect(currentSelection.get()).toEqual([b.id]);
+  expect(booleans.getNode(b.id)).toBe(b.scene.get(b.id));
+  act(() => { registry.get('insert')!.commit({ x: 60, y: 60, width: 10, height: 10 }, { kind: 'rect' }); });
+  expect(oldFactory).not.toHaveBeenCalled();
+  expect(newFactory).toHaveBeenCalledOnce();
+  expect(a.scene.nodes.size).toBe(1);
+  expect(b.scene.nodes.size).toBe(2);
 });

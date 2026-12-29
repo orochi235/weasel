@@ -42,7 +42,7 @@ export interface CanvasPickers {
 }
 
 /** What a canvas hands a preset's `build`: `toolOptions`, and everything else read live, so a tool built once
- *  reads the canvas as it is when a gesture runs. */
+ *  reads the canvas as it is when a gesture runs. Call the getters at dispatch, when they see the committed canvas. */
 export interface PresetBuildContext {
   scene(): Scene<unknown, string, unknown>;
   /** The adapter the canvas's tools and actions drive. */

@@ -16,7 +16,7 @@ import type { Scene, NodeId, ScenePickSourceOptions } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import { hitTestRect, regionPickOptions } from '@weasel-js/core';
 
-export function useAreaSelectDepSource(
+export function areaSelectDep(
   scene: Scene<unknown, string, unknown>,
   selection: SelectionApi,
   descriptor?: PoseDescriptor<unknown>,
@@ -29,30 +29,18 @@ export function useAreaSelectDepSource(
   /** What a view draws each node as (`CanvasPickers.lodFor`), so a group drawn as one box is taken as one item.
    *  Absent, every node is tested at full detail. */
   lodFor?: (view?: PickingView) => ScenePickSourceOptions<unknown>['lod'],
-): void {
-  const sceneRef = useLatest(scene);
-  const selectionRef = useLatest(selection);
-  const descriptorRef = useLatest(descriptor);
-  const alphaOfRef = useLatest(alphaOf);
-  const reachableRef = useLatest(reachable);
-  const targetOfRef = useLatest(targetOf);
-  const lodForRef = useLatest(lodFor);
+): AreaSelectDep {
+  const keep = (ids: NodeId[]): NodeId[] => (reachable ? ids.filter(reachable) : ids);
+  return {
+    hitTestArea: (bounds, view) =>
+      keep(hitTestRect(scene, bounds, regionPickOptions(view, alphaOf, lodFor?.(view)), descriptor)),
+    ...(targetOf ? { targetOf } : {}),
+    getSelection: () => selection.current as NodeId[],
+    setSelection: (ids) => selection.set(ids),
+  };
+}
 
-  useDepSource('areaSelect', (): AreaSelectDep => {
-    const sc = sceneRef.current;
-    const s = selectionRef.current;
-    const d = descriptorRef.current;
-    const a = alphaOfRef.current;
-    const r = reachableRef.current;
-    const t = targetOfRef.current;
-    const l = lodForRef.current;
-    const keep = (ids: NodeId[]): NodeId[] => (r ? ids.filter((id) => r(id)) : ids);
-    return {
-      hitTestArea: (bounds, view) =>
-        keep(hitTestRect(sc, bounds, regionPickOptions(view, a, l?.(view)), d)),
-      ...(t ? { targetOf: t } : {}),
-      getSelection: () => s.current as NodeId[],
-      setSelection: (ids) => s.set(ids),
-    };
-  });
+export function useAreaSelectDepSource(...args: Parameters<typeof areaSelectDep>): void {
+  const live = useLatest(args);
+  useDepSource('areaSelect', () => areaSelectDep(...live.current));
 }
