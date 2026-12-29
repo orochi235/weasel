@@ -91,7 +91,10 @@ const config = {
     areaId: (dir) => dir.replace(/^packages\/([^/]+)\/src/, '$1').replace(/\//g, '.'),
   },
 
-  git: { main: 'main', remote: 'origin' },
+  // A landing is tested only narrowly, so it is not pushed: `onto promote` pushes what passed whole (`.onto/promote`; Mike, 2026-12-29).
+  git: { main: 'main', remote: 'origin', push: false },
+  // Each fix branch lands alone on the tests and checks it reaches (skulkr's docs/scour.md "Single mode"; Mike, 2026-12-29).
+  land: { mode: 'single', narrow: { command: 'node scripts/link-workspaces.mjs || exit 70; npm run test:landing -- HEAD' } },
   naming: { prefix: 'audit', batchPrefix: 'batch' },
 
   record: {

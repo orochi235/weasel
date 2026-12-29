@@ -1,4 +1,4 @@
-# How `onto promote` tests main's tip and moves `stable` up to it. It pushes nothing.
+# How `onto promote` tests main's tip and moves `stable` up to it, then pushes `stable` to origin's main.
 # The postbuild is a run of its own, so a red build is never hidden behind a test that only failed under load.
 # Each command runs in a bare checkout outside this one, which has no install until it borrows this one's. Where it
 # cannot, the lockfiles differing, there is no verdict.
@@ -10,5 +10,6 @@ retest: node scripts/link-workspaces.mjs || exit 70; npm run test:fleet -- HEAD 
 failures: ^fleet-fail: \S+ (\S+)
 # A node's vitest crashed, or there was no install to borrow. onto already takes 75, a node too loaded, for no verdict.
 no-verdict: 70
-after: npm run load-failures -- --todo .
+# Runs after a red run too: push-stable sends `stable`, which only a passing run moves, never main's tip.
+after: npm run load-failures -- --todo .; s=$?; npm run push-stable || s=1; exit $s
 min-free: 8
