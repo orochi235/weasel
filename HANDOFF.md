@@ -16,7 +16,7 @@ word for word, 2026-12-28: "yes to all". Later that day he approved a second pus
    `b80d561a7d` to `1ec77f70f8` (local only), with no failures, reverts or load failures, in about 23 min, part of it waiting for a node with 8 free
    cores. Outcome: `~/.local/state/weasel-promote/2026-12-28-first.log`. Because it was green, finding a guilty commit and reverting it have still
    never run on weasel.
-3. **Done:** hourly promotion is on since 2026-12-28 21:49 (Mike: "fix the revert gap in onto, then enable it"). The gap is closed on onto's `main`
+3. **Done:** hourly promotion is on, and its first scheduled run passed (`stable` at `c7398f359d`, 22:39). On since 2026-12-28 21:49 (Mike: "fix the revert gap in onto, then enable it"). The gap is closed on onto's `main`
    (`0e2b3292a`, not pushed): a revert that changes a test which cannot be retested with the failing one holds instead. `onto promote --list` shows
    it, `onto jobs --internal` its runs, `onto promote --disable ~/src/weasel` stops it. It can put a revert, or load-failure entries in
    `docs/TODO.md`, on local `main`, and either makes skulkr hold its pushes. This Mac's `~/.local/bin/onto` is `a35d6f6` plus only that fix
@@ -36,19 +36,16 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
-## GitHub CI on Linux: the first fix broke 9 other tests; the second is being verified (2026-12-28, msb account)
+## GitHub CI on Linux: the second fix is pushed, its CI result to be read (2026-12-28, msb account)
 
-**Mike, word for word, 2026-12-28 ~22:20: "yes, push main once it's green"** (kouhai t-1605). Green is both runs below. Then: merge `ci-linux-2` into `main`
-(`git merge ci-linux-2`; two commits, tests and `vitest.config.ts` only), push, and read CI and Visual Regression on the pushed commit.
+Pushed at `fb3a850a9b` on 2026-12-28 about 23:15, on Mike's yes, which that push used up. **Next:** `gh run view 52446653149 -R orochi235/weasel` (CI, over an
+hour) and `52446652981` (Visual Regression). A scour push can cancel Visual Regression and start it again on a newer commit; that run counts as well.
 
-- **What it fixes:** `test:browser` in CI run 52427859695 failed 17 tests, 9 of them because `b6f1e3a3b8` had turned font hinting off for every browser
-  test. The commit messages on `ci-linux-2` give each cause. A PDF test that timed out in run 52428906578 is fixed on `main` (`35d28caf64`).
-- **Run 1, Linux, the whole browser project:** `~/.local/state/weasel-promote/ci2-linux-full.log` ends with `FULL_ENDED`, but `tryw.sh` always exits 0, so read
-  `Test Files` in studio's `~/weasel-ci-linux/full.log`. The 9 riskiest files already pass there (238 tests).
-- **Run 2, a Mac:** `~/.local/state/weasel-promote/ci2-mac.log`, the 5 changed or affected files, `lint`, and `typecheck`, at `c31b624a74`. The later commit
-  only widens a delay in `smilChromium.browser.test.ts`.
-- **The number to move:** failing tests in `test:browser` and Visual Regression on a push to `main`: 17 at `1ec77f70f8`, with Visual Regression passing. The P2
-  entry in `docs/TODO.md` closes when a push passes both workflows; the step had been hiding every check after it, so read those too.
+- **The number to move:** failing tests in `test:browser` on a push to `main`: 17 at `1ec77f70f8`, 9 of them because `b6f1e3a3b8` had turned font hinting off for
+  every browser test. The commits merged by `fb3a850a9b` give each cause.
+- **Checked before the push:** the whole browser project in the Linux container, 763 of 764 files; the last, `floatSidebar`, read focus too early, and passes
+  since. `lint`, `typecheck`, and the changed tests passed on a Mac.
+- The P2 entry in `docs/TODO.md` closes when a push passes both workflows. The step had been hiding every check after it, so read those too.
 - **Lesson:** a change to the browser project's flags needs the whole project run on Linux, not only the tests it was made for.
 
 **Reproducing on Linux:** on studio, `W=5 ~/weasel-ci-linux/tryw.sh <name> [test files…]` applies `patches/<name>.diff` (a diff from `99ce4696d6`, the container's
