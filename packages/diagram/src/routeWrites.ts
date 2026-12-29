@@ -11,7 +11,7 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramEdgeOf, layoutOwnsPort, layoutWritesRoute, type DiagramEdge, type EdgeEnd } from './edgeTrait';
-import { labelFollowsLayout, labelTakingRoom, type Graph } from './graph';
+import { labelFollowsLayout, labelTakingRoom, layoutRoomsLabelOf, type Graph } from './graph';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import type { LayoutPlan, LayoutPorts } from './layout';
 
@@ -77,7 +77,7 @@ export function routeWrites(scene: RoutedScene, routes: LayoutRoutes): Map<strin
     if (node === undefined || edge === null || scene.isLocked(id as never)) continue;
     let next = edge;
     if (layoutWritesRoute(edge)) {
-      owned.add(id);
+      if (layoutRoomsLabelOf(edge)) owned.add(id);
       next = rerouted(edge, routes.waypoints.get(id));
     }
     const ports = routes.ports?.get(id);

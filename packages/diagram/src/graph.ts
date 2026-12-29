@@ -358,11 +358,13 @@ export function routeIsAuthored(edge: DiagramEdge, locked = false): boolean {
 /** Whether layout keeps room for a label beside `edge`, which it does exactly
  *  when it will write the route the room is beside: the route is one layout
  *  writes (an `avoid` connector's is not), no lock holds it, and neither end
- *  was ranked against a boxed region, whose plan is dropped. The data path
+ *  was ranked against a boxed region, whose plan is dropped. Split edges
+ *  keep their labels on the stubs. The data path detects splits after its
+ *  first layout. The data path
  *  (`diagramScene`), the scene's graph (`buildGraph`) and the writer
  *  (`routeWrites`) all ask this. */
 export function layoutRoomsLabelOf(edge: DiagramEdge, opts: { locked?: boolean; regionEndpoint?: boolean } = {}): boolean {
-  return opts.locked !== true && opts.regionEndpoint !== true && layoutWritesRoute(edge);
+  return opts.locked !== true && opts.regionEndpoint !== true && edge.offPage === undefined && layoutWritesRoute(edge);
 }
 
 /** Which of an edge's labels, in render order, takes the room layout leaves
