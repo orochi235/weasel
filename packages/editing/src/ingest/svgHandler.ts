@@ -42,20 +42,21 @@ export function isSvgFileItem(item: IngestItem): boolean {
 
 /**
  * Strict-prefix sniff: could this text be an SVG document? `<svg` (or an XML
- * declaration, then optional whitespace/comments/DOCTYPE, then `<svg`) must
+ * prolog, then `<svg`) must
  * open the document — no mid-document substring scans. Exists because Safari drops both custom MIMEs
  * and `image/svg+xml` from async clipboard writes, leaving `text/plain` as
  * the only surviving flavor of an SVG copy.
  */
 export function sniffSvgText(text: string): boolean {
   let t = text.trimStart();
-  if (t.startsWith('<?xml')) {
-    const end = t.indexOf('?>');
-    if (end < 0) return false;
-    t = t.slice(end + 2);
-  }
   for (;;) {
     t = t.trimStart();
+    if (t.startsWith('<?')) {
+      const end = t.indexOf('?>');
+      if (end < 0) return false;
+      t = t.slice(end + 2);
+      continue;
+    }
     if (t.startsWith('<!--')) {
       const end = t.indexOf('-->');
       if (end < 0) return false;
