@@ -382,3 +382,7 @@ describe('a story key starting with $', () => {
     expect(knobParams({ $tint: 'x', '$globals.mode': 'dark', t: '1' })).toEqual({ $tint: 'x' });
   });
 });
+
+it('accepts bounds in a public number knob literal', () => {
+  expect(decodeKnob('20', { kind: 'number', default: 5, annotations: { min: 1, max: 10 } })).toEqual({ value: 10 });
+});

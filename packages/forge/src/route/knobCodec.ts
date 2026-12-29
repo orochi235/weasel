@@ -12,7 +12,7 @@ import { isOmissionMark } from '../csf/unsentMark';
 export interface KnobLeaf {
   kind: string | null;
   default: unknown;
-  annotations?: {
+  annotations?: Pick<PrefNumber, 'min' | 'max' | 'endless'> & {
     options?: readonly { value: string }[];
     item?: PrefLeaf;
     /** The fewest and the most entries a list may hold: a param with fewer or more is refused. */
