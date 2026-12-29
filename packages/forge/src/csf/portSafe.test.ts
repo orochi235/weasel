@@ -193,6 +193,20 @@ describe('withUnsent', () => {
     expect(withUnsent(structuredClone(sentPart(whole)?.value), whole)).toEqual(whole);
   });
 
+  it('preserves sharing through escaped keys, records, and collections', () => {
+    const shared = { value: 1 };
+    const flagged = { $unsent: 'data', shared };
+    const original = { flagged, direct: shared, map: new Map([[shared, flagged]]), set: new Set([shared]), cancel };
+    const sent = structuredClone(sentPart(original)?.value) as typeof original;
+    expect(sent.flagged.shared).toBe(sent.direct);
+    expect(sent.map.get(sent.direct)).toBe(sent.flagged);
+    const restored = withUnsent(sent, original) as typeof original;
+    expect(restored.flagged.$unsent).toBe('data');
+    expect(restored.flagged.shared).toBe(restored.direct);
+    expect(restored.map.get(restored.direct)).toBe(restored.flagged);
+    expect(restored.set.has(restored.direct)).toBe(true);
+  });
+
   it('restores an object two places share as one object, until an edit makes them two', () => {
     const shared = { n: 1, cancel };
     const original = { left: shared, right: shared, rows: [shared] };

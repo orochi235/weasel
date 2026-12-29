@@ -1,7 +1,7 @@
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
 import { isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
-import { escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, markOf, omissionMark, unescapeKey, UNSENT } from './unsentMark';
+import { copyWalkable, escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, isWalkable, markOf, omissionMark, unescapeKey, UNSENT } from './unsentMark';
 
 function hasBuiltinPrototype(value: object, proto: object): boolean {
   const parent = Object.getPrototypeOf(proto);
@@ -95,8 +95,9 @@ function project(value: unknown, marks: boolean): Projection {
   const walking = new Set<object>();
   const done = new Map<object, Split>();
   const copies = new Map<object, object>();
+  const escape = marks && holdsReservedKey(value);
   const visit = (v: unknown, path: readonly string[]): Projection => {
-    if (isPortSafe(v)) return { kind: 'whole', value: marks ? escaped(v, copies) : v };
+    if (isPortSafe(v)) return { kind: 'whole', value: escape ? escaped(v, copies) : v };
     if (!splittable(v) || walking.has(v)) return { kind: 'omitted', original: v };
     const held = done.get(v);
     if (held) return held;
@@ -169,7 +170,14 @@ function restoring(root: Projection | undefined, value: unknown): unknown {
   const rebuilt = new Map<unknown, object>();
   const left = (plan: { original: unknown }): unknown => rebuilt.get(plan.original) ?? plan.original;
   const restore = (sent: unknown, keyed: Projection | undefined): unknown => {
-    if (!isBranch(sent)) return sent;
+    if (!isWalkable(sent)) return sent;
+    if (!isBranch(sent)) {
+      if (!reserved) return sent;
+      return done.get(sent)?.get(undefined) ?? copyWalkable(
+        sent, unescapeKey, (member) => restore(member, undefined),
+        (out) => done.set(sent, new Map([[undefined, out]])),
+      );
+    }
     const mark = markOf(sent);
     const plan = mark && root ? planAt(root, mark) : keyed;
     if (isOmissionMark(sent) || (plan?.kind === 'omitted' && mark && Object.keys(sent).length === 1)) {
