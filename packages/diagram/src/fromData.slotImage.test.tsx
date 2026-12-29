@@ -147,11 +147,12 @@ describe('useReleasedImages', () => {
     one.unmount();
     await Promise.resolve();
     expect(released).toEqual([]);
-    expect(texturesFreed).toEqual([bitmap]);
+    expect(texturesFreed).toEqual([]);
     expect(imageStatus(name)).toBe('ready');
     expect(getImageBitmap(name)).toBe(bitmap);
     two.unmount();
     await Promise.resolve();
+    expect(texturesFreed).toEqual([bitmap]);
     const again = renderHook(() => useReleasedImages(specsWith(name)));
     expect(getImageBitmap(name)).toBe(bitmap);
     again.unmount();
