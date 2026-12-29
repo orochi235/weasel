@@ -76,6 +76,17 @@ export function configMigrationsOf(
   return out;
 }
 
+/** Each instrument's `migrateAutoPath`, keyed by name, for those that declare one. */
+export function autoPathMigrationsOf(
+  instruments: InstrumentList,
+): Record<string, (stored: string) => string | undefined> {
+  const out: Record<string, (stored: string) => string | undefined> = {};
+  for (const { name, migrateAutoPath } of instruments) {
+    if (migrateAutoPath) setOwn(out, name, (stored: string) => migrateAutoPath(stored));
+  }
+  return out;
+}
+
 /**
  * The `serialize` / `deserialize` an instrument list declares, keyed by
  * instrument name — what `createLabStore` needs to rebuild a trial's state

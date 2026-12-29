@@ -312,8 +312,12 @@ export interface InstrumentCore<TS = unknown, TC = unknown, TItem = unknown> {
    *  `gridSize` to `grid.size` — before the defaults fill its gaps, so it
    *  returns only what it moved and leaves the rest to them. It runs on every
    *  read of a stored config, including one already moved, so it must hand
-   *  back a current config unchanged. */
+   *  back a current config unchanged. If it moves or removes an Auto-capable setting,
+   *  declare `migrateAutoPath` for that setting as well. */
   migrateConfig?: (stored: unknown) => unknown;
+  /** Moves a stored dotted Auto path to its current path. Return the path unchanged if it
+   *  is current, or undefined if it was removed. */
+  migrateAutoPath?: (stored: string) => string | undefined;
   serialize?: (state: TS) => unknown;
   deserialize?: (data: unknown, config: TC) => TS;
   layers?: LayerCapability;
