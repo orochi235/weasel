@@ -82,6 +82,23 @@ describe('dropAt', () => {
     expect(onSecond?.mark).toEqual({ bar: 'w3', side: 'before' });
   });
 
+  it.each([1, 2])('marks every wrapped gap beside a bar on its own line with %s start bars', (starts) => {
+    const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
+    const bars = [100, 300, 700, 900].map((at, i) => ({ id: `w${i}`, at, half: 20, end: i >= starts, line: Math.floor(i / 2) }));
+    const wrapped = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
+    for (const [line, y, points] of [[0, 20, [50, 200, 450]], [1, 60, [550, 800, 950]]] as const) {
+      for (const [gap, x] of points.entries()) {
+        const drop = dropAt([wrapped], bar, { x, y });
+        expect(drop?.target).toMatchObject({ index: line * 2 + gap });
+        expect(bars.filter((b) => b.line === line).map((b) => b.id)).toContain(drop?.mark && 'bar' in drop.mark && drop.mark.bar);
+      }
+    }
+    if (starts === 2) {
+      expect(dropAt([wrapped], bar, { x: 50, y: 60 })?.mark).toEqual({ bar: 'w2', side: 'before' });
+      expect(dropAt([wrapped], bar, { x: 900, y: 20 })?.mark).toEqual({ bar: 'w1', side: 'after' });
+    }
+  });
+
   it('drops across the columns of a right-to-left left dock, which run from the right', () => {
     const root = document.createElement('div');
     root.setAttribute('data-toolbar-dock', '');
