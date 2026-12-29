@@ -15,7 +15,7 @@ export function useColorPickBoundary<V, Applied extends V | null = V>(onChange: 
       if (finishing.current) finishing.current.value = applied === undefined ? next : applied;
       return applied;
     },
-    finish<T extends V | undefined>(value: T, settle?: () => void): V | T {
+    finish<T extends V | undefined>(value: T, settle?: () => void): V | Applied | T {
       const current: { value: V | Applied | T } = { value };
       const previous = finishing.current;
       finishing.current = current;
