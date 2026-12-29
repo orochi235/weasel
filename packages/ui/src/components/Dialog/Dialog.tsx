@@ -117,7 +117,7 @@ export function Dialog(props: DialogProps) {
   );
   if (inline) {
     return (
-      <InlineDialog role={role} aria-label={ariaLabel} titled={title !== undefined} className={className} appearance={appearance}>
+      <InlineDialog id={rest.id} role={role} aria-label={ariaLabel} titled={title !== undefined} className={className} appearance={appearance}>
         {box(() => onOpenChange?.(false))}
       </InlineDialog>
     );
@@ -174,7 +174,8 @@ export function Dialog(props: DialogProps) {
 
 /** A dialog's box drawn in the page's flow. A plain element with the dialog's role rather than React Aria's dialog,
  *  which takes focus when it mounts: a preview appearing beside a field must leave the user typing there. */
-function InlineDialog({ role, 'aria-label': ariaLabel, titled, className, appearance, children }: {
+function InlineDialog({ id, role, 'aria-label': ariaLabel, titled, className, appearance, children }: {
+  id: string | undefined;
   role: RACDialogProps['role'];
   'aria-label': string | undefined;
   titled: boolean;
@@ -184,7 +185,7 @@ function InlineDialog({ role, 'aria-label': ariaLabel, titled, className, appear
 }) {
   const titleId = useId();
   return (
-    <div className={[s.modal, s.inline, className].filter(Boolean).join(' ')} {...appearance}>
+    <div id={id} className={[s.modal, s.inline, className].filter(Boolean).join(' ')} {...appearance}>
       <section role={role} className={s.dialog} aria-label={ariaLabel} aria-labelledby={ariaLabel || !titled ? undefined : titleId}>
         <HeadingContext.Provider value={{ slots: { [DEFAULT_SLOT]: {}, title: { id: titleId, level: 2 } } }}>
           {children}
