@@ -210,6 +210,32 @@ describe('the history a clock with a mix keeps', () => {
     expect(late()).toBeCloseTo(1000 * 1000);
   });
 
+  it.each([true, false])('steps by the frame after a scrub ahead and back, read at every frame: %s', (every) => {
+    const gaps: number[] = [];
+    const stepped = patch<string, Pose, object>(2000, () => ({ x: 0 }), {
+      writes: ['x'],
+      state: () => ({}),
+      step: (_s, dt) => gaps.push(dt),
+    });
+    let m: Mix<string, Pose> | undefined;
+    const { clock } = createClock({
+      duration: 2000,
+      rate: 1,
+      catchUp: 'frames',
+      mix: (transport) => (m = mix<string, Pose>(K, { transport })),
+    });
+    m!.cue({ patch: stepped, loop: true });
+    clock.sync(0);
+    clock.seek(15);
+    clock.seek(0);
+    for (const t of [10, 20, 30]) {
+      clock.sync(t);
+      if (every) m!.probe(part);
+    }
+    m!.probe(part);
+    expect(gaps).toEqual([10, 10, 10]);
+  });
+
   it('refuses a `keepEvery` that is not positive and finite', () => {
     for (const keepEvery of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
       expect(() => createClock({ duration: 100, keepEvery })).toThrow(RangeError);
