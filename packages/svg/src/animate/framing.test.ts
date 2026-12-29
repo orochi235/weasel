@@ -74,6 +74,10 @@ describe('the frame of an animated document', () => {
     expect(boxOf(serializeCssAnimatedSvg([path('M0 0L10 0', LINE)], clip))).toEqual(box(0, -5, 10, 5));
   });
 
+  it('counts nonbreaking spaces when no face measures the text', () => {
+    expect(framed([text({ text: '10 kg' })], { 'a.word-spacing': to(0, 40) }).right).toBe(80);
+  });
+
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {
     expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
     expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));

@@ -1,6 +1,6 @@
 import { resolveScreenLength } from '@weasel-js/paint';
 import { lerp, maxOf } from '@weasel-js/geom';
-import { resolveTextStyle } from '@weasel-js/text';
+import { resolveTextStyle, separatesWords } from '@weasel-js/text';
 import { HARD_BREAKS } from '../text/hardBreaks';
 import { grown, type Box, type InkLine, type TextInk } from '../text/textBounds';
 import { heldOf } from '../text/textAnchor';
@@ -12,7 +12,7 @@ function wholeAsLine(node: SvgTextNode): InkLine {
   const glyphs = maxOf(text, (line) => line.length);
   return {
     minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height,
-    glyphs, tracked: glyphs, spaces: maxOf(text, (line) => line.split(' ').length - 1), held: heldOf(node, false)(0),
+    glyphs, tracked: glyphs, spaces: maxOf(text, (line) => Array.from(line).filter((char) => separatesWords(char.codePointAt(0)!)).length), held: heldOf(node, false)(0),
   };
 }
 

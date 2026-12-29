@@ -2,7 +2,7 @@
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { boundsOfPath } from '@weasel-js/core';
 import {
-  layoutTextPose, resolveTextStyle, TextOutlinesError, textToPathsByPaint, type StyledRun, type TextPoseLayout,
+  layoutTextPose, resolveTextStyle, separatesWords, TextOutlinesError, textToPathsByPaint, type StyledRun, type TextPoseLayout,
 } from '@weasel-js/text';
 import { splitAtBreaks } from './hardBreaks';
 import { usableLayout, wordStarts } from './laidLines';
@@ -106,9 +106,6 @@ function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout
   return out;
 }
 
-/** Characters CSS widens by `word-spacing`: its word-separator characters. */
-const WORD_SEPARATOR = /[ \u00a0\u1361]|\u{10100}|\u{10101}|\u{1039f}|\u{1091f}/u;
-
 /**
  * The chunks `layout` sets `drawn` in, each holding the point `held`: a line each, and a word each of a line it
  * justified, which `laidLinesXml` writes at its own `x`; with its baseline where `laid`.
@@ -137,7 +134,7 @@ function chunksOf(drawn: SvgTextNode, layout: TextPoseLayout, held: number, laid
         minX: layout.x + minX, minY: layout.y + line.y0, maxX: layout.x + maxX, maxY: layout.y + line.y1,
         glyphs: cells.length,
         tracked: cells.filter((c) => !own.some(([a, b]) => c.srcIndex >= a && c.srcIndex < b)).length,
-        spaces: cells.filter((c) => WORD_SEPARATOR.test(String.fromCodePoint(text.codePointAt(c.srcIndex) ?? 0))).length,
+        spaces: cells.filter((c) => separatesWords(text.codePointAt(c.srcIndex) ?? 0)).length,
         held, ...(laid ? { baseline: layout.y + line.baselineY } : {}),
       });
     });
