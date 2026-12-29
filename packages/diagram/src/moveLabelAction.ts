@@ -9,7 +9,7 @@
 import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import type { Affine } from '@weasel-js/geom';
-import { LABEL_PLACEMENT, diagramLabelOf, draggedLabel, type DiagramLabel, type LabelSpot } from './labelTrait';
+import { LABEL_PLACEMENT, diagramLabelOf, draggedLabel, type DiagramLabel, type LabelDragSpot } from './labelTrait';
 import type { LabelSize } from './labels/extent';
 import { labelCenter, labelSpotAt } from './labels/station';
 import { labelEditable, labelScratchOf } from './labelDragLayer';
@@ -36,7 +36,7 @@ export interface MoveLabelOptions {
 
 /** The placement a drag leaves: `data`'s label pinned at `spot`. The preview and the commit both come through here,
  *  so they agree on where the label stood before (`draggedFrom`). */
-const placementAt = (data: unknown, spot: LabelSpot): DiagramLabel =>
+const placementAt = (data: unknown, spot: LabelDragSpot): DiagramLabel =>
   draggedLabel(diagramLabelOf({ data }) ?? LABEL_PLACEMENT, spot);
 
 /** `data` with its label trait set where `placement` says. */
@@ -48,7 +48,7 @@ function placedData(data: unknown, placement: DiagramLabel): Record<string, unkn
 /** `data` with its label trait at `spot`, owned by the author from now on:
  *  placement's `placed` is dropped, and placement won't move it again. The
  *  label remembers where it stood before its first drag, for Reset label. */
-export function movedLabelData(data: unknown, spot: LabelSpot): Record<string, unknown> {
+export function movedLabelData(data: unknown, spot: LabelDragSpot): Record<string, unknown> {
   return placedData(data, placementAt(data, spot));
 }
 
@@ -117,14 +117,14 @@ function pressOf(ctx: InvocationCtx): LabelPress | null {
 }
 
 /** The station the label's center stands at with the pointer at world point `pointer`. */
-function spotAt(p: LabelPress, now: LabelNow, pointer: Vec2): LabelSpot | null {
+function spotAt(p: LabelPress, now: LabelNow, pointer: Vec2): LabelDragSpot | null {
   const at = carried(now.toLocal, pointer);
   return labelSpotAt(now.path, { x: at.x + p.grab.x, y: at.y + p.grab.y }, now.size, diagramLabelOf({ data: now.data }) ?? LABEL_PLACEMENT);
 }
 
 /** The label's stored pose now, moved to where `spot` derives its center: a pose in its parent's frame, as
  *  `previewPose` answers. */
-function poseAt(now: LabelNow, spot: LabelSpot): unknown {
+function poseAt(now: LabelNow, spot: LabelDragSpot): unknown {
   const c = labelCenter(now.path, placementAt(now.data, spot), now.size);
   return c === null ? now.pose : AUTO_LAYOUT_FRAME.translate(now.pose, c.x - now.center.x, c.y - now.center.y);
 }
@@ -147,7 +147,7 @@ export function createMoveLabelAction(opts: MoveLabelOptions = {}): Action {
         let pointer: Vec2 | null = null;
         let open = true;
         // Read on every call, so an edge moved, or a label locked, with the pointer still is seen at once.
-        const proposed = (): { now: LabelNow; spot: LabelSpot } | null => {
+        const proposed = (): { now: LabelNow; spot: LabelDragSpot } | null => {
           const now = open && pointer !== null ? labelNow(p.deps.scene, p.labelId, p.edgeId) : null;
           const spot = now === null ? null : spotAt(p, now, pointer!);
           return now === null || spot === null ? null : { now, spot };

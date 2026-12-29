@@ -97,16 +97,14 @@ const labelAt: Check = (v, path) => {
   fields({ near: vec2, laidOut: optional((m, at) => { if (m !== true) fail(at, 'is not true'); }) })(v, path);
 };
 
-const LABEL_RUN = optional((v, path) => { if (v !== 'last') fail(path, 'is not last'); });
-
 /** A `DiagramLabel`'s fields but `draggedFrom`, which holds these. */
 const LABEL_FIELDS: Readonly<Record<string, Check>> = {
   at: labelAt,
   offset: optional(finite),
   inset: optional(finite),
-  run: LABEL_RUN,
+  run: optional((v, path) => { if (v !== 'last') fail(path, 'is not last'); }),
   inherited: optional((v, path) => { if (v !== true) fail(path, 'is not true'); }),
-  placed: optional(fields({ at: finite, offset: finite, run: LABEL_RUN })),
+  placed: optional(fields({ at: finite, offset: finite })),
   dodge: optional((v, path) => { if (v !== false) fail(path, 'is not false'); }),
 };
 

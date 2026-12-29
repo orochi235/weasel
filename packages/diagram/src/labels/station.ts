@@ -8,7 +8,7 @@ import {
   PATH_C, PATH_L, PATH_Q, forEachSegment, measurePath, nearestOnCubic, nearestOnSegment, nearestOnQuadratic, originOf, worldCoords,
   type CurveNearest,
 } from '@weasel-js/geom';
-import type { DiagramLabel, LabelSpot } from '../labelTrait';
+import type { DiagramLabel, LabelDragSpot, LabelSpot } from '../labelTrait';
 import { getOwn } from '@weasel-js/registry';
 import { subpathOf } from '../subpaths';
 import { extentAlong, type LabelSize } from './extent';
@@ -113,7 +113,7 @@ const NUDGE = 1e-9;
  *  big stands at when its center is at `center`, measured on its selected subpath. `null` for a path with no points. Where several stretches of the
  *  route are nearest alike, the reading that stands the label nearest
  *  `center` wins. */
-export function labelSpotAt(whole: Path, center: Vec2, size: LabelSize, label: Pick<DiagramLabel, 'at' | 'run'> = { at: 'mid' }): LabelSpot | null {
+export function labelSpotAt(whole: Path, center: Vec2, size: LabelSize, label: Pick<DiagramLabel, 'at' | 'run'> = { at: 'mid' }): LabelDragSpot | null {
   const run = labelRunIndex(label);
   const spot = spotOnRun(subpathOf(whole, run) ?? whole, center, size);
   return spot === null || run === 0 ? spot : { ...spot, run: 'last' };

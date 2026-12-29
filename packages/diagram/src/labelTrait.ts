@@ -49,8 +49,9 @@ export interface DiagramLabel {
 export interface LabelSpot {
   at: number;
   offset: number;
-  run?: 'last';
 }
+
+export type LabelDragSpot = LabelSpot & Pick<DiagramLabel, 'run'>;
 
 /** Where an edge label sits when neither the edge nor the scene says. */
 export const LABEL_PLACEMENT: DiagramLabel = { at: 'mid', offset: 9 };
@@ -63,7 +64,7 @@ export function authoredLabel(label: DiagramLabel): DiagramLabel {
 }
 
 /** `previous` dragged to `spot`: pinned there, and remembering where it stood before its first drag. */
-export function draggedLabel(previous: DiagramLabel, spot: LabelSpot): DiagramLabel {
+export function draggedLabel(previous: DiagramLabel, spot: LabelDragSpot): DiagramLabel {
   return { ...spot, dodge: false, draggedFrom: previous.draggedFrom ?? authoredLabel(previous) };
 }
 
