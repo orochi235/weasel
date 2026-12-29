@@ -77,6 +77,16 @@ describe('hullOf', () => {
     expect(hullOf(pentagram, ID, MAP)).toBeNull();
   });
 
+  it.each(['M 0 0 L 10 9.98046875 L 30 29.94140625 Z', 'M 0 0 L 30 29.94140625 L 10 9.98046875 Z'])(
+    'does not snap an area into a collinear clip (%s)', (d) => {
+      const map = windowMap(ID, [-32, -32], 64, 64);
+      const unscaled = { ...map, ax: 1, by: 1 };
+      const hull = hullOf(pathFromD(d), ID, unscaled)!;
+      expect(inside(hull.set, 5, 5)).toBe(false);
+      expect(hull.path.coords).toHaveLength(0);
+    },
+  );
+
   it('keeps nothing for a clip that snaps to a line', () => {
     const hull = hullOf(pathFromD('M 10 10 L 90 10.01 L 10 10.02 Z'), ID, MAP)!;
     expect(inside(hull.set, 10, 590)).toBe(false);

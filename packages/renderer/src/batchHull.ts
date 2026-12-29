@@ -159,9 +159,21 @@ function sameMap(a: WindowMap, b: WindowMap): boolean {
     && a.cy === b.cy && a.midX === b.midX && a.midY === b.midY && a.tieUp === b.tieUp;
 }
 
+function collinear(points: readonly number[]): boolean {
+  let next = 2;
+  while (next < points.length && points[next] === points[0] && points[next + 1] === points[1]) next += 2;
+  if (next === points.length) return true;
+  const dx = points[next] - points[0], dy = points[next + 1] - points[1];
+  for (let i = next + 2; i < points.length; i += 2) {
+    if (dx * (points[i + 1] - points[1]) !== dy * (points[i] - points[0])) return false;
+  }
+  return true;
+}
+
 function buildHull(path: Path, m: GlMat3, map: WindowMap): Hull | null {
   const local = cornersOf(path);
   if (local === null || local.length < 3 * 2) return null;
+  if (m[0] * m[4] === m[1] * m[3] || collinear(local)) return { set: EMPTY, path: polygonFromPoints([]) };
   const pts: number[] = [];
   for (let i = 0; i < local.length; i += 2) {
     const sx = m[0] * local[i] + m[3] * local[i + 1] + m[6];
