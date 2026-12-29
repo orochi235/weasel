@@ -50,13 +50,6 @@ export function FloatingLayer({ layerRef, layout, view, empties, drawn, attach }
   );
 }
 
-/**
- * Where `dock`'s strip lies, laid out as the root's grid lays out docks, with the top and bottom edges owning the
- * corners: past the docks drawn on its edge and the strips of the empty docks listed before it there; a top or bottom
- * strip inset along its edge by the reach of the drawn left and right docks, and a left or right one by the drawn top
- * and bottom docks and their strips too. So no strip covers another or a drawn dock. Left and right are logical, as
- * the grid's areas are.
- */
 function stripBudget(empties: readonly DockSpec[], view: DockDragView | null): CSSProperties {
   const sides = empties.filter((dock) => isVerticalEdge(dock.edge)).length;
   const ends = empties.length - sides;
@@ -69,6 +62,13 @@ function stripBudget(empties: readonly DockSpec[], view: DockDragView | null): C
   } as CSSProperties;
 }
 
+/**
+ * Where `dock`'s strip lies, laid out as the root's grid lays out docks, with the top and bottom edges owning the
+ * corners: past the docks drawn on its edge and the strips of the empty docks listed before it there; a top or bottom
+ * strip inset along its edge by the reach of the drawn left and right docks, and a left or right one by the drawn top
+ * and bottom docks and their strips too. So no strip covers another or a drawn dock. Left and right are logical, as
+ * the grid's areas are.
+ */
 function stripAt(empties: readonly DockSpec[], dock: DockSpec, view: DockDragView | null): CSSProperties {
   const reach = (edge: DockEdge) => view?.edges[edge] ?? 0;
   const strips = (edge: DockEdge) => empties.filter((d) => d.edge === edge).length;

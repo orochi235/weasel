@@ -8,6 +8,11 @@
   block-size: 400px;
 }
 
+.fixture,
+.compact {
+  --wzl-space-6: 24px;
+}
+
 .fixture {
   position: absolute;
   inset: 0 auto auto 0;
