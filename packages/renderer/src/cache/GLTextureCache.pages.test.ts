@@ -27,7 +27,7 @@ describe('GLTextureCache — an id naming both a glyph page and an image', () =>
     expect(calls.some((c) => c.name === 'texImage2D')).toBe(false);
     expect(warn.mock.calls.some(([m]) => String(m).includes(id))).toBe(true);
     // Nor may a sweep that never saw the id registered delete the page.
-    cache.sweep({ getVersion: () => 1, has: () => false });
+    cache.sweep({ getVersion: () => 1, get: () => undefined });
     expect(cache.texture(id)).toBe(made);
   });
 

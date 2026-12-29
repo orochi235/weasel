@@ -10,7 +10,7 @@ const refTo = createPart((source: object) => new WeakRef(source));
 export class RetainedSources {
   /** Each bitmap, by the largest it was drawn. */
   private readonly bitmaps = new Map<WeakRef<object>, DrawnSize>();
-  private readonly registered = new Map<string, { ref: WeakRef<object>; shown: string | undefined }>();
+  private readonly registered = new Map<string, { ref: WeakRef<object>; shown: string | undefined; displayed?: WeakRef<object>; size: DrawnSize }>();
 
   /** Add a bitmap drawn as itself, at `size`, or at one the draw cannot say. */
   addBitmap(bitmap: ImageBitmap, size: DrawnSize = UNSIZED): void {
@@ -20,8 +20,15 @@ export class RetainedSources {
   }
 
   /** Add the source registered under the texture `id`, whose `shown` pixels were uploaded (`GLTextureCache.shownUnder`). */
-  addRegistered(id: string, source: ImageTexSource, shown: string | undefined): void {
-    this.registered.set(id, { ref: refTo(source), shown });
+  addRegistered(
+    id: string, source: ImageTexSource, shown: string | undefined, displayed?: ImageTexSource, size: DrawnSize = UNSIZED,
+  ): void {
+    const ref = displayed && refTo(displayed);
+    const last = this.registered.get(id);
+    this.registered.set(id, {
+      ref: refTo(source), shown, displayed: ref,
+      size: last && last.displayed === ref ? largerOf(last.size, size) : size,
+    });
   }
 
   /** Whether drawing them now would leave other pixels: a bitmap closed or collected draws nothing, and an image
@@ -45,6 +52,6 @@ export class RetainedSources {
       if (source !== undefined) visit(source, size);
     };
     for (const [ref, size] of this.bitmaps) visitLive(ref, size);
-    for (const { ref } of this.registered.values()) visitLive(ref, UNSIZED);
+    for (const { displayed, size } of this.registered.values()) if (displayed) visitLive(displayed, size);
   }
 }

@@ -75,6 +75,7 @@ export interface WindowMap {
   ay: number; by: number; cy: number;
   /** The viewport's center, where every fragment lands near. */
   midX: number; midY: number;
+  halfWidth: number; halfHeight: number;
   /** Whether a pixel center on a horizontal edge goes to the side toward +y. */
   tieUp: boolean;
 }
@@ -92,7 +93,7 @@ export function windowMap(
   return {
     ax: proj[0] * hw, bx: proj[3] * hw, cx: (proj[6] + 1) * hw + origin[0],
     ay: proj[1] * hh, by: proj[4] * hh, cy: (proj[7] + 1) * hh + origin[1],
-    midX: origin[0] + hw, midY: origin[1] + hh, tieUp,
+    midX: origin[0] + hw, midY: origin[1] + hh, halfWidth: hw, halfHeight: hh, tieUp,
   };
 }
 
@@ -101,7 +102,7 @@ const built = new WeakMap<Path, { m: Float64Array; map: WindowMap; hull: Hull | 
 
 /**
  * `path` under `m` as a hull, or `null` when it is not a convex polygon of at
- * most `HULL_PLANES` straight edges once snapped, or reaches too far.
+ * most `HULL_PLANES` straight edges once snapped, or a visible edge cannot be packed.
  *
  * Kept per path while `m` and `map` hold, so a clip that stays put across
  * frames is built once and its stencil polygon keeps one mesh.
@@ -156,12 +157,25 @@ function sameTransform(a: Float64Array, m: GlMat3): boolean {
 
 function sameMap(a: WindowMap, b: WindowMap): boolean {
   return a.ax === b.ax && a.bx === b.bx && a.cx === b.cx && a.ay === b.ay && a.by === b.by
-    && a.cy === b.cy && a.midX === b.midX && a.midY === b.midY && a.tieUp === b.tieUp;
+    && a.cy === b.cy && a.midX === b.midX && a.midY === b.midY && a.tieUp === b.tieUp
+    && a.halfWidth === b.halfWidth && a.halfHeight === b.halfHeight;
+}
+
+function collinear(points: readonly number[]): boolean {
+  let next = 2;
+  while (next < points.length && points[next] === points[0] && points[next + 1] === points[1]) next += 2;
+  if (next === points.length) return true;
+  const dx = points[next] - points[0], dy = points[next + 1] - points[1];
+  for (let i = next + 2; i < points.length; i += 2) {
+    if (dx * (points[i + 1] - points[1]) !== dy * (points[i] - points[0])) return false;
+  }
+  return true;
 }
 
 function buildHull(path: Path, m: GlMat3, map: WindowMap): Hull | null {
   const local = cornersOf(path);
   if (local === null || local.length < 3 * 2) return null;
+  if (m[0] * m[4] === m[1] * m[3] || collinear(local)) return { set: EMPTY, path: polygonFromPoints([]) };
   const pts: number[] = [];
   for (let i = 0; i < local.length; i += 2) {
     const sx = m[0] * local[i] + m[3] * local[i + 1] + m[6];
@@ -181,7 +195,8 @@ function buildHull(path: Path, m: GlMat3, map: WindowMap): Hull | null {
   const stencil = screenPolygon(kept.length >= 6 ? kept : pts, map);
   if (kept.length < 6) return { set: EMPTY, path: stencil };
   if (kept.length / 2 > HULL_PLANES || !isConvex(kept)) return null;
-  return { set: planesOf(kept, map), path: stencil };
+  const set = planesOf(kept, map);
+  return set === null ? null : { set, path: stencil };
 }
 
 /** A clip that covers nothing: snapped to a sliver, or to a point. */
@@ -326,7 +341,7 @@ function originInterval(at: number, step: number, bound: number): [number, numbe
 }
 
 /** One half-plane per edge of the counterclockwise polygon `p`, in units. */
-function planesOf(p: number[], map: WindowMap): HullSet {
+function planesOf(p: number[], map: WindowMap): HullSet | null {
   const count = p.length / 2;
   const planes = new Int32Array(count * 4);
   // Fragments land inside the viewport, so each plane's origin is taken near
@@ -348,9 +363,10 @@ function planesOf(p: number[], map: WindowMap): HullSet {
     if (!Number.isNaN(ox) && !Number.isNaN(oy)) {
       plane = [a, b, a * (UNITS * ox - vx) + b * (UNITS * oy - vy) - tie, packOrigin(ox, oy)];
     } else {
-      // The edge misses the packable square, so every fragment is on the same side.
-      const inside = a * (centerX - vx) + b * (centerY - vy) >= tie;
-      plane = [0, 0, inside ? 0 : -1, packOrigin(0, 0)];
+      const distance = a * (centerX - vx) + b * (centerY - vy) - tie;
+      const reach = (Math.abs(a) * map.halfWidth + Math.abs(b) * map.halfHeight) * UNITS;
+      if (distance - reach < 0 && distance + reach >= 0) return null;
+      plane = [0, 0, distance >= 0 ? 0 : -1, packOrigin(0, 0)];
     }
     planes.set(plane, e * 4);
   }

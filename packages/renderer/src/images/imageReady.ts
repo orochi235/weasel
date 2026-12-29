@@ -7,9 +7,8 @@ export function notifyImageReady(): void {
   ready.emit();
 }
 
-/** Subscribe to load-resolution events (fires after any `src` resolves or
- *  errors, and after an image element registered as a texture and drawn loads
- *  again). Returns an unsubscribe. */
+/** Subscribe to image changes after a source resolves, fails, or is released,
+ *  or an image element registered as a texture loads again. Returns an unsubscribe. */
 export function subscribeImageReady(cb: () => void): () => void {
   return ready.subscribe(cb);
 }

@@ -11,6 +11,7 @@
  * divides the alpha back out before any color math (`STRAIGHT_RGB_GLSL`).
  */
 
+import { hasBitmapOwner } from '../images/bitmapOwners';
 import type { GpuDevice, GpuFilter, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import type { TextureWrap } from './GLTextureCache';
@@ -47,6 +48,7 @@ interface LastDrawn { frame: number; width: number; height: number }
 
 interface DrawnRecord {
   frame: number;
+  readFrame?: object;
   readonly at: WeakMap<object, LastDrawn>;
 }
 
@@ -71,7 +73,8 @@ function* liveCaches(): Generator<GLImageCache> {
  *  a source and will never draw the old one again — a later draw of it simply
  *  re-uploads. */
 export function releaseImageSource(key: object): void {
-  for (const cache of liveCaches()) cache.release(key);
+  const keepDraw = hasBitmapOwner(key);
+  for (const cache of liveCaches()) cache.release(key, keepDraw);
 }
 
 /** Whether any live renderer drew `key` in the latest frame it rendered. */
@@ -109,6 +112,22 @@ export function framesBegunSince(
     if (drawn && counts(drawn)) fewestDrawing = Math.min(fewestDrawing ?? begun, begun);
   }
   return fewestDrawing ?? most;
+}
+
+// Painters read before submitting their frame. Pattern binds read while it runs.
+let nextReadFrame = {};
+let activeReadFrame: object | undefined;
+
+export const imageReadFrame = (): object => activeReadFrame ?? nextReadFrame;
+export const pendingImageReadFrame = (): object => nextReadFrame;
+
+export function liveImageReadFrames(): object[] {
+  const frames: object[] = [];
+  for (const cache of liveCaches()) {
+    const frame = cache.latestReadFrame();
+    if (frame !== undefined) frames.push(frame);
+  }
+  return frames;
 }
 
 /** The largest texture side every live renderer can hold: the smallest
@@ -163,7 +182,21 @@ export class GLImageCache {
    *  The renderer calls this at the top of each `render()`. */
   beginFrame(): void {
     this.drawn.frame++;
+    this.drawn.readFrame = nextReadFrame;
+    nextReadFrame = {};
     this.drainPendingDeletes();
+  }
+
+  latestReadFrame(): object | undefined { return this.drawn.readFrame; }
+
+  withFrameReads<T>(draw: () => T): T {
+    const previous = activeReadFrame;
+    activeReadFrame = this.drawn.readFrame;
+    try {
+      return draw();
+    } finally {
+      activeReadFrame = previous;
+    }
   }
 
   /** Whether `key` was uploaded or bound since the last {@link beginFrame}. */
@@ -223,9 +256,9 @@ export class GLImageCache {
     this.pendingDeletes.length = 0;
   }
 
-  /** Forget the draw record and delete any texture owned for `key`. */
-  release(key: object): void {
-    this.drawn.at.delete(key);
+  /** Delete any texture owned for `key`, keeping draw history for a still-owned bitmap. */
+  release(key: object, keepDraw = false): void {
+    if (!keepDraw) this.drawn.at.delete(key);
     const tex = this.map.get(key);
     if (!tex) return;
     this.gpu.deleteTexture(tex);

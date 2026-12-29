@@ -373,13 +373,10 @@ it schedules a read from a varying. 65.1% of a fragment that way against 4.9%
 splitting the fetch across the arms. This is the single most surprising number
 the arc produced, and it is invisible to every test but `fill-rate.spec.ts`.
 
-**A row index is a stable name; the `v` computed from it is not.** Growing the
-ramp atlas moves every row's `v` and recycling one rewrites its texels, both
-irreversibly — so `GradientRampAtlas.wouldReshape` is asked *before* the bake
-and the run flushed if the answer is yes. Growth from an empty atlas is exempt,
-and that exemption is load-bearing: without it the first gradient of a
-renderer's life breaks whatever run it lands in, and `drawBatch.image.test.ts`
-was passing on that wart.
+**A row index and its sampling coordinate stay fixed until the row is recycled.**
+The first ramp allocates the atlas at its full height, so several ramp lookups in
+one paint binding can hold their coordinates. Recycling rewrites an occupied row,
+so the batch checks `GradientRampAtlas.wouldReshape` and flushes before that upload.
 
 **`gradFill` had never applied the group color matrix.** Every other paint
 program did. It only became visible because a batched gradient does, which would

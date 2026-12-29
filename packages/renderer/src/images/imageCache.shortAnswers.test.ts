@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GLImageCache } from '../cache/GLImageCache';
+import { webglDevice } from '../gpu/webgl/WebGLDevice';
+import { createGLRecorder } from '../testing/glRecorder';
 import type { ImageRasterSize } from './imageTypes';
 import { __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, getImageBitmap, imagePending } from './imageCache';
 
@@ -25,6 +28,22 @@ async function drawnAt(width: number, height: number): Promise<ImageBitmap> {
 
 describe('an SVG re-raster answered at another size', () => {
   beforeEach(() => _resetImageCacheForTests());
+
+  it.each([[1024, 5000], [4096, 1024], [8192, 8192], [5000, 768]])(
+    'keeps an uploadable raster and does not repeatedly ask for a %i×%i answer',
+    async (width, height) => {
+      const device = webglDevice(createGLRecorder().gl);
+      const cache = new GLImageCache({ limits: { ...device.limits, maxTextureSize: 2048 } } as typeof device);
+      try {
+        const asked = loader({ width: 512, height: 512 }, () => sized({ width, height }));
+        const held = await drawnAt(512, 512);
+        for (let i = 0; i < 4; i++) expect(await drawnAt(1024, 1024)).toBe(held);
+        expect(asked).toEqual([1024]);
+      } finally {
+        cache.dispose();
+      }
+    },
+  );
 
   it('keeps the raster it has over a smaller one, and closes that', async () => {
     const small = sized({ width: 256, height: 256 });

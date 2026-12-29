@@ -1,3 +1,5 @@
+import { paintBindContext } from '../draw/paintBind';
+import { createRecorderCtx } from '../testing/recorderCtx';
 import { describe, it, expect, vi } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
@@ -165,30 +167,18 @@ describe('GradientRampAtlas', () => {
     expect(atlas.rowV(row) * atlas.height - row).toBeCloseTo(0.5, 12);
   });
 
-  it('growing keeps a row at the index it was handed out under', () => {
-    const { gl, calls } = createGLRecorder();
-    const atlas = new GradientRampAtlas(webglDevice(gl));
+  it('keeps every ramp coordinate valid across multiple lookups in one paint binding', () => {
+    const { ctx, calls } = createRecorderCtx();
+    const bind = paintBindContext(ctx);
     const ramps = distinctRamps(40);
-    const rows = ramps.map((ramp) => atlas.upload(ramp));
-    expect(atlas.height).toBeGreaterThanOrEqual(40);
-    expect(specifiedSize(calls)![1]).toBe(atlas.height);
-    // Re-asking is a hit, and a hit returns the row the caller already holds.
-    expect(ramps.map((ramp) => atlas.upload(ramp))).toEqual(rows);
-    expect(new Set(rows).size).toBe(rows.length);
+    const lookups = ramps.map((ramp) => bind.ramp(ramp));
+    const size = specifiedSize(calls);
+    expect(size).toEqual([RAMP_WIDTH, RAMP_ATLAS_MAX_ROWS]);
+    expect(writtenRows(calls).map(([row]) => row)).toEqual(lookups.map(({ v }) => v * size![1] - 0.5));
+    expect(new Set(lookups.map(({ texture }) => texture)).size).toBe(1);
   });
 
-  it('growing carries the rows already in the atlas into the new texture', () => {
-    const { gl, calls } = createGLRecorder();
-    const atlas = new GradientRampAtlas(webglDevice(gl));
-    const row = atlas.upload({ stops: RED_BLUE });
-    for (const ramp of distinctRamps(40)) atlas.upload(ramp);
-    const spec = calls.filter((c) => c.name === 'texImage2D').at(-1)!;
-    const pixels = spec.args[8] as Uint8ClampedArray;
-    const at = row * RAMP_WIDTH * 4;
-    expect(Array.from(pixels.slice(at, at + 4))).toEqual([255, 0, 0, 255]);
-  });
-
-  it('recycles the least recently used row once it cannot grow', () => {
+  it('recycles the least recently used row once the atlas is full', () => {
     const { gl } = createGLRecorder();
     const atlas = new GradientRampAtlas(webglDevice(gl));
     const ramps = distinctRamps(RAMP_ATLAS_MAX_ROWS);
@@ -214,7 +204,7 @@ describe('GradientRampAtlas', () => {
   });
 
   describe('wouldReshape()', () => {
-    it('is false on an empty atlas, whose first growth moves nothing', () => {
+    it('is false on an empty atlas, before any row is occupied', () => {
       const { gl } = createGLRecorder();
       expect(new GradientRampAtlas(webglDevice(gl)).wouldReshape({ stops: BLACK_WHITE })).toBe(false);
     });
@@ -226,10 +216,10 @@ describe('GradientRampAtlas', () => {
       expect(atlas.wouldReshape({ stops: [...BLACK_WHITE] })).toBe(false);
     });
 
-    it('is false while there are rows left, and true for the one that grows it', () => {
+    it('is false while there are rows left, and true for a ramp that recycles a row', () => {
       const { gl } = createGLRecorder();
       const atlas = new GradientRampAtlas(webglDevice(gl));
-      const ramps = distinctRamps(RAMP_ATLAS_MAX_ROWS);
+      const ramps = distinctRamps(RAMP_ATLAS_MAX_ROWS + 1);
       atlas.upload(ramps[0]);
       const rows = atlas.height;
       for (let i = 1; i < rows; i++) {
@@ -411,11 +401,11 @@ describe('a row\'s identity', () => {
     expect(atlas.upload({ stops: RED_BLUE, interpolate: null, hue: null } as unknown as ColorRamp)).toBe(row);
   });
 
-  it('asks before growing for a ramp that differs only in its hue or an easing', () => {
+  it('asks before recycling a row for a ramp that differs only in its hue or an easing', () => {
     const atlas = newAtlas();
     const ramp = { stops: RED_BLUE, interpolate: 'oklch' } as const;
     atlas.upload(ramp);
-    for (let i = 1; i < atlas.height; i++) atlas.upload({ stops: [`rgb(${i}, 0, 0)`] });
+    for (let i = 1; i < atlas.height; i++) atlas.upload({ stops: [`rgb(${i % 256}, ${i >> 8}, 0)`] });
     expect(atlas.wouldReshape(ramp)).toBe(false);
     expect(atlas.wouldReshape({ ...ramp, hue: 'longer' })).toBe(true);
     expect(atlas.wouldReshape({ ...ramp, stops: [RED_BLUE[0]!, { ...RED_BLUE[1]!, ease: 'ease-in' }] })).toBe(true);

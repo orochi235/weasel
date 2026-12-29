@@ -207,7 +207,7 @@ function upload(gl: WebGL2RenderingContext, storage: GlStorage, data: GpuTexture
   if (alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 }
 
-function applySampling(gl: WebGL2RenderingContext, sampling: GpuSampling, was?: GpuSampling): void {
+function applySampling(gl: WebGL2RenderingContext, cache: GlCache, sampling: GpuSampling, was?: GpuSampling): void {
   const { min, mipmap } = sampling;
   if (!was || min !== was.min || (mipmap ?? false) !== (was.mipmap ?? false)) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filterOf(gl, min, mipmap));
@@ -220,6 +220,11 @@ function applySampling(gl: WebGL2RenderingContext, sampling: GpuSampling, was?: 
   }
   if (sampling.wrapT !== was?.wrapT) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapOf(gl, sampling.wrapT));
+  }
+  const anisotropy = sampling.anisotropy ?? 1;
+  const previous = was?.anisotropy ?? 1;
+  if (anisotropy !== previous && cache.anisotropy) {
+    gl.texParameterf(gl.TEXTURE_2D, cache.anisotropy.parameter, Math.max(1, Math.min(anisotropy, cache.anisotropy.max)));
   }
 }
 
@@ -246,7 +251,7 @@ export function createTexture(
   try {
     cache.withTexture(handle, () => {
       upload(gl, storage, source);
-      applySampling(gl, sampling);
+      applySampling(gl, cache, sampling);
       // GL's default of 1000 leaves a mipmap filter reading levels nothing has filled, which samples black; WebGPU reads level 0.
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
     });
@@ -317,8 +322,8 @@ export function setSampling(
   const was = texture.sampling;
   const next = mergeSampling(was, sampling);
   if (next.min === was.min && next.mag === was.mag && (next.mipmap ?? false) === (was.mipmap ?? false)
-      && next.wrapS === was.wrapS && next.wrapT === was.wrapT) return;
-  cache.withTexture(texture.handle, () => applySampling(gl, next, was));
+      && next.wrapS === was.wrapS && next.wrapT === was.wrapT && (next.anisotropy ?? 1) === (was.anisotropy ?? 1)) return;
+  cache.withTexture(texture.handle, () => applySampling(gl, cache, next, was));
   texture.sampling = next;
 }
 

@@ -16,9 +16,8 @@ export interface VectorRaster {
   pending?: BitmapLoad;
   /** Scales whose rasterizing failed since a raster last landed. */
   failed: Set<number>;
-  /** Scales answered at another size, each with the scale the answer came to, until a raster at least that large
-   *  lands as asked. */
-  missed: Map<number, number>;
+  /** Actual dimensions and scale for each mismatched or refused answer, for comparison at the current cap. */
+  missed: Map<number, ImageRasterSize & { scale: number }>;
   /** The scale the last shrink left, until something asks for more. */
   shrunkTo?: number;
   /** The largest scale a shrunk raster was asked to grow back to. One raster
@@ -50,7 +49,7 @@ export function vectorRasterSize(natural: ImageRasterSize, scale: number): Image
 const sameSize = (a: ImageRasterSize, b: ImageRasterSize): boolean => a.width === b.width && a.height === b.height;
 
 /** The scale `bitmap`'s own dimensions come to. */
-const fitOf = (natural: ImageRasterSize, bitmap: ImageBitmap): number =>
+const fitOf = (natural: ImageRasterSize, bitmap: ImageRasterSize): number =>
   Math.min(bitmap.width / natural.width, bitmap.height / natural.height);
 
 function landedScale(natural: ImageRasterSize, asked: number, bitmap: ImageBitmap): number {
@@ -81,29 +80,28 @@ const exceedsCap = ({ width, height }: ImageRasterSize): boolean =>
 /** Whether `answer` serves a picture asked for at `target` better than `held`. One a renderer may be unable to upload
  *  loses to any that fits; then one covering `target` beats one short of it, the smaller of two that cover it wins,
  *  and the larger of two short of it. `held` keeps a tie. */
-function servesBetter(natural: ImageRasterSize, target: number, answer: ImageBitmap, held: ImageBitmap): boolean {
+function servesBetter(natural: ImageRasterSize, target: number, answer: ImageRasterSize, held: ImageRasterSize): boolean {
   const over = exceedsCap(answer);
   if (over !== exceedsCap(held)) return !over;
-  const [to, from] = [fitOf(natural, answer), fitOf(natural, held)];
+  const exactSize = vectorRasterSize(natural, target);
+  const to = sameSize(exactSize, answer) ? target : fitOf(natural, answer);
+  const from = sameSize(exactSize, held) ? target : fitOf(natural, held);
   if ((to >= target) !== (from >= target)) return to >= target;
   return to >= target ? to < from : to > from;
 }
 
-/** Record that `bitmap` answered the re-raster asked at `target` while `held` was the raster. Returns whether it
- *  takes `held`'s place: one of another size than asked does only if it {@link servesBetter}. */
+/** Record the actual answer and keep it only if it serves the requested size better at the current cap. */
 export function landVectorRaster(
   raster: VectorRaster, target: number, bitmap: ImageBitmap, held: ImageBitmap | undefined,
 ): boolean {
   const { natural, missed } = raster;
-  const landed = landedScale(natural, target, bitmap);
-  if (landed === target) {
-    // It shows the loader can answer this size, and says nothing of a larger one. Two sizes both answered short
-    // would clear each other, and ask again every frame.
-    for (const scale of missed.keys()) if (scale <= target) missed.delete(scale);
-  } else {
-    missed.set(target, landed);
-    if (held && !servesBetter(natural, target, bitmap, held)) return false;
-  }
+  const exact = sameSize(vectorRasterSize(natural, target), bitmap);
+  const landed = exact ? target : fitOf(natural, bitmap);
+  const better = held === undefined || servesBetter(natural, target, bitmap, held);
+  if (!exact || !better) missed.set(target, { width: bitmap.width, height: bitmap.height, scale: landed });
+  if (!better) return false;
+  // An exact answer proves this size is available, and says nothing about larger requests.
+  if (exact) for (const scale of missed.keys()) if (scale <= target) missed.delete(scale);
   raster.failed.clear();
   raster.shrunkTo = target > raster.scale ? undefined : landed;
   raster.scale = landed;
@@ -144,12 +142,14 @@ function floorIdle(
   return frames === undefined ? budgetPass - floorAskedAt.pass >= FLOOR_IDLE_PASSES : frames >= FLOOR_IDLE_FRAMES;
 }
 
-/** The scale to ask for in place of `target`, which was answered at another size: what that answer came to, where it
- *  would still sharpen `held`, or `undefined` where asking again gains nothing. */
-function missedTarget({ natural, missed }: VectorRaster, target: number, held: ImageBitmap | undefined): number | undefined {
-  const answered = missed.get(target)!;
-  if (held && answered <= fitOf(natural, held)) return undefined;
-  return missed.has(answered) ? target : answered;
+/** Reconsider a known answer when it would improve the raster under today's cap. */
+function missedTarget(
+  { natural, missed }: VectorRaster, target: number, held: ImageBitmap | undefined, grow: boolean,
+): number | undefined {
+  const answer = missed.get(target);
+  if (answer === undefined) return target;
+  if (held && !servesBetter(natural, target, answer, held)) return undefined;
+  return grow && answer.scale <= scaleCap(natural) && !missed.has(answer.scale) ? answer.scale : target;
 }
 
 export function rasterTarget(
@@ -174,7 +174,7 @@ export function rasterTarget(
   const over = bitmap !== undefined && exceedsCap(bitmap);
   const target = grow && !over ? wanted : Math.max(wanted, floor);
   if (!grow && !over && target * SHRINK_SLACK > raster.scale) return undefined;
-  const asked = raster.missed.has(target) ? (grow ? missedTarget(raster, target, bitmap) : undefined) : target;
+  const asked = missedTarget(raster, target, bitmap, grow);
   if (asked === undefined || raster.failed.has(asked)) return undefined;
   return bitmap && sameSize(vectorRasterSize(raster.natural, asked), bitmap) ? undefined : asked;
 }

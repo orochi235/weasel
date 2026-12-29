@@ -270,6 +270,13 @@ export function writeSubTexture(host: ResourceHost, texture: WgpuTexture, x: num
 /** A sampler for each sampling, made once. Without mipmaps a sampler reads
  *  level 0 alone, and a LOD clamped just above 0 still picks the min filter
  *  where GL would. */
+export const WEBGPU_MAX_ANISOTROPY = 16;
+
+function anisotropyOf(s: GpuSampling): number {
+  return s.min === 'linear' && s.mag === 'linear' && s.mipmap
+    ? Math.max(1, Math.min(WEBGPU_MAX_ANISOTROPY, Math.floor(s.anisotropy ?? 1))) : 1;
+}
+
 export class Samplers {
   private readonly made = new Map<string, GPUSampler>();
 
@@ -284,6 +291,7 @@ export class Samplers {
         magFilter: s.mag, minFilter: s.min, mipmapFilter: s.mipmap ? 'linear' : 'nearest',
         addressModeU: address(s.wrapS), addressModeV: address(s.wrapT),
         lodMaxClamp: s.mipmap ? 32 : 0.25,
+        maxAnisotropy: anisotropyOf(s),
       });
       this.made.set(key, sampler);
     }
@@ -292,5 +300,5 @@ export class Samplers {
 }
 
 export function samplingKey(s: GpuSampling): string {
-  return `${s.min}${s.mag}${s.mipmap ? 'm' : ''}${s.wrapS}${s.wrapT}`;
+  return `${s.min}${s.mag}${s.mipmap ? 'm' : ''}${s.wrapS}${s.wrapT}:${anisotropyOf(s)}`;
 }

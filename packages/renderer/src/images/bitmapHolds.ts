@@ -2,8 +2,7 @@ import { releaseImageSource } from '../cache/GLImageCache';
 import { retireNameOf } from './bitmapNames';
 import { DeferredCloses } from './deferredCloses';
 
-/** How many cache entries hold each bitmap: a loader may answer two `src`s with one. */
-let owners = new WeakMap<ImageBitmap, number>();
+import { _resetBitmapOwnersForTests, disown, hasBitmapOwner, owned } from './bitmapOwners';
 
 /** A load or re-raster in flight, from before its loader is called until it lands, fails, or nothing wants it. */
 export interface BitmapLoad {
@@ -44,7 +43,7 @@ function closeAfterSettled(): void {
  *  it open. One an entry took back is no longer ours to free. */
 function freeAndClose(dropped: readonly ImageBitmap[]): void {
   for (const bitmap of dropped) {
-    if (owners.has(bitmap)) continue;
+    if (hasBitmapOwner(bitmap)) continue;
     releaseImageSource(bitmap);
     closeOnceUnheld(bitmap);
   }
@@ -63,23 +62,13 @@ function closeOnceUnheld(bitmap: ImageBitmap): void {
 const holds = new Set<object>();
 const afterHolds = new DeferredCloses();
 
-/** A cache entry takes `bitmap`, so a close a hold deferred no longer reaches it. */
-export function owned(bitmap: ImageBitmap): void {
-  owners.set(bitmap, (owners.get(bitmap) ?? 0) + 1);
-}
-
 /**
  * A cache entry gives `bitmap` up. Once no entry holds it, free its textures
  * and close it: the image cache owns every bitmap it loads or adopts. While a
  * {@link holdImageBitmaps} hold is open the close waits.
  */
 export function closeDropped(bitmap: ImageBitmap): void {
-  const left = (owners.get(bitmap) ?? 0) - 1;
-  if (left > 0) {
-    owners.set(bitmap, left);
-    return;
-  }
-  owners.delete(bitmap);
+  if (!disown(bitmap)) return;
   releaseImageSource(bitmap);
   if (pendingLoads.size > 0) afterLoads.add(bitmap, loadsBegun);
   closeOnceUnheld(bitmap);
@@ -118,7 +107,7 @@ export function _endBitmapHoldsForTests(): void {
 
 /** @internal test seam, for once every load is settled and every hold ended. */
 export function _resetBitmapHoldsForTests(): void {
-  owners = new WeakMap();
+  _resetBitmapOwnersForTests();
   pendingLoads = new Set();
   afterLoads = new DeferredCloses();
 }

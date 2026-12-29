@@ -166,6 +166,11 @@ export function unregisterTexture(handle: TextureHandle): boolean {
   return registry.delete(handle.id);
 }
 
+/** Defer texture notifications until every registry change in `update` is visible. */
+export function batchTextureChanges(update: () => void): void {
+  registry.batch(update);
+}
+
 /** Invalidate retained texture consumers when no registry entry changed. */
 export function invalidateTextureConsumers(): void {
   registry.bump();

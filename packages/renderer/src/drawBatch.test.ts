@@ -7,6 +7,7 @@
  * throw or drop pixels — it paints them in the wrong order, or under the wrong
  * group state, which only a test like these or a visual diff catches.
  */
+import { RAMP_ATLAS_MAX_ROWS } from './cache/GradientRampAtlas';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
@@ -298,8 +299,8 @@ describe('renderer — consecutive solid-fill batching', () => {
       const verts = rampVertices();
       // The gradient spans x 0..10 and the rect sits at x 20..30.
       expect(verts.map((v) => rampPosition(v[0]))).toEqual([2, 3, 3, 2].map((t) => expect.closeTo(t, 5)));
-      // One ramp in a 16-row atlas: the center of row 0.
-      expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0.5 / 16]));
+      // One ramp in the atlas: the center of row 0.
+      expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0.5 / RAMP_ATLAS_MAX_ROWS]));
       // The ramp slot at the plain paint mode — no mode of its own.
       expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([RAMP_SLOT]));
     });
@@ -313,17 +314,13 @@ describe('renderer — consecutive solid-fill batching', () => {
       expect(verts.every((v) => paintModeOf(v[2]) === 0)).toBe(true);
     });
 
-    // Growing the atlas moves every row's v, and the staged vertices name their
-    // row by where it sits — so the run has to be drawn before that happens or
-    // it paints with somebody else's gradient.
-    it('breaks the run rather than let the atlas grow under it', () => {
+    it('keeps a single run when adding ramps fits the atlas', () => {
       r.render(distinctLinears(16));
       expect(draws()).toEqual([96]);
 
       recorder.reset();
       r.render(distinctLinears(17));
-      // 16 of them, then the one whose bake grew the atlas.
-      expect(draws()).toEqual([96, 6]);
+      expect(draws()).toEqual([102]);
     });
 
     it('shares the run with a bitmap, taking one slot beside it', () => {

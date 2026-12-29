@@ -343,6 +343,16 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the node jumps to its document pose rather than staying held at its preview. The error is still thrown once every
   other glide has settled (`editing.actions.move.behaviors` D38).
 
+## Audit scour fix 2491 (2026-12-29): releasing displayed images
+
+- 2026-12-29 (the ruling's direction, scour fix 2491): releasing a source invalidates retained pixels and requests a
+  redraw, so an idle canvas still displaying a released URL immediately asks for it again. Releasing an absent source
+  does not request another redraw (`renderer.images` D80, D85).
+
+- 2026-12-29 (the ruling's direction, scour fix 2491): color glyph pages use anisotropic filtering where supported.
+  The sharper bake must fit the filter footprint inside the glyph padding. An extreme stretch can use a softer bake
+  to keep a neighboring glyph's pixels out of the draw (`renderer.draw.batching` D14, D15).
+
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 
 - 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`
@@ -353,8 +363,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   smaller of two that cover it wins, and the larger of two that fall short. So 100 px held, 200 asked, and 800 answered
   takes the 800, and 800 held, 200 asked, and 100 answered keeps the 800 (`renderer.images` D55).
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
-  limit: one read within a live renderer's last two frames is kept, so a scene of more broken images than that does not
-  reload them. With no renderer live, one read since the last failure is kept (`renderer.images` D56).
+  limit: a failure read for a live renderer's latest frame or read outside a frame since the previous failure is kept
+  (`renderer.images` D56, D73, D82).
 - 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
   itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
   twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
