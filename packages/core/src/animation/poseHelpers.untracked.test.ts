@@ -25,9 +25,9 @@ function run(kind: 'tween' | 'spring', recordOp: boolean) {
   }));
   const scene = createScene<object, 'main', Nested>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
   const a = scene.add({ kind: 'mark', layer: 'main', pose: { at: { x: 0 } }, data: {} });
-  const adapter = sceneToAdapter(scene, { geometry: nested } as never) as unknown as PoseAnimationAdapter<Nested>;
+  const adapter = sceneToAdapter(scene, { poseDescriptor: nested }) as unknown as PoseAnimationAdapter<Nested>;
   const entries = scene.historyEntries().length;
-  const shared = { id: a, to: { at: { x: 100 } }, geometry: nested, recordOp };
+  const shared = { id: a, to: { at: { x: 100 } }, recordOp };
   act(() => {
     if (kind === 'tween') tweenPose(result.current, adapter, { ...shared, ms: 100, easing: linear });
     else springPose(result.current, adapter, { ...shared, stiffness: 100, damping: 20 });

@@ -93,6 +93,8 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   /** Optional. Runs `fn`, whose writes through this adapter go unrecorded. An animation that writes
    *  `setPose` each frame writes through it, so the op it records is the move's only history. */
   untracked?<T>(fn: () => T): T;
+  /** Optional geometry used by pose animations when the caller supplies none. */
+  poseDescriptor?: PoseDescriptor<TPose>;
   /** Optional. The animation target of node `id`'s pose, the same one on
    *  every call, so everything animating the node adds; `descriptor` supplies
    *  its axes the first time. `tweenPose`, `springPose`, and `momentum` move

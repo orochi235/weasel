@@ -15,6 +15,8 @@ export interface PoseAnimationAdapter<TPose> {
   /** The pose shown on screen, including any override. */
   getPose(id: string): TPose;
   setPose(id: string, pose: TPose): void;
+  /** The adapter’s default geometry for pose animation. */
+  poseDescriptor?: PoseDescriptor<TPose>;
   applyOps?(ops: Op[], label: string): void;
   /** See `MoveAdapter.untracked`. */
   untracked?<T>(fn: () => T): T;
@@ -98,6 +100,14 @@ function recordMove<TPose>(
   return holds(target, before) ? opts.to : target.committed();
 }
 
+function frameLerp<TPose>(
+  adapter: PoseAnimationAdapter<TPose>, geometry: PoseDescriptor<TPose> | undefined, name: string,
+): NonNullable<PoseDescriptor<TPose>['lerp']> {
+  const by = geometry ?? adapter.poseDescriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
+  if (!by.lerp) throw new Error(`${name}: geometry has no lerp; supply geometry: { ..., lerp }`);
+  return by.lerp;
+}
+
 /** Writes a frame's pose on an adapter with no target for it: on the way, not an edit of its own. */
 function writeFrame<TPose>(adapter: PoseAnimationAdapter<TPose>, id: string, pose: TPose): void {
   if (adapter.untracked) adapter.untracked(() => adapter.setPose(id, pose));
@@ -148,11 +158,7 @@ export function tweenPose<TPose>(
     move.to = recordMove(animator, adapter, target, opts);
     return opts.rewind ? rewindingTween(animator, move, committed) : animator.tween<TPose>(move);
   }
-  const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
-  if (!geometry.lerp) {
-    throw new Error('tweenPose: geometry has no lerp; supply geometry: { ..., lerp }');
-  }
-  const lerp = geometry.lerp;
+  const lerp = frameLerp(adapter, opts.geometry, 'tweenPose');
   const from = adapter.getPose(opts.id);
   const handle = animator.tween<TPose>({
     from: opts.from ?? from,
@@ -200,11 +206,7 @@ export function springPose<TPose>(
     move.to = recordMove(animator, adapter, target, opts);
     return opts.rewind ? rewindingSpring(animator, move, committed) : animator.spring<TPose>(move);
   }
-  const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
-  if (!geometry.lerp) {
-    throw new Error('springPose: geometry has no lerp; supply geometry: { ..., lerp }');
-  }
-  const lerp = geometry.lerp;
+  const lerp = frameLerp(adapter, opts.geometry, 'springPose');
   const from = adapter.getPose(opts.id);
   const start = opts.from ?? from;
   // The spring integrates progress from 0 to 1, and lerp makes the pose from it.
