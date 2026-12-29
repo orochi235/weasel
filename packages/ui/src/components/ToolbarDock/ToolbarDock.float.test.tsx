@@ -148,8 +148,8 @@ describe('tearing a bar off its dock', () => {
 
   it('is caught by the corner it is let go near', () => {
     const onChange = setup(start([['file', 'view']]));
-    press(handle('File'), [50, 15], [[50, 30], [300, 200], [738, 27]]);
-    release([738, 27]);
+    press(handle('File'), [50, 15], [[50, 30], [300, 200], [810, 27]]);
+    release([810, 27]);
     expect(onChange.mock.calls[0]![0].floating.file).toEqual({ x: 688, y: 12, anchor: 'top-right', orientation: 'horizontal' });
   });
 
