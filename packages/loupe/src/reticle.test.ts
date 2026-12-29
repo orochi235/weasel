@@ -54,3 +54,11 @@ describe('patchAt', () => {
     });
   });
 });
+
+it.each(['circle', 'square'] as const)('finds the rim of a zero-width %s along its remaining axis', (shape) => {
+  const lens = { shape, box: boxAround({ x: 0, y: 0 }, 0, 20) };
+  expect(leaderBetween(lens, disc(0, 100, 5))).toEqual({
+    from: { x: 0, y: 10 },
+    to: { x: 0, y: 95 },
+  });
+});
