@@ -8,7 +8,7 @@ export interface Crumb {
 }
 
 /** Spaces, dashes, and underscores between two words. Between two digits they tell numbers apart, and elsewhere a dash is a sign. */
-const WORD_GAP = /(?<=[\p{L}\p{M}])[\s\p{Pd}\p{Pc}]+(?=[\p{L}\p{N}])|(?<=\p{N})[\s\p{Pd}\p{Pc}]+(?=\p{L})/gu;
+const WORD_GAP = /(?<=[\p{L}\p{M}])(?:[\s\p{Pd}\p{Pc}]+(?=\p{L})|[\s\p{Pc}]+(?=\p{N}))|(?<=\p{N})[\s\p{Pd}\p{Pc}]+(?=\p{L})/gu;
 
 const bare = (label: string): string => label.normalize().toLowerCase().trim().replace(WORD_GAP, '');
 
