@@ -5,7 +5,7 @@
  */
 import { renderOrderCompare as compareZ, contentKeysOf, sceneInheritedPaintOf, INHERIT, sceneNodeOutline, storesEdits, pathPaintOf, type PathPaint, drawnPose, leafPath, pieceData, storePiece } from '@weasel-js/core';
 import { pathInPoseBox, pathInWorld, poseFrameOf, type Path } from '@weasel-js/geom';
-import { AUTO_POSE_DESCRIPTOR, poseDescriptorForNode, type PoseDescriptor, sceneMutators, asNodeId, type Scene, withoutPageStructure, scenePoseFrame } from '@weasel-js/core/engine';
+import { AUTO_POSE_DESCRIPTOR, isPathLike, poseDescriptorForNode, type PoseDescriptor, sceneMutators, asNodeId, type Scene, withoutPageStructure, scenePoseFrame } from '@weasel-js/core/engine';
 import type { OperandsDep } from '@weasel-js/core/engine';
 import type { OpsApplier } from '@weasel-js/core';
 import type { BooleansReads } from '../booleans/booleans';
@@ -114,9 +114,8 @@ export function createSceneBooleansAdapter(
     },
     getOutline: (id) => {
       const source = sourceOf(reads, id);
-      return source && !source.path && !source.node.derivePath && !source.node.derivePose
-        ? sceneNodeOutline(source.scene, id)
-        : undefined;
+      if (!source || isPathLike((source.node.data as { path?: unknown } | null)?.path)) return undefined;
+      return sceneNodeOutline(source.scene, id);
     },
     getStrokeFrame: (id) => {
       const source = sourceOf(reads, id);
