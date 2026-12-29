@@ -77,3 +77,10 @@ it('resolves the cut color hook for the lines and label', () => {
   expect(cut?.runs[0]?.fill).toMatchObject({ paint: { color: fg } });
   expect(cmds).toContainEqual(expect.objectContaining({ kind: 'path', fill: { paint: { kind: 'solid', color: fg } } }));
 });
+
+it('reserves space only for decorations the HUD can draw', () => {
+  const row = { id: 'a', label: 'A', leadingWidth: 50, trailingWidth: 50 };
+  const measure = (rows: HudListState['rows']) => hudItemList.measure({ ...base, rows }, fixedWidth(200), hudMeasureEnv(ctx)).layout.rows[0];
+  expect(measure([row])).toEqual(measure([{ id: 'a', label: 'A' }]));
+  expect(measure([{ ...row, swatch: '#ff0000' }])).toEqual(measure([{ id: 'a', label: 'A', swatch: '#ff0000' }]));
+});

@@ -12,7 +12,7 @@ import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 
 /** One row of a HUD list. */
-export interface HudListRow extends RowFace {
+export interface HudListRow extends Pick<RowFace, 'id' | 'label'> {
   /** The row the list considers current. In a list that selects, also announced as selected. */
   readonly selected?: boolean;
   /** Present but not in effect, drawn subtle. */
@@ -50,10 +50,11 @@ export interface HudListTarget {
 export const SWATCH_SIZE = 12;
 const RING_WIDTH = 2;
 
-/** What a HUD list's measure reads of its state: its rows, a row with a swatch given a leading slot the swatch's width
- *  (in place of any `leadingWidth` it names), and its empty message, cuts, and heads. */
+/** The list's measurable content. Only a swatch reserves a leading slot. */
 export function hudListFace(state: Pick<HudListState, 'rows' | 'empty' | 'cuts' | 'head'>): RowListFace {
-  const rows = state.rows.map((r) => (r.swatch !== undefined ? { ...r, leadingWidth: SWATCH_SIZE } : r));
+  const rows = state.rows.map(({ id, label, swatch }) => ({
+    id, label, ...(swatch ? { leadingWidth: SWATCH_SIZE } : {}),
+  }));
   return {
     rows, ...(state.empty !== undefined ? { empty: state.empty } : {}),
     ...(state.cuts ? { cuts: state.cuts } : {}), ...(state.head ? { head: state.head } : {}),
