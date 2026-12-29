@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
-import { createSetPoseOp } from '../core/ops';
+import { createInsertOp, createSetPoseOp } from '../core/ops';
+import { sceneToAdapter } from '../canvas/sceneAdapter';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
 import { asNodeId, type NodeId, type RectPose } from '../core/scene/types';
@@ -103,6 +104,19 @@ describe('a pose transition', () => {
     act(() => { scene.undo(); });
     act(() => { scene.remove(K); });
     expect(result.current.shown()).toHaveLength(1);
+  });
+
+  it.each([true, false])('uses the entrance policy for action insertions (allowed: %s)', (allowed) => {
+    const { scene, transition, where } = setup();
+    const node = scene.get(K)!;
+    scene.remove(K);
+    bindPoseTransition(scene, () => ({
+      transition,
+      enter: (pose) => ({ ...pose, x: -100 }),
+      enters: allowed ? undefined : () => false,
+    }));
+    sceneToAdapter(scene).applyOps!([createInsertOp({ node, index: 0, label: 'Insert' })], 'Insert');
+    expect(where(K)).toBe(allowed ? -100 : 0);
   });
 
   it('drops departures when a snapshot replaces the document', () => {

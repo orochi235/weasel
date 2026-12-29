@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
-import { RECT_POSE_DESCRIPTOR } from '../core/geometry/poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
 import type { NodeId, RectPose } from '../core/scene/types';
@@ -43,6 +43,26 @@ function sceneOf(id: string, pose: RectPose): ReflowScene<RectPose> {
 }
 
 describe('createReflowTransition', () => {
+  it('lands at every axis of a longer array preview', () => {
+    const { animator, a, frame } = setup();
+    const overrides = createPoseOverrides<number[]>(() => undefined);
+    const scene: ReflowScene<number[]> = {
+      overrides, get: () => ({ id: a, pose: [0, 0] }), childrenOf: () => [],
+    };
+    const geometry: PoseDescriptor<number[]> = {
+      getBounds: () => ({ x: 0, y: 0, width: 0, height: 0 }),
+      remapBounds: (pose) => pose,
+      fromBounds: (_bounds, pose) => pose,
+    };
+    const transition = createReflowTransition(scene, animator(), { ms: 100, geometry });
+    act(() => { transition.glide(a, [0, 0]); });
+    act(() => { transition.glide(a, [10, 20, 30]); });
+    expect(transition.poseOf(a)).toEqual([10, 20, 30]);
+    frame(0);
+    frame(100);
+    expect(transition.poseOf(a)).toEqual([10, 20, 30]);
+  });
+
   it('leaves another reflow\'s glide of the same id running when it is disposed or stopped', () => {
     const { animator, frame, a } = setup();
     const one = sceneOf(a, at(0));

@@ -32,6 +32,25 @@ function setup(pose: Pose = { x: 0, y: 0, width: 10, height: 10 }) {
 
 const at = (x: number, y = 0): Pose => ({ x, y, width: 10, height: 10 });
 
+it('replaces a scene target when the numeric fields change without changing the axis count', () => {
+  type Flat = { x: number; y: number } | { u: number; v: number };
+  const scene = createScene<object, 'main', Flat>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }],
+  });
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 1, y: 2 }, data: {} });
+  const descriptor: PoseDescriptor<Flat> = {
+    getBounds: () => ({ x: 0, y: 0, width: 0, height: 0 }),
+    remapBounds: (value) => value,
+    fromBounds: (_bounds, value) => value,
+  };
+  const first = scenePoseTarget(scene, id, descriptor)!;
+  scene.setPose(id, { u: 3, v: 4 });
+  const next = scenePoseTarget(scene, id, descriptor)!;
+  expect(next).not.toBe(first);
+  expect(next.axes.names).toEqual(['u', 'v']);
+  expect(next.axes.to(next.committed())).toEqual([3, 4]);
+});
+
 describe('createPoseTarget', () => {
   it('commits the destination to its owner and shows the travel through the overrides', () => {
     const { animator, frame, scene, a, shown } = setup();

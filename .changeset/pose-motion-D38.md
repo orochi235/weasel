@@ -1,7 +1,7 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 A rewinding pose move follows its own undo and redo, even when another move shares an endpoint.
 
-<!-- entry: fix -->
+<!-- entry: api fix -->

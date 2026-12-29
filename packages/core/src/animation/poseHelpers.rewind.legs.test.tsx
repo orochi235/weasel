@@ -9,7 +9,7 @@ import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/pose
 import type { RectPose } from '../core/scene/types';
 import { sceneToAdapter } from '../canvas/sceneAdapter';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { AnimationHandle, Animator } from '@weasel-js/animator';
+import { createHostedAnimator, type AnimationHandle, type Animator } from '@weasel-js/animator';
 import { springPose, tweenPose, type PoseAnimationAdapter, type SpringPoseOptions, type TweenPoseOptions } from './poseHelpers';
 
 const at = (x: number, y = 0): RectPose => ({ x, y, width: 10, height: 10 });
@@ -154,6 +154,53 @@ describe('the pace of a rewinding move', () => {
     expect(shown().x).toBeCloseTo(30);
   });
 
+  it('returns toward the undone pose under a reversed animator clock', () => {
+    const { animator, frame, scene, shown, tween } = setup();
+    const handle = tween({});
+    frame(0);
+    frame(60);
+    animator.setTimeScale(-1);
+    scene.undo();
+    frame(60);
+    expect(handle.timeScale()).toBe(-1);
+    frame(80);
+    expect(shown().x).toBeCloseTo(40);
+  });
+
+  it('returns toward the undone pose while a hosted clock runs backward', () => {
+    const { a, scene, shown } = setup();
+    let now = 0;
+    const host = createHostedAnimator({ now: () => now, requestFrame: () => {} });
+    const move = tweenPose(host.animator, sceneToAdapter(scene), { id: a, to: at(100), ms: 100, easing: linear, rewind: true });
+    host.follow(now, 1);
+    host.follow(now = 60, 1);
+    scene.undo();
+    host.follow(now, -1);
+    expect(move.timeScale()).toBe(-1);
+    host.follow(now = 40, -1);
+    expect(shown().x).toBeCloseTo(40);
+    host.dispose();
+  });
+
+  it.each(['tween', 'spring'] as const)('keeps a paused %s paused through undo', (kind) => {
+    const rig = setup();
+    const handle = kind === 'tween' ? rig.tween({}) : rig.spring();
+    rig.frame(0);
+    rig.frame(60);
+    handle.pause();
+    rig.animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+    const shown = rig.shown().x;
+    rig.scene.undo();
+    rig.frame(60);
+    rig.frame(80);
+    expect(handle.isPaused()).toBe(true);
+    expect(rig.shown().x).toBeCloseTo(shown);
+    handle.resume();
+    rig.frame(110);
+    rig.frame(126);
+    expect(rig.shown().x).toBeLessThan(shown);
+  });
+
   for (const kind of ['tween', 'spring'] as const) {
     it(`calls onDone for a ${kind} that arrives and not for one played back to its start`, () => {
       const run = (backward: boolean): number => {
@@ -199,6 +246,49 @@ describe('a rewinding move the scene rounds', () => {
 });
 
 describe('rewinding moves that overlap', () => {
+  it.each([false, true])('follows history when moves exchange endpoints (jump: %s)', (jump) => {
+    const { frame, scene, tween, shown } = setup();
+    const start = scene.historyIndex();
+    const first = tween({});
+    const initialLeg = first.id;
+    frame(0);
+    frame(40);
+    const second = tween({ to: at(0) });
+    const secondLeg = second.id;
+    frame(60);
+    expect(first.id).toBe(initialLeg);
+    if (jump) {
+      scene.jumpToHistoryIndex(start);
+      frame(60);
+      expect(second.id).toBe(secondLeg);
+    } else {
+      scene.undo();
+      frame(60);
+      expect(second.id).not.toBe(secondLeg);
+      expect(first.id).toBe(initialLeg);
+      scene.undo();
+      frame(60);
+    }
+    expect(first.id).not.toBe(initialLeg);
+    frame(180);
+    expect(shown().x).toBe(0);
+  });
+
+  it('rewinds when the committed endpoints differ only outside the mapped axes', () => {
+    const { a, frame, scene, shown, tween } = setup();
+    const left = { ...at(100), facing: 'left' };
+    const right = { ...at(100), facing: 'right' };
+    scene.setPose(a, left);
+    tween({ from: at(0), to: right });
+    frame(0);
+    frame(50);
+    scene.undo();
+    frame(50);
+    frame(75);
+    expect(shown().x).toBeCloseTo(25);
+    expect(scene.get(a)!.pose).toEqual(left);
+  });
+
   it('turns only the one undone', () => {
     const { animator, frame, scene, a, shown, tween } = setup();
     const done: string[] = [];
