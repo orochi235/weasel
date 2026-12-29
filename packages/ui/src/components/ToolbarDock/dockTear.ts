@@ -150,6 +150,7 @@ function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['
 export interface DockTearInput {
   scene: DockScene;
   hold: DockHold;
+  floating: boolean;
   /** The bar and the docks on offer now: one the host took away or closed to the bar since the press takes no drop. */
   bar: DockBar;
   docks: readonly DockSpec[];
@@ -166,7 +167,7 @@ export interface DockTearInput {
  * following the pointer while it does. `torn` carries the lift from move to move. A bar no longer allowed to float
  * offers no floating place, and one that may no longer run vertical floats horizontal.
  */
-export function tearStep({ scene, hold, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
+export function tearStep({ scene, hold, floating, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
   const enters = (id: string) => docks.some((d) => d.id === id && canEnter(bar, d));
   const offered = (id: string) => docks.some((d) => d.id === id);
   const boxes = scene.boxes.filter((d) => offered(d.id));
@@ -178,7 +179,7 @@ export function tearStep({ scene, hold, bar, docks, p, travel }: DockTearInput, 
     const cross = row.vertical ? p.clientX : p.clientY;
     torn.now = cross < row.start - TEAR_PX || cross > row.end + TEAR_PX;
   }
-  if (!bar.float || (row && !torn.now)) return { drop, float: null };
+  if (!bar.float || (!floating && !torn.now)) return { drop, float: null };
   const ctx = { container: scene.container, item: floatingItem(hold.size), options: { inset: DEFAULT_INSET } };
   const at = dragPlacement(hold.from, travel.x, travel.y, ctx);
   const float = { x: at.x, y: at.y, anchor: at.anchor, orientation: bar.vertical ? hold.from.orientation : 'horizontal' } as const;

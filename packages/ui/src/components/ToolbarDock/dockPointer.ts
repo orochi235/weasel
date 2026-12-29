@@ -88,6 +88,9 @@ function barRun(
   const torn = { now: false };
   let hold: DockHold | null = null;
   let shown = '';
+  let measured: BarDragNow | null = null;
+  let queued = false;
+  let ended = false;
   // Where the last move put the pointer: a release the page missed ends here, since where it was let go is unknown.
   let last: DockPoint | null = null;
 
@@ -104,28 +107,35 @@ function barRun(
     flushSync(() => setView((v) => (v === null || lifting ? { barId, drop: null, float, size: h.size, ...fresh } : { ...v, ...fresh })));
   };
 
+  const liveBar = () => drawnBars(root).has(barId) ? draggable(now(), barId) : undefined;
+
   const stepAt = (p: DockPoint) => {
     const n = now();
-    const bar = n.bars.find((b) => b.id === barId);
+    const bar = liveBar();
+    measured = n;
     if (!bar) return null;
     const lifting = hold === null;
     hold ??= holdBar(root, layer, n.docks, barId, n.layout);
     draw(n, bar, hold, lifting);
     const scene = measureScene(root, layer, n.docks, barId);
     const at = toLayer(layer, { x: p.clientX, y: p.clientY });
-    const step = tearStep({ scene, hold, bar, docks: n.docks, p, travel: { x: at.x - pressed.x, y: at.y - pressed.y } }, torn);
+    const step = tearStep({ scene, hold, floating: floatOf(n.layout, barId) !== undefined, bar, docks: n.docks, p, travel: { x: at.x - pressed.x, y: at.y - pressed.y } }, torn);
     const was = n.layout;
     const next = step.drop ? movedLayout(was, barId, spreadTarget(was, barId, step.drop.target, drawnBars(root))) : step.float && movedLayout(was, barId, { float: step.float });
     return { next, mark: next && step.drop ? step.drop.mark : null, float: step.float };
   };
+  const preview = (p: DockPoint) => {
+    const step = stepAt(p);
+    setView((v) => (!step ? null : v === null || (same(v.drop, step.mark) && same(v.float, step.float)) ? v : { ...v, drop: step.mark, float: step.float }));
+  };
+
   return {
     move(to) {
       last = { clientX: to.x, clientY: to.y };
-      const step = stepAt(last);
-      if (!step) return;
-      setView((v) => (v === null || (same(v.drop, step.mark) && same(v.float, step.float)) ? v : { ...v, drop: step.mark, float: step.float }));
+      preview(last);
     },
     end(_, release, why) {
+      ended = true;
       over();
       const at = why === 'missed' ? last : release && { clientX: release.at.x, clientY: release.at.y };
       // Worked out before the view is let go, so the strips a release over them lifts the bar to draw are hit.
@@ -135,6 +145,19 @@ function barRun(
       swallowNextClick(root);
       if (step.next) commit(step.next);
     },
-    live: () => draggable(now(), barId) !== undefined,
+    live() {
+      if (ended || !liveBar()) return false;
+      const current = now();
+      if (last && measured && !queued &&
+        (current.docks !== measured.docks || current.bars !== measured.bars || current.layout !== measured.layout)) {
+        queued = true;
+        // Strip geometry must be committed before hit testing, outside the layout effect that calls live.
+        queueMicrotask(() => {
+          queued = false;
+          if (!ended && last) preview(last);
+        });
+      }
+      return true;
+    },
   };
 }
