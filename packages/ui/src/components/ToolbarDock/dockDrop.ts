@@ -67,7 +67,7 @@ export interface DockPoint {
 }
 
 /** Whether the element a dock draws round a bar holds anything: a bar drawn as nothing keeps its place but no room. */
-const isDrawn = (slot: Element): boolean => {
+export const isDrawn = (slot: Element): boolean => {
   const inner = slot.firstChild;
   return inner !== null && !(inner instanceof Element && inner.hasAttribute(DOCK_HOST) && inner.firstChild === null);
 };
