@@ -36,6 +36,6 @@ export function orderedKey(value: unknown, references = false): string {
  */
 export const readyKey = (ready: FrameReady): string =>
   orderedKey(
-    taggedClone({ schema: ready.schema, layout: ready.layout, viewport: ready.viewport, globals: ready.globals ?? null }),
+    taggedClone({ schema: ready.schema, layout: ready.layout, viewport: ready.viewport, globals: ready.globals ?? null }, 'ordered'),
     true,
   );

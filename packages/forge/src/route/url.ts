@@ -99,7 +99,7 @@ export function sameKnob(a: unknown, b: unknown, keepUndefinedFields = false): b
     const array = Array.isArray(x);
     if (array ? !Array.isArray(y) : !isPlainObject(x) || !isPlainObject(y) || Array.isArray(y)) {
       return x !== null && y !== null && typeof x === 'object' && typeof y === 'object' &&
-        isCloneBuiltin(x) && isCloneBuiltin(y) && same(taggedClone(x), taggedClone(y));
+        isCloneBuiltin(x) && isCloneBuiltin(y) && same(taggedClone(x, 'contents'), taggedClone(y, 'contents'));
     }
     const xo = x as Record<string, unknown>;
     const yo = y as Record<string, unknown>;
