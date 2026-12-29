@@ -302,7 +302,8 @@ an `AnchorScratch`: `targetId`, `anchorIndex`, and `part` (`'anchor'`, `'control
 
 | `PathAnchorAffordanceOptions` | Default | Meaning |
 |---|---|---|
-| `hitRadius` | `ANCHOR_HIT_BASE_PX` (8) | Hit radius for anchors, controls, and segments, screen pixels. |
+| `hitRadius` | `ANCHOR_HIT_BASE_PX` (8) | Hit radius for anchors and controls, in screen pixels. |
+| `segmentHitRadius` | `SEGMENT_HIT_PX` (8) | Segment reach in screen pixels. SceneCanvas reads Segment reach from kit settings without device scaling. |
 | `cursor` | `'pointer'` | Hover cursor over an extension's part. Anchors and controls carry none. |
 
 ## The selection chrome
