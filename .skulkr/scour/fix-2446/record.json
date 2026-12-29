@@ -1,0 +1,447 @@
+{
+ "run": 2446,
+ "areas": [
+  {
+   "area": "diagram.sequence.layout",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c6c3d98a2098b371865b32425f4f5134d469ea9",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rebuild.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/parts.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/trait.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/trait.ts",
+        "packages/diagram/src/sequence/parts.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rebuild.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rebuild.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rebuild.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/types.ts",
+        "packages/diagram/src/sequence/rebuild.ts",
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rebuild.ts",
+        "packages/diagram/src/sequence/types.ts",
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/edit.ts",
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/edit.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Locked annotation blocks edits (scour) | fixed 5dc5a2832e",
+       "sha": "5dc5a2832e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Reordering throws on locked annotations (scour) | fixed 5dc5a2832e",
+       "sha": "5dc5a2832e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Saved destruction grip loses escaped ID (scour) | fixed 1d6b9a0261",
+       "sha": "1d6b9a0261"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Visible lost-message cross has no grip (scour) | fixed 796356dd3d",
+       "sha": "796356dd3d"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Visible number text has no grip (scour) | fixed 796356dd3d",
+       "sha": "796356dd3d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Grip priority follows root layers (scour) | fixed 1937ea4c35",
+       "sha": "1937ea4c35"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Layer filter drops a raised part’s grip (scour) | fixed 796356dd3d",
+       "sha": "796356dd3d"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Press passes through a locked sequence (scour) | fixed 1937ea4c35",
+       "sha": "1937ea4c35"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Reordering a copy swaps line and cross roles (scour) | fixed 7e698ed557",
+       "sha": "7e698ed557"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Renumbered activation loses dependencies (scour) | fixed 7e698ed557",
+       "sha": "7e698ed557"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Renumbered activation loses child annotations (scour) | fixed 7e698ed557",
+       "sha": "7e698ed557"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] New part overwrites an unrelated node (scour) | fixed 7e698ed557",
+       "sha": "7e698ed557"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Copied data drops activation state (scour) | fixed 95d8f625ed",
+       "sha": "95d8f625ed"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Section index changes transfer label state (scour) | fixed 95d8f625ed",
+       "sha": "95d8f625ed"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Created head overlaps open activations (scour) | fixed 4eb7e2c741",
+       "sha": "4eb7e2c741"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Fragment move disables an effective creation (scour) | fixed c896d8e01b",
+       "sha": "c896d8e01b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Move or reconnect strands a closing mark (scour) | fixed ffa45251c4",
+       "sha": "ffa45251c4"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Moving the only known member drops its box (scour) | fixed 64f4985ea0",
+       "sha": "64f4985ea0"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Imported box covers another box’s columns (scour) | fixed 2f8e92ea20",
+       "sha": "2f8e92ea20"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2446-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 279,
+       "total": 279
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3157749035714286,
+     "minutes": 23.66279226190476
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.clusters",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c6c3d98a2098b371865b32425f4f5134d469ea9",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/docShape.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/docShape.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterOrder.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterTitle.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/README.md"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/compact.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/draw.ts",
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/effect/editorMapping.ts",
+        "packages/diagram/src/effect/check.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] Cluster move leaves label reset point behind (scour) | not a defect (no longer applies). The existing translation already moves `draggedFrom` anchor points, and an existing test covers it.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Joint cluster move leaves waypoints behind (scour) | fixed 718a25f2d1",
+       "sha": "718a25f2d1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Saved document accepts nonfinite geometry (scour) | fixed ca44e82498",
+       "sha": "ca44e82498"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Saved document accepts duplicate page IDs (scour) | fixed 88ec8c51dd",
+       "sha": "88ec8c51dd"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Overlapping titles pick an ineligible cluster (scour) | fixed 09de8c2d90",
+       "sha": "09de8c2d90"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Untouched rename restores a stale title (scour) | fixed 8cc9c43477",
+       "sha": "8cc9c43477"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Compact docs omit the decision exit exception (scour) | fixed 62209bc5c3",
+       "sha": "62209bc5c3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Merged compact line drops its only label (scour) | fixed f2a59d1080",
+       "sha": "f2a59d1080"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Wire namespace collides with generated scene parts (scour) | fixed 15ce58c296",
+       "sha": "15ce58c296"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2446-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 279,
+       "total": 279
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.6232617964285714,
+     "minutes": 11.20869107142857
+    }
+   ]
+  }
+ ],
+ "commit": "0c6c3d98a2098b371865b32425f4f5134d469ea9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T02:45:45.471Z"
+}
