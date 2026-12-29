@@ -4,7 +4,7 @@ import { followingColor, heldStyle, localDisplacement, writeAll } from './captur
 import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
-import { keepScroll, keepStuck, type ScrolledContent } from './captureScroll';
+import { keepScroll, keepStuck, type Shown } from './captureScroll';
 import { inTopLayer, topLayerOrder } from './captureTopLayer';
 
 /** What a copy is made with, and the rules it needs beside its inlined styles: each pseudo-element an element showed. */
@@ -16,7 +16,7 @@ interface Capture {
   inert: Document;
   /** An element whose copy the caller lays out unscrolled, with all its content showing. */
   unscrolled: Element | null;
-  scrolled: ScrolledContent;
+  shownBy: Map<Element, Shown>;
   /** The copy of each element copied. */
   copies: Map<Element, Element>;
   /** Each modal and open popover met, which the picture paints over the rest rather than in its place. */
@@ -39,13 +39,7 @@ export function copyCapture(
   baselines: Baselines,
   unscrolled: Element | null = null,
 ): { copy: HTMLElement; copies: ReadonlyMap<Element, Element>; rules: readonly string[] } {
-  const scrolled: ScrolledContent = {
-    shownBy: new Map(),
-    held: new Set(),
-    // One attribute more than a restated pseudo-element's own rule names, to win over it.
-    rule: (out, pseudo, body) => void capture.rules.push(`[${MARK}="${markOf(out, capture)}"][${MARK}][${MARK}]${pseudo}{${body}}`),
-  };
-  const capture: Capture = { rules: [], next: 0, baselines, unscrolled, scrolled, copies: new Map(), topLayer: [], inert: source.ownerDocument.implementation.createHTMLDocument('') };
+  const capture: Capture = { rules: [], next: 0, baselines, unscrolled, shownBy: new Map(), copies: new Map(), topLayer: [], inert: source.ownerDocument.implementation.createHTMLDocument('') };
   const copy = capture.inert.importNode(source, false);
   copyElement(source, copy, source.parentElement ?? source, capture);
   copyTopLayer(source, copy, capture);
@@ -56,18 +50,13 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
   const shadow = el.shadowRoot;
   capture.copies.set(el, out);
   restate(el, parent, out, capture);
-  if ('style' in out) {
-    const rule = (selector: string, body: string) => void capture.rules.push(`${selector}{${body}}`);
-    restatePseudos(el, capture.baselines, rule, () => `[${MARK}="${markOf(out, capture)}"]`);
-  }
   const assigned = el instanceof HTMLSlotElement ? el.assignedNodes() : [];
   const children = assigned.length ? assigned : Array.from((shadow ?? el).childNodes);
-  const pairs: [Node, Node][] = [];
+  const pairs: [Element, Element][] = [];
   for (const child of children) {
     if (child.nodeType !== Node.ELEMENT_NODE) {
       const clone = capture.inert.importNode(child, false);
       out.append(clone);
-      pairs.push([child, clone]);
       continue;
     }
     const element = child as Element;
@@ -89,9 +78,13 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
     pairs.push([element, clone]);
     copyElement(element, clone, el, capture);
   }
-  capture.scrolled.shownBy.set(el, pairs);
-  if (el === capture.unscrolled) keepStuck(el, out, capture.scrolled);
-  else keepScroll(el, out, capture.scrolled);
+  capture.shownBy.set(el, pairs);
+  const pseudoHost = el === capture.unscrolled ? out : keepScroll(el, out, capture.shownBy);
+  if (el === capture.unscrolled) keepStuck(el, capture.shownBy);
+  if ('style' in out) {
+    const rule = (selector: string, body: string) => void capture.rules.push(`${selector}{${body}}`);
+    restatePseudos(el, capture.baselines, rule, () => `[${MARK}="${markOf(pseudoHost, capture)}"]`);
+  }
   keepLive(el, out);
 }
 
