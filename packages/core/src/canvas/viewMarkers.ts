@@ -73,16 +73,15 @@ export function createViewMarkerRegistry(
     console.error(`[weasel] registerMarker: marker "${id}" is already on this surface, so this one is skipped until that one goes away. Marker ids are unique per surface; rename one.`);
   };
   /** The markers drawn and hit, in mount order: the first to hold an id; later ones wait for it. */
-  const live = (): { props: ViewMarkerProps; layer: RenderLayer<unknown>; registered: string | null }[] => {
+  const live = () => {
     const held = new Set<string>();
-    const out: { props: ViewMarkerProps; layer: RenderLayer<unknown>; registered: string | null }[] = [];
+    const out: { props: ViewMarkerProps; registration: RegisteredMarker }[] = [];
     for (const marker of markers) {
-      const { layer, target } = marker;
       const props = marker.props();
       if (held.has(props.id)) { report(marker, props.id); continue; }
       held.add(props.id);
       reported.delete(marker);
-      out.push({ props, layer, registered: target });
+      out.push({ props, registration: marker });
     }
     return out;
   };
@@ -98,9 +97,9 @@ export function createViewMarkerRegistry(
     resubscribeMarker: (props) => {
       for (const marker of markers) if (marker.props === props) marker.layer.resubscribe();
     },
-    markerLayers: (target) => live().filter((m) => m.registered === target).map((m) => m.layer),
+    markerLayers: (target) => live().filter((m) => m.registration.target === target).map((m) => m.registration.layer),
     markerHit: (target, layer, world) => {
-      const marker = live().find((m) => m.layer === layer && m.registered === target);
+      const marker = live().find((m) => m.registration.layer === layer && m.registration.target === target);
       if (!marker) return undefined;
       if (!gate?.()) return null;
       const space = targetSpace(target);
@@ -109,7 +108,9 @@ export function createViewMarkerRegistry(
       const { props } = marker;
       // The drag asks after its marker on each move: unregistered, retargeted or given up its id, it writes nothing.
       const current = (): ViewMarkerProps | null =>
-        live().find((m) => m.props.id === props.id && m.registered === target)?.props ?? null;
+        live().find((m) =>
+          m.registration.props === marker.registration.props && m.props.id === props.id && m.registration.target === target,
+        )?.props ?? null;
       const grab = grabViewMarker(props, deps.host, space, at, current);
       return grab ? viewMarkerAffordance(grab) : null;
     },
