@@ -4,6 +4,7 @@ import type { Rect } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
 import type { CanvasIdReadOptions } from './canvasExtension';
 import type { IdReaders } from './useCanvasHandle';
+import { paintedIdOptions } from './paintedIdOptions';
 import type { FrameLoop } from './useFrameLoop';
 
 /** The last frame a canvas painted, as an id read draws it: with no layer from tiles, whose pixels carry no ids. */
@@ -49,9 +50,7 @@ export function useIdReaders(
       return last && !last.renderer.isContextLost() ? last : null;
     };
     const args = (last: IdFrame, rect: Rect, options?: CanvasIdReadOptions) =>
-      // The programs the frame was painted with, not a shader re-registered since that the next paint will show.
-      [last.commands() as DrawCommand[], viewToMat3(last.view),
-        { rect, minAlpha: options?.minAlpha, exclude: options?.exclude, drawnPrograms: true }] as const;
+      [last.commands() as DrawCommand[], viewToMat3(last.view), paintedIdOptions(rect, options)] as const;
     return {
       readIds: (rect, options) => {
         const last = live();

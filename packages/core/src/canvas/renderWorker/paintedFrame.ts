@@ -3,6 +3,7 @@
  * tiled frame, a color sample) draws that record again through one {@link replayFrame}, so each sees the frame as it
  * was painted, and answers nothing once a later frame took inputs and failed to paint.
  */
+import { paintedIdOptions } from '../paintedIdOptions';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import type { AnyNode, AnyScene } from '../../core/scene/anyScene';
 import type { View } from '../../core/viewport/view';
@@ -133,9 +134,9 @@ export function readFrameIds(painting: Painting | null, scene: AnyScene | null, 
     if (last.movedPast || !scene) return null;
     commands = last.replayed ??= replayFrame(scene, last, painting.lodState, how, false);
   }
-  return painting.renderer.renderIds(commands, viewToMat3(last.view), {
-    rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
-  });
+  return painting.renderer.renderIds(commands, viewToMat3(last.view), paintedIdOptions(msg.rect, {
+    minAlpha: msg.minAlpha, exclude: msg.exclude ? new Set(msg.exclude) : undefined,
+  }));
 }
 
 /** The document's color where `msg` asks, drawn again as `painting`'s last frame had it, the nodes that frame hid for

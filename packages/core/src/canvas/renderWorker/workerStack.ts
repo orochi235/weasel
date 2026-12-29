@@ -2,6 +2,7 @@
  * The canvases of a `<SceneCanvas worker>` stack and how one frame reaches them: each page run
  * drawn through a renderer of its own, each worker run handed its layers and the frame's view.
  */
+import { paintedIdOptions } from '../paintedIdOptions';
 import { frameTileHost } from '../tileHosts';
 import { lazyIdCommands } from '../idReadFrame';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
@@ -165,9 +166,7 @@ export async function readStackIds(
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
     if (!last || last.renderer.isContextLost()) return null;
-    return last.renderer.renderIds(last.commands(), viewToMat3(last.view), {
-      rect, minAlpha: options?.minAlpha, exclude: options?.exclude,
-    });
+    return last.renderer.renderIds(last.commands(), viewToMat3(last.view), paintedIdOptions(rect, options));
   });
   const buffers = await Promise.all(reads);
   if (buffers.length === 0 || buffers.some((b) => b === null)) return null;
