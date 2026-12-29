@@ -144,3 +144,8 @@ it('refuses to replace an effective creation with an imported idle creation', ()
   };
   expect(moveStep(seq, 'f', { parent: null, index: 0 })).toBe(seq);
 });
+
+it('moves an imported box with its only known member', () => {
+  const seq = { ...data, boxes: [{ id: 'box', members: ['a', 'missing'] }] };
+  expect(moveParticipant(seq, 'a', 3).boxes).toEqual(seq.boxes);
+});

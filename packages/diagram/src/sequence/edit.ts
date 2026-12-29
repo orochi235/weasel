@@ -182,8 +182,9 @@ export function settleBoxMembership(data: SequenceData, id: string): SequenceDat
   const left = boxOf(data.participants[at - 1]?.id);
   const right = boxOf(data.participants[at + 1]?.id);
   const own = boxOf(id);
+  const hasOther = data.participants.some((p) => p.id !== id && boxOf(p.id) === own);
   const into = left !== undefined && left === right ? left
-    : own !== undefined && (left === own || right === own || own.members.length === 1) ? own
+    : own !== undefined && (left === own || right === own || !hasOther) ? own
     : undefined;
   if (into === own) return data;
   const boxes = data.boxes.flatMap((b) => {
