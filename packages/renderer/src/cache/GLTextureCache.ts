@@ -23,7 +23,7 @@ export type TextureWrap = 'clamp' | 'repeat';
 /** The part of the texture registry a sweep reads. */
 export interface RegisteredTextureIds {
   getVersion(): number;
-  has(id: string): boolean;
+  get(id: string): { source: TexSource } | undefined;
 }
 
 function sampled(wrap: TextureWrap): GpuSampling {
@@ -142,7 +142,7 @@ export class GLTextureCache {
   }
 
   /**
-   * Delete the texture of every registry-backed id the registry has dropped.
+   * Delete textures whose registry entries disappeared or now show a different source.
    * The renderer calls this at the top of `render()`, before any draw, so a
    * texture is never deleted under a draw that has it bound.
    */
@@ -151,7 +151,14 @@ export class GLTextureCache {
     if (version === this.sweptVersion) return;
     this.sweptVersion = version;
     for (const id of this.registered) {
-      if (registry.has(id)) continue;
+      const current = registry.get(id)?.source;
+      if (current !== undefined) {
+        if (current === this.sources.get(id)) continue;
+        if (!hasPicture(current)) {
+          this.sweptVersion = -1;
+          continue;
+        }
+      }
       const tex = this.map.get(id);
       if (tex) this.gpu.deleteTexture(tex);
       this.map.delete(id);

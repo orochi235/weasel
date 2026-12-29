@@ -105,7 +105,7 @@ describe('GLTextureCache', () => {
     const other = { width: 4, height: 4, data: new Uint8ClampedArray(64) } as ImageData;
     const live = (ids: string[], version: number) => ({
       getVersion: () => version,
-      has: (id: string) => ids.includes(id),
+      get: (id: string) => ids.includes(id) ? { source: fakeImage } : undefined,
     });
 
     it('uploads its pixels again, into the same texture, when its source changes', () => {
@@ -182,7 +182,7 @@ describe('GLTextureCache', () => {
       cache.uploadRegistered('tex_1', fakeImage);
       cache.sweep(live(['tex_1'], 1));
       let asked = 0;
-      cache.sweep({ getVersion: () => 1, has: () => { asked++; return true; } });
+      cache.sweep({ getVersion: () => 1, get: () => { asked++; return { source: fakeImage }; } });
       expect(asked).toBe(0);
     });
 
@@ -209,7 +209,7 @@ describe('GLTextureCache', () => {
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/shared-alpha-id/));
       // The atlas took the id back, so a sweep that does not know it leaves it alone.
       cache.upload('shared-alpha-id', fakeImage);
-      cache.sweep({ getVersion: () => 1, has: () => false });
+      cache.sweep({ getVersion: () => 1, get: () => undefined });
       expect(cache.has('shared-alpha-id')).toBe(true);
     } finally {
       warn.mockRestore();

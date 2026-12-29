@@ -54,6 +54,23 @@ describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
     }
   });
 
+  it('sweeps a superseded texture once its replacement has decoded without a registry change', () => {
+    const gpu = open();
+    vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
+    vi.spyOn(gpu, 'deleteTexture').mockReturnValue(undefined);
+    const cache = new GLTextureCache(gpu);
+    const previous = element();
+    Object.assign(previous.shows, GOOD);
+    cache.uploadRegistered('hidden', previous.image);
+    const next = element();
+    const registry = { getVersion: () => 1, get: () => ({ source: next.image }) };
+    cache.sweep(registry);
+    expect(cache.has('hidden')).toBe(true);
+    Object.assign(next.shows, GOOD);
+    cache.sweep(registry);
+    expect(cache.has('hidden')).toBe(false);
+  });
+
   it('makes no texture for an element with no picture until one loads, and keeps a copy it has', () => {
     const gpu = open();
     const create = vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
