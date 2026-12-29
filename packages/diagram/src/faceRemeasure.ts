@@ -6,6 +6,7 @@
  */
 import { faceGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import type { Scene, AnyScene } from '@weasel-js/core';
+import { appearanceLocked } from './appearanceOwner';
 import type { MeasureRowText } from './body';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from './bodyRelayout';
 import { clusterHeadings, headingLocked, reflowHeadings } from './clusterHeading';
@@ -67,7 +68,10 @@ function lockedText(sc: AnyScene): Map<string, () => boolean> {
     const locked = hasBody(node)
       ? () => bodyRelayoutLocked(sc as unknown as RelayoutScene, id)
       : isConnectorText(node)
-        ? () => sc.isLocked(id as never)
+        ? () => {
+          const current = sc.get(node.id);
+          return current !== undefined && appearanceLocked(sc, current);
+        }
         : sequenceRootOf(node) !== null ? () => sequenceLocked(sc, id) : null;
     if (locked?.() === true) held.set(id, locked);
   }
