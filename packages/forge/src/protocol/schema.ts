@@ -16,7 +16,7 @@ import {
   type NodeOptions,
 } from '@weasel-js/labkit/config';
 import {
-  isPrefLeaf, prefConditionInGroup, prefConditionPaths, prefIsEncoded, prefIsEnabled,
+  isPrefLeaf, prefConditionInGroup, prefConditionPaths, prefIsEncoded,
   prefJudge, prefReader, prefSchemaHolding, type PrefCondition, type PrefGroup, type PrefSection,
 } from '@weasel-js/prefs-schema';
 import { prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
@@ -293,7 +293,8 @@ export function answerSchema(
       const configPath = configAt === '' ? key : `${configAt}.${key}`;
       const shown = parentShown && isConfigNodeShown(entry, record, group, over, configPath);
       if (parentShown && !shown) hidden.push(path);
-      if (shown && ((child && !prefIsEnabled(child, holds)) || entry.options.enableIf?.(record) === false)) {
+      const gate = child?.enableIf;
+      if (shown && ((gate !== undefined && !holds(gate, 'enableIf')) || entry.options.enableIf?.(record) === false)) {
         disabled.push(path);
       }
       if (isConfigBranch(entry)) {
