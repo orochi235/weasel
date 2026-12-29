@@ -118,6 +118,15 @@ function release<TPose>(run: Run<TPose>): void {
   held?.hold.drop();
 }
 
+function holdForScene<TPose>(
+  run: Run<TPose>, scene: Scene<unknown, string, TPose>, isCurrent: () => boolean,
+): Held<TPose> | null {
+  if (run.held?.scene === scene) return run.held;
+  release(run);
+  if (!isCurrent()) return null;
+  return run.held = { scene, hold: scene.overrides.hold() };
+}
+
 /**
  * Drive node poses frame by frame through `scene.overrides`, committing them as
  * one undo entry when `step` reports done or `stop` is called. Idle until
@@ -129,18 +138,6 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
   /** The run in progress, null when idle. */
   const current = useRef<Run<TPose> | null>(null);
   const mounted = useRef(true);
-
-  /** `run`'s hold on the scene the options name now. A run handed a
-   *  different scene mid-flight lets go of the old one's nodes. */
-  const holdNow = (run: Run<TPose>): Held<TPose> | null => {
-    const { scene } = optsRef.current;
-    if (run.held?.scene !== scene) {
-      release(run);
-      if (current.current !== run) return null;
-      run.held = { scene, hold: scene.overrides.hold() };
-    }
-    return run.held;
-  };
 
   /** End `run` if it is still the current one: no more frames are asked for it. */
   const halt = (run: Run<TPose>, loop: VisibleRaf): void => {
@@ -179,7 +176,7 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
   const tick = (loop: VisibleRaf): void => {
     const run = current.current;
     if (!mounted.current || run === null) return;
-    const held = holdNow(run);
+    const held = holdForScene(run, optsRef.current.scene, () => current.current === run);
     if (held === null) return;
     const { scene, hold } = held;
     const pinned = hold.others();
