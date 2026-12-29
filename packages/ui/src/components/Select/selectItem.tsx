@@ -28,13 +28,14 @@ function CheckMark() {
 
 /** A row for `o`, its React key its value after `keyPrefix`, which keeps it apart from sibling sections' keys. */
 export function renderOption<T extends OptionKey>(o: ListOption<T>, keyPrefix = '') {
+  const label = typeof o.label === 'string' || typeof o.label === 'number'
+    ? { children: o.label, textValue: o.textValue }
+    : { children: o.label, textValue: o.textValue! };
   return (
     <SelectItem
-      key={keyPrefix + elementKeyFor(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={o.textValue}
+      key={keyPrefix + elementKeyFor(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} {...label}
       description={o.description} disabledReason={o.disabledReason}
-    >
-      {o.label}
-    </SelectItem>
+    />
   );
 }
 
@@ -58,8 +59,10 @@ export function SelectSection({ title, children, className }: SelectSectionProps
 }
 
 /** Props for {@link SelectItem}, on top of React Aria's `ListBoxItem` props. */
-export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children' | 'isDisabled'> & {
-  children?: ReactNode;
+export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children' | 'isDisabled' | 'textValue'> & (
+  | { children?: string | number; textValue?: string }
+  | { children?: ReactNode; textValue: string }
+) & {
   /** Ids of the elements that name the row, and the trigger while the row is chosen, over `aria-label`. */
   'aria-labelledby'?: string;
   /** The row cannot be chosen. */

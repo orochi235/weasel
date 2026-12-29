@@ -402,6 +402,14 @@ describe('Select', () => {
   });
 
   describe('textValue', () => {
+    it('requires plain text for rich labels in both row forms', () => {
+      // @ts-expect-error Rich item children require textValue.
+      const item = <SelectItem id="r"><em>Red</em></SelectItem>;
+      // @ts-expect-error Rich option labels require textValue.
+      const select = <Select label="Color" options={[{ value: 'r', label: <em>Red</em> }]} />;
+      expect([item, select]).toHaveLength(2);
+    });
+
     /** React Aria warns per row when it can't read a string off the
      *  children. Each row draws a check mark beside its label, so it never
      *  can — the string has to be supplied. */
