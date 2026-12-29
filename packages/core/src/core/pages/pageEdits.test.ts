@@ -318,3 +318,11 @@ it('preserves a content ID that is also an initial logical page ID', () => {
   expect(scene.get('a' as NodeId)?.kind).toBe('mark');
   expect(placedPagesOf(scene).map((page) => page.id)).toEqual(['a', 'b']);
 });
+
+it('rejects page metadata that cannot round-trip through a snapshot', () => {
+  const { scene } = setup();
+  const pages = [{ ...TWO.pages[0]!, meta: [] as unknown as Record<string, unknown> }];
+  expect(() => setPages(scene, { pages })).toThrow(/meta.*object/);
+  setPages(scene, { pages: [{ ...pages[0]!, meta: { custom: { value: 1 } } }] });
+  expect(() => scene.loadState(scene.toJSON())).not.toThrow();
+});

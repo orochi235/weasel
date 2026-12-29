@@ -10,7 +10,7 @@ import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
-import { layoutPages, pageLayoutFault } from './pages';
+import { layoutPages, pageLayoutFault, pageMetadataFault } from './pages';
 import { PAGE_RUN_LAYOUT } from './pageRunLayout';
 import { pageClip } from './pageClip';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -63,10 +63,8 @@ function pagesFault(pages: readonly unknown[]): string | null {
     if (!isPlainObject(p)) return `has page ${i} that is not an object`;
     if (typeof p.id !== 'string') return `has page ${i} without a string id`;
     if (![p.width, p.height].every((n) => isFiniteNumber(n) && n >= 0)) return `has page "${p.id}" without a finite size`;
-    if (p.name !== undefined && typeof p.name !== 'string') return `has page "${p.id}" with a name that is not a string`;
-    if (p.meta !== undefined && (typeof p.meta !== 'object' || p.meta === null)) {
-      return `has page "${p.id}" with a meta that is not an object`;
-    }
+    const metadata = pageMetadataFault(p);
+    if (metadata !== null) return `has page "${p.id}" that ${metadata}`;
     if (seen.has(p.id)) return `has page id "${p.id}" twice`;
     seen.add(p.id);
   }

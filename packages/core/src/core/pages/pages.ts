@@ -33,6 +33,12 @@ export interface PageLayoutOptions {
   origin?: { readonly x: number; readonly y: number };
 }
 
+export function pageMetadataFault({ name, meta }: { name?: unknown; meta?: unknown }): string | null {
+  if (name !== undefined && typeof name !== 'string') return 'has a name that is not a string';
+  if (meta !== undefined && !isPlainObject(meta)) return 'has a meta that is not an object';
+  return null;
+}
+
 const ALIGN = { start: 0, center: 0.5, end: 1 } as const;
 const DIRECTIONS: readonly unknown[] = ['row', 'column'];
 

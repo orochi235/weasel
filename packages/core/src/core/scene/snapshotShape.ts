@@ -6,7 +6,7 @@
 import { NODE_FN_FIELDS } from './nodeFnFields';
 import { SnapshotShapeError } from './snapshotShapeError';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
-import { pageLayoutFault } from '../pages/pages';
+import { pageLayoutFault, pageMetadataFault } from '../pages/pages';
 import type { NodeClip } from './nodeTypes';
 
 export { SnapshotShapeError };
@@ -133,9 +133,8 @@ const CLIPS: readonly unknown[] = ['outline'] satisfies NodeClip[];
 /** What is wrong with `page` as `PageInfo`, or `null`. */
 function pageFault(page: unknown): string | null {
   if (!isPlainObject(page)) return 'is not an object';
-  if (!isOptionalString(page.id) || !isOptionalString(page.name)) return 'has an `id` or `name` that is not a string';
-  if (page.meta !== undefined && !isPlainObject(page.meta)) return 'has a `meta` that is not an object';
-  return null;
+  if (!isOptionalString(page.id)) return 'has an `id` that is not a string';
+  return pageMetadataFault(page);
 }
 
 /** Whether `v` is a `UnitEntry`: a finite factor, or a `{ factor, offset }` of finite numbers. */
