@@ -41,7 +41,8 @@ describe('which parts take a press', () => {
     ] as const;
     for (const [part, node, x, y] of presses) {
       const keys = [node, node.replace(/\/tab$/, '/type')];
-      if (part !== 'end') keys.push(`${node}/text`);
+      if (part === 'end') keys.push(`${node}/cross`, `${node}/cross:from`);
+      else keys.push(`${node}/text`);
       const was = pressed(scene, x, y);
       expect(was, node).toMatchObject({ part });
       expect(pressed(scene, x, y, { drawnNow: () => (id) => (keys.includes(id) ? null : 'full') }), node).not.toEqual(was);
@@ -145,7 +146,7 @@ it('offers the visible cross and number text when the rest of a message is hidde
   const cross = pressed(scene, m.x2, m.y);
   expect(cross).toMatchObject({ part: 'end', id: 'm', end: 'to' });
   expect(sequencePartNodeOf(scene, cross!)).toBe('seq/msg:m/cross');
-  expect(pressed(scene, m.x1, m.y)).toBeNull();
+  expect(pressed(scene, m.x1, m.y)?.part).toBe('step');
   const number = pressed(scene, ...middle(m.number!.box));
   expect(number).toMatchObject({ part: 'step', id: 'm' });
   expect(sequencePartNodeOf(scene, number!)).toBe('seq/msg:m/number/text');

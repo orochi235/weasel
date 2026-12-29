@@ -5,10 +5,11 @@ import { applyDiagramTheme } from '../theme/applyTheme';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { insertMessage, insertNote, removeSection, removeStep, removeStepAt, setMessageArrow } from './authorSteps';
 import { commitSequence } from './commit';
-import { moveStep, setSequenceText } from './edit';
+import { moveParticipant, moveStep, setSequenceText } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequencePartNodeOf } from './select';
 import { partNodesOf } from './parts';
+import { sequenceRootOf } from './trait';
 import { sequenceSpecs } from './specs';
 import type { SequenceData } from './types';
 
@@ -209,4 +210,16 @@ it.each([false, true])('keeps a surviving section label when copying data is %s'
   expect(label).toBe('seq/frag:alt/label:1');
   expect(scene.isHidden(label as never)).toBe(false);
   expect(scene.get(attached as never)?.dependsOn).toEqual([label]);
+});
+
+it('stores the drawn participant order so a head move uses the displayed columns', () => {
+  const seq: SequenceData = {
+    ...data, steps: [], boxes: [{ id: 'pair', members: ['a', 'c'] }, { id: 'other', members: ['b', 'c'] }],
+  };
+  const scene = sceneOf(seq);
+  const root = () => sequenceRootOf(scene.get('seq' as never)!)!;
+  expect(root().sequence.participants.map(({ id }) => id)).toEqual(['a', 'c', 'b']);
+  commitSequence(scene, 'seq', moveParticipant(root().sequence, 'b', 0), 'Move participant');
+  expect(root().sequence.participants.map(({ id }) => id)).toEqual(['b', 'a', 'c']);
+  expect(root().geometry.heads.map(({ id }) => id)).toEqual(['b', 'a', 'c']);
 });
