@@ -55,7 +55,7 @@ export interface DockDrag {
   /** The layout to draw: the last move made, until `source` changes, else `layout`. The next move starts from it. */
   layout: ToolbarLayout;
   /** Where the last keyboard move landed; empty until one has. */
-  announcement: string;
+  announcement: { sequence: number; words: string } | null;
   /** One bar's handlers: the same function across renders, giving the same object for a bar each time. */
   handlers: (barId: string) => DockHandleHandlers;
 }
@@ -84,7 +84,23 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
   const latest = useLatest({ docks, bars, layout, source, onLayoutChange, movable });
   const refocus = useRef<{ id: string; handle: HTMLElement } | null>(null);
   const [view, setView] = useState<DockDragView | null>(null);
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState<DockDrag['announcement']>(null);
+  const pending = useRef<{ id: string; sequence: number; over: ToolbarLayout | undefined; toggled: boolean } | null>(null);
+  const sequence = useRef(0);
+  useLayoutEffect(() => {
+    const move = pending.current;
+    const dock = root.current;
+    if (!move || !dock) return;
+    if (move.over !== source) pending.current = null;
+    const bar = bars.find((b) => b.id === move.id);
+    const drawn = drawnBars(dock);
+    const words = bar && drawn.has(bar.id)
+      ? floatOf(layout, bar.id)
+        ? `${bar.label} toolbar floating`
+        : placeWords(drawnLayout(layout, drawn, bar.id), docks, bar, move.toggled ? 'docked' : undefined)
+      : '';
+    setAnnouncement((previous) => previous?.sequence === move.sequence && previous.words === words ? previous : { sequence: move.sequence, words });
+  }, [root, bars, docks, layout, source, held]);
 
   // A moved bar may be drawn afresh in its new row, or in the floating layer, so its handle is found again by the bar's mark.
   useLayoutEffect(() => {
@@ -111,16 +127,14 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
   useControlDrags(root, drags);
 
   /** Alt+Enter: a docked bar floats where it is drawn, and a floating one docks at the end of its home dock. */
-  const toggleFloat = (was: ToolbarLayout, bar: DockBar, drawn: ReadonlySet<string>): { next: ToolbarLayout; words: string } | null => {
+  const toggleFloat = (was: ToolbarLayout, bar: DockBar): ToolbarLayout | null => {
     const specs = latest.current.docks;
     if (floatOf(was, bar.id)) {
       const to = homeTarget(was, specs, bar);
-      const next = to && movedLayout(was, bar.id, to);
-      return next && { next, words: placeWords(drawnLayout(next, drawn, bar.id), specs, bar, 'docked') };
+      return to && movedLayout(was, bar.id, to);
     }
     const place = root.current && layer.current && floatWhereDrawn(root.current, layer.current, was, specs, bar.id);
-    const next = place && movedLayout(was, bar.id, { float: place });
-    return next && { next, words: `${bar.label} toolbar floating` };
+    return place && movedLayout(was, bar.id, { float: place });
   };
 
   const onKeyDown = (barId: string, e: ReactKeyboardEvent<HTMLElement>): void => {
@@ -131,18 +145,17 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     e.preventDefault();
     e.stopPropagation();
     const drawn = root.current ? drawnBars(root.current) : new Set(latest.current.bars.map((b) => b.id));
-    let moved: { next: ToolbarLayout; words: string } | null;
-    if (floats) moved = toggleFloat(was, bar, drawn);
+    let moved: ToolbarLayout | null;
+    if (floats) moved = toggleFloat(was, bar);
     else {
       const rtl = (root.current && isRtlAt(root.current, barId)) ?? getComputedStyle(e.currentTarget).direction === 'rtl';
       const to = keyTarget(drawnLayout(was, drawn, barId), specs, bar, e.key, rtl);
-      const next = to && movedLayout(was, barId, spreadTarget(was, barId, to, drawn));
-      moved = next && { next, words: placeWords(drawnLayout(next, drawn, barId), specs, bar) };
+      moved = to && movedLayout(was, barId, spreadTarget(was, barId, to, drawn));
     }
     if (!moved) return;
     refocus.current = { id: barId, handle: e.currentTarget };
-    setAnnouncement(moved.words);
-    commit(moved.next);
+    pending.current = { id: barId, sequence: ++sequence.current, over: latest.current.source, toggled: floats };
+    commit(moved);
   };
 
   const handlers = useStableHandlers(onKeyDown, bars);

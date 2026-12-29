@@ -90,7 +90,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
 
   return (
     <div ref={root} className={[s.root, className].filter(Boolean).join(' ')} {...{ [DOCK_ROOT]: '' }}>
-      {movable && <span aria-live="polite" aria-atomic="true" data-dock-announce="" className={s.status}>{move.announcement}</span>}
+      {movable && <span aria-live="polite" aria-atomic="true" data-dock-announce="" className={s.status}>{move.announcement && <span key={move.announcement.sequence}>{move.announcement.words}</span>}</span>}
       {EDGES.map((edge) => {
         const orientation = isVerticalEdge(edge) ? 'vertical' : 'horizontal';
         // A dock counts by the bars it draws, or holds the lifted one for: one whose bars all draw nothing keeps their
