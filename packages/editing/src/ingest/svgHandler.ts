@@ -22,7 +22,7 @@ import { embedFilesAsImageNodes, type Measure } from './imageHandler';
 
 export const SVG_MIME = 'image/svg+xml';
 /** The SVG MIME as Chromium's async clipboard round-trips a web custom format. */
-const SVG_MIME_WEB = `web ${SVG_MIME}`;
+export const SVG_MIME_WEB = `web ${SVG_MIME}`;
 
 // CSS default object size — what browsers use for replaced content with no
 // intrinsic dimensions (e.g. a viewBox-only SVG in an <img>).
