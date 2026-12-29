@@ -32,7 +32,7 @@ describe('an id read replay', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const replay = lazyIdCommands(
-        [{ id: 'scene', label: 'scene', draw }], null, {}, undefined, undefined, { width: 1, height: 1 }, undefined,
+        [{ id: 'scene', label: 'scene', draw }], null, {}, undefined, undefined, { width: 1, height: 1, dpr: 1 }, undefined,
       );
       replay.commands();
       expect(replay.built()).toBe(false);
