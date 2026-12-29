@@ -143,6 +143,20 @@ test('in a narrower window the panes give way rather than run off the edge', asy
 });
 
 test('every pane fits the window, and the page does not scroll', async ({ page }) => {
+  const panes = [
+    ...['Structure', 'Attributes', 'Live preview', 'Export'].map((name) => page.getByRole('region', { name, exact: true })),
+    page.getByRole('complementary', { name: 'Sidebar' }),
+  ];
+  const { width, height } = page.viewportSize()!;
+  const tolerance = 0.5;
+  for (const pane of panes) {
+    await expect(pane).toBeVisible();
+    const bounds = (await pane.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(-tolerance);
+    expect(bounds.y).toBeGreaterThanOrEqual(-tolerance);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + tolerance);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + tolerance);
+  }
   const scroll = await page.evaluate(() => { window.scrollTo(0, 5000); return window.scrollY; });
   expect(scroll).toBe(0);
 });
