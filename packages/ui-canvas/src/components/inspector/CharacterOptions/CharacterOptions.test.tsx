@@ -113,7 +113,7 @@ describe('CharacterOptions — script', () => {
 describe('CharacterOptions — script primitives', () => {
   it('shows mixed script metrics unless the range supplies its own value', () => {
     renderWithIcons(<CharacterOptions value={{ script: MIXED, baselineShift: 0.2 }} onChange={vi.fn()} />);
-    expect(screen.getByRole('spinbutton', { name: 'Baseline shift' })).toHaveValue('20');
+    expect(screen.getByRole('spinbutton', { name: 'Baseline shift' })).toHaveValue('20.0');
     expect(screen.getByRole('spinbutton', { name: 'Scale' })).toHaveAttribute('placeholder', 'Mixed');
   });
 
