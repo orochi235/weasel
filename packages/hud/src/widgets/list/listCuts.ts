@@ -178,7 +178,7 @@ function createCutHolds(cuts: readonly string[]) {
  *  list's layout lies on the canvas. A drag runs as ui-logic's {@link startCutDrag} runs the DOM list's: a press arms
  *  it, the first move places it, it reads the list afresh at each step, and a release with no move commits nothing. */
 export function createListCuts(
-  opts: ListCutOptions, ids: () => readonly string[], movable: () => boolean, place: () => ListPlace,
+  opts: ListCutOptions, ids: () => readonly string[], movable: () => boolean, place: (face?: ReturnType<ListCuts['face']>) => ListPlace,
 ): ListCuts {
   const rules = { minGroup: opts.minGroup ?? 1 };
   const editable = opts.onCutsChange !== undefined;
@@ -187,7 +187,7 @@ export function createListCuts(
   const host = () => ({
     ids: ids(), cuts: owner, rules, axis: 'y' as const, movable: movable(),
     spans: () => {
-      const { layout, origin } = place();
+      const { layout, origin } = place(cutsFace(opts, owner, rules.minGroup, editable));
       return layout.rows.map(({ rect: r }) => ({ start: origin.y + r.y, end: origin.y + r.y + r.height }));
     },
     onCutsChange: (next: string[]) => opts.onCutsChange?.(next),
@@ -240,7 +240,7 @@ export function createListCuts(
         case 'move':
           return drag.live ? { handled: true, changed: drag.move({ x: evt.x, y: evt.y }, owner) } : NONE;
         case 'up':
-          return drag.release({ x: evt.x, y: evt.y }) ? { handled: true, changed: true } : NONE;
+          return drag.end('commit') ? { handled: true, changed: true } : NONE;
         case 'cancel':
           return drag.end('cancel') ? { handled: true, changed: true } : NONE;
         case 'hovermove':

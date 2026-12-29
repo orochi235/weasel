@@ -13,8 +13,6 @@ export interface CutDragSlot {
   arm(cut: string): void;
   /** The pointer moved to canvas point `pt`. */
   move(pt: { x: number; y: number }, owner: readonly string[]): boolean;
-  /** The pointer came up at `pt`: commits what the moves placed, and nothing when there was no move. */
-  release(pt: { x: number; y: number }): boolean;
   /** End the drag, committing or not; answers whether one was armed or in progress. */
   end(how: 'commit' | 'cancel'): boolean;
   /** Place the drag again against the list as it is now, or end it when its cut is gone or can no longer move. */
@@ -47,12 +45,6 @@ export function createCutDragSlot(host: () => Omit<CutDragHost, 'onPreview'>): C
       d.follow(pt);
       if (d.over) { clear(); return true; }
       return shown(owner) !== before;
-    },
-    release(pt) {
-      const d = live();
-      if (!d) return false;
-      if (moved) d.follow(pt);
-      return slot.end('commit');
     },
     end(how) {
       const d = live();

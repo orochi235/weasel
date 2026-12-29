@@ -142,7 +142,7 @@ export function createList(opts: ListOptions): ListWidget {
   const nav = createListNav(() => rows, mode, (i) => opts.onActivate?.(rows[i]!.id, i));
   const cuts = createListCuts(
     opts, () => rows.map((r) => r.id), () => !disposed && !hidden,
-    () => ({ layout: view.measure(), origin: { x: view.bounds.x, y: view.bounds.y - view.scrollTop } }),
+    (face) => ({ layout: view.measure(face), origin: { x: view.bounds.x, y: view.bounds.y - view.scrollTop } }),
   );
   const view = createListView(
     { x: opts.x, y: opts.y, width: opts.width, height: opts.height ?? 0, fixedHeight: opts.height !== undefined },

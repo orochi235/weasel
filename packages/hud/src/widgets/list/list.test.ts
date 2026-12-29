@@ -25,6 +25,40 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it.each([false, true])('places a cut against the owner layout and commits the preview (wrapped head: %s)', (wrap) => {
+    const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
+    const groupLabel = (g: { ids: readonly string[] }) => g.ids.includes('a') && g.ids.length >= 3
+      ? 'A long heading that takes considerably more room and wraps onto several lines'
+      : 'Short';
+    const head = wrap ? groupLabel : undefined;
+    const onCutsChange = vi.fn();
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 120, rows: more, cuts: ['c'], onCutsChange, ...(head ? { groupLabel: head } : {}),
+      cutLabel: (g) => g.cut ?? undefined,
+    });
+    const layout = (cut: string) => measureRowList(
+      { rows: more, cuts: { names: [cut], editable: true, label: (g) => g.cut ?? undefined }, ...(head ? { head } : {}) },
+      exactly(120, l.bounds.height), hudMeasureEnv(ctx),
+    ).layout;
+    l.draw(ctx);
+    const owner = layout('c');
+    const preview = layout('d');
+    const mid = (l: typeof owner) => l.rows[2]!.rect.y + l.rows[2]!.rect.height / 2;
+    const send = (type: 'down' | 'move' | 'up', y: number) => l.onPointer({ type, x: 10, y, native: null });
+    const shown = () => l.accessibleTree!.read().children!.flatMap((n) => n.children ?? [])
+      .flatMap((n) => n.children ?? []).find((n) => n.role === 'separator')?.label;
+    send('down', owner.cuts[0]!.rect.y + 2);
+    send('move', mid(owner) + 1);
+    expect(shown()).toBe('d');
+    const between = (mid(owner) + mid(preview)) / 2;
+    send('move', between);
+    const last = wrap ? 'd' : 'c';
+    expect.soft(shown()).toBe(last);
+    send('up', between);
+    if (wrap) expect(onCutsChange).toHaveBeenCalledExactlyOnceWith(['d']);
+    else expect(onCutsChange).not.toHaveBeenCalled();
+  });
+
   it('cancels an armed press when a widget is hidden and shown', () => {
     const onActivate = vi.fn();
     const hud = createHud();
