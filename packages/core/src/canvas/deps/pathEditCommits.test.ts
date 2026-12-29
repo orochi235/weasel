@@ -93,7 +93,7 @@ describe('createTransformPreview', () => {
     createTransformPreview(scene, [ext], new Map([[a, moved]]), new Map([[node, data]]));
     transformOps(scene, [ext], [
       createSetPoseOp({ id: a, from: scene.get(a)!.pose, to: moved, label: 'Move' }),
-      createSetDataOp({ id: node, from: {}, to: data, label: 'Move' }),
+      createSetDataOp<unknown>({ id: node, from: {}, to: data, label: 'Move' }),
     ], 'Move');
     expect(reads).toEqual(Array.from({ length: 2 }, () => ({ ids: [a, node], pose: derived, data, path: derived })));
   });
