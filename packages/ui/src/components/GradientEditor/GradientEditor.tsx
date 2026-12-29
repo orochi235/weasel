@@ -25,7 +25,8 @@ export interface GradientEditorProps extends HoldProps {
   /** Identity of the paint being edited. Changing it ends the previous owner’s stop edit. */
   owner?: unknown;
   onInput?: (next: Paint) => void;
-  onChange: (next: Paint) => void;
+  /** Return the applied paint, or null if the edit cleared it. */
+  onChange: (next: Paint) => Paint | null | void;
   /** A stop drag or an opacity drag was canceled, by Escape or a lost pointer. */
   onCancel?: () => void;
   /** Show the kind switch — every registered gradient kind. Default true;
@@ -98,16 +99,19 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
     .map((entry) => ({ value: entry.id, label: entry.label }));
   const spaces = BLEND_SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
 
-  const picks = useColorPickBoundary(onChange);
+  const picks = useColorPickBoundary<Paint | null>((next) => next === null ? null : onChange(next));
   const { edits } = useControlEdits(value, { onInput, onChange }, { refuses: disabled || readOnly, owner: props.owner });
   // A switch is an edit of its own, refused while a press holds the track or a color's opacity.
   const pressed = (): boolean => pressedRangeIn(picks.root.current) !== null;
-  const switchKind = (next: PaintKind): void => {
+  const afterPick = (change: (current: Paint) => void): void => {
     if (pressed()) return;
     const current = picks.finish(value);
+    if (current !== null) change(current);
+  };
+  const switchKind = (next: PaintKind): void => afterPick((current) => {
     const converted = withPaintKind(current, next);
     if (converted && converted !== current) edits.step(converted);
-  };
+  });
 
   return why.wrap(
     <div
@@ -144,7 +148,7 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
         value={space}
         size="sm"
         aria-label="Blend space"
-        onChange={(next) => next && !pressed() && edits.step({ ...picks.finish(value), interpolate: next } as Paint)}
+        onChange={(next) => next && afterPick((current) => edits.step({ ...current, interpolate: next } as Paint))}
       />
     );
     const Editor = paintKindEditor(entry);
