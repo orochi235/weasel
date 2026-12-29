@@ -130,14 +130,20 @@ function region(id: string, r: Rect, offset: Vec2, scratch: SequenceScratch, cur
   };
 }
 
-/** A node's place in the asking view's paint order, or no place when it is not drawn. */
-function paintRanks(scene: AnyScene, state: ChromeState): ReadonlyMap<string, number> {
+const sceneOrder = createPart((nodes: readonly { id: string }[]) =>
+  new Map(nodes.map(({ id }, index) => [id, index])));
+
+/** A part's place in the asking view's paint order, or no place when it is not drawn. */
+function paintRanks(scene: AnyScene, state: ChromeState, all: readonly PlacedSequence[]): ReadonlyMap<string, number> {
   const drawn = state.drawnNow?.();
-  const nodes = scene.renderOrderNodes().filter((node) =>
-    !scene.isHidden(node.id) && paintsLayer(state, node.layer) && drawn?.(node.id) !== null);
-  const rank = (layer: string) => state.layerRank?.(layer) ?? 0;
-  const ordered = [...nodes].sort((a, b) => rank(a.layer) - rank(b.layer));
-  return new Map(ordered.map((node, index) => [node.id, index]));
+  const order = sceneOrder(scene.renderOrderNodes());
+  const ranks = all.flatMap((root) => [...root.nodes().values()].flatMap((id) => {
+    const node = scene.get(id as never);
+    if (node === undefined || scene.isHidden(node.id) || !paintsLayer(state, node.layer) || drawn?.(node.id) === null) return [];
+    return [{ id, layer: state.layerRank?.(node.layer) ?? 0, order: order.get(id) ?? -1 }];
+  }));
+  ranks.sort((a, b) => a.layer - b.layer || a.order - b.order);
+  return new Map(ranks.map(({ id }, index) => [id, index]));
 }
 
 interface RankedRegion { region: AffordanceRegion; rank: number }
@@ -203,7 +209,7 @@ function rootRegions(placed: PlacedSequence, offset: Vec2, ranks: ReadonlyMap<st
 interface DrawnRoot { placed: PlacedSequence; frame: TargetTransform; regions: () => RootRegions }
 
 function drawnRoots(scene: AnyScene, all: readonly PlacedSequence[], state: ChromeState): DrawnRoot[] {
-  const ranks = paintRanks(scene, state);
+  const ranks = paintRanks(scene, state, all);
   return all.flatMap((placed) => {
     const origin = placed.toWorld(0, 0);
     const frame = targetTransformOf(state.boundsOf(placed.id));

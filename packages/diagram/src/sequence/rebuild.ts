@@ -55,13 +55,13 @@ function partsKept(scene: AnyScene, id: string, data: SequenceData, parts: reado
  * `siblings`, a root's children before a rebuild, as they stand after it: `parts` in order, and each child that is no
  * part after the part it followed, or last where it stood over them all.
  */
-function childrenAfter(siblings: readonly string[], isPart: ReadonlySet<string>, kept: ReadonlyMap<string, string>, parts: readonly string[]): string[] {
+function childrenAfter(siblings: readonly string[], isPart: ReadonlySet<string>, kept: ReadonlySet<string>, parts: readonly string[]): string[] {
   const top = siblings.map((id) => isPart.has(id)).lastIndexOf(true);
   const after = new Map<string | null, string[]>();
   let last: string | null = null;
   siblings.slice(0, top + 1).forEach((id) => {
-    if (isPart.has(id)) last = kept.get(id) ?? last;
-    else after.set(last, [...(after.get(last) ?? []), id]);
+    if (kept.has(id)) last = id;
+    else if (!isPart.has(id)) after.set(last, [...(after.get(last) ?? []), id]);
   });
   return [...(after.get(null) ?? []), ...parts.flatMap((id) => [id, ...(after.get(id) ?? [])]), ...siblings.slice(top + 1)];
 }
@@ -75,7 +75,7 @@ function sizedInPlace(scene: AnyScene, pose: RectPose, size: { width: number; he
 }
 
 /**
- * Draws root `id`, which now holds `data`, as `own` and `parts` in the caller's batch, `own` its root's spec. Writes
+ * Draws root `id` as `own` and `parts` in the caller's batch, `own` its root's spec. Writes
  * nothing where a part that goes would take a locked node with it.
  */
 export function rebuildParts(scene: AnyScene, id: string, [own, ...parts]: readonly DiagramSpec[]): void {
@@ -84,26 +84,28 @@ export function rebuildParts(scene: AnyScene, id: string, [own, ...parts]: reado
   const kept = partsKept(scene, id, sequenceRootOf(own!)!.sequence, parts);
   const gone = [...isPart].filter((n) => !kept.has(n));
   if (scene.removalClosure(gone as never).some((n) => scene.isLocked(n))) return;
-  const siblings = scene.childrenOf(id as never) as readonly string[];
+  const siblings = [...scene.childrenOf(id as never)];
   scene.removeMany(gone as never);
   scene.update(id as never, { data: own!.data });
   scene.setPose(id as never, sizedInPlace(scene, root.pose as RectPose, own!.pose));
 
   const nodeOf = new Map([...kept].map(([node, generated]) => [generated, node]));
-  const drawn = new Map<string, string>();
+  const drawn: string[] = [];
+  const reused = new Set<string>();
   for (const spec of parts) {
     const preferred = spec.id as string;
     const existing = nodeOf.get(preferred);
-    if (existing === undefined) {
+    if (existing === undefined || scene.get(existing as never) === undefined) {
       const id = scene.get(preferred as never) === undefined ? preferred : scene.mintId();
-      drawn.set(preferred, scene.add({ ...spec, id, layer: root.layer } as never));
+      drawn.push(scene.add({ ...spec, id, layer: root.layer } as never));
     } else {
       scene.update(existing as never, { data: spec.data });
       scene.setPose(existing as never, spec.pose as never);
-      drawn.set(preferred, existing);
+      drawn.push(existing);
+      reused.add(existing);
     }
   }
-  const order = childrenAfter(siblings, isPart, new Map([...kept.keys()].map((node) => [node, node])), [...drawn.values()]);
+  const order = childrenAfter(siblings, isPart, reused, drawn);
   scene.unlocked(() => {
     order.filter((child) => scene.get(child as never) !== undefined).forEach((child, index) => {
       if (scene.childrenOf(id as never)[index] !== child) scene.reorder(child as never, index);
