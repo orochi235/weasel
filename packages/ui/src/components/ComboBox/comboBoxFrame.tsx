@@ -15,9 +15,9 @@ export function ComboBoxFrame({
   inputRef,
   placeholder,
   controlledInput,
-  missingText,
-  userInput,
-  dismissed,
+  missingTextRef,
+  userInputRef,
+  dismissedRef,
   loading,
   pickRef,
   repickRef,
@@ -32,9 +32,9 @@ export function ComboBoxFrame({
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
   controlledInput: boolean;
-  missingText: RefObject<string | undefined>;
-  userInput: RefObject<boolean>;
-  dismissed: RefObject<boolean>;
+  missingTextRef: RefObject<string | undefined>;
+  userInputRef: RefObject<boolean>;
+  dismissedRef: RefObject<boolean>;
   loading?: boolean;
   /** Set from an Enter or Tab on a highlighted option until React Aria's handler has run. */
   pickRef: RefObject<boolean>;
@@ -59,18 +59,18 @@ export function ComboBoxFrame({
   useLayoutEffect(() => {
     if (held && state?.isOpen) state.toggle(null, 'manual');
   });
-  const retainedText = useRetainedText(state, controlledInput, missingText);
+  const retainedText = useRetainedText(state, controlledInput, missingTextRef);
   // React Aria opens the list only as the text changes or a non-empty collection lands, so a load failing after the
   // user stops typing would show its error at the next keystroke. Its arrival opens the list instead.
   const wasFailed = useRef(failed);
   useLayoutEffect(() => {
     const arrived = failed && !wasFailed.current;
     wasFailed.current = failed;
-    if (arrived && !dismissed.current && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
+    if (arrived && !dismissedRef.current && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
   });
 
   const { onKeyDownCapture, settled } = comboBoxKeyboard(state, {
-    pickRef, repickRef, held, dismissed, onCommitOption, onCommitText,
+    pickRef, repickRef, held, dismissedRef, onCommitOption, onCommitText,
   });
 
   return (
@@ -81,9 +81,9 @@ export function ComboBoxFrame({
         placeholder={placeholder}
         aria-busy={loading || undefined}
         onChangeCapture={() => {
-          userInput.current = true;
-          dismissed.current = false;
-          queueMicrotask(() => { userInput.current = false; });
+          userInputRef.current = true;
+          dismissedRef.current = false;
+          queueMicrotask(() => { userInputRef.current = false; });
         }}
         onKeyDownCapture={onKeyDownCapture}
         onKeyDown={settled}
@@ -92,8 +92,8 @@ export function ComboBoxFrame({
       <RACButton
         className={s.openButton}
         aria-label="Show options"
-        onPressStart={(e) => { if (e.pointerType !== 'touch' && state?.isOpen) dismissed.current = true; }}
-        onPress={(e) => { if (e.pointerType === 'touch' && state?.isOpen) dismissed.current = true; }}
+        onPressStart={(e) => { if (e.pointerType !== 'touch' && state?.isOpen) dismissedRef.current = true; }}
+        onPress={(e) => { if (e.pointerType === 'touch' && state?.isOpen) dismissedRef.current = true; }}
       >
         <Caret />
       </RACButton>
@@ -105,13 +105,13 @@ interface ComboBoxKeyboard {
   pickRef: RefObject<boolean>;
   repickRef: RefObject<Key | null>;
   held: boolean;
-  dismissed: RefObject<boolean>;
+  dismissedRef: RefObject<boolean>;
   onCommitOption?: (key: Key) => void;
   onCommitText?: (text: string) => void;
 }
 
 function comboBoxKeyboard(state: ComboBoxState | null, {
-  pickRef, repickRef, held, dismissed, onCommitOption, onCommitText,
+  pickRef, repickRef, held, dismissedRef, onCommitOption, onCommitText,
 }: ComboBoxKeyboard) {
   // Capture, not bubble: React Aria's own Enter handler runs on the way up and
   // clears the focused key, so by then there is no way to tell an option
@@ -123,7 +123,7 @@ function comboBoxKeyboard(state: ComboBoxState | null, {
       if (e.key === 'Enter') e.stopPropagation();
       return;
     }
-    if (e.key === 'Escape' && state?.isOpen) dismissed.current = true;
+    if (e.key === 'Escape' && state?.isOpen) dismissedRef.current = true;
     // React Aria commits on Tab as it does on Enter, and only on a plain press of either, never a repeat.
     if ((e.key !== 'Enter' && e.key !== 'Tab') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (held) return;
@@ -152,7 +152,7 @@ function comboBoxKeyboard(state: ComboBoxState | null, {
     const repick = repickRef.current;
     repickRef.current = null;
     if (repick != null) {
-      dismissed.current = true;
+      dismissedRef.current = true;
       onCommitOption?.(repick);
     }
   };
@@ -160,21 +160,19 @@ function comboBoxKeyboard(state: ComboBoxState | null, {
   return { onKeyDownCapture, settled };
 }
 
-function useRetainedText(state: ComboBoxState | null, controlled: boolean, missing: RefObject<string | undefined>) {
+function useRetainedText(state: ComboBoxState | null, controlled: boolean, missingRef: RefObject<string | undefined>) {
   const [known, setKnown] = useState<{ key: Key; text: string } | null>(null);
   // The value survives removal from the collection, unlike React Aria's selected key.
   const key = state?.value as Key | null | undefined;
   const selectedText = state?.selectedItem?.textValue;
   const text = selectedText === undefined && known?.key === key ? known?.text : undefined;
+  if (key != null && selectedText !== undefined) {
+    if (known?.key !== key || known.text !== selectedText) setKnown({ key, text: selectedText });
+  } else if (known !== null && known.key !== key) {
+    setKnown(null);
+  }
   useLayoutEffect(() => {
-    if (key == null) {
-      if (known !== null) setKnown(null);
-    } else if (selectedText !== undefined) {
-      if (known?.key !== key || known.text !== selectedText) setKnown({ key, text: selectedText });
-    } else if (known !== null && known.key !== key) {
-      setKnown(null);
-    }
-    missing.current = text;
+    missingRef.current = text;
     if (!controlled && text && state && !state.isFocused && state.inputValue === '') state.setInputValue(text);
   });
   return text;

@@ -141,11 +141,11 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
   const field = useRacField({ id: rest.id, 'aria-label': rest['aria-label'], 'aria-labelledby': rest['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   // Read-only, or disabled with or without a reason: the list shuts, and every change is dropped.
   const held = hold.access.state !== 'enabled';
-  const missingText = useRef<string | undefined>(undefined);
-  const userInput = useRef(false);
-  const dismissed = useRef(false);
+  const missingTextRef = useRef<string | undefined>(undefined);
+  const userInputRef = useRef(false);
+  const dismissedRef = useRef(false);
   const { stateRef, pickRef, repickRef, pressing, selectionChanged } = useComboBoxPick(
-    held, selectedKey === undefined, onSelectionChange as ComboBoxSelection<T>['onSelectionChange'], onCommit, dismissed,
+    held, selectedKey === undefined, onSelectionChange as ComboBoxSelection<T>['onSelectionChange'], onCommit, dismissedRef,
   );
 
   return hold.wrap(
@@ -160,12 +160,12 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
       defaultFilter={filter === undefined ? rest.defaultFilter : filter === 'none' ? admitEverything : filter === 'contains' ? undefined : filter}
       allowsEmptyCollection={loadError !== null || (rest.allowsEmptyCollection ?? filter === 'none')}
       onInputChange={(text) => {
-        const typed = userInput.current;
-        userInput.current = false;
-        rest.onInputChange?.(rest.inputValue !== undefined && text === '' && !typed ? missingText.current ?? text : text);
+        const typed = userInputRef.current;
+        userInputRef.current = false;
+        rest.onInputChange?.(rest.inputValue !== undefined && text === '' && !typed ? missingTextRef.current ?? text : text);
       }}
       onOpenChange={(open, trigger) => {
-        if (open) dismissed.current = false;
+        if (open) dismissedRef.current = false;
         rest.onOpenChange?.(open, trigger);
       }}
       selectedKey={selectedKey}
@@ -180,9 +180,9 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
         inputRef={ref}
         placeholder={placeholder}
         controlledInput={rest.inputValue !== undefined}
-        missingText={missingText}
-        userInput={userInput}
-        dismissed={dismissed}
+        missingTextRef={missingTextRef}
+        userInputRef={userInputRef}
+        dismissedRef={dismissedRef}
         loading={loading}
         pickRef={pickRef}
         repickRef={repickRef}
@@ -223,7 +223,7 @@ function useComboBoxPick<T extends OptionKey>(
   uncontrolled: boolean,
   onSelectionChange: ComboBoxSelection<T>['onSelectionChange'],
   onCommit: ComboBoxSelection<T>['onCommit'],
-  dismissed: RefObject<boolean>,
+  dismissedRef: RefObject<boolean>,
 ) {
   const stateRef = useRef<ComboBoxState | null>(null);
   // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
@@ -251,7 +251,7 @@ function useComboBoxPick<T extends OptionKey>(
     }
     onSelectionChange?.(k as T | null);
     if (k !== null && picked) {
-      dismissed.current = true;
+      dismissedRef.current = true;
       onCommit?.({ source: 'option', key: k as T });
     }
   };
