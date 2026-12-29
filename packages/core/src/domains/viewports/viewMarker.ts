@@ -155,7 +155,10 @@ export function grabViewMarker(
   const outline = startAim?.outlineIn(space);
   if (!startAim || !outline) return null;
   const { width: fw, height: fh } = space.size;
-  const interior = polygonArea(clipToFrame(outline, fw, fh)) <= INTERIOR_MAX_COVER * fw * fh;
+  const frame = space.visible ?? frameOutline({ x: 0, y: 0, width: fw, height: fh });
+  const available = polygonArea(frame);
+  if (available === 0) return null;
+  const interior = polygonArea(clipAimOutline(outline, frame)) <= INTERIOR_MAX_COVER * available;
   if (!outlineHolds(outline, at, VIEW_MARKER_HIT_SLOP_PX, interior)) return null;
   return {
     markerId: id,
@@ -173,14 +176,22 @@ export function grabViewMarker(
   };
 }
 
-/** The part of `outline` inside the frame `[0, w] × [0, h]`, clipped edge by edge (Sutherland–Hodgman): how much
- *  of the frame a marker covers, whatever of it lies off the frame. */
-function clipToFrame(outline: AimOutline, w: number, h: number): AimOutline {
+/** @internal The polygon of a rectangular frame, with its interior on the positive side of each edge. */
+export function frameOutline({ x, y, width, height }: { x: number; y: number; width: number; height: number }): AimOutline {
+  return width <= 0 || height <= 0 ? [] : [
+    { x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height },
+  ];
+}
+
+/** @internal Clip an outline against the directed edges of a convex frame (Sutherland–Hodgman). */
+export function clipAimOutline(outline: AimOutline, frame: AimOutline): AimOutline {
   type Pt = { x: number; y: number };
-  // Each edge's signed distance inside the frame.
-  const edges: ReadonlyArray<(p: Pt) => number> = [(p) => p.x, (p) => w - p.x, (p) => p.y, (p) => h - p.y];
-  let poly: readonly Pt[] = outline;
-  for (const inside of edges) {
+  if (frame.length < 3) return [];
+  let poly = outline;
+  for (let edge = 0; edge < frame.length; edge++) {
+    const from = frame[edge]!;
+    const to = frame[(edge + 1) % frame.length]!;
+    const inside = (p: Pt) => (to.x - from.x) * (p.y - from.y) - (to.y - from.y) * (p.x - from.x);
     const out: Pt[] = [];
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i]!;

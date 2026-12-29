@@ -4,11 +4,11 @@
  */
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { AffordanceHit } from '@weasel-js/routing';
-import { aimSpace2d, type AimSpace } from 'domains/viewports/aim';
-import type { ResolvableView } from 'domains/viewports/viewResolver';
+import { aimSpace2d, type AimOutline, type AimSpace } from 'domains/viewports/aim';
+import type { ResolvableView, ViewRect } from 'domains/viewports/viewResolver';
 import type { View } from 'core/viewport/view';
 import {
-  createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
+  clipAimOutline, createViewMarkerLayer, frameOutline, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
 } from 'domains/viewports/viewMarker';
 import { viewMarkerAffordance } from 'domains/viewports/viewMarkerDrag';
 
@@ -52,6 +52,23 @@ export interface ViewMarkerRegistryDeps {
   changed(): void;
 }
 
+function ellipseOutline({ x, y, width, height }: ViewRect): AimOutline {
+  if (width <= 0 || height <= 0) return [];
+  return Array.from({ length: 64 }, (_, i) => {
+    const angle = i * Math.PI / 32;
+    return { x: x + width * (1 + Math.cos(angle)) / 2, y: y + height * (1 + Math.sin(angle)) / 2 };
+  });
+}
+
+function visibleFrame(view: ResolvableView, dims: Dims): AimOutline {
+  const { rect, clip, shape, within = [] } = view;
+  let visible = shape === 'round' ? ellipseOutline(rect) : frameOutline(rect);
+  visible = clipAimOutline(visible, frameOutline({ x: 0, y: 0, ...dims }));
+  if (clip) visible = clipAimOutline(visible, frameOutline(clip));
+  for (const r of within) visible = clipAimOutline(visible, ellipseOutline(r));
+  return visible.map(({ x, y }) => ({ x: x - rect.x, y: y - rect.y }));
+}
+
 /** @internal */
 export function createViewMarkerRegistry(
   markers: Set<RegisteredMarker>,
@@ -62,8 +79,9 @@ export function createViewMarkerRegistry(
     const surface = deps.surface();
     if (!surface) return null;
     if (target === null) return aimSpace2d(null, surface.view(), surface.dims());
-    const v = deps.resolve(target, surface.view(), surface.dims());
-    return v ? aimSpace2d(target, v.view, v.rect) : null;
+    const dims = surface.dims();
+    const v = deps.resolve(target, surface.view(), dims);
+    return v ? { ...aimSpace2d(target, v.view, v.rect), visible: visibleFrame(v, dims) } : null;
   };
   /** Markers already reported for a taken id, so a skipped one logs once. */
   const reported = new WeakSet<RegisteredMarker>();
