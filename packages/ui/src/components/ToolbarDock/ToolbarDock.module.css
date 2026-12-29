@@ -59,6 +59,7 @@
 /* Floating bars sit over the whole dock, docks and workspace alike. The layer lets the pointer through; its bars
    don't. */
 .layer {
+  container-type: size;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -103,9 +104,15 @@
    or right strip, their strips: top and bottom own the corners, as in the root's grid. So none covers another or a
    drawn row. */
 .empty {
-  --dock-empty-at: calc(var(--dock-empty-from, 0px) + var(--dock-empty-k, 0) * var(--wzl-space-6));
+  --dock-empty-at: calc(var(--dock-empty-from, 0px) + var(--dock-empty-k, 0) * var(--dock-empty-size));
   position: absolute;
-  box-sizing: border-box;
+  overflow: clip;
+}
+
+.empty::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   border: 1px dashed var(--wzl-accent);
   border-radius: var(--wzl-radius-sm);
 }
@@ -114,7 +121,8 @@
 .empty[data-dock-edge='bottom'] {
   inset-inline-start: var(--dock-empty-start, 0px);
   inset-inline-end: var(--dock-empty-end, 0px);
-  block-size: var(--wzl-space-6);
+  --dock-empty-size: var(--dock-empty-h);
+  block-size: var(--dock-empty-size);
 }
 
 .empty[data-dock-edge='top'] {
@@ -130,7 +138,8 @@
 .empty[data-dock-edge='right'] {
   inset-block-start: var(--dock-empty-start, 0px);
   inset-block-end: var(--dock-empty-end, 0px);
-  inline-size: var(--wzl-space-6);
+  --dock-empty-size: var(--dock-empty-w);
+  inline-size: var(--dock-empty-size);
 }
 
 .empty[data-dock-edge='left'] {
@@ -141,7 +150,7 @@
   inset-inline-end: var(--dock-empty-at);
 }
 
-.empty[data-dock-drop] {
+.empty[data-dock-drop]::before {
   border-style: solid;
   background: color-mix(in srgb, var(--wzl-accent) 20%, transparent);
 }
