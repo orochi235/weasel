@@ -68,7 +68,23 @@ export function pageShown(
   const dims = camera.dims();
   if (dims === null) return null;
   const view = navigationView(camera);
-  return pages.find((p) => sameView(fitViewToPage(p, dims, view, fit), view)) ?? pageInView(pages, view, dims);
+  const preferredId = arrivedAt.get(ownerOf(camera));
+  const preferred = preferredId === undefined ? undefined : pages.find((page) => page.id === preferredId);
+  // Arrival order breaks ties in the live view or glide target.
+  const ranked = preferred === undefined ? pages : [preferred, ...pages.filter((page) => page !== preferred)];
+  return ranked.find((p) => sameView(fitViewToPage(p, dims, view, fit), view)) ?? pageInView(ranked, view, dims);
+}
+
+const cameraOwners = new WeakMap<PresentationCamera, object>();
+const arrivedAt = new WeakMap<object, string>();
+
+function ownerOf(camera: PresentationCamera): object {
+  return cameraOwners.get(camera) ?? camera;
+}
+
+function ownedCamera(owner: object, camera: PresentationCamera): PresentationCamera {
+  cameraOwners.set(camera, owner);
+  return camera;
 }
 
 function navigationView(camera: PresentationCamera): View {
@@ -117,6 +133,7 @@ export function stepPresentation(
   if (view === null) return null;
   const { animate = true } = options;
   camera.show(view, animate === false ? null : animate === true ? {} : animate);
+  arrivedAt.set(ownerOf(camera), page.id);
   return page;
 }
 
@@ -127,7 +144,7 @@ function measured(size: { width: number; height: number } | null): ViewportDims 
 
 /** The `view` dep as a {@link PresentationCamera}: it glides where the dep implements `animate`. */
 export function viewCamera(view: ViewApi): PresentationCamera {
-  return {
+  return ownedCamera(view, {
     get: () => view.get(),
     dims: () => measured(view.hostSize?.() ?? null),
     show: (to, animate) => {
@@ -135,7 +152,7 @@ export function viewCamera(view: ViewApi): PresentationCamera {
       else view.set(to);
     },
     target: () => view.animationTarget?.() ?? null,
-  };
+  });
 }
 
 /** What {@link createCanvasCamera} reads off a canvas handle; `SceneCanvasApi` has every member. */
@@ -151,7 +168,7 @@ export interface PresentationCanvas {
 /** A `<SceneCanvas>` handle as a {@link PresentationCamera}, for a host stepping pages from outside the canvas:
  *  a presentation runtime seeking to a step. */
 export function createCanvasCamera(canvas: PresentationCanvas): PresentationCamera {
-  return {
+  return ownedCamera(canvas, {
     get: () => canvas.getView(),
     dims: () => measured(canvas.getSurfaceRect()),
     show: (to, animate) => {
@@ -159,5 +176,5 @@ export function createCanvasCamera(canvas: PresentationCanvas): PresentationCame
       else canvas.animateView(to, animate);
     },
     target: () => canvas.viewAnimationTarget(),
-  };
+  });
 }
