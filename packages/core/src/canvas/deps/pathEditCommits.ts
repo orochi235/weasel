@@ -22,6 +22,7 @@ import {
 import type { AnyScene } from 'core/scene/anyScene';
 
 export type EditableNode = { pose: unknown; data: unknown };
+type PendingNode = Partial<EditableNode> & { parent?: string | null };
 
 /** What {@link finishEdit} answers: the edited path, the data set beside it, and the other nodes it changes, by id. */
 export interface Finished {
@@ -142,7 +143,7 @@ export function reshapeOps(
 function transformOthers(
   sc: AnyScene,
   extensions: readonly PathEditExtension[],
-  after: ReadonlyMap<string, EditableNode & { parent?: string | null }>,
+  after: ReadonlyMap<string, PendingNode>,
 ): Map<string, PathEditOther> | null {
   const others = new Map<string, PathEditOther>();
   const finishing = extensions.filter((e) => e.finishTransform);
@@ -158,7 +159,7 @@ function transformOthers(
   // Each node where the batch leaves it, read as the document holds the rest: a node it reparents, and what is under
   // that, composes through the new parent's chain.
   const frames = documentFramesOf(sc, {
-    poses: new Map([...after].map(([id, node]) => [id, node.pose])),
+    poses: new Map([...after].flatMap(([id, node]) => ('pose' in node ? [[id, node.pose] as const] : []))),
     parents: new Map([...after].flatMap(([id, node]) => (node.parent === undefined ? [] : [[id, node.parent] as const]))),
   });
   const nodeAfter = (id: string) => {
@@ -191,8 +192,12 @@ export function transformOps(
   ops: readonly Op[],
   label: string,
 ): Op[] | null {
-  const after = extensions.some((e) => e.finishTransform) ? writtenBy(sc, ops) : null;
-  if (!after || after.size === 0) return [...ops];
+  const written = extensions.some((e) => e.finishTransform) ? writtenBy(sc, ops) : null;
+  if (!written || written.size === 0) return [...ops];
+  const after = new Map<string, PendingNode>();
+  for (const [id, { posed, pose, data, parent }] of written) {
+    after.set(id, { ...(posed ? { pose } : {}), data, parent });
+  }
   const others = transformOthers(sc, extensions, after);
   const batch = others && otherOps(sc, others, label, extensions);
   return batch && [...ops, ...batch.ops];
@@ -212,12 +217,10 @@ export function createTransformPreview(
   poses: ReadonlyMap<string, unknown>,
   data: ReadonlyMap<string, unknown> = new Map(),
 ): (TransformPreviewNode | TransformPreviewRemoval)[] {
-  if (poses.size === 0 || !extensions.some((e) => e.finishTransform)) return [];
-  const after = new Map<string, EditableNode>();
-  for (const [id, pose] of poses) {
-    const node = sc.get(id as NodeId);
-    if (node) after.set(id, { pose, data: data.has(id) ? data.get(id) : node.data });
-  }
+  if (!extensions.some((e) => e.finishTransform)) return [];
+  const after = new Map<string, PendingNode>();
+  for (const [id, pose] of poses) if (sc.get(id as NodeId)) after.set(id, { pose });
+  for (const [id, next] of data) if (sc.get(id as NodeId)) after.set(id, { ...after.get(id), data: next });
   const others = transformOthers(sc, extensions, after);
   if (!others || others.size === 0) return [];
   const batch = otherOps(sc, others, 'preview', extensions);
