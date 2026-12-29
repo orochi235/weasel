@@ -11633,3 +11633,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer's call): a lane resize drag discards its preview and cancels if its lane's current size or
   stack axis changes mid-drag. Rebasing the drag was the alternative.
+
+## Overlapping timeline exports
+
+- 2026-12-29 (scour fix 2477): Concurrent frame exports of the same timeline sample from the first export's
+  playback state. The last export to finish restores that state and resumes playback if it was playing.
