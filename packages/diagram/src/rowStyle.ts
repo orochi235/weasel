@@ -37,3 +37,11 @@ export const asideFace = (title: DiagramTextStyle): DiagramTextStyle => ({ ...ti
 export function ownRowFont(style?: RowTextStyle): { ownFont?: readonly 'family'[] } {
   return style?.fontFamily === undefined ? {} : { ownFont: ['family'] };
 }
+
+/** Resizes a drawn face while preserving its letter spacing in ems. */
+export function resizeTextFace(style: Record<string, unknown> | undefined, fontSize: number): Record<string, unknown> {
+  const { letterSpacing, fontSize: oldSize } = style ?? {};
+  const spacing = typeof letterSpacing === 'number' && typeof oldSize === 'number' && oldSize > 0 && oldSize !== fontSize
+    ? { letterSpacing: (letterSpacing / oldSize) * fontSize } : {};
+  return { ...style, fontSize, ...spacing };
+}

@@ -5,6 +5,7 @@
 import type { AnyScene } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
 import type { MeasureRowText } from '../body';
+import { resizeTextFace } from '../rowStyle';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from '../bodyRelayout';
 import { clusterHeadings, headingLocked, reflowHeadings } from '../clusterHeading';
 import { fitConnectorText } from '../labels/fit';
@@ -276,7 +277,7 @@ export function setDiagramFontSize(
       const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;
       for (const t of textNodesOf(scene, id, state.kind)) {
         const { [UNCLAMPED_FONT_SIZE]: _, ...text } = scene.get(t as never)!.data as Data & { style?: Record<string, unknown> };
-        writes.set(t, { ...text, style: { ...text.style, fontSize: size }, [THEME_FONT_SIZE]: against });
+        writes.set(t, { ...text, style: resizeTextFace(text.style, size), [THEME_FONT_SIZE]: against });
       }
     }
     writeAll(scene, writes, opts.measure);

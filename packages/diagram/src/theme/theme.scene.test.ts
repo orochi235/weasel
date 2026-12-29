@@ -189,3 +189,17 @@ it('restacks a cluster heading when its font size changes', () => {
   expect(pose('a').x).toBe(before.member.x);
   expect(pose('a').y).toBe(before.member.y);
 });
+
+it.each(['theme', 'manual'])('preserves row tracking on a %s size change', (edit) => {
+  const theme = DIAGRAM_THEMES.paper!;
+  const initial = diagramScene({ nodes: [{ id: 'node', rows: [
+    { kind: 'label', id: 'tracked', text: 'Tracked', style: { tracking: 0.1 } },
+  ] }], edges: [] }, { theme });
+  const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], initial, registry: withDiagramRegistry() });
+  const face = () => (scene.get('node/tracked' as never)!.data as { style: { fontSize: number; letterSpacing: number } }).style;
+  const old = face();
+  if (edit === 'theme') applyDiagramTheme(scene, { ...theme, font: { ...theme.font, size: 24 } }, undefined, { from: theme });
+  else setDiagramFontSize(scene, ['node'], 24);
+  expect(face().fontSize).toBe(24);
+  expect(face().letterSpacing / face().fontSize).toBeCloseTo(old.letterSpacing / old.fontSize);
+});

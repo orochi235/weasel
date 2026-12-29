@@ -8,7 +8,7 @@ import { laneMiddle, regionAxisOf } from '../containers/laneStack';
 import { deepEqual } from '@weasel-js/registry';
 import { edgeStrokeOf } from '../edgeStroke';
 import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelStyle, themeRoleStyle } from './resolve';
-import { MIN_FONT_SIZE } from '../rowStyle';
+import { MIN_FONT_SIZE, resizeTextFace } from '../rowStyle';
 import type { BandField, DiagramTheme, FontField, LineField, StyleField } from './types';
 
 /** A scene node as {@link themeWrites} reads it. */
@@ -179,11 +179,11 @@ function paintText(data: Data, color: string | undefined, family: string | undef
   const own = theme !== undefined && ownSize ? textSize : undefined;
   const want = own !== undefined && (size !== own || owed !== undefined) ? own
     : step !== 0 && typeof size === 'number' ? (typeof owed === 'number' ? owed : size) + step : undefined;
-  const resized = want !== undefined ? { fontSize: own ?? Math.max(MIN_FONT_SIZE, want) } : {};
+  const resized = want !== undefined && data.style !== undefined ? resizeTextFace(data.style, own ?? Math.max(MIN_FONT_SIZE, want)) : undefined;
   const familyChanged = family !== undefined && data.style?.fontFamily !== family
     && !(Array.isArray(data.ownFont) && data.ownFont.includes('family'));
-  const face = data.style !== undefined && (familyChanged || 'fontSize' in resized)
-    ? { ...data.style, ...(familyChanged ? { fontFamily: family } : {}), ...resized } : undefined;
+  const face = data.style !== undefined && (familyChanged || resized !== undefined)
+    ? { ...(resized ?? data.style), ...(familyChanged ? { fontFamily: family } : {}) } : undefined;
   if (fill === undefined && face === undefined && restamped === undefined) return null;
   const { [UNCLAMPED_FONT_SIZE]: _, ...rest } = data;
   const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : own === undefined && want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
