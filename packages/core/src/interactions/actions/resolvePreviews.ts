@@ -66,6 +66,30 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
   sources: Iterable<GesturePreviewSource>,
   scene: Scene<TData, TLayer, TPose>,
 ): PreviewNode<TData, TLayer, TPose>[] {
+  return buildPreviews(sources, scene);
+}
+
+export function resolveShownPreviews<TData, TLayer extends string, TPose>(
+  sources: Iterable<GesturePreviewSource>,
+  scene: Scene<TData, TLayer, TPose>,
+): PreviewNode<TData, TLayer, TPose>[] {
+  return buildPreviews(sources, scene, {
+    data(source, id) {
+      const value = source.previewData?.(id);
+      return value === undefined ? undefined : previewDataAsShown(scene, source, asNodeId(id), value);
+    },
+    stored: (node) => nodeAsShown(scene.overrides, node).data,
+  });
+}
+
+function buildPreviews<TData, TLayer extends string, TPose>(
+  sources: Iterable<GesturePreviewSource>,
+  scene: Scene<TData, TLayer, TPose>,
+  shownData?: {
+    data(source: GesturePreviewSource, id: string): unknown;
+    stored(node: Node<TData, TLayer, TPose>): TData;
+  },
+): PreviewNode<TData, TLayer, TPose>[] {
   const list = [...sources];
   // What a gesture's commit deletes it shows gone, however another previews it.
   const removedIds = new Set<string>();
@@ -96,10 +120,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
     for (const id of previewing) if (!removed(id)) ids.add(id);
   }
   if (ids.size === 0 && adds === null) return [];
-  const previewed = previewLookup(list, (source, id) => {
-    const value = source.previewData?.(id);
-    return value === undefined ? undefined : previewDataAsShown(scene, source, asNodeId(id), value);
-  });
+  const previewed = previewLookup(list, shownData?.data);
 
   const opaque = new Set<string>();
   for (const source of list) {
@@ -140,7 +161,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
       id: asNodeId(id),
       node,
       pose: composeWorldPose(shown, id, composition.compose),
-      data: data !== undefined ? data : added ? node.data : nodeAsShown(scene.overrides, node).data,
+      data: data !== undefined ? data : shownData && !added ? shownData.stored(node) : node.data,
       opaque: isOpaque,
       added,
       children,

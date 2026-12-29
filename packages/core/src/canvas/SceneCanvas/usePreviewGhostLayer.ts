@@ -17,7 +17,7 @@ import { sceneAncestors } from 'core/scene/inheritedPaint';
 import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeAsShown';
 import { hiddenAtOrAbove } from 'core/scene/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
-import { flattenPreviews, resolvePreviews, type PreviewNode } from 'interactions/actions/resolvePreviews';
+import { flattenPreviews, resolveShownPreviews, type PreviewNode } from 'interactions/actions/resolvePreviews';
 import type { Dispatcher } from '@weasel-js/routing';
 import { copyLevels, type CopyLevel } from '../copiesAbove';
 import { previewSourcesFrom } from '../drawEnvelope';
@@ -110,7 +110,7 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
       // not to the surface that built the layer.
       const sources = previewSourcesFrom(data);
       const sc = sceneRef.current;
-      const roots = resolvePreviews(sources, sc);
+      const roots = resolveShownPreviews(sources, sc);
       if (roots.length === 0) return [];
 
       // A root's containers are read as previewed too, where one is.

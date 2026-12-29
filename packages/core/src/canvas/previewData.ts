@@ -41,6 +41,16 @@ export function trackPreviewData<TData, TLayer extends string, TPose>(
   }
 }
 
+export function previewDataLifetime(scene: object): (active: Iterable<GesturePreviewSource>) => void {
+  let previous = new Set<GesturePreviewSource>();
+  return (active) => {
+    const next = new Set(active);
+    const tracked = scenes.get(scene);
+    for (const source of previous) if (!next.has(source)) tracked?.delete(source);
+    previous = next;
+  };
+}
+
 export function previewDataAsShown<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, source: GesturePreviewSource, id: NodeId, value: unknown,
 ): unknown {

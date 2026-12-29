@@ -9,7 +9,7 @@
  */
 import type { Dispatcher, OngoingHandle, ProposedNode } from '@weasel-js/routing';
 import type { NodeId, Scene, ShownOverride } from 'core/scene/types';
-import { samplePreviewData, trackPreviewData, type PreviewDataSnapshot } from './previewData';
+import { previewDataLifetime, samplePreviewData, trackPreviewData, type PreviewDataSnapshot } from './previewData';
 
 /**
  * Publish every in-flight handle's `previewPose`, `previewData` and
@@ -37,6 +37,7 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
   dispatcher: Pick<Dispatcher, 'inFlight' | 'subscribe'>,
 ): () => void {
   const hold = scene.overrides.hold();
+  const keepTracked = previewDataLifetime(scene);
   let published = new Set<PreviewDataSnapshot>();
   const clear = () => {
     for (const snapshot of published) snapshot.published = false;
@@ -47,7 +48,9 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
     const frame = new Map<NodeId, ShownOverride<TPose, TData>>();
     const proposed: ProposedNode[] = [];
     clear();
-    for (const handle of dispatcher.inFlight().values()) {
+    const handles = dispatcher.inFlight();
+    keepTracked(handles.values());
+    for (const handle of handles.values()) {
       const adds = handle.previewAdds?.();
       if (adds) proposed.push(...adds);
       if (handle.previewHidesSource === false) {
@@ -77,6 +80,7 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
     unsubscribe();
     hold.drop();
     clear();
+    keepTracked([]);
   };
 }
 
