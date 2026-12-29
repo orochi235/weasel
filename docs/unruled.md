@@ -11194,8 +11194,9 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
   story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
   left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside
-  a shadow root is taken as opened before every one heard, unless it is the modal a press reaches. Covering all of the content was the
-  alternative (`forge.shell.frames~b2` D52).
+  a shadow root is ordered by hit testing where it overlaps another top-layer element and both can be reached.
+  When hit testing cannot compare them, the order falls back to opening events and the topmost modal.
+  Covering all of the content was the alternative (`forge.shell.frames~b2` D52).
 
 ## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
 

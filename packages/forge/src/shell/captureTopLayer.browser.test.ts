@@ -105,3 +105,18 @@ test('a backdrop keeps its authored bounds within the visible story', async () =
   const picture = await pictureOf(host);
   expect(colors(picture, host, [[split - 10, 10], [split + 10, 10]])).toEqual(['0,0,255', '255,255,255']);
 });
+
+test.each([false, true])('overlapping popovers keep their opening order across a shadow boundary (%s)', async (mixed) => {
+  cleanups.push(trackTopLayer(window));
+  const host = storyHost(`<style>${CSS}</style><x-popovers></x-popovers>${mixed ? '<div popover="manual"></div>' : ''}`);
+  cleanups.push(() => host.remove());
+  const root = host.querySelector('x-popovers')!.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${CSS}</style><div popover="manual"></div>${mixed ? '' : '<div popover="manual"></div>'}`;
+  const last = root.querySelector<HTMLElement>('[popover]')!;
+  const first = (mixed ? host : root).querySelectorAll<HTMLElement>('[popover]')[mixed ? 0 : 1]!;
+  first.style.cssText = at(host, 100, 60);
+  last.style.cssText = `${at(host, 100, 60)};background:lime`;
+  first.showPopover();
+  last.showPopover();
+  expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
+});
