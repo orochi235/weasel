@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useLabelledByText, useNativeLabel } from '../../useNativeLabel';
-import { withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
 import { ClearColor } from './ClearColor';
