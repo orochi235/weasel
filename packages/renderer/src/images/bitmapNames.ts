@@ -19,7 +19,10 @@ let generation = 0;
  *  found retired, or its bitmap closed or collected, or `releaseImage` drops a loaded source, which loads again when
  *  next read. Pixels kept from an earlier draw are stale once it has moved. One dropped to fit the cache's budget
  *  does not count: what it drew is still right. */
-export function bitmapNameGeneration(): number { return generation; }
+export function bitmapNameGeneration(): number {
+  for (const src of held.keys()) namedBitmap(src);
+  return generation;
+}
 
 /** Count a loaded source `releaseImage` dropped in {@link bitmapNameGeneration}. */
 export function noteReleasedPicture(): void { generation++; }
@@ -69,12 +72,6 @@ export function namedBitmap(src: string): ImageBitmap | undefined {
   retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   return undefined;
-}
-
-/** Retire each name whose bitmap was closed or collected, for a frame to call before it reads
- *  {@link bitmapNameGeneration}: found while drawing, one would leave stale what that frame draws. */
-export function retireLostNames(): void {
-  for (const src of held.keys()) namedBitmap(src);
 }
 
 /** Retire the name of `bitmap`, if it has one, for an owner closing it. */

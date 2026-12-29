@@ -162,6 +162,14 @@ describe('the image cache closes the bitmaps it drops', () => {
     }
   });
 
+  it('invalidates retained pixels on the first generation read after the maker closes a bitmap', () => {
+    const mine = counted();
+    bitmapSrc(mine);
+    const before = bitmapNameGeneration();
+    mine.close();
+    expect(bitmapNameGeneration()).toBe(before + 1);
+  });
+
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {
     setImageCacheBudget(BUDGET_FOR_ONE);
     const a = counted(), b = counted();

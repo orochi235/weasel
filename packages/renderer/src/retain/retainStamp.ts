@@ -3,7 +3,7 @@ import { defaultOpenFill } from '@weasel-js/geom';
 import { markerGeneration } from '@weasel-js/stroke';
 import { textEngineGeneration } from '@weasel-js/text';
 import { compositeProgramId } from '../effects/composite';
-import { bitmapNameGeneration, retireLostNames } from '../images/bitmapNames';
+import { bitmapNameGeneration } from '../images/bitmapNames';
 import { paintDrawKindRegistry, paintLoaderGeneration } from '../paintKinds';
 import { programSourceRegistry } from '../shaders/registerProgram';
 import { retryFailedTextures, textureRegistry } from '../textures/registerTexture';
@@ -15,7 +15,6 @@ export function retainStampFor(own: readonly unknown[]): unknown[] {
   compositeProgramId();
   // Before the registry's version is read, so a tile that lands now redraws what lacks it this frame.
   retryFailedTextures();
-  retireLostNames();
   return [glyphGeneration(), textEngineGeneration(), textureRegistry.getVersion(),
     paintDrawKindRegistry.getVersion(), paintLoaderGeneration(), defaultOpenFill(),
     markerGeneration(), programSourceRegistry.getVersion(), bitmapNameGeneration(), ...own];
