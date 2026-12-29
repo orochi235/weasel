@@ -89,6 +89,7 @@ export function insertSite(
     return { ...siteIn(sc, null), refused: true };
   }
   const site = siteIn(sc, pinned === undefined ? insertParent(sc, into, canDropInto, at, planeOf) : (pinned as NodeId | null));
+  if (pinned != null && site.parent !== pinned) return { ...site, refused: true };
   // The parent's page, or the page of the nearest ancestor that is one: a group on a page is on it.
   const pageId = site.parent === null || pasteboardOn(sc) ? null : pageIdOf(sc, site.parent);
   if (pageId === null) return site;
