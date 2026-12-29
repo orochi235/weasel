@@ -32,18 +32,19 @@ afterEach(() => {
 const lab = { instruments: [{ name: entry.id }], swapTrial: () => {} } as unknown as LabContextValue;
 const ctx = { config: { label: 'A' }, state: null, setConfig: () => {}, setState: () => {} } as unknown as RenderContext<unknown, unknown>;
 
-function tree(generation: number, actions?: FrameActions) {
+function tree(generation: number, actions?: FrameActions, descriptionKey: string | null = readyKey(ready), key = 0) {
   return (
     <LabContextProvider value={lab}>
       <TrialFramesContext.Provider value={frames}>
         <TrialIdContext.Provider value="t1">
           <StoryGlobalsContext.Provider value={{}}>
             <FrameView
+              key={key}
               entry={entry}
               frameUrl="/frame.html"
               answers={answers}
               onReady={() => {}}
-              descriptionKey={readyKey(ready)}
+              descriptionKey={descriptionKey}
               ctx={ctx}
               generation={generation}
               {...(actions ? { actions } : {})}
@@ -113,6 +114,31 @@ describe('a story action pressed before its frame can take it', () => {
     await flush();
     expect(types(received)).toEqual(['init', 'action', 'action', 'action']);
     view.unmount();
+  });
+
+  it('sends a held press once when another view takes over a ready frame', async () => {
+    const actions = createFrameActions();
+    const view = render(tree(0, actions, null));
+    const iframe = iframeOf(view.container);
+    const { frame, received } = connectFrame(iframe);
+    closers.push(() => frame.close(), () => view.unmount());
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'moveBefore');
+    Object.defineProperty(Element.prototype, 'moveBefore', {
+      configurable: true,
+      value(this: Element, node: Node, before: Node | null) { this.insertBefore(node, before); },
+    });
+    closers.push(() => {
+      if (original) Object.defineProperty(Element.prototype, 'moveBefore', original);
+      else Reflect.deleteProperty(Element.prototype, 'moveBefore');
+    });
+    frame.send(ready);
+    await flush();
+    press(actions);
+    expect(received).toEqual([]);
+    view.rerender(tree(0, actions, readyKey(ready), 1));
+    await flush();
+    expect(iframeOf(view.container)).toBe(iframe);
+    expect(types(received)).toEqual(['init', 'action']);
   });
 
   it('is sent to the new frame once a reload has it started', async () => {

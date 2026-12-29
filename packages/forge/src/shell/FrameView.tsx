@@ -61,6 +61,7 @@ interface FrameMount {
   connect: { readonly current: (frame: HTMLIFrameElement) => void };
   link: RefObject<Link | null>;
   handedOn: () => boolean;
+  presses: string[];
   setFault: Dispatch<SetStateAction<Fault | null>>;
   setActionFault: (message: string | null) => void;
   /** Faults the view while it has no link, dropping the presses held for its frame. */
@@ -74,7 +75,7 @@ interface FrameMount {
  * the trial, so a return brings up a new frame and `init` carries them back.
  */
 function mountFrame(m: FrameMount): (() => void) | undefined {
-  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setActionFault, fail, setPending } = m;
+  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, presses, setFault, setActionFault, fail, setPending } = m;
   const slot = slotRef.current;
   if (!inView || !slot) return undefined;
   // Already in the slot, loaded and linked, when it came from the view this one replaced.
@@ -117,6 +118,7 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
     frame.removeEventListener('load', onLoad);
     clearTimeout(unheard);
     if (handedOn()) return;
+    if (link.current) presses.push(...link.current.presses);
     closeLink(link);
     frame.remove();
     iframeRef.current = null;
@@ -161,14 +163,15 @@ export function FrameView(props: FrameViewProps) {
 
   // Presses of the story's action buttons made before its frame can take them: held, as the document path never drops
   // one, and sent once the frame has its `init`.
-  const presses = useRef<string[]>([]);
-  // ...for this story only: another story's frame has no such action.
-  useEffect(() => () => void presses.current.splice(0), [src]);
+  const presses = useMemo(() => {
+    const held: string[] = [];
+    return { src, held };
+  }, [src]).held;
   const fail = useCallback((message: string) => {
     setFault({ phase: null, message });
     setActionFault(null);
-    presses.current.splice(0);
-  }, []);
+    presses.length = 0;
+  }, [presses]);
 
   const { connect, adopt, link } = useFrameLink({
     latest: latestRef,
@@ -203,8 +206,8 @@ export function FrameView(props: FrameViewProps) {
   });
 
   useEffect(
-    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setActionFault, fail, setPending }),
-    [inView, src, connectRef, latestRef, handedOn, link, generation, setPending, fail],
+    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, presses, setFault, setActionFault, fail, setPending }),
+    [inView, src, connectRef, latestRef, handedOn, presses, link, generation, setPending, fail],
   );
 
   useEffect(() => {
@@ -258,7 +261,7 @@ function useFrameActions(
   setConfig: FrameViewProps['ctx']['setConfig'],
   link: { readonly current: Link | null },
   fault: Fault | null,
-  presses: { readonly current: string[] },
+  presses: string[],
 ): void {
   const latestFault = useLatest(fault);
   useEffect(
@@ -268,7 +271,7 @@ function useFrameActions(
         if (current?.actionFault != null) showActionFault(current, null);
         if (current ? neverStarted(current.status) : latestFault.current) return;
         if (current?.sent) current.channel.send({ type: 'action', path });
-        else presses.current.push(path);
+        else (current?.presses ?? presses).push(path);
       }),
     [actions, setConfig, link, latestFault, presses],
   );

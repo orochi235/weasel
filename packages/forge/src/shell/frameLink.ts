@@ -46,6 +46,7 @@ export interface Link {
   /** Audits waiting on an answer carrying the same id. */
   pending: Map<string, (outcome: A11yOutcome) => void>;
   closed: boolean;
+  presses: string[];
   status: LinkStatus;
   setFault: FrameLinkOptions['setFault'];
   actionFault: string | null;
@@ -60,7 +61,7 @@ export function showActionFault(link: Link, message: string | null): void {
 }
 
 function setStatus(
-  { trialId, frames, copy, presses }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'> & Partial<Pick<LinkDeps, 'presses'>>,
+  { trialId, frames, copy }: Pick<LinkDeps, 'trialId' | 'frames' | 'copy'>,
   current: Link,
   status: LinkStatus,
 ): void {
@@ -72,7 +73,7 @@ function setStatus(
     const outcome: A11yOutcome = { ok: false, message: failure.message };
     current.queued.length = 0;
     // A press held for a story that faulted before rendering has no story to reach.
-    if (neverStarted(status)) presses?.current.splice(0);
+    if (neverStarted(status)) current.presses.length = 0;
     if (trialId && !copy) frames?.reportA11y(trialId, outcome);
     for (const settle of current.pending.values()) settle(outcome);
     current.pending.clear();
@@ -162,7 +163,7 @@ export interface FrameLinkOptions {
   copy: boolean;
   /** Action presses made while no frame had been sent `init`, in order: sent right after the next `init`, and dropped
    *  when the story faults before it renders. */
-  presses: { readonly current: string[] };
+  presses: string[];
   /** The inputs sent to the frame whenever one changes. */
   config: unknown;
   state: unknown;
@@ -269,6 +270,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
 /** Hands `frame` a fresh port, closing the link before it, and holds the new link in `link`. */
 function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFrameElement): void {
   const { latest: latestRef, src, trialId, frames, setFault, setActionFault, setPending } = deps;
+  const presses = [...(link.current?.presses ?? []), ...deps.presses.splice(0)];
   closeLink(link);
   setPending(true);
   setActionFault(null);
@@ -324,6 +326,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     disconnect,
     pending: waiting,
     closed: false,
+    presses,
     status: { kind: 'starting' },
     setFault,
     actionFault: null,
@@ -338,8 +341,8 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
 }
 
 /** Sends the frame the action presses held for its `init`, in order, and forgets them. */
-function sendPresses(current: Link, presses: { readonly current: string[] }): void {
-  for (const path of presses.current.splice(0)) current.channel.send({ type: 'action', path });
+function sendPresses(current: Link): void {
+  for (const path of current.presses.splice(0)) current.channel.send({ type: 'action', path });
 }
 
 /**
@@ -360,13 +363,15 @@ export function useFrameLink(opts: FrameLinkOptions): {
     current.sent = { config: storyConfig(live.config), state: live.state, globals: liveGlobals };
     current.inputs += 1;
     current.channel.send({ type: 'init', ...current.sent });
-    sendPresses(current, presses);
-  }, [latestRef, presses]);
+    sendPresses(current);
+  }, [latestRef]);
 
   const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setActionFault, setPending, copy, presses, init };
   const connect = (frame: HTMLIFrameElement): void => openLink(deps, link, frame);
 
   const adopt = (adopted: Link): void => {
+    adopted.presses.push(...presses.splice(0));
+    if (adopted.sent) sendPresses(adopted);
     adopted.deliver = (msg) => receive(deps, adopted, msg);
     adopted.setFault = setFault;
     adopted.showActionFault = setActionFault;
