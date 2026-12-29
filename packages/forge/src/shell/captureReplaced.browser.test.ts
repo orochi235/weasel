@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
+import { trackVideoPosters } from './captureReplaced';
 import { pictureOf, storyHost } from './capturePicture.fixture';
 
 const added: HTMLElement[] = [];
@@ -120,4 +121,26 @@ test('a video with a failed poster is pictured by its decoded frame', async () =
   video.poster = 'data:image/png;base64,AA==';
   await framed(video, () => (video.src = VIDEO));
   expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
+});
+
+test('a paused video seek back to zero keeps the poster dismissed', async () => {
+  const stop = trackVideoPosters(window);
+  try {
+    const poster = document.createElement('canvas');
+    poster.width = 60;
+    poster.height = 30;
+    paint(poster);
+    const host = hostOf('<video></video>');
+    const video = host.querySelector('video')!;
+    video.poster = poster.toDataURL();
+    const loaded = new Promise((resolve) => video.addEventListener('loadeddata', resolve, { once: true }));
+    video.src = VIDEO;
+    await loaded;
+    await framed(video, () => (video.currentTime = 0.5));
+    await framed(video, () => (video.currentTime = 0));
+    expect(video.played).toHaveLength(0);
+    expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
+  } finally {
+    stop();
+  }
 });

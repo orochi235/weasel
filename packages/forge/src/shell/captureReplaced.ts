@@ -92,9 +92,26 @@ export function keepImage(el: HTMLImageElement, out: HTMLImageElement): void {
   }
 }
 
+const dismissedPosters = new WeakSet<HTMLVideoElement>();
+
+export function trackVideoPosters(target: Window): () => void {
+  const track = (event: Event) => {
+    const video = event.target;
+    if (!(video instanceof HTMLVideoElement)) return;
+    if (event.type === 'emptied') dismissedPosters.delete(video);
+    else dismissedPosters.add(video);
+  };
+  const events = ['seeking', 'play', 'emptied'];
+  for (const event of events) target.addEventListener(event, track, true);
+  return () => {
+    for (const event of events) target.removeEventListener(event, track, true);
+  };
+}
+
 /** What a video shows now: its poster until it first plays or seeks, then its current frame. Undefined while neither is decoded. */
 function videoPixels(el: HTMLVideoElement): string | undefined {
-  if (el.poster && el.paused && el.currentTime === 0 && el.played.length === 0) {
+  // Media events in a shadow root do not reach the window listener.
+  if (el.poster && !dismissedPosters.has(el) && el.paused && el.currentTime === 0 && el.played.length === 0) {
     // The browser holds the poster it is showing, so an image of it is complete at once.
     const poster = el.ownerDocument.createElement('img');
     poster.src = el.poster;
