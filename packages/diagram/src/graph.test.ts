@@ -133,3 +133,26 @@ it('terminates on a cycle of parents, as a source built by hand may hold', () =>
   expect(graph.nodes.map((n) => n.id)).toEqual(['a', 'b']);
   expect(graph.edges.map((e) => e.id)).toEqual(['e1']);
 });
+
+it('reserves room only when the connector draws its layout route', () => {
+  const graphOf = (offPage?: object) => buildGraph(source([
+    { node: participant('a'), pose: box(0, 0) },
+    { node: participant('b'), pose: box(200, 0) },
+    { node: { ...edge('e', 'a', 'b'), data: { diagram: { from: {}, to: {}, offPage } } }, pose: degenerate },
+    { node: { ...participant('label', { diagram: { label: { at: 'mid' } } }), dependsOn: ['e'] }, pose: box(80, 0) },
+  ]));
+  expect(graphOf({ ref: 'A', from: 'p1', to: 'p2' }).edges[0]?.label).toBeUndefined();
+  expect(graphOf().edges[0]?.label).toMatchObject({ width: 100, height: 40 });
+});
+
+it('reserves the turned bounds of a rotated label', () => {
+  const graph = buildGraph(source([
+    { node: participant('a'), pose: box(0, 0) },
+    { node: participant('b'), pose: box(200, 0) },
+    { node: edge('e', 'a', 'b'), pose: degenerate },
+    { node: { ...participant('label', { diagram: { label: { at: 'mid' } } }), dependsOn: ['e'] },
+      pose: { ...box(80, 0), rotation: Math.PI / 2 } as Rect },
+  ]));
+  expect(graph.edges[0]?.label?.width).toBeCloseTo(40);
+  expect(graph.edges[0]?.label?.height).toBeCloseTo(100);
+});

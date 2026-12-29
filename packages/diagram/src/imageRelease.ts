@@ -4,6 +4,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useReleaseOnUnmount } from './releaseOnUnmount';
 
 type Image = { src: string; previous?: string };
+const slotKeys = new WeakMap<Image, string>();
+
+/** Identifies an unnamed image slot within a particular body row structure. */
+export function imageSlot<T extends Image>(image: T, key: string): T {
+  slotKeys.set(image, key);
+  return image;
+}
+
 type WithImage = { id?: unknown; data?: unknown };
 
 const imageOf = (s: WithImage): Image | undefined => {
@@ -22,11 +30,14 @@ export function withPreviousImages<T extends WithImage>(specs: readonly T[], bef
   return specs.map((s) => {
     const image = imageOf(s);
     const was = image === undefined ? undefined : before.get(s.id);
-    if (image === undefined || was === undefined) return s;
+    if (image === undefined || was === undefined || slotKeys.get(image) !== slotKeys.get(was)) return s;
     // Only a picture still decoded stands in: one released since, after its replacement failed, draws nothing.
     const previous = was.src === image.src ? ready(was.previous) : ready(was.src) ?? ready(was.previous);
     if (previous === undefined || previous === image.previous) return s;
-    return { ...s, data: { ...(s.data as object), image: { ...image, previous } } };
+    const held = { ...image, previous };
+    const key = slotKeys.get(image);
+    if (key !== undefined) imageSlot(held, key);
+    return { ...s, data: { ...(s.data as object), image: held } };
   });
 }
 
@@ -58,8 +69,25 @@ export function useHeldImages<T extends WithImage>(specs: readonly T[]): T[] {
   return out;
 }
 
+const holds = new Map<string, number>();
+
+function takeHold(src: string): void {
+  holds.set(src, (holds.get(src) ?? 0) + 1);
+}
+
+function dropHold(src: string): void {
+  const count = holds.get(src);
+  if (count === undefined) return;
+  if (count > 1) {
+    holds.set(src, count - 1);
+    return;
+  }
+  holds.delete(src);
+  releaseHeldImage(src);
+}
+
 /**
- * Let go of `src` for one view. A loaded source is forgotten (`releaseImage`), and one still drawn
+ * Let go of `src` once no diagram needs it. A loaded source is forgotten (`releaseImage`), and one still drawn
  * elsewhere loads again on its next draw. A `bitmapSrc` name is its maker's, and a retired name never
  * loads again, so for one of those only the texture is freed: the next draw uploads it again.
  */
@@ -83,11 +111,12 @@ export function useReleasedImages(specs: readonly WithImage[]): void {
   useEffect(() => {
     const settle = () => {
       const now = imagesNeeded(specs);
-      for (const src of held.current) if (!now.has(src)) releaseHeldImage(src);
+      for (const src of now) if (!held.current.has(src)) takeHold(src);
+      for (const src of held.current) if (!now.has(src)) dropHold(src);
       held.current = now;
     };
     settle();
     return subscribeImageReady(settle);
   }, [specs]);
-  useReleaseOnUnmount(held, releaseHeldImage);
+  useReleaseOnUnmount(held, dropHold);
 }

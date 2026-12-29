@@ -406,3 +406,63 @@ describe('diagramScene label room', () => {
     expect(labelOf(edge, { router: 'avoid' }).at).toBe('mid');
   });
 });
+
+it('inherits a diagram offset in both layout room and the drawn midpoint label', () => {
+  const edge = { from: 'a', to: 'b', label: 'link', labelPlacement: { at: 'mid' as const } };
+  const layout = vi.fn(() => new Map());
+  const specs = diagramScene({ nodes: DATA.nodes, edges: [edge] }, { layout, labelPlacement: { at: 'mid', offset: 24 } });
+  expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ label: expect.objectContaining({ offset: 24 }) })] }), expect.anything());
+  expect(specs.find((s) => s.data?.text === 'link')?.data?.diagram).toMatchObject({ label: { offset: 24 } });
+});
+
+it('seeds layout from a persisted route when both ends have positions', () => {
+  const routed = [{ x: 40, y: 50 }];
+  const layout = vi.fn(() => new Map());
+  diagramScene({ nodes: DATA.nodes.map((node) => ({ ...node, at: { x: 0, y: 0 } })),
+    edges: [{ from: 'a', to: 'b', routed }] }, { layout });
+  expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ waypoints: routed })] }), expect.anything());
+});
+
+it('rejects distinct routes under the same explicit id and drops true repeats', () => {
+  const edge = { id: 'link', from: 'a', to: 'b', waypoints: [{ x: 0, y: 2 }] };
+  const build = (edges: readonly DataEdge[]) => diagramScene({ nodes: DATA.nodes, edges });
+  expect(() => build([edge, { ...edge, waypoints: [{ x: 0, y: 3 }] }])).toThrow('names two different edges');
+  expect(build([edge, { ...edge, endLabels: { from: '' } }]).filter((s) => s.id === 'link')).toHaveLength(1);
+});
+
+it('warns once for distinct edges deduplicated by generated id', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const edge = { from: 'a', to: 'b', label: 'generated', waypoints: [{ x: 0, y: 2 }] };
+    const build = (edges: readonly DataEdge[]) => diagramScene({ nodes: DATA.nodes, edges });
+    expect(build([edge, { ...edge, endLabels: { from: '' } }]).filter((s) => s.id === edgeIdOf(edge))).toHaveLength(1);
+    expect(warn).not.toHaveBeenCalled();
+    const distinct = { ...edge, waypoints: [{ x: 0, y: 3 }] };
+    expect(build([edge, distinct]).filter((s) => s.id === edgeIdOf(edge))).toHaveLength(1);
+    build([edge, distinct]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('generated edge id'));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('preserves an empty port id in the graph and edge trait', () => {
+  const edge = { from: 'a', to: 'b', fromPort: '' };
+  const layout = vi.fn(() => new Map());
+  const nodes = DATA.nodes.map((n) => n.id === 'a' ? { ...n, ports: [{ id: '', at: { u: 1, v: 0.25 } }] } : n);
+  const specs = diagramScene({ nodes, edges: [edge] }, { layout });
+  expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ fromPort: '' })] }), expect.anything());
+  expect(specs.find((s) => s.id === edgeIdOf(edge))?.data?.diagram).toMatchObject({ from: { port: '' } });
+});
+
+it('uses separate placements for the middle and each end label', () => {
+  const edge = {
+    id: 'link', from: 'a', to: 'b', label: 'middle', endLabels: { from: 'source', to: 'destination' },
+    labelPlacement: { at: 0.5 }, endLabelPlacements: { from: { at: 0.15, offset: 7 }, to: { at: 0.85, offset: 12 } },
+  };
+  const specs = diagramScene({ nodes: DATA.nodes, edges: [edge] }, { layout: 'none' });
+  const placement = (text: string) => specs.find((s) => s.data.text === text)?.data.diagram;
+  expect(placement('middle')).toMatchObject({ label: edge.labelPlacement });
+  expect(placement('source')).toMatchObject({ label: edge.endLabelPlacements.from });
+  expect(placement('destination')).toMatchObject({ label: edge.endLabelPlacements.to });
+});

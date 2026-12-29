@@ -30,6 +30,7 @@ import { CONTAINER_LAYOUTS } from './containers/layouts';
 import { DIAGRAM_LABEL, LABEL_DERIVE_POSE } from './label';
 import { DIAGRAM_MARK, MARK_DERIVE_POSE } from './marks';
 import { centerOfBounds, frameFor } from './layoutFrame';
+import { carried } from './labelPlace';
 import { DIAGRAM_OFF_PAGE_TAG, OFF_PAGE_TAG_DERIVE_POSE } from './offPage/tag';
 import { facing, portSitesOf, portsOf, siteToward, type PortsOptions } from './ports';
 import { selfLoop } from './selfLoop';
@@ -197,7 +198,9 @@ export function edgeRouter<TPose>(
     if (fromDep === undefined || toDep === undefined) return null;
 
     const fromBox = frame.box(fromDep.pose), toBox = frame.box(toDep.pose);
-    const authored = edge.waypoints ?? [];
+    const stops = edge.waypoints ?? [];
+    const into = stops.length > 0 ? fromDep.worldToFrame : null;
+    const authored = into == null ? stops : stops.map((point) => carried(into, point));
     const aims = endAims(centerOfBounds(fromBox), centerOfBounds(toBox), authored, edge.route);
     const named = edge.from.port !== undefined ? 'from' : edge.to.port !== undefined ? 'to' : null;
     const loop = fromDep.node.id === toDep.node.id && (edge.from.port === undefined || edge.to.port === undefined)

@@ -20,11 +20,17 @@ import { regionEditing } from './regionEditing';
 import type { ContainerEdit } from './regionSync';
 import { dataKeyReader } from './trait';
 import { worldWith } from './worldWith';
-import type { DeleteReport, DiagramViewProps, NodeResize, ReconnectChange } from './diagramViewProps';
+import type { LabelEdit } from './moveLabelAction';
+import type { DeleteReport, DiagramViewProps, LabelMove, NodeResize, ReconnectChange } from './diagramViewProps';
 import { createDiagramSequenceContribution } from './sequence/actions';
 import type { SequenceEdit } from './sequence/commit';
 import { createSequenceDeleteAction } from './sequence/select';
 import { createResizeAction, createDeleteAction } from '@weasel-js/editing';
+
+export function labelMoveOf({ edgeId, labelId, placement }: LabelEdit): LabelMove {
+  const end = labelEndOf(edgeId, labelId);
+  return { edge: edgeId, placement, ...(end !== null ? { end } : {}) };
+}
 
 const AMBIENT = [createDragPanContribution()];
 // A drag on empty canvas pans: the select tool's marquee would outrank the ambient pan.
@@ -221,7 +227,7 @@ export function useDiagramEditing(
     ? createDiagramLabelsContribution({
         scene,
         selected,
-        commit: ({ edgeId, placement }) => report.current.onMoveLabel?.({ edge: edgeId, placement }),
+        commit: (edit) => report.current.onMoveLabel?.(labelMoveOf(edit)),
       })
     : null, [labelMoves, scene, selected, report]);
   const label = useMemo((): Contribution | null => labels

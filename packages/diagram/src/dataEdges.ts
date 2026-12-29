@@ -1,5 +1,6 @@
 /** The scene specs `diagramScene` makes for edges and their labels. */
 import { polylineFromPoints } from '@weasel-js/core';
+import { getOwn } from '@weasel-js/registry';
 import type { WireLabel } from './dataClusters';
 import { EDGE_DERIVE_PATH } from './edge';
 import type { MeasureRowText } from './body';
@@ -7,7 +8,7 @@ import type { DataEdge, DiagramRouter, DiagramSceneOptions, DiagramSpec } from '
 import { ownEdgeStyle, withColors } from './dataColors';
 import { END_LABEL_PLACEMENT, edgeLabelIdOf, edgeLabelSpec, endLabelIdOf, labelSize, labelStyleOf } from './edgeLabel';
 import { labelCenter } from './label';
-import type { DiagramLabel } from './labelTrait';
+import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import type { DiagramEdge } from './edgeTrait';
 import { labelFollowsLayout } from './graph';
 import type { LayeredRoute } from './route';
@@ -24,7 +25,6 @@ export interface EdgeSpecContext {
   measure: MeasureRowText;
   /** Styles each edge under its role. Unset, edges take `dataEdgeStyle`'s defaults. */
   theme?: DiagramTheme;
-  labelPlacement: DiagramLabel;
   /** Ports and waypoints by edge id, overriding the edge's own (from `layeredRoutes`). */
   routes?: ReadonlyMap<string, LayeredRoute> | null;
   opts: Pick<DiagramSceneOptions, 'edgeStyle' | 'router' | 'labelPlacement' | 'edgeDerivePath'>;
@@ -32,11 +32,20 @@ export interface EdgeSpecContext {
   splits?: ReadonlyMap<string, OffPageSplit>;
 }
 
+/** Resolves an edge's midpoint offset for layout room and drawing. */
+export function dataLabelPlacement(e: DataEdge, fallback?: DiagramLabel): DiagramLabel {
+  const own = e.labelPlacement;
+  if (own === undefined) return fallback ?? LABEL_PLACEMENT;
+  const offset = own.offset ?? fallback?.offset;
+  return own.offset === undefined && offset !== undefined && labelFollowsLayout(own.at)
+    ? { ...own, offset } : own;
+}
+
 /** Where a label sits: beside the room layout left it, at the edge's own
  *  offset or else the diagram's; else the edge's own placement, else the
  *  diagram's. */
 function placementOf(e: DataEdge, route: LayeredRoute | undefined, ctx: EdgeSpecContext): DiagramLabel {
-  const placement = e.labelPlacement ?? ctx.opts.labelPlacement ?? ctx.labelPlacement;
+  const placement = dataLabelPlacement(e, ctx.opts.labelPlacement);
   // A placement layout does not station (an end, a fraction, an author's point) stays, whatever the plan says.
   return route?.labelAt === undefined || !labelFollowsLayout(placement.at)
     ? placement : { ...placement, at: { near: route.labelAt, laidOut: true } };
@@ -67,7 +76,7 @@ export function wireLabels(edges: readonly DataEdge[], ctx: EdgeSpecContext): Wi
 
 /** An edge end naming `port`, marked as layout's when the author named none. */
 const endOf = (own: string | undefined, port: string | undefined) =>
-  !port ? {} : own === undefined ? { port, laidOut: port } : { port };
+  port === undefined ? {} : own === undefined ? { port, laidOut: port } : { port };
 
 /** The router an edge is drawn with when neither it nor `DiagramSceneOptions.router` names one. */
 export const DEFAULT_DATA_ROUTER: DiagramRouter = 'bezier';
@@ -83,6 +92,11 @@ export function dataRouteTraitOf(e: DataEdge, opts: Pick<DiagramSceneOptions, 'r
   return { from: {}, to: {}, router: e.router ?? opts.router ?? DEFAULT_DATA_ROUTER, ...(e.waypoints !== undefined ? { waypoints: e.waypoints } : {}) };
 }
 
+/** Existing stops as the connector draws them before a new layout supplies a route. */
+export function dataWaypoints(e: DataEdge, router: string | undefined): DataEdge['waypoints'] {
+  return e.waypoints?.length ? e.waypoints : router === 'avoid' ? undefined : e.routed;
+}
+
 export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): DiagramSpec[] {
   const specs: DiagramSpec[] = [];
   for (const e of edges) {
@@ -92,11 +106,11 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
     const planned = route ?? {
       fromPort: e.fromPort ?? e.routedPorts?.from,
       toPort: e.toPort ?? e.routedPorts?.to,
-      waypoints: e.waypoints ?? e.routed,
+      waypoints: dataWaypoints(e, router),
     };
     const { fromPort, toPort } = planned;
     // An avoid connector's bends are routed, never stops.
-    const waypoints = router === 'avoid' ? e.waypoints : planned.waypoints;
+    const waypoints = router === 'avoid' ? dataWaypoints(e, router) : planned.waypoints;
     // Layout's own route, marked so a later layout of the live scene owns it: anything but the author's own.
     const laidOut = waypoints !== undefined && waypoints !== e.waypoints;
     const own = ctx.opts.edgeStyle?.(e);
@@ -129,11 +143,16 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
     for (const end of ['from', 'to'] as const) {
       const text = e.endLabels?.[end];
       if (!text) continue;
-      const label = end === 'from' ? END_LABEL_PLACEMENT : { ...END_LABEL_PLACEMENT, at: 'end' as const };
+      const own = e.endLabelPlacements === undefined ? undefined : getOwn(e.endLabelPlacements, end);
+      const base = end === 'from' ? END_LABEL_PLACEMENT : { ...END_LABEL_PLACEMENT, at: 'end' as const };
+      const label: DiagramLabel = own ?? { ...base, inherited: true };
       specs.push(edgeLabelSpec(id, text, { ...look, id: endLabelIdOf(id, end), label }) as DiagramSpec);
     }
     if (!e.label) continue;
-    specs.push(edgeLabelSpec(id, e.label, { ...look, label: placementOf(e, route, ctx) }) as DiagramSpec);
+    const label = placementOf(e, route, ctx);
+    specs.push(edgeLabelSpec(id, e.label, { ...look,
+      label: e.labelPlacement === undefined ? { ...label, inherited: true } : label,
+    }) as DiagramSpec);
   }
   return specs;
 }

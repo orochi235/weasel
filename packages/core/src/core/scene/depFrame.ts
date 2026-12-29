@@ -24,6 +24,11 @@ export interface DepCarry<TPose> {
   by(): Affine | null;
 }
 
+interface DependencyFrames<TPose> {
+  carryOf(depId: NodeId): DepCarry<TPose> | null;
+  worldToReader(): Affine | null;
+}
+
 /** `(depId) => how that dependency is read in `reader`'s frame`, `null` for
  *  one in the reader's own frame; or `null` when every pose is already in one
  *  frame — the absolute-pose model. `poseOf` answers each node's own, local
@@ -35,7 +40,7 @@ export function depFrameRebase<TPose>(
   get: (id: NodeId) => FramedNode | undefined,
   poseOf: (id: NodeId) => TPose,
   definesFrame: (id: NodeId) => boolean,
-): ((depId: NodeId) => DepCarry<TPose> | null) | null {
+): DependencyFrames<TPose> | null {
   if (composition === undefined || !composesFrames(composition)) return null;
   const adapter: PoseAdapter<TPose> = {
     getPose: (id) => poseOf(id as NodeId),
@@ -44,7 +49,7 @@ export function depFrameRebase<TPose>(
   };
   const worldOf = (id: string | null): TPose | null => (id === null ? null : composeWorldPose(adapter, id, composition.compose));
   const frame = frameAtOrAbove(adapter, reader.parent ?? null);
-  return (depId) => {
+  const carryOf = (depId: NodeId): DepCarry<TPose> | null => {
     const own = frameAtOrAbove(adapter, get(depId)?.parent ?? null);
     if (own === frame) return null;
     return {
@@ -56,6 +61,10 @@ export function depFrameRebase<TPose>(
       },
       by: () => frameChange(worldOf(own), worldOf(frame), composition),
     };
+  };
+  return {
+    carryOf,
+    worldToReader: () => frame === null ? null : frameChange(null, worldOf(frame), composition),
   };
 }
 

@@ -79,7 +79,7 @@ const axisOf = (node: { data: unknown }): 'x' | 'y' | undefined =>
 export function reorderTargetOf(
   scene: ReorderScene,
   id: string,
-  boxOf: (id: string) => Bounds | null,
+  boxOf: (id: string, holder: string) => Bounds | null,
 ): ReorderTarget | null {
   const held = holders(scene);
   // `dependsOn` is not checked for loops, so two boxes may hold each other: each is climbed past once.
@@ -91,13 +91,17 @@ export function reorderTargetOf(
     const members = membersOf(scene, holder);
     // Its title, a label, or an edge: drawn with the holder, and no member of it.
     if (!members.includes(member)) continue;
-    const start = (m: string) => {
-      const box = boxOf(m);
-      return box === null ? 0 : axis === 'x' ? box.x : box.y;
-    };
-    return { parent: holder, axis, member, members: members.sort((a, b) => start(a) - start(b)) };
+    const ordered = orderAlong(axis, members.map((id) => ({ id, bounds: boxOf(id, holder) ?? EMPTY_BOUNDS })));
+    return { parent: holder, axis, member, members: ordered.map((entry) => entry.id) };
   }
   return null;
+}
+
+const EMPTY_BOUNDS: Bounds = { x: 0, y: 0, width: 0, height: 0 };
+
+export function orderAlong<T extends { bounds: Bounds }>(axis: 'x' | 'y', members: T[]): T[] {
+  const start = ({ bounds }: T) => axis === 'x' ? bounds.x : bounds.y;
+  return members.sort((a, b) => start(a) - start(b));
 }
 
 /** `member` and everything drawn with it: a cluster's members and the labels it

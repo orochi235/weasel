@@ -74,6 +74,8 @@ export interface DataEdge {
    *  multiplicity, a role. Drawn as labels at `'start'` and `'end'`
    *  (`END_LABEL_PLACEMENT`), with ids from `endLabelIdOf`. */
   endLabels?: { from?: string; to?: string };
+  /** Placement overrides for the source and destination labels. */
+  endLabelPlacements?: { from?: DiagramLabel; to?: DiagramLabel };
   /** Where along the edge the label sits. Unset or at `'mid'`, under
    *  `layered` the label sits in the room layout leaves it beside its wire,
    *  at this placement's offset, else `DiagramSceneOptions.labelPlacement`'s;
@@ -84,7 +86,7 @@ export interface DataEdge {
   /** World points the route passes through. Layout does not move them. */
   waypoints?: readonly Vec2[];
   /** A route a layout run wrote, as `DiagramView`'s `onMove` reports it without `authored`: drawn
-   *  until layout runs again, which may replace it. `waypoints` wins, so storing one clears the other. */
+   *  until layout runs again, which may replace it. nonempty `waypoints` wins, so storing one clears the other. */
   routed?: readonly Vec2[];
   /** Ports a layout run named, as `onMove` reports them: used like `routed`,
    *  and not part of the edge's id. `fromPort` and `toPort` win. */

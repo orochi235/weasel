@@ -145,3 +145,14 @@ describe('a label layout stationed', () => {
     expect(pose()).toEqual(before);
   });
 });
+
+it.each([
+  [Math.PI / 2, 0], [Math.PI / 6, 0], [Math.PI / 6, Math.PI / 2], [Math.PI / 6, Math.PI / 4],
+])('projects a rotated label at %s onto the normal of a route at %s', (rotation, heading) => {
+  const ux = Math.cos(heading);
+  const uy = Math.sin(heading);
+  const route = polylineFromPoints([{ x: 0, y: 0 }, { x: 200 * ux, y: 200 * uy }]);
+  const pose = poseOf({ at: 'mid', offset: 9 }, edgeDep(route), { ...box(0, 0, 100, 12), rotation })!;
+  const clearance = (pose.x + 50) * uy - (pose.y + 6) * ux;
+  expect(clearance).toBeCloseTo(9 + 50 * Math.abs(Math.sin(heading - rotation)) + 6 * Math.abs(Math.cos(heading - rotation)));
+});

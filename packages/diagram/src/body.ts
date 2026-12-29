@@ -42,7 +42,8 @@ export type Row =
   | { kind: 'ports'; left?: readonly RowPort[]; right?: readonly RowPort[]; height?: number }
   /** Reserved space a consumer paints into. With a `width`, the body is at
    *  least that wide and the slot's box is that wide, centered in its row.
-   *  With an `image`, `diagramScene` fills the box with it. */
+   *  With an `image`, `diagramScene` fills the box with it. An `id` preserves
+   *  its previous picture across row structure changes. */
   | { kind: 'slot'; height: number; width?: number; id?: string; image?: { src: string; opacity?: number } }
   /** A rule across the content box, drawn in the body's own stroke by the
    *  outline painter. `inset` stops it that far short of each side. */

@@ -96,7 +96,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
     label: 'Drop an item',
     group: 'diagram',
     modifierRoles: SNAP_ROLES,
-    requires: [...new Set<DepName>(['scene', ...requires])],
+    requires: [...new Set<DepName>(['scene', 'canDropInto', ...requires])],
     defaultBinding: [{
       spec: { kind: 'carry', types: [DIAGRAM_ITEM_CARRY], mods: { alt: ANY, ctrl: ANY, meta: ANY, shift: ANY } },
       opts: { id: `${DROP_ITEM_ACTION_ID}.carry` },
@@ -111,20 +111,31 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
         const { deps } = ctx;
         // Asked at each move, not once per place: the target hands the host the pointer too.
         const landAt = landing === undefined ? undefined : (at: Vec2) => landing(item, at, deps);
-        const over = (c: InvocationCtx) => {
-          const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world, landAt);
+        const over = (at: Vec2) => {
+          const { gap, ...drop } = itemDropTargetAt(scene, at, landAt, deps.canDropInto);
           return { drop, gap, verdict: canDrop(item, drop) };
         };
-        let now = over(ctx);
+        let pointer = { ...ctx.world };
+        let generation = participants.generation?.();
+        let now = over(pointer);
         let open = true;
         return {
           kind: 'diagram-item-drop',
           onMove(moveCtx) {
-            now = over(moveCtx);
+            pointer = { ...moveCtx.world };
+            generation = participants.generation?.();
+            now = over(pointer);
           },
           overlay(): readonly OngoingOverlay[] | null {
+            if (!open) return null;
+            const current = participants.generation?.();
+            if (current === undefined || generation === undefined || current.length !== generation.length ||
+              current.some((key, i) => !Object.is(key, generation?.[i]))) {
+              now = over(pointer);
+              generation = current;
+            }
             const { drop, gap, verdict } = now;
-            if (!open || verdict === false) return null;
+            if (verdict === false) return null;
             const reason = refusalOf(verdict);
             // Over bare canvas there is nothing to outline, but a refusal still says why at the pointer.
             if (drop.target === null) return reason === null ? null : [{ kind: 'reason', at: drop.at, text: reason }];
@@ -136,7 +147,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
           onEnd(endCtx, reason) {
             open = false;
             if (reason !== 'commit') return;
-            now = over(endCtx);
+            now = over(endCtx.world);
             if (now.verdict === true) report({ item, ...now.drop }, deps, snapMods(endCtx));
           },
         };

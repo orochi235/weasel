@@ -109,6 +109,7 @@ export const EDGE_SAMPLES: Samples<DataEdge> = {
   toPort: { changes: ['s', 'w', 'custom'] },
   label: { changes: ['stop', 'two\nlines'] },
   endLabels: { changes: [{ from: '1' }, { to: '*' }], same: [{}, { from: '' }] },
+  endLabelPlacements: { changes: [{ from: { at: 0.3, offset: 9 } }] },
   labelPlacement: {
     changes: [
       { at: 'start' }, { at: 0.2, offset: 9 }, { at: { near: { x: 1, y: 1 } } }, { at: { near: { x: 1, y: 1 }, laidOut: true }, offset: 30 },

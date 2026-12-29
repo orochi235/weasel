@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose,
+  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose, worldPoseOf,
   type ActionDeps, type InvocationCtx, type OngoingHandle, type Scene,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
+import { worldCoords } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec, createEditEdgeLabelAction } from './edgeLabel';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
@@ -252,6 +253,58 @@ describe('a label inside a group', () => {
     if (turn !== 0) expect(labelUnder(scene as never, { x: drawn.x + box.width / 2 - 1, y: drawn.y })).toBeNull();
   });
 
+
+
+  it.each(['outside', 'shared', 'rotated', 'scaled'])('reads a world anchor after moving a %s frame', (frame) => {
+    const scene = grouped(0);
+    if (frame === 'shared') for (const id of ['a', 'b', 'ab']) scene.move(id as never, 'g' as never);
+    const pose = {
+      ...G, ...(frame === 'rotated' ? { rotation: Math.PI / 4 } : {}),
+      ...(frame === 'scaled' ? { transform: [2, 0, 0, 1] as const } : {}),
+    };
+    scene.setPose('g' as never, pose);
+    const node = scene.get(LABEL as never)!;
+    scene.update(node.id, { data: { ...(node.data as object), diagram: { label: { at: { near: { x: 180, y: 20 } } } } } });
+    const worldX = () => centerOf(worldPoseOf(scene, LABEL as never, 'document')!).x;
+    expect(worldX()).toBeCloseTo(180);
+    scene.setPose('g' as never, { ...pose, x: G.x + 20 });
+    expect(worldX()).toBeCloseTo(180);
+  });
+
+  it('routes through the same world waypoint after its group moves', () => {
+    const scene = grouped(0);
+    const edgeId = 'ab' as never;
+    scene.move(edgeId, 'g' as never);
+    scene.update(edgeId, { data: { diagram: { from: {}, to: {}, router: 'straight', waypoints: [{ x: 180, y: 40 }] } } });
+    const stops = () => {
+      const path = pathOf(scene);
+      if (path.kind !== 'polygon') throw new Error('expected a routed path');
+      return Array.from(worldCoords(path)).slice(2, 4);
+    };
+    expect(stops()).toEqual([180 - G.x, 40 - G.y]);
+    scene.setPose('g' as never, { ...G, x: G.x + 20 });
+    expect(stops()).toEqual([160 - G.x, 40 - G.y]);
+  });
+
+  it('moves the hit target with scroll and drags from the drawn label', () => {
+    const scene = grouped(0);
+    const original = worldOf(0, centerOf(storedBox(scene)));
+    expect(labelUnder(scene as never, original)).not.toBeNull();
+    scene.scroll.set('g' as never, { x: 0, y: 40 });
+    const drawn = { x: original.x, y: original.y - 40 };
+    expect(labelUnder(scene as never, original)).toBeNull();
+    expect(labelUnder(scene as never, drawn)).not.toBeNull();
+    const deps = { scene, nodeAtPoint: () => null } as unknown as ActionDeps;
+    expect(createEditEdgeLabelAction().enabled!(deps, drawn)).toBe(true);
+    const to = { x: drawn.x + 3, y: drawn.y - 2 };
+    const { handle, ctxAt } = drag(scene, drawn);
+    handle.onMove!(ctxAt(to));
+    handle.onEnd!(ctxAt(to), 'commit');
+    const moved = worldOf(0, centerOf(storedBox(scene)));
+    expect(moved.x).toBeCloseTo(to.x);
+    expect(moved.y - 40).toBeCloseTo(to.y);
+  });
+
   it.each([['translated', 0], ['turned', Math.PI / 2]] as const)('follows a small drag without a jump, and commits where it previewed, %s', (_, turn) => {
     const scene = grouped(turn);
     const box = storedBox(scene);
@@ -277,4 +330,19 @@ describe('createEditEdgeLabelAction on a label', () => {
     const deps = { scene, nodeAtPoint: () => null } as unknown as ActionDeps;
     expect(createEditEdgeLabelAction().enabled!(deps, at)).toBe(true);
   });
+});
+
+it.each([false, true])('drops a drag after reattachment (preview started: %s)', (preview) => {
+  const scene = load();
+  scene.add({ ...scene.get('ab' as never)!, id: 'other' as never });
+  const press = centerOf(boxOf(scene, LABEL));
+  const to = { ...press, y: press.y + 40 };
+  const commit = vi.fn();
+  const { handle, ctxAt } = drag(scene, press, { commit });
+  if (preview) handle.onMove!(ctxAt(to));
+  scene.setDependsOn(LABEL as never, ['other' as never]);
+  if (!preview) handle.onMove!(ctxAt(to));
+  expect(handle.previewIds!()).toBeNull();
+  handle.onEnd!(ctxAt(to), 'commit');
+  expect(commit).not.toHaveBeenCalled();
 });

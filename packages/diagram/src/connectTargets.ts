@@ -5,9 +5,9 @@
  * the edge resolves to whichever port faces the other end each time it is
  * routed (`resolveEnd`), so it follows the shape around as things move.
  */
-import { refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } from '@weasel-js/core';
+import { targetTransformOf, worldToLocal, refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } from '@weasel-js/core';
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
-import { pathContainsPoint, rectContainsPoint, type Rect } from '@weasel-js/geom';
+import { pathContainsPoint, rectContainsPoint, type PoseLinear, type Rect } from '@weasel-js/geom';
 import { edgeRouter, endAims, resolveEnd, resolveRouter, type EdgeRouteOptions } from './edge';
 import { centerOfBounds, frameFor } from './layoutFrame';
 import { diagramEdgeOf, type DiagramEdge, type EdgeEnd } from './edgeTrait';
@@ -75,9 +75,9 @@ export function bodyAt<TPose>(
     const bounds = frame.box(participant.pose);
     if (bounds.width <= 0 || bounds.height <= 0) continue;
     const rotation = frame.rotation?.(participant.pose) ?? 0;
-    const local = rotation === 0
-      ? at
-      : rotatePoint(at.x, at.y, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, -rotation);
+    const transform = (participant.pose as { transform?: PoseLinear } | null)?.transform;
+    const local = worldToLocal(targetTransformOf({ ...bounds, rotation, transform }), at.x, at.y);
+    if (local === null) continue;
     const inside = trait.outline === undefined
       ? rectContainsPoint(bounds, local.x, local.y)
       : pathContainsPoint(outlinePath(trait.outline, bounds), local.x, local.y);

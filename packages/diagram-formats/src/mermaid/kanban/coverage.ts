@@ -22,7 +22,7 @@ export const KANBAN_COVERAGE: GraphCoverage = {
     divider: { inset: GONE },
   },
   edge: {
-    id: GONE, from: GONE, to: GONE, fromPort: GONE, toPort: GONE, label: GONE, endLabels: GONE, labelPlacement: GONE, router: GONE, waypoints: GONE,
+    id: GONE, from: GONE, to: GONE, fromPort: GONE, toPort: GONE, label: GONE, endLabels: GONE, endLabelPlacements: GONE, labelPlacement: GONE, router: GONE, waypoints: GONE,
     routed: GONE, routedPorts: GONE, style: GONE, colors: GONE,
   },
   edgeStyle: { stroke: GONE, width: GONE, dash: GONE, markerStart: GONE, markerEnd: GONE, label: GONE, trim: GONE },

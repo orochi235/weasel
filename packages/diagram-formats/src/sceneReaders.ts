@@ -147,6 +147,8 @@ function ownPlacement(label: DiagramLabel, page: Vec2): DiagramLabel {
   return {
     at, ...(label.offset !== undefined ? { offset: label.offset } : {}), ...(label.inset !== undefined ? { inset: label.inset } : {}),
     ...(label.dodge === false ? { dodge: false } : {}),
+    ...(label.run === 'last' ? { run: label.run } : {}),
+    ...(label.inherited === true ? { inherited: true } : {}),
   };
 }
 
@@ -171,6 +173,7 @@ function endLabelsOf(ends: EndLabelNodes | undefined): DataEdge['endLabels'] {
  */
 export function readEdge(
   node: ReadNode, labels: { label?: ReadNode | undefined; ends?: EndLabelNodes | undefined }, page: Vec2 | null, theme: DiagramTheme,
+  labelOrigin: Vec2 | null = page,
 ): DataEdge {
   const { label } = labels;
   const endLabels = endLabelsOf(labels.ends);
@@ -193,9 +196,19 @@ export function readEdge(
   }, trait.ownStyle);
   const text = label === undefined ? undefined : dataOf(label).text;
   const placement = label === undefined || page === null ? undefined : placementOf(traitOf(label), page);
+  const endPlacement = (n: ReadNode | undefined) => {
+    if (n === undefined) return undefined;
+    const trait = traitOf(n);
+    const label = trait?.label as DiagramLabel | undefined;
+    if (label === undefined || label.inherited === true || labelOrigin === null) return undefined;
+    return placementOf(trait, labelOrigin);
+  };
+  const endLabelPlacements = { ...optional('from', endPlacement(labels.ends?.from)), ...optional('to', endPlacement(labels.ends?.to)) };
   const fromPort = authored(trait.from);
   const toPort = authored(trait.to);
-  const routedPorts = { ...(laid(trait.from) ? { from: laid(trait.from) } : {}), ...(laid(trait.to) ? { to: laid(trait.to) } : {}) };
+  const laidFrom = laid(trait.from);
+  const laidTo = laid(trait.to);
+  const routedPorts = { ...(laidFrom !== undefined ? { from: laidFrom } : {}), ...(laidTo !== undefined ? { to: laidTo } : {}) };
   return {
     id: node.id, from: from!, to: to!, router,
     ...(fromPort !== undefined ? { fromPort } : {}),
@@ -206,6 +219,7 @@ export function readEdge(
     ...(typeof text === 'string' && text !== '' ? { label: text } : {}),
     ...(placement !== undefined ? { labelPlacement: placement } : {}),
     ...(endLabels !== undefined ? { endLabels } : {}),
+    ...(Object.keys(endLabelPlacements).length > 0 ? { endLabelPlacements } : {}),
     ...(trait.style !== undefined ? { style: trait.style } : {}),
     ...(colors !== undefined ? { colors } : {}),
   };

@@ -122,6 +122,7 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
       return ends === undefined ? null : setLookRoute(d, look, id, c.waypoints, ends);
     }),
     onMoveLabel: (m: LabelMove) => commit('Move label', (d, b) => {
+      if (m.end !== undefined) return null;
       const id = b.wireOf(m.edge);
       if (id === undefined || (m.placement === null && (d.labels === undefined || getOwn(d.labels, id) === undefined))) return null;
       return setWireLabel(d, id, m.placement);

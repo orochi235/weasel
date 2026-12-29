@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createScene, overlaysOf, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, overlaysOf, scenePoseFrame, targetTransformOf, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { localToWorld } from '@weasel-js/core/engine';
+import { clusterReorderSlots } from './clusterReorder';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, type DiagramData, type DiagramSceneData } from './fromData';
 import { createItemDropAction, DIAGRAM_ITEM_CARRY, type ItemDrop } from './itemDrop';
@@ -31,19 +33,19 @@ const DATA: DiagramData = {
   ],
 };
 
-function setup(opts: Partial<Parameters<typeof createItemDropAction>[0]> = {}) {
+function setup(opts: Partial<Parameters<typeof createItemDropAction>[0]> = {}, canDropInto?: CanDropIntoDep) {
   const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
   for (const spec of diagramScene(DATA, { layout: 'none' })) scene.add(spec as never);
   const report = vi.fn<(drop: ItemDrop, deps: unknown, mods: SnapMods) => void>();
   const action = createItemDropAction({ participants: sceneParticipants<RectPose>(scene as never), report, ...opts });
   const ctxAt = (x: number, y: number, ctrl = false) => ({
     world: { x, y }, screen: { x, y }, modifiers: { alt: false, shift: false, meta: false, ctrl },
-    deps: { scene }, carry: { type: DIAGRAM_ITEM_CARRY, value: { kind: 'blur' } },
+    deps: { scene, canDropInto }, carry: { type: DIAGRAM_ITEM_CARRY, value: { kind: 'blur' } },
   }) as unknown as InvocationCtx;
   const invoker = action.invoker!;
   if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
   const carry = (x: number, y: number): OngoingHandle => invoker.start(ctxAt(x, y));
-  return { report, carry, ctxAt };
+  return { scene, report, carry, ctxAt };
 }
 
 describe('the item drop', () => {
@@ -143,7 +145,7 @@ describe('the item drop', () => {
   it('asks for the deps named in requires, and hands report the ones the carry came over with', () => {
     const { report, ctxAt } = setup();
     const action = createItemDropAction({ participants: (() => []) as never, report, requires: ['insert', 'scene'] });
-    expect(action.requires).toEqual(['scene', 'insert']);
+    expect(action.requires).toEqual(['scene', 'canDropInto', 'insert']);
     const invoker = action.invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
     const start = ctxAt(0, 0);
@@ -212,4 +214,82 @@ describe('the item drop of an item the host places by its own rule', () => {
     expect(overlays.some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(false);
     expect(drop).toEqual(['row', 'row', null]);
   });
+});
+
+it('uses the view admission rule for both preview and release', () => {
+  const { report, carry, ctxAt } = setup({}, (parent) => parent !== 'row');
+  const handle = carry(240, 160);
+  expect(overlaysOf(handle).some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(false);
+  handle.onEnd!(ctxAt(240, 160), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'row', container: null, index: null });
+});
+
+it.each([
+  ['locked', (scene: ReturnType<typeof setup>['scene']) => scene.setLocked('row' as never, true)],
+  ['removed', (scene: ReturnType<typeof setup>['scene']) => scene.remove('row' as never)],
+  ['moved', (scene: ReturnType<typeof setup>['scene']) => scene.setPose('row' as never, { x: 40, y: 900, width: 320, height: 100 })],
+] as const)('refreshes a stationary preview when its container is %s', (_change, change) => {
+  const canDrop = vi.fn((_item: unknown, drop: { container: string | null }) =>
+    drop.container === null ? { refuse: 'No holder' } : true);
+  const { scene, report, carry, ctxAt } = setup({ canDrop });
+  const handle = carry(240, 160);
+  expect(overlaysOf(handle).some((o) => o.kind === 'polyline' && o.role === 'insert')).toBe(true);
+  overlaysOf(handle);
+  expect(canDrop).toHaveBeenCalledTimes(1);
+  change(scene);
+  expect(overlaysOf(handle)).toContainEqual({ kind: 'reason', at: { x: 240, y: 160 }, text: 'No holder' });
+  handle.onEnd!(ctxAt(240, 160), 'commit');
+  expect(report).not.toHaveBeenCalled();
+});
+
+it('picks the visible extent of a sheared shape', () => {
+  const { scene, report, carry, ctxAt } = setup();
+  scene.setPose('free' as never, { x: 60, y: 400, width: 60, height: 40, transform: [1, 0, 2, 1] });
+  carry(140, 435).onEnd!(ctxAt(140, 435), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'free', container: null });
+});
+
+it('reports a locked shape to the host', () => {
+  const { scene, report, carry, ctxAt } = setup();
+  scene.setLocked('free' as never, true);
+  carry(90, 420).onEnd!(ctxAt(90, 420), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'free', container: null });
+});
+
+it('picks a lane header without proposing the lane as its holder', () => {
+  const { scene, report, carry, ctxAt } = setup();
+  const data: DiagramData = { nodes: [], edges: [], containers: [
+    { id: 'pool', role: 'pool', axis: 'y', pinned: true, box: { x: 0, y: 0, width: 400, height: 250 }, lanes: [{ id: 'lane', label: 'Lane' }] },
+  ] };
+  for (const spec of diagramScene(data, { layout: 'none' })) scene.add(spec as never);
+  const lane = scenePoseFrame(scene).world('lane' as never) as RectPose;
+  const x = lane.x + 2, y = lane.y + 2;
+  carry(x, y).onEnd!(ctxAt(x, y), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'lane', container: null });
+});
+
+it.each([
+  { rotation: Math.PI / 2 },
+  { rotation: Math.PI },
+  { transform: [1, 0, 1, 1] as const },
+])('places and outlines a drop in the container frame %#', (pose) => {
+  const { scene, report, carry, ctxAt } = setup();
+  scene.setPose('row' as never, { ...scene.get('row' as never)!.pose, ...pose });
+  const box = scenePoseFrame(scene).world('row' as never) as RectPose;
+  const xf = targetTransformOf(box);
+  const at = localToWorld(xf, 52, 168);
+  const deps = { scene, nodeAtPoint: () => 'r1' } as unknown as InvocationCtx['deps'];
+  expect(clusterReorderSlots(deps, at)?.items.map((item) => item.id)).toEqual(['r1', 'r2', 'r3']);
+  const handle = carry(at.x, at.y);
+  const marks = overlaysOf(handle);
+  const outline = marks.find((o) => o.kind === 'polyline' && o.role === 'target');
+  expect(outline).toMatchObject({ points: expect.arrayContaining([localToWorld(xf, 40, 100)]) });
+  const bar = marks.find((o) => o.kind === 'polyline' && o.role === 'insert');
+  expect(bar?.kind).toBe('polyline');
+  if (bar?.kind !== 'polyline') throw new Error('expected insertion bar');
+  const expected = localToWorld(xf, 40, 140);
+  expect(bar.points[0]?.x).toBeCloseTo(expected.x);
+  expect(bar.points[0]?.y).toBeCloseTo(expected.y);
+  handle.onEnd!(ctxAt(at.x, at.y), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ container: 'row', index: 0 });
 });
