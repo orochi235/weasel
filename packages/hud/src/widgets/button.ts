@@ -104,7 +104,7 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
       kind: 'path', path: roundRectPath(b.x, b.y, b.width, b.height, radius), fill: solidFill(color),
     }];
     // The face the measure fitted the label in: its weight and style as well as its size.
-    const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont);
+    const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont, ctx.direction);
     const { font } = face;
     const ink = target.textColor ?? t['--wzl-fg'];
     // Every part the measure laid out, each in its rect, which already reads right to left where the ctx does.

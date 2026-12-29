@@ -97,3 +97,13 @@ it('paints the hover wash on an unselected row', () => {
   const cmds = hudItemList.draw(state, { bounds: { x: 0, y: 0, width: 200, height: 100 }, ctx });
   expect(cmds[0]).toMatchObject({ fill: { paint: { color: tokens['--wzl-surface-hover'] } } });
 });
+
+it('uses the HUD paragraph direction for rows, cuts, heads, and empty text', () => {
+  const rtl = { bounds: { x: 0, y: 0, width: 240, height: 240 }, ctx: { ...ctx, direction: 'rtl' as const } };
+  const rows = [{ id: 'a', label: 'Export!' }, { id: 'b', label: 'Import!' }];
+  const state = { ...base, rows, cuts: { names: ['b'], label: () => 'Cut!' }, head: () => 'Head!' };
+  const text = textsOf(hudItemList.draw(state, rtl));
+  expect(text.map((c) => c.runs.map((r) => r.text).join(''))).toEqual(expect.arrayContaining(['Export!', 'Cut!', 'Head!']));
+  expect(text.map((c) => c.direction)).toEqual(text.map(() => 'rtl'));
+  expect(textsOf(hudItemList.draw({ ...base, empty: 'Empty!' }, rtl))[0]?.direction).toBe('rtl');
+});

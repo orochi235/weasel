@@ -50,7 +50,7 @@ export function lineExtent(
  *  same face, for `ellipsize` and for where right-to-left text starts. One face for both, so what is drawn is what was
  *  fitted. */
 export interface HudFace {
-  readonly font: { fontFamily: string; fontSize: number; fontWeight: number; fontStyle: TextFaceStyle };
+  readonly font: { fontFamily: string; fontSize: number; fontWeight: number; fontStyle: TextFaceStyle; direction: InlineDirection };
   /** Lays text out in this face, whatever size, family, or weight it is asked for. */
   readonly measure: TextMeasure;
   /** `text`'s width in this face. */
@@ -58,10 +58,10 @@ export interface HudFace {
 }
 
 /** `spec`'s face in `family`, the family a HUD widget draws with. */
-export function hudFace(spec: FontSpec, family: string): HudFace {
+export function hudFace(spec: FontSpec, family: string, direction: InlineDirection = 'ltr'): HudFace {
   const fontWeight = spec.weight ?? 400, fontStyle = spec.style ?? 'normal';
   return {
-    font: { fontFamily: family, fontSize: spec.size, fontWeight, fontStyle },
+    font: { fontFamily: family, fontSize: spec.size, fontWeight, fontStyle, direction },
     measure: (text) => textLine(text, spec.size, family, fontWeight, fontStyle),
     width: (text) => textWidth(text, spec.size, family, fontWeight, fontStyle),
   };

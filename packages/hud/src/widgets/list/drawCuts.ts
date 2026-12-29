@@ -48,8 +48,8 @@ export function drawCutParts(
   const at = (r: Rect): Rect => ({ x: origin.x + r.x, y: origin.y + r.y, width: r.width, height: r.height });
   // Each part in the face the measure fitted it in: a label in `labelFont`, whose weight is `--wzl-cut-weight` or the
   // list's own, and a head in `headFont`.
-  const labelFace = hudFace(layout.metrics.parts.labelFont, fontFamily);
-  const headFace = hudFace(layout.metrics.parts.headFont, fontFamily);
+  const labelFace = hudFace(layout.metrics.parts.labelFont, fontFamily, layout.direction);
+  const headFace = hudFace(layout.metrics.parts.headFont, fontFamily, layout.direction);
   const out: DrawCommand[] = [];
 
   const bar = (b: CutBarBox) => {

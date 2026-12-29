@@ -112,7 +112,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     const { layout } = measureRowList(hudListFace(state), exactly(b.width, b.height), env);
     const family = target.fontFamily ?? ctx.defaultFont;
     // Each part in the face the measure fitted it in: rows in `font`, the empty message in `emptyFont`'s italic.
-    const rowFace = hudFace(layout.metrics.font, family);
+    const rowFace = hudFace(layout.metrics.font, family, layout.direction);
     // ItemList.module.css's `.label`: one line, `text-overflow: ellipsis` at its box's width.
     const text = (face: HudFace, s: string, x: number, y: number, w: number, h: number, color: string): DrawCommand => {
       const shown = ellipsize(s, w, face.font.fontSize, family, face.measure);
@@ -127,7 +127,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     if (layout.empty) {
       const e = layout.empty;
       const lineHeight = layout.metrics.lineHeight;
-      const emptyFace = hudFace(layout.metrics.emptyFont, family);
+      const emptyFace = hudFace(layout.metrics.emptyFont, family, layout.direction);
       (layout.emptyLines ?? []).forEach((line, i) => {
         out.push(text(emptyFace, line, b.x + e.x, top + e.y + i * lineHeight, e.width, lineHeight, subtle));
       });

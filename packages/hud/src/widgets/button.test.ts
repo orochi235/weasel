@@ -287,6 +287,11 @@ describe('button keyboard', () => {
 });
 
 describe('button label', () => {
+
+  it.each(['rtl', undefined] as const)('sets the paragraph direction from the HUD (%s)', (direction) => {
+    const b = createButton({ id: 'b', x: 0, y: 0, width: 120, height: 24, label: 'Export!' });
+    expect(b.draw({ ...ctx, direction }).find((c) => c.kind === 'text')?.direction).toBe(direction ?? 'ltr');
+  });
   it('ends a label wider than the button with an ellipsis, inside the button', () => {
     const b = createButton({ id: 'b', x: 0, y: 0, width: 60, height: 28, label: 'Export settings', fontSize: 13 });
     const text = b.draw(ctx).find((c): c is TextDrawCommand => c.kind === 'text')!;
