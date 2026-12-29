@@ -23,7 +23,7 @@ import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } fro
 import { dataNodeStyle } from './dataStyles';
 import { scenePageSplits } from './dataPages';
 import { imageSlot } from './imageRelease';
-import { dataLabelPlacement, dataRouteTraitOf, edgeSpecs, wireLabels } from './dataEdges';
+import { dataLabelPlacement, dataRouteTraitOf, dataWaypoints, edgeSpecs, wireLabels } from './dataEdges';
 import {
   DEFAULT_NODE_STYLE, outlineOf,
   type DataEdge, type DataCluster, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSceneOptions, type DiagramSpec,
@@ -77,7 +77,7 @@ function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily:
 function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom | null, positioned: boolean): GraphEdge {
   const trait = dataRouteTraitOf(e, opts);
   const authored = routeIsAuthored(trait);
-  const waypoints = authored ? e.waypoints : trait.router === 'avoid' ? undefined : e.routed;
+  const waypoints = dataWaypoints(e, trait.router);
   return {
     id: edgeIdOf(e),
     from: e.from,

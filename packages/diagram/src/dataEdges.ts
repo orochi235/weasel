@@ -1,5 +1,6 @@
 /** The scene specs `diagramScene` makes for edges and their labels. */
 import { polylineFromPoints } from '@weasel-js/core';
+import { getOwn } from '@weasel-js/registry';
 import type { WireLabel } from './dataClusters';
 import { EDGE_DERIVE_PATH } from './edge';
 import type { MeasureRowText } from './body';
@@ -91,6 +92,11 @@ export function dataRouteTraitOf(e: DataEdge, opts: Pick<DiagramSceneOptions, 'r
   return { from: {}, to: {}, router: e.router ?? opts.router ?? DEFAULT_DATA_ROUTER, ...(e.waypoints !== undefined ? { waypoints: e.waypoints } : {}) };
 }
 
+/** Existing stops as the connector draws them before a new layout supplies a route. */
+export function dataWaypoints(e: DataEdge, router: string | undefined): DataEdge['waypoints'] {
+  return e.waypoints?.length ? e.waypoints : router === 'avoid' ? undefined : e.routed;
+}
+
 export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): DiagramSpec[] {
   const specs: DiagramSpec[] = [];
   for (const e of edges) {
@@ -100,11 +106,11 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
     const planned = route ?? {
       fromPort: e.fromPort ?? e.routedPorts?.from,
       toPort: e.toPort ?? e.routedPorts?.to,
-      waypoints: e.waypoints ?? e.routed,
+      waypoints: dataWaypoints(e, router),
     };
     const { fromPort, toPort } = planned;
     // An avoid connector's bends are routed, never stops.
-    const waypoints = router === 'avoid' ? e.waypoints : planned.waypoints;
+    const waypoints = router === 'avoid' ? dataWaypoints(e, router) : planned.waypoints;
     // Layout's own route, marked so a later layout of the live scene owns it: anything but the author's own.
     const laidOut = waypoints !== undefined && waypoints !== e.waypoints;
     const own = ctx.opts.edgeStyle?.(e);
@@ -136,7 +142,7 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
     for (const end of ['from', 'to'] as const) {
       const text = e.endLabels?.[end];
       if (!text) continue;
-      const own = e.endLabelPlacements?.[end];
+      const own = e.endLabelPlacements === undefined ? undefined : getOwn(e.endLabelPlacements, end);
       const base = end === 'from' ? END_LABEL_PLACEMENT : { ...END_LABEL_PLACEMENT, at: 'end' as const };
       const label: DiagramLabel = own ?? { ...base, inherited: true };
       specs.push(edgeLabelSpec(id, text, { ...look, id: endLabelIdOf(id, end), label }) as DiagramSpec);

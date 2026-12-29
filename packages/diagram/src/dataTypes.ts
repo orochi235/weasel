@@ -86,7 +86,7 @@ export interface DataEdge {
   /** World points the route passes through. Layout does not move them. */
   waypoints?: readonly Vec2[];
   /** A route a layout run wrote, as `DiagramView`'s `onMove` reports it without `authored`: drawn
-   *  until layout runs again, which may replace it. `waypoints` wins, so storing one clears the other. */
+   *  until layout runs again, which may replace it. nonempty `waypoints` wins, so storing one clears the other. */
   routed?: readonly Vec2[];
   /** Ports a layout run named, as `onMove` reports them: used like `routed`,
    *  and not part of the edge's id. `fromPort` and `toPort` win. */
