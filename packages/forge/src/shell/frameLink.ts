@@ -48,8 +48,15 @@ export interface Link {
   closed: boolean;
   status: LinkStatus;
   setFault: FrameLinkOptions['setFault'];
+  actionFault: string | null;
+  showActionFault: FrameLinkOptions['setActionFault'];
   /** Audits held until the first render. */
   queued: (() => void)[];
+}
+
+export function showActionFault(link: Link, message: string | null): void {
+  link.actionFault = message;
+  link.showActionFault(message);
 }
 
 function setStatus(
@@ -150,6 +157,7 @@ export interface FrameLinkOptions {
   host: RefObject<HTMLElement | null>;
   setFault: Dispatch<SetStateAction<Fault | null>>;
   setPending: (pending: boolean) => void;
+  setActionFault: (message: string | null) => void;
   /** A lens's copy of the trial's frame: it sends `init` on the first `ready`, and neither reports it nor records answers. */
   copy: boolean;
   /** Action presses made while no frame had been sent `init`, in order: sent right after the next `init`, and dropped
@@ -167,7 +175,7 @@ export interface FrameLinkOptions {
 
 /** What `receive` and `openLink` read of the view: the hook's options at its last render, and its `init`. */
 interface LinkDeps
-  extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setPending' | 'copy' | 'presses'> {
+  extends Pick<FrameLinkOptions, 'latest' | 'src' | 'trialId' | 'frames' | 'host' | 'setFault' | 'setActionFault' | 'setPending' | 'copy' | 'presses'> {
   init: (current: Link) => void;
 }
 
@@ -195,13 +203,12 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
     case 'rendered': {
       setPending(false);
       const { status } = current;
-      if (status.kind === 'faulted' && !status.showing) {
+      if (status.kind === 'faulted') {
         // The initial paint can be announced even when React drew the error boundary.
         current.status = { ...status, paintedWhileFaulted: true };
         break;
       }
-      if (status.kind === 'faulted') current.status = { ...status, rendered: true };
-      else setStatus(deps, current, { kind: 'rendered' });
+      setStatus(deps, current, { kind: 'rendered' });
       for (const ask of current.queued.splice(0)) ask();
       break;
     }
@@ -243,6 +250,10 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       break;
     }
     case 'fault':
+      if (msg.action !== undefined) {
+        showActionFault(current, msg.message);
+        break;
+      }
       // A newer input is already on its way to the frame, which faults again if it still throws.
       if (msg.phase === 'render' && msg.seq !== undefined && msg.seq < current.inputs) break;
       clearTimeout(current.timer);
@@ -250,7 +261,6 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
         kind: 'faulted',
         fault: { phase: msg.phase, message: msg.message },
         rendered: hasRendered(current.status),
-        showing: msg.action !== undefined && !storyFault(current.status),
       });
       break;
   }
@@ -258,22 +268,23 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
 
 /** Hands `frame` a fresh port, closing the link before it, and holds the new link in `link`. */
 function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFrameElement): void {
-  const { latest: latestRef, src, trialId, frames, setFault, setPending } = deps;
+  const { latest: latestRef, src, trialId, frames, setFault, setActionFault, setPending } = deps;
   closeLink(link);
   setPending(true);
+  setActionFault(null);
   const target = frame.contentWindow;
   if (!target) return;
   const { port1, port2 } = new MessageChannel();
   const timer = setTimeout(() => {
     const message = `Frame did not start: ${src}`;
-    setStatus(deps, current, { kind: 'faulted', fault: { phase: null, message }, rendered: false, showing: false });
+    setStatus(deps, current, { kind: 'faulted', fault: { phase: null, message }, rendered: false });
   }, START_TIMEOUT_MS);
   const channel = openChannel<FromFrame, ToFrame>(port1, {
     onMismatch: (mismatch) => {
       clearTimeout(timer);
       const message = mismatchMessage(mismatch);
       const fault: Fault = { phase: 'protocol', message };
-      setStatus(deps, current, { kind: 'faulted', fault, rendered: hasRendered(current.status), showing: false });
+      setStatus(deps, current, { kind: 'faulted', fault, rendered: hasRendered(current.status) });
     },
   });
   const waiting = new Map<string, (outcome: A11yOutcome) => void>();
@@ -315,6 +326,8 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
     closed: false,
     status: { kind: 'starting' },
     setFault,
+    actionFault: null,
+    showActionFault: setActionFault,
     queued: [],
   };
   link.current = current;
@@ -338,7 +351,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
   adopt(adopted: Link): void;
   link: RefObject<Link | null>;
 } {
-  const { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey, routeHold } = opts;
+  const { latest: latestRef, src, trialId, frames, host, setFault, setActionFault, setPending, copy, presses, config, state, globals, overrides, descriptionKey, routeHold } = opts;
   const link = useRef<Link | null>(null);
 
   const init = useCallback((current: Link): void => {
@@ -350,12 +363,14 @@ export function useFrameLink(opts: FrameLinkOptions): {
     sendPresses(current, presses);
   }, [latestRef, presses]);
 
-  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setPending, copy, presses, init };
+  const deps: LinkDeps = { latest: latestRef, src, trialId, frames, host, setFault, setActionFault, setPending, copy, presses, init };
   const connect = (frame: HTMLIFrameElement): void => openLink(deps, link, frame);
 
   const adopt = (adopted: Link): void => {
     adopted.deliver = (msg) => receive(deps, adopted, msg);
     adopted.setFault = setFault;
+    adopted.showActionFault = setActionFault;
+    setActionFault(adopted.actionFault);
     setFault(adopted.status.kind === 'faulted' ? adopted.status.fault : null);
     const paintedWhileFaulted = adopted.status.kind === 'faulted' && adopted.status.paintedWhileFaulted;
     setPending(!hasRendered(adopted.status) && !paintedWhileFaulted);
@@ -374,6 +389,7 @@ export function useFrameLink(opts: FrameLinkOptions): {
     }
     // The frame retries its render on new input and faults again if it still throws.
     if (current.sent && sendInputs(current, current.sent, { config, state, globals })) {
+      showActionFault(current, null);
       const { status } = current;
       if (status.kind === 'faulted' && status.fault.phase === 'render') {
         const painted = status.rendered || status.paintedWhileFaulted;

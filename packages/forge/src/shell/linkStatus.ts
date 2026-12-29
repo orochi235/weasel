@@ -11,8 +11,6 @@ export type LinkStatus =
       kind: 'faulted';
       fault: Fault;
       rendered: boolean;
-      /** The story is on screen all the same: what threw was one of its actions. */
-      showing: boolean;
       paintedWhileFaulted?: true;
     };
 
@@ -22,7 +20,7 @@ export function hasRendered(status: LinkStatus): boolean {
 
 /** The fault standing where the story should be; null while the link has a story, or is still bringing one up. */
 export function storyFault(status: LinkStatus): Fault | null {
-  return status.kind === 'faulted' && !status.showing ? status.fault : null;
+  return status.kind === 'faulted' ? status.fault : null;
 }
 
 /** Whether the story faulted before it ever rendered, so nothing is there to take a press. */

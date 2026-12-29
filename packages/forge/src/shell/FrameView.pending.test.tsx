@@ -227,7 +227,7 @@ describe('a frame whose document changes under its story', () => {
     first.frame.send(ready);
     first.frame.send({ type: 'rendered' });
     await flush();
-    return { view, iframe };
+    return { view, iframe, frame: first.frame };
   }
 
   it.each([['a page of this origin', () => document.implementation.createHTMLDocument()], ['one it cannot read', () => null]])(
@@ -244,6 +244,26 @@ describe('a frame whose document changes under its story', () => {
       await expect(retained()).resolves.toEqual({ ok: false, message: 'The frame went away' });
     },
   );
+
+  it('shows a dismissible action notice while the story is still usable', async () => {
+    const { view, frame } = await mountRendered();
+    frame.send({ type: 'fault', phase: 'render', action: 'fire', message: 'Action failed' });
+    await flush();
+    expect(faultOf(view.container)).toBeNull();
+    const notice = view.container.querySelector('.fg-action-fault')!;
+    expect(notice.textContent).toContain('Action failed');
+    act(() => notice.querySelector('button')!.click());
+    expect(view.container.querySelector('.fg-action-fault')).toBeNull();
+  });
+
+  it('keeps the render fault and the audit result after an earlier action rejects', async () => {
+    const { view, frame } = await mountRendered();
+    frame.send({ type: 'fault', phase: 'render', seq: 1, message: 'Render failed' });
+    frame.send({ type: 'fault', phase: 'render', action: 'fire', message: 'Action failed' });
+    await flush();
+    expect(faultOf(view.container)).toBe('Render failed');
+    await expect(frames.get('t1').audit!()).resolves.toEqual({ ok: false, message: 'Render failed' });
+  });
 
   it('keeps its link through its own document’s load', async () => {
     const { view, iframe } = await mountRendered();

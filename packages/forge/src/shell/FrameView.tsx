@@ -12,7 +12,7 @@ import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { FrameActions } from './frameActions';
 import { useCssOverrides } from './cssVars/useCssOverrides';
-import { closeLink, type Link, useFrameLink } from './frameLink';
+import { closeLink, type Link, showActionFault, useFrameLink } from './frameLink';
 import { type Fault, neverStarted } from './linkStatus';
 import { FramePoolContext, HELLO_TIMEOUT_MS, moveFrame } from './framePool';
 import { GLOBALS_KEY } from './globals';
@@ -62,6 +62,7 @@ interface FrameMount {
   link: RefObject<Link | null>;
   handedOn: () => boolean;
   setFault: Dispatch<SetStateAction<Fault | null>>;
+  setActionFault: (message: string | null) => void;
   /** Faults the view while it has no link, dropping the presses held for its frame. */
   fail: (message: string) => void;
   setPending: (pending: boolean) => void;
@@ -73,7 +74,7 @@ interface FrameMount {
  * the trial, so a return brings up a new frame and `init` carries them back.
  */
 function mountFrame(m: FrameMount): (() => void) | undefined {
-  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, fail, setPending } = m;
+  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setActionFault, fail, setPending } = m;
   const slot = slotRef.current;
   if (!inView || !slot) return undefined;
   // Already in the slot, loaded and linked, when it came from the view this one replaced.
@@ -121,6 +122,7 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
     iframeRef.current = null;
     setPending(true);
     setFault(null);
+    setActionFault(null);
   };
 }
 
@@ -149,6 +151,7 @@ export function FrameView(props: FrameViewProps) {
   const routeHold = useRouteHold(copy ? null : trialId);
   const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold });
   const [fault, setFault] = useState<Fault | null>(null);
+  const [actionFault, setActionFault] = useState<string | null>(null);
   // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page. What is
   // held is which frame rendered, not a flag for the view: a reload's or a new src's frame is another one, and pending
   // from its first moment in the slot, in the commit that mounts it too.
@@ -163,6 +166,7 @@ export function FrameView(props: FrameViewProps) {
   useEffect(() => () => void presses.current.splice(0), [src]);
   const fail = useCallback((message: string) => {
     setFault({ phase: null, message });
+    setActionFault(null);
     presses.current.splice(0);
   }, []);
 
@@ -173,6 +177,7 @@ export function FrameView(props: FrameViewProps) {
     frames: copy ? null : frames,
     host: hostRef,
     setFault,
+    setActionFault,
     setPending,
     copy: copy !== undefined,
     presses,
@@ -198,7 +203,7 @@ export function FrameView(props: FrameViewProps) {
   });
 
   useEffect(
-    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, fail, setPending }),
+    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setActionFault, fail, setPending }),
     [inView, src, connectRef, latestRef, handedOn, link, generation, setPending, fail],
   );
 
@@ -229,6 +234,12 @@ export function FrameView(props: FrameViewProps) {
           <p className="fg-fault__message">{fault.message}</p>
         </div>
       ) : null}
+      {actionFault !== null ? (
+        <div className="fg-action-fault">
+          <p className="fg-fault__message" role="alert">{actionFault}</p>
+          <button type="button" onClick={() => link.current && showActionFault(link.current, null)}>Dismiss</button>
+        </div>
+      ) : null}
       {copy ? null : (
         <LiveFrameCopies trialId={trialId} trialConfig={trialCtx.config}>
           {(lensCopy) => <FrameView {...props} copy={lensCopy} />}
@@ -254,6 +265,7 @@ function useFrameActions(
     () =>
       actions?.attach(setConfig, (path) => {
         const current = link.current;
+        if (current?.actionFault != null) showActionFault(current, null);
         if (current ? neverStarted(current.status) : latestFault.current) return;
         if (current?.sent) current.channel.send({ type: 'action', path });
         else presses.current.push(path);

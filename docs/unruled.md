@@ -11204,8 +11204,8 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
 
 - 2026-12-27 (scour fix 2244): an action that throws in an isolated story leaves the story auditable, since it is still
-  on screen, though the fault shows over it. A render fault fails every audit until new input clears it. Failing audits
-  on both was the alternative (`forge.shell.frames~b3` D32).
+  on screen. The action fault appears in a dismissible notice while the story remains usable. A render fault fails every
+  audit until new input clears it, even if an earlier action rejects afterward (`forge.shell.frames~b3` D32, scour fix 2462 D76 and D91).
 - 2026-12-27 (scour fix 2244): a frame that never says hello drops the action presses held for it, as one that faults on
   import does. Holding them for the next frame was the alternative (`forge.shell.frames~b3` D33).
 - 2026-12-27 (the ruling's direction, scour fix 2244): forge's frame protocol is version 2: config, state, and globals
