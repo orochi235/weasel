@@ -1,3 +1,6 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { delimiter } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { withStalledCommand } from './stalledCommand';
@@ -34,3 +37,18 @@ for (const path of ['/usr/bin:/bin', undefined]) {
     });
   }
 }
+
+it('stalls even when the inherited PATH is absent', async () => {
+  delete process.env.PATH;
+  await withStalledCommand('forge-stall-probe', async () => {
+    const child = spawn('forge-stall-probe', [], { stdio: 'ignore' });
+    const exited = once(child, 'exit');
+    try {
+      await once(child, 'spawn');
+      expect(await Promise.race([exited, delay(75, 'running')])).toBe('running');
+    } finally {
+      child.kill();
+      await exited;
+    }
+  });
+});
