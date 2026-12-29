@@ -148,7 +148,7 @@ export function bindPattern(
   // the image-fill shader, whose a_uv such a mesh leaves unbound.
   setProjAndModel(ctx, prog, model);
   setColorMatrixUniforms(ctx, prog);
-  const [tw, th] = tileExtent(fill, entry);
+  const [tw, th] = tileExtent(ctx, fill, entry);
   noteTileDrawnAt(ctx, tex.id, tileSpace, tw, th);
   // The tile repeats, so whole tiles come out of the translation here, in
   // doubles: far from the origin a float32 has no bits left for the texel.

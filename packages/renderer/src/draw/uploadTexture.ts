@@ -14,7 +14,9 @@ export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap, size?: Drawn
  *  an image element with no picture to show, failed or still loading, and no earlier one is kept under `id`. */
 export function uploadRegistered(ctx: DrawContext, id: string, source: TextureEntry['source'], wrap: TextureWrap): boolean {
   const uploaded = ctx.textureCache.uploadRegistered(id, source, wrap);
-  ctx.retainedSources?.addRegistered(id, source, ctx.textureCache.shownUnder(id));
+  const displayed = uploaded ? ctx.textureCache.sourceUnder(id) : undefined;
+  const shown = source === displayed ? ctx.textureCache.shownUnder(id) : undefined;
+  ctx.retainedSources?.addRegistered(id, source, shown, displayed);
   return uploaded;
 }
 

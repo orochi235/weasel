@@ -71,6 +71,22 @@ describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
     expect(cache.has('hidden')).toBe(false);
   });
 
+  it('reports the previous source and its original dimensions when registered pixels are kept', () => {
+    const gpu = open();
+    vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
+    const drawn = vi.fn();
+    const cache = new GLTextureCache(gpu, drawn);
+    const previous = element();
+    Object.assign(previous.shows, GOOD);
+    cache.uploadRegistered('pattern', previous.image);
+    Object.assign(previous.shows, { naturalWidth: 0, naturalHeight: 0 });
+    for (const source of [previous.image, element().image]) {
+      expect(cache.pixelSizeFor('pattern', source)).toEqual({ width: 8, height: 8 });
+      cache.uploadRegistered('pattern', source);
+      expect(drawn).toHaveBeenLastCalledWith(previous.image);
+    }
+  });
+
   it('makes no texture for an element with no picture until one loads, and keeps a copy it has', () => {
     const gpu = open();
     const create = vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);

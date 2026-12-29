@@ -50,7 +50,7 @@ export function patternBatchPaint(
   if (!tileSpace) return null;
   if (!entry.weak && !registeredDraws(ctx, fill.texture.id, entry.source)) return null;
   const g = mat3.multiply(tileSpace, ctx.state.transform);
-  const [tw, th] = tileExtent(fill, entry);
+  const [tw, th] = tileExtent(ctx, fill, entry);
   noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
   return {
     kind: 'pattern', id: fill.texture.id, source: entry.source, weak: entry.weak === true,
@@ -65,9 +65,10 @@ export function patternBatchPaint(
 /** Tile extent in paint-space units — one tile spans this many units of
  *  whatever space `units` names. A side the paint leaves out is the size the
  *  texture stands for, else its pixel size. */
-export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry): [number, number] {
-  const w = paint.width ?? size?.width ?? ('naturalWidth' in source ? source.naturalWidth : source.width);
-  const h = paint.height ?? size?.height ?? ('naturalHeight' in source ? source.naturalHeight : source.height);
+export function tileExtent(ctx: DrawContext, paint: TexturePaint, { source, size }: TextureEntry): [number, number] {
+  const extent = size ?? ctx.textureCache.pixelSizeFor(paint.texture.id, source);
+  const w = paint.width ?? extent?.width ?? 1;
+  const h = paint.height ?? extent?.height ?? 1;
   return [w > 0 ? w : 1, h > 0 ? h : 1];
 }
 

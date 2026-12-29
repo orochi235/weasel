@@ -11,6 +11,7 @@ import { imageLoadCount, observeImageLoads } from '../textures/imageLoadCount';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
+import type { DrawnSize } from './GLImageCache';
 import { createMippedTexture } from './createMippedTexture';
 
 type TexSource = ImageTexSource;
@@ -36,7 +37,7 @@ export class GLTextureCache {
   private readonly map = new Map<string, GpuTexture>();
   private readonly wraps = new Map<string, TextureWrap>();
   /** The source each image-backed id was last uploaded from. */
-  private readonly sources = new Map<string, TexSource>();
+  private readonly sources = new Map<string, { source: TexSource; size: DrawnSize }>();
   /** What an image element under each id showed when uploaded; see `shownPixels`. */
   private readonly shown = new Map<string, string>();
   /** Whether each image-backed id's texels were last written premultiplied. */
@@ -93,7 +94,7 @@ export class GLTextureCache {
   }
 
   private remember(id: string, source: TexSource, premultiply: boolean): void {
-    this.sources.set(id, source);
+    this.sources.set(id, { source, size: pixelSize(source) });
     this.premultiplied.set(id, premultiply);
     const pixels = shownPixels(source);
     if (pixels === undefined) this.shown.delete(id);
@@ -119,8 +120,17 @@ export class GLTextureCache {
       this.sweptVersion = -1;
     }
     this.ensure(id, source, wrap, true);
-    this.drew?.(source);
+    const displayed = this.sourceUnder(id);
+    if (displayed) this.drew?.(displayed);
     return true;
+  }
+
+  /** The source of the pixels uploaded under `id`. */
+  sourceUnder(id: string): TexSource | undefined { return this.sources.get(id)?.source; }
+
+  /** The requested pixel size, or the uploaded size while a replacement has no picture. */
+  pixelSizeFor(id: string, source: TexSource): DrawnSize | undefined {
+    return hasPicture(source) ? pixelSize(source) : this.sources.get(id)?.size;
   }
 
   /** What the image element under `id` showed when last uploaded; see `showsOther`. */
@@ -137,7 +147,7 @@ export class GLTextureCache {
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
     // The last picture stays until another decodes.
     if (!hasPicture(source)) return false;
-    if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
+    if (this.sourceUnder(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
     return showsOther(source, this.shown.get(id));
   }
 
@@ -153,7 +163,7 @@ export class GLTextureCache {
     for (const id of this.registered) {
       const current = registry.get(id)?.source;
       if (current !== undefined) {
-        if (current === this.sources.get(id)) continue;
+        if (current === this.sourceUnder(id)) continue;
         if (!hasPicture(current)) {
           this.sweptVersion = -1;
           continue;
@@ -270,6 +280,12 @@ export function showsOther(source: TexSource, shown: string | undefined): boolea
   if (!hasPicture(source)) return false;
   const pixels = shownPixels(source);
   return pixels !== undefined && pixels !== shown;
+}
+
+function pixelSize(source: TexSource): DrawnSize {
+  return 'naturalWidth' in source
+    ? { width: source.naturalWidth, height: source.naturalHeight }
+    : { width: source.width, height: source.height };
 }
 
 /** Whether `source` has pixels to upload. An image element has none while it loads, nor once a load failed, which
