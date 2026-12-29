@@ -93,8 +93,8 @@ export type ResolvedOverlay =
       kind: 'brush';
       visibilityId: 'action.brush';
       /** The brush's path, at least one point; the last is where it is now. */
-      points: ReadonlyArray<Point>;
-      /** On screen: a painter draws it at this size at every zoom. */
+      points: Extract<OngoingOverlay, { kind: 'brush' }>['points'];
+      /** Live radius in screen pixels. Sampled spans carry their own footprint. */
       radiusPx: number;
     }
   | {

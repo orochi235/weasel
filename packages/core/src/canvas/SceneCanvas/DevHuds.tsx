@@ -69,6 +69,15 @@ export function DevHuds(props: DevHudsProps) {
     [pickersRef],
   );
 
+  const pickVersion = useRef<{ scene: unknown; viewId: string | null } | null>(null);
+  const version = () => {
+    const scene = props.version();
+    const viewId = viewIdRef.current;
+    const last = pickVersion.current;
+    if (last && last.scene === scene && last.viewId === viewId) return last;
+    return (pickVersion.current = { scene, viewId });
+  };
+
   // `useHostAnchor` resolves its host on mount and again only when the panel
   // or the window moves, so a HUD mounted against a null host would latch off.
   if (detachedInput === null) return null;
@@ -87,7 +96,7 @@ export function DevHuds(props: DevHudsProps) {
           toWorld={toWorld}
           pickEvery={pickEvery}
           pickBest={pickBest}
-          version={props.version}
+          version={version}
         />
       )}
       {modality && (

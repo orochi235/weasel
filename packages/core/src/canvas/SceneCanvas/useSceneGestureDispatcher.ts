@@ -21,7 +21,7 @@ import { useKitSettingsDepSource } from '../deps/kitSettings';
 import { pathFromPlane } from '../planeClips';
 import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
 import { useSurfaceRouting } from './useSurfaceRouting';
-import { traceConversion, type CoordTraceEntry } from './coordTrace';
+import { FALLBACK_MAPPING, type CoordMapping, type CoordTraceEntry } from './coordTrace';
 import type { SceneCanvasLongPress } from './props';
 import { VIEW_MARKER_DRAG, VIEW_MARKER_ENTRY_ID } from '../../domains/viewports/viewMarkerDrag';
 
@@ -96,9 +96,9 @@ export interface SceneGestureDispatcherInputs {
   /** Fires on every synthesized double click, in world coords. Backs the
    *  `onDoubleClick` prop — see the option's doc on
    *  `UseGestureDispatcherOptions` for why it's an observer, not a binding. */
-  onDoubleClick?: (world: { x: number; y: number }) => void;
+  onDoubleClick?: (world: { x: number; y: number }, viewId: string | null) => void;
   /** Fires after every synthesized click. Backs the `onClick` prop. */
-  onClick?: (world: { x: number; y: number }) => void;
+  onClick?: (world: { x: number; y: number }, viewId: string | null) => void;
   /** Backs `<SceneCanvas longPress>`. */
   longPress?: SceneCanvasLongPress;
 }
@@ -228,7 +228,7 @@ function useClassifyTarget(
 /** Runs this canvas's gesture dispatcher over its tools, contributions, and chrome. */
 export function useSceneGestureDispatcher(inputs: SceneGestureDispatcherInputs): void {
   const {
-    canvasRef, canvasApiRef, tools, contributions, enabled, keyboard, claimKeys, viewRef,
+    canvasRef, canvasApiRef, tools, contributions, enabled, keyboard, claimKeys,
     kindOfNode, dispatcher, coords, getRuleCtx, onDoubleClick, onClick,
     longPress: { duration: longPressDuration, haptics: longPressHaptics } = {},
   } = inputs;
@@ -250,14 +250,16 @@ export function useSceneGestureDispatcher(inputs: SceneGestureDispatcherInputs):
   const clampWorldRef = useLatest(inputs.clampWorld);
   const clientToWorld = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
     const api = canvasApiRef.current;
-    const at = api ? api.clientToWorld(clientX, clientY) : [clientX, clientY] as const;
-    if (!at) return null;
-    const [x, y] = at;
-    const world = clampWorldRef.current?.({ x, y }) ?? { x, y };
     const ring = coords();
-    if (ring) traceConversion(ring, clientX, clientY, api ? canvasRef.current : null, viewRef?.current, world);
-    return world;
-  }, [canvasRef, canvasApiRef, viewRef, coords, clampWorldRef]);
+    const recording = ring?.recording();
+    let mapping: CoordMapping = FALLBACK_MAPPING;
+    const at = api ? api.clientToWorld(clientX, clientY, recording ? (used) => { mapping = used; } : undefined)
+      : [clientX, clientY] as const;
+    if (!at) return null;
+    const world = { x: at[0], y: at[1] };
+    if (recording && ring) ring.push({ ts: Date.now(), clientX, clientY, ...mapping, world });
+    return clampWorldRef.current?.(world) ?? world;
+  }, [canvasApiRef, coords, clampWorldRef]);
 
   // Stable callback that asks the canvas to redraw. Reads via ref so the
   // identity stays stable while the underlying API binds after mount.

@@ -50,23 +50,25 @@ import { usePresetTraits } from './SceneCanvas/usePresetTraits';
 import { useMagnificationCheck } from './SceneCanvas/useMagnificationCheck';
 import { useStandInLayers } from './paintStandIns';
 import { CHILD_DEP_RANK, PresetComponents } from './SceneCanvas/PresetComponents';
-import { useSurfaceViewInputs } from './SceneCanvas/useSurfaceViewInputs';
+import { useSceneViewSampling, useSurfaceViewInputs } from './SceneCanvas/useSurfaceViewInputs';
 import type { CanvasExtensionApi, SceneCanvasApi } from './canvasExtension';
 import { ViewRegistryProvider } from './viewRegistry';
 export { defaultDrawOne } from './defaultDrawOne';
 export { rotateAboutAabbCenter } from './poseRotation';
 
-/** The camera of the surface `apiRef` draws on, sized by its props until it has mounted. */
+/** The surface's input element and camera, sized by its props until it mounts. */
 function useSurfaceCamera(
   props: Pick<SceneCanvasProps<never, never, never>, 'view' | 'defaultView' | 'onViewChange' | 'viewBounds' | 'width' | 'height'>,
-  apiRef: React.RefObject<CanvasExtensionApi | null>,
 ) {
+  const internalCanvasRef = useRef<HTMLElement | null>(null);
+  const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
   const declaredSize = useLatest({ width: props.width ?? 0, height: props.height ?? 0 });
-  return useCanvasCamera({
+  const camera = useCanvasCamera({
     view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, viewBounds: props.viewBounds,
-    dims: () => apiRef.current?.getSurfaceRect() ?? declaredSize.current,
-    requestRedraw: () => { apiRef.current?.requestRedraw(); },
+    dims: () => canvasApiRef.current?.getSurfaceRect() ?? declaredSize.current,
+    requestRedraw: () => { canvasApiRef.current?.requestRedraw(); },
   });
+  return { ...camera, internalCanvasRef, canvasApiRef };
 }
 
 function SceneCanvasInner<TData, TLayer extends string, TPose>(
@@ -83,10 +85,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   const getActiveMode = useMemo(() => (modes ? createActiveModeReader(modes) : undefined), [modes]);
   const heldModifiers = useHeldModifiers();
 
-  // Our own refs, so input listeners attach even when the consumer forwards its own ref.
-  const internalCanvasRef = useRef<HTMLElement | null>(null);
-  const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
-  const { viewState, viewAnimation, camera, publishContent } = useSurfaceCamera(props, canvasApiRef);
+  const { viewState, viewAnimation, camera, publishContent, internalCanvasRef, canvasApiRef } = useSurfaceCamera(props);
   const { viewRef } = viewState;
   const enabled = useEnabledFeatures(props.features, selectToolOpts?.rotate !== false);
   const traits = usePresetTraits(enabled, scene, props);
@@ -147,8 +146,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
     ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
   });
+  const sampling = useSceneViewSampling(layered.layers.scene, scene, props);
   const viewInputs = useSurfaceViewInputs({ picking, scene: scene as Scene<unknown, string, unknown>, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
-    descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge,
+    descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, sampling,
   });
 
   return (

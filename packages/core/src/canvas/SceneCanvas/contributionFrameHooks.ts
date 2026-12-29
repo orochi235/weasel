@@ -3,7 +3,7 @@
  * loop. One subscription per phase serves every entry, and only while some
  * entry declares that phase — a surface with no hooks subscribes to nothing.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { CanvasExtensionApi } from '../canvasExtension';
 import type {
@@ -11,6 +11,8 @@ import type {
 } from '../surfaceContribution';
 
 type Phase = 'beforePaint' | 'afterPaint';
+type FrameRecord = { hook: NonNullable<SurfaceContribution[Phase]>; reported: boolean };
+type FrameRecords = Map<string, FrameRecord>;
 
 /**
  * Call every entry's `phase` hook in list order. A hook that throws is
@@ -22,18 +24,19 @@ export function runContributionFrameHooks(
   entries: readonly SurfaceContribution[],
   phase: Phase,
   ctx: ContributionFrameCtx,
-  reported: Set<string>,
+  records: FrameRecords,
 ): void {
   for (const entry of entries) {
     const hook = entry[phase];
     if (!hook) continue;
+    const previous = records.get(entry.id);
+    const record = previous?.hook === hook ? previous : { hook, reported: previous?.reported ?? false };
+    records.set(entry.id, record);
     try {
       hook(ctx);
     } catch (err) {
-      // By contribution and phase, not the hook: a hook rebuilt on every render is still the one contribution's.
-      const who = `${phase}:${entry.id}`;
-      if (reported.has(who)) continue;
-      reported.add(who);
+      if (record.reported) continue;
+      record.reported = true;
       console.error(`[weasel] contribution "${entry.id}" threw from ${phase}; the frame went on without it.`, err);
     }
   }
@@ -48,7 +51,11 @@ export function useContributionFrameHooks(
   const hasAfter = entries.some((e) => e.afterPaint);
   const entriesRef = useLatest(entries);
   const depsRef = useLatest(deps);
-  const reported = useRef(new Set<string>()).current;
+  const records = useMemo(() => ({
+    api,
+    beforePaint: new Map<string, FrameRecord>(),
+    afterPaint: new Map<string, FrameRecord>(),
+  }), [api]);
 
   useEffect(() => {
     if (!api || !(hasBefore || hasAfter)) return;
@@ -59,26 +66,22 @@ export function useContributionFrameHooks(
       deps: depsRef.current,
     });
     const run = (phase: Phase) => (time: number) => {
-      runContributionFrameHooks(entriesRef.current, phase, ctxAt(time), reported);
+      runContributionFrameHooks(entriesRef.current, phase, ctxAt(time), phase === 'beforePaint' ? records.beforePaint : records.afterPaint);
     };
     const offBefore = hasBefore ? api.subscribeBeforePaint(run('beforePaint')) : undefined;
     const offAfter = hasAfter ? api.subscribeFrame(run('afterPaint')) : undefined;
     return () => { offBefore?.(); offAfter?.(); };
-  }, [api, hasBefore, hasAfter, entriesRef, depsRef, reported]);
+  }, [api, hasBefore, hasAfter, entriesRef, depsRef, records]);
 
-  // A hook arriving after the last paint would otherwise wait for an unrelated
-  // redraw to run for the first time, whether or not its phase was already
-  // subscribed. A new api has run none of them.
-  // Each phase's hooks apart: a function already run in one phase has not run in the other.
-  const ran = useRef<{ api: CanvasExtensionApi | null; hooks: Readonly<Record<Phase, ReadonlySet<unknown>>> }>(
-    { api: null, hooks: { beforePaint: new Set(), afterPaint: new Set() } },
-  );
   useEffect(() => {
-    const hooksIn = (phase: Phase) => new Set<unknown>(entries.map((e) => e[phase]).filter(Boolean));
-    const hooks = { beforePaint: hooksIn('beforePaint'), afterPaint: hooksIn('afterPaint') };
-    const seen = ran.current.api === api ? ran.current.hooks : null;
-    ran.current = { api, hooks };
-    const fresh = (phase: Phase) => [...hooks[phase]].some((h) => !seen?.[phase].has(h));
-    if (api && (fresh('beforePaint') || fresh('afterPaint'))) api.requestRedraw();
-  }, [api, entries]);
+    if (!records.api) return;
+    const live = new Set(entries.map((entry) => entry.id));
+    for (const phase of [records.beforePaint, records.afterPaint]) {
+      for (const id of phase.keys()) if (!live.has(id)) phase.delete(id);
+    }
+    const fresh = entries.some(({ id, beforePaint, afterPaint }) =>
+      (beforePaint && records.beforePaint.get(id)?.hook !== beforePaint)
+      || (afterPaint && records.afterPaint.get(id)?.hook !== afterPaint));
+    if (fresh) records.api.requestRedraw();
+  }, [records, entries]);
 }

@@ -28,10 +28,10 @@ export function usePointerPublisher(
   canvasApiRef: RefObject<CanvasExtensionApi | null>,
 ): void {
   const registry = useOptionalViewRegistry();
-  usePublishPointer(canvasRef, (pointerId, clientX, clientY) => {
+  usePublishPointer(canvasRef, (pointerId, clientX, clientY, released) => {
     const api = canvasApiRef.current;
     if (!api) return null;
-    const target = registry?.resolver.at(pointerId, clientX, clientY);
+    const target = registry?.resolver.at(released ? null : pointerId, clientX, clientY);
     const at = worldPointAt(api, target, clientX, clientY);
     return at && { world: { x: at[0], y: at[1] }, viewId: target?.id ?? null };
   });

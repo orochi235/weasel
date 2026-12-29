@@ -175,14 +175,14 @@ export interface UseGestureDispatcherOptions {
    * for the gesture. As a binding it would lose to `enterPathEdit` on any
    * body hit and silently never fire.
    */
-  onDoubleClick?: (world: WorldPoint) => void;
+  onDoubleClick?: (world: WorldPoint, viewId: string | null) => void;
   /**
    * Observer fired on every synthesized click, in world coordinates — an
    * observer for the same reason as `onDoubleClick`. Unlike it, this runs
    * AFTER the click is dispatched, so whatever the click's binding changed
    * (a pick, say) is already readable.
    */
-  onClick?: (world: WorldPoint) => void;
+  onClick?: (world: WorldPoint, viewId: string | null) => void;
   /**
    * Default true. Set false to leave the window `keydown`/`keyup` listeners
    * unattached so keyboard-bound actions never dispatch — pointer, wheel, and

@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { View } from 'core/viewport/view';
-import { contentBoxOf } from '@weasel-js/routing';
+import { contentBoxOf, drawnRectOf } from '@weasel-js/routing';
 import { clientToWorld as clientToWorldHelper } from 'core/viewport/clientToWorld';
 import type { CanvasProps } from './canvasProps';
+import type { CanvasExtensionApi } from './canvasExtension';
+import { FALLBACK_MAPPING, OVERRIDE_MAPPING } from './SceneCanvas/coordTrace';
 
 /**
  * The canvas's one client→world conversion: hover, the view registry and both handles answer
@@ -14,13 +16,26 @@ export function useClientToWorld(
   elementRef: { readonly current: HTMLElement | null },
   clientToWorld: CanvasProps<unknown>['clientToWorld'],
   viewRef: { readonly current: View },
-): (clientX: number, clientY: number) => [number, number] | null {
+): CanvasExtensionApi['clientToWorld'] {
   const clientToWorldRef = useLatest(clientToWorld);
-  return useCallback((clientX: number, clientY: number): [number, number] | null => {
+  return useCallback((clientX: number, clientY: number, record?: Parameters<CanvasExtensionApi['clientToWorld']>[2]) => {
     const el = elementRef.current;
-    if (!el) return [clientX, clientY];
+    if (!el) {
+      record?.(FALLBACK_MAPPING);
+      return [clientX, clientY];
+    }
     const override = clientToWorldRef.current;
-    if (override) return override(el, clientX, clientY);
-    return clientToWorldHelper(clientX, clientY, contentBoxOf(el), viewRef.current);
+    if (override) {
+      record?.(OVERRIDE_MAPPING);
+      return override(el, clientX, clientY);
+    }
+    const box = contentBoxOf(el);
+    const view = viewRef.current;
+    const result = clientToWorldHelper(clientX, clientY, box, view);
+    record?.({
+      via: 'canvas', fallback: false, rect: drawnRectOf(box),
+      view: { x: view.x, y: view.y, scaleX: view.scale.x, scaleY: view.scale.y },
+    });
+    return result;
   }, [elementRef, clientToWorldRef, viewRef]);
 }

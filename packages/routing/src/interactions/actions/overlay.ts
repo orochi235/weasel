@@ -71,8 +71,13 @@ export type OngoingOverlay =
        * pixels, so the footprint keeps its size at every zoom.
        */
       kind: 'brush';
-      /** The brush's path so far, at least one point; the last is where it is now. */
-      points: ReadonlyArray<{ x: number; y: number }>;
+      /** Each sampled footprint sizes the span ending at its point, in the camera at sampling time. */
+      points: ReadonlyArray<{
+        x: number;
+        y: number;
+        footprint?: { radiusPx: number; scale: { x: number; y: number } };
+      }>;
+      /** Live, screen-space radius of the rim. Also sizes spans without a sampled footprint. */
       radiusPx: number;
     }
   | {

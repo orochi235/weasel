@@ -18,6 +18,7 @@ import { useViewHelpers, type CanvasViewHelpers } from './useViewHelpers';
 import { viewEnvelope } from './drawEnvelope';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
+import { useViewColorAt } from './useViewColorAt';
 import { useViewPicking } from './useViewPicking';
 import { useViewDispatchDeps, useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
@@ -32,6 +33,7 @@ import {
   AddedViewRegistrationContext, useOptionalViewRegistry,
   UNMEASURED_DIMS,
   type ViewRegistration,
+  type ViewRegistry,
 } from './viewRegistry';
 
 /** What a view builds its helpers from outside a surface: nothing but the
@@ -98,6 +100,31 @@ function viewLayer({
     data: (outer) => viewEnvelope(outer, helpersRef.current, id),
     ...(background !== undefined ? { background } : {}),
   }, true);
+}
+
+function useViewRegistrationEffects(registry: ViewRegistry | null, registration: ViewRegistration): void {
+  // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
+  const owner = useRef<object>({}).current;
+  const added = useContext(AddedViewRegistrationContext);
+  useEffect(() => {
+    if (!registry) return;
+    const unregister = registry.register(registration, owner);
+    added?.(registration.layer);
+    return () => {
+      added?.(undefined);
+      unregister();
+    };
+  }, [registry, registration, owner, added]);
+
+  // Replacing a registration preserves its in-flight gestures.
+  const { dispatcher } = registration.target;
+  useEffect(() => () => dispatcher.cancelAll('cancel'), [dispatcher]);
+
+  // The surface paints this view from `live`, so any committed render of it —
+  // a controlled camera, its bounds, its layer gate — needs a frame.
+  useEffect(() => {
+    registry?.surface()?.requestRedraw();
+  });
 }
 
 /**
@@ -180,9 +207,12 @@ export function CanvasView(props: CanvasViewProps): null {
     id, registry, inputs, camera, rectNow, paintedStack: stackNow, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
+  const colorAt = useViewColorAt(inputs?.sampling, {
+    registry, id, background, drawnLayers, camera, rectNow, helpersRef,
+  });
   const dispatchDeps = useViewDispatchDeps({
     viewId: id, dispatcher, classifyTarget, brought: () => live.current.deps, own: ownDeps,
-    projected: { nodeAtPoint, worldToClient: toClient }, depRegistryRef,
+    projected: { nodeAtPoint, worldToClient: toClient, ...(colorAt ? { colorAt } : {}) }, depRegistryRef,
   });
 
   const registration = useMemo<ViewRegistration>(() => ({
@@ -219,28 +249,6 @@ export function CanvasView(props: CanvasViewProps): null {
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
        layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps]);
 
-  // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
-  const owner = useRef<object>({}).current;
-  const added = useContext(AddedViewRegistrationContext);
-  useEffect(() => {
-    if (!registry) return;
-    const unregister = registry.register(registration, owner);
-    added?.(registration.layer);
-    return () => {
-      added?.(undefined);
-      unregister();
-    };
-  }, [registry, registration, owner, added]);
-
-  // Apart from the registration, which is replaced whenever a prop it reads
-  // changes: only the view going away ends what is in flight over it.
-  useEffect(() => () => dispatcher.cancelAll('cancel'), [dispatcher]);
-
-  // The surface paints this view from `live`, so any committed render of it —
-  // a controlled camera, its bounds, its layer gate — needs a frame.
-  useEffect(() => {
-    registry?.surface()?.requestRedraw();
-  });
-
+  useViewRegistrationEffects(registry, registration);
   return null;
 }
