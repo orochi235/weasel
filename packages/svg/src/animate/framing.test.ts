@@ -56,6 +56,12 @@ describe('the frame of an animated document', () => {
     expect(framed([spike], { 'a.stroke-linejoin': to('bevel', 'miter'), 'a.stroke-miterlimit': to(1, 20) }).right).toBeGreaterThan(still + 5);
   });
 
+  it('holds ink along a path when its dash pattern or offset changes', () => {
+    const dashed = path('M0 0L50 0', { fill: none, stroke: { paint: black, width: 4, dash: [5, 100] } });
+    expect(framed([dashed], { 'a.stroke-dasharray': to([5, 100], 'none') })).toEqual(box(0, -2, 50, 2));
+    expect(framed([dashed], { 'a.stroke-dashoffset': to(0, -45) })).toEqual(box(0, -2, 50, 2));
+  });
+
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {
     expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
     expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));

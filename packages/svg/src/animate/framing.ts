@@ -20,7 +20,7 @@ type Value = PlannedTrack['frames'][number]['value'];
 /** The values a clip gives each property of one node. */
 type Moves = ReadonlyMap<string, readonly Value[]>;
 
-const STROKE_PROPS: ReadonlySet<string> = new Set(['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit']);
+const STROKE_PROPS: ReadonlySet<string> = new Set(['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset']);
 const FONT_PROPS: ReadonlySet<string> = new Set(['font-size', 'letter-spacing', 'word-spacing']);
 /** The properties whose tracks change what is inked, or whether it is. */
 const INK_PROPS: ReadonlySet<string> = new Set([...STROKE_PROPS, ...FONT_PROPS, 'd', 'fill', 'display']);
@@ -120,7 +120,15 @@ function widestOf<S extends Line>(stroke: S, moves: Moves, em: number, leftOut: 
 function pathStrokes(stroke: SvgStroke | undefined, moves: Moves, em: number, leftOut: LeftOut): (SvgStroke | undefined)[] {
   const shown = paints(moves, 'stroke');
   if (!stroke) return shown ? widestOf<SvgStroke>({ paint: BLACK, width: 1 }, moves, em, leftOut) : [undefined];
-  return widestOf(shown && stroke.paint.kind === 'none' ? { ...stroke, paint: BLACK } : stroke, moves, em, leftOut);
+  const painted = shown && stroke.paint.kind === 'none' ? { ...stroke, paint: BLACK } : stroke;
+  if (!moves.has('stroke-dasharray') && !moves.has('stroke-dashoffset')) return widestOf(painted, moves, em, leftOut);
+  const { dash: _dash, dashOffset: _offset, ...solid } = painted;
+  return widestOf(solid, moves, em, leftOut).flatMap((wide) => {
+    if (wide.cap !== 'square') return [wide];
+    // A square cap can turn with the tangent anywhere inside an animated dash.
+    const width = typeof wide.width === 'number' ? wide.width * Math.SQRT2 : { px: wide.width.px * Math.SQRT2 };
+    return [wide, { ...wide, width, cap: 'round', join: 'round' }];
+  });
 }
 
 /** The paths `moves` puts on `d`, less any that draws nothing. */
