@@ -91,3 +91,9 @@ it.each(['ltr', 'rtl'] as const)('clips an overflowing swatch in a narrow %s lis
   expect(hudItemList.draw(state, { bounds, ctx: { ...ctx, direction } })[0])
     .toMatchObject({ kind: 'group', clip: { kind: 'rect', ...bounds } });
 });
+
+it('paints the hover wash on an unselected row', () => {
+  const state = { ...base, rows: [{ id: 'a', label: 'A' }], hover: 0 };
+  const cmds = hudItemList.draw(state, { bounds: { x: 0, y: 0, width: 200, height: 100 }, ctx });
+  expect(cmds[0]).toMatchObject({ fill: { paint: { color: tokens['--wzl-surface-hover'] } } });
+});

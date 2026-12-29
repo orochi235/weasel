@@ -98,7 +98,7 @@ function insetRing(r: Rect, radius: number, color: string): DrawCommand {
  * A row list on a HUD, on the contract ui's `ItemList` implements in the DOM: one `measure` from
  * `@weasel-js/ui-logic`, and a `draw` that lays the rows, cut bars, and group heads into `target.bounds` and paints
  * them as `ItemList.module.css` and `CutBar.module.css` style them: the selected row on `--wzl-border`, the hovered on
- * `--wzl-surface`, the keyboard's row or cut ringed. Everything it draws scrolls by `scrollTop` and is clipped to the
+ * `--wzl-surface-hover`, the keyboard's row or cut ringed. Everything it draws scrolls by `scrollTop` and is clipped to the
  * bounds whenever any of it passes them, on either axis.
  */
 export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudListTarget, DrawCommand[]> = {
@@ -137,7 +137,7 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
       const r = box.rect;
       const x = b.x + r.x, y = top + r.y;
       if (y + r.height <= b.y || y >= b.y + b.height) return;
-      const fill = row.selected ? t['--wzl-border'] : state.hover === i ? t['--wzl-surface'] : undefined;
+      const fill = row.selected ? t['--wzl-border'] : state.hover === i ? t['--wzl-surface-hover'] : undefined;
       if (fill) out.push({ kind: 'path', path: roundRectPath(x, y, r.width, r.height, radius), fill: solidFill(fill) });
       if (row.swatch && box.leading) {
         const { x, y, height } = box.leading;
