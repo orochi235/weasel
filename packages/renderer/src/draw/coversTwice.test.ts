@@ -22,6 +22,8 @@ describe('coversTwice', () => {
 
   it.each([
     ['a crossing', 'M 0 0 L 100 100 L 100 0 L 0 100', {}],
+    ['coincident narrow subpaths beside a distant subpath',
+      'M 0 0 L 10 0 M 0 0 L 10 0 M 1000000 0 L 1000010 0', { width: 0.5 }],
     ['subpaths that cross', 'M 0 50 L 100 50 M 50 0 L 50 100', {}],
     ['subpaths side by side', 'M 0 0 L 100 0 M 0 6 L 100 6', {}],
     ['a path run back over itself', 'M 0 0 L 100 0 L 0 1', {}],
