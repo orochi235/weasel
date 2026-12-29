@@ -69,26 +69,10 @@ export function useComposedLayers(
     () => 0,
   );
 
-  const composed = useMemo(() => {
-    // Views paint through the surface's own stack, so they sit above it and
-    // below externally-registered layers. Root markers sit under the views, as
-    // a view's own markers sit under its nested ones.
-    const withViews = viewRegistry
-      ? [
-          ...layers,
-          ...viewRegistry.markerLayers(null),
-          ...viewRegistry.list().filter((r) => r.paint).map((r) => r.layer as RenderLayer<unknown>),
-        ]
-      : layers;
-    const base = [...withViews, ...extrasRef.current];
-    // The debug overlay draws over everything it diagnoses, registered layers
-    // included. The cursor goes last: it is the one thing always in front.
-    return debugOverlay ? [...base, debugOverlay, cursorLayer] : [...base, cursorLayer];
-    // extrasVersion drives re-reads of extrasRef when layers are registered/detached;
-    // viewRegistryVersion does the same for registered views.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layers, debugOverlay, extrasVersion, viewRegistry, viewRegistryVersion,
-      cursorLayer]);
+  // The versions invalidate composition when the registries change without changing identity.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const composed = useMemo(() => composeLayers(layers, above, extrasRef.current),
+    [layers, viewRegistry, debugOverlay, cursorLayer, extrasRef, extrasVersion, viewRegistryVersion]);
 
   useEffect(() => {
     const redraw = (): void => { requestRedraw(); };
@@ -96,4 +80,26 @@ export function useComposedLayers(
   }, [composed, requestRedraw]);
 
   return composed;
+}
+
+
+export function composeLayers(
+  layers: readonly RenderLayer<unknown>[],
+  { viewRegistry, debugOverlay, cursorLayer }: Pick<StackAbove, 'viewRegistry' | 'debugOverlay' | 'cursorLayer'>,
+  extras: ReadonlySet<RenderLayer<unknown>>,
+): RenderLayer<unknown>[] {
+  // Views paint through the surface's own stack, so they sit above it and
+  // below externally-registered layers. Root markers sit under the views, as
+  // a view's own markers sit under its nested ones.
+  const withViews = viewRegistry
+    ? [
+        ...layers,
+        ...viewRegistry.markerLayers(null),
+        ...viewRegistry.list().filter((r) => r.paint).map((r) => r.layer as RenderLayer<unknown>),
+      ]
+    : layers;
+  const base = [...withViews, ...extras];
+  // The debug overlay draws over everything it diagnoses, registered layers
+  // included. The cursor goes last: it is the one thing always in front.
+  return debugOverlay ? [...base, debugOverlay, cursorLayer] : [...base, cursorLayer];
 }

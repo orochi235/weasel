@@ -62,8 +62,8 @@ export interface SurfaceHandle {
    *  views and registered layers, after its `layerVisibility` and `layerOrder`. With `under`, the layer of a view
    *  it paints, only the entries painted over it. */
   pressAt(worldX: number, worldY: number, under?: RenderLayer<unknown>): AffordanceHit | null;
-  /** Those of `layers`, on the surface's stack, that it paints, in the order it paints them. */
-  painted(layers: readonly RenderLayer<unknown>[]): readonly RenderLayer<unknown>[];
+  /** The surface's complete painted stack, in paint order. */
+  painted(): readonly RenderLayer<unknown>[];
   /** Whether a registered layer claims a canvas-local point on the surface's
    *  own frame, so that it is theirs even inside a view's rect. With `view`,
    *  the layer of a view the surface paints, only those painted over it. */
@@ -205,7 +205,10 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       const surface = surfaceRef.current;
       if (!surface) return all;
       const byLayer = new Map(all.filter((r) => r.paint).map((r) => [r.layer as RenderLayer<unknown>, r]));
-      const painted = surface.painted([...byLayer.keys()]).map((l) => byLayer.get(l)!);
+      const painted = surface.painted().flatMap((layer) => {
+        const reg = byLayer.get(layer);
+        return reg ? [reg] : [];
+      });
       const shown = new Set(painted);
       let next = 0;
       return all.filter((r) => !r.paint || shown.has(r)).map((r) => (r.paint ? painted[next++]! : r));

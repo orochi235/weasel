@@ -28,7 +28,7 @@ const handle = (): SurfaceHandle => ({
   layers: () => [],
   requestRedraw: () => {},
   pressIn: () => null, pressAt: () => null,
-  claimsAbove: () => false, painted: (layers) => layers,
+  claimsAbove: () => false, painted: () => [],
   clientToWorld: (x, y) => [x, y],
   chromeState: () => ({
     selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,

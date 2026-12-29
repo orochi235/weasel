@@ -261,7 +261,7 @@ function Harness({ layers, onReady }: {
       layers: () => layers,
       requestRedraw: () => {},
       pressIn: () => null, pressAt: () => null,
-      claimsAbove: () => false, painted: (layers) => layers,
+      claimsAbove: () => false, painted: () => registry.list().filter((reg) => reg.paint).map((reg) => reg.layer),
       clientToWorld: (x, y) => [x, y],
       chromeState: () => ({
         selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
