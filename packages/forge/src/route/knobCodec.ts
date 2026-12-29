@@ -1,5 +1,5 @@
 import { isPlainObject } from '@weasel-js/core';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { setOwn } from '@weasel-js/registry';
 import {
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
   prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
@@ -96,7 +96,7 @@ function holds(leaf: PrefLeaf, value: unknown): boolean {
     case 'union': {
       if (!isPlainObject(value)) return false;
       if (prefLeafLacks(leaf) !== undefined) return true;
-      if (markOf(value) && getOwn(value, (leaf as PrefUnion).tag) === undefined) return true;
+      if (markOf(value) && prefObjectField(value, (leaf as PrefUnion).tag) === undefined) return true;
       const variant = prefVariantOf(leaf as PrefUnion, value);
       return variant !== undefined && fieldsHold(variant[1], value, (leaf as PrefUnion).tag);
     }
