@@ -69,7 +69,7 @@ export const CLIP_TRACK: CoverageByKind<ClipSampledTrack>['sampled'] = {
   target: 'kept', keys: 'kept',
   label: { inert: 'names the track where it is edited' },
   interpolate: { lost: 'goes between its keys by a function of its own, which Lottie cannot; it goes straight' },
-  weight: { lost: 'is weighed against other tracks, which Lottie cannot; it is written whole', unless: (v) => v === 1 },
+  weight: 'warned',
   axes: { inert: 'an opacity and a trim edge have one axis' },
   // A track that adds is skipped by the plan, which warns of it.
   composite: 'warned',

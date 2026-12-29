@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { smilKind, smilValue, type SmilKind } from '../smil/smilValues';
-import { valueText } from './plan';
+import { clipTimingOf, valueText } from './plan';
 
 /** A property of each kind, and raw values of it: every kind is here, so a new one cannot drift unseen. */
 const SAMPLES: Record<SmilKind, [prop: string, raws: string[]]> = {
@@ -34,4 +34,8 @@ describe('valueText', () => {
     expect(valueText('display', 1)).toBe('inline');
     expect(valueText('stroke-dasharray', [])).toBe('none');
   });
+});
+
+it('exports zero requested loops as one pass', () => {
+  expect(clipTimingOf({ version: 1, duration: 1000, tracks: [], loop: 0 }).passes).toBe(1);
 });

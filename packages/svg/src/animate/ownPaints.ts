@@ -2,15 +2,20 @@
 import type { Clip } from '@weasel-js/animator';
 import type { SvgNode } from '../types';
 
-/** The nodes under `nodes` whose own `fill` or `stroke` is `none`, as `<id>.<property>`. */
-function unpaintedIn(nodes: readonly SvgNode[], out = new Set<string>()): Set<string> {
+interface Unpainted { fill: boolean; stroke: boolean }
+
+/** The nodes under `nodes` whose effective `fill` or `stroke` is `none`, as `<id>.<property>`. */
+function unpaintedIn(nodes: readonly SvgNode[], out = new Set<string>(), above: Unpainted = { fill: false, stroke: true }): Set<string> {
   for (const n of nodes) {
-    if (n.kind === 'group') unpaintedIn(n.children, out);
-    if (n.id === undefined || n.kind === 'image') continue;
-    // Text holds the kit's own paints, where null is a fill of none.
-    if (n.kind === 'text' ? n.fill === null : n.fill?.kind === 'none') out.add(`${n.id}.fill`);
-    // A group with no stroke states none, and takes what is around it.
-    if (!n.stroke ? n.kind !== 'group' : n.kind !== 'text' && n.stroke.paint.kind === 'none') out.add(`${n.id}.stroke`);
+    if (n.kind === 'image') continue;
+    const ownFill = n.kind === 'text' ? n.fill === null : n.fill?.kind === 'none';
+    const ownStroke = !n.stroke || (n.kind !== 'text' && n.stroke.paint.kind === 'none');
+    const fill = n.inherits?.fill || (n.kind === 'group' && !n.fill) ? above.fill : ownFill;
+    const stroke = n.inherits?.stroke || (n.kind === 'group' && !n.stroke) ? above.stroke : ownStroke;
+    if (n.kind === 'group') unpaintedIn(n.children, out, { fill, stroke });
+    if (n.id === undefined) continue;
+    if (fill) out.add(`${n.id}.fill`);
+    if (stroke) out.add(`${n.id}.stroke`);
   }
   return out;
 }

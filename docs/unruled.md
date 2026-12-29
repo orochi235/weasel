@@ -842,6 +842,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   property, and in Lottie, it is skipped with a warning. One that never moves is written as an animation holding its
   value. Under reduced motion, a node with one is shown its end by running its animations to the end of one pass
   (`animation-delay`), since an amount added is no value by itself (svg.animate D55).
+
+## Audit scour fix 2496 (2026-12-29): animated SVG export
+
+- 2026-12-29 (the ruling's direction, scour fix 2496): CSS export cuts a mixed-unit length tween with a `calc()` sum,
+  so the browser can resolve each term against its reference size when the animation plays. Automatic framing
+  resolves those sums using its existing unit rules. `parseSvg` does not evaluate these sums on re-import
+  (`svg.animate~b1` D105).
+
+- 2026-12-29 (the ruling's direction, scour fix 2496): Animated SVG and Lottie export omit zero-weight
+  tracks. A constant numeric weight scales a supported additive delta. Other weights besides one skip the
+  track with a warning, including weights on replacing trim edges (`svg.animate~b2` D95 and D88).
+
 ## Audit scour fix 1887 (2026-12-25): labkit's scene trials
 
 - 2026-12-25 (the ruling's direction, scour fix 1887): a trial's reported tool keys are held per owner, the newest

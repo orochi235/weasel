@@ -24,6 +24,16 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-opacity')).toBe(' 0% { opacity: 0; animation-timing-function: linear } 100% { opacity: 1 }');
   });
 
+  it('keeps distinct early offsets in a long pass', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.opacity': [{ t: 0, value: 0 }, { t: 100, value: 1 }, { t: 101, value: 0.5 }],
+    }, { duration: 1e12 }));
+    const offsets = [...keyframes(out, 'a-opacity').matchAll(/([\d.e+-]+)% \{/g)].map((m) => Number(m[1]));
+    expect(offsets).toHaveLength(4);
+    expect(offsets[1] * 1e10).toBeCloseTo(100, 8);
+    expect(offsets[2] * 1e10).toBeCloseTo(101, 8);
+  });
+
   it('writes a bounce as a keyframe at each contact and peak, each eased by a quad bezier', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 1 }, { t: 1000, value: 0, easing: 'easeInBounce' }] }));
     const frames = keyframes(out, 'a-opacity');
@@ -159,6 +169,30 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-stroke-width')).toMatch(/0% \{ stroke-width: \+20px;.*100% \{ stroke-width: 30px \}/);
   });
 
+  it('repeats shorter dash patterns when cutting a tween', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.stroke-dasharray': [{ t: 0, value: [4, 2] }, { t: 1000, value: [8, 4, 2, 4] }],
+    }, { duration: 500 }));
+    expect(keyframes(out, 'a-stroke-dasharray')).toContain('100% { stroke-dasharray: 6 3 3 3 }');
+  });
+
+  it('keeps the hue when cutting a fade to transparent', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.fill': [{ t: 0, value: [1, 0, 0, 1] }, { t: 1000, value: [0, 0, 0, 0] }],
+    }, { duration: 500 }));
+    expect(keyframes(out, 'a-fill')).toContain('100% { fill: rgba(255, 0, 0, 0.5) }');
+  });
+
+  it('writes and frames a cut between a font-relative length and pixels', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.stroke-width': [{ t: 0, value: '0.1em' }, { t: 1000, value: '6px' }],
+    }, { duration: 500 }), { onWarn: (m) => { warnings.push(m); } });
+    expect(keyframes(out, 'a-stroke-width')).toContain('100% { stroke-width: calc(0.05em + 3px) }');
+    expect(out).toContain('viewBox="0 -1.9 50 3.8"');
+    expect(warnings).toEqual([]);
+  });
+
   it('cuts a color or length tween at the value it shows there, rather than holding its first', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({
       'a.stroke': [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }],
@@ -243,6 +277,20 @@ describe('serializeCssAnimatedSvg', () => {
     const out = serializeCssAnimatedSvg([group], clipOf({ 'g.stroke-linecap': [{ t: 0, value: 'butt' }, { t: 1000, value: 'square' }] }));
     expect(/<path id="own"[^>]*>/.exec(out)?.[0]).toContain('stroke-linecap="butt"');
     expect(/<path id="takes"[^>]*>/.exec(out)?.[0]).not.toContain('stroke-linecap');
+  });
+
+  it.each(['replace', 'add'] as const)('keeps a constant replacement above an earlier %s animation', (composite) => {
+    const out = serializeCssAnimatedSvg([path('a')], {
+      version: 1,
+      tracks: [
+        { kind: 'sampled', target: 'a.opacity', composite, keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] },
+        { kind: 'sampled', target: 'a.opacity', composite: 'replace', keys: [{ t: 0, value: 0.4 }] },
+      ],
+    }, { reducedMotion: 'end' });
+    expect(keyframes(out, 'a-opacity-2')).toContain('100% { opacity: 0.4 }');
+    expect(out).toContain('animation: a-opacity 1000ms linear 1 both, a-opacity-2 1000ms linear 1 both');
+    if (composite === 'add') expect(out).toContain('animation-composition: add, replace');
+    else expect(out).toContain('animation: none; opacity: 1; opacity: 0.4');
   });
 
   it('writes a track that adds onto the one beneath it with animation-composition, and skips one whose kind does not add', () => {
