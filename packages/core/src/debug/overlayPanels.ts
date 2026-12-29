@@ -127,23 +127,38 @@ export interface OverlayPanels {
   viewport?: readonly string[];
 }
 
-/**
- * Place the panels against `dims` and emit them. The frame panel takes the top-left corner and the layer list the
- * top-right while both fit side by side; when they would meet, the layer list goes below the frame panel. No panel
- * starts left of the margin: a layer row too wide for the canvas keeps its start and loses its tail to an ellipsis,
- * and the frame panel cuts a long layer id before its numbers (`framePanelLines`). The viewport readout takes the
- * bottom-left and is emitted last, so nothing covers it.
- */
+function rowsThatFit(height: number): number {
+  return Math.max(0, Math.floor((height - PAD_Y * 2) / LINE_H));
+}
+
+function fitRows(lines: readonly string[], capacity: number, keep = 0): readonly string[] {
+  if (capacity < keep || capacity === 0) return [];
+  if (lines.length <= capacity) return lines;
+  if (capacity === keep) return lines.slice(0, keep);
+  const shown = capacity - 1;
+  return [...lines.slice(0, shown), `… ${lines.length - shown} more`];
+}
+
+/** Fit panel rows within the canvas, reserving the bottom-left for viewport feedback. */
 export function emitPanels(out: DrawCommand[], panels: OverlayPanels, dims: Dims, theme: DebugTheme): void {
-  // Left-anchored panels keep their start past a narrow canvas's right edge; the right-anchored list is cut to fit.
-  const { frame, viewport } = panels;
-  const layers = panels.layers?.length ? clipLines(panels.layers, panelChars(dims)) : undefined;
-  const frameRight = frame ? MARGIN + panelWidth(frame) : 0;
-  if (layers) {
-    const x = Math.max(MARGIN, dims.width - panelWidth(layers) - MARGIN);
-    const y = frame && x < frameRight + MARGIN ? MARGIN + panelHeight(frame) + MARGIN : MARGIN;
-    emitTextPanel(out, layers, x, y, theme.layerText, theme.layerTextBg);
-  }
-  if (frame) emitTextPanel(out, frame, MARGIN, MARGIN, theme.fpsText, theme.fpsTextBg);
-  if (viewport) emitTextPanel(out, viewport, MARGIN, dims.height - panelHeight(viewport) - MARGIN, theme.viewport, theme.layerTextBg);
+  const chars = panelChars(dims);
+  const bottom = dims.height - MARGIN;
+  const viewport = clipLines(panels.viewport ?? [], chars);
+  const viewportY = bottom - panelHeight(viewport);
+  const hasViewport = viewport.length > 0 && viewportY >= MARGIN;
+  const viewportRight = hasViewport ? MARGIN + panelWidth(viewport) : 0;
+  const limitAt = (x: number) => x < viewportRight + MARGIN && hasViewport ? viewportY - MARGIN : bottom;
+  const frameRows = panels.frame ?? [];
+  const layerRows = clipLines(panels.layers ?? [], chars);
+  const layersX = Math.max(MARGIN, dims.width - panelWidth(layerRows) - MARGIN);
+  const stacked = frameRows.length > 0 && layersX < 2 * MARGIN + panelWidth(frameRows);
+  const frameCapacity = rowsThatFit(limitAt(MARGIN) - MARGIN);
+  const frameMinimum = Math.min(4, frameRows.length);
+  const roomForLayers = stacked && layerRows.length > 0 && frameCapacity > frameMinimum + 1;
+  const frame = fitRows(frameRows, frameCapacity - (roomForLayers ? 2 : 0), frameMinimum);
+  const layersY = stacked && frame.length ? 2 * MARGIN + panelHeight(frame) : MARGIN;
+  const layers = fitRows(layerRows, rowsThatFit(limitAt(layersX) - layersY));
+  if (layers.length) emitTextPanel(out, layers, layersX, layersY, theme.layerText, theme.layerTextBg);
+  if (frame.length) emitTextPanel(out, frame, MARGIN, MARGIN, theme.fpsText, theme.fpsTextBg);
+  if (hasViewport) emitTextPanel(out, viewport, MARGIN, viewportY, theme.viewport, theme.layerTextBg);
 }
