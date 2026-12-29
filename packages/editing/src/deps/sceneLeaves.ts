@@ -114,9 +114,8 @@ export function createSceneBooleansAdapter(
     },
     getOutline: (id) => {
       const source = sourceOf(reads, id);
-      // A path leaf that is not a free one (derived) is no operand, and has no outline to fall back on.
-      return source && (source.node.data as { path?: unknown } | null)?.path === undefined
-        ? sceneNodeOutline(reads.scene(), id)
+      return source && !source.path && !source.node.derivePath && !source.node.derivePose
+        ? sceneNodeOutline(source.scene, id)
         : undefined;
     },
     getStrokeFrame: (id) => {
