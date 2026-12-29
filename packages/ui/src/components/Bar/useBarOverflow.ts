@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, useCommittedElement, useLatest } from '@weasel-js/react';
-import { compositeKey } from '@weasel-js/registry';
 import { hasLayoutBox } from '../Slider/useBoxes';
 import { contentLength, gapPx, laidOut, layoutLength } from '../Along/layoutWidth';
 import { rewatch, type Watch } from '../Along/useItemLengths';
@@ -71,7 +70,6 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   const ownMenu = useState(false);
   const fold = useBarFold(items, { on, step, hold: options.hold, menu: options.menu ?? ownMenu }, measured ?? NOTHING);
   const keys = useLatest(items.map((item) => item.key));
-  const drawn = compositeKey([...items, ...fold.line, ...fold.lane].map((item) => item.key));
   // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
   const el = useCommittedElement(bar);
 
@@ -96,14 +94,18 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
       watching.current = null;
     };
   }, [on, el, vertical, keys, atFull]);
+  useLayoutEffect(() => {
+    const now = watching.current;
+    if (now?.watch && el !== null && rewatch(now.watch, [el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)])) {
+      now.measure();
+    }
+  });
   // `settled` too: the bar takes its natural length once every item is measured, which gives its line that room. Each
   // step of a fit scope reads the line again at the forms it shows.
   useLayoutEffect(() => {
     const now = watching.current;
-    if (now === null || el === null) return;
-    if (now.watch !== null) rewatch(now.watch, [el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)]);
-    now.measure();
-  }, [on, el, drawn, fold.settled, vertical, lead, step]);
+    now?.measure();
+  }, [on, el, fold.settled, vertical, lead, step]);
 
   if (!on || measured === null) return { ...fold, bar, natural: undefined, least: undefined, sizes: undefined };
   const { sizes, full, more, room, lead: ahead, frame } = measured;
