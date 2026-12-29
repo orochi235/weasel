@@ -171,3 +171,14 @@ it('combines a visible target with an invisible required probe', () => {
     expect(result.satisfied).toEqual(candidates);
   }
 });
+
+it.each([{ y: 0, a: 0, b: 101 }, { y: 1, a: 50, b: 100 }, { y: 1, a: 0, b: 100 }])(
+  'respects perspective reach limits including zero ($a px, y = $y)', ({ y, a, b }) => {
+    const depth = cand({ at: [0, 0, 2], dirs: [[1, 0, 0], [0, 1, 0]] }, { reachPx: a });
+    const level = cand({ at: [6, 2 * y + y, 2], dirs: [[1, 0, 0], [0, 0, 1]] }, { probe: 'p', reachPx: b });
+    const result = resolveSnap(problem3([depth, level], {
+      input: full3, probes: [{ id: 'o', at: [0, 0, 1], role: 'origin' }, { id: 'p', at: [6, 2 * y, 2], role: 'origin' }], toScreen: perspective(100),
+    }));
+    expect(result.members).toHaveLength(y === 1 && a === 0 ? 1 : 2);
+  },
+);

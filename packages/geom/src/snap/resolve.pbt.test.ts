@@ -4,7 +4,8 @@ import * as fc from 'fast-check';
 import { distance } from '../points';
 import { eighth, runs, timeoutFor } from '../pbt.fixture';
 import { nearestInSpan, nearestInSpanOf, type Span } from './boundedSpan';
-import { flatDim, intersectFlats, nearestOnFlat, solveLeastSquares, type Flat, type Vec } from './flat';
+import { flatDim, intersectFlats, nearestOnFlat, type Flat, type Vec } from './flat';
+import { minNormSolve } from './minNorm';
 import { resolveSnap, type SnapCandidate, type SnapProblem } from './resolve';
 
 const RUNS = runs(300);
@@ -108,16 +109,17 @@ describe('resolveSnap in perspective', () => {
   const start = fc.tuple(eighth(4), eighth(4), fc.integer({ min: 8, max: 56 }).map((v) => v / 8));
   const planted = fc.record({
     probes: fc.array(start, { minLength: 2, maxLength: 3 }), move: fc.tuple(eighth(1), eighth(1), eighth(0.5)),
+    exact: fc.boolean(),
     normals: fc.shuffledSubarray([0, 1, 2], { minLength: 2, maxLength: 2 }),
   });
 
   it('meets planes that some one move meets with every probe in its reach', async () => {
-    await fc.assert(fc.property(planted, ({ probes, move, normals }) => {
+    await fc.assert(fc.property(planted, ({ probes, move, normals, exact }) => {
       const candidates = normals.map((n, i): SnapCandidate<null> => {
         const at = plus(probes[i]!, move);
         return {
           probe: `p${i}`, locus: { at, dirs: axes.filter((_, k) => k !== n) }, source: 's', order: i, tier: 'target',
-          reachPx: distance(toScreen(at), toScreen(probes[i]!)) * 1.01 + 0.1,
+          reachPx: distance(toScreen(at), toScreen(probes[i]!)) * (exact ? 1 : 1.01) + (exact ? 0 : 0.1),
         };
       });
       const got = resolveSnap({
@@ -139,7 +141,7 @@ function nearestByEveryCase(f: Flat, p: Vec, span: Span): number {
     const u = pick.map((c, j) => (c === 0 ? 0 : span[j]![c - 1]!));
     const at = (v: readonly number[]) => f.at.map((x, i) => f.dirs.reduce((s, d, j) => s + v[j]! * d[i]!, x));
     const free = [...pick.keys()].filter((j) => pick[j] === 0);
-    solveLeastSquares(free.map((j) => f.dirs[j]!), minus(p, at(u))).forEach((x, n) => { u[free[n]!] = x; });
+    minNormSolve(free.map((j) => f.dirs[j]!), minus(p, at(u)), 1e-12).forEach((x, n) => { u[free[n]!] = x; });
     if (free.every((j) => u[j]! >= span[j]![0] && u[j]! <= span[j]![1])) best = Math.min(best, distance(at(u), p));
   }
   return best;

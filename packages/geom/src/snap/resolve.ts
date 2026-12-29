@@ -5,6 +5,7 @@ import { nearestOnFlat, flatDim, intersectFlats, isFiniteVec, type Flat, type Ve
 import { nearestInSpan } from './boundedSpan';
 import { distance } from '../points';
 import { screenMetric, type ScreenMetric } from './screenMetric';
+import { SAME_PX } from './reachFit';
 
 /** A `fallback` candidate holds only the axes no `target` claims. */
 export type SnapTier = 'target' | 'fallback';
@@ -95,9 +96,6 @@ interface Combo<M> {
 
 const DEFAULT_POOL = 24;
 const DEFAULT_EPS = 1e-6;
-/** Screen displacements closer than this rank as equal, so order decides. */
-const SAME_PX = 1e-9;
-
 const plus = (a: Vec, b: Vec): Vec => a.map((v, i) => v + b[i]);
 const minus = (a: Vec, b: Vec): Vec => a.map((v, i) => v - b[i]);
 
@@ -126,7 +124,7 @@ function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, metric: ScreenMetric
       for (const { c, probe } of limited) {
         if (c.required || !(c.reachPx < Infinity)) continue;
         reach.set(probe, Math.min(c.reachPx, reach.get(probe) ?? Infinity));
-        past ||= !(measure.move(c.probe, probe, least) <= c.reachPx);
+        past ||= !(measure.move(c.probe, probe, least) <= c.reachPx + SAME_PX);
       }
       if (!past) return least;
       const probes = [...new Set([...reach.keys(), ...moving.map((l) => l.probe)])];
@@ -160,7 +158,7 @@ function meets<M>({ c, own }: { c: SnapCandidate<M>; own: Flat }, delta: Vec, ep
 function reached<M>(m: Measure, c: SnapCandidate<M>, probe: Vec, delta: Vec, reachAt: Vec = delta): number | null {
   const measured = m.move(c.probe, probe, c.tier === 'target' ? reachAt : delta);
   if (!c.required) {
-    if (!(measured <= c.reachPx)) return null;
+    if (!(measured <= c.reachPx + SAME_PX)) return null;
     if (c.tier === 'target' && reachAt !== delta && Number.isNaN(m.move(c.probe, probe, delta))) return null;
   }
   return Number.isNaN(measured) ? Infinity : measured;

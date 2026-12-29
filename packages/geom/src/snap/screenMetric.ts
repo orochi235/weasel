@@ -3,6 +3,7 @@
 import { dotv, isFiniteVec, nearestOnFlat, normv, orthonormalize, type Flat, type Vec } from './flat';
 import { COLLAPSED, nearestInSpanOf, type Pull, type Span } from './boundedSpan';
 import { minNormSolve } from './minNorm';
+import { fitReach, SAME_PX, type ReachFit } from './reachFit';
 import { distance } from '../points';
 import { lerp } from '../scalar';
 
@@ -21,11 +22,6 @@ const MAX_STEPS = 128;
 /** The furthest a perspective search moves, in world units. Where the nearest place on screen is at the horizon it would
  *  go on until rounding took it off the flat. */
 const FURTHEST = 1e8;
-/** How many times one linear picture weighs the probes anew, looking for the move that evens out their ratios, and how
- *  close to the least largest ratio a search stops. */
-const MAX_WEIGHINGS = 40;
-const EVEN_TOL = 1e-4;
-
 /** Nearest points in δ-space, measured by how far they move probes on screen. Points a view draws as one are told
  *  apart by world distance, which also serves where a position on screen is not finite. */
 export interface ScreenMetric {
@@ -60,7 +56,7 @@ export function screenMetric(toScreen: ToScreen, at: Vec): ScreenMetric {
   return {
     near: (f, from, probes) => (f.dirs.length === 0 ? f.at : nearest(from, probes, (pull) => nearestUnder(f, from, pull))!),
     nearInReach: (f, start, from, probes, reachPx) => (affine || f.dirs.length === 0 ? start
-      : evenly(toScreen, step, start, from, probes, reachPx, (pull) => nearestUnder(f, start, pull))),
+      : evenly(toScreen, step, f, start, from, probes, reachPx)),
     nearInSpan: (f, span, within, from, probes, eps) =>
       nearest(from, probes, (pull) => nearestInSpanOf(f, from, span, { within, pull, eps })),
   };
@@ -88,69 +84,37 @@ function pullOf(parts: readonly (readonly Vec[])[], ref: Vec, rest: Vec): Pull |
   return { cols: cols.map((c) => c.map((v) => v / most)), ref, rest: rest.map((v) => v / most) };
 }
 
-/** A probe's screen position at the move being bettered, less where it should be, and the view's linear part there, both
- *  over its reach. */
-interface Pulled {
-  off: Vec;
-  part: readonly Vec[];
-}
-
-/** {@link ScreenMetric.nearInReach}. The moves that keep one probe within a distance on screen are a convex set, so the
- *  largest ratio has one valley: a step toward the least one linear picture gives, cut short until it is lower. */
+/** Solve the reach constraints in one linear picture at a time, keeping only improvements in the actual view. */
 function evenly(
-  toScreen: ToScreen, step: number, start: Vec, from: Vec, probes: readonly Vec[], reachPx: readonly number[],
-  solve: (pull: Pull | null) => Vec,
+  toScreen: ToScreen, step: number, flat: Flat, start: Vec, from: Vec, probes: readonly Vec[], reachPx: readonly number[],
 ): Vec {
-  const home = probes.map((q) => toScreen(plus(q, from)));
+  const limited = probes.slice(0, reachPx.length);
+  const home = limited.map((q) => toScreen(plus(q, from)));
   const tried = (at: Vec): Trial => {
-    const drawn = probes.map((q) => toScreen(plus(q, at)));
-    const ratios = drawn.map((d, k) => (k < reachPx.length ? distance(d, home[k]!) / reachPx[k]! : 0 * distance(d, home[k]!)));
+    const drawn = limited.map((q) => toScreen(plus(q, at)));
+    const ratios = drawn.map((d, k) => distance(d, home[k]!) / Math.max(SAME_PX, reachPx[k]!));
     const gap = distance(at, from) <= FURTHEST ? Math.max(...ratios) : Infinity;
     return { at, drawn: drawn.flat(), gap: Number.isFinite(gap) ? gap : Infinity };
   };
   let now = tried(start);
   for (let i = 0; i < MAX_STEPS && now.gap < Infinity; i++) {
-    const pulled: Pulled[] = [];
-    for (const [k, r] of reachPx.entries()) {
-      const part = linearPart(toScreen, plus(probes[k]!, now.at), step);
+    const pulled: ReachFit[] = [];
+    for (const [k, reach] of reachPx.entries()) {
+      const world = plus(limited[k]!, now.at);
+      const part = linearPart(toScreen, world, step);
       if (!part) return now.at;
-      const drawn = toScreen(plus(probes[k]!, now.at));
-      pulled.push({ off: drawn.map((v, j) => (v - home[k]![j]!) / r), part: part.map((c) => c.map((v) => v / r)) });
+      const off = toScreen(world).map((v, j) => v - home[k]![j]!);
+      pulled.push({ off, part, reach });
     }
-    const to = evenest(pulled, now.at, solve);
+    const to = withinLimit(from, now.at, fitReach(flat, now.at, pulled));
     const next = tried(to);
     const better = next.gap < now.gap ? next : backedOff(tried, now, to);
     if (!better) break;
-    const done = better.gap > now.gap * (1 - EVEN_TOL);
+    const moved = distance(better.drawn, now.drawn);
     now = better;
-    if (done) break;
+    if (moved <= SAME_PX) break;
   }
   return now.at;
-}
-
-/** The move whose largest ratio is least in one linear picture: least squares again and again, each time with more
- *  weight on the probes furthest out. The root of the weighted mean square is a floor under the largest anywhere. */
-function evenest(pulled: readonly Pulled[], at: Vec, solve: (pull: Pull | null) => Vec): Vec {
-  let weights = pulled.map(() => 1 / pulled.length);
-  let best = at;
-  let least = Infinity;
-  for (let i = 0; i < MAX_WEIGHINGS; i++) {
-    const roots = weights.map(Math.sqrt);
-    const pull = pullOf(
-      pulled.map(({ part }, k) => part.map((c) => c.map((v) => v * roots[k]!))), at, pulled.flatMap(({ off }, k) => off.map((v) => -v * roots[k]!)),
-    );
-    if (!pull) break;
-    const to = solve(pull);
-    const ratios = pulled.map(({ off, part }) => normv(off.map((v, j) => part.reduce((s, c, n) => s + c[j]! * (to[n]! - at[n]!), v))));
-    const most = Math.max(...ratios);
-    if (most < least) { best = to; least = most; }
-    const floor = Math.sqrt(weights.reduce((s, w, k) => s + w * ratios[k]! ** 2, 0));
-    if (!(least > floor * (1 + EVEN_TOL))) break;
-    const next = weights.map((w, k) => w * ratios[k]!);
-    const total = next.reduce((s, w) => s + w, 0);
-    weights = next.map((w) => w / total);
-  }
-  return best;
 }
 
 /** A move, where it draws the probes, and how far that is from where they should be: infinite off screen. */
