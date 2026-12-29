@@ -13,10 +13,6 @@ import {
   TRIAL_LAYERS_OP,
   type TrialEditArgs,
 } from '../trial/trialEditOp';
-import type { InstrumentSerializers } from './types';
-
-type Serializer = InstrumentSerializers[string];
-
 /** What a trial's record keeps of its undo across a reload. */
 export interface SavedTrialUndo {
   /** The trial's own history, with each edit's state put through the
@@ -28,23 +24,10 @@ export interface SavedTrialUndo {
 }
 
 /** `history` as a trial's record saves it: undefined with nothing to undo or redo. */
-export function savedTrialHistory(
-  history: History,
-  serializer: Serializer,
-): SerializedHistory | undefined {
+export function savedTrialHistory(history: History): SerializedHistory | undefined {
   const out = history.serialize();
   if (out.undoStack.length === 0 && out.redoStack.length === 0 && !out.branches) return undefined;
-  const serialize = serializer?.serialize;
-  return serialize ? withEditStates(out, (state) => serialize(state)) : out;
-}
-
-/** A saved trial history as it restores: each edit's state put back through `deserialize`. */
-export function restorableTrialHistory(
-  saved: SerializedHistory,
-  serializer: Serializer,
-): SerializedHistory {
-  const deserialize = serializer?.deserialize;
-  return deserialize ? withEditStates(saved, deserialize) : saved;
+  return out;
 }
 
 /** The latest stamp any entry of `saved` holds. */
@@ -88,25 +71,13 @@ export function readSavedTrialEdit(value: unknown): TrialEditArgs | null {
   return value as unknown as TrialEditArgs;
 }
 
-/** `saved`, with `map` run over the state each trial edit holds. */
-function withEditStates(
+/** `saved`, with `map` run over the settings each trial edit holds, a settings step's or a state edit's. */
+export function withEditSettings(
   saved: SerializedHistory,
-  map: (state: unknown, config: unknown) => unknown,
+  map: (settings: TrialSettings) => TrialSettings,
 ): SerializedHistory {
   const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
-    value && 'state' in value && value.state !== undefined
-      ? { ...value, state: map(value.state, value.config) }
-      : value;
-  return withTrialEdits(saved, (args) => (args.fields === 'edit' ? withSides(args, side) : args));
-}
-
-/** `saved`, with `map` run over the config each trial edit holds, a settings step's or a state edit's. */
-export function withEditConfigs(
-  saved: SerializedHistory,
-  map: (config: unknown) => unknown,
-): SerializedHistory {
-  const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
-    value && 'config' in value ? { ...value, config: map(value.config) } : value;
+    value ? { ...value, ...map(value) } : value;
   return withTrialEdits(saved, (args) => withSides(args, side));
 }
 

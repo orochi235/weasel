@@ -11,9 +11,8 @@ interface Held {
   /** What each trial's last unmounted history saved, until another mounts, the trial restarts
    *  its undo or it closes, with the stop of the listeners that drop it. */
   parked: Map<string, { data: unknown; from: TrialHistorySource; off: () => void }>;
-  /** The history each trial held as its undo restarted, whose steps are of the state the restart replaced: none
-   *  of it is saved while the mark stands. */
-  withheld: Map<string, TrialHistorySource>;
+  /** The history of a replaced state, and what takes its place until the source is ready again. */
+  retired: Map<string, { source: TrialHistorySource; save: 'record' | 'none' }>;
   steps: Emitter<[trialId: string]>;
 }
 
@@ -27,7 +26,7 @@ function held(store: object): Held {
   const fresh: Held = {
     sources: new Map(),
     parked: new Map(),
-    withheld: new Map(),
+    retired: new Map(),
     steps: createEmitter(),
   };
   byStore.set(store, fresh);
@@ -91,7 +90,7 @@ export function holdOwnUndo(
   const h = held(store);
   const parked = h.parked.get(trialId);
   h.sources.set(trialId, source);
-  h.withheld.delete(trialId);
+  h.retired.delete(trialId);
   unpark(h, trialId);
   if (adopt && parked && parked.from !== source && parked.data !== undefined) {
     restoringOwnUndo(() => adopt(parked.data));
@@ -103,11 +102,13 @@ export function holdOwnUndo(
     if (restoring > 0) {
       owed = false;
       // What was restored or cleared into it is saved already, and holds no step of a replaced state.
-      if (h.withheld.get(trialId) === source) h.withheld.delete(trialId);
+      if (h.retired.get(trialId)?.source === source) h.retired.delete(trialId);
     }
     // Under a restore the baseline still moves, so the step after it is told from what was restored.
     if (!stepped() || restoring > 0) return;
     if (loading === 0) {
+      if (h.retired.get(trialId)?.save === 'record' && h.sources.get(trialId) === source)
+        h.retired.delete(trialId);
       h.steps.emit(trialId);
       return;
     }
@@ -123,11 +124,12 @@ export function holdOwnUndo(
     owed = false;
     if (h.sources.get(trialId) !== source) return;
     h.sources.delete(trialId);
-    const withheld = h.withheld.get(trialId) === source;
-    h.withheld.delete(trialId);
+    const retired = h.retired.get(trialId);
+    h.retired.delete(trialId);
+    if (retired?.save === 'record') return;
     if (!source.serialize || !store.getState().trials.some((t) => t.id === trialId)) return;
     // Serialized before anything is subscribed, so a serializer that throws leaves no listener behind.
-    const data = withheld ? undefined : source.serialize();
+    const data = retired ? undefined : source.serialize();
     const offRestart = onTrialRestart(store, trialId, () => unpark(h, trialId));
     const offClose = store.subscribe((s) => {
       if (!s.trials.some((t) => t.id === trialId)) unpark(h, trialId);
@@ -155,14 +157,14 @@ export function restartingOwnUndo(store: object, trialId: string, restart: () =>
   const h = held(store);
   unpark(h, trialId);
   const source = h.sources.get(trialId);
-  if (source) h.withheld.set(trialId, source);
+  if (source) h.retired.set(trialId, { source, save: 'none' });
   try {
     restart();
   } finally {
     // The trial's restart listeners clear it too; this empties it where none is listening, and tells no one.
-    if (source?.clear && h.withheld.get(trialId) === source) {
+    if (source?.clear && h.retired.get(trialId)?.source === source) {
       restoringOwnUndo(() => source.clear?.());
-      h.withheld.delete(trialId);
+      h.retired.delete(trialId);
     }
   }
 }
@@ -177,7 +179,12 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
   for (const { id, undo } of replaced) {
     unpark(h, id);
     const source = h.sources.get(id);
-    if (undo?.own === undefined && source?.clear) restoringOwnUndo(() => source.clear?.());
+    if (!source) continue;
+    h.retired.set(id, { source, save: 'record' });
+    if (undo?.own === undefined && source.clear) {
+      restoringOwnUndo(() => source.clear?.());
+      h.retired.delete(id);
+    }
   }
 }
 
@@ -187,8 +194,11 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
 export function ownUndoOf(store: object, trialId: string): { data: unknown } | undefined {
   const h = byStore.get(store);
   const source = h?.sources.get(trialId);
-  if (source)
-    return { data: h?.withheld.get(trialId) === source ? undefined : source.serialize?.() };
+  if (source) {
+    const retired = h?.retired.get(trialId);
+    if (retired?.save === 'record') return undefined;
+    return { data: retired ? undefined : source.serialize?.() };
+  }
   const parked = h?.parked.get(trialId);
   return parked && { data: parked.data };
 }

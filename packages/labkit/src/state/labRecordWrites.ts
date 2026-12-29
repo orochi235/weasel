@@ -1,3 +1,4 @@
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { RecordCache } from '@weasel-js/storage';
 import { CURRENT_DOCUMENT_VERSION } from './document';
 import {
@@ -6,6 +7,7 @@ import {
   type LabMeta,
   META_RECORD,
   saveRecord,
+  storedOrder,
   trialRecord,
   trialValuesPrefix,
   UNDOCK_RECORD,
@@ -34,6 +36,13 @@ export function nextOrderIn(orders: ReadonlyMap<string, number>): number {
   return max + 1;
 }
 
+export function writeTrialOrder(records: RecordCache, id: string, order: number): void {
+  const name = trialRecord(id);
+  const stored = records.get(name);
+  if (isPlainObject(stored) && storedOrder(stored) !== order)
+    records.set(name, { ...stored, order });
+}
+
 function writeMeta(records: RecordCache, mode: LabMode): void {
   records.set(META_RECORD, { version: CURRENT_DOCUMENT_VERSION, mode } satisfies LabMeta);
 }
@@ -47,7 +56,7 @@ function persistedFieldsDiffer(a: TrialRecord, b: TrialRecord): boolean {
   if (a === b) return false;
   const fields = [...Object.keys(a), ...Object.keys(b)] as (keyof TrialRecord)[];
   for (const key of new Set(fields)) {
-    if (key !== 'history' && !Object.is(a[key], b[key])) return true;
+    if (key !== 'history' && !Object.is(getOwn(a, key), getOwn(b, key))) return true;
   }
   return false;
 }
@@ -63,14 +72,24 @@ function inOrder(trials: TrialRecord[], orderOf: ReadonlyMap<string, number>): b
   return true;
 }
 
-/** Delete the records of what left `was` for `now`, and a trial's place in `orderOf`: each one was discarded. */
+/** Delete discarded records and their order, preserving the records of replacements. */
 function deleteDiscarded(
   records: RecordCache,
-  now: UnreadableRecord[],
+  state: PersistedState,
   was: UnreadableRecord[],
   orderOf: Map<string, number>,
 ): boolean {
-  const gone = now === was ? [] : was.filter((u) => !now.includes(u));
+  const now = state.unreadable;
+  const gone =
+    now === was
+      ? []
+      : was.filter(
+          ({ kind, id }) =>
+            !now.some((u) => u.kind === kind && u.id === id) &&
+            !(kind === 'trial' ? state.trials : state.savedSnapshots).some(
+              (record) => record.id === id,
+            ),
+        );
   for (const { kind, id } of gone) {
     if (kind === 'trial') {
       deleteTrialRecords(records, id);
@@ -107,16 +126,13 @@ function writeTrialChanges(
       wrote = true;
     }
   } else {
-    // A reorder, or a trial inserted mid-list: renumber them all, but rewrite only those it moved or that
-    // changed, since this tab's copy of the rest may be older than another tab's.
+    for (const [i, t] of now.entries()) orderOf.set(t.id, i);
     for (const [i, t] of now.entries()) {
       const old = before.get(t.id);
-      const moved = orderOf.get(t.id) !== i;
-      orderOf.set(t.id, i);
-      if (!moved && old && !persistedFieldsDiffer(old, t)) continue;
-      writeTrial(t);
-      wrote = true;
+      if (!old || persistedFieldsDiffer(old, t)) writeTrial(t);
+      else writeTrialOrder(records, t.id, i);
     }
+    wrote = true;
   }
   return wrote;
 }
@@ -152,7 +168,7 @@ export function writeStoreChanges(
   orderOf: Map<string, number>,
   writeTrial: (trial: TrialRecord) => void,
 ): void {
-  let wrote = deleteDiscarded(records, state.unreadable, prev.unreadable, orderOf);
+  let wrote = deleteDiscarded(records, state, prev.unreadable, orderOf);
   if (state.trials !== prev.trials) {
     wrote = writeTrialChanges(records, state.trials, prev.trials, orderOf, writeTrial) || wrote;
   }

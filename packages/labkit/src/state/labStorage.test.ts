@@ -30,3 +30,22 @@ describe('holdRecords', () => {
     await second.close();
   });
 });
+
+it('waits for the final write when the adapter reopens the cache synchronously', async () => {
+  const memory = createMemoryAdapter();
+  let reopening: ReturnType<typeof holdRecords> | undefined;
+  const storage = {
+    ...memory,
+    set: (key: string, value: unknown) => {
+      reopening ??= holdRecords(storage, 'p:');
+      return memory.set(key, value);
+    },
+  };
+  const first = await holdRecords(storage, 'p:');
+  first.set('value', 'saved');
+  await first.close();
+  const second = await reopening;
+  expect(second?.writable).toBe(true);
+  expect(second?.get('value')).toBe('saved');
+  await second?.close();
+});

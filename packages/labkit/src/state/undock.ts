@@ -1,6 +1,7 @@
 import { isPlainObject, setOwn } from '@weasel-js/registry';
 import type { StateCreator } from 'zustand/vanilla';
 import { encodeName } from './labRecords';
+import type { UnreadableRecord } from './types';
 
 /** A sidebar section torn out of its trial, and where it went. */
 export interface UndockedPanel {
@@ -68,26 +69,50 @@ export function undockedPanelsOf(value: unknown): UndockedPanels {
 
 interface HoldsPanels {
   trials: readonly { id: string }[];
+  unreadable: readonly UnreadableRecord[];
   undockedPanels: UndockedPanels;
 }
 
-/** Store middleware: any write that drops a trial from `trials` docks that
- *  trial's panels in the same write, whichever caller made it. */
+function heldTrials(
+  trials: HoldsPanels['trials'],
+  unreadable: HoldsPanels['unreadable'],
+): Set<string> {
+  const ids = new Set(trials.map((trial) => trial.id));
+  for (const record of unreadable) {
+    if (record.kind === 'trial') ids.add(record.id);
+  }
+  return ids;
+}
+
+export function withDepartedPanelsDocked<S extends HoldsPanels>(
+  previous: S,
+  next: Partial<S>,
+): Partial<S> {
+  const trials = next.trials ?? previous.trials;
+  const unreadable = next.unreadable ?? previous.unreadable;
+  if (trials === previous.trials && unreadable === previous.unreadable) return next;
+  const panels = next.undockedPanels ?? previous.undockedPanels;
+  const entries = Object.entries(panels);
+  if (entries.length === 0) return next;
+  const held = heldTrials(previous.trials, previous.unreadable);
+  const staying = heldTrials(trials, unreadable);
+  const kept = entries.filter(
+    ([, panel]) => !held.has(panel.trialId) || staying.has(panel.trialId),
+  );
+  if (kept.length === entries.length) return next;
+  return { ...next, undockedPanels: Object.fromEntries(kept) };
+}
+
+/** Dock a trial's panels when neither a live trial nor its unreadable record remains. */
 export function dockingDepartedTrials<S extends HoldsPanels>(
   init: StateCreator<S>,
 ): StateCreator<S> {
   return (set, get, api) => {
     const docking = ((partial: S | Partial<S> | ((state: S) => S | Partial<S>), replace?: false) =>
-      set((s) => {
-        const next = typeof partial === 'function' ? partial(s) : partial;
-        if (!next.trials || next.trials === s.trials) return next;
-        const staying = new Set(next.trials.map((t) => t.id));
-        const gone = s.trials.filter((t) => !staying.has(t.id));
-        if (gone.length === 0) return next;
-        let panels = next.undockedPanels ?? s.undockedPanels;
-        for (const t of gone) panels = dockPanel(panels, t.id);
-        return { ...next, undockedPanels: panels };
-      }, replace)) as typeof set;
+      set(
+        (s) => withDepartedPanelsDocked(s, typeof partial === 'function' ? partial(s) : partial),
+        replace,
+      )) as typeof set;
     api.setState = docking;
     return init(docking, get, api);
   };

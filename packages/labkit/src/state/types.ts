@@ -166,6 +166,8 @@ export interface CreateLabStoreOptions {
   /** Each instrument's `migrateConfig`, keyed by instrument name, run on a
    *  stored config before its defaults fill it. */
   configMigrations?: Record<string, (stored: unknown) => unknown>;
+  /** Each instrument's `migrateAutoPath`, keyed by instrument name. */
+  autoPathMigrations?: Record<string, (stored: string) => string | undefined>;
   /** Each instrument's resolved config schema, keyed by instrument name. What
    *  a trial's auto paths are read against, away from the lab that would
    *  otherwise supply the rules, and what a stored config's values are
@@ -184,6 +186,7 @@ export interface InstrumentHooks {
   serializers: InstrumentSerializers;
   configDefaults: Record<string, () => unknown>;
   configMigrations: Record<string, (stored: unknown) => unknown>;
+  autoPathMigrations?: CreateLabStoreOptions['autoPathMigrations'];
   configSchemas: Record<string, ResolvedConfig>;
   answers: Record<string, AnswerSource>;
   /** The ids of the tools each instrument declares, keyed by name: a stored trial's tool that its instrument no

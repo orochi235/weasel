@@ -25,10 +25,18 @@ export interface PersistenceProps {
  *  what it holds across a reload. Both props are read once, at mount. */
 export function Persistence({ storageKey, storage, fallback = null, children }: PersistenceProps) {
   useWarnIgnoredChange('<Persistence>', { storageKey, storage });
-  const records = useOpenOnce(async () =>
-    holdRecords(storage ?? (await defaultStorage()), labPrefix(storageKey)),
+  const opened = useOpenOnce(async () => {
+    const records = await holdRecords(storage ?? (await defaultStorage()), labPrefix(storageKey));
+    return {
+      records,
+      readAtOpen: records.writable,
+      whenRead: records.whenRead,
+      close: records.close,
+    };
+  });
+  const read = useRead(opened);
+  if (!opened || !read) return <>{fallback}</>;
+  return (
+    <PersistenceContext.Provider value={opened.records}>{children}</PersistenceContext.Provider>
   );
-  const read = useRead(records, records?.writable ?? false);
-  if (!records || !read) return <>{fallback}</>;
-  return <PersistenceContext.Provider value={records}>{children}</PersistenceContext.Provider>;
 }

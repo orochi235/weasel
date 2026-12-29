@@ -33,12 +33,13 @@ import type { LabDocument, LabMode } from './types';
 export interface ReadLab {
   doc: LabDocument;
   orders: Map<string, number>;
+  hasStoredMode: boolean;
   /** Records to write once the store is bound, so storage holds the lab as it was read. */
   rewrite?: [string, unknown][];
 }
 
 function emptyLab(mode: LabMode): ReadLab {
-  return { doc: emptyDocument(mode), orders: new Map() };
+  return { doc: emptyDocument(mode), orders: new Map(), hasStoredMode: false };
 }
 
 function ordersOf(doc: LabDocument): Map<string, number> {
@@ -77,7 +78,7 @@ function labOfJoined(
     const doc = normalizeDocument(outcome.doc, mode);
     // Stored in the new shape and stamped with the new version, so a tab on the older labkit stops writing.
     const rewrite = outcome.migrated ? recordsOfDocument(doc, joined.orders) : undefined;
-    return { doc, orders: joined.orders, ...(rewrite ? { rewrite } : {}) };
+    return { doc, orders: joined.orders, hasStoredMode: true, ...(rewrite ? { rewrite } : {}) };
   }
   const why =
     outcome.reason === 'future' ? 'are from a newer version of labkit' : 'failed to migrate';
@@ -99,7 +100,7 @@ function labWithoutMeta(records: OwnedRecordCache, mode: LabMode): ReadLab {
   ];
   const joined = held ? documentOfRecords([...ownEntries(records), meta]) : null;
   if (!joined) return emptyLab(mode);
-  return { ...labOfJoined(joined, mode, records), rewrite: [meta] };
+  return { ...labOfJoined(joined, mode, records), hasStoredMode: false, rewrite: [meta] };
 }
 
 /** Fold every old lab whose keys, never encoded, sit among this one's records into records of its own, and forget
@@ -295,7 +296,7 @@ async function foldOldStorageNow(
     );
     records.stopWriting();
   }
-  return { doc, orders: ordersOf(doc) };
+  return { doc, orders: ordersOf(doc), hasStoredMode: true };
 }
 
 /** The lab another open folded while this one read the old storage, which it wrote meta for last:

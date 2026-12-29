@@ -1,7 +1,7 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import { CURRENT_DOCUMENT_VERSION } from './document';
-import { remoteState } from './labRecordReads';
+import { prepareRecordAdoption, remoteState } from './labRecordReads';
 import { META_RECORD, saveRecord, trialRecord, UNDOCK_RECORD } from './labRecords';
 import { createLabStore } from './store';
 
@@ -12,7 +12,7 @@ function lab(...ids: string[]) {
   const store = createLabStore();
   for (const id of ids) store.getState().addTrial(trial(id));
   const records = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p:' });
-  return { state: store.getState(), hooks: store.getState().instrumentHooks, records };
+  return { store, state: store.getState(), hooks: store.getState().instrumentHooks, records };
 }
 
 describe('remoteState', () => {
@@ -30,7 +30,7 @@ describe('remoteState', () => {
   });
 
   it('lists a snapshot another tab saved earlier before one saved here later, as a reload does', () => {
-    const { state, hooks, records } = lab('a');
+    const { store, state, hooks, records } = lab('a');
     const snapshot = (id: string, savedAt: number) => ({
       id,
       name: id,
@@ -48,7 +48,8 @@ describe('remoteState', () => {
       [{ name: saveRecord('early'), value: snapshot('early', 100), origin: 'remote' }],
       new Map([['a', 0]]),
     );
-    expect(next.savedSnapshots?.map((s) => s.id)).toEqual(['early', 'late']);
+    const { patch } = prepareRecordAdoption(store, next);
+    expect(patch.savedSnapshots?.map((s) => s.id)).toEqual(['early', 'late']);
   });
 
   it("takes nothing from a batch that carries a newer labkit's meta, and stops writing", () => {
