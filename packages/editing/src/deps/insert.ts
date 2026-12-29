@@ -14,7 +14,7 @@ import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator,
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { createLayerPlaneLookup, insertSite, minSizeOf, type LayerPlaneOf } from '@weasel-js/core';
 import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
-import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertedNode, MinSize } from '@weasel-js/core';
+import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
   ellipsePath,
@@ -246,7 +246,7 @@ function insertPlacement(registry: ReturnType<typeof useDepRegistry>, readScene:
 
     // Consumer factory wins over the kit default for this kind. It owns the node's
     // data + optional pose; the dep still supplies id/layer/op.
-    const factory = factories ? getOwn(factories, kind) : undefined;
+    const factory = factories ? getOwn(factories as Readonly<Record<string, InsertNodeFactory | undefined>>, kind) : undefined;
     if (factory) {
       const built = factory(box, extras);
       if (built === null) return null;

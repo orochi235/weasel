@@ -37,7 +37,7 @@ describe('createInsert3dDep', () => {
     const handle = insertAction.invoker.start(at(50, 25), { params: { kind: 'polygon', sides: 4 } });
     handle.onMove?.(at(150, 75));
     handle.onEnd?.(at(150, 75), 'commit');
-    vp.camera.target.x += 20;
+    vp.camera.target = { ...vp.camera.target, x: vp.camera.target.x + 20 };
     handle.replay?.({ kind: 'polygon', sides: 8 });
     expect(footprints).toHaveLength(2);
     expect(footprints[1]).toEqual(footprints[0]);

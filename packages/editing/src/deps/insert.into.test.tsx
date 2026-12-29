@@ -79,7 +79,7 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
     const node = (built!.ops[0].args as { node: { parent?: string | null; pose: RectPose } }).node;
     expect(node.parent).toBe(group);
     expect(node.pose).toEqual({ x: 20, y: 20, width: 20, height: 10 });
-    for (const extras of [{ kind: 'polygon', sides: 6 }, { kind: 'star', points: 5, innerRadiusRatio: 0.4 }]) {
+    for (const extras of [{ kind: 'polygon', sides: 6, rotation: 0 }, { kind: 'star', points: 5, innerRadiusRatio: 0.4, rotation: 0 }] as const) {
       const bounds = { x: 40, y: 40, width: 40, height: 40 };
       const ends = { start: { x: 40, y: 40 }, end: { x: 80, y: 80 }, plane };
       const insert = reg.get('insert')!;
@@ -91,11 +91,11 @@ describe('useInsertDepSource: an insert drawn in one parallax plane, landing on 
     const bounds = { x: 40, y: 40, width: 40, height: 40 };
     const ends = { start: { x: 40, y: 40 }, end: { x: 80, y: 80 }, plane };
     let landing: unknown;
-    insert.commit(bounds, { kind: 'polygon', sides: 4 }, {
+    insert.commit(bounds, { kind: 'polygon', sides: 4, rotation: 0 }, {
       ...ends, replayLanding: { kind: 'record', record: (value) => { landing = value; } },
     });
     cameraX = 100;
-    insert.commit(bounds, { kind: 'polygon', sides: 8 }, {
+    insert.commit(bounds, { kind: 'polygon', sides: 8, rotation: 0 }, {
       ...ends, parent: group, plane: { ...plane, offset: { x: -100, y: 0 } }, replayLanding: { kind: 'pinned', value: landing },
     });
     const pose = (ops: Op[]) => (ops[0].args as { node: { pose: RectPose } }).node.pose;
