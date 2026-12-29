@@ -243,7 +243,7 @@ describe('GradientEditor selection', () => {
   it('lands an addition a late caller applies a render after the typed position committed before it', () => {
     const commits: GradientPaint[] = [];
     const editor = (value: GradientPaint) => (
-      <GradientEditor value={value} onChange={(next) => commits.push(next as GradientPaint)} />
+      <GradientEditor value={value} onChange={(next) => { commits.push(next as GradientPaint); }} />
     );
     const { rerender } = renderWithIcons(editor(THREE));
     const position = screen.getByLabelText('Stop 1 position');
@@ -314,7 +314,7 @@ describe('GradientEditor selection', () => {
   it('keeps a delayed removal tied to its own commit after an intervening arrow edit', () => {
     const commits: GradientPaint[] = [];
     const editor = (value: GradientPaint) => (
-      <GradientEditor value={value} onChange={(next) => commits.push(next as GradientPaint)} />
+      <GradientEditor value={value} onChange={(next) => { commits.push(next as GradientPaint); }} />
     );
     const { rerender } = renderWithIcons(editor(THREE));
     act(() => handle(3).focus());

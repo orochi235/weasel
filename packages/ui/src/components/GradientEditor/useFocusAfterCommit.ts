@@ -37,7 +37,13 @@ function correspondingStops(expected: readonly GradStop[], actual: readonly Grad
   for (const index of stopOrder(expected)) {
     if (matches[index] < 0) matches[index] = remainder.next().value!;
   }
-  return expected.some((stop, i) => sameColor(stop, actual[matches[i]])) ? matches : null;
+  let sharedColor = false;
+  for (const [index, stop] of expected.entries()) {
+    const applied = actual[matches[index]];
+    if (sameColor(stop, applied)) sharedColor = true;
+    else if (stop.offset !== applied.offset) return null;
+  }
+  return sharedColor ? matches : null;
 }
 
 export function useFocusAfterCommit(
