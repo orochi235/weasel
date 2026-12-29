@@ -201,7 +201,7 @@ describe('drawText — an emoji', () => {
           0, 0, 1, 0, 0,
           0, 0, 0, 1, 0.25,
         ] };
-        const { ctx } = createRecorderCtx();
+        const { ctx, calls } = createRecorderCtx();
         const extent = () => {
           const verts = stagedVertices(ctx);
           const xs: number[] = [], ys: number[] = [];
@@ -216,6 +216,7 @@ describe('drawText — an emoji', () => {
         const before = extent();
         expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(false);
         await vi.runAllTimersAsync();
+        calls.length = 0;
         dispatch(ctx, command);
         expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(true);
         expect(extent()).toEqual(before);
