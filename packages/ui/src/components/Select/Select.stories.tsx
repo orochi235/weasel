@@ -135,7 +135,7 @@ export const Controlled: Story = {
     const [v, setV] = useState<string>('r');
     return (
       <Select<string>
-        {...shared(args as SelectProps<string>)}
+        {...shared(args as Extract<SelectProps, { options: unknown }>)}
         label={`Color (= ${v})`}
         options={COLORS}
         selectedKey={v}
