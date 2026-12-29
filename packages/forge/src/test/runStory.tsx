@@ -1,7 +1,7 @@
 import { HeldClock } from '@weasel-js/labkit';
 import { clockSpecOf } from '../timeline/clockSpec';
-import { withConfigValueAt } from '@weasel-js/labkit/config';
-import { type RefObject, useEffect, useState } from 'react';
+import { applyConfigWrite, resolveConfigSchema, startAutoPathsOf, useResolvedConfig } from '@weasel-js/labkit/config';
+import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { afterPaint } from '../frame/afterPaint';
 import type { FrameSetup } from '../frame/FrameController';
 import { createKitRoot } from '../kitIcons';
@@ -10,7 +10,6 @@ import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
-import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 
 /** Prefixes `error` with the phase it came from, keeping its stack. */
@@ -47,14 +46,18 @@ interface TestTrialProps {
 
 /** The trial a story test runs in: its config and state, held the way a lab trial holds them. */
 function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: TestTrialProps) {
-  const [config, setConfigState] = useState<unknown>(() => story.config.defaults());
-  // Seeded before the first render, as the workshop's trial is, so the story never renders with `null` state.
-  const [state, setState] = useState<unknown>(() => openingState(story, storyConfig(config)));
-  useEffect(() => onConfig(config), [config, onConfig]);
+  const schema = useMemo(() => resolveConfigSchema(story.config), [story.config]);
+  const [stored, setStored] = useState<{ config: unknown; autoPaths: readonly string[] }>(() => ({
+    config: story.config.defaults(),
+    autoPaths: startAutoPathsOf(schema),
+  }));
+  const { config } = useResolvedConfig(schema, stored.config, stored.autoPaths);
+  const [state, setState] = useState<unknown>(null);
+  useEffect(() => onConfig(storyConfig(config)), [config, onConfig]);
   const ctx = {
     config,
     state,
-    setConfig: (path: string, value: unknown) => setConfigState((prev: unknown) => withConfigValueAt(prev, path, value)),
+    setConfig: (path: string, value: unknown) => setStored((prev) => applyConfigWrite(schema, prev.config, prev.autoPaths, path, value, config)),
     setState,
   };
   const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
