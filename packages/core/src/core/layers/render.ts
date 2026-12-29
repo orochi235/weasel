@@ -26,7 +26,7 @@ export interface LayerDrawFailure {
   error: unknown;
 }
 
-function reportLayerFailure({ layerId, error }: LayerDrawFailure): void {
+export function reportLayerFailure({ layerId, error }: LayerDrawFailure): void {
   console.error(
     `[weasel] layer "${layerId}" threw while drawing; it painted nothing this frame.`,
     error,

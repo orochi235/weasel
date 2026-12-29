@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { RenderLayer } from 'core/layers/render';
 import { createDebugSink } from '../debug/createDebugSink';
 import { createDebugOverlayLayer, DEBUG_OVERLAY_ID } from '../debug/createDebugOverlayLayer';
-import { idReadHelpers, idReadLayers } from './idReadFrame';
+import { idReadHelpers, idReadLayers, lazyIdCommands } from './idReadFrame';
 
 describe('an id read replay', () => {
   it('leaves the debug overlay out of the layers it replays', () => {
@@ -26,4 +26,24 @@ describe('an id read replay', () => {
     expect(idReadHelpers(helpers)).toBe(helpers);
     expect(idReadHelpers(null)).toBeNull();
   });
+  it('retries a failed layer before freezing replay commands', () => {
+    const draw = vi.fn<RenderLayer<unknown>['draw']>().mockImplementationOnce(() => { throw new Error('unavailable'); });
+    draw.mockReturnValue([]);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const replay = lazyIdCommands(
+        [{ id: 'scene', label: 'scene', draw }], null, {}, undefined, undefined, { width: 1, height: 1 }, undefined,
+      );
+      replay.commands();
+      expect(replay.built()).toBe(false);
+      expect(error).toHaveBeenCalledTimes(1);
+      const commands = replay.commands();
+      expect(replay.built()).toBe(true);
+      expect(replay.commands()).toBe(commands);
+      expect(draw).toHaveBeenCalledTimes(2);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
 });
