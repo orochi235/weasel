@@ -172,7 +172,7 @@ export function tearStep({ scene, hold, bar, docks, p, travel }: DockTearInput, 
   const boxes = scene.boxes.filter((d) => offered(d.id));
   const empties = scene.empties.filter((e) => enters(e.id));
   // The strips are laid out clear of every drawn dock and of each other, so testing them first only wins over new-row zones.
-  const drop = emptyDropAt(empties, p) ?? dropAt(boxes, bar, p, bar.float ? TEAR_PX : 0);
+  const drop = emptyDropAt(empties, p) ?? dropAt(boxes, bar, p, bar.float ? TEAR_PX : undefined);
   const row = scene.row;
   if (bar.float && row && !torn.now) {
     const cross = row.vertical ? p.clientX : p.clientY;
