@@ -41,7 +41,7 @@ const SCHEMA = pref.group('Preferences', {
     rule: pref.separator(),
     alsoNumber: { kind: 'alias', name: 'Same number', description: '', default: undefined, of: 'all.number' },
     split: pref.number('A split number', 4, { min: 0, max: 10, scopes: [{ selector: 'all.enum' }] }),
-    latch: pref.action('', { name: 'A latch', label: 'Latch', run: () => {}, activeIf: { path: 'all.boolean' } }),
+    latch: { kind: 'action', name: 'A latch', description: '', default: undefined, label: 'Latch', run: () => {}, activeIf: { path: 'all.boolean' } },
     gated: pref.string('A gated string', '', { enableIf: { path: 'all.boolean' } }),
     chosen: pref.number('An auto number', 5, { min: 0, max: 100, auto: { value: 7 } }),
   }),

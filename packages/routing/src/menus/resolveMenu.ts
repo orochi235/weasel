@@ -1,3 +1,4 @@
+import { prefRootConditionReader } from '@weasel-js/prefs-kernel/internal';
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt, prefLeafLacks,
@@ -108,7 +109,7 @@ function settingsOf(
     forms: new Set([...ctx.forms, it.action.id]),
     src: { ...ctx.src, values, onChange, over: settings.schema },
     roots: [settings.schema],
-    read: (path, from) => (from === 'item' ? undefined : values(path)),
+    read: prefRootConditionReader((path, from) => (from === 'item' ? undefined : values(path))),
   };
   const entries = state ? rootRows(form, settings.schema) : [];
   return {

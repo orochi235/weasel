@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS } from '@weasel-js/quantity';
 import { filterPrefSubtree, flattenPrefValues, nestPrefValues, prefLeafAt, prefLeaves, prefSectionLeaves, prefValueAt, VERSION_RECORD, visiblePrefSubtree } from './index';
+import { pref } from './build';
 import { assignPrefValueAt } from './internal';
 import { prefDisplayBounds } from './index';
 import type { PrefGroup } from './index';
@@ -463,4 +464,26 @@ describe('paths through names every object inherits', () => {
     expect(prefValueAt(tree, '__proto__.probe')).toBe(3);
     expect(prefValueAt(tree, 'constructor.prototype.probe')).toBe(4);
   });
+});
+
+it('fills builder defaults when optional options are undefined', () => {
+  expect(pref.number('Size', 4, { description: undefined }).description).toBe('');
+  expect(pref.label('Help', { description: undefined }).description).toBe('');
+  expect(pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { control: undefined }).control).toBe('select');
+});
+
+it('clamps stops in stored space before converting them', () => {
+  for (const sign of [1, -1]) {
+    const unit = { toDisplay: (s: number) => sign * Math.log(s - 10), fromDisplay: (s: number) => Math.exp(sign * s) + 10 };
+    const leaf = pref.number('Level', 30, { unit, stops: [0, 30], max: 100 });
+    expect(prefDisplayBounds({ ...leaf, min: 20 }).stops).toEqual([unit.toDisplay(20), unit.toDisplay(30)].sort((a, b) => a - b));
+    expect(prefDisplayBounds(leaf).stops).toEqual([unit.toDisplay(30)]);
+  }
+});
+
+it('measures a nonlinear step inward at the upper bound', () => {
+  const unit = { toDisplay: Math.sqrt, fromDisplay: (v: number) => v * v };
+  const leaf = pref.number('Level', 1, { unit, min: 0, max: 1, step: 0.1 });
+  expect(prefDisplayBounds(leaf).step).toBeCloseTo(1 - Math.sqrt(0.9), 12);
+  expect(prefDisplayBounds({ ...leaf, default: 0.5 }).step).toBeCloseTo(Math.sqrt(0.6) - Math.sqrt(0.5), 12);
 });

@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 // Who answers a condition: a judge, made from a way to read values.
 
-import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
+import { prefConditionHolds, prefConditionReadsItem, prefRootConditionReader, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked, prefValueAt } from './helpers';
 import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
@@ -70,7 +70,7 @@ export function prefJudge(
 ): PrefConditionJudge {
   const read = AS_STORED.get(given) ?? given;
   const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read) : read(path));
-  const shown = shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read));
+  const shown = prefRootConditionReader(shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read)));
   return (condition) => prefConditionHolds(condition, shown);
 }
 

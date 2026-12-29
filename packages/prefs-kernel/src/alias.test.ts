@@ -54,3 +54,15 @@ describe('prefAliasedLeaf and the alias’s own presentation', () => {
     expect(prefAliasedLeaf(alias({ hidden: true }), grid).hidden).toBe(true);
   });
 });
+
+it('uses an alias’s explicit row width in either direction', () => {
+  expect(prefAliasedLeaf(alias({ block: true }), grid).block).toBe(true);
+  expect(prefAliasedLeaf(alias({ block: false }), { ...grid, block: true }).block).toBe(false);
+  expect(prefAliasedLeaf(alias(), { ...grid, block: true }).block).toBe(true);
+});
+
+it('keeps an action label only under the target’s name', () => {
+  const action = { kind: 'action', name: 'Reset settings', label: 'Reset all settings', description: '', default: undefined, action: 'reset' } as const;
+  expect(prefAliasedLeaf(alias({ name: 'Reset' }), action)).not.toHaveProperty('label');
+  expect(prefAliasedLeaf(alias(), action)).toHaveProperty('label', action.label);
+});

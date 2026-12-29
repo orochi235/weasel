@@ -371,3 +371,27 @@ describe('resolveSchemaMenu: access letters through aliases and absence', () => 
     expect(es[0]).not.toHaveProperty('access');
   });
 });
+
+it('shows a named action alias under its own label', () => {
+  const cut = pref.action('cut', { name: 'Cut selection', label: 'Cut selected objects' });
+  const compact = { kind: 'alias', of: 'cut', name: 'Cut', description: '', default: undefined } as const;
+  expect(labels(resolveSchemaMenu(menu({ cut, compact }), sources()))).toEqual(['Cut selected objects', 'Cut']);
+});
+
+it.each([
+  [{ toDisplay: (v: number) => 1 / v, fromDisplay: (v: number) => 1 / v }, 'max', -Infinity],
+  [{ toDisplay: Math.atan, fromDisplay: Math.tan }, 'max', Infinity],
+  [{ scale: -2 }, 'both', -Infinity],
+] as const)('round-trips a menu number’s infinity stop (%j)', (unit, endless, shown) => {
+  const leaf = pref.number('Time', 2, { unit, endless, min: 2, max: 10 });
+  const src = valued({ time: Infinity });
+  const row = resolveSchemaMenu(menu({ time: leaf }), src)[0];
+  if (row?.kind !== 'number') throw new Error('expected a number row');
+  expect(row.value).toBe(shown);
+  row.set(shown);
+  expect(src.onChange).toHaveBeenLastCalledWith('time', Infinity);
+  if (endless === 'both') {
+    row.set(-shown);
+    expect(src.onChange).toHaveBeenLastCalledWith('time', -Infinity);
+  }
+});

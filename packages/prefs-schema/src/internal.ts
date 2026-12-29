@@ -7,10 +7,11 @@
 export {
   assignPrefValueAt, builtLeaf, declaredSelectorsOf, dropUnlisted, formOf, labeled, leafAtUnchecked, mapPrefTests,
   mapScopeValues, ORDERINGS, partsOf, PREF_NO_MEMBER, prefConditionFieldsOf, prefIsClearable, prefIsEncoded,
-  prefLeavesHolding, prefLeavesHoldingIn, prefOverrideOptions, prefOverridesLookup, prefScopeMember, prefScopeOptionValue,
+  prefLeavesHolding, prefLeavesHoldingIn, prefNumberConversion, prefNumberDisplay, prefOverrideOptions,
+  prefOverridesLookup, prefRootConditionReader, prefScopeMember, prefScopeOptionValue,
   prefStoredDefault, prefStoredSelectors, repairScope, sectionLeavesUnchecked, selectionWeights, setOwnPrefValue, UNSEEN, upgradeScope,
   weighScope, writeDeclared,
 } from '@weasel-js/prefs-kernel/internal';
 export type {
-  EnumFields, Form, PinnedEnum, PrefHeld, PrefHeldEntry, PrefHeldVariant, PrefLeavesFound,
+  EnumFields, Form, PinnedEnum, PrefHeld, PrefHeldEntry, PrefHeldVariant, PrefLeavesFound, PrefNumberConversionInput,
 } from '@weasel-js/prefs-kernel/internal';

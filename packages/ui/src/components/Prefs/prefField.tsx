@@ -1,7 +1,8 @@
+import { prefNumberDisplay } from '@weasel-js/prefs-kernel/internal';
 import { numericWeight } from '@weasel-js/text';
 import { isPaint, type Paint } from '@weasel-js/paint';
 import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity';
-import { isBuiltinPref, prefDisplayBounds, prefLeafLacks, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefQuantity } from '@weasel-js/prefs';
+import { isBuiltinPref, prefLeafLacks, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefQuantity } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { RampSwatch } from '../RampSwatch';
@@ -111,13 +112,12 @@ function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyCont
   // ±Infinity is a value only where an end of the leaf stands for it.
   const held =
     typeof decoded === 'number' && (Number.isFinite(decoded) || endlessAllows(leaf.endless, decoded)) ? decoded : undefined;
-  const bounds = prefDisplayBounds(leaf);
+  const { bounds, toDisplay, fromDisplay } = prefNumberDisplay(leaf, unit);
   const clamp = (n: number) => clampToBounds(n, bounds);
   const stored = (n: number) => {
     const at = clamp(n);
-    if (!unit) return at;
     // The default as the schema wrote it, which converting what it shows can miss by a rounding: 105° of `7 * Math.PI / 12`.
-    return typeof leaf.default === 'number' && unit.toDisplay(leaf.default) === at ? leaf.default : unit.fromDisplay(at);
+    return typeof leaf.default === 'number' && toDisplay(leaf.default) === at ? leaf.default : fromDisplay(at);
   };
   const store = (n: number) => (coded?.write ?? setValue)(stored(n));
   const shown = leaf.display ?? unit?.display;
@@ -128,14 +128,14 @@ function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyCont
       const encoding = leaf.encoding;
       const base = encoding ? encoding.read(prev, siblings) : prev;
       if (typeof base !== 'number') return prev;
-      const next = stored((unit ? unit.toDisplay(base) : base) + delta);
+      const next = stored(toDisplay(base) + delta);
       return encoding ? encoding.write(next, siblings) : next;
     })
     : undefined;
   return {
     kind: 'number',
     control: leaf.control,
-    value: held === undefined ? undefined : unit ? unit.toDisplay(held) : held,
+    value: held === undefined ? undefined : toDisplay(held),
     mixed: coded ? coded.mixed : mixed,
     unset: coded ? unset && coded.value === undefined : unset,
     min: bounds.min,

@@ -33,11 +33,11 @@ function ramp<const R extends Ramps, const Options extends PrefPinnedRest<EnumFi
 function ramp<const R extends Ramps>(
   name: string, def: NoInfer<keyof R & string>, ramps: R, rest?: PrefPlainRest<EnumFields<keyof R & string>>,
 ): PinnedEnum<keyof R & string>;
-function ramp(name: string, def: string, ramps: Ramps, rest?: object): PrefEnumBase {
+function ramp(name: string, def: string, ramps: Ramps, rest?: { control?: PrefEnumBase['control'] }): PrefEnumBase {
   const options = Object.entries(ramps).map(([value, held]) => ({
     value, label: labeled(value), ramp: 'stops' in held ? held : { stops: held, interpolate: 'oklch' as const },
   }));
-  return builtLeaf('enum', name, def, { control: 'select', ...rest }, { options });
+  return builtLeaf('enum', name, def, { ...rest, control: rest?.control ?? 'select' }, { options });
 }
 
 /**

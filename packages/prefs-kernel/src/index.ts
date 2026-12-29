@@ -105,8 +105,16 @@ export {
   type PrefWeights,
 } from './scope';
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
-export { prefDisplayBounds } from './displayBounds';
-export { pref, type PrefBuiltLeaf, type PrefLeafRest, type PrefPinnedRest, type PrefPlainRest } from './build';
+export { prefDisplayBounds, type PrefDisplayBounds } from './displayBounds';
+export {
+  pref,
+  type PrefBranchOptions,
+  type PrefBuiltLeaf,
+  type PrefLeafRest,
+  type PrefPinnedRest,
+  type PrefPlainRest,
+  type PrefStorageOption,
+} from './build';
 export { prefSchemaHolding } from './holding';
 export { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';
 export { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
@@ -143,6 +151,7 @@ export {
   type PrefCoreLeaf,
   type PrefAuto,
   type PrefBase,
+  type PrefValuelessBase,
   type PrefValueBase,
   type PrefBoolean,
   type PrefBooleanControl,

@@ -11605,6 +11605,27 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   compensate for the row at the previous width. Wrapping moves the workspace as it does when the width
   changes alone. Compensating for the whole strip height would hold the content still through the wrap too
   (scour fix 2405, editor.hooks~b2 D28).
+
+## Preference schema audit (2026-12-28)
+
+- 2026-12-28 (the fixer’s call): Labels, separators, aliases, actions, and action groups own no stored value. Their declarations reject
+  auto and scope options and `absentIsDefault`. Accepting those options and ignoring them was the alternative.
+
+- 2026-12-28 (the fixer’s call): The registered preference action builder rejects a callback and drops one from untyped options.
+  A literal action leaf may still carry both a registered action and a callback, with registered dispatch taking precedence.
+
+- 2026-12-28 (the fixer’s call): Preference builders preserve both storage possibilities for optional `encoding` and `auto` options.
+  Refusing optional options would prevent callers from sharing options across declarations.
+
+- 2026-12-28 (the fixer’s call): A projected preference alias uses its own metadata. Row width inherits from the target unless the alias
+  declares a width, and the target’s button label follows its name on action aliases. Target metadata was the alternative.
+
+- 2026-12-28 (the fixer’s call): A condition containing itself is malformed even inside a short-circuited branch. It warns once per
+  condition and fails evaluation as a whole. Mapping keeps the original, path collection keeps the paths seen,
+  and entry inspection reports no entry read.
+
+- 2026-12-28 (the fixer’s call): A preference action receives both value accessors on a surface with a source and neither on a standalone
+  button. Config action adapters require a source when invoked by a preference surface. No-op writes were the alternative.
 ## Audit scour fix 2408 (2026-12-28): static font instances
 
 - 2026-12-28 (the ruling's direction, scour fix 2408): scaled TrueType composite offsets use the magnitudes of the

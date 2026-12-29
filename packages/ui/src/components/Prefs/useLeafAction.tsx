@@ -43,8 +43,8 @@ const NO_ITEMS: readonly ActionItem[] = Object.freeze([]);
 /** A press of a `run` whose promise has not settled: the leaf it was, and which press. */
 interface Pending { path: string; run: PrefAction['run']; name: string; token: number }
 
-/** What a `run` reads and writes through: the surface's {@link PrefsSource}. Without one, as a lone button's, a
- *  `run` reads nothing and its writes go nowhere. */
+/** What a `run` reads and writes through: the surface's {@link PrefsSource}. A standalone button without a source
+ *  supplies neither value accessor. */
 export type ActionSource = Pick<PrefsSource, 'valueAt' | 'write'>;
 
 /**
@@ -116,7 +116,9 @@ export function useLeafAction(
   }
   return {
     press: () => {
-      const out = leaf.run?.({ path, read: (at) => source?.valueAt(at).value, write: (at, value) => source?.write(at, value) });
+      const out = leaf.run?.(source
+        ? { path, read: (at) => source.valueAt(at).value, write: (at, value) => source.write(at, value) }
+        : { path });
       if (typeof out?.then !== 'function') return;
       const token = ++presses.current;
       setPending({ path, run: leaf.run, name: leaf.name, token });
