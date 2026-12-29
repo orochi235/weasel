@@ -150,31 +150,64 @@ const PART = 'data-fg-part';
  */
 export function keptRules(host: HTMLElement, copies: ReadonlyMap<Element, Element>): KeptRules {
   const doc = host.ownerDocument;
-  const marks = new Map<string, string | undefined>();
+  const roots = new Set<DocumentOrShadowRoot>([doc]);
+  for (const el of copies.keys()) {
+    const root = el.getRootNode();
+    if (root instanceof ShadowRoot) roots.add(root);
+    if (el.shadowRoot) roots.add(el.shadowRoot);
+  }
+  const vars = new Set<string>();
   let next = 0;
-  const mark = (selector: string): string | undefined => {
-    let matched: Element[];
-    try {
-      matched = [...(host.matches(selector) ? [host] : []), ...host.querySelectorAll(selector)];
-    } catch {
-      return undefined;
+  const css: string[] = [];
+  for (const root of roots) {
+    const marks = new Map<string, string | undefined>();
+    const walk: Walk = {
+      doc,
+      base: doc.baseURI,
+      vars,
+      select(selector) {
+        if (!marks.has(selector)) marks.set(selector, markCopies(root, host, copies, selector, () => String(next++)));
+        return marks.get(selector);
+      },
+    };
+    for (const sheet of sheetsOf(root)) {
+      const kept = sheetCss(sheet, walk);
+      if (kept) css.push(kept);
     }
-    const outs = matched.flatMap((el) => copies.get(el) ?? []);
-    if (outs.length === 0) return undefined;
-    const id = String(next++);
-    for (const out of outs) out.setAttribute(PART, `${out.getAttribute(PART) ?? ''} ${id}`.trim());
-    // The second branch matches nothing, and gives the first the selector's own specificity.
-    return `:is(:where([${PART}~="${id}"]),${selector}:not(*))`;
-  };
-  const walk: Walk = {
-    doc,
-    base: doc.baseURI,
-    vars: new Set(),
-    select(selector) {
-      if (!marks.has(selector)) marks.set(selector, mark(selector));
-      return marks.get(selector);
-    },
-  };
-  const css = sheetsOf(doc).map((sheet) => sheetCss(sheet, walk)).filter(Boolean).join('\n');
-  return { css, vars: walk.vars };
+  }
+  return { css: css.join('\n'), vars };
+}
+
+function shadowMatches(root: ShadowRoot, selector: string): Element[] {
+  if (!/^:host(?:[(\s>]|$)/.test(selector)) return [...root.querySelectorAll(selector)];
+  const end = selector.startsWith(':host(') ? closeOf(selector, 5) : undefined;
+  if (selector.startsWith(':host(') && end === undefined) return [];
+  if (end !== undefined && !root.host.matches(selector.slice(6, end))) return [];
+  const rest = selector.slice(end === undefined ? 5 : end + 1).trim();
+  if (!rest) return [root.host];
+  if (!rest.startsWith('>')) return [...root.querySelectorAll(rest)];
+  return [...root.querySelectorAll(rest.slice(1))].filter((el) => el.parentNode === root);
+}
+
+function markCopies(
+  root: DocumentOrShadowRoot,
+  host: HTMLElement,
+  copies: ReadonlyMap<Element, Element>,
+  selector: string,
+  next: () => string,
+): string | undefined {
+  let matched: Element[];
+  try {
+    matched = root instanceof ShadowRoot
+      ? shadowMatches(root, selector)
+      : [...(host.matches(selector) ? [host] : []), ...host.querySelectorAll(selector)];
+  } catch {
+    return undefined;
+  }
+  const outs = matched.flatMap((el) => copies.get(el) ?? []);
+  if (outs.length === 0) return undefined;
+  const id = next();
+  for (const out of outs) out.setAttribute(PART, `${out.getAttribute(PART) ?? ''} ${id}`.trim());
+  // The second branch contributes the original specificity without matching any element.
+  return `:is(:where([${PART}~="${id}"]),${selector}:not(*))`;
 }
