@@ -22,19 +22,24 @@ function ListWidget({ selectionMode, rowCount, width, cuts: withCuts }: ListWidg
   const hud = useHud();
   const entry = useHudContribution(hud);
   const scene = useScene<{ id: string }>({ items: [] });
-  const [current, setCurrent] = useState('b');
+  const [current, setCurrent] = useState<readonly string[]>(['b']);
+  const activate = (id: string) => {
+    setCurrent((selected) => selectionMode === 'multiple'
+      ? (selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id])
+      : [id]);
+  };
   const [cuts, setCuts] = useState<string[]>(['c']);
   const cutProps = withCuts ? { cuts, onCutsChange: setCuts, minGroup: 0, cutLabel: () => 'shown above' } : {};
   const rows = LABELS.slice(0, rowCount).map((label, i): HudListRow => {
     const id = String.fromCharCode(97 + i);
-    return { id, label, selected: id === current, ...(i === 0 ? { swatch: '#3b82f6' } : {}) };
+    return { id, label, selected: selectionMode === 'multiple' ? current.includes(id) : id === current.at(-1), ...(i === 0 ? { swatch: '#3b82f6' } : {}) };
   });
   const select = selectionMode === 'none' ? undefined : selectionMode;
 
   const list = useRef<HudListWidget | null>(null);
   useEffect(() => {
     const w = hud.list({
-      id: 'layers', x: 16, y: 16, width, rows, selectionMode: select, accessibleName: 'Layers', onActivate: setCurrent, ...cutProps,
+      id: 'layers', x: 16, y: 16, width, rows, selectionMode: select, accessibleName: 'Layers', onActivate: activate, ...cutProps,
     });
     list.current = w;
     return () => { w.dispose(); list.current = null; };
@@ -50,7 +55,7 @@ function ListWidget({ selectionMode, rowCount, width, cuts: withCuts }: ListWidg
         <ItemList
           rows={rows.map(({ swatch, ...r }) => (swatch ? { ...r, leading: <span className={s.swatch} /> } : r))}
           selectionMode={select}
-          onAction={setCurrent}
+          onAction={activate}
           containerProps={{ 'aria-label': 'Layers (DOM)' }}
           {...cutProps}
         />
