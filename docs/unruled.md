@@ -11177,6 +11177,9 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2244): `defineShellConfig` throws on a global whose options are all disabled
   and that does not follow the app. A disabled default beside an enabled option is still accepted, and falls back to
   the nearest enabled one. Publishing the disabled default to stories was the alternative (`forge.shell.frames~b1` D49).
+- 2026-12-29 (the ruling's direction, scour fix 2462): a story capture shows the chosen file's name, or the count
+  when several files are chosen, beside the native file selector button. The label fits the available room with an
+  ellipsis, and an empty file input keeps its native label (`forge.shell.frames~b2` D99).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a video's current frame, or its poster
   until it first plays or seeks, as a canvas's pixels are, and leaves out the controls the video shows live: a copy
   with no source draws them disabled, over a black panel that hides the frame (`forge.shell.frames~b1` D41).
@@ -11190,20 +11193,24 @@ Calls the lanes made without a ruling:
   one of the story's own knobs changes, so it runs twice for a trial that opens on a throw
   (`forge.shell.frames~b2` D29).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a scrolled panel's sticky, fixed, and
-  outside-held absolute boxes where the screen shows them. In the picture a stuck box is a relative one, and a fixed or
-  absolute box carried inside a row of the panel is an absolute one of its laid-out size. A sticky `::before` or
-  `::after` moves with the content (`forge.shell.frames~b2` D22, D30, D40, D45).
+  outside-held absolute boxes where the screen shows them. A stuck element or generated box is positioned relative
+  to its place in the flow. A generated box that cannot be measured keeps its computed style
+  (`forge.shell.frames~b2` D22, D30, D40, D45; scour fix 2462 D87).
+- 2026-12-29 (the fixer's call, scour fix 2462): a scrolled panel's capture draws scrollbar tracks and thumbs
+  in the room they take live, with each thumb placed and sized from the scroll offset and range. Bars lying
+  over the content are omitted. This applies to panels and leaves the text field and textarea rule above in place (D88).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
   story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
   left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside
-  a shadow root is taken as opened before every one heard, unless it is the modal a press reaches. Covering all of the content was the
-  alternative (`forge.shell.frames~b2` D52).
+  a shadow root is ordered by hit testing where it overlaps another top-layer element and both can be reached.
+  When hit testing cannot compare them, the order falls back to opening events and the topmost modal.
+  Covering all of the content was the alternative (`forge.shell.frames~b2` D52).
 
 ## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
 
 - 2026-12-27 (scour fix 2244): an action that throws in an isolated story leaves the story auditable, since it is still
-  on screen, though the fault shows over it. A render fault fails every audit until new input clears it. Failing audits
-  on both was the alternative (`forge.shell.frames~b3` D32).
+  on screen. The action fault appears in a dismissible notice while the story remains usable. A render fault fails every
+  audit until new input clears it, even if an earlier action rejects afterward (`forge.shell.frames~b3` D32, scour fix 2462 D76 and D91).
 - 2026-12-27 (scour fix 2244): a frame that never says hello drops the action presses held for it, as one that faults on
   import does. Holding them for the next frame was the alternative (`forge.shell.frames~b3` D33).
 - 2026-12-27 (the ruling's direction, scour fix 2244): forge's frame protocol is version 2: config, state, and globals

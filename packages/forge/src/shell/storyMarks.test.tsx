@@ -176,7 +176,7 @@ describe('captureHost', () => {
     expect(copy.querySelector('p')?.textContent).toBe('Following');
   });
 
-  it("pictures each canvas by its pixels, keeping the canvas so its rules and box hold", async () => {
+  it("pictures a readable canvas by its pixels and keeps its laid-out box", async () => {
     const host = document.createElement('div');
     host.innerHTML =
       '<canvas class="art" width="40" height="20" style="width: 200px; border: 2px solid"></canvas><canvas class="foreign"></canvas>';
@@ -189,11 +189,12 @@ describe('captureHost', () => {
       throw new DOMException('tainted', 'SecurityError');
     });
     const doc = parse((await captureHost(host)).markup);
-    expect(doc.getElementsByTagName('img')).toHaveLength(0);
-    const [copy, blank] = Array.from(doc.getElementsByTagName('canvas'));
+    const [copy] = Array.from(doc.getElementsByTagName('img'));
+    const [blank] = Array.from(doc.getElementsByTagName('canvas'));
+    expect(blank?.getAttribute('class')).toBe('foreign');
     const style = copy?.getAttribute('style') ?? '';
     expect(copy?.getAttribute('class')).toBe('art');
-    expect(style).toContain('data:image/png;base64,AAAA');
+    expect(copy?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
     expect(style).toContain('width: 200px');
     expect(style).not.toContain('204px');
     expect(blank?.getAttribute('style')).not.toContain('background');

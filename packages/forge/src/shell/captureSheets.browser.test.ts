@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
+import { captureHost } from '@weasel-js/forge/testing/shell';
 import { pictureOf, storyHost } from './capturePicture.fixture';
 
 const cleanups: (() => void)[] = [];
@@ -62,4 +63,26 @@ test('a shape drawn by a use element takes the color it is used in', async () =>
   );
   const picture = await pictureOf(host);
   expect([picture.at(host, 10, 10), picture.at(host, 10, 30)]).toEqual([LIME, RED]);
+});
+
+test('shadow sheets style only their own scrollbar and slider parts in a capture', async () => {
+  const controls = '<div class="scroll" style="width:100px;height:40px;overflow:scroll;background:white"><div style="height:80px"></div></div>' +
+    '<input type="range" value="0" style="appearance:none;display:block;margin:0;width:100px;height:30px;background:white">';
+  const host = trial('', `<x-parts class="painted"></x-parts>${controls}`);
+  const shadow = host.querySelector('x-parts')!.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `<div class="wrap">${controls}</div>`;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`:host(.painted) > .wrap .scroll::-webkit-scrollbar{width:20px;height:0;background:lime}
+    :host input${THUMB}{appearance:none;width:20px;height:30px;background:lime}`);
+  shadow.adoptedStyleSheets = [sheet];
+  const picture = await pictureOf(host);
+  const scroller = shadow.querySelector<HTMLElement>('.scroll')!;
+  if (scroller.clientWidth < scroller.offsetWidth) {
+    expect(picture.at(scroller, 90, 20)).toBe(LIME);
+  } else {
+    expect((await captureHost(host)).markup).toContain('::-webkit-scrollbar{width: 20px;');
+  }
+  expect(picture.at(shadow.querySelector('input')!, 10, 15)).toBe(LIME);
+  expect(picture.at(host.querySelector('.scroll')!, 90, 20)).not.toBe(LIME);
+  expect(picture.at(host.querySelector('input')!, 10, 15)).not.toBe(LIME);
 });

@@ -28,7 +28,7 @@ const lightAndShadow = [
 
 test.each(lightAndShadow)('a mixed checkbox in %s keeps the platform\'s look under an appearance rule, enabled or disabled', async (_, mount) => {
   const { host, scope } = mount(
-    '<style>input[type=checkbox]{appearance:auto;accent-color:rgb(200, 0, 0);width:20px;height:20px;margin:5px;padding:4px;background:lime}</style>' +
+    '<style>input[type=checkbox]{appearance:auto;accent-color:rgb(200, 0, 0);box-sizing:border-box;width:20px;height:20px;margin:5px;padding:4px;background:lime}</style>' +
       '<input type="checkbox"><fieldset disabled style="display:inline;border:0;padding:0;margin:0"><input type="checkbox"></fieldset>',
   );
   const [on, off] = Array.from(scope.querySelectorAll('input')) as [HTMLInputElement, HTMLInputElement];
@@ -85,4 +85,72 @@ test.each(lightAndShadow)('text controls scrolled in %s are pictured where they 
   expect([filled(moved, lines, 5, 10), filled(moved, lines, 5, 30)]).toEqual([false, true]);
   expect(filled(moved, field, 5, 10)).toBe(false);
   expect((await captureHost(host)).markup).not.toContain('hidden-secret');
+});
+
+test('a scrolled textarea clips text to its client area with both scrollbar gutters', async () => {
+  const host = hostOf('<style>textarea::-webkit-scrollbar{width:18px;height:18px}</style>' +
+    '<textarea wrap="off" style="display:block;resize:none;overflow:scroll;width:120px;height:57px;font:20px/20px monospace;padding:0;border:0;color:red;background:white"></textarea>');
+  const field = host.querySelector('textarea')!;
+  field.value = Array.from({ length: 10 }, () => '█'.repeat(30)).join('\n');
+  field.scrollLeft = 20;
+  field.scrollTop = 20;
+  const picture = await pictureOf(host);
+  expect(picture.at(field, 5, 10)).toBe('255,0,0');
+  if (field.clientWidth < field.offsetWidth) {
+    expect([field.clientWidth, field.clientHeight]).toEqual([102, 39]);
+    expect([picture.at(field, 5, 46), picture.at(field, 110, 10)]).toEqual(['255,255,255', '255,255,255']);
+  }
+});
+
+test('hidden stable gutters keep the live width of a flattened box and a scrolled textarea', async () => {
+  const { host, scope } = lightAndShadow[1][1]('<style>.stable{display:block;overflow:hidden;scrollbar-gutter:stable both-edges;' +
+    'box-sizing:content-box;width:120px;height:40px;padding:0;border:0}.stable::-webkit-scrollbar{width:16px}</style>' +
+    '<div class="stable" style="background:lime"></div><textarea class="stable" style="resize:none;color:red;background:white;font:20px/20px monospace"></textarea>');
+  const box = scope.querySelector<HTMLElement>('.stable')!;
+  const field = scope.querySelector('textarea')!;
+  field.value = '█'.repeat(80);
+  field.scrollTop = 20;
+  const picture = await pictureOf(host);
+  const edge = field.clientLeft;
+  expect([picture.at(box, box.offsetWidth - 2, 5), picture.at(field, edge - 2, 10), picture.at(field, edge + 5, 10)])
+    .toEqual(['0,255,0', '255,255,255', '255,0,0']);
+});
+
+test('a mixed content-box checkbox keeps its padding and the next inline box in place', async () => {
+  const host = hostOf('<input type="checkbox" style="vertical-align:top;margin:0;box-sizing:content-box;width:20px;height:20px;padding:4px">' +
+    '<i style="display:inline-block;vertical-align:top;width:10px;height:10px;background:lime"></i>');
+  const input = host.querySelector('input')!;
+  input.indeterminate = true;
+  const width = input.offsetWidth;
+  const picture = await pictureOf(host);
+  expect(picture.at(host, width - 2, 5)).not.toBe('0,255,0');
+  expect(picture.at(host.querySelector('i')!, 8, 5)).toBe('0,255,0');
+});
+
+test('a file input capture shows its selection within the space beside the native button', async () => {
+  const host = hostOf('<style>input.sized::file-selector-button{width:80px;margin-inline-end:6px}</style>' +
+    '<input class="sized" type="file"><input class="sized" type="file" multiple><input class="sized" type="file" dir="rtl"><input type="file">');
+  const [single, multiple, rtl, empty] = host.querySelectorAll('input');
+  for (const [input, names] of [
+    [single, ['report.txt']],
+    [multiple, ['one.txt', 'two.txt']],
+    [rtl, ['אבג'.repeat(80) + '.txt']],
+  ] as const) {
+    const files = new DataTransfer();
+    for (const name of names) files.items.add(new File(['content'], name));
+    input!.files = files.files;
+  }
+  expect(getComputedStyle(empty!, '::file-selector-button').width).toMatch(/^\d+(?:\.\d+)?px$/);
+  const markup = (await captureHost(host)).markup;
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
+  const labels = Array.from(doc.querySelectorAll('fg-file > span'));
+  expect(labels.map((label) => label.textContent)).toEqual(['report.txt', '2 files', 'אבג'.repeat(80) + '.txt']);
+  expect(labels[2]?.parentElement?.getAttribute('dir')).toBe('rtl');
+  for (const label of labels) {
+    const style = document.createElement('span').style;
+    style.cssText = label.getAttribute('style') ?? '';
+    expect(style.insetInlineStart).toBe('86px');
+    expect(style.textOverflow).toBe('ellipsis');
+  }
+  expect(doc.querySelectorAll('input[type=file]')).toHaveLength(4);
 });

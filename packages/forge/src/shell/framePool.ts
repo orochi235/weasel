@@ -72,6 +72,7 @@ export function createFramePool(frameUrl: string, size = 2): FramePool {
       stop();
       misses = 0;
       warm.push(frame);
+      if (warm.length + waits.size < size) refill();
     };
     const timer = setTimeout(() => {
       stop();

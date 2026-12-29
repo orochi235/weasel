@@ -12,7 +12,7 @@ import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { FrameActions } from './frameActions';
 import { useCssOverrides } from './cssVars/useCssOverrides';
-import { closeLink, type Link, useFrameLink } from './frameLink';
+import { closeLink, type Link, showActionFault, useFrameLink } from './frameLink';
 import { type Fault, neverStarted } from './linkStatus';
 import { FramePoolContext, HELLO_TIMEOUT_MS, moveFrame } from './framePool';
 import { GLOBALS_KEY } from './globals';
@@ -57,11 +57,13 @@ interface FrameMount {
   src: string;
   slotRef: RefObject<HTMLDivElement | null>;
   iframeRef: RefObject<HTMLIFrameElement | null>;
-  latest: { readonly current: { pool: { claim(): HTMLIFrameElement | null } | null; title: string; copy?: FrameViewProps['copy'] } };
+  latest: { readonly current: { src: string; pool: { claim(): HTMLIFrameElement | null } | null; title: string; copy?: FrameViewProps['copy'] } };
   connect: { readonly current: (frame: HTMLIFrameElement) => void };
   link: RefObject<Link | null>;
   handedOn: () => boolean;
+  presses: RefObject<string[]>;
   setFault: Dispatch<SetStateAction<Fault | null>>;
+  setActionFault: (message: string | null) => void;
   /** Faults the view while it has no link, dropping the presses held for its frame. */
   fail: (message: string) => void;
   setPending: (pending: boolean) => void;
@@ -73,7 +75,7 @@ interface FrameMount {
  * the trial, so a return brings up a new frame and `init` carries them back.
  */
 function mountFrame(m: FrameMount): (() => void) | undefined {
-  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, fail, setPending } = m;
+  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, presses, setFault, setActionFault, fail, setPending } = m;
   const slot = slotRef.current;
   if (!inView || !slot) return undefined;
   // Already in the slot, loaded and linked, when it came from the view this one replaced.
@@ -116,11 +118,13 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
     frame.removeEventListener('load', onLoad);
     clearTimeout(unheard);
     if (handedOn()) return;
+    if (link.current && latestRef.current.src === src) presses.current.push(...link.current.presses);
     closeLink(link);
     frame.remove();
     iframeRef.current = null;
     setPending(true);
     setFault(null);
+    setActionFault(null);
   };
 }
 
@@ -147,8 +151,9 @@ export function FrameView(props: FrameViewProps) {
   const inView = useNearViewport(hostRef, IN_VIEW_MARGIN);
   // A copy's frame renders the trial's state, seeded already; only the trial's own frame waits for a deep link's knobs.
   const routeHold = useRouteHold(copy ? null : trialId);
-  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold });
+  const latestRef = useLatest({ ...props, ctx, globals, overrides, pool, lab, title, routeHold, src });
   const [fault, setFault] = useState<Fault | null>(null);
+  const [actionFault, setActionFault] = useState<string | null>(null);
   // A loaded document stays hidden until its story has rendered, so a new trial never shows the blank page. What is
   // held is which frame rendered, not a flag for the view: a reload's or a new src's frame is another one, and pending
   // from its first moment in the slot, in the commit that mounts it too.
@@ -159,11 +164,11 @@ export function FrameView(props: FrameViewProps) {
   // Presses of the story's action buttons made before its frame can take them: held, as the document path never drops
   // one, and sent once the frame has its `init`.
   const presses = useRef<string[]>([]);
-  // ...for this story only: another story's frame has no such action.
   useEffect(() => () => void presses.current.splice(0), [src]);
   const fail = useCallback((message: string) => {
     setFault({ phase: null, message });
-    presses.current.splice(0);
+    setActionFault(null);
+    presses.current.length = 0;
   }, []);
 
   const { connect, adopt, link } = useFrameLink({
@@ -173,6 +178,7 @@ export function FrameView(props: FrameViewProps) {
     frames: copy ? null : frames,
     host: hostRef,
     setFault,
+    setActionFault,
     setPending,
     copy: copy !== undefined,
     presses,
@@ -198,8 +204,8 @@ export function FrameView(props: FrameViewProps) {
   });
 
   useEffect(
-    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, fail, setPending }),
-    [inView, src, connectRef, latestRef, handedOn, link, generation, setPending, fail],
+    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, presses, setFault, setActionFault, fail, setPending }),
+    [inView, src, connectRef, latestRef, handedOn, presses, link, generation, setPending, fail],
   );
 
   useEffect(() => {
@@ -223,18 +229,32 @@ export function FrameView(props: FrameViewProps) {
     <div ref={hostRef} className="fg-frame-host" data-fg-host={copy?.id ?? trialId ?? undefined} data-fg-copy={copy ? '' : undefined}>
       {/* The frame is placed here by hand: a pooled one arrives already loaded, and React would reload it. */}
       <div ref={slotRef} className="fg-frame-slot" />
-      {fault ? (
-        <div className="fg-fault" role="alert">
-          {fault.phase ? <span className="fg-fault__phase">{fault.phase}</span> : null}
-          <p className="fg-fault__message">{fault.message}</p>
-        </div>
-      ) : null}
+      <FrameNotices fault={fault} actionFault={actionFault} dismiss={() => link.current && showActionFault(link.current, null)} />
       {copy ? null : (
         <LiveFrameCopies trialId={trialId} trialConfig={trialCtx.config}>
           {(lensCopy) => <FrameView {...props} copy={lensCopy} />}
         </LiveFrameCopies>
       )}
     </div>
+  );
+}
+
+function FrameNotices({ fault, actionFault, dismiss }: { fault: Fault | null; actionFault: string | null; dismiss: () => void }) {
+  return (
+    <>
+      {fault ? (
+        <div className="fg-fault" role="alert">
+          {fault.phase ? <span className="fg-fault__phase">{fault.phase}</span> : null}
+          <p className="fg-fault__message">{fault.message}</p>
+        </div>
+      ) : null}
+      {actionFault !== null ? (
+        <div className="fg-action-fault">
+          <p className="fg-action-fault__message" role="alert">{actionFault}</p>
+          <button type="button" onClick={dismiss}>Dismiss</button>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -247,16 +267,17 @@ function useFrameActions(
   setConfig: FrameViewProps['ctx']['setConfig'],
   link: { readonly current: Link | null },
   fault: Fault | null,
-  presses: { readonly current: string[] },
+  presses: RefObject<string[]>,
 ): void {
   const latestFault = useLatest(fault);
   useEffect(
     () =>
       actions?.attach(setConfig, (path) => {
         const current = link.current;
+        if (current?.actionFault != null) showActionFault(current, null);
         if (current ? neverStarted(current.status) : latestFault.current) return;
         if (current?.sent) current.channel.send({ type: 'action', path });
-        else presses.current.push(path);
+        else (current?.presses ?? presses.current).push(path);
       }),
     [actions, setConfig, link, latestFault, presses],
   );

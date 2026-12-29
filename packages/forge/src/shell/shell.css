@@ -141,9 +141,26 @@
   text-transform: uppercase;
 }
 
-.fg-fault__message {
+.fg-fault__message,
+.fg-action-fault__message {
   margin: 0;
   white-space: pre-wrap;
+}
+
+.fg-action-fault {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--wzl-space-sm);
+  max-block-size: 50%;
+  padding: var(--wzl-space-sm);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--wzl-surface-sunken);
+  color: var(--wzl-fg);
 }
 
 .fg-tree {
