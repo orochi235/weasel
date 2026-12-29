@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/geom';
+import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '../DrawCommand';
 import { dispatch } from '../draw';
 import { registerPaintDrawKind } from '../paintKinds';
@@ -60,6 +60,23 @@ describe('a stroke drawn from its clipped ribbon', () => {
     r.dispose();
     const cuts = recorder.calls.filter((c) => c.name === 'uniform2f').map((c) => c.args[2] as number);
     expect(cuts.some((to) => Math.abs(to - (642.6 - 1 / dpr)) < 1e-3)).toBe(true);
+  });
+
+  it('batches a closed vertex-colored stroke whose tessellation fits without the open ribbon variant', () => {
+    const segments = Array.from({ length: 35 }, (_, i) => i * 10);
+    const points = [
+      ...segments.map((x) => ({ x, y: 0 })),
+      ...segments.map((y) => ({ x: 350, y })),
+      ...segments.map((x) => ({ x: 350 - x, y: 350 })),
+      ...segments.map((y) => ({ x: 0, y: 350 - y })),
+    ];
+    const { ctx, calls } = createRecorderCtx();
+    dispatch(ctx, {
+      kind: 'path', path: polygonFromPoints(points),
+      stroke: { width: 4, paint: { color: '#fff' }, vertexColors: points.flatMap((_, i) => [i % 2, 0, 0, 1]) },
+    });
+    expect(draws(calls)).toHaveLength(0);
+    expect(ctx.drawBatch.length).toBeGreaterThan(0);
   });
 
   it('colors per vertex through the clip, so what the trim hides paints nothing', () => {

@@ -60,7 +60,7 @@ export function drawClippedTrim(
 
   const ribbon = strokeClipRibbon(cmd.path, stroke, flattenToleranceOf(ctx), spaces);
   if (ribbon.mesh.indices.length === 0) return true;
-  if (fitsARun(ribbon.mesh) && tessellates(ctx, cmd, spaces, ribbon.mesh)) return false;
+  if (tessellates(ctx, cmd, spaces, ribbon.mesh)) return false;
   const window = clipWindow(ribbon, cmd.path, stroke.trim, trimSeam(ctx.state.transform, metric !== undefined, deviceScaleOf(ctx)));
   if (window === null) return true;
 
@@ -89,13 +89,16 @@ export function drawClippedTrim(
   return true;
 }
 
-/** Whether the tessellator builds `cmd`'s stroke, whose clipped `ribbon` some run could take. The untrimmed ribbon
- *  answers for every trim of it, so a trim that animates asks once. */
+/** The untrimmed tessellation answers for every trim, so a trim that animates asks once. */
 function tessellates(ctx: DrawContext, cmd: StrokedPathCommand, spaces: StrokeSpaces, ribbon: Mesh): boolean {
   const { path, stroke } = cmd;
-  if (overlapShows(ctx, stroke)
-    && coversTwice(strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces))) return false;
-  return colorsOf(stroke) !== undefined || canBatchMesh(ctx, ribbon);
+  if (colorsOf(stroke) !== undefined) {
+    const mesh = strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces);
+    return fitsARun(mesh) && !coversTwice(mesh);
+  }
+  if (!fitsARun(ribbon) || !canBatchMesh(ctx, ribbon)) return false;
+  return !overlapShows(ctx, stroke)
+    || !coversTwice(strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces));
 }
 
 /** Draw what `window` shows of the ribbon, each range clipped to its own lengths. */
