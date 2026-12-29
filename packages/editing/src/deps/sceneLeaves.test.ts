@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { asNodeId, createScene, defaultCommitAdapter, nodeShapesOf, pathFromD, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
 import { applyBooleanOp } from '../booleans';
-import { createSceneBooleansAdapter, type SceneLeafReads } from './sceneLeaves';
+import { createSceneBooleansAdapter, createScenePiece, type SceneLeafReads } from './sceneLeaves';
 
 type Data = { path?: Path; fill?: unknown; stroke?: unknown; label?: string; [key: string]: unknown };
 type Pose = { x: number; y: number; width: number; height: number };
@@ -125,6 +125,29 @@ describe('createSceneBooleansAdapter', () => {
 });
 
 describe('createSceneBooleansAdapter over an outlined leaf', () => {
+  it('offers the custom outline when its content field is called path', () => {
+    const { scene, adapter } = setup();
+    const path = 'M0 0h10v10z';
+    nodeShapesOf(scene).register({
+      id: 'test:svg-path', matches: (node: { data: unknown }) => (node.data as { path?: unknown }).path === path,
+      paint: () => [], outline: () => ({ path: () => pathFromD(path), fill: true }), contentKeys: ['path'],
+    });
+    scene.update(asNodeId('a'), { data: { path } as unknown as Data });
+    expect(adapter.getOutline(asNodeId('a'))).toBeDefined();
+  });
+
+  it('keeps the replacement geometry and paint when source content used their keys', () => {
+    const { scene } = setup();
+    nodeShapesOf(scene).register({
+      id: 'test:content', matches: (node: { data: Data }) => node.data.label === 'custom',
+      paint: () => [], contentKeys: ['path', 'fill', 'stroke'],
+    });
+    scene.update(asNodeId('a'), { data: { label: 'custom', path: rectPath(0, 0, 10, 10) } });
+    const fill = { paint: { color: '#f00' } };
+    const piece = createScenePiece(readsOf(scene), rectPath(0, 0, 10, 10), 'a', { paint: { fill } });
+    expect(piece.data).toMatchObject({ label: 'custom', path: { kind: 'rect' }, fill });
+  });
+
   it('offers no outline for a locked one, as it offers no path for a locked path leaf', () => {
     const { scene, adapter } = setup();
     nodeShapesOf(scene).register({
@@ -157,6 +180,25 @@ describe('createSceneBooleansAdapter across frames', () => {
     if (!outerBelow) outer();
     return { scene, adapter: createSceneBooleansAdapter(readsOf(scene)) };
   }
+
+  it('stores a piece in its destination frame and preserves inherited paint', () => {
+    const { scene } = paged();
+    const fill = { paint: { color: '#f00' } };
+    scene.update(asNodeId('page'), { data: { fill } });
+    scene.update(asNodeId('inner'), { data: { path: rectPath(0, 0, 10, 10), fill: 'inherit' } });
+    const pose = { x: 60, y: 30, width: 20, height: 20 };
+    scene.add({ id: asNodeId('framed'), kind: 'group', layer: 'default', pose, data: { fill: null } });
+    scene.add({ id: asNodeId('envelope'), kind: 'group', layer: 'default', pose, data: { fill: null },
+      dependsOn: 'children', derivePose: () => pose });
+    const path = rectPath(100, 50, 10, 10);
+    const piece = (parent: string | null) => createScenePiece(readsOf(scene), path, 'inner', { parent });
+    expect(piece(null).pose).toMatchObject({ x: 100, y: 50 });
+    expect(piece('framed').pose).toMatchObject({ x: 40, y: 20 });
+    expect(piece('envelope').pose).toMatchObject({ x: 100, y: 50 });
+    expect(piece('envelope').data.fill).toEqual(fill);
+    expect(piece('pending').pose).toMatchObject({ x: 0, y: 0 });
+    expect(piece('pending').data.fill).toBe('inherit');
+  });
 
   it('reads a paged operand where the page puts it, and stores the result in its new parent\'s frame', () => {
     const s = paged();
