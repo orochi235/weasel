@@ -1,11 +1,12 @@
 import { isPlainObject } from '@weasel-js/core';
+import { setOwn } from '@weasel-js/registry';
 import {
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
   prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
 } from '@weasel-js/prefs-schema';
-import { decodeJson, encodeJson, isMarkedJson } from './knobJson';
+import { decodeJson, encodeJson, isArrayIndex, isMarkedJson } from './knobJson';
 import { encodeKnob } from './encodeKnob';
-import { isOmissionMark } from '../csf/unsentMark';
+import { isOmissionMark, markOf } from '../csf/unsentMark';
 
 /** What a knob's value is decoded against: its schema leaf's declared kind, its default, and below its kind an
  *  enum's choices and the leaves a list, a map, an object or a union holds. */
@@ -80,7 +81,11 @@ function holds(leaf: PrefLeaf, value: unknown): boolean {
       if (!Array.isArray(value) || prefListHeld(leaf as PrefList, value) !== value) return false;
       const { item } = leaf as Partial<PrefList>;
       // A list given no item holds strings, as `f.list` makes one; an entry kept in the frame stands in any list.
-      return value.every((entry) => isOmissionMark(entry) || (item ? holds(item, entry) : typeof entry === 'string'));
+      return value.every((entry) =>
+        isOmissionMark(entry) ||
+        (item ? holds(item, entry) : typeof entry === 'string') ||
+        (isPlainObject(entry) && Object.keys(entry).length === 1 && markOf(entry) !== undefined),
+      );
     }
     case 'map': {
       const { item } = leaf as Partial<PrefMap>;
@@ -91,6 +96,7 @@ function holds(leaf: PrefLeaf, value: unknown): boolean {
     case 'union': {
       if (!isPlainObject(value)) return false;
       if (prefLeafLacks(leaf) !== undefined) return true;
+      if (markOf(value) && prefObjectField(value, (leaf as PrefUnion).tag) === undefined) return true;
       const variant = prefVariantOf(leaf as PrefUnion, value);
       return variant !== undefined && fieldsHold(variant[1], value, (leaf as PrefUnion).tag);
     }
@@ -150,7 +156,12 @@ function clamped(leaf: PrefLeaf, value: unknown): unknown {
       return typeof value === 'number' ? prefClampNumber(leaf as PrefNumber, value) : value;
     case 'list': {
       const { item } = leaf as Partial<PrefList>;
-      return Array.isArray(value) && item ? value.map((entry) => clamped(item, entry)) : value;
+      if (!Array.isArray(value) || !item) return value;
+      const out = value.map((entry) => clamped(item, entry));
+      for (const [key, member] of Object.entries(value)) {
+        if (!isArrayIndex(key)) setOwn(out as unknown as Record<string, unknown>, key, member);
+      }
+      return out;
     }
     case 'map': {
       const { item } = leaf as Partial<PrefMap>;

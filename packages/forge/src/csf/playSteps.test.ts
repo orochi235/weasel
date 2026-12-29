@@ -25,6 +25,14 @@ describe('a play step that fails', () => {
     expect(caught.cause).toBe('blank');
   });
 
+  it('keeps the cause when a rejection cannot be converted to text', async () => {
+    const errors: Record<string, string> = Object.create(null);
+    errors.name = 'Required';
+    const caught = await step('Validate', () => Promise.reject(errors)).catch((e: unknown) => e) as Error;
+    expect(caught.message).toContain('Validate');
+    expect(caught.cause).toBe(errors);
+  });
+
   it('passes on the reason its play was aborted for', async () => {
     const run = new AbortController();
     const reason = new Error('another story run started');

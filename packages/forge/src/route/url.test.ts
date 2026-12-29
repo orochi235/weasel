@@ -1,3 +1,5 @@
+import { sentPart, withUnsent } from '../csf/portSafe';
+import { decodeJson, encodeJson } from './knobJson';
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
 import { argsToSchema } from '../csf/argsToSchema';
@@ -381,4 +383,21 @@ describe('a story key starting with $', () => {
     expect(paramsToKnobs(dollar, { $tint: 'green' })).toEqual({ $tint: 'green' });
     expect(knobParams({ $tint: 'x', '$globals.mode': 'dark', t: '1' })).toEqual({ $tint: 'x' });
   });
+});
+
+
+it('keeps named array fields in linked JSON knobs', () => {
+  const value = Object.assign(['Open'], { '01': undefined, title: 'Menu' });
+  expect(decodeJson(encodeJson(value)!)).toEqual(value);
+  expect(encodeJson([1, 2])).toBe('[1,2]');
+
+  const open = () => 'open';
+  const close = () => 'close';
+  const rows = [['Open', open], ['Close', close]];
+  const edited = (sentPart(rows)?.value as [unknown[], unknown[]]).reverse();
+  edited[0][0] = 'Dismiss';
+  const leaf = f.list([], f.list([], f.custom('json', null)));
+  const linked = decodeKnob(encodeKnob(edited)!, leaf);
+  expect(linked).toBeDefined();
+  expect(withUnsent(linked?.value, rows)).toEqual([['Dismiss', close], ['Open', open]]);
 });

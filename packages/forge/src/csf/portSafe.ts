@@ -1,7 +1,8 @@
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
 import { isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
-import { escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, markOf, unescapeKey, UNSENT } from './unsentMark';
+import { omittedResolver } from './redirectOmitted';
+import { copyWalkable, escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, isReplacement, isWalkable, markOf, markReplacement, omissionMark, unescapeKey, UNSENT } from './unsentMark';
 
 function hasBuiltinPrototype(value: object, proto: object): boolean {
   const parent = Object.getPrototypeOf(proto);
@@ -95,8 +96,9 @@ function project(value: unknown, marks: boolean): Projection {
   const walking = new Set<object>();
   const done = new Map<object, Split>();
   const copies = new Map<object, object>();
+  const escape = marks && holdsReservedKey(value);
   const visit = (v: unknown, path: readonly string[]): Projection => {
-    if (isPortSafe(v)) return { kind: 'whole', value: marks ? escaped(v, copies) : v };
+    if (isPortSafe(v)) return { kind: 'whole', value: escape ? escaped(v, copies) : v };
     if (!splittable(v) || walking.has(v)) return { kind: 'omitted', original: v };
     const held = done.get(v);
     if (held) return held;
@@ -112,7 +114,7 @@ function project(value: unknown, marks: boolean): Projection {
         const row = Array.isArray(v) && arrayIndex(own);
         if (marks && row && child.kind === 'split' && !Object.hasOwn(child.value, UNSENT)) setOwn(child.value as Record<string, unknown>, UNSENT, at);
         if (child.kind !== 'omitted') setOwn(out, key, child.value);
-        else if (row) setOwn(out, key, marks ? { [UNSENT]: at } : null);
+        else if (row) setOwn(out, key, marks ? omissionMark(at) : null);
       }
     } finally {
       walking.delete(v);
@@ -140,6 +142,14 @@ export const portSafePart = (value: unknown): { value: unknown } | null => partO
  *  list row that left something behind is marked with where its original is. */
 export const sentPart = (value: unknown): { value: unknown } | null => partOf(value, true);
 
+/** A port-safe write from the story owns its entire value. */
+export function sentReplacement(value: unknown, original: unknown): unknown {
+  if (!isBranch(value) || isPortSafe(original)) return sentPart(value)?.value;
+  const copy = escaped(value, new Map<object, object>()) as object;
+  markReplacement(copy);
+  return copy;
+}
+
 /** The projection at `path` under `plan`. */
 function planAt(plan: Projection, path: readonly string[]): Projection | undefined {
   let at: Projection | undefined = plan;
@@ -153,9 +163,8 @@ function planAt(plan: Projection, path: readonly string[]): Projection | undefin
  * nothing. An object `sent` holds in two places comes back as one.
  */
 export function withUnsent(sent: unknown, original: unknown): unknown {
-  const root = project(original, true);
-  if (root.kind === 'omitted') return sent === null ? original : unmarked(sent);
-  return restoring(root, sent);
+  if (isBranch(sent) && isReplacement(sent)) return unmarked(sent);
+  return restoring(project(original, true), sent);
 }
 
 /** `sent`, a config value, as data alone: its marks taken off, and null for an entry that is only a mark. */
@@ -165,33 +174,63 @@ function restoring(root: Projection | undefined, value: unknown): unknown {
   const reserved = holdsReservedKey(value);
   /** What each sent object came back as, by the projection it was restored under. */
   const done = new Map<object, Map<Split | undefined, object>>();
-  /** What each original came back as: the one being restored where a link leads back up to it, else the first. */
-  const rebuilt = new Map<unknown, object>();
-  const left = (plan: { original: unknown }): unknown => rebuilt.get(plan.original) ?? plan.original;
-  const restore = (sent: unknown, keyed: Projection | undefined): unknown => {
-    if (!isBranch(sent)) return sent;
+  const first = new Map<unknown, object>();
+  type Overrides = ReadonlyMap<unknown, object>;
+  const fills: (() => void)[] = [];
+  const resolvers = new Map<Overrides | undefined, (original: unknown) => unknown>();
+  const fill = (original: unknown, overrides: Overrides | undefined, put: (value: unknown) => void) => {
+    fills.push(() => {
+      const resolve = resolvers.get(overrides) ?? omittedResolver((value) => overrides?.get(value) ?? first.get(value));
+      resolvers.set(overrides, resolve);
+      put(resolve(original));
+    });
+  };
+  const restore = (
+    sent: unknown, keyed: Projection | undefined, overrides?: Overrides, put?: (value: unknown) => void,
+  ): unknown => {
+    if (!isWalkable(sent)) return sent;
+    if (!isBranch(sent)) {
+      if (!reserved) return sent;
+      return done.get(sent)?.get(undefined) ?? copyWalkable(
+        sent, unescapeKey, (member) => restore(member, undefined, overrides),
+        (out) => done.set(sent, new Map([[undefined, out]])),
+      );
+    }
     const mark = markOf(sent);
     const plan = mark && root ? planAt(root, mark) : keyed;
-    if (plan?.kind !== 'split' && isOmissionMark(sent)) return plan?.kind === 'omitted' ? left(plan) : null;
+    if (isOmissionMark(sent) || (plan?.kind === 'omitted' && mark && Object.keys(sent).length === 1)) {
+      if (plan?.kind !== 'omitted' || !put) return null;
+      fill(plan.original, overrides, put);
+      return undefined;
+    }
     const split = plan?.kind === 'split' && Array.isArray(plan.value) === Array.isArray(sent) ? plan : undefined;
     if (!split && !reserved) return sent;
     const held = done.get(sent)?.get(split);
     if (held) return held;
     const out = (Array.isArray(sent) ? new Array<unknown>(sent.length) : {}) as Record<string, unknown>;
     done.set(sent, (done.get(sent) ?? new Map<Split | undefined, object>()).set(split, out));
-    const outer = split && rebuilt.get(split.original);
-    if (split) rebuilt.set(split.original, out);
+    if (split) {
+      if (!first.has(split.original)) first.set(split.original, out);
+      else overrides = new Map(overrides).set(split.original, out);
+    }
+    const replacement = isReplacement(sent);
     for (const key of new Set([...(split?.children.keys() ?? []), ...Object.keys(sent)])) {
-      if (mark && key === UNSENT) continue;
+      if ((mark || replacement) && key === UNSENT) continue;
       const row = Array.isArray(sent) && arrayIndex(key);
       const child = row ? undefined : split?.children.get(key);
+      const name = unescapeKey(key);
+      const putChild = (member: unknown) => setOwn(out, name, member);
       if (Object.hasOwn(sent, key)) {
         const member = getOwn(sent as Record<string, unknown>, key);
-        setOwn(out, unescapeKey(key), restore(member, child?.kind === 'omitted' ? undefined : child));
-      } else if (child?.kind === 'omitted') setOwn(out, unescapeKey(key), left(child));
+        putChild(restore(member, child?.kind === 'omitted' ? undefined : child, overrides, putChild));
+      } else if (child?.kind === 'omitted') {
+        putChild(undefined);
+        fill(child.original, overrides, putChild);
+      }
     }
-    if (outer) rebuilt.set(split!.original, outer);
     return out;
   };
-  return restore(value, root);
+  let restored = restore(value, root, undefined, (next) => { restored = next; });
+  for (const apply of fills) apply();
+  return restored;
 }

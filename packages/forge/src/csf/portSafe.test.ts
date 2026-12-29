@@ -41,7 +41,8 @@ describe('isPortSafe', () => {
     sticky.exec('aa');
     expect(isPortSafe(sticky)).toBe(false);
     const labeled = Object.assign(new Date(0), { label: 'epoch' });
-    expect(withUnsent(portSafePart(labeled)?.value ?? null, labeled)).toBe(labeled);
+    expect(portSafePart(labeled)).toBeNull();
+    expect(withUnsent(null, labeled)).toBeNull();
   });
 
   it('accepts primitives and null', () => {
@@ -168,14 +169,22 @@ describe('withUnsent', () => {
   it('marks a list entry that left something behind with where its original is', () => {
     const original = { rows: [{ id: 'a', render }, cancel, { id: 'whole' }] };
     expect(sentPart(original)).toEqual({
-      value: { rows: [{ id: 'a', $unsent: ['rows', '0'] }, { $unsent: ['rows', '1'] }, { id: 'whole' }] },
+      value: { rows: [{ id: 'a', $unsent: ['rows', '0'] }, { $unsent: { omitted: ['rows', '1'] } }, { id: 'whole' }] },
     });
     expect(unmarked(sentPart(original)?.value)).toEqual({ rows: [{ id: 'a' }, null, { id: 'whole' }] });
   });
 
   it('gives an unmarked entry nothing, and one whose original is gone only what was sent', () => {
     const original = [{ id: 'a', render }, cancel];
-    expect(withUnsent([{ id: 'a' }, null, { id: 'b', $unsent: ['7'] }, { $unsent: ['7'] }], original)).toEqual([{ id: 'a' }, null, { id: 'b' }, null]);
+    expect(withUnsent([{ id: 'a' }, null, { id: 'b', $unsent: ['7'] }, { $unsent: { omitted: ['7'] } }], original)).toEqual([{ id: 'a' }, null, { id: 'b' }, null]);
+  });
+
+  it('keeps an empty split record distinct from an omitted row', () => {
+    const original = [{ cancel }, cancel];
+    const sent = sentPart(original)?.value;
+    expect(unmarked(sent)).toEqual([{}, null]);
+    expect(withUnsent(sent, original)).toEqual(original);
+    expect(withUnsent([{ $unsent: ['1'] }], original)).toEqual([cancel]);
   });
 
   it('takes a key of the arg’s own spelled like the mark as data', () => {
@@ -183,6 +192,20 @@ describe('withUnsent', () => {
     expect(withUnsent(structuredClone(sentPart(original)?.value), original)).toEqual(original);
     const whole = { $unsent: ['0'] };
     expect(withUnsent(structuredClone(sentPart(whole)?.value), whole)).toEqual(whole);
+  });
+
+  it('preserves sharing through escaped keys, records, and collections', () => {
+    const shared = { value: 1 };
+    const flagged = { $unsent: 'data', shared };
+    const original = { flagged, direct: shared, map: new Map([[shared, flagged]]), set: new Set([shared]), cancel };
+    const sent = structuredClone(sentPart(original)?.value) as typeof original;
+    expect(sent.flagged.shared).toBe(sent.direct);
+    expect(sent.map.get(sent.direct)).toBe(sent.flagged);
+    const restored = withUnsent(sent, original) as typeof original;
+    expect(restored.flagged.$unsent).toBe('data');
+    expect(restored.flagged.shared).toBe(restored.direct);
+    expect(restored.map.get(restored.direct)).toBe(restored.flagged);
+    expect(restored.set.has(restored.direct)).toBe(true);
   });
 
   it('restores an object two places share as one object, until an edit makes them two', () => {
@@ -255,4 +278,38 @@ it('accepts foreign-realm built-ins and rejects their subclasses', async () => {
     expect(isPortSafe(runInNewContext(`new ${name}(${args})`))).toBe(true);
     expect(isPortSafe(runInNewContext(`new (class extends ${name} {})(${args})`))).toBe(false);
   }
+});
+
+
+it('redirects omitted collections to rebuilt roots and rows', () => {
+  const callback = () => {};
+  const links = new Map<unknown, unknown>();
+  const nested = new Set<unknown>();
+  const row = { label: 'old row', callback, links };
+  const original = { label: 'old root', callback, rows: [row], links };
+  links.set('owner', original).set(row, nested);
+  nested.add(row).add(links);
+  const sent = structuredClone(sentPart(original)?.value) as typeof original;
+  sent.label = 'new root';
+  const sentRow = sent.rows[0]!;
+  sentRow.label = 'new row';
+  const restored = withUnsent(sent, original) as typeof original;
+  const restoredRow = restored.rows[0]!;
+  expect(restored.links.get('owner')).toBe(restored);
+  expect(restoredRow.links).toBe(restored.links);
+  expect(restored.links.get(restoredRow)).toEqual(new Set([restoredRow, restored.links]));
+  expect(restored.links.get(restoredRow)).not.toBe(nested);
+});
+
+it('resolves a moved row’s omitted peer after the peer is rebuilt', () => {
+  const callback = () => {};
+  const a = { label: 'A', callback, peer: {} };
+  const b = { label: 'B', callback, peer: a };
+  a.peer = b;
+  const original = [a, b];
+  const sent = structuredClone(sentPart(original)?.value) as [typeof a, typeof b];
+  sent[0].label = 'edited A';
+  const [rebuiltB, rebuiltA] = withUnsent([sent[1], sent[0]], original) as [typeof b, typeof a];
+  expect(rebuiltB.peer).toBe(rebuiltA);
+  expect(rebuiltA.peer).toBe(rebuiltB);
 });
