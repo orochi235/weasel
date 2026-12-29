@@ -9285,6 +9285,10 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+- 2026-12-29 (the ruling's direction, scour fix 2495): The active paint store listens for external paint edits
+  while its none toggle holds a saved paint. An external paint in that slot discards the saved one, even when
+  nobody subscribes to the active paints.
+
 
 ## Audit scour fix 1339 (2026-12-23): quantity's kinds
 

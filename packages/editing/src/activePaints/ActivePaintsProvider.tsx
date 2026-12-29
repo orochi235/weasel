@@ -51,8 +51,6 @@ export function ActivePaintsProvider({
   useLayoutEffect(() => {
     if (paints === given) return;
     paints.seed();
-    // Held for the provider's life, so a paint another writer puts in `values` reaches the none toggle.
-    return paints.subscribe(() => {});
   }, [paints, given]);
   return <ActivePaintsContext.Provider value={paints}>{children}</ActivePaintsContext.Provider>;
 }

@@ -141,13 +141,11 @@ describe('createActivePaints', () => {
   it('forgets the paint its toggle took once another writer of the shared options paints the slot', () => {
     const values = createToolOptionValues();
     const paints = createActivePaints({ values });
-    const off = paints.subscribe(() => {});
     paints.setFillColor('#ff0000');
     paints.toggleNone('fill');
     values.set(SHARED_TOOL_OPTIONS, 'fill', { color: '#00ff00' });
     values.set(SHARED_TOOL_OPTIONS, 'fill', null);
     expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
-    off();
   });
 
   it('tells a subscriber of a swap once, with both paints already exchanged', () => {
