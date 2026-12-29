@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { colorRampKey, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { useStableByContent } from '@weasel-js/react';
-import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOffsets, stopOrder, useStopSelection } from './useStopSelection';
@@ -158,10 +157,8 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         remove={(index) => remove(index, true)}
       />
 
-      {/* Keyed by the owner and the stop, so a selection or owner change mid-edit unmounts the fields, canceling their edit,
-          a typed position's draft with it, on the stop it began on. */}
       {stops.length > 0 && <StopEditor
-        key={compositeKey([identityKeyOf(props.owner), selected])}
+        key={selected}
         positionInput={positionInput}
         position={position}
         positionKeysHeld={() => pressed() !== null}

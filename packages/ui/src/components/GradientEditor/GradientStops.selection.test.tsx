@@ -59,6 +59,19 @@ describe('GradientEditor selection', () => {
     expect(screen.getByRole('group', { name: 'Stop 1 of 3' })).toBeInTheDocument();
   });
 
+  it('drops a pending addition when the owner changes', () => {
+    const commit = vi.fn<(next: Paint) => void>();
+    const picks = vi.fn();
+    const editor = (owner: string, value: Paint) => (
+      <GradientEditor owner={owner} value={value} onChange={commit} onSelectionChange={picks} />
+    );
+    const { rerender } = renderWithIcons(editor('first', THREE));
+    pressTrackAt(50);
+    rerender(editor('second', commit.mock.calls[0][0]));
+    expect(picks).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Stop 1 of 4' })).toBeInTheDocument();
+  });
+
   it('reports the stop an add selects once', () => {
     const picks = vi.fn();
     renderWithIcons(<Owned initial={THREE} picks={picks} />);
