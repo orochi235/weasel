@@ -148,6 +148,24 @@ describe('createActivePaints', () => {
     expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
   });
 
+  it('listens only while a toggle has a paint to restore', () => {
+    const values = createToolOptionValues();
+    const unsubscribe = vi.fn();
+    const subscribe = vi.fn((listener: () => void) => {
+      const off = values.subscribe(listener);
+      return () => { off(); unsubscribe(); };
+    });
+    const paints = createActivePaints({ values: { ...values, subscribe }, initial: { stroke: { color: '#111111' } } });
+    expect(subscribe).not.toHaveBeenCalled();
+    paints.toggleNone('fill');
+    paints.toggleNone('stroke');
+    expect(subscribe).toHaveBeenCalledOnce();
+    paints.toggleNone('fill');
+    expect(unsubscribe).not.toHaveBeenCalled();
+    paints.toggleNone('stroke');
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it('tells a subscriber of a swap once, with both paints already exchanged', () => {
     const p = createActivePaints();
     p.setFillColor('#ff0000');

@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx, ModifierState } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
-import type { InsertBehavior, InsertDep, InsertExtras, SnapDep } from '@weasel-js/core/engine';
+import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, SnapDep } from '@weasel-js/core/engine';
 import { insertAction } from './action';
+import { insertRepositionAction } from './repositionAction';
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
@@ -12,11 +13,12 @@ function rig(kind: string, behaviors: InsertBehavior<unknown>[] = [], snap?: Sna
   const operands = { get: () => selected, clear: () => { selected = []; }, set: (next: readonly string[]) => { selected = [...next]; } };
   const committed: Array<{ bounds: Bounds; extras: InsertExtras }> = [];
   const insert: InsertDep = { commit: (bounds, extras) => { committed.push({ bounds: { ...bounds }, extras }); return 'n' as NodeId; } };
+  const insertLive: InsertLive = { gesture: null };
   const at = (x: number, y: number, mods: Partial<ModifierState> = {}): InvocationCtx => ({
     world: { x, y }, screen: { x, y },
     modifiers: { alt: false, ctrl: false, meta: false, shift: false, ...mods },
     drag: { start: { x: 0, y: 0 }, current: { x, y }, delta: { x, y } },
-    deps: { insert, operands, ...(snap ? { snap } : {}) },
+    deps: { insert, insertLive, operands, ...(snap ? { snap } : {}) },
   } as unknown as InvocationCtx);
   if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
   const handle = insertAction.invoker.start(at(0, 0), { params: { kind }, behaviors });
@@ -95,7 +97,7 @@ describe('insert: a refused move', () => {
     expect(r.committed[0]!.bounds).toEqual({ x: 0, y: 0, width: 40, height: 30 });
   });
 
-  it('shows the accepted snap query again after a move throws', () => {
+  it.each(['resize', 'carry'])('shows the accepted snap query again after a %s throws', (mode) => {
     let guide = '';
     const snap: SnapDep = {
       begin: ({ origin }) => ({
@@ -112,6 +114,9 @@ describe('insert: a refused move', () => {
     }], snap);
     r.handle.onMove!(r.at(40, 30));
     expect(guide).toBe('end:40');
+    if (mode === 'carry' && insertRepositionAction.invoker?.timing === 'ongoing') {
+      insertRepositionAction.invoker.start(r.at(40, 30), undefined);
+    }
     expect(() => r.handle.onMove!(r.at(60, 50))).toThrow('rejected');
     expect(guide).toBe('end:40');
     r.handle.onEnd!(r.at(40, 30), 'cancel');
