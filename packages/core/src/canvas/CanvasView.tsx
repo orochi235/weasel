@@ -6,7 +6,7 @@
  * surface's `views` prop, which renders one of these per descriptor.
  */
 import {
-  useCallback, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useRef,
+  useCallback, useContext, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useRef,
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
@@ -28,7 +28,7 @@ export type { CanvasViewProps, ViewRect, ViewShape } from './canvasViewProps';
 import { NO_RECT, useViewNesting } from './useViewNesting';
 import { useViewClientMaps } from './useViewClientMaps';
 import {
-  useOptionalViewRegistry,
+  AddedViewRegistrationContext, useOptionalViewRegistry,
   UNMEASURED_DIMS,
   type ViewRegistration,
   type ViewRegistry,
@@ -223,10 +223,16 @@ export function CanvasView(props: CanvasViewProps): null {
 
   // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
   const owner = useRef<object>({}).current;
+  const added = useContext(AddedViewRegistrationContext);
   useEffect(() => {
     if (!registry) return;
-    return registry.register(registration, owner);
-  }, [registry, registration, owner]);
+    const unregister = registry.register(registration, owner);
+    if (added) added.layer = registration.layer;
+    return () => {
+      if (added) delete added.layer;
+      unregister();
+    };
+  }, [registry, registration, owner, added]);
 
   // Apart from the registration, which is replaced whenever a prop it reads
   // changes: only the view going away ends what is in flight over it.

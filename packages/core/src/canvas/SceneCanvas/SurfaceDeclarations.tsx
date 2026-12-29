@@ -1,5 +1,6 @@
 import { CanvasView, type CanvasViewProps } from '../CanvasView';
 import type { AddedView } from './useSceneCanvasHandle';
+import { AddedViewRegistrationContext } from '../viewRegistry';
 import { ViewMarker } from '../ViewMarker';
 import type { SurfaceContribution } from '../surfaceContribution';
 
@@ -34,7 +35,11 @@ export function SurfaceDeclarations({ views, entries, added }: {
     <>
       {given.map((v, i) => <CanvasView key={givenKeys[i]} {...v} order={v.order ?? i} />)}
       {contributed.map((v, i) => <CanvasView key={contributedKeys[i]} {...v} />)}
-      {added.map(({ props, token }) => <CanvasView key={`added:${token}`} {...props} />)}
+      {added.map(({ props, key, mount }) => (
+        <AddedViewRegistrationContext.Provider key={`added:${key}`} value={mount}>
+          <CanvasView {...props} />
+        </AddedViewRegistrationContext.Provider>
+      ))}
       {markers.map((m, i) => <ViewMarker key={markerKeys[i]} {...m} />)}
     </>
   );
