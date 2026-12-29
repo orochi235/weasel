@@ -8,6 +8,19 @@
   block-size: 400px;
 }
 
+.fixture {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 800px;
+  block-size: 600px;
+  --wzl-dock-gap: 0px;
+}
+
+.fixtureBar {
+  inline-size: 100px;
+  block-size: 30px;
+}
+
 .compact {
   inline-size: 110px;
   block-size: 120px;

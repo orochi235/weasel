@@ -6,6 +6,7 @@ import { commands, page } from 'vitest/browser';
 import { useDockHandle } from '@weasel-js/ui/components/ToolbarDock';
 import { ToolbarDock } from './ToolbarDock';
 import type { DockBar, DockSpec, ToolbarLayout } from './layout';
+import { dockGeometry } from './testing/dockHarness';
 import s from './ToolbarDock.browser.test.module.css';
 
 beforeEach(async () => {
@@ -71,6 +72,36 @@ test('empty dock targets share a short and narrow workspace', async () => {
         Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 0.1;
       expect(overlap).toBe(false);
     }
+  }
+});
+
+test('the pointer fixture matches browser geometry for visible slots and empty targets', async () => {
+  const docks: DockSpec[] = [...top, { id: 'left', edge: 'left' }, { id: 'bottom', edge: 'bottom' }];
+  const bars: DockBar[] = ['Start', 'Hidden', 'End', 'Floating'].map((label) => ({
+    id: label, label, docks: docks.map((dock) => dock.id), vertical: true, float: true,
+    render: () => label === 'Hidden' ? <Nothing /> : <div className={s.fixtureBar}><Grip label={label} /></div>,
+  }));
+  const layout: ToolbarLayout = {
+    docks: { top: [['Start', 'Hidden', 'End']] },
+    atEnd: ['End'],
+    floating: { Floating: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } },
+  };
+  const { container } = render(
+    <div className={s.fixture}>
+      <ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />
+    </div>,
+  );
+  const grip = mid(handle('Floating'));
+  await commands.pointer([to(grip), { down: true }, to({ x: grip.x + 30, y: grip.y })]);
+  const root = container.querySelector<HTMLElement>('[data-toolbar-dock]')!;
+  expect(root.querySelectorAll('[data-dock-empty]')).toHaveLength(2);
+  const fixture = dockGeometry(root);
+  for (const el of root.querySelectorAll('[data-dock-bar], [data-dock-empty]')) {
+    const actual = el.getBoundingClientRect();
+    const expected = fixture.get(el);
+    expect([actual.left, actual.top, actual.width, actual.height]).toEqual(
+      expected ? [expected.left, expected.top, expected.width, expected.height] : [0, 0, 0, 0],
+    );
   }
 });
 

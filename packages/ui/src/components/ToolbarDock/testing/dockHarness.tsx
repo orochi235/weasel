@@ -28,7 +28,7 @@ const visibleRows = (edge: Element) =>
   Array.from(edge.querySelectorAll<HTMLElement>(':scope > [data-dock] > [data-dock-row]')).filter((row) => visibleSlots(row).length > 0);
 const px = (el: HTMLElement, name: string) => parseFloat(el.style.getPropertyValue(name)) || 0;
 
-function dockGeometry(root: HTMLElement): Map<Element, DOMRect> {
+export function dockGeometry(root: HTMLElement): Map<Element, DOMRect> {
   const boxes = new Map<Element, DOMRect>([[root, rect(0, 0, WIDTH, HEIGHT)]]);
   const edges = ownElements(root, '[data-dock-edge]:not([data-dock-empty])');
   const rows = (edge: string) => {
@@ -48,7 +48,7 @@ function dockGeometry(root: HTMLElement): Map<Element, DOMRect> {
     if (!edgeEl) return;
     place(edgeEl, from, to, cross, cross + ROW * list.length);
     for (const dock of edgeEl.children) {
-      const drawn = visibleRows(edgeEl).filter((row) => row.parentElement === dock);
+      const drawn = list.filter((row) => row.parentElement === dock);
       if (!drawn.length) continue;
       const first = list.indexOf(drawn[0]!);
       place(dock, from, to, cross + ROW * first, cross + ROW * (first + drawn.length));
