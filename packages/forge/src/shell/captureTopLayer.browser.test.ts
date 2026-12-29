@@ -120,3 +120,14 @@ test.each([false, true])('overlapping popovers keep their opening order across a
   last.showPopover();
   expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
 });
+
+test.each(['rotate(90deg)', 'scaleX(-1)'])('a modal uses the story’s layout axes under %s', async (transform) => {
+  const { host, scope } = lightAndShadow[0][1](`${CSS}dialog::backdrop{background:none}`, '<dialog></dialog><div class="floor"></div>');
+  host.style.transform = transform;
+  const { right, top } = host.getBoundingClientRect();
+  const [x, y] = transform.startsWith('rotate') ? [right - 70, top + 120] : [right - 120, top + 70];
+  const dialog = scope.querySelector('dialog')!;
+  dialog.style.cssText = `left:${x - 40}px;top:${y - 20}px`;
+  dialog.showModal();
+  expect(colors(await pictureOf(host), host, [[120, 70], [50, 70]])).toEqual(['255,0,0', '255,255,255']);
+});

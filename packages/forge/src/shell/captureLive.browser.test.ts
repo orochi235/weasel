@@ -86,3 +86,29 @@ test.each(lightAndShadow)('text controls scrolled in %s are pictured where they 
   expect(filled(moved, field, 5, 10)).toBe(false);
   expect((await captureHost(host)).markup).not.toContain('hidden-secret');
 });
+
+test('a scrolled textarea clips text to its client area with both scrollbar gutters', async () => {
+  const host = hostOf('<style>textarea::-webkit-scrollbar{width:18px;height:18px}</style>' +
+    '<textarea wrap="off" style="display:block;resize:none;overflow:scroll;width:120px;height:57px;font:20px/20px monospace;padding:0;border:0;color:red;background:white"></textarea>');
+  const field = host.querySelector('textarea')!;
+  field.value = Array.from({ length: 10 }, () => '█'.repeat(30)).join('\n');
+  field.scrollLeft = 20;
+  field.scrollTop = 20;
+  expect([field.clientWidth, field.clientHeight]).toEqual([102, 39]);
+  const picture = await pictureOf(host);
+  expect([picture.at(field, 5, 10), picture.at(field, 5, 46), picture.at(field, 110, 10)]).toEqual(['255,0,0', '255,255,255', '255,255,255']);
+});
+
+test('hidden stable gutters keep the live width of a flattened box and a scrolled textarea', async () => {
+  const { host, scope } = lightAndShadow[1][1]('<style>.stable{display:block;overflow:hidden;scrollbar-gutter:stable both-edges;' +
+    'box-sizing:content-box;width:120px;height:40px;padding:0;border:0}.stable::-webkit-scrollbar{width:16px}</style>' +
+    '<div class="stable" style="background:lime"></div><textarea class="stable" style="resize:none;color:red;background:white;font:20px/20px monospace"></textarea>');
+  const box = scope.querySelector<HTMLElement>('.stable')!;
+  const field = scope.querySelector('textarea')!;
+  field.value = '█'.repeat(80);
+  field.scrollTop = 20;
+  const picture = await pictureOf(host);
+  expect(picture.at(box, box.offsetWidth - 2, 5)).toBe('0,255,0');
+  const edge = field.clientLeft;
+  expect([picture.at(field, edge - 2, 10), picture.at(field, edge + 5, 10)]).toEqual(['255,255,255', '255,0,0']);
+});

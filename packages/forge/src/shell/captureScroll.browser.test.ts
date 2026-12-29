@@ -65,7 +65,7 @@ test.each([
 
 test('a right-to-left box scrolled both ways is pictured where it stands', async () => {
   const host = storyHost(
-    scroller(`<div style="width:900px"><div data-m="corner" style="position:sticky;right:0;top:0;width:50px;height:20px"></div>${ROWS}</div><span data-m="run">one</span>`, 'direction:rtl'),
+    scroller(`<div style="width:900px"><div data-m="corner" style="position:sticky;right:0;top:0;width:50px;height:20px"></div>${ROWS}</div><span data-m="run" style="position:relative;left:4px;right:12px;bottom:7px">one</span>`, 'direction:rtl'),
   );
   added.push(host);
   Object.assign(host.querySelector('.scroller')!, { scrollTop: 70, scrollLeft: -120 });
