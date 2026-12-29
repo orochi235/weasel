@@ -22,8 +22,6 @@ export default defineConfig({
   // the kit sizes the backing store by DPR, so changing it rescales every
   // baseline. The viewport is fixed mainly to keep demo layout stable.
   use: {
-    // A port given in WEASEL_VISUAL_PORT is reused outside CI if something listens there: a server of
-    // another checkout or app fails every baseline, which reads like a mass regression.
     baseURL: `http://localhost:${port}`,
     headless: true,
     viewport: { width: 1280, height: 800 },
@@ -54,7 +52,7 @@ export default defineConfig({
     // WEASEL_UNWATCHED keeps a late file event from restarting the server mid-test.
     // The optimizer cache is this run's own, removed by the teardown.
     env: { WAKE_EXTRA: String(port), WEASEL_UNWATCHED: '1', [VITE_CACHE_ENV]: suiteCacheDir(repoRoot, 'visual', port) },
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
   globalTeardown: resolve(repoRoot, 'scripts/lib/e2e-vite-cache.ts'),

@@ -5,7 +5,7 @@
  *   npm run test:e2e:draw -- asset-editor
  *   DRAW_E2E_URL=http://<node>.local:33452 npm run test:e2e:draw -- asset-editor
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const tree = (page: Page) => page.getByRole('tree', { name: 'Schema structure' });
 const row = (page: Page, name: string | RegExp) => tree(page).getByRole('treeitem', { name });
@@ -56,8 +56,7 @@ test('Add pref asks for a name, a key and a kind, and lands the pref after the s
   const names = await tree(page).getByRole('treeitem').evaluateAll((rows) => rows.map((r) => r.textContent ?? ''));
   const at = names.findIndex((n) => n.startsWith('Grid density'));
   expect(names[at + 1]).toMatch(/^Grid color/);
-  // Focus goes back where the person was working, not to the page.
-  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+  await expect(added).toBeFocused();
 });
 
 test('Remove takes the pref out and selects the row after it', async ({ page }) => {
@@ -105,20 +104,25 @@ test('the Changes tab lists an edit', async ({ page }) => {
   await expect(page.getByRole('tabpanel', { name: 'Changes' })).toContainText('view/grid/spacing.description');
 });
 
-for (const asset of ['rect', 'Arrange', 'Menu bar', 'Selection']) {
+const renderedAsset: readonly [string, (page: Page) => Locator][] = [
+  ['rect', (page) => preview(page).getByRole('spinbutton', { name: 'Position X', exact: true })],
+  ['Arrange', (page) => preview(page).getByRole('toolbar', { name: 'Arrange' }).getByRole('button', { name: 'Bring to Front' })],
+  ['Menu bar', (page) => preview(page).getByRole('button', { name: 'File', exact: true })],
+  ['Selection', (page) => page.getByRole('menu').getByRole('menuitem', { name: /^Copy\b/ })],
+];
+
+for (const [asset, rendered] of renderedAsset) {
   test(`opening ${asset} draws its structure and preview`, async ({ page }) => {
     await page.getByRole('listbox', { name: 'Assets' }).getByRole('option', { name: asset, exact: true }).click();
     await expect.poll(() => tree(page).getByRole('treeitem').count()).toBeGreaterThan(0);
-    await tree(page).getByRole('treeitem').first().click();
-    await expect(attrs(page).getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
     // The preview draws the asset below its header, rather than nothing or a note saying why it cannot.
     const stage = preview(page).locator(':scope > :not(header)');
     await expect(stage).toHaveCount(1);
     await expect(stage).toBeVisible();
-    await expect.poll(async () => (await stage.innerText()).trim().length).toBeGreaterThan(0);
     await expect(stage.getByText(/share the key|can be drawn|menu is empty|no renderer/)).toHaveCount(0);
-    const box = (await stage.boundingBox())!;
-    expect(box.width * box.height).toBeGreaterThan(0);
+    await expect(rendered(page)).toBeVisible();
+    await tree(page).getByRole('treeitem').first().click();
+    await expect(attrs(page).getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
   });
 }
 
@@ -139,6 +143,20 @@ test('in a narrower window the panes give way rather than run off the edge', asy
 });
 
 test('every pane fits the window, and the page does not scroll', async ({ page }) => {
+  const panes = [
+    ...['Structure', 'Attributes', 'Live preview', 'Export'].map((name) => page.getByRole('region', { name, exact: true })),
+    page.getByRole('complementary', { name: 'Sidebar' }),
+  ];
+  const { width, height } = page.viewportSize()!;
+  const tolerance = 0.5;
+  for (const pane of panes) {
+    await expect(pane).toBeVisible();
+    const bounds = (await pane.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(-tolerance);
+    expect(bounds.y).toBeGreaterThanOrEqual(-tolerance);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + tolerance);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + tolerance);
+  }
   const scroll = await page.evaluate(() => { window.scrollTo(0, 5000); return window.scrollY; });
   expect(scroll).toBe(0);
 });
@@ -164,13 +182,16 @@ test('dragging a row above another reorders the group, and Alt+Up moves the sele
 });
 
 test('a Shown if condition hides the pref in the preview until it holds', async ({ page }) => {
-  // Snap to grid rather than Grid density, which already carries a condition and, with the grid off, is hidden already.
   await row(page, /^Snap to grid/).click();
-  await expect(preview(page).getByText('Snap to grid').first()).toBeVisible();
-  const hidden = preview(page).getByText(/^hidden$/i);
-  const before = await hidden.count();
+  const snap = preview(page).locator('[data-pref-path="view.grid.snap"]');
+  const hidden = snap.and(preview(page).locator('[data-pref-hidden]'));
+  await expect(snap).toBeVisible();
+  await expect(hidden).toHaveCount(0);
   await attrs(page).getByRole('button', { name: /Add a condition on/ }).first().click();
   await page.getByRole('listbox').getByRole('option', { name: /^Show grid/ }).first().click();
   await expect(attrs(page).getByRole('button', { name: /Condition 1 comparison/ })).toHaveText('is on');
-  await expect(hidden).toHaveCount(before + 1);
+  await expect(hidden).toBeVisible();
+  await preview(page).getByLabel('Show grid', { exact: true }).click();
+  await expect(snap).toBeVisible();
+  await expect(hidden).toHaveCount(0);
 });

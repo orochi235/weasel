@@ -35,3 +35,19 @@ describe('indexExports', () => {
     expect(indexExports({ '/a.ts': 'export const constructor = 1;' }).constructor).toEqual({ path: '/a.ts', line: 1, jsdoc: null });
   });
 });
+
+it('indexes every declarator and reads prose on the closing JSDoc line', () => {
+  const index = indexExports({ '/a.ts': '/** First line.\n * Last line. */\nexport const a = 1, b = 2;' });
+  expect(index.a).toEqual({ path: '/a.ts', line: 3, jsdoc: 'First line.\nLast line.' });
+  expect(index.b).toEqual(index.a);
+});
+
+it('indexes named namespace exports with the same precedence as export lists', () => {
+  const index = indexExports({
+    '/a.ts': "export * as motifs from './motifs'; export * as shapes from './shapes';",
+    '/b.ts': 'export const shapes = {};',
+    '/broken.ts': 'export const = ;',
+  });
+  expect(index.motifs).toEqual({ path: '/a.ts', line: 1, jsdoc: null });
+  expect(index.shapes?.path).toBe('/b.ts');
+});

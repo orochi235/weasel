@@ -29,7 +29,7 @@ describe('sourceIndexPlugin', () => {
   /** A dev server as far as the plugin's watcher reaches, with the index module loaded by a tab or not. */
   function serve(loaded: boolean) {
     const mod = { id: '\0virtual:weasel-source-index' };
-    const watcher = new EventEmitter();
+    const watcher = Object.assign(new EventEmitter(), { add: vi.fn() });
     const server = {
       watcher,
       moduleGraph: { getModuleById: () => (loaded ? mod : undefined), invalidateModule: vi.fn() },
@@ -40,6 +40,13 @@ describe('sourceIndexPlugin', () => {
     return { mod, watcher, server };
   }
   const draw = (rel: string) => resolve(repoRoot, 'apps/draw/src', rel);
+
+  it('watches workspace package source even before a browser requests it', () => {
+    const { watcher } = serve(false);
+    expect(watcher.add).toHaveBeenCalledWith(expect.arrayContaining([
+      resolve(repoRoot, 'apps/draw/src'), resolve(repoRoot, 'packages/geom/src'),
+    ]));
+  });
 
   it('pushes the new index to a tab that loaded it when a source file changes or is added', () => {
     const { mod, watcher, server } = serve(true);
