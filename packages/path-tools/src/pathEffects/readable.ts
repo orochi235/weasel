@@ -9,12 +9,14 @@ function setsInk(data: Pick<TextOutlineSource, 'text' | 'runs'>): boolean {
   return typeof source === 'string' ? source.trim() !== '' : source.some((run) => run.text.trim() !== '');
 }
 
-/** Whether a path effect reading node `id` finds an outline there, or will once a text's face has loaded. */
-export function readsAsSource(scene: AnyScene, id: NodeId): boolean {
+/** Whether a path effect reading node `id` finds an outline there, expects one once a text face loads, or can lay its items. */
+export function readsAsSource(scene: AnyScene, id: NodeId, laysItems = false): boolean {
   const dep = derivedDepOf(documentOf(scene), id);
   if (dep === undefined) return false;
   const data = dep.node.data;
-  return isTextData(data) ? setsInk(data) : readEffectSource(dep)?.world != null;
+  if (isTextData(data)) return setsInk(data);
+  const source = readEffectSource(dep);
+  return source?.world != null || (laysItems && source?.items !== undefined);
 }
 
 /** Whether node `id` serves as a path an effect lays something along: its outline, read as the effect reads it, has a
