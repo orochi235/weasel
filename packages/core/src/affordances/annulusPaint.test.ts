@@ -69,3 +69,13 @@ it('excludes the cutout from the fill used to align the stroke', () => {
   expect(pathContainsPoint(stroke!, 0, 0)).toBe(false);
   expect(pathContainsPoint(stroke!, 30, 0)).toBe(true);
 });
+
+it('insets the outer ellipse and keeps paint up to the cutout', () => {
+  const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
+  const [fill] = annulusCommands(shape, shape, { x: 4, y: 4 }, (x, y) => [x, y], PAINT, undefined);
+  const path = (fill as { path: PolygonPath }).path;
+  expect(pathContainsPoint(path, 19, 0)).toBe(false);
+  expect(pathContainsPoint(path, 22, 0)).toBe(true);
+  expect(pathContainsPoint(path, 35, 0)).toBe(true);
+  expect(pathContainsPoint(path, 37, 0)).toBe(false);
+});
