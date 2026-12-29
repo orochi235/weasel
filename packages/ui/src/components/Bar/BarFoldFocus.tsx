@@ -12,6 +12,7 @@ interface Props {
 }
 
 interface Focused {
+  root: HTMLElement;
   control: Element;
   key: string | null;
   from: 'line' | 'menu' | 'more';
@@ -28,22 +29,22 @@ export class BarFoldFocus extends Component<Props, object, Focused | null> {
     const root = previous.root.current;
     const control = activeNear(root);
     if (!root || !control) return null;
-    if (moreButton(root) === control) return { control, key: null, from: 'more' };
+    if (moreButton(root) === control) return { root, control, key: null, from: 'more' };
     const item = lineItems(root).find((slot) => slot.contains(control));
-    if (item) return { control, key: item.getAttribute(BAR_ITEM), from: 'line' };
+    if (item) return { root, control, key: item.getAttribute(BAR_ITEM), from: 'line' };
     if (!previous.fold.open) return null;
     const layer = previous.menuLayer();
     const active = activeNear(layer);
     if (!active || !layer.contains(active)) return null;
-    return { control: active, key: active.closest(`[${BAR_ITEM}]`)?.getAttribute(BAR_ITEM) ?? null, from: 'menu' };
+    return { root, control: active, key: active.closest(`[${BAR_ITEM}]`)?.getAttribute(BAR_ITEM) ?? null, from: 'menu' };
   }
 
   componentDidUpdate(previous: Props, _state: object, snapshot: Focused | null): void {
-    const { root: ref, fold } = this.props;
-    const root = ref.current;
+    const { fold } = this.props;
     const focused = snapshot ?? this.waiting;
     this.waiting = null;
-    if (!root || !focused) return;
+    if (!focused || !focused.root.isConnected) return;
+    const { root } = focused;
     if (!focusIsNowhere(root) && activeNear(root) !== focused.control) return;
     if (focused.from === 'line') {
       if (fold.rest.some((item) => item.key === focused.key)) {

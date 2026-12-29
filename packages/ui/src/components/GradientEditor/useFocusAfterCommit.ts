@@ -51,7 +51,7 @@ export function useFocusAfterCommit(
   root: RefObject<HTMLElement | null>,
   land: (index: number, how: Landing) => void,
   controlled: number | undefined,
-  reported: RefObject<number | undefined>,
+  reportedRef: RefObject<number | undefined>,
 ) {
   const pending = useRef<Pending | null>(null);
   const intent = useRef<Intent | null>(null);
@@ -71,8 +71,8 @@ export function useFocusAfterCommit(
     const want = pending.current;
     if (controlled !== previous.current) {
       previous.current = controlled;
-      const echo = controlled === reported.current;
-      reported.current = undefined;
+      const echo = controlled === reportedRef.current;
+      reportedRef.current = undefined;
       if (want && !echo && controlled !== undefined) {
         if (stops.length === want.from.length) moved(controlled);
         else pending.current = null;
