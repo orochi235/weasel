@@ -60,10 +60,10 @@ export interface DockBox {
   rows: RowBox[];
 }
 
-/** A point on screen, as a pointer event carries it. */
+/** A point in the floating layer’s own pixels. */
 export interface DockPoint {
-  clientX: number;
-  clientY: number;
+  x: number;
+  y: number;
 }
 
 /** Whether the element a dock draws round a bar holds anything: a bar drawn as nothing keeps its place but no room. */
@@ -125,20 +125,20 @@ export const rowSlots = (row: Element): HTMLElement[] =>
 const slotBar = (slot: Element): string => slot.getAttribute(DOCK_BAR) ?? slot.getAttribute(DOCK_HELD)!;
 
 /** The boxes of every dock drawn under `root`, and of its rows and bars, a lifted bar's held slot standing for it. */
-export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): DockBox[] {
+export function measureDocks(root: HTMLElement, docks: readonly DockSpec[], boxOf: (el: Element) => DOMRectReadOnly): DockBox[] {
   return ownElements(root, '[data-dock]').map((el) => {
     const id = el.getAttribute('data-dock')!;
     const edge = docks.find((d) => d.id === id)?.edge ?? 'top';
     const vertical = isVerticalEdge(edge);
-    const box = el.getBoundingClientRect();
+    const box = boxOf(el);
     // Right to left, a left or right dock sets its columns from the right, so they are measured from there.
     const mirrored = vertical && getComputedStyle(el).direction === 'rtl';
     const rows = Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-dock-row]'), (row) => {
-      const r = row.getBoundingClientRect();
+      const r = boxOf(row);
       const drawn = rowSlots(row).filter(isDrawn);
       const lines: { start: number; end: number }[] = [];
       const bars = drawn.map((bar) => {
-        const b = bar.getBoundingClientRect();
+        const b = boxOf(bar);
         const across = vertical ? (mirrored ? { start: -b.right, end: -b.left } : { start: b.left, end: b.right }) : { start: b.top, end: b.bottom };
         // A bar clear of the line before it, across the dock, starts the next line of a wrapped row.
         const last = lines.at(-1);
@@ -228,7 +228,7 @@ function rowMark<B extends { id: string; line?: number }>(others: readonly B[], 
 }
 
 /** `p` along `dock`'s rows and across them. */
-const axes = (dock: DockBox, p: DockPoint) => (dock.vertical ? { along: p.clientY, cross: dock.mirrored ? -p.clientX : p.clientX } : { along: p.clientX, cross: p.clientY });
+const axes = (dock: DockBox, p: DockPoint) => (dock.vertical ? { along: p.y, cross: dock.mirrored ? -p.x : p.x } : { along: p.x, cross: p.y });
 
 /** Whether `dock` draws a bar and `along` falls within its length: one whose bars all draw nothing takes drops on its strip. */
 const overRows = (dock: DockBox, along: number): boolean => dock.rows.some((r) => r.bars.length > 0) && along >= dock.along[0] && along <= dock.along[1];

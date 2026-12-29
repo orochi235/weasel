@@ -34,25 +34,25 @@ describe('a row’s far end', () => {
     const both = row([{ id: 'a', at: 100, end: false }, { id: 'e', at: 900, end: true }]);
 
     it('joins the far end past the middle of a row’s open length, marking the row’s end', () => {
-      expect(dropAt(one, bar('b'), { clientX: 800, clientY: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1, end: true }, mark: { dock: 'top', row: 0, at: 'end' } });
+      expect(dropAt(one, bar('b'), { x: 800, y: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1, end: true }, mark: { dock: 'top', row: 0, at: 'end' } });
     });
 
     it('stays among the start bars short of that middle', () => {
-      expect(dropAt(one, bar('b'), { clientX: 300, clientY: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1 }, mark: { bar: 'a', side: 'after' } });
+      expect(dropAt(one, bar('b'), { x: 300, y: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1 }, mark: { bar: 'a', side: 'after' } });
     });
 
     it('between the two ends, joins the one nearer the pointer', () => {
-      expect(dropAt(both, bar('b'), { clientX: 600, clientY: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1, end: true }, mark: { bar: 'e', side: 'before' } });
-      expect(dropAt(both, bar('b'), { clientX: 400, clientY: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1 }, mark: { bar: 'a', side: 'after' } });
+      expect(dropAt(both, bar('b'), { x: 600, y: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1, end: true }, mark: { bar: 'e', side: 'before' } });
+      expect(dropAt(both, bar('b'), { x: 400, y: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 1 }, mark: { bar: 'a', side: 'after' } });
     });
 
     it('past the last end bar, lands after it', () => {
-      expect(dropAt(both, bar('b'), { clientX: 950, clientY: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 2, end: true }, mark: { bar: 'e', side: 'after' } });
+      expect(dropAt(both, bar('b'), { x: 950, y: 20 })).toEqual({ target: { dock: 'top', row: 0, index: 2, end: true }, mark: { bar: 'e', side: 'after' } });
     });
 
     it('marks a row’s start where no start bar is left to drop beside', () => {
       const ends = row([{ id: 'e', at: 900, end: true }]);
-      expect(dropAt(ends, bar('b'), { clientX: 100, clientY: 20 })?.mark).toEqual({ dock: 'top', row: 0, at: 'start' });
+      expect(dropAt(ends, bar('b'), { x: 100, y: 20 })?.mark).toEqual({ dock: 'top', row: 0, at: 'start' });
     });
   });
 

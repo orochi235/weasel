@@ -3,9 +3,10 @@ import { flushSync } from 'react-dom';
 import { ownClosest } from '@weasel-js/gestures';
 import { swallowNextClick, type ControlDrag, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
+import { blockFrame, clientToBlock } from '../../overlays/blockFrame';
 import { DOCK_HANDLE } from './dockContext';
 import { barElement, DOCK_BAR, DOCK_ROOT, drawnBars, isDrawn, movedLayout, spreadTarget, type DockDropMark, type DockPoint } from './dockDrop';
-import { emptyDocks, holdBar, measureEdges, measureScene, tearStep, toLayer, type DockHold } from './dockTear';
+import { emptyDocks, holdBar, measureEdges, measureScene, tearStep, type DockHold } from './dockTear';
 import { canEnter, floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import type { DockDragView } from './useDockDrag';
 
@@ -84,7 +85,7 @@ function barRun(
   { root, layer, barId, press }: { root: HTMLElement; layer: HTMLElement; barId: string; press: ControlPress },
   over: () => void,
 ): ControlDragRun {
-  const pressed = toLayer(layer, press.at);
+  const pressed = clientToBlock(press.at, blockFrame(layer));
   const torn = { now: false };
   let hold: DockHold | null = null;
   let shown = '';
@@ -120,9 +121,10 @@ function barRun(
     const lifting = hold === null;
     hold ??= holdBar(root, layer, n.docks, barId, n.layout);
     draw(n, bar, hold, lifting);
-    const scene = measureScene(root, layer, n.docks, barId);
-    const at = toLayer(layer, { x: p.clientX, y: p.clientY });
-    const step = tearStep({ scene, hold, floating: floatOf(n.layout, barId) !== undefined, bar, docks: n.docks, p, travel: { x: at.x - pressed.x, y: at.y - pressed.y } }, torn);
+    const frame = blockFrame(layer);
+    const scene = measureScene(root, layer, n.docks, barId, frame);
+    const at = clientToBlock(p, frame);
+    const step = tearStep({ scene, hold, floating: floatOf(n.layout, barId) !== undefined, bar, docks: n.docks, p: at, travel: { x: at.x - pressed.x, y: at.y - pressed.y } }, torn);
     const was = n.layout;
     const next = step.drop ? movedLayout(was, barId, spreadTarget(was, barId, step.drop.target, drawnBars(root))) : step.float && movedLayout(was, barId, { float: step.float });
     return { next, mark: next && step.drop ? step.drop.mark : null, float: step.float };
@@ -134,13 +136,13 @@ function barRun(
 
   return {
     move(to) {
-      last = { clientX: to.x, clientY: to.y };
+      last = to;
       preview(last);
     },
     end(_, release, why) {
       ended = true;
       over();
-      const at = why === 'missed' ? last : release && { clientX: release.at.x, clientY: release.at.y };
+      const at = why === 'missed' ? last : release?.at;
       // Worked out before the view is let go, so the strips a release over them lifts the bar to draw are hit.
       const step = release && at ? stepAt(at) : null;
       setView(() => null);

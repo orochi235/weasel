@@ -22,7 +22,7 @@ it('gives a shared strip boundary to the strip beginning there', () => {
     floating: false,
     bar: { ...bar, docks: ['top', 'other'] },
     docks: [{ id: 'top', edge: 'top' }, { id: 'other', edge: 'top' }],
-    p: { clientX: 50, clientY: 24 },
+    p: { x: 50, y: 24 },
     travel: { x: 0, y: 0 },
   }, { now: false });
   expect(step.drop?.target).toMatchObject({ dock: 'other' });
@@ -30,54 +30,54 @@ it('gives a shared strip boundary to the strip beginning there', () => {
 
 describe('dropAt', () => {
   it('drops into a side dock at its top edge rather than a new row of the top dock above it', () => {
-    expect(dropAt([top, left], bar, { clientX: 20, clientY: 50 })?.target).toEqual({ dock: 'left', row: 0, index: 0 });
+    expect(dropAt([top, left], bar, { x: 20, y: 50 })?.target).toEqual({ dock: 'left', row: 0, index: 0 });
   });
 
   it('still opens a new top row in the half-row zone past the side docks', () => {
-    expect(dropAt([top, left], bar, { clientX: 500, clientY: 50 })?.target).toEqual({ dock: 'top', row: 1, index: 0, newRow: true });
+    expect(dropAt([top, left], bar, { x: 500, y: 50 })?.target).toEqual({ dock: 'top', row: 1, index: 0, newRow: true });
   });
 
   it('uses an explicit reach at both ends of a tall dock', () => {
     const tall = { ...top, rows: [{ ...top.rows[0]!, end: 80 }] };
     for (const y of [-30, 110]) {
-      const p = { clientX: 500, clientY: y };
+      const p = { x: 500, y: y };
       expect(dropAt([tall], bar, p)).not.toBeNull();
       expect(dropAt([tall], bar, p, 24)).toBeNull();
     }
   });
 
   it('gives a point over a dock row the bar may not enter no drop, even inside another dock’s zone', () => {
-    expect(dropAt([top, left], { ...bar, docks: ['top'] }, { clientX: 20, clientY: 50 })).toBeNull();
+    expect(dropAt([top, left], { ...bar, docks: ['top'] }, { x: 20, y: 50 })).toBeNull();
   });
 
   it('passes over the new-row zone of a dock the bar may not enter to one it may', () => {
     const below = { ...left, rows: [{ ...left.rows[0]!, start: 0, end: 40 }], along: [0, 800] as const };
-    expect(dropAt([top, below], { ...bar, docks: ['left'] }, { clientX: 50, clientY: 50 })?.target).toEqual({ dock: 'left', row: 1, index: 0, newRow: true });
+    expect(dropAt([top, below], { ...bar, docks: ['left'] }, { x: 50, y: 50 })?.target).toEqual({ dock: 'left', row: 1, index: 0, newRow: true });
   });
 
   it('drops before the only bar of a right-to-left row with the pointer on its right', () => {
     const rtl: DockBox = { ...top, rows: [{ start: 0, end: 40, from: 1000, to: 0, bars: [{ id: 't1', at: 500, end: false }] }] };
-    expect(dropAt([rtl], bar, { clientX: 700, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'before', rtl: true });
-    expect(dropAt([rtl], bar, { clientX: 300, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'after', rtl: true });
+    expect(dropAt([rtl], bar, { x: 700, y: 20 })?.mark).toEqual({ bar: 't1', side: 'before', rtl: true });
+    expect(dropAt([rtl], bar, { x: 300, y: 20 })?.mark).toEqual({ bar: 't1', side: 'after', rtl: true });
   });
 
   it('places a drop among the bars of the line under the pointer in a wrapped row', () => {
     const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
     const bars = [{ id: 'w1', at: 100, end: false, line: 0 }, { id: 'w2', at: 300, end: false, line: 0 }, { id: 'w3', at: 100, end: false, line: 1 }];
     const wrapped: DockBox = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
-    expect(dropAt([wrapped], bar, { clientX: 200, clientY: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1 });
-    expect(dropAt([wrapped], bar, { clientX: 50, clientY: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 2 });
-    expect(dropAt([wrapped], bar, { clientX: 200, clientY: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 3 });
+    expect(dropAt([wrapped], bar, { x: 200, y: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1 });
+    expect(dropAt([wrapped], bar, { x: 50, y: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 2 });
+    expect(dropAt([wrapped], bar, { x: 200, y: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 3 });
   });
 
   it('marks a gap at a wrap on the line under the pointer', () => {
     const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
     const bars = [{ id: 'w1', at: 100, end: false, line: 0 }, { id: 'w2', at: 300, end: false, line: 0 }, { id: 'w3', at: 100, end: false, line: 1 }];
     const wrapped: DockBox = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
-    const onFirst = dropAt([wrapped], bar, { clientX: 400, clientY: 20 });
+    const onFirst = dropAt([wrapped], bar, { x: 400, y: 20 });
     expect(onFirst?.target).toEqual({ dock: 'top', row: 0, index: 2 });
     expect(onFirst?.mark).toEqual({ bar: 'w2', side: 'after' });
-    const onSecond = dropAt([wrapped], bar, { clientX: 50, clientY: 60 });
+    const onSecond = dropAt([wrapped], bar, { x: 50, y: 60 });
     expect(onSecond?.target).toEqual({ dock: 'top', row: 0, index: 2 });
     expect(onSecond?.mark).toEqual({ bar: 'w3', side: 'before' });
   });
@@ -92,11 +92,11 @@ describe('dropAt', () => {
     col0!.getBoundingClientRect = () => rect(40, 80);
     col1!.getBoundingClientRect = () => rect(0, 40);
     document.body.append(root);
-    const boxes = measureDocks(root, [{ id: 'left', edge: 'left' }]);
+    const boxes = measureDocks(root, [{ id: 'left', edge: 'left' }], (el) => el.getBoundingClientRect());
     root.remove();
-    expect(dropAt(boxes, bar, { clientX: 60, clientY: 400 })?.target).toMatchObject({ dock: 'left', row: 0 });
-    expect(dropAt(boxes, bar, { clientX: 20, clientY: 400 })?.target).toMatchObject({ dock: 'left', row: 1 });
-    expect(dropAt(boxes, bar, { clientX: 90, clientY: 400 })?.target).toEqual({ dock: 'left', row: 0, index: 0, newRow: true });
+    expect(dropAt(boxes, bar, { x: 60, y: 400 })?.target).toMatchObject({ dock: 'left', row: 0 });
+    expect(dropAt(boxes, bar, { x: 20, y: 400 })?.target).toMatchObject({ dock: 'left', row: 1 });
+    expect(dropAt(boxes, bar, { x: 90, y: 400 })?.target).toEqual({ dock: 'left', row: 0, index: 0, newRow: true });
   });
 
   it('finds the wrap line of an RTL column in an LTR side dock', () => {
@@ -108,8 +108,8 @@ describe('dropAt', () => {
     first!.getBoundingClientRect = () => new DOMRect(40, 0, 40, 40);
     second!.getBoundingClientRect = () => new DOMRect(40, 40, 40, 40);
     wrapped!.getBoundingClientRect = () => new DOMRect(0, 0, 40, 40);
-    const boxes = measureDocks(root, [{ id: 'left', edge: 'left' }]);
-    expect(dropAt(boxes, bar, { clientX: 20, clientY: 10 })?.target).toMatchObject({ index: 2 });
+    const boxes = measureDocks(root, [{ id: 'left', edge: 'left' }], (el) => el.getBoundingClientRect());
+    expect(dropAt(boxes, bar, { x: 20, y: 10 })?.target).toMatchObject({ index: 2 });
   });
 
   it('sends a bar to the column drawn on its left with Alt+Left in a right-to-left side dock', () => {
