@@ -99,7 +99,7 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
     .map((entry) => ({ value: entry.id, label: entry.label }));
   const spaces = BLEND_SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
 
-  const picks = useColorPickBoundary<Paint | null>((next) => next === null ? null : onChange(next));
+  const picks = useColorPickBoundary<Paint, Paint | null>(onChange);
   const { edits } = useControlEdits(value, { onInput, onChange }, { refuses: disabled || readOnly, owner: props.owner });
   // A switch is an edit of its own, refused while a press holds the track or a color's opacity.
   const pressed = (): boolean => pressedRangeIn(picks.root.current) !== null;

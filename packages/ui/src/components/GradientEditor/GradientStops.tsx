@@ -71,7 +71,7 @@ export interface GradientStopsProps {
 export function GradientStops(props: GradientStopsProps): ReactElement {
   const { spaceBar } = props;
   const positionInput = useRef<HTMLInputElement>(null);
-  const picks = useColorPickBoundary<Paint | null>((next) => next === null ? null : props.onChange(next));
+  const picks = useColorPickBoundary<Paint, Paint | null>(props.onChange);
   const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, {
     onInput: props.onInput,
     onChange: (next) => {

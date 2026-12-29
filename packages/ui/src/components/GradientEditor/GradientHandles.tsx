@@ -203,7 +203,8 @@ function angleAt(p: Point, center: Point, last: number): number {
 
 function angleOnTurn(angle: number, last: number): number {
   const turn = 2 * Math.PI;
-  return angle + Math.round((last - angle) / turn) * turn;
+  const turns = Math.round((last - angle) / turn);
+  return turns === 0 ? angle : angle + turns * turn;
 }
 
 function separateEndpoint(
