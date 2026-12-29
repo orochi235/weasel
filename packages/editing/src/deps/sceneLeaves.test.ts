@@ -144,7 +144,7 @@ describe('createSceneBooleansAdapter over an outlined leaf', () => {
     nodeShapesOf(scene).register({
       id: 'test:content', matches: (node: { data: Data }) => node.data.label === 'custom',
       paint: () => [], contentKeys: ['path', 'fill', 'stroke'],
-    });
+    }, { priority: 'high' });
     scene.update(asNodeId('a'), { data: { label: 'custom', path: rectPath(0, 0, 10, 10) } });
     const fill = { paint: { color: '#f00' } };
     const piece = createScenePiece(readsOf(scene), rectPath(0, 0, 10, 10), 'a', { paint: { fill } });
@@ -195,9 +195,9 @@ describe('createSceneBooleansAdapter across frames', () => {
       dependsOn: 'children', derivePose: () => pose });
     const path = rectPath(100, 50, 10, 10);
     const piece = (parent: string | null) => createScenePiece(readsOf(scene), path, 'inner', { parent });
-    expect(piece(null).pose).toMatchObject({ x: 100, y: 50 });
-    expect(piece('framed').pose).toMatchObject({ x: 40, y: 20 });
-    expect(piece('envelope').pose).toMatchObject({ x: 100, y: 50 });
+    expect.soft(piece(null).pose).toMatchObject({ x: 100, y: 50 });
+    expect.soft(piece('framed').pose).toMatchObject({ x: 40, y: 20 });
+    expect.soft(piece('envelope').pose).toMatchObject({ x: 100, y: 50 });
     expect(piece('envelope').data.fill).toEqual(fill);
     expect(piece('pending').pose).toMatchObject({ x: 0, y: 0 });
     expect(piece('pending').data.fill).toBe('inherit');
