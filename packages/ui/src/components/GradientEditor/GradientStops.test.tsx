@@ -207,6 +207,14 @@ describe('GradientEditor stops', () => {
     expect(stopsOf(onChange)[0].offset).toBe(-0.5);
   });
 
+  it.each([[0, 0.5], [1, 0.5], [0.5, 0.75]])('adds beside a lone stop at %s', (offset, added) => {
+    const commits = vi.fn();
+    renderWithIcons(<Live initial={{ ...THREE, stops: [{ ...THREE.stops[0], offset }] }} commits={commits} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+    expect(stopsOf(commits)[1].offset).toBe(added);
+    expect(document.activeElement).toBe(handle(added > offset ? 2 : 1));
+  });
+
   it('keeps the selection on a stop that is moved past its neighbor', () => {
     renderWithIcons(<Live initial={THREE} />);
     const position = screen.getByLabelText('Stop 1 position');
