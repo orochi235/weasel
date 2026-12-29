@@ -7,15 +7,20 @@ For the session picking this up: what is in flight and what has no other home. O
 ## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account), start here
 
 Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
-word for word, 2026-12-28: "yes to all". **Not approved, so ask first:** a real `onto promote ~/src/weasel` (even one by hand can put reverts on
-`main`), `onto promote --enable`, and step 5. The push he approved was made; ask before another. The design and plans are named in skulkr's
+word for word, 2026-12-28: "yes to all". Later that day he approved a second push and one real
+`onto promote`, both done. **Not approved, so ask first:** step 5, and any further push. The design and plans are named in skulkr's
 `docs/HANDOFF.md`, "Landing rethink".
 
 1. **Done:** all five nodes run onto `a35d6f6`, which has `--min-free`.
-2. **Done:** `.onto/promote` is on `main`, with `npm run test:fleet -- HEAD --tests <name>…` for its retests. `stable` is at `b80d561a7d`, which passed a
-   full `test:batch` (local only). `onto promote --dry ~/src/weasel` prints the right plan and moves nothing. No real promotion has run.
-3. **Waits on Mike:** the first real promotion, then `--enable`. Put these to him: onto's `docs/TODO.md` entry on reverting an innocent commit; the
-   `after:` step commits load-failure entries to `docs/TODO.md` on `main`; and those commits or a revert make skulkr hold its own pushes.
+2. **Done:** `.onto/promote` is on `main`, and the first real promotion passed on 2026-12-28, run once by hand on Mike's yes: `stable` moved from
+   `b80d561a7d` to `1ec77f70f8` (local only), with no failures, reverts or load failures, in about 23 min, part of it waiting for a node with 8 free
+   cores. Outcome: `~/.local/state/weasel-promote/2026-12-28-first.log`. Because it was green, finding a guilty commit and reverting it have still
+   never run on weasel.
+3. **Done:** hourly promotion is on, and its first scheduled run passed (`stable` at `c7398f359d`, 22:39). On since 2026-12-28 21:49 (Mike: "fix the revert gap in onto, then enable it"). The gap is closed on onto's `main`
+   (`0e2b3292a`, not pushed): a revert that changes a test which cannot be retested with the failing one holds instead. `onto promote --list` shows
+   it, `onto jobs --internal` its runs, `onto promote --disable ~/src/weasel` stops it. It can put a revert, or load-failure entries in
+   `docs/TODO.md`, on local `main`, and either makes skulkr hold its pushes. This Mac's `~/.local/bin/onto` is `a35d6f6` plus only that fix
+   (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is `~/.local/state/weasel-promote/onto-a35d6f6`.
 4. **Done:** skulkr's lander that lands each branch alone is on skulkr's `main` (`07a7d5ed`), not pushed and off until a config turns it on. Its
    `docs/HANDOFF.md` lists what weasel's config needs first.
 5. weasel's config to `land: { mode: 'single' }`, and `pages.yml` to `stable`.
@@ -31,18 +36,18 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
-## GitHub CI on Linux: the last 9 failures are fixed, not yet seen on a push (2026-12-28, msb account)
+## GitHub CI on Linux is green (2026-12-29, msb account)
 
-Mike, word for word, 2026-12-27 ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual Regression on a
-push to `main` (`gh run list -R orochi235/weasel --branch main`): 9 in 5 files in run 52335051315, with Visual Regression passing. All 9 were
-reproduced in CI's container and pass there with `b6f1e3a3b8`, on `main` and not pushed; its message gives each cause. The P2 "GitHub CI's `test:browser` step" entry
-in `docs/TODO.md` closes when a push passes both workflows. The step had been hiding every post-build check after it, so read those too.
+CI (`52446653149`) and Visual Regression (`52446652981`) both passed at `fb3a850a9b`, every step after `test:browser` included; the TODO entry
+is retired. **Lesson:** a change to the browser project's flags needs the whole project run on Linux, not only the tests it was made for.
 
-**Reproducing on Linux:** on studio, `~/weasel-ci-linux/try.sh <name> <test files…>` applies `patches/<name>.diff` to `main` in the running container
-`wl` and runs the browser project on those files, in about 25 s. Its `main` is `src.git`, at `99ce4696d6`. Remove `wl` and the `weasel-linux` volume
-once CI passes.
+**Reproducing on Linux:** on studio, `W=5 ~/weasel-ci-linux/tryw.sh <name> [test files…]` applies `patches/<name>.diff` (a diff from `99ce4696d6`, the container's
+`main`) in the container `wl` and runs the browser project; one at a time, as each resets the checkout. `wl` and the `weasel-linux` volume can go now that CI passes.
 
-**An `onto do` log goes outside the tree:** one written inside it changes during the upload, and the node refuses it with a hash mismatch.
+## `blits-three` is done and waits on a blits release (2026-12-29, msb account)
+
+Its `docs/HANDOFF.md` says what is next. The release is Mike's, and must hold blits `018f797e0`, on blits' local `main`. The branch is checked out in
+`~/src/weasel-blits-test`; `.worktrees/blits-three` was deleted on 2026-12-28 about midnight, by what is not known. It retires three TODO entries when it lands.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 

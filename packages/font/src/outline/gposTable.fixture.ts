@@ -56,10 +56,10 @@ export function perScriptKern(dflt: number[], latn: number[]): number[] {
     // FeatureList at 48: two `kern` features, 14 and 20 on, naming lookups 0 and 1.
     ...u16(2), 0x6b, 0x65, 0x72, 0x6e, ...u16(14), 0x6b, 0x65, 0x72, 0x6e, ...u16(20),
     ...u16(0), ...u16(1), ...u16(0), ...u16(0), ...u16(1), ...u16(1),
-    // LookupList at 74: lookups 6 and 14 on, their subtables at 96 and 120.
+    // LookupList at 74: lookups 6 and 14 on, their subtables follow both lookup headers.
     ...u16(2), ...u16(6), ...u16(14),
     ...u16(2), ...u16(0), ...u16(1), ...u16(16),
-    ...u16(2), ...u16(0), ...u16(1), ...u16(32),
+    ...u16(2), ...u16(0), ...u16(1), ...u16(8 + dflt.length),
     ...dflt, ...latn,
   ];
 }
@@ -78,10 +78,10 @@ export function latnWithLanguage(dflt: number[], language: number[]): number[] {
     // FeatureList at 44: two `kern` features, 14 and 20 on, naming lookups 0 and 1.
     ...u16(2), 0x6b, 0x65, 0x72, 0x6e, ...u16(14), 0x6b, 0x65, 0x72, 0x6e, ...u16(20),
     ...u16(0), ...u16(1), ...u16(0), ...u16(0), ...u16(1), ...u16(1),
-    // LookupList at 70: lookups 6 and 14 on, their subtables at 92 and 116.
+    // LookupList at 70: lookups 6 and 14 on, their subtables follow both lookup headers.
     ...u16(2), ...u16(6), ...u16(14),
     ...u16(2), ...u16(0), ...u16(1), ...u16(16),
-    ...u16(2), ...u16(0), ...u16(1), ...u16(32),
+    ...u16(2), ...u16(0), ...u16(1), ...u16(8 + dflt.length),
     ...dflt, ...language,
   ];
 }

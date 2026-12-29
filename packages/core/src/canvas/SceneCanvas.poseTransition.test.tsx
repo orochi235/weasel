@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
+import { useAnimator } from '@weasel-js/animator/react';
+import { createReflowTransition } from '../animation/reflow';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import type { ReflowTransition } from '../layout/types';
 
@@ -27,4 +29,21 @@ describe('<SceneCanvas poseTransition>', () => {
     act(() => { scene.setPose(A, at(60)); });
     expect(settle).toHaveBeenCalledTimes(1);
   });
+});
+
+it.each(['shared', 'separate', 'absent'] as const)('undo takes over a layout settle with a %s pose seat', (mode) => {
+  const scene = createScene<object, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    initial: [{ id: A, kind: 'mark', layer: 'main', pose: at(0), data: {} }],
+  });
+  const { result } = renderHook(() => useAnimator({ requestFrame: () => 1, cancelFrame: () => {}, now: () => 0 }));
+  const layout = createReflowTransition(scene, result.current, { ms: 100 });
+  const transition = mode === 'shared' ? layout : createReflowTransition(scene, result.current, { ms: 100 });
+  scene.setPose(A, at(100));
+  render(<SceneCanvas scene={scene} reflowTransition={layout} poseTransition={mode === 'absent' ? null : { transition }} />);
+  act(() => { layout.settle(A, { from: at(40) }); });
+  act(() => { scene.undo(); });
+  expect(layout.poseOf(A)).toEqual(mode === 'shared' ? at(40) : undefined);
+  expect(scene.overrides.read(A)?.pose).toEqual(mode === 'absent' ? undefined : at(40));
+  expect(scene.get(A)?.pose).toEqual(at(0));
 });

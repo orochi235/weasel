@@ -250,6 +250,7 @@ export function createLoupeActions(
 
   if (peekKey === null) return [aim, leave, magnify, pick];
 
+  let peekHolds = 0;
   const peek: Action = {
     id: LOUPE_PEEK_ID,
     label: 'Peek (loupe)',
@@ -264,8 +265,14 @@ export function createLoupeActions(
     invoker: {
       timing: 'ongoing',
       start() {
-        input.setPeeking(true);
-        return { onEnd: () => input.setPeeking(false) };
+        peekHolds++;
+        if (peekHolds === 1) input.setPeeking(true);
+        return {
+          onEnd() {
+            peekHolds--;
+            if (peekHolds === 0) input.setPeeking(false);
+          },
+        };
       },
     },
   };

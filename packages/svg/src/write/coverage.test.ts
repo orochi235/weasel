@@ -33,7 +33,7 @@ const META = { x: { attrs: { a: '1' } } };
 
 const write = (nodes: SvgNode[]): Swept => {
   const warnings: string[] = [];
-  const out = serializeSvg(nodes, { viewBox: { x: 0, y: 0, width: 99, height: 99 }, namespaces: { x: NS }, onWarn: (m) => warnings.push(m) });
+  const out = serializeSvg(nodes, { viewBox: { x: 0, y: 0, width: 99, height: 99 }, namespaces: { x: NS, ...SCENE_META_NAMESPACES }, onWarn: (m) => warnings.push(m) });
   return { out, warnings };
 };
 
@@ -62,6 +62,7 @@ const PATH_SAMPLES: Samples<Omit<SvgPathNode, 'kind'>> = {
 const GROUP_SAMPLES: Samples<Omit<SvgGroupNode, 'kind'>> = {
   ...COMMON, children: { changes: [[], [path, path]] }, transform: { changes: [[2, 0, 0, 1, 0, 0]], same: [[1, 0, 0, 1, 0, 0]] }, clip: { changes: [LINE] }, opacity: FADE,
   fill: { changes: [BLUE, { kind: 'gradient', paint: RAMP }] }, stroke: { changes: [{ paint: RED, width: 2 }] }, inherits: { ...INHERITS, given: { fill: BLUE } },
+  boxFrame: { changes: [[1, 0, 0, 1, 15, 0]], given: { meta: { wzs: { attrs: { box: '0 0 20 10' } } } } },
   boolean: { changes: ['union', 'subtract'] }, textFrame: { changes: [true] }, groupBox: { changes: [true] },
   standsFor: { changes: ['n1'] }, shownBy: { changes: ['n1'] },
 };

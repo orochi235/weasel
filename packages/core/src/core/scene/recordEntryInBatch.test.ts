@@ -223,3 +223,26 @@ describe('changing a stack inside scene.batch', () => {
     expect(scene.history.undoDepth()).toBe(1);
   });
 });
+
+it('rolls back an outside attachment while its newly added node still exists', () => {
+  const { scene } = setup();
+  const attachments = new Set<string>();
+  expect(() => scene.batch('Attach', () => {
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: {} });
+    const attach: Op = {
+      apply: () => { attachments.add(id); },
+      invert: () => ({
+        apply: () => {
+          if (!scene.get(id)) throw new Error('attachment lost its node');
+          attachments.delete(id);
+        },
+        invert: () => attach,
+      }),
+    };
+    attach.apply(undefined);
+    scene.history.recordEntry([attach], 'Attach');
+    throw new Error('failed edit');
+  })).toThrow('failed edit');
+  expect(attachments.size).toBe(0);
+  expect(scene.roots).toHaveLength(1);
+});

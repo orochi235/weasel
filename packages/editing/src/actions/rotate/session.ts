@@ -125,7 +125,7 @@ function buildGestureContext(
     plane: readers.plane(),
     kitSettings: readers.kitSettings,
     frames: sceneGestureFrames(scene, ctx.deps),
-    adapter: moveGestureAdapter(scene, undefined, selectionMethods),
+    adapter: moveGestureAdapter(scene, undefined, selectionMethods, poseDescriptorOf(ctx.deps.poseDescriptor)),
     scratch: {},
   };
 }

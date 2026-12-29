@@ -12,7 +12,7 @@ import { exportRegionSvg, regionSvgNodes, type ExportRegionSvgOptions, type SvgN
 export type PageExportScene = ExportScene;
 
 /** A page's rect in world space. A `PlacedPage` is one. */
-export type PageRect = Pick<ExportRegion, 'x' | 'y' | 'width' | 'height'>;
+export type PageRect = Pick<ExportRegion, 'x' | 'y' | 'width' | 'height' | 'name'>;
 
 /**
  * A page as the page exports take it: a fixed rect, or a function reading it
@@ -72,7 +72,8 @@ export function pageSvgNodes(scene: PageExportScene, page: PageRect): SvgNode[] 
  * painters, on the diagram theme's page color unless told otherwise.
  */
 export function exportPageSvg(scene: PageExportScene, page: PageSource, opts: ExportPageSvgOptions = {}): Promise<string> {
-  return exportRegionSvg(scene, sourceOf(page), { ...opts, painters: painters(), background: pageBackground(opts.background) });
+  const region = typeof opts.title === 'function' ? page : sourceOf(page);
+  return exportRegionSvg(scene, region, { ...opts, painters: painters(), background: pageBackground(opts.background) });
 }
 
 /**

@@ -85,7 +85,8 @@ One dependency as a derivation is handed it.
   ([§3.5](05-poses-and-frames.md#composition)), a dependency stored under another frame has its `pose` rebased
   into the frame the deriving node is stored in, and its `path` and `children` carried by the same change. A
   node deriving from `'children'` reads them as they are, since an envelope shares its children's frame.
-- **A deriving node in a singular frame** is handed each dependency's world pose and its path in world.
+- **A deriving node in a singular frame** reads dependencies in the same frame as stored. Dependencies
+  from other frames supply their world poses and paths.
 
 ## Reading derived geometry
 
@@ -193,7 +194,7 @@ frame is [§3.5](05-poses-and-frames.md#frames-and-envelopes).
 
 | Name | What it is |
 |---|---|
-| `unionOfChildren(node, deps)` | The axis-aligned union of the members' poses, so a turned member counts by the extent of its ink. `null` for no members, and for any member whose pose is not a rect. |
+| `unionOfChildren(node, deps)` | The axis-aligned union of the members' poses, so a turned member counts by the extent of its ink. A rect container keeps its extra pose fields and drops its turn and transform. `null` for no members, and for any member whose pose is not a rect. |
 | `UNION_OF_CHILDREN` | `'kit:unionOfChildren'`, its registry key, which every scene holds. |
 | `unionOfChildrenVia(descriptor)` | A `DerivePoseFn` reading each member's box through a pose descriptor and answering through `descriptor.fromBounds`. `null` for no members. |
 

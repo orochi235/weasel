@@ -92,14 +92,14 @@ function isPromise<T>(v: MaybePromise<T>): v is Promise<T> {
 export function createSampler(sources: readonly PixelSource[] | (() => readonly PixelSource[])): Sampler {
   const stackOf = typeof sources === 'function' ? sources : () => sources;
 
-  const rgba = (p: LoupePoint): MaybePromise<Rgba | null> => {
+  const rgba = ({ x, y }: LoupePoint): MaybePromise<Rgba | null> => {
     // Copied, since the list can be edited in place while a source is still answering.
     const stack = [...stackOf()];
     const acc = [0, 0, 0, 0];
     const from = (i: number): MaybePromise<Rgba | null> => {
       for (; i >= 0 && acc[3] < OPAQUE; i--) {
         const source = stack[i];
-        const px = source.pixel(p);
+        const px = source.pixel({ x, y });
         if (isPromise(px)) {
           const at = i;
           return px.then((got) => {

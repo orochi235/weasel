@@ -399,3 +399,8 @@ describe('tryParseColor on an unreadable color', () => {
     spy.mockRestore();
   });
 });
+
+it('parses literal colors with CSS comments and identifier escapes', () => {
+  expect(parseColor('rgb(255 /* / , ; ) */ 0 0)')).toEqual(parseColor('red'));
+  expect(parseColor(String.raw`r\65 d`)).toEqual(parseColor('red'));
+});

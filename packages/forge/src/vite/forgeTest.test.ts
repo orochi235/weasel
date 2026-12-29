@@ -43,10 +43,10 @@ describe('forgeTest', () => {
     expect(code).toContain(`const __forge_file = ${JSON.stringify(file)};`);
     expect(code).toContain('const __forge_title = "forge/Counter";');
     expect(code).toContain(
-      'const __forge_run = async (exportName) => __forge_runStory(await import(/* @vite-ignore */ import.meta.url), exportName, __forge_file, __forge_title, __forge_options);',
+      'const __forge_run = async (exportName, signal) => __forge_runStory(await import(/* @vite-ignore */ import.meta.url), exportName, __forge_file, __forge_title, { ...__forge_options, signal });',
     );
-    expect(code).toContain('__forge_test("Counter", () => __forge_run("Counter"), __forge_timeout);');
-    expect(code).toContain(`__forge_test(${JSON.stringify('With "quotes"')}, () => __forge_run("Named"), __forge_timeout);`);
+    expect(code).toContain('__forge_test("Counter", ({ signal }) => __forge_run("Counter", signal), __forge_timeout);');
+    expect(code).toContain(`__forge_test(${JSON.stringify('With "quotes"')}, ({ signal }) => __forge_run("Named", signal), __forge_timeout);`);
   });
 
   it('registers stories only while its own file is the one vitest collects, not inside a file that imports it', async () => {
@@ -88,9 +88,9 @@ export const Plain = story({ render: () => null });
 export const Edge = story({ isolate: 'asserts placement against the window edge', render: () => null });
 `;
     const code = await transformer({ stories: ['apps/**/*.stories.tsx'] })(isolated, file);
-    expect(code).toContain('__forge_test("Plain", () => __forge_run("Plain"), __forge_timeout);');
+    expect(code).toContain('__forge_test("Plain", ({ signal }) => __forge_run("Plain", signal), __forge_timeout);');
     expect(code).toContain('__forge_test.skip("Edge (isolated: asserts placement against the window edge)", () => {});');
-    expect(code).not.toContain('__forge_run("Edge")');
+    expect(code).not.toContain('__forge_run("Edge",');
   });
 
   it('skips a story whose own or meta tags drop `test`, as Storybook does', async () => {
@@ -101,20 +101,20 @@ export const Back = { tags: ['test'] };
 `;
     const code = await transformer({ stories: ['apps/**/*.stories.tsx'] })(tagged, file);
     expect(code).toContain('__forge_test.skip("Off (tagged !test)", () => {});');
-    expect(code).toContain('__forge_test("Back", () => __forge_run("Back"), __forge_timeout);');
+    expect(code).toContain('__forge_test("Back", ({ signal }) => __forge_run("Back", signal), __forge_timeout);');
     const own = await transformer({ stories: ['apps/**/*.stories.tsx'] })(
       `export default { title: 'forge/Own', tags: ['gallery'] };\nexport const A = {};\nexport const B = { tags: ['!test'] };\n`,
       `${ROOT}/apps/x/Own.stories.tsx`,
     );
-    expect(own).toContain('__forge_test("A", () => __forge_run("A"), __forge_timeout);');
-    expect(own).not.toContain('__forge_run("B")');
+    expect(own).toContain('__forge_test("A", ({ signal }) => __forge_run("A", signal), __forge_timeout);');
+    expect(own).not.toContain('__forge_run("B",');
   });
 
   it("names its bindings apart from the story module's own", async () => {
     const own = `const __forge_options = { slow: true };\n${source}`;
     const code = (await transformer({ stories: ['*.stories.tsx'] })(own, `${ROOT}/a.stories.tsx`)) ?? '';
     expect(code.match(/const __forge_options\b/g)).toHaveLength(1);
-    expect(code).toContain('__forge1_test("Counter", () => __forge1_run("Counter"), __forge1_timeout);');
+    expect(code).toContain('__forge1_test("Counter", ({ signal }) => __forge1_run("Counter", signal), __forge1_timeout);');
   });
 
   it('keeps every test line short, whatever the file path', async () => {

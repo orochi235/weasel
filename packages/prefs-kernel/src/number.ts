@@ -22,6 +22,11 @@ export type PrefNumberScale =
 
 /** What every number leaf carries; {@link PrefNumber} adds `clearable`. */
 export interface PrefNumberBase extends PrefValueBase<'number', number | undefined> {
+  /** Translate between the held value and the numeric control. */
+  encoding?: {
+    read(stored: unknown, siblings: Record<string, unknown> | undefined): number | undefined;
+    write(value: number, siblings: Record<string, unknown> | undefined): unknown;
+  };
   min?: number;
   max?: number;
   /** A lower bound read from where the value is held — a scene node's own

@@ -14,7 +14,7 @@ export interface EyedropperModelOptions {
    * the same sampler and its readout is the color that click takes — when the
    * sampler answers at once; a loupe's surface cannot wait for a promise.
    * Over a stationary lens the eyedropper reads what the lens magnifies there,
-   * and nothing where that lies under the lens itself.
+   * using the loupe's own color read where the source lies under the lens.
    */
   loupe?: LoupeModel;
   /** Called with the color under the pointer whenever it changes; `null`
@@ -55,7 +55,11 @@ export function createEyedropperModel(opts: EyedropperModelOptions): EyedropperM
   const hovers = createLatest();
   let disposed = false;
 
-  const sourceFor = (p: LoupePoint) => (opts.loupe ? opts.loupe.sourceAt(p) : p);
+  const read = (p: LoupePoint, active: () => boolean): MaybePromise<string | null> => {
+    const from = opts.loupe ? opts.loupe.sourceAt(p) : p;
+    if (!active()) return null;
+    return from ? opts.sample(from) : opts.loupe?.colorAt?.(p) ?? null;
+  };
 
   const settle = (hex: string | null) => {
     if (hex === color) return;
@@ -75,8 +79,7 @@ export function createEyedropperModel(opts: EyedropperModelOptions): EyedropperM
       try {
         opts.loupe?.aimAt(p);
         if (!mine()) return;
-        const from = sourceFor(p);
-        got = from && opts.sample(from);
+        got = read(p, mine);
       } catch (err) {
         land(null);
         throw err;
@@ -98,9 +101,7 @@ export function createEyedropperModel(opts: EyedropperModelOptions): EyedropperM
         if (hex !== null && !disposed) opts.onPick?.(hex);
         return hex;
       };
-      const from = sourceFor(p);
-      if (!from) return null;
-      const got = opts.sample(from);
+      const got = read(p, () => !disposed);
       return isPromise(got) ? got.then(report) : report(got);
     },
 

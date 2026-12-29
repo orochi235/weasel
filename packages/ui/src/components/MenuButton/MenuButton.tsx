@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { forwardRef, type ReactElement, useCallback, useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { relayRef, useLatest } from '@weasel-js/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { type OverlayPortalProps } from '../../overlays/portalHost';
@@ -53,18 +53,7 @@ export interface MenuButtonRows<T extends string = string> {
   entries?: ReadonlyArray<MenuEntry> | (() => ReadonlyArray<MenuEntry>);
 }
 
-/**
- * A button that opens a list and acts on the row chosen — "Add trial…",
- * "Load…". Unlike a {@link Select} it holds no value, so it sizes to its own
- * label rather than to its widest row. A row with an `href` is a link, so
- * the same list serves as a way between pages.
- *
- * `shortcut` adds a kit tooltip reading `Name (⌘N)`, named by `aria-label` or
- * a string `label`, as `Button` does; `tooltip` replaces that text.
- *
- * `ref` reaches the trigger `<button>`.
- */
-export function MenuButton<T extends string = string>({
+function MenuButtonInner<T extends string>({
   label,
   current,
   items,
@@ -79,8 +68,7 @@ export function MenuButton<T extends string = string>({
   shortcut,
   tooltip,
   disabledReason,
-  ref,
-}: MenuButtonProps<T>) {
+}: MenuButtonProps<T>, ref: Ref<HTMLButtonElement>) {
   const off = useDisabled({ disabled, disabledReason }).disabled;
   const held = useButtonAccess({ disabled, disabledReason, holdsValue: current === true }).state !== 'enabled';
   // A row runs the `onAction` of the latest render, not the one the menu opened under.
@@ -150,3 +138,18 @@ export function MenuButton<T extends string = string>({
     </>
   );
 }
+
+/**
+ * A button that opens a list and acts on the row chosen — "Add trial…",
+ * "Load…". Unlike a {@link Select} it holds no value, so it sizes to its own
+ * label rather than to its widest row. A row with an `href` is a link, so
+ * the same list serves as a way between pages.
+ *
+ * `shortcut` adds a kit tooltip reading `Name (⌘N)`, named by `aria-label` or
+ * a string `label`, as `Button` does; `tooltip` replaces that text.
+ *
+ * `ref` reaches the trigger `<button>`.
+ */
+export const MenuButton = forwardRef(MenuButtonInner) as <T extends string = string>(
+  props: MenuButtonProps<T>,
+) => ReactElement;

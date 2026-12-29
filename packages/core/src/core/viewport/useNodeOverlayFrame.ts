@@ -9,11 +9,13 @@
  * `transform` live in this hook, not in those: a node's stored geometry is
  * in its box by definition.
  */
-import { useCallback, useInsertionEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useReducer, useRef, useSyncExternalStore, type RefObject } from 'react';
 import {
   transformPoint, invert, poseFrameOf, viewScreenToWorld, viewWorldToScreen, type Affine, type Rect,
 } from '@weasel-js/geom';
-import type { Node, RectPose, Scene } from '../scene/types';
+import { useVisibleRaf } from '@weasel-js/react';
+import { deriveParallaxView, type ParallaxOptions } from './parallax';
+import { asNodeId, type Node, type RectPose, type Scene } from '../scene/types';
 import { useCanvasSize } from './useCanvasSize';
 import type { View } from './view';
 import { composeRectPose, composeWorldPose } from 'core/scene/composePose';
@@ -39,6 +41,9 @@ export interface NodeOverlayFrame {
   toScreen: (p: OverlayPoint) => OverlayPoint;
   /** Overlay pixels → node box frame. Inverts `toScreen`. */
   toLocal: (p: OverlayPoint) => OverlayPoint;
+  /** World paint coordinates ↔ overlay pixels, through the frame camera. */
+  worldToScreen: (p: OverlayPoint) => OverlayPoint;
+  screenToWorld: (p: OverlayPoint) => OverlayPoint;
   /** The container's size in CSS pixels — the overlay's own box. */
   width: number;
   height: number;
@@ -47,7 +52,7 @@ export interface NodeOverlayFrame {
 /** Options for `useNodeOverlayFrame`. */
 export interface UseNodeOverlayFrameOptions<TPose> {
   /**
-   * Current viewport. A thunk is re-read on every projection, which is what
+   * Current viewport. A thunk is sampled on visible frames and re-read for projections, which is what
    * an uncontrolled `SceneCanvas` needs — its camera moves without a render,
    * so pass the handle's `getView`. Omit it and world units are handed
    * through as screen pixels.
@@ -85,10 +90,13 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
     snapshot,
   );
 
+  const layerId = nodeId == null ? undefined : scene.nodes.get(asNodeId(nodeId))?.layer;
+  const parallax = scene.layers.find((layer) => layer.id === layerId)?.parallax;
+
   const read = useCallback((): Reading => {
     const box = worldBoxOf(scene, nodeId, compose);
-    return { frame: box && nodeFrameOf(box), view: invertibleView(resolveView(view)) };
-  }, [scene, nodeId, compose, view]);
+    return { frame: box && nodeFrameOf(box), views: readViews(view, parallax) };
+  }, [scene, nodeId, compose, view, parallax]);
 
   // Keyed by `read`, so a mapping handed out for one node never falls back to another's.
   const lastInvertible = useRef(new WeakMap<() => Reading, Reading>());
@@ -96,7 +104,7 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
   /** Keeps each half of `live` that inverts, and answers the last of each that did. */
   const remember = useCallback((live: Reading): Reading => {
     const last = lastInvertible.current.get(read);
-    const kept = { frame: live.frame ?? last?.frame ?? null, view: live.view ?? last?.view ?? null };
+    const kept = { frame: live.frame ?? last?.frame ?? null, views: live.views ?? last?.views ?? null };
     lastInvertible.current.set(read, kept);
     return kept;
   }, [read]);
@@ -107,18 +115,54 @@ export function useNodeOverlayFrame<TData, TLayer extends string, TPose extends 
   const toScreen = useCallback((p: OverlayPoint): OverlayPoint => forward(mapping(), p), [mapping]);
   const toLocal = useCallback((p: OverlayPoint): OverlayPoint => backward(mapping(), p), [mapping]);
 
+  const worldToScreen = useCallback((p: OverlayPoint) => viewWorldToScreen(mapping().views.camera, p), [mapping]);
+  const screenToWorld = useCallback((p: OverlayPoint) => viewScreenToWorld(mapping().views.camera, p), [mapping]);
+
   const box = worldBoxOf(scene, nodeId, compose);
   const live = width !== 0 && height !== 0 ? read() : null;
+  useFollowCamera(layerId === undefined ? undefined : view, live?.views?.camera);
   useInsertionEffect(() => {
     if (live) remember(live);
   });
 
-  if (!box || !live?.frame || !live.view) return null;
-  return { box: { x: box.x, y: box.y, width: box.width, height: box.height }, toScreen, toLocal, width, height };
+  if (!box || !live?.frame || !live.views) return null;
+  return { box: { x: box.x, y: box.y, width: box.width, height: box.height }, toScreen, toLocal, worldToScreen, screenToWorld, width, height };
 }
 
-function resolveView(view: View | (() => View) | undefined): View | undefined {
-  return typeof view === 'function' ? view() : view;
+function useFollowCamera(view: View | (() => View) | undefined, rendered: View | undefined): void {
+  const [, refresh] = useReducer((version: number) => version + 1, 0);
+  const previous = useRef<string | undefined>(undefined);
+  const read = typeof view === 'function' ? view : undefined;
+  const enabled = read !== undefined;
+  useInsertionEffect(() => {
+    previous.current = rendered && cameraKey(rendered);
+  });
+  const loop = useVisibleRaf((_, self) => {
+    if (!read) return;
+    const sampled = invertibleView(read());
+    const next = sampled && cameraKey(sampled);
+    if (next && next !== previous.current) {
+      previous.current = next;
+      refresh();
+    }
+    self.request();
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    loop.request();
+    return () => loop.cancel();
+  }, [loop, enabled]);
+}
+
+function cameraKey({ x, y, scale }: View): string {
+  return `${x}:${y}:${scale.x}:${scale.y}`;
+}
+
+function readViews(view: View | (() => View) | undefined, parallax: ParallaxOptions | undefined): OverlayViews | null {
+  const camera = invertibleView(typeof view === 'function' ? view() : view);
+  if (!camera) return null;
+  const plane = parallax ? invertibleView(deriveParallaxView(camera, parallax)) : camera;
+  return plane && { camera, plane };
 }
 
 function worldBoxOf<TData, TLayer extends string, TPose extends RectPose>(
@@ -153,14 +197,16 @@ interface NodeFrame {
  *  size of `world × scale` and lose whole pixels far from the origin. */
 interface Projection {
   frame: NodeFrame;
-  view: View;
+  views: OverlayViews;
 }
 
 /** A projection as read now, each half `null` where it has no inverse, or the node is gone. */
 interface Reading {
   frame: NodeFrame | null;
-  view: View | null;
+  views: OverlayViews | null;
 }
+
+interface OverlayViews { camera: View; plane: View }
 
 const NO_FRAME: NodeFrame = { toWorld: null, fromWorld: null };
 const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -177,13 +223,13 @@ function invertibleView(view: View = IDENTITY_VIEW): View | null {
   return [x, y, scale.x, scale.y, 1 / scale.x, 1 / scale.y].every(Number.isFinite) ? view : null;
 }
 
-function forward({ frame, view }: Projection, p: OverlayPoint): OverlayPoint {
+function forward({ frame, views }: Projection, p: OverlayPoint): OverlayPoint {
   const [x, y] = frame.toWorld ? transformPoint(frame.toWorld, p.x, p.y) : [p.x, p.y];
-  return viewWorldToScreen(view, { x, y });
+  return viewWorldToScreen(views.plane, { x, y });
 }
 
-function backward({ frame, view }: Projection, p: OverlayPoint): OverlayPoint {
-  const w = viewScreenToWorld(view, p);
+function backward({ frame, views }: Projection, p: OverlayPoint): OverlayPoint {
+  const w = viewScreenToWorld(views.plane, p);
   if (!frame.fromWorld) return { x: w.x, y: w.y };
   const [x, y] = transformPoint(frame.fromWorld, w.x, w.y);
   return { x, y };

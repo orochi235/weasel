@@ -46,7 +46,7 @@ export function serializeTrials(
 ): SerializedTrial[] {
   return trials.map(({ history, undo, ...w }) => {
     const s = ownAt(serializers, w.instrumentName);
-    const trial = history ? savedTrialHistory(history, s) : undo?.trial;
+    const trial = history ? savedTrialHistory(history) : undo?.trial;
     const mine = own(w.id);
     const ownData = mine ? mine.data : undo?.own;
     const saved = {

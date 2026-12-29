@@ -26,7 +26,7 @@ export function prefStoredDefault(leaf: PrefLeaf): unknown {
 
 /** Whether `leaf` stores something other than what its control shows, read back through its `encoding`. */
 export function prefIsEncoded(leaf: PrefLeaf): boolean {
-  return (leaf.kind === 'boolean' || leaf.kind === 'enum') && (leaf as { encoding?: unknown }).encoding !== undefined;
+  return (leaf.kind === 'boolean' || leaf.kind === 'enum' || leaf.kind === 'number') && (leaf as { encoding?: unknown }).encoding !== undefined;
 }
 
 /** Whether `leaf` holding nothing is cleared, and shows nothing rather than its default. */

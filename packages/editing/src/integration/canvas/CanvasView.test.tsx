@@ -261,7 +261,7 @@ function Harness({ layers, onReady }: {
       layers: () => layers,
       requestRedraw: () => {},
       pressIn: () => null, pressAt: () => null,
-      claimsAbove: () => false, painted: (layers) => layers,
+      claimsAbove: () => false, painted: () => registry.list().filter((reg) => reg.paint).map((reg) => reg.layer),
       clientToWorld: (x, y) => [x, y],
       chromeState: () => ({
         selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
@@ -451,6 +451,31 @@ describe('<CanvasView> hit-testing', () => {
 
   // Both thunks take this view's own world point — the dispatcher converts
   // with the `clientToWorld` the same registration carries.
+  it('grabs selection handles only in the frames that paint their overlay', () => {
+    let registry!: ViewRegistry;
+    function Probe() {
+      registry = useOptionalViewRegistry()!;
+      return null;
+    }
+    const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: POSES.c!, data: { kind: 'rect' } });
+    const ui = (rootOrder?: string[], panelOrder?: string[]) => (
+      <SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={300} height={200}
+        selection={{ initial: [id] }} layerOrder={rootOrder}>
+        <Probe />
+        <CanvasView id="panel" bounds={PANEL} defaultView={OUTER} layerOrder={panelOrder} />
+      </SceneCanvas>
+    );
+    const { rerender } = render(ui());
+    const corner = { x: POSES.c!.x, y: POSES.c!.y };
+    const hit = () => registry.get('panel')!.target.affordanceAt!(corner);
+    expect(registry.surface()!.paintsChrome!('selectionOverlay')).toBe(true);
+    expect(hit()?.kind).toBe('handle:top-left');
+    rerender(ui(['scene:main', 'panel'], ['scene:main']));
+    expect(registry.surface()!.paintsChrome!('selectionOverlay')).toBe(false);
+    expect(hit()).toBeNull();
+  });
+
   it('answers a resize handle for what its session has selected', () => {
     const hit = panelTarget(['b']).affordanceAt!({ x: 40, y: 0 });
     expect(hit?.kind).toBe('handle:top-left');

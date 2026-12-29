@@ -184,6 +184,66 @@
    "at": "2026-12-27T03:54:24.360Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3992074,
+   "minutes": 2.5296166666666666,
+   "at": "2026-12-28T07:02:03.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4131771,
+   "minutes": 2.296266666666667,
+   "at": "2026-12-28T07:04:59.554Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.42842009999999997,
+   "minutes": 2.509933333333333,
+   "at": "2026-12-28T07:08:00.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3291015,
+   "minutes": 3.06735,
+   "at": "2026-12-28T07:11:36.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.36668809999999996,
+   "minutes": 2.0423,
+   "at": "2026-12-28T07:14:17.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -673,13 +733,15 @@
    "sightings": [
     13,
     14,
-    15
+    15,
+    19
    ],
    "sources": {
     "codex": [
      13,
      14,
-     15
+     15,
+     19
     ]
    }
   },
@@ -828,6 +890,288 @@
      15
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "A reentrant loupe lookup during hover can start a read after the eyedropper is torn down",
+   "where": "packages/loupe/src/eyedropper.ts:79 (createEyedropperModel.hover)",
+   "severity": "medium",
+   "scenario": "Removing a loupe while the eyedropper stays active makes sourceAt detect gone and invoke the loupe's onDispose. If that callback disposes the eyedropper, hover and pick both still start opts.sample, which can issue a GPU readback against the surface being torn down. Both paths should stop before starting that read. Hover already checks its ticket when aimAt triggers teardown.",
+   "size": "line",
+   "cause": "no freshness check after sourceAt",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A loupe created in Glass mode never samples its initial aim on its own",
+   "where": "packages/loupe/src/model.ts:247 (createLoupeModel)",
+   "severity": "medium",
+   "scenario": "Construct the model in Glass mode with an already placed lens and a sampling surface that emits frames. The aim is the lens center, but even after the first frame the readout is null. Startup queues a read only for a pin, and ordinary aimAt calls are ignored in Glass mode. The model should queue the initial center for sampling as it does the initial pin.",
+   "size": "line",
+   "cause": "startup sampling checks only pinned mode",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A settled Glass or pinned readout stops following the aim across frames",
+   "where": "packages/loupe/src/model.ts:245 (createLoupeModel)",
+   "severity": "medium",
+   "scenario": "Switch a framed model to Glass and let it sample a red patch. Move the lens over a blue patch and land another frame. The aim and pick now use the blue patch, while color stays red because the frame callback samples only when owed. A pinned aim moving across the surface with its camera can likewise keep the previous surface color. A painter has to add its own resampling observer to keep the model's readout current.",
+   "size": "function",
+   "cause": "frame callback ignores changes to computed aim",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Clearing the readout while hidden leaves a framed loupe empty when shown again",
+   "where": "packages/loupe/src/model.ts:329 (createLoupeModel.resample)",
+   "severity": "medium",
+   "scenario": "Aim at a colored point and let the framed surface land the sample. Hide the lens and call resample to clear its color, then show it and land a fresh frame with the pointer still. The readout stays null since clearing the color never sets owed. The newly visible frame should restore the readout for the existing aim.",
+   "size": "function",
+   "cause": "hidden resample clears color without scheduling its replacement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An axis-aligned leader from a collapsed lens can have NaN endpoints",
+   "where": "packages/loupe/src/reticle.ts:32 (rimReach)",
+   "severity": "low",
+   "scenario": "placeBand supports a host of zero width and can supply a zero-width box. Put a disjoint reticle directly above that box. The direction has ux = 0, so rimReach divides 0 by the collapsed half-width and leaderBetween returns an endpoint with NaN coordinates. The rim distance along that line should use the remaining height.",
+   "size": "function",
+   "cause": "radial division treats a zero component over a zero axis as NaN",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An asynchronous sampler can composite layers read at different points",
+   "where": "packages/loupe/src/sampler.ts:102 (createSampler.rgba)",
+   "severity": "medium",
+   "scenario": "A caller reuses a mutable point for pointer motion and calls rgba while a translucent top layer is doing an asynchronous readback. After the caller updates the point for the next move, the first read resumes and passes the updated coordinates to the bottom layer. One result blends pixels from two points even though rgba was called to sample one point.",
+   "size": "function",
+   "cause": "the asynchronous continuation retains a mutable position",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The retain documentation promises an automatic hold that canvasPixelSource never takes",
+   "where": "packages/loupe/src/canvasSource.ts:66 (CanvasSource.retain documentation)",
+   "severity": "low",
+   "scenario": "A reader follows the interface documentation saying canvasPixelSource holds the source as long as it reads. It wraps a non-preserved WebGL source and samples it after capture, with no separate retain. The source still has zero readers, so capture skips the copy and the sampler sees no color. The interface should tell the caller to hold the source explicitly, as the canvasPixelSource documentation does.",
+   "size": "line",
+   "cause": "conflicting ownership documentation",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A surface sample can overwrite a newer aim's color",
+   "where": "packages/loupe/src/model.ts:213 (createAimColor.sample)",
+   "severity": "medium",
+   "scenario": "On a synchronous surface, let the first sample at x=10 synchronously deliver a pending pointer update by calling aimAt at x=20, then return the color of x=10. The nested sample publishes the color of x=20 first. The original sample then overwrites it with the color of x=10, leaving aim and color out of sync. The newest aim's sample should win. The eyedropper already guards the equivalent reentrant sampler sequence.",
+   "size": "function",
+   "cause": "aim color commits across a reentrant sample without checking freshness",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A restored pin can stay unsampled during source lookups through sourceAt",
+   "where": "packages/loupe/src/model.ts:322 (createLoupeModel.sourceAt)",
+   "severity": "low",
+   "scenario": "Restore a pin with holdPin while a synchronous lens is hidden. Reveal the lens, then use it for eyedropper picks, which call sourceAt rather than pick on the model. sourceAt maps the picks but never settles the owed pin color, so the loupe readout can keep its previous color indefinitely. The holdPin contract promises to take that sample on the next call that finds the pin visible and sampleable.",
+   "size": "function",
+   "cause": "source lookup bypasses pending synchronous sampling",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The eyedropper drops a color that the loupe can sample under its own lens",
+   "where": "packages/loupe/src/model.ts:324 (sourceAt)",
+   "severity": "medium",
+   "scenario": "Share the same synchronous artwork sampler between the loupe and eyedropper as shown in the README, with a stationary lens whose surface implements samplesUnder. Click the middle of the lens while the aim is under its body. The readout and LoupeModel.pick see the artwork there, but EyedropperModel receives null from sourceAt and skips sampling. model.test.ts explicitly exercises both outcomes, and the shared-sampler example promises that the click takes the readout color.",
+   "fix": [
+    "packages/loupe/src/eyedropper.ts",
+    "packages/loupe/src/model.test.ts"
+   ],
+   "size": "design",
+   "cause": "sourceAt checks coverage without consulting samplesUnder",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Releasing either Shift key ends peek while the other Shift is still held",
+   "where": "packages/loupe/src/actions.ts:267 (createLoupeActions)",
+   "severity": "low",
+   "scenario": "Configure peekKey as Shift, hover the host, press both physical Shift keys and release one. Routing holds a separate ongoing handle for each physical key. The first handle to end clears the host's peek flag even though the other matching key is still down.",
+   "size": "function",
+   "cause": "independent held-key handles share a boolean without counting active holds",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A surface that delivers its initial frame synchronously on subscribe does so before an initially pinned aim can request sampling, so the pin misses that frame and stays unsampled",
+   "where": "packages/loupe/src/model.ts:245 (createLoupeModel)",
+   "severity": "medium",
+   "scenario": "A frame-backed surface immediately delivers its already-landed frame when subscribed, then sits idle until something changes. Creating the model pinned leaves color null because the initial settle runs before owe, and construction does not request a repaint. The origin pin should sample on that delivered frame or request another frame.",
+   "size": "function",
+   "cause": "initial sample is armed after frame subscription",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Restoring a pin samples it while the lens still covers it",
+   "where": "packages/loupe/src/model.ts:306 (createLoupeModel.holdPin)",
+   "severity": "low",
+   "scenario": "Save a pin, move a stationary vector lens over the saved point, then restore the pin on a surface whose samplesUnder returns true. The restored pin is sampled immediately on an unframed surface, or on the next frame even if it stays covered. holdPin promises to restore the location now and defer sampling until the lens no longer covers it.",
+   "size": "function",
+   "cause": "the ordinary aim sampling rule is also applied to an obscured restored pin",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 1275,
@@ -839,15 +1183,31 @@
    "after": 8,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa"
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "10d1af0d1f9b70184c26ab6b5c2c4c3dd776d935",
+   "to": "10d1af0d1f9b70184c26ab6b5c2c4c3dd776d935",
+   "changed": false
   }
  ],
- "reviewAt": "1afb23bde580eba72c5eec52ba9241e8aef9d528",
+ "reviewAt": "74a5ca48b7e1be43d3360420da1cfcf896a8fdea",
  "fixMoves": [
   {
    "run": 766,
    "after": 10,
    "from": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa",
    "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  },
+  {
+   "run": 2195,
+   "after": 15,
+   "from": "1afb23bde580eba72c5eec52ba9241e8aef9d528",
+   "to": "10d1af0d1f9b70184c26ab6b5c2c4c3dd776d935",
    "changed": true
   }
  ],
@@ -858,6 +1218,12 @@
    "to": "1afb23bde580eba72c5eec52ba9241e8aef9d528",
    "kept": 0.969,
    "gained": 2
+  },
+  {
+   "after": 15,
+   "from": "10d1af0d1f9b70184c26ab6b5c2c4c3dd776d935",
+   "to": "74a5ca48b7e1be43d3360420da1cfcf896a8fdea",
+   "kept": 0.988
   }
  ]
 }

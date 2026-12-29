@@ -12,6 +12,9 @@ import {
   trialOrdersIn,
 } from './labRecords';
 import type { PersistedState } from './labRecordWrites';
+import { retireOwnUndo } from './ownUndo';
+import { staleTrialsOf } from './staleTrials';
+import type { LabStore } from './store';
 import type {
   InstrumentHooks,
   SavedSnapshot,
@@ -19,7 +22,7 @@ import type {
   TrialRecord,
   UnreadableRecord,
 } from './types';
-import { undockedPanelsOf } from './undock';
+import { undockedPanelsOf, withDepartedPanelsDocked } from './undock';
 
 /**
  * `trials` with the record another tab wrote for trial `id`: replaced, added, or gone. The trial
@@ -75,10 +78,15 @@ export function stoppedByNewerLab(records: RecordCache, value: unknown): boolean
   return true;
 }
 
-/** The color mode another tab wrote in the lab's meta record, if it is one; stops `records` writing when that tab
- *  runs a newer labkit. */
-function remoteMode(records: RecordCache, value: unknown): PersistedState['mode'] | undefined {
-  if (stoppedByNewerLab(records, value)) return undefined;
+/** A newer labkit's records may not read under this one's hooks. */
+export function acceptsRemote(records: RecordCache, changes: readonly RecordChange[]): boolean {
+  return (
+    records.writable &&
+    !changes.some((c) => c.name === META_RECORD && stoppedByNewerLab(records, c.value))
+  );
+}
+
+export function modeOfMeta(value: unknown): PersistedState['mode'] | undefined {
   const meta = value as Partial<LabMeta> | undefined;
   return isColorModePreference(meta?.mode) ? meta.mode : undefined;
 }
@@ -91,8 +99,7 @@ export function remoteState(
   remote: readonly RecordChange[],
   orderOf: Map<string, number>,
 ): Partial<PersistedState> {
-  // A newer labkit's records may not read under this one's hooks: none of its batch is taken.
-  if (remote.some((c) => c.name === META_RECORD && stoppedByNewerLab(records, c.value))) return {};
+  if (!acceptsRemote(records, remote)) return {};
   let trials = current.trials;
   let saves = current.savedSnapshots;
   let unreadable = current.unreadable;
@@ -120,7 +127,7 @@ export function remoteState(
         patch.undockedPanels = undockedPanelsOf(value);
         break;
       case 'meta': {
-        const mode = remoteMode(records, value);
+        const mode = modeOfMeta(value);
         if (mode !== undefined) patch.mode = mode;
         break;
       }
@@ -137,6 +144,22 @@ export function remoteState(
       ),
     );
   }
-  if (saves !== current.savedSnapshots) saves = [...saves].sort(compareSnapshotOrder);
   return { ...patch, trials, savedSnapshots: saves, unreadable };
+}
+
+/** Normalize adopted records before the store publishes them to its subscribers. */
+export function prepareRecordAdoption(store: LabStore, next: Partial<PersistedState>) {
+  const previous = store.getState();
+  const held = new Set(previous.trials);
+  const replaced = next.trials?.filter((trial) => !held.has(trial)) ?? [];
+  retireOwnUndo(store, replaced);
+  const stale = staleTrialsOf(store);
+  for (const trial of replaced) stale.delete(trial.id);
+
+  const snapshots = next.savedSnapshots;
+  const ordered =
+    snapshots && snapshots !== previous.savedSnapshots
+      ? { ...next, savedSnapshots: [...snapshots].sort(compareSnapshotOrder) }
+      : next;
+  return { patch: withDepartedPanelsDocked(previous, ordered), replaced };
 }

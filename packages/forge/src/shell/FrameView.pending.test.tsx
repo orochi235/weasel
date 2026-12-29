@@ -32,18 +32,19 @@ afterEach(() => {
 const lab = { instruments: [{ name: entry.id }], swapTrial: () => {} } as unknown as LabContextValue;
 const ctx = { config: { label: 'A' }, state: null, setConfig: () => {}, setState: () => {} } as unknown as RenderContext<unknown, unknown>;
 
-function tree(generation: number, actions?: FrameActions) {
+function tree(generation: number, actions?: FrameActions, descriptionKey: string | null = readyKey(ready), key = 0) {
   return (
     <LabContextProvider value={lab}>
       <TrialFramesContext.Provider value={frames}>
         <TrialIdContext.Provider value="t1">
           <StoryGlobalsContext.Provider value={{}}>
             <FrameView
+              key={key}
               entry={entry}
               frameUrl="/frame.html"
               answers={answers}
               onReady={() => {}}
-              descriptionKey={readyKey(ready)}
+              descriptionKey={descriptionKey}
               ctx={ctx}
               generation={generation}
               {...(actions ? { actions } : {})}
@@ -113,6 +114,31 @@ describe('a story action pressed before its frame can take it', () => {
     await flush();
     expect(types(received)).toEqual(['init', 'action', 'action', 'action']);
     view.unmount();
+  });
+
+  it('sends a held press once when another view takes over a ready frame', async () => {
+    const actions = createFrameActions();
+    const view = render(tree(0, actions, null));
+    const iframe = iframeOf(view.container);
+    const { frame, received } = connectFrame(iframe);
+    closers.push(() => frame.close(), () => view.unmount());
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'moveBefore');
+    Object.defineProperty(Element.prototype, 'moveBefore', {
+      configurable: true,
+      value(this: Element, node: Node, before: Node | null) { this.insertBefore(node, before); },
+    });
+    closers.push(() => {
+      if (original) Object.defineProperty(Element.prototype, 'moveBefore', original);
+      else Reflect.deleteProperty(Element.prototype, 'moveBefore');
+    });
+    frame.send(ready);
+    await flush();
+    press(actions);
+    expect(received).toEqual([]);
+    view.rerender(tree(0, actions, readyKey(ready), 1));
+    await flush();
+    expect(iframeOf(view.container)).toBe(iframe);
+    expect(types(received)).toEqual(['init', 'action']);
   });
 
   it('is sent to the new frame once a reload has it started', async () => {
@@ -227,21 +253,43 @@ describe('a frame whose document changes under its story', () => {
     first.frame.send(ready);
     first.frame.send({ type: 'rendered' });
     await flush();
-    return { view, iframe };
+    return { view, iframe, frame: first.frame };
   }
 
   it.each([['a page of this origin', () => document.implementation.createHTMLDocument()], ['one it cannot read', () => null]])(
     'faults and settles a running audit when it goes to %s',
     async (_, next) => {
       const { view, iframe } = await mountRendered();
-      const audit = frames.get('t1').audit!();
+      const retained = frames.get('t1').audit!;
+      const audit = retained();
       navigate(iframe, next());
       load(iframe);
       await expect(audit).resolves.toEqual({ ok: false, message: 'The frame went away' });
       expect(faultOf(view.container)).toBe('The frame left its story');
       expect(frames.get('t1').audit).toBeNull();
+      await expect(retained()).resolves.toEqual({ ok: false, message: 'The frame went away' });
     },
   );
+
+  it('shows a dismissible action notice while the story is still usable', async () => {
+    const { view, frame } = await mountRendered();
+    frame.send({ type: 'fault', phase: 'render', action: 'fire', message: 'Action failed' });
+    await flush();
+    expect(faultOf(view.container)).toBeNull();
+    const notice = view.container.querySelector('.fg-action-fault')!;
+    expect(notice.textContent).toContain('Action failed');
+    act(() => notice.querySelector('button')!.click());
+    expect(view.container.querySelector('.fg-action-fault')).toBeNull();
+  });
+
+  it('keeps the render fault and the audit result after an earlier action rejects', async () => {
+    const { view, frame } = await mountRendered();
+    frame.send({ type: 'fault', phase: 'render', seq: 1, message: 'Render failed' });
+    frame.send({ type: 'fault', phase: 'render', action: 'fire', message: 'Action failed' });
+    await flush();
+    expect(faultOf(view.container)).toBe('Render failed');
+    await expect(frames.get('t1').audit!()).resolves.toEqual({ ok: false, message: 'Render failed' });
+  });
 
   it('keeps its link through its own document’s load', async () => {
     const { view, iframe } = await mountRendered();

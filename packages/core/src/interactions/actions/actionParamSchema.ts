@@ -91,7 +91,7 @@ declare module '@weasel-js/routing' {
     'eyedropper.pick': Pick<ImmediateParams, 'press'>;
     /** `to` is the older spelling of `end`. */
     'present.step': { by?: number; end?: 'first' | 'last'; to?: 'first' | 'last' };
-    'present.go': { to?: string | number };
+    'present.go': { to?: string | number; end?: 'first' | 'last' };
     setFill: PaintParams;
     setStroke: PaintParams;
     setFillOpacity: OpacityParams;

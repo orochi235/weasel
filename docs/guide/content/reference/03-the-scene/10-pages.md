@@ -45,7 +45,7 @@ Two optional node fields make the structure. Each is a plain declared field, sav
 
 | Type | Fields |
 |---|---|
-| `PageRunInfo` | Every `PageLayoutOptions` field but `origin`, and `pasteboard?: boolean`: content may sit outside every page, in world space. Default off. The run's own pose is where the pages start, so `origin` is not stored. |
+| `PageRunInfo` | Every `PageLayoutOptions` field but `origin`, and `pasteboard?: boolean`: content may sit outside every page, in world space. Default off. The run's pose frames the pages and determines their layout origin. |
 | `PageInfo` | `id?`, the page's id when its node's id differs (a node already held the page's id when the page was made); `name?`; `meta?: Readonly<Record<string, unknown>>`, entries each under its owner's key (`'diagram:graph'`). |
 | `Page` | `id`, `name?`, `width`, `height` (world units), `meta?`. A page as the page edits and `layoutPages` take it. |
 | `PlacedPage` | A `Page` and `x`, `y`, where it sits in world space, and `index`, its place in the page order. |
@@ -113,7 +113,7 @@ from one page to another reparents the dragged node into the other page
 | `pageRunOf(scene)` | The root carrying `pageRun`, or `null`. |
 | `pageIdOf(reader, id)` | The page id of `id`'s nearest ancestor that is a page, or of `id` itself when it is one. `null` off every page. Takes any `PageTreeReader` (`get(id)` answering `parent` and `page`); a `Scene` is one. |
 | `pageNodeOf(scene, pageId)` | The node of the page whose page id is `pageId`, or `null`. |
-| `pagesOf(scene)` | The pages and their layout as a `PagesDoc`, read off the nodes, each page's size from its pose. `layout.origin` appears only when the run's pose is not at `(0, 0)`. `null` without a run. |
+| `pagesOf(scene)` | The pages and their layout as a `PagesDoc`, read off the nodes, each page's size from its pose. `layout.origin` appears only when the layout origin is away from `(0, 0)`. `null` without a run. |
 | `placedPagesOf(scene)` | The pages as `PlacedPage`s, each at its composed world position. Empty without a run. |
 | `placedPage(scene, id)` | The `PlacedPage` with page id `id`, or `null`. |
 | `pageMembers(scene, placed?)` | A map from each page id to the page's children. `placed` defaults to `placedPagesOf(scene)`. A third argument, a descriptor, is not read. |
@@ -198,7 +198,7 @@ untouched.
 
 | `CreatePageRunOptions` | Default | Meaning |
 |---|---|---|
-| The `PageLayoutOptions` fields | As above | `origin` becomes the run's pose; the rest are stored in `pageRun`. |
+| The `PageLayoutOptions` fields | As above | The run's bounds are computed from `origin` and the laid-out pages. Direction, gap, and alignment are stored in `pageRun`. |
 | `pasteboard` | Off | Stored in `pageRun`. |
 | `layer` | The lower of the first layer that takes an insert (`insertLayerOf`) and the lowest layer a root is on, locked or not | The layer the run and its pages go on, since nothing may sit below its parent. An insert onto a page whose layer is locked goes on the first unlocked, shown layer above it. |
 

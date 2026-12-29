@@ -71,7 +71,7 @@ export { PAGE_CLIP, pageClip } from '../core/pages/pageClip';
 export { adoptLegacyPages } from '../core/pages/legacyPages';
 export { addOnPages, placeOnPages, type PlaceOnPagesOptions } from '../core/pages/placeOnPages';
 export { followerHome, pasteboardOn } from '../core/pages/pagePlacement';
-export { zoomAt, axisZoomFactor } from '../core/viewport/zoomAt';
+export { zoomAt, axisZoomFactor, widenZoomClamp } from '../core/viewport/zoomAt';
 export { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM, ZOOM_FLOOR, normalizeZoom } from '../core/viewport/zoomBounds';
 export type { ZoomClampOptions, ZoomAxis } from '../core/viewport/zoomAt';
 export { clampView } from '../core/viewport/clampView';

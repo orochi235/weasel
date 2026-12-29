@@ -165,8 +165,8 @@ function localSilhouette<TData, TPose>(node: Node<TData, string, TPose>, pose: T
 }
 
 // A boolean group's operands are its children's outlines.
-setDepOutlineReader((dep) => findShapeSilhouette(dep.node, dep.pose, {
-  derivedPath: dep.path, ...(dep.scene ? { shapes: nodeShapesOf(dep.scene) } : {}),
+setDepOutlineReader((dep) => dep.path ?? findShapeSilhouette(dep.node, dep.pose, {
+  ...(dep.scene ? { shapes: nodeShapesOf(dep.scene) } : {}),
 }));
 
 /** Find the painter for `node` and ask how it inks its silhouette. Returns

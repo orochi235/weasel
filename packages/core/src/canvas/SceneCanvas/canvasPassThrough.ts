@@ -8,7 +8,7 @@ const OWN_PROPS = [
   // `<Canvas>` props SceneCanvas sets itself and its props type leaves out, dropped should one arrive untyped: the
   // spread comes last, so one passed through would replace what the canvas wires.
   'gestureSource', 'previewPoseExtra', 'boundsOfPose', 'boundsOf', 'adapter', 'viewState', 'getIsVisible',
-  'contentVersion',
+  'contentVersion', 'drawnNow',
   'scene', 'composition', 'geometry', 'poseDescriptor', 'selectTool', 'insertNodeFactories',
   'ingestion', 'reflowTransition', 'poseTransition', 'geometryProjection', 'routing',
   'selection', 'selectable', 'tools', 'features', 'enableKeybindings',

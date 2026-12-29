@@ -3,6 +3,7 @@
  * diagram's own frame (its top-left at the origin). Pure geometry: the specs
  * draw it, the editing reads it back to place a drop.
  */
+import { normalizeBoxMembership } from './boxMembership';
 import { unionRects, maxOf, type Rect } from '@weasel-js/geom';
 import type { MeasureRowText } from '../body';
 import { columnsOf } from './columns';
@@ -64,6 +65,7 @@ export interface SequenceLayout {
  * stepped right, and each fragment boxed over the lifelines its steps touch.
  */
 export function sequenceLayout(data: SequenceData, opts: SequenceLayoutOptions = {}): SequenceLayout {
+  data = normalizeBoxMembership(data);
   const m = seqMeasure(opts.measure, opts.font);
   const known = new Set(data.participants.map((p) => p.id));
   const held = (data.boxes ?? []).filter((b) => b.members.some((id) => known.has(id)));

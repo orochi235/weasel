@@ -30,6 +30,13 @@
   border-bottom-color: var(--wzl-accent);
 }
 
+@media (forced-colors: active) {
+  .search:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 .parts {
   flex: 1 1 auto;
   overflow-y: auto;

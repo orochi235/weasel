@@ -1,25 +1,24 @@
 import { isPlainObject } from '@weasel-js/registry';
 import { cloneEqualNow } from '@weasel-js/storage';
-import { repairedConfig } from '../config/leaves';
-import { fillConfigDefaults, ownAt } from '../config/path';
+import { ownAt } from '../config/path';
 import { deserializeTrials } from './helpers';
-import { type SavedTrialUndo, withEditConfigs } from './savedUndo';
+import {
+  type ConfigHydration,
+  filledConfig,
+  hydratedSettings,
+  migratedConfig,
+  migratedSettings,
+  movedAutoPaths,
+  type StoredSettings,
+} from './hydrateSettings';
+import { type SavedTrialUndo, withEditSettings } from './savedUndo';
 import type {
-  CreateLabStoreOptions,
-  InstrumentHooks,
   InstrumentSerializers,
   SavedSnapshot,
   SerializedTrial,
   TrialRecord,
   UnreadableRecord,
 } from './types';
-
-/** How a stored trial is brought up to date with its instrument on the way in: its config, and its tool. */
-export type ConfigHydration = Pick<
-  CreateLabStoreOptions,
-  'configDefaults' | 'configMigrations' | 'configSchemas'
-> &
-  Pick<InstrumentHooks, 'toolIds'>;
 
 /** `trial` without a tool its instrument no longer declares, so its slot falls back to the definition's
  *  `initial`; `trial` itself otherwise. */
@@ -32,35 +31,6 @@ function withDeclaredTool<T extends { instrumentName: string; activeToolId?: str
   if (id == null || !tools || tools.includes(id)) return trial;
   const { activeToolId: _dropped, ...rest } = trial;
   return rest as T;
-}
-
-function hydratedConfig(
-  hydration: ConfigHydration,
-  instrumentName: string,
-  config: unknown,
-): unknown {
-  return filledConfig(hydration, instrumentName, migratedConfig(hydration, instrumentName, config));
-}
-
-function migratedConfig(
-  hydration: ConfigHydration,
-  instrumentName: string,
-  config: unknown,
-): unknown {
-  const migrations = hydration.configMigrations;
-  const migrate = migrations && ownAt(migrations, instrumentName);
-  return migrate ? migrate(config) : config;
-}
-
-/** `moved` with its gaps filled from its instrument's defaults, and each value its schema describes
- *  read as that leaf reads a stored value, so a value of the wrong kind or out of range reaches
- *  neither the panel nor the instrument. */
-function filledConfig(hydration: ConfigHydration, instrumentName: string, moved: unknown): unknown {
-  const all = hydration.configDefaults;
-  const defaults = all && ownAt(all, instrumentName);
-  const schema = hydration.configSchemas && ownAt(hydration.configSchemas, instrumentName);
-  const filled = defaults ? fillConfigDefaults(moved, defaults(), schema?.group) : moved;
-  return schema ? repairedConfig(schema.group, filled) : filled;
 }
 
 /**
@@ -76,9 +46,10 @@ function hydratedUndo(
   const { undo } = stored;
   if (!undo?.trial) return {};
   try {
-    const trial = withEditConfigs(undo.trial, (config) =>
-      hydratedConfig(hydration, stored.instrumentName, config),
-    );
+    const trial = withEditSettings(undo.trial, (settings) => {
+      const { config, auto } = hydratedSettings(hydration, stored.instrumentName, settings);
+      return { config, auto };
+    });
     return { undo: { ...undo, trial } };
   } catch (error) {
     console.warn(
@@ -104,14 +75,29 @@ function withRehydratedUndo(
 /** `trial` with the config Reset opens it on moved as its own config is. Moved only: a default filled in would read
  *  as a setting the trial was opened on. A seed the migration throws on is kept as stored, with a warning. `trial`
  *  itself where that changes nothing. */
-function withMovedSeed<T extends { id: string; instrumentName: string; configSeed?: unknown }>(
-  trial: T,
-  hydration: ConfigHydration,
-): T {
-  if (trial.configSeed === undefined) return trial;
+function withMovedSeed<
+  T extends {
+    id: string;
+    instrumentName: string;
+    configSeed?: unknown;
+    autoSeed?: readonly string[];
+  },
+>(trial: T, hydration: ConfigHydration): T {
+  const { instrumentName } = trial;
+  if (trial.configSeed === undefined && trial.autoSeed === undefined) return trial;
   try {
-    const configSeed = migratedConfig(hydration, trial.instrumentName, trial.configSeed);
-    return cloneEqualNow(configSeed, trial.configSeed) ? trial : { ...trial, configSeed };
+    const configSeed =
+      trial.configSeed === undefined
+        ? undefined
+        : migratedConfig(hydration, instrumentName, trial.configSeed);
+    const autoSeed = trial.autoSeed && movedAutoPaths(hydration, instrumentName, trial.autoSeed);
+    if (cloneEqualNow(configSeed, trial.configSeed) && cloneEqualNow(autoSeed, trial.autoSeed))
+      return trial;
+    return {
+      ...trial,
+      ...(configSeed === undefined && trial.configSeed === undefined ? {} : { configSeed }),
+      ...(autoSeed === undefined ? {} : { autoSeed }),
+    };
   } catch (error) {
     console.warn(
       `[labkit] trial "${trial.id}" (${trial.instrumentName}): the config Reset opens it on could not be brought up to date; keeping it as stored`,
@@ -151,7 +137,7 @@ export function hydrateTrials(
           [
             {
               ...withDeclaredTool(withMovedSeed(t, hydration), hydration),
-              config: hydratedConfig(hydration, t.instrumentName, t.config),
+              ...hydratedSettings(hydration, t.instrumentName, t),
               ...hydratedUndo(hydration, t),
             },
           ],
@@ -172,7 +158,7 @@ export function hydrateSnapshots(
     hydrated(
       'snapshot',
       sn,
-      () => [{ ...sn, config: hydratedConfig(hydration, sn.instrumentName, sn.config) }],
+      () => [{ ...sn, ...hydratedSettings(hydration, sn.instrumentName, sn) }],
       onUnreadable && ((reason) => onUnreadable(unreadable('snapshot', sn, sn.name, reason))),
     ),
   );
@@ -208,7 +194,7 @@ export function withoutUnreadable(
  * state, its record would be deleted. A throwing default config is the instrument's fault for
  * every trial, and is thrown.
  */
-export function rehydrated<T extends { id: string; instrumentName: string; config: unknown }>(
+export function rehydrated<T extends StoredSettings & { id: string; instrumentName: string }>(
   what: string,
   held: T,
   hydration: ConfigHydration,
@@ -217,18 +203,20 @@ export function rehydrated<T extends { id: string; instrumentName: string; confi
 }
 
 /** {@link rehydrated}, or null where the migration throws. */
-function broughtUpToDate<T extends { id: string; instrumentName: string; config: unknown }>(
+function broughtUpToDate<T extends StoredSettings & { id: string; instrumentName: string }>(
   what: string,
   held: T,
   hydration: ConfigHydration,
 ): T | null {
   const [moved] = hydrated(what, held, () => [
-    { config: migratedConfig(hydration, held.instrumentName, held.config) },
+    migratedSettings(hydration, held.instrumentName, held),
   ]);
   if (!moved) return null;
   const config = filledConfig(hydration, held.instrumentName, moved.config);
   // A new object for an unchanged config would rewrite the record.
-  return cloneEqualNow(config, held.config) ? held : { ...held, config };
+  return cloneEqualNow(config, held.config) && cloneEqualNow(moved.auto, held.auto)
+    ? held
+    : { ...held, ...moved, config };
 }
 
 /**

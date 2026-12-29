@@ -41,9 +41,9 @@ function mount() {
     id: 'test.live', eligibility: { always: true }, actions: [live],
     bindings: [{ spec: { kind: 'drag' }, actionId: live.id }],
   }];
-  const { container } = render(
-    <SceneCanvas features={[]} scene={scene} layers={{}} width={200} height={200} ambient={ambient} />,
-  );
+  const tree = (shownScene: typeof scene) =>
+    <SceneCanvas features={[]} scene={shownScene} layers={{}} width={200} height={200} ambient={ambient} />;
+  const { container, rerender } = render(tree(scene));
   const canvas = container.querySelector('canvas')!;
   const fire = (type: string, x: number, y: number): void => {
     act(() => {
@@ -51,7 +51,7 @@ function mount() {
     });
   };
   const shown = () => scene.overrides.read(id)?.data?.(scene.get(id)!.data);
-  return { scene, fire, shown };
+  return { scene, id, fire, shown, replace: (next: typeof scene) => { rerender(tree(next)); } };
 }
 
 describe('<SceneCanvas> publishing gesture previews', () => {
@@ -64,4 +64,17 @@ describe('<SceneCanvas> publishing gesture previews', () => {
     fire('pointerup', 180, 180);
     expect(scene.overrides.ids()).toEqual([]);
   });
+  it('releases a gesture when its scene is replaced', () => {
+    const { scene, id, fire, shown, replace } = mount();
+    fire('pointerdown', 150, 150);
+    fire('pointermove', 180, 180);
+    expect(shown()).toEqual({ label: 'live' });
+    const next = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
+    next.add({ ...scene.get(id)!, data: { label: 'replacement' } });
+    expect(next.get(id)?.data.label).toBe('replacement');
+    replace(next);
+    expect(scene.overrides.ids()).toEqual([]);
+    expect(next.overrides.ids()).toEqual([]);
+  });
+
 });

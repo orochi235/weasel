@@ -4,6 +4,7 @@ import { withDiagramRegistry } from '../edge';
 import { insertMark, setMessageArrow, wrapSteps } from './authorSteps';
 import { commitSequence, redrawSequences } from './commit';
 import { SEQ_FIXTURE as data } from './fixture';
+import { partNodesOf } from './parts';
 import { sequenceSelectionOf, sequenceSelectionsOf } from './selected';
 import { sequenceDeletes, sequencePartNodeOf } from './select';
 import { placedSequences } from './layer';
@@ -50,13 +51,18 @@ describe('commitSequence', () => {
     const scene = sceneOf(['seq'], seq);
     scene.setSelection(['seq/act:1' as never]);
     commitSequence(scene as never, 'seq', { ...seq, steps: second }, 'Remove earlier bar');
-    expect(scene.getSelection()).toEqual(['seq/act:0']);
+    // The bar keeps its node, which now draws the first bar.
+    expect(scene.getSelection()).toEqual(['seq/act:1']);
+    expect([...partNodesOf(scene as never, 'seq')].filter(([key]) => key.startsWith('act:'))).toEqual([['act:0', 'seq/act:1']]);
     scene.undo();
     expect(scene.getSelection()).toEqual(['seq/act:1']);
+    expect(partNodesOf(scene as never, 'seq').get('act:1')).toBe('seq/act:1');
     scene.redo();
-    expect(scene.getSelection()).toEqual(['seq/act:0']);
+    expect(scene.getSelection()).toEqual(['seq/act:1']);
+    expect(partNodesOf(scene as never, 'seq').get('act:0')).toBe('seq/act:1');
     commitSequence(scene as never, 'seq', seq, 'Insert earlier bar');
     expect(scene.getSelection()).toEqual(['seq/act:1']);
+    expect(partNodesOf(scene as never, 'seq').get('act:1')).toBe('seq/act:1');
     scene.batch('Redraw', () => redrawSequences(scene as never));
     expect(scene.getSelection()).toEqual(['seq/act:1']);
     commitSequence(scene as never, 'seq', { ...seq, steps: first }, 'Remove selected bar');
@@ -76,14 +82,14 @@ describe('commitSequence', () => {
     expect(scene.getSelection()).toEqual([]);
   });
 
-  it('drops cloned standalone openers and keeps message flag openers', () => {
+  it('keeps cloned standalone openers and message flag openers', () => {
     const seq = { ...data, steps: [...pair(), ...data.steps] };
     const scene = sceneOf(['seq'], seq);
     const bars = placedSequences(scene as never)[0]!.geometry.marks!.filter((mark) => mark.id.startsWith('act:'));
     expect(bars).toHaveLength(2);
     scene.setSelection(bars.map(({ id }) => `seq/${id}` as never));
     commitSequence(scene as never, 'seq', structuredClone(seq), 'Clone steps');
-    expect(scene.getSelection()).toEqual(['seq/act:1']);
+    expect(scene.getSelection()).toEqual(['seq/act:0', 'seq/act:1']);
   });
 
   it('keeps a selected part selected through the rebuild, and undo puts both back', () => {

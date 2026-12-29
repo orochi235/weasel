@@ -84,6 +84,21 @@ describe('createFramePool', () => {
     expect(pool.claim()).toBe(next);
   });
 
+  it('fills the pool again when a late hello ends a run of misses', () => {
+    proto.moveBefore = () => {};
+    pool = createFramePool('/frame.html', 2);
+    vi.advanceTimersByTime(200);
+    hello(shelved()[1]!);
+    vi.advanceTimersByTime(100);
+    pool.claim()?.remove();
+    vi.advanceTimersByTime(HELLO_TIMEOUT_MS + 200);
+    vi.advanceTimersByTime(HELLO_TIMEOUT_MS - 100);
+    expect(shelved()).toHaveLength(1);
+    hello(shelved()[0]!);
+    idle();
+    expect(shelved()).toHaveLength(2);
+  });
+
   it('hands out no frame once disposed, though one had said hello', () => {
     proto.moveBefore = () => {};
     pool = createFramePool('/frame.html', 1);

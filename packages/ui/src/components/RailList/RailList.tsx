@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, Ref } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type Ref } from 'react';
 import { Text, type TextProps } from 'react-aria-components';
 import { railClass } from './railClass';
 import s from './RailList.module.css';
@@ -14,9 +14,9 @@ export interface RailListProps extends HTMLAttributes<HTMLDivElement> {
  * buttons a reader moves between; for a list a reader selects from, use
  * {@link RailListBox}.
  */
-export function RailList({ className, ...rest }: RailListProps) {
-  return <div role="group" {...rest} className={railClass(s.list, className)} />;
-}
+export const RailList = forwardRef<HTMLDivElement, RailListProps>(function RailList({ className, ...rest }, ref) {
+  return <div ref={ref} role="group" {...rest} className={railClass(s.list, className)} />;
+});
 
 /** What {@link RailItem}'s `current` marks: the open page, unless it names another kind of `aria-current`. */
 export type RailCurrent = boolean | 'page' | 'step' | 'location' | 'date' | 'time';
@@ -29,9 +29,9 @@ export interface RailItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonEleme
 }
 
 /** One entry on a {@link RailList}: a button, filled with the accent while it is the current one. */
-export function RailItem({ current = false, className, type = 'button', ...rest }: RailItemProps) {
+export const RailItem = forwardRef<HTMLButtonElement, RailItemProps>(function RailItem({ current = false, className, type = 'button', ...rest }, ref) {
   return (
-    <button
+    <button ref={ref}
       {...rest}
       type={type}
       className={railClass(s.item, className)}
@@ -39,7 +39,7 @@ export function RailItem({ current = false, className, type = 'button', ...rest 
       data-rail-mark={current === false ? undefined : 'current'}
     />
   );
-}
+});
 
 /** An entry's name, cut short with an ellipsis where the rail is too narrow for it. Pass `slot="label"` in a
  *  {@link RailOption}, as with any `Text`. */

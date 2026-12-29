@@ -1,3 +1,4 @@
+import type { CoordMapping } from './SceneCanvas/coordTrace';
 import type { WorkerCanvasHandle } from './renderWorker/WorkerSceneView';
 import type { LayerHit } from '../affordances/types';
 import type { Dims, LayerDims, RenderLayer } from '../core/layers/render';
@@ -107,7 +108,7 @@ export interface CanvasExtensionApi {
    * Null while a transform flattens the canvas, where no client point maps in,
    * or where the override answers null.
    */
-  clientToWorld(clientX: number, clientY: number): [number, number] | null;
+  clientToWorld(clientX: number, clientY: number, record?: (mapping: CoordMapping) => void): [number, number] | null;
   requestRedraw(): void;
   /**
    * Run `fn` after every paint, on the frame that painted — for chrome that

@@ -18,7 +18,7 @@ export { readMermaidXychart } from './mermaid/xychart/read';
 export { writeMermaidXychart } from './mermaid/xychart/write';
 export { plotMeasureOf, plotThemeOf } from './plotPages';
 export { DIAGRAM_DOT } from './dot/format';
-export { GRAPH_PAGE_META_KEY, graphPageSettingsOf, type GraphPageSettings } from './graphPageMeta';
+export { GRAPH_PAGE_META_KEY, graphPageSettingsOf, graphPageTypeOf, type GraphPageSettings } from './graphPageMeta';
 export { documentFromScene, type DocumentFromSceneOptions } from './fromScene';
 export { scenePageKinds } from './pageKinds';
 export { addDocumentScene, documentSpecs, pageSpecs, type DocumentScene, type DocumentSpecsOptions } from './toScene';

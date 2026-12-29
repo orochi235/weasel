@@ -21,3 +21,19 @@ describe('isPaint', () => {
     for (const ease of ['bouncy', null, 3, {}, { steps: 0 }, (u: number) => u]) expect(isPaint(ramp({}, { ease }))).toBe(false);
   });
 });
+
+it('checks optional built-in paint fields read from storage', () => {
+  const tile = { kind: 'chunks', color: 'red' };
+  for (const extra of [
+    { opacity: '50%' }, { units: 'viewport' }, { origin: { x: 0 } }, { transform: [1, 0, 0] },
+    { transform: [1, 0, 0, Infinity] }, { size: '8' }, { bg: 0 }, { density: 'lots' }, { chunkSize: 'small' }, { seed: 'seed' },
+  ]) expect(isPaint({ ...tile, ...extra })).toBe(false);
+  expect(isPaint({ color: 'red', opacity: '50%' })).toBe(false);
+  expect(isPaint({ kind: 'hatch', color: 'red', lineWidth: '1' })).toBe(false);
+  expect(isPaint({ kind: 'crosshatch', color: 'red', lineWidth: '1' })).toBe(false);
+  expect(isPaint({ kind: 'dots', color: 'red', radius: '1' })).toBe(false);
+  expect(isPaint({ kind: 'image', src: 'tile.png', width: '8' })).toBe(false);
+  expect(isPaint({ kind: 'texture', texture: { id: 'tile' }, height: Infinity })).toBe(false);
+  expect(isPaint({ ...tile, size: Infinity, transform: [1, 0, 0, 1], opacity: undefined })).toBe(true);
+  expect(isPaint({ kind: 'custom', opacity: 'custom', transform: [] })).toBe(true);
+});

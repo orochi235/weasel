@@ -1,21 +1,28 @@
+import { isPlainObject } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
+import { CURRENT_DOCUMENT_VERSION } from './document';
 import { serializeTrials } from './helpers';
-import { remoteState, stoppedByNewerLab } from './labRecordReads';
+import {
+  acceptsRemote,
+  modeOfMeta,
+  prepareRecordAdoption,
+  remoteState,
+  stoppedByNewerLab,
+} from './labRecordReads';
 import { META_RECORD, storedOrder, trialRecord } from './labRecords';
 import {
   nextOrderIn,
   type PersistedState,
   type UnsavedState,
   writeStoreChanges,
+  writeTrialOrder,
   writeUnsaved,
 } from './labRecordWrites';
-import { ownUndoOf, retireOwnUndo } from './ownUndo';
+import { ownUndoOf } from './ownUndo';
 import { staleTrialsOf } from './staleTrials';
 import type { LabStore } from './store';
 import type { LabMode, TrialRecord } from './types';
 import { onUndoSteps } from './watchTrialHistories';
-
-type LabState = ReturnType<LabStore['getState']>;
 
 export interface BindOptions {
   orders: Map<string, number>;
@@ -23,7 +30,7 @@ export interface BindOptions {
   unsaved?: UnsavedState;
   /** Records written as they were read, ahead of everything else binding writes. */
   rewrite?: [string, unknown][];
-  /** Other writers' changes the records took before binding, applied to the store at binding. */
+  /** Changes heard during the read. The late path has already applied them before publishing `since`. */
   heard?: readonly RecordChange[];
   /** What the store was set to before binding: whatever changed since, its subscribers' edits, is written at
    *  binding. */
@@ -37,58 +44,66 @@ export function bindLabStore(
   options: BindOptions,
 ): () => void {
   const orderOf = new Map(options.orders);
-  const hooks = () => store.getState().instrumentHooks();
-  // While another tab's records apply: the state they replace, and the trials they replaced. Only the
-  // notification of that one change is theirs; an edit a subscriber makes in answer is this tab's.
-  let remote: { prev: LabState; trials: ReadonlySet<TrialRecord> } | null = null;
+  const writeTrial = trialWriter(store, records, orderOf);
+  let written = options.since ?? store.getState();
+  let writing = true;
+  let adopting: ReadonlySet<TrialRecord> | undefined;
+  const steps = new Set<TrialRecord>();
+  const remote: RecordChange[][] = [];
 
-  const writeOne = (trial: TrialRecord): void => {
-    // The definition in force cannot read its state: writing it through that serializer would put a record this
-    // tab cannot read over a good one.
-    if (staleTrialsOf(store).has(trial.id)) return;
-    const [serialized] = serializeTrials([trial], hooks().serializers, (id) =>
-      ownUndoOf(store, id),
-    );
-    records.set(trialRecord(trial.id), { ...serialized, order: orderOf.get(trial.id) });
-  };
-  // A record with no order is placed after every one that has it, so the first order written settles the rest.
-  const writeTrial = (trial: TrialRecord): void => {
-    writeOne(trial);
-    for (const t of store.getState().trials) {
-      const stored = records.get(trialRecord(t.id));
-      if (stored !== undefined && storedOrder(stored) === undefined) writeOne(t);
-    }
-  };
-  // Once the records stop writing for good, nothing more is put in them: it could never be sent.
-  const offSteps = onUndoSteps(store, (trial) => {
-    if (records.writable && !remote?.trials.has(trial)) writeTrial(trial);
-  });
-
-  const offStore = store.subscribe((state, prev) => {
-    if (records.writable && prev !== remote?.prev) {
-      writeStoreChanges(records, state, prev, orderOf, writeTrial);
-    }
-  });
-
-  const takeRemote = (heard: readonly RecordChange[]): void => {
-    if (heard.length === 0) return;
-    const prev = store.getState();
-    const next = remoteState(prev, hooks, records, heard, orderOf);
-    const kept = new Set(prev.trials);
-    const replaced = next.trials?.filter((t) => !kept.has(t)) ?? [];
-    retireOwnUndo(store, replaced);
-    const stale = staleTrialsOf(store);
-    for (const t of replaced) stale.delete(t.id);
-    const outer = remote;
-    remote = { prev, trials: new Set(replaced) };
+  const applyRemote = (heard: readonly RecordChange[], previous: PersistedState): void => {
+    const next = remoteState(previous, store.getState().instrumentHooks, records, heard, orderOf);
+    if (!records.writable) return;
+    const { patch, replaced } = prepareRecordAdoption(store, next);
+    written = { ...previous, ...patch };
+    adopting = new Set(replaced);
     try {
-      store.setState(next);
+      store.setState(patch);
     } finally {
-      remote = outer;
+      adopting = undefined;
     }
+  };
+
+  const sync = (): void => {
+    if (writing) return;
+    writing = true;
+    try {
+      while (records.writable) {
+        const current = store.getState();
+        if (current !== written) {
+          const previous = written;
+          written = current;
+          writeStoreChanges(records, current, previous, orderOf, writeTrial);
+          continue;
+        }
+        const stepped = steps.values().next().value;
+        if (stepped) {
+          steps.delete(stepped);
+          if (current.trials.includes(stepped)) writeTrial(stepped);
+          continue;
+        }
+        const heard = remote.shift();
+        if (!heard) break;
+        applyRemote(heard, current);
+      }
+    } finally {
+      writing = false;
+    }
+  };
+
+  const offSteps = onUndoSteps(store, (trial) => {
+    if (!records.writable || adopting?.has(trial)) return;
+    steps.add(trial);
+    sync();
+  });
+  const offStore = store.subscribe(sync);
+  const takeRemote = (heard: RecordChange[]): void => {
+    if (heard.length === 0 || !acceptsRemote(records, heard)) return;
+    remote.push(heard);
+    sync();
   };
   const offRecords = records.subscribe((changes) =>
-    takeRemote(changes.filter((c) => c.origin === 'remote')),
+    takeRemote(changes.filter((change) => change.origin === 'remote')),
   );
 
   // The meta of a newer labkit, heard while this tab's own meta write is queued, is never applied.
@@ -109,15 +124,20 @@ export function bindLabStore(
   };
   try {
     // A trial built before binding takes its place after the stored ones, before anything writes it.
-    for (const id of options.unsaved?.trials ?? []) orderOf.set(id, nextOrderIn(orderOf));
-    // First, so whatever changed since the lab was read replaces it.
-    if (records.writable) writeRewrite(records, store.getState().mode, options);
-    if (options.since && records.writable) {
-      writeStoreChanges(records, store.getState(), options.since, orderOf, writeTrial);
+    for (const id of options.unsaved?.trials ?? []) {
+      if (!orderOf.has(id)) orderOf.set(id, nextOrderIn(orderOf));
     }
-    takeRemote(options.heard ?? []);
+    // First, so whatever changed since the lab was read replaces it.
+    if (acceptsRemote(records, options.heard ?? []))
+      writeRewrite(records, store.getState().mode, options);
+    writing = false;
+    sync();
+    if (!options.since) takeRemote([...(options.heard ?? [])]);
     if (options.unsaved && records.writable) {
+      writing = true;
       writeUnsaved(records, store.getState(), options.unsaved, orderOf, writeTrial);
+      writing = false;
+      sync();
     }
   } catch (error) {
     unbind();
@@ -126,15 +146,56 @@ export function bindLabStore(
   return unbind;
 }
 
-/** Write `rewrite`, but for a record another writer has changed since, with meta taking the store's `mode`. */
+function trialWriter(store: LabStore, records: RecordCache, orderOf: ReadonlyMap<string, number>) {
+  const writeOne = (trial: TrialRecord): void => {
+    // The definition in force cannot read its state: writing it through that serializer would put a record this
+    // tab cannot read over a good one.
+    const order = orderOf.get(trial.id);
+    if (staleTrialsOf(store).has(trial.id)) {
+      if (order !== undefined) writeTrialOrder(records, trial.id, order);
+      return;
+    }
+    const [serialized] = serializeTrials(
+      [trial],
+      store.getState().instrumentHooks().serializers,
+      (id) => ownUndoOf(store, id),
+    );
+    records.set(trialRecord(trial.id), { ...serialized, order });
+  };
+  // A record with no order is placed after every one that has it, so the first order written settles the rest.
+  return (trial: TrialRecord): void => {
+    writeOne(trial);
+    for (const t of store.getState().trials) {
+      const order = orderOf.get(t.id);
+      if (order !== undefined && storedOrder(records.get(trialRecord(t.id))) === undefined) {
+        writeTrialOrder(records, t.id, order);
+      }
+    }
+  };
+}
+
+/** Retain records heard during the read, but still stamp an older writer's meta with the migrated version. */
 function writeRewrite(
   records: RecordCache,
   mode: LabMode,
   { rewrite = [], heard = [] }: BindOptions,
 ): void {
-  const changed = new Set(heard.map((c) => c.name));
+  const changed = new Map(heard.map((change) => [change.name, change.value]));
   for (const [name, value] of rewrite) {
-    if (changed.has(name)) continue;
-    records.set(name, name === META_RECORD ? { ...(value as object), mode } : value);
+    if (name !== META_RECORD) {
+      if (!changed.has(name)) records.set(name, value);
+      continue;
+    }
+    const incoming = changed.get(name);
+    if (changed.has(name) && !isOlderMeta(incoming)) continue;
+    records.set(name, { version: CURRENT_DOCUMENT_VERSION, mode: modeOfMeta(incoming) ?? mode });
   }
+}
+
+function isOlderMeta(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    typeof value.version === 'number' &&
+    value.version < CURRENT_DOCUMENT_VERSION
+  );
 }

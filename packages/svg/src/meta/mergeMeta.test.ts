@@ -68,3 +68,24 @@ describe('mergeMeta', () => {
     expect(metaElementsXml(mergeMeta(across, { a: { attrs: { k: 'v' } } }), namespaces)).toBe('<a:item n="1"></a:item><b:item n="2"></b:item>');
   });
 });
+
+it('merges plain buckets in namespace declaration order', () => {
+  const ns = { b: 'urn:b', a: 'urn:a', c: 'urn:c', d: 'urn:d' };
+  const item = { attrs: {} };
+  const first = { a: { elements: { item: [item] } }, b: { elements: { item: [item] } } };
+  const added = {
+    c: { elements: { item: [item] }, content: [{ child: 'd:item', index: 0 }, { child: 'item', index: 0 }] },
+    d: { elements: { item: [item] } },
+  };
+  expect(metaElementsXml(mergeMeta(first, added, ns), ns)).toBe(
+    '<b:item></b:item><a:item></a:item><d:item></d:item><c:item></c:item>',
+  );
+});
+
+it.each([undefined, [{ child: 'item', index: 0 }, { child: 'item', index: 0 }, { child: 'item', index: 1 }]])(
+  'writes each sibling index once when an object is shared (%j)', (content) => {
+    const item = { attrs: {} };
+    const meta = { a: { elements: { item: [item, item] }, ...(content ? { content } : {}) } };
+    expect(metaElementsXml(meta, { a: 'urn:a' })).toBe('<a:item></a:item><a:item></a:item>');
+  },
+);

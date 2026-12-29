@@ -14,7 +14,7 @@ import { statedFields } from './statedFields';
 import { slotIndex } from './treeOrder';
 import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
-import { refuseTiltedPage } from './uprightPages';
+import { refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from './types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -122,6 +122,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     const id = spec.id ?? mint();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     requireLayerIndex(spec.layer);
+    refusePageRunOrigin('add', spec.pageRun);
     refuseTiltedPage('add', id, spec.pose, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
@@ -138,7 +139,9 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
       id, kind: spec.kind, layer: spec.layer, pose: spec.pose, data: spec.data,
       parent, index: slotIndex(spec.index ?? Infinity, siblingsOf(parent).length),
     };
-    if (spec.dependsOn !== undefined) payload.dependsOn = spec.dependsOn;
+    if (spec.dependsOn !== undefined) {
+      payload.dependsOn = spec.dependsOn === 'children' ? spec.dependsOn : [...spec.dependsOn];
+    }
     // The nodes already naming `id` ahead of it, so undo can tell them from a dependent an untracked edit gave it.
     const ahead = [...env.store.dependents.dependentsOf(id)];
     if (ahead.length > 0) payload.dependedBy = ahead;

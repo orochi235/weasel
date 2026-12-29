@@ -1,3 +1,5 @@
+import { configKey } from '../protocol/messages';
+
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
 import { describeSchema } from '../protocol/schema';
@@ -47,5 +49,25 @@ describe('readyKey', () => {
     };
     expect(field(toItem())).not.toBe(field(toLinks()));
     expect(field(toItem())).toBe(field(toItem()));
+  });
+});
+
+const resizableBuffer = (maxByteLength: number): ArrayBuffer => Reflect.construct(ArrayBuffer, [1, { maxByteLength }]);
+
+describe.each([
+  ['configKey', configKey],
+  ['readyKey', (value: unknown) => readyKey(readyOf({ default: value }))],
+] as const)('%s port fidelity', (_name, key) => {
+  it.each([
+    ['resizable buffer capacity', resizableBuffer(8), resizableBuffer(16)],
+    ['fixed and resizable buffers', new ArrayBuffer(1), resizableBuffer(1)],
+    ['backing buffer data', Uint8Array.of(1, 2).subarray(1), Uint8Array.of(3, 2).subarray(1)],
+    ['view placement', Uint8Array.of(2, 2).subarray(0, 1), Uint8Array.of(2, 2).subarray(1)],
+    ['explicit undefined fields', {}, { label: undefined }],
+    ['array holes', Array(1), [undefined]],
+    ['named array fields', [1], Object.assign([1], { label: undefined })],
+    ['negative zero', 0, -0],
+  ])('distinguishes %s', (_difference, a, b) => {
+    expect(key(a)).not.toBe(key(b));
   });
 });

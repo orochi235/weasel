@@ -26,15 +26,14 @@ export function enteredOperandOutlines<TData, TLayer extends string, TPose>(
   const cut = (path: Path, clip: Path | null): Path => (clip === null ? path : booleanOfPaths('intersect', [path, clip]));
   const walk = (id: NodeId, clip: Path | null): void => {
     for (const child of scene.childrenOf(id)) {
-      const node = scene.get(child);
-      if (node === undefined || node.hidden === true) continue;
       const dep = depOf(child);
-      if (node.kind === 'group') {
-        const own = dep === undefined ? null : depClipOf(dep as never);
+      if (dep === undefined || dep.node.hidden === true) continue;
+      if (dep.node.kind === 'group') {
+        const own = depClipOf(dep as never);
         walk(child, own === null ? clip : cut(own, clip));
         continue;
       }
-      const outline = dep === undefined ? null : operandOf(dep as never);
+      const outline = operandOf(dep as never);
       if (outline !== null) out.push(cut(outline, clip));
       walk(child, clip);
     }

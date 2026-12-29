@@ -1,3 +1,5 @@
+import { renderHook } from '@testing-library/react';
+import { useOverflowing } from './shell/useOverflowing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { watchContent } from './watchContent';
 
@@ -104,4 +106,49 @@ it('hears a font finish loading, and nothing once stopped', async () => {
   el.style.padding = '9px';
   await frames();
   expect(changed).not.toHaveBeenCalled();
+});
+
+it('releases a nested shadow tree moved out of its removed host in the same task', async () => {
+  const el = place('');
+  const outside = place('');
+  const outer = document.createElement('div');
+  const shadow = outer.attachShadow({ mode: 'open' });
+  const { host, img } = shadowHost();
+  shadow.append(host);
+  el.append(outer);
+  const changed = await watch(el);
+  outer.remove();
+  outside.append(host);
+  await frames();
+  changed.mockClear();
+  host.shadowRoot!.append('more');
+  await load(img);
+  expect(changed).not.toHaveBeenCalled();
+});
+
+it('reports overflow after an ancestor starts a transform transition', async () => {
+  const parent = place('<div class="scroll"><div class="child"></div></div>');
+  const sheet = document.createElement('style');
+  sheet.textContent = `
+    .watch-content-transition .scroll { overflow: auto; height: 100px }
+    .watch-content-transition .child { height: 20px; transition: transform 120ms linear }
+    .watch-content-transition.shift .child { transform: translateY(150px) }
+  `;
+  document.head.append(sheet);
+  placed.push(sheet);
+  parent.className = 'watch-content-transition';
+  const el = parent.querySelector<HTMLElement>('.scroll')!;
+  const { result, unmount } = renderHook(() => useOverflowing(el));
+  try {
+    await frames();
+    expect(result.current).toBe(false);
+    const ended = new Promise<void>((resolve) => el.addEventListener('transitionend', () => resolve(), { once: true }));
+    parent.classList.add('shift');
+    await ended;
+    await frames();
+    expect(el.scrollHeight).toBeGreaterThan(el.clientHeight);
+    expect(result.current).toBe(true);
+  } finally {
+    unmount();
+  }
 });

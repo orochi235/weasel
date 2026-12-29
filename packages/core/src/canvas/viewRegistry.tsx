@@ -21,6 +21,9 @@ import type { ViewAt } from './canvasExtension';
 import { aimRectOf, isRectAim, rectAim, viewForAim, type ViewAim } from 'domains/viewports/aim';
 import { createViewMarkerRegistry, type RegisteredMarker, type ViewMarkerRegistry } from './viewMarkers';
 import { createViewIdClaims } from './viewIdClaims';
+import type { CanvasHelpers } from './useViewHelpers';
+
+export type ChromeLayerSlot = 'selectionOverlay' | 'pathEditingOverlay';
 
 /**
  * What a view needs from the surface hosting it.
@@ -35,12 +38,15 @@ export interface SurfaceHandle {
   view(): View;
   /** The canvas's CSS-pixel size. */
   dims(): Dims;
+  layerData?(): unknown;
   /** The stack a view paints through its own camera, unless it narrows it. */
   layers(): readonly RenderLayer<unknown>[];
   requestRedraw(): void;
   /** The canvas's own view chrome — its selection, its overlay-aware bounds.
    *  What a `<CanvasView>` answers for itself, answered for view zero. */
   chromeState(): ChromeState;
+  helpers?(): CanvasHelpers<unknown> | null;
+  paintsChrome?(slot: ChromeLayerSlot, stack?: readonly RenderLayer<unknown>[]): boolean;
   /**
    * What a press at a world point takes in a frame: the topmost entry of `stack` that claims it, walked from the
    * top. A marker's layer answers through `marker`, which returns its grab, `null` for a miss, or `undefined` for a
@@ -62,8 +68,8 @@ export interface SurfaceHandle {
    *  views and registered layers, after its `layerVisibility` and `layerOrder`. With `under`, the layer of a view
    *  it paints, only the entries painted over it. */
   pressAt(worldX: number, worldY: number, under?: RenderLayer<unknown>): AffordanceHit | null;
-  /** Those of `layers`, on the surface's stack, that it paints, in the order it paints them. */
-  painted(layers: readonly RenderLayer<unknown>[]): readonly RenderLayer<unknown>[];
+  /** The surface's complete painted stack, in paint order. */
+  painted(): readonly RenderLayer<unknown>[];
   /** Whether a registered layer claims a canvas-local point on the surface's
    *  own frame, so that it is theirs even inside a view's rect. With `view`,
    *  the layer of a view the surface paints, only those painted over it. */
@@ -116,6 +122,8 @@ export interface ViewRegistration {
   interactive: boolean;
   /** Whether this view draws from another view and is skipped by source lookup. */
   followsView?(): boolean;
+  /** Hold the camera within its limits for the current frame size. */
+  reclamp?(): void;
   /** `false` leaves `layer` for a host to draw — a HUD window's interior — so
    *  the surface does not paint it too. */
   paint: boolean;
@@ -177,6 +185,8 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   attachSurface(handle: SurfaceHandle): () => void;
 }
 
+export const AddedViewRegistrationContext = createContext<((layer: ViewRegistration['layer'] | undefined) => void) | null>(null);
+
 const ViewRegistryContext = createContext<ViewRegistry | null>(null);
 
 /** Mounts the registry for one surface. `<SceneCanvas>` mounts one; a view
@@ -184,6 +194,7 @@ const ViewRegistryContext = createContext<ViewRegistry | null>(null);
 export function ViewRegistryProvider({ children }: { children: ReactNode }) {
   const entriesRef = useRef(new Map<ViewRegistration, number>());
   const seqRef = useRef(0);
+  const ownerOrderRef = useRef(new WeakMap<object, number>());
   const versionRef = useRef(0);
   const surfaceRef = useRef<SurfaceHandle | null>(null);
   const markersRef = useRef(new Set<RegisteredMarker>());
@@ -204,7 +215,10 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       const surface = surfaceRef.current;
       if (!surface) return all;
       const byLayer = new Map(all.filter((r) => r.paint).map((r) => [r.layer as RenderLayer<unknown>, r]));
-      const painted = surface.painted([...byLayer.keys()]).map((l) => byLayer.get(l)!);
+      const painted = surface.painted().flatMap((layer) => {
+        const reg = byLayer.get(layer);
+        return reg ? [reg] : [];
+      });
       const shown = new Set(painted);
       let next = 0;
       return all.filter((r) => !r.paint || shown.has(r)).map((r) => (r.paint ? painted[next++]! : r));
@@ -239,8 +253,13 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       resolver,
       register: createViewIdClaims({
         get,
-        add: (reg) => {
-          entriesRef.current.set(reg, seqRef.current++);
+        add: (reg, owner) => {
+          let order = ownerOrderRef.current.get(owner);
+          if (order === undefined) {
+            order = seqRef.current++;
+            ownerOrderRef.current.set(owner, order);
+          }
+          entriesRef.current.set(reg, order);
           changed();
         },
         remove: (reg) => entriesRef.current.delete(reg),

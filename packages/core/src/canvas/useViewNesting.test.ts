@@ -11,10 +11,11 @@ const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const layer = (id: string) => ({ id }) as unknown as RenderLayer<unknown>;
 const SURFACE = [layer('scene:a'), layer('scene:b')];
 
-function harness(surface: readonly RenderLayer<unknown>[] = SURFACE) {
+function harness(surface: readonly RenderLayer<unknown>[] = SURFACE, markers: readonly RenderLayer<unknown>[] = []) {
   const regs = new Map<string, ViewRegistration>();
   const registry = {
     get: (id: string) => regs.get(id),
+    markerLayers: () => markers,
     surface: () => ({ layers: () => surface }),
   } as unknown as ViewRegistry;
   const mount = (id: string, inputs: Partial<ViewNestingInputs>, shape?: ViewShape) => {
@@ -35,6 +36,25 @@ function harness(surface: readonly RenderLayer<unknown>[] = SURFACE) {
 }
 
 describe('useViewNesting', () => {
+  it('keeps an explicitly shown layer inherited through both a parent and a followed view', () => {
+    const hidden = { ...layer('scene:a'), defaultVisible: false };
+    const { mount } = harness([hidden]);
+    mount('parent', { layerVisibility: { 'scene:a': true } });
+    mount('leader', { layerVisibility: { 'scene:a': true } });
+    const child = mount('child', { parent: 'parent', follows: () => 'leader' });
+    expect(child.current.drawnLayers()).toEqual([hidden]);
+  });
+
+  it('places markers in the explicit order and leaves them out of inherited layers', () => {
+    const marker = layer('view-marker:marker');
+    const { mount } = harness(SURFACE, [marker]);
+    const omitted = mount('omitted', { layerOrder: ['scene:a'] });
+    expect(omitted.current.paintedStack('omitted')).toEqual([SURFACE[0]]);
+    const included = mount('included', { layerOrder: [marker.id, 'scene:a'] });
+    expect(included.current.paintedStack('included')).toEqual([marker, SURFACE[0]]);
+    expect(included.current.drawnLayers()).toEqual([SURFACE[0]]);
+  });
+
   it('finds nothing painted in views whose parents loop, rather than overflowing the stack', () => {
     const { mount } = harness();
     const a = mount('a', { parent: 'b' });
@@ -100,7 +120,7 @@ describe('useViewNesting', () => {
 
   it('answers the pick gate as membership in drawnLayers over random nestings, follows, selectors, visibility and order', () => {
     const ids = ['a', 'b', 'c', 'd'];
-    const surface = [layer('bg'), ...ids.map((id) => layer(`scene:${id}`))];
+    const surface = [layer('bg'), ...ids.map((id) => layer(`scene:${id}`)), layer('scene:a')];
     let seed = 0x5eed1764;
     const rand = (): number => {
       seed = (seed + 0x6d2b79f5) | 0;

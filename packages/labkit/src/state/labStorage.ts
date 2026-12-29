@@ -75,8 +75,12 @@ export async function holdRecords(
   return hold(() => {
     entry.holders -= 1;
     if (entry.holders > 0) return cache.flush();
-    const sent = cache.close();
+    let finish!: (sent: Promise<boolean>) => void;
+    const sent = new Promise<boolean>((resolve) => {
+      finish = resolve;
+    });
     entry.closed = sent.then(forget, forget);
+    finish(cache.close());
     return sent;
   });
 }

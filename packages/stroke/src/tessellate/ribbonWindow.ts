@@ -1,5 +1,7 @@
-import { type CurvePosition, type CurveSpan, type LengthRun, lengthTable } from '@weasel-js/geom';
-import type { Polyline } from '@weasel-js/geom/tessellate';
+import type { Stroke } from '@weasel-js/paint';
+import { strokeInsets } from '../markerInset';
+import { type CurvePosition, type CurveSpan, type LengthRun, type Path, lengthTable } from '@weasel-js/geom';
+import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { type TrimWindow, windowPolylines, type WindowedRun } from '../trim/windowPolylines';
 import { polylinesLength } from './dash';
 import { type InsetLength, trimInSpace } from './insets';
@@ -46,6 +48,14 @@ export function windowRibbon(
     if (t !== null) { out.push(t); kept.push(phases[i]); }
   });
   return { runs: out, phases: kept, dashLength };
+}
+
+/** The untrimmed shaft length that decides whether a dash fits, in the path's units. */
+export function dashShaftLength(
+  path: Path, stroke: Pick<Stroke, 'markerStart' | 'markerEnd'>, width: number,
+): number {
+  const { start, end } = strokeInsets(stroke, width);
+  return untrimmedWorldLength(extractPolylines(path), start, end);
 }
 
 /** What the untrimmed ribbon's insets leave of `polylines`, all lengths world. */

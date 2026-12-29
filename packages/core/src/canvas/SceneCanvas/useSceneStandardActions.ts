@@ -65,6 +65,7 @@ export interface SceneStandardActionsInputs {
   standardActions: readonly Action[];
   currentViewRef: React.RefObject<View>;
   onViewChange: (v: View) => void;
+  canSetView: () => boolean;
   /** Wires the `poseDescriptor` dep every built-in pose-touching action reads. */
   poseDescriptor: PoseDescriptor<unknown>;
   /** Forwarded so `cancelAllAction` and other actions that need to
@@ -157,6 +158,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
     layerGate?.layerIsPainted,
     inputs.contentBounds,
     layerGate?.layerRanks,
+    inputs.canSetView,
   );
   useStandardDeps({ selection, scene, view, history: scene.history });
   useActionSet(standardActions);

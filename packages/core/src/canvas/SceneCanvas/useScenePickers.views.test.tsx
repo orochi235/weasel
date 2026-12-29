@@ -19,7 +19,7 @@ const wrapper = ({ children }: { children: ReactNode }) => <ViewRegistryProvider
 function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => boolean, gate?: object) {
   act(() => {
     registry.attachSurface({
-      view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false, painted: (l: unknown) => l,
+      view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false, painted: () => registry.list().map((reg) => reg.layer),
     } as never);
     registry.register({
       id: 'inset', order: 0, interactive: true, paint: true, held: 'camera',
@@ -47,6 +47,25 @@ describe('useScenePickers, a pick asked by a declared view', () => {
 });
 
 describe('useScenePickers.boundsIn, a box asked by a declared view', () => {
+  it('includes a member at the position its own layer draws it', () => {
+    const { result } = renderHook(() => {
+      const group = asNodeId('g');
+      const scene = useScene<object, 'main' | 'back', Pose>({
+        systemLayers: [{ id: 'main' }, { id: 'back', parallax: { pan: 0.5 } }],
+        initial: [
+          { id: group, kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} },
+          { id: asNodeId('m'), parent: group, kind: 'mark', layer: 'back', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} },
+        ],
+      });
+      const adapter = useSceneAdapter(scene);
+      return useScenePickers({ scene, adapter, getView: () => ({ ...SURFACE, x: 100 }) });
+    }, { wrapper });
+    const child = result.current.boundsOf('m')!;
+    const group = result.current.boundsOf('g')!;
+    expect(child.x).toBe(50);
+    expect(group.x + group.width).toBe(60);
+  });
+
   it("boxes a parallax node where that view's camera draws it, and where the surface's does for none", () => {
     const { result } = renderHook(() => {
       const scene = useScene<object, 'back', Pose>({

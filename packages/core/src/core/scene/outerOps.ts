@@ -6,6 +6,7 @@
  * needs an adapter to replay through: the one it was applied with, or after a
  * reload the one `setHistoryAdapter` supplies.
  */
+import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
 import type { History, Journal, RebuildContext, UnresolvableOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { defaultOpRegistry, type OpRegistry } from 'core/ops/registry';
@@ -104,7 +105,8 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
     apply(engine, ops, label, adapter) {
       if (env.recorder().joins()) return env.recorder().join(ops, adapter);
       env.adoptJournal();
-      const journal = env.openJournal() ?? activeJournal?.() ?? null;
+      const active = env.openJournal() ?? activeJournal?.() ?? null;
+      const journal = active === null ? null : engineJournal(active);
       env.driving(() => {
         // Neither engine was built with an adapter, so an op is bound to
         // this call's before either applies or stores it.

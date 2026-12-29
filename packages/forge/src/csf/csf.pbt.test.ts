@@ -118,7 +118,7 @@ describe('portSafePart and withUnsent', () => {
         const part = sentPart(v);
         if (part === null) {
           seen.count('nothing sent');
-          expect(withUnsent(null, v)).toBe(v);
+          expect(withUnsent(null, v)).toBeNull();
           return;
         }
         expect(isPortSafe(part.value)).toBe(true);
@@ -142,15 +142,17 @@ describe('portSafePart and withUnsent', () => {
       for (const label of labels) {
         const row: Row = { label, parent: previous ?? original, cancel };
         if (previous) previous.child = row;
-        else rows.push(row);
+        rows.push(row);
         previous = row;
       }
       const part = structuredClone(sentPart(original)?.value) as typeof original;
       expect(part.rows.title).toBe('Actions');
+      part.rows.reverse();
       const rebuilt = withUnsent(part, original) as typeof original;
       expect(rebuilt.rows.title).toBe('Actions');
       let parent: object = rebuilt;
-      let row: Row | undefined = rebuilt.rows[0];
+      expect(rebuilt.rows.map(({ label }) => label)).toEqual([...labels].reverse());
+      let row = rebuilt.rows.at(-1);
       for (const label of labels) {
         expect(row).toMatchObject({ label, cancel });
         expect(row?.parent).toBe(parent);

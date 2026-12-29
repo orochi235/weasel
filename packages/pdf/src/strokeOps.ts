@@ -5,7 +5,7 @@ import {
 import { lossesOf } from '@weasel-js/registry';
 import { type DrawCommand, placedMarkerCommands, resolveStrokeLengths, type ResolvedCommandStroke } from '@weasel-js/renderer';
 import {
-  dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns, withoutHeadsApart,
+  dashRunLength, dashShaftLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns, withoutHeadsApart,
 } from '@weasel-js/stroke';
 import { solidColor } from './color';
 import { NATIVE_STROKE, VERTEX_COLORS } from './coverage';
@@ -80,8 +80,7 @@ function writeNative(ctx: PageCtx, path: Path, stroke: CommandStroke, state: Dra
   out.op('RG', ...rgb);
   const insets = strokeInsets(stroke as Stroke, width);
   // The untrimmed length left by the heads' insets decides a dash too fine to draw, as it does in the renderer.
-  const shafts = stroke.dash ? shaftOf(path, insets.start, insets.end) : null;
-  const length = stroke.dash ? (shafts ? dashRunLength(shafts) : 0) : undefined;
+  const length = stroke.dash ? dashShaftLength(path, stroke, width) : undefined;
   for (const run of trimmedRuns(cut, { dashed: stroke.dash !== undefined, byClosed: true })) {
     const shaft = run.fromClosed ? run.path : shaftOf(run.path, insets.start, insets.end);
     // PDF has no painting operator for no path.

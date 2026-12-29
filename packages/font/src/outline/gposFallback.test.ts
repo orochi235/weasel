@@ -30,11 +30,15 @@ function pairOf(first: number, second: number, value: number): number[] {
 }
 
 /**
- * A GPOS whose `latn` default LangSys names the first of two `kern` features, the second named by nothing. The first
+ * A GPOS whose `latn` default LangSys names the first of two `kern` features, the second named by DFLT if requested. The first
  * lists `first`, the second lookup 0, which holds `subtable`; `variations` replaces the first by one listing none.
  */
-function twoKernFeatures(first: number[], subtable: number[], variations: boolean): number[] {
-  const scriptList = [...u16(1), 0x6c, 0x61, 0x74, 0x6e, ...u16(8), ...u16(4), ...u16(0), ...u16(0), ...u16(0xffff), ...u16(1), ...u16(0)];
+function twoKernFeatures(first: number[], subtable: number[], variations: boolean, dflt = false): number[] {
+  const script = (feature: number) => [...u16(4), ...u16(0), ...u16(0), ...u16(0xffff), ...u16(1), ...u16(feature)];
+  const latn = [0x6c, 0x61, 0x74, 0x6e];
+  const scriptList = dflt
+    ? [...u16(2), 0x44, 0x46, 0x4c, 0x54, ...u16(14), ...latn, ...u16(26), ...script(1), ...script(0)]
+    : [...u16(1), ...latn, ...u16(8), ...script(0)];
   const firstFeature = [...u16(0), ...u16(first.length), ...first.flatMap(u16)];
   const featureList = [
     ...u16(2), ...KERN, ...u16(14), ...KERN, ...u16(14 + firstFeature.length),
@@ -62,6 +66,15 @@ describe('a default LangSys whose kern feature lists no lookups', () => {
   it('kerns by the lookups the feature lists until a feature variation empties it', async () => {
     expect(await kernsAV(twoKernFeatures([0], sub, false))).toBe(-50);
     expect(await kernsAV(twoKernFeatures([0], sub, true))).toBe(0);
+  });
+
+  it('disables Latin pairs at the varied instance while keeping DFLT kerning for Cyrillic', () => {
+    const bytes = sfntWithGpos(twoKernFeatures([0], pairPos(2, -50), true, true));
+    const kern = gposPairKerning(bytes)!;
+    expect(kern(1, 2, 0x410, 0x412)).toBe(-50);
+    expect(kern(1, 2, A, V)).toBe(0);
+    expect(kern(1, 2, 0x28, V)).toBe(0);
+    expect(kern(1, 2, 0x28, 0x29)).toBe(-50);
   });
 
   it('kerns nothing, by an unused kern feature or by the legacy table', async () => {
@@ -97,9 +110,22 @@ describe('a kern lookup with a subtable that cannot be read', () => {
     expect(await kernsAV(build(length - at))).toBe(-50);
   });
 
+  it('skips an unsupported extension format', () => {
+    const unsupported = [...u16(2), ...u16(2), ...u32(8), ...pairPos(2, -50)];
+    expect(gposPairKerning(sfntWithGpos(lookupOf(9, [unsupported])))).toBeNull();
+  });
+
+  it('keeps complete pairs before a cut PairSet record', () => {
+    const sub = pairPos(2, -50);
+    sub.splice(18, 2, ...u16(3));
+    expect(gposPairKerning(sfntWithGpos(lookupOf(2, [sub])))?.(1, 2)).toBe(-50);
+  });
+
   it.each([
     ['its header', (s: number[]) => s.slice(0, 8)],
     ['its PairSet offsets', (s: number[]) => [...s.slice(0, 8), ...u16(200), ...s.slice(10)]],
+    ['its PairSet target', (s: number[]) => [...s.slice(0, 10), ...u16(200), ...s.slice(12)]],
+    ['its coverage glyph array', (s: number[]) => [...s.slice(0, 14), ...u16(200), ...s.slice(16)]],
     ['its coverage', (s: number[]) => [...s.slice(0, 2), ...u16(0x1000), ...s.slice(4)]],
     ['a format it does not have', (s: number[]) => [...u16(3), ...s.slice(2)]],
   ])('answers null for a font whose one pair subtable is cut short in %s', (_what, damage) => {

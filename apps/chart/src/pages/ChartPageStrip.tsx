@@ -32,6 +32,7 @@ export function ChartPageStrip({ scene, pages, theme }: { scene: ChartScene; pag
         onSetup={setSetupFor}
       />
       <PageSetupDialog
+        key={setupFor}
         page={setupPage ? { name: pageName(setupPage, index), size: setupPage } : null}
         onApply={(size) => { if (setupFor !== null) pages.resize(setupFor, size); }}
         onClose={() => setSetupFor(null)}

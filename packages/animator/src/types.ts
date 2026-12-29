@@ -224,6 +224,8 @@ export interface Animator {
   setTimeScale(scale: number): void;
   /** The global time scale. Per-animation scales multiply on top of it. */
   timeScale(): number;
+  /** Direction of the animator’s clock, including the host’s playback direction. */
+  playbackDirection?(): number;
   /** Freeze every animation whose `cancelKey` matches. */
   pauseKey(key: string): void;
   /** Resume every animation whose `cancelKey` matches. */

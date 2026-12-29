@@ -9,6 +9,8 @@
  * charset, Encoding, and FDSelect are held to the table too: opentype.js reads one cut short on into the next table.
  */
 
+import { readDataRegionLayout } from './variation/itemVariationStore';
+
 /** Top DICT operators whose operands opentype.js reads as offsets, with how many each takes. */
 const TOP_OFFSETS = new Map<number, number>([
   [15, 1], // charset
@@ -62,7 +64,7 @@ export function checkCff(cff: DataView): void {
   const [charset, encoding, fdSelect] = [15, 16, 1237].map((op) => top.get(op)?.[0]);
   if (charset !== undefined && !isPredefined(15, charset)) checkCharset(cff, charset, glyphs);
   if (encoding !== undefined && !isPredefined(16, encoding)) checkEncoding(cff, encoding);
-  if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs, 1);
+  if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs);
 }
 
 const isPredefined = (op: number, value: number): boolean =>
@@ -102,20 +104,41 @@ function checkEncoding(cff: DataView, at: number): void {
 /** The FDSelect at `at`, which covers `glyphs`: its format, how many entries follow (a glyph's each in format 0, a
  *  range's in 3 and CFF2's 4), and where they start. Throws unless they lie in the table, the ranges' sentinel too. */
 export function readFdSelect(
-  cff: DataView, at: number, glyphs: number, version: 1 | 2,
+  cff: DataView, at: number, glyphs: number, cff2FontDicts?: number,
 ): { format: 0 | 3 | 4; count: number; first: number } {
   const past = () => bad('its FDSelect runs past the table');
+  if (at < 0 || at >= cff.byteLength) throw past();
+  const checkIndex = (fd: number): void => {
+    if (cff2FontDicts !== undefined && fd >= cff2FontDicts) throw bad('its FDSelect names a missing Font DICT');
+  };
   const format = cff.getUint8(at);
   if (format === 0) {
     if (at + 1 + glyphs > cff.byteLength) throw past();
+    if (cff2FontDicts !== undefined) {
+      for (let i = 0; i < glyphs; i++) checkIndex(cff.getUint8(at + 1 + i));
+    }
     return { format, count: glyphs, first: at + 1 };
   }
-  if (format !== 3 && !(format === 4 && version === 2)) throw bad(`its FDSelect has format ${format}`);
+  if (format !== 3 && !(format === 4 && cff2FontDicts !== undefined)) throw bad(`its FDSelect has format ${format}`);
   const [countBytes, rangeBytes] = format === 4 ? [4, 6] as const : [2, 3] as const;
   const first = at + 1 + countBytes;
   if (first > cff.byteLength) throw past();
   const count = format === 4 ? cff.getUint32(at + 1) : cff.getUint16(at + 1);
   if (first + count * rangeBytes + countBytes > cff.byteLength) throw past();
+  if (cff2FontDicts !== undefined) {
+    const glyphAt = (offset: number) => format === 4 ? cff.getUint32(offset) : cff.getUint16(offset);
+    const invalidRanges = () => bad('its FDSelect ranges do not cover its glyphs in order');
+    const sentinel = glyphAt(first + count * rangeBytes);
+    if (sentinel !== glyphs || (count === 0 && glyphs !== 0)) throw invalidRanges();
+    let prev = -1;
+    for (let i = 0; i < count; i++) {
+      const range = first + i * rangeBytes;
+      const start = glyphAt(range);
+      if ((i === 0 && start !== 0) || start <= prev || start >= sentinel) throw invalidRanges();
+      checkIndex(format === 4 ? cff.getUint16(range + 4) : cff.getUint8(range + 2));
+      prev = start;
+    }
+  }
   return { format, count, first };
 }
 
@@ -129,6 +152,7 @@ function checkCff2(cff: DataView): void {
   readIndex(cff, topEnd, 'Global Subr INDEX', reads, 2);
   const top = readDict(cff, [headerSize, topEnd], 'Top DICT', 2);
   let glyphs = 0;
+  let fontDicts = 0;
   for (const op of CFF2_TOP_OFFSETS) {
     const operands = top.get(op);
     if (operands === undefined) continue;
@@ -136,13 +160,31 @@ function checkCff2(cff: DataView): void {
     if (operands[0]! < 0 || operands[0]! >= cff.byteLength) throw bad(`Top DICT operator ${op} points past the table`);
     if (op === 17) glyphs = readIndex(cff, operands[0]!, 'CharStrings INDEX', reads, 2).items.length;
     if (op === 1236) {
-      for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX', reads, 2).items) checkFontDict(cff, item, reads, 2);
+      const { items } = readIndex(cff, operands[0]!, 'FDArray INDEX', reads, 2);
+      fontDicts = items.length;
+      for (const item of items) checkFontDict(cff, item, reads, 2);
     }
   }
   if (!top.has(17)) throw bad('it has no CharStrings');
   if (!top.has(1236)) throw bad('it has no FDArray');
   const fdSelect = top.get(1237)?.[0];
-  if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs, 2);
+  if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs, fontDicts);
+  else if (glyphs > 0 && fontDicts === 0) throw bad('it has no Font DICT for its glyphs');
+  const store = top.get(24)?.[0];
+  if (store !== undefined) readCff2VariationStore(cff, store);
+}
+
+/** The bounded ItemVariationStore of a CFF2 VariationStore. */
+export function readCff2VariationStore(cff: DataView, at: number): DataView {
+  const past = () => bad('its variation store runs past the table');
+  const start = at + 2;
+  if (at < 0 || start > cff.byteLength) throw past();
+  const length = cff.getUint16(at);
+  const remaining = cff.byteLength - start;
+  if (length !== 0xffff && length > remaining) throw past();
+  const store = new DataView(cff.buffer, cff.byteOffset + start, length === 0xffff ? remaining : length);
+  if (!readDataRegionLayout(store, 0)) throw bad('its variation store cannot be read: incomplete or invalid data');
+  return store;
 }
 
 /**

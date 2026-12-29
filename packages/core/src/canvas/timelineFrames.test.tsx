@@ -61,7 +61,7 @@ describe('renderTimelineFrames', () => {
       timeline, fps: 4, render: ARGS, session, onProgress: (p) => progress.push(p),
     }));
     expect(frames.map((f) => [f.index, f.time, f.image.data[0]])).toEqual([[0, 0, 0], [1, 250, 25], [2, 500, 50], [3, 750, 75]]);
-    expect(log).toEqual(['pause', 'seek 0', 'seek 250', 'seek 500', 'seek 750', 'seek 250', 'resume']);
+    expect(log).toEqual(['pause', 'seek 250', 'seek 0', 'seek 250', 'seek 250', 'seek 250', 'seek 500', 'seek 250', 'seek 750', 'seek 250', 'resume']);
     expect(render).toHaveBeenCalledTimes(4);
     expect(progress).toEqual([0, 250, 500, 750].map((time, index) => ({ index, count: 4, time })));
     // A session handed in stays open.
@@ -109,7 +109,7 @@ describe('renderTimelineFrames', () => {
     for await (const f of renderTimelineFrames({ timeline, fps: 4, render: ARGS, session })) {
       if (f.index === 0) break;
     }
-    expect(log).toEqual(['pause', 'seek 0', 'seek 250', 'resume']);
+    expect(log).toEqual(['pause', 'seek 250', 'seek 0', 'seek 250', 'resume']);
   });
 
   it('renders what a real timeline shows at each frame', async () => {
@@ -170,4 +170,43 @@ describe('renderTimelineFrames', () => {
       expect(tl.loop()).toBe(wasLoop);
     }
   });
+  it('resumes playback when checkpoint capture throws', async () => {
+    const { timeline } = fakeTimeline();
+    timeline.checkpoint = () => { throw new Error('checkpoint failed'); };
+    const { session } = fakeSession();
+    await expect(renderTimelineFrames({ timeline, fps: 4, render: ARGS, session }).next()).rejects.toThrow('checkpoint failed');
+    expect(timeline.isPaused()).toBe(false);
+  });
+
+  it.each([false, true])('restores playback after the last overlapping export (reverse: %s)', async (reverse) => {
+    const { timeline } = fakeTimeline();
+    const { session } = fakeSession();
+    const a = renderTimelineFrames({ timeline, fps: 4, from: 500, render: ARGS, session });
+    const b = renderTimelineFrames({ timeline, fps: 4, from: 750, render: ARGS, session });
+    await a.next();
+    await b.next();
+    const [first, last] = reverse ? [b, a] : [a, b];
+    try {
+      await first.return();
+      expect(timeline.isPaused()).toBe(true);
+    } finally {
+      await last.return();
+    }
+    expect(timeline.time()).toBe(250);
+    expect(timeline.isPaused()).toBe(false);
+  });
+
+  it('restores the lap allowance between frames without a checkpoint', async () => {
+    const { tl, shown } = tenths(2);
+    const timeline: SteppedTimeline = {
+      seek: tl.seek, time: tl.time, duration: tl.duration, pause: tl.pause, resume: tl.resume, isPaused: tl.isPaused,
+      loop: tl.loop, setLoop: tl.setLoop,
+    };
+    const { session } = fakeSession(() => Math.round(shown()));
+    const frames = await collect(renderTimelineFrames({
+      timeline, fps: 4, from: 1250, to: 1750, includeEnd: true, render: ARGS, session,
+    }));
+    expect(frames.map((f) => f.image.data[0])).toEqual([25, 50, 75]);
+  });
+
 });

@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { afterPaint } from '../frame/afterPaint';
 
+export const KeepStoryShown = createContext(false);
+
 /**
- * Whether a story host renders its content: while it is near the viewport, or while a caller of `show` holds it.
+ * Whether a story host renders its content: while it is near the viewport, a caller holds it, or a test runs it.
  * `show` resolves once the content has painted, with the release.
  */
 export function useStoryShow(
@@ -15,7 +17,8 @@ export function useStoryShow(
   const gone = useRef(false);
   // Bumped by every `show`, so a waiter is picked up even when a release in the same batch leaves `held` unchanged.
   const [asked, setAsked] = useState(0);
-  const live = inView || held > 0;
+  const keepShown = useContext(KeepStoryShown);
+  const live = keepShown || inView || held > 0;
 
   const show = useCallback(
     () =>

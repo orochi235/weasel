@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { commitOps, createScene, type ActionDeps } from '@weasel-js/core';
 import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
-  sceneParticipants, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
+  diagramTypeOf, sceneParticipants, setDiagramType, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
 } from '@weasel-js/diagram';
+import { addDocumentScene, documentSpecs } from '@weasel-js/diagram-formats';
 import { autoLayoutAction } from './autoLayout';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene } from './chartDocument';
 
-const TREE: DiagramType = { id: 'tree-test', label: 'Tree', groups: ['flowchart'], layout: 'tree' };
+const TREE = ORG_CHART_TYPE;
 
 /** Two shapes side by side, joined by a connector, so a tree layout stacks them. */
 function joined() {
@@ -50,13 +51,15 @@ function sketch(shapes: Record<string, DiagramStencil>, edges: readonly (readonl
 type Participants = ReturnType<typeof joined>['participants'];
 
 /** Whether Auto layout is on for `scene`. */
-const on = (scene: ChartScene, type: DiagramType, participants: Participants): boolean =>
-  autoLayoutAction(type, participants).enabled!({ scene } as unknown as ActionDeps) === true;
+const on = (scene: ChartScene, type: DiagramType, participants: Participants): boolean => {
+  if (diagramTypeOf(scene).id !== type.id) setDiagramType(scene, type.id);
+  return autoLayoutAction(scene, participants).enabled!({ scene } as unknown as ActionDeps) === true;
+};
 
 /** Runs Auto layout, which is on. */
 function layOut(scene: ChartScene, type: DiagramType, participants: Participants): void {
   expect(on(scene, type, participants)).toBe(true);
-  const { invoker } = autoLayoutAction(type, participants);
+  const { invoker } = autoLayoutAction(scene, participants);
   if (invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
   void invoker.run({ scene } as unknown as ActionDeps, undefined);
 }
@@ -92,12 +95,39 @@ describe('autoLayoutAction', () => {
   it("runs the type's layout as one undo entry, which puts every shape back", () => {
     const { scene, ids, participants } = joined();
     const before = ids.map((id) => scene.get(id as never)!.pose);
+    setDiagramType(scene, TREE.id);
     const depth = scene.historyIndex();
     layOut(scene, TREE, participants);
     expect(ids.map((id) => scene.get(id as never)!.pose)).not.toEqual(before);
     expect(scene.historyIndex()).toBe(depth + 1);
     scene.undo();
     expect(ids.map((id) => scene.get(id as never)!.pose)).toEqual(before);
+  });
+
+  it('lays out an org chart page in a flowchart and preserves routes on the flowchart page', () => {
+    const { scene, participants } = joined();
+    addDocumentScene(scene, documentSpecs({
+      pages: [
+        {
+          kind: 'graph', id: 'flow', width: 800, height: 600,
+          data: {
+            nodes: [{ id: 'a', at: { x: 100, y: 100 } }, { id: 'b', at: { x: 350, y: 100 } }],
+            edges: [{ id: 'ab', from: 'a', to: 'b', waypoints: [{ x: 250, y: 150 }] }],
+          },
+        },
+        {
+          kind: 'graph', id: 'org', type: ORG_CHART_TYPE.id, width: 800, height: 600,
+          data: {
+            nodes: [{ id: 'boss', at: { x: 100, y: 100 } }, { id: 'report', at: { x: 350, y: 100 } }],
+            edges: [{ from: 'boss', to: 'report' }],
+          },
+        },
+      ],
+    }, { layer: 'shapes' }));
+    const flow = scene.get('ab' as never);
+    layOut(scene, FLOWCHART_TYPE, participants);
+    expect(scene.get('report' as never)!.pose.y).toBeGreaterThan(scene.get('boss' as never)!.pose.y);
+    expect(scene.get('ab' as never)).toBe(flow);
   });
 
   it('is off with nothing to lay out: an empty chart, one laid out already, and a type with no layout', () => {

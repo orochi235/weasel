@@ -2,47 +2,11 @@
 
 import { getOwn, setOwn } from '@weasel-js/registry';
 
-import type { NamespaceMeta, NamespacedElement, NamespacedRef } from '../types';
+import type { NamespaceMeta, NamespacedRef } from '../types';
+
+import { qualify, refsOf, sequenceOf, spansPrefixes, type Qualified } from './metaOrder';
 
 type Bucket = NamespaceMeta[string];
-
-/** A reference to an element by the prefix of the bucket holding it. */
-type Qualified = { readonly prefix: string; readonly name: string; readonly index: number };
-
-/** A reference to each of `elements`, grouped by name: the order a bucket with no `content` is written in. */
-const refsOf = (elements: Record<string, NamespacedElement[]> | undefined): NamespacedRef[] =>
-  Object.entries(elements ?? {}).flatMap(([child, list]) => list.map((_, index) => ({ child, index })));
-
-const qualify = (prefix: string, ref: NamespacedRef): Qualified => {
-  const colon = ref.child.indexOf(':');
-  return colon < 0
-    ? { prefix, name: ref.child, index: ref.index }
-    : { prefix: ref.child.slice(0, colon), name: ref.child.slice(colon + 1), index: ref.index };
-};
-
-const spansPrefixes = (content: readonly NamespacedRef[] | undefined): boolean =>
-  content?.some((ref) => ref.child.includes(':')) ?? false;
-
-/** Every element of `meta` once, in the order export writes them: each list spanning prefixes, then each bucket's
- *  own order. */
-function sequenceOf(meta: NamespaceMeta): Qualified[] {
-  const out: Qualified[] = [];
-  const seen = new Set<string>();
-  const add = (q: Qualified): void => {
-    const key = `${q.prefix}\u0000${q.name}\u0000${q.index}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push(q);
-  };
-  for (const [prefix, bucket] of Object.entries(meta)) {
-    if (spansPrefixes(bucket.content)) for (const ref of bucket.content!) add(qualify(prefix, ref));
-  }
-  for (const [prefix, bucket] of Object.entries(meta)) {
-    if (spansPrefixes(bucket.content)) continue;
-    for (const ref of bucket.content ?? refsOf(bucket.elements)) add(qualify(prefix, ref));
-  }
-  return out;
-}
 
 /**
  * `a` and `b` together, each prefix's attributes and elements merged, `b`'s winning by name. The order is kept:
@@ -50,7 +14,7 @@ function sequenceOf(meta: NamespaceMeta): Qualified[] {
  * prefixes, the result holds one list across prefixes, on the bucket of its first element, so `b`'s elements
  * follow all of `a`'s whichever buckets they sit in.
  */
-export function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined): NamespaceMeta {
+export function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined, namespaces?: Record<string, string>): NamespaceMeta {
   if (!b) return a;
   const replaced = (q: Qualified): boolean => {
     const elements = getOwn(b, q.prefix)?.elements;
@@ -58,7 +22,10 @@ export function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined): Names
   };
   const prefixes = new Set([...Object.keys(a), ...Object.keys(b)]);
   const across = Object.values(a).some((x) => spansPrefixes(x.content)) || Object.values(b).some((x) => spansPrefixes(x.content));
-  const sequence = across ? [...sequenceOf(a).filter((q) => !replaced(q)), ...sequenceOf(b)] : [];
+  const declared = Object.keys(namespaces ?? {});
+  const ordered = new Set([...declared, ...prefixes]);
+  const sequence = across ? [...sequenceOf(a, ordered).filter((q) => !replaced(q)), ...sequenceOf(b, ordered)] : [];
+  if (namespaces) sequence.sort((x, y) => Number(getOwn(namespaces, y.prefix) !== undefined) - Number(getOwn(namespaces, x.prefix) !== undefined));
   const out: NamespaceMeta = {};
   for (const prefix of prefixes) {
     const have = getOwn(a, prefix);

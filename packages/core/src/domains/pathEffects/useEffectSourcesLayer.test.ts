@@ -17,7 +17,7 @@ const FX = asNodeId('fx');
 const TEXT = { text: 'Hi', style: { fontSize: 16 }, background: { paint: { kind: 'solid', color: '#fff' } } };
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
-function drawn(hideSources: boolean, selection: readonly NodeId[], foundHidden?: number[]): DrawCommand[] {
+function drawn(hideSources: boolean, selection: readonly NodeId[], foundHidden?: number[], releaseText = false): DrawCommand[] {
   const scene = createScene<unknown, 'main', RectPose>({
     systemLayers: [{ id: 'main' }],
     registry: withPathEffectsRegistry(),
@@ -27,12 +27,21 @@ function drawn(hideSources: boolean, selection: readonly NodeId[], foundHidden?:
       { ...pathEffectNode({ kind: 'textAlong', hideSources, ...(foundHidden ? { foundHidden } : {}) }, [T, P], 'main', PATH_EFFECT_DERIVATIONS), id: FX },
     ],
   });
+  if (releaseText) {
+    const parent = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 80, height: 20 }, data: {}, hidden: true });
+    scene.move(T, parent);
+    scene.setHidden(T, false);
+  }
   const { result } = renderHook(() => useEffectSourcesLayer(scene));
   return result.current.draw({ getChromeState: () => ({ selection }) }, VIEW, { width: 200, height: 200, dpr: 1 });
 }
 
 const strokes = (cmds: readonly DrawCommand[]): DrawCommand[] => cmds.flatMap((c) =>
   c.kind === 'group' ? strokes((c as GroupDrawCommand).children) : c.kind === 'path' && c.stroke ? [c] : []);
+
+it('omits a source the effect no longer hides inside a hidden group', () => {
+  expect(strokes(drawn(true, [FX], undefined, true))).toHaveLength(1);
+});
 
 describe('useEffectSourcesLayer', () => {
   it("strokes a selected text-along node's hidden text and path faintly in the chrome color, a screen pixel wide", () => {

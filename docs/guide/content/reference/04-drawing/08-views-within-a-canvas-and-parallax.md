@@ -108,7 +108,7 @@ beside `view`, `defaultView`, `onViewChange`, or `viewBounds`.
 | `follows` | | `() => string | null`: a view whose layers this one paints, read at every paint and pick, then narrowed by this view's own layer props. Its rect and camera are not taken. |
 | `layers` | all | `(surface) => layers`: which of the surface's layers this view paints. |
 | `layerVisibility` | | Show or hide layers in this view only, after `layers`. A scene layer is keyed `scene:<layerId>`; one hidden here neither paints nor picks here. |
-| `layerOrder` | | Draw order here, bottom first. A layer left out is neither painted nor picked. |
+| `layerOrder` | | Draw order here, bottom first. A layer left out is neither painted nor picked. Include `view-marker:<id>` to show a marker targeting this view. |
 | `background` | | Ground painted before the layers. |
 | `order` | see above | Paint and hit order among views. |
 | `label` | `id` | For debug overlays. |

@@ -151,7 +151,7 @@ export function lerpCorners(
 }
 
 /** Reads the spec of each anchor of `path`, giving a corner two anchors name to the first of them and none to the other. */
-function cornersByAnchor(path: PolygonPath): (index: number) => CornerSpec | null {
+export function cornersByAnchor(path: PolygonPath): (index: number) => CornerSpec | null {
   if (!path.corners) return () => null;
   const { twins } = cornerSlots(path);
   return (index) => {

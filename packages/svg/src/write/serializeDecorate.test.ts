@@ -207,3 +207,15 @@ it('keeps the source decoration when a copied path is split by trim', () => {
   })], { decorate: { attrsOf: (id) => id === 'original' ? { 'data-source': id } : undefined } });
   expect(out).toMatch(/<g id="copy" data-source="original">/);
 });
+
+it('applies source decoration to a trimmed copy with fill', () => {
+  const xml = serializeSvg([path({
+    id: 'copy', copyOf: 'source', path: pathFromD('M0 0L50 0L50 50Z'),
+    fill: { kind: 'solid', color: '#f00' },
+    stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, trim: { end: 0.5 } },
+  })], { decorate: {
+    attrsOf: (id) => id === 'source' ? { 'data-source': 'yes' } : undefined,
+    childrenOf: (id) => id === 'source' ? '<animate/>' : undefined,
+  } });
+  expect(xml).toMatch(/<g id="copy"[^>]*data-source="yes">.*<animate\/><\/g>/);
+});

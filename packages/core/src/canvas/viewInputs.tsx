@@ -1,3 +1,5 @@
+import type { ColorAtSource } from './deps/colorAt';
+import type { RenderLayer } from 'core/layers/render';
 /**
  * What {@link useViewHelpers} needs that belongs to the surface rather than to
  * one view: the adapter, the geometry and the bounds resolver.
@@ -5,6 +7,7 @@
  * These are read during a view's render, so they travel as context rather than
  * on the `SurfaceHandle`, which is not attached until an effect runs.
  */
+import type { Scene } from 'core/scene/types';
 import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { UseViewHelpersOptions } from './useViewHelpers';
@@ -28,6 +31,7 @@ export type { ViewRuleInputs } from 'domains/chrome-caps/useChromeCaps';
  */
 export interface SurfaceViewInputs
   extends Pick<UseViewHelpersOptions<unknown>, 'adapter' | 'geometry'> {
+  scene?: Scene<unknown, string, unknown>;
   /** A node's box for chrome, drawn under `view` — the camera of the view
    *  asking, since a node on a parallax plane lands somewhere else in each. */
   boundsOf: ((id: string, view?: View | null) => Bounds | null) | undefined;
@@ -53,6 +57,12 @@ export interface SurfaceViewInputs
   /** The surface's chrome-caps rule table, evaluated against a view's own
    *  context. */
   chromeCaps?: ChromeCaps;
+  /** Inputs the declared views share with the surface's document color sampler. */
+  sampling?: Pick<ColorAtSource, 'shaders' | 'imageMinification' | 'flattenTolerance'> & {
+    dpr: number | undefined;
+    sampleLayers: readonly RenderLayer<unknown>[] | undefined;
+    documentLayers: () => readonly RenderLayer<unknown>[];
+  };
   /** The surface's selection, its session's, which every view on it acts on. */
   selectionApi: SelectionApi;
   /** The rotate badge the surface's selection overlay paints, which every

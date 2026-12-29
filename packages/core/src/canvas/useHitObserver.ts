@@ -1,9 +1,12 @@
-import { useMemo, type MutableRefObject } from 'react';
+import { useMemo, type RefObject, type MutableRefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SceneCanvasHit } from './SceneCanvas';
 import type { WorldPoint } from '@weasel-js/routing';
 
-type Picker = ((world: WorldPoint) => { id: string; kind: string } | null | undefined) | undefined;
+import type { View } from 'core/viewport/view';
+import { useOptionalViewRegistry } from './viewRegistry';
+import { pickViewFor } from './SceneCanvas/useScenePickers';
+import type { BestHitPicker } from './SceneCanvas/useBestHit';
 
 /** Turns a consumer's hit callback into the world-point observer the gesture
  *  dispatcher takes, resolving the hit with the canvas's own picker. Identity
@@ -11,15 +14,18 @@ type Picker = ((world: WorldPoint) => { id: string; kind: string } | null | unde
  *  render. */
 export function useHitObserver(
   cb: ((hit: SceneCanvasHit | null) => void) | undefined,
-  pickerRef: MutableRefObject<Picker>,
-): ((world: WorldPoint) => void) | undefined {
+  pickerRef: MutableRefObject<BestHitPicker | undefined>,
+  viewRef: RefObject<View>,
+): ((world: WorldPoint, viewId: string | null) => void) | undefined {
+  const registry = useOptionalViewRegistry();
   const cbRef = useLatest(cb);
   const wired = Boolean(cb);
   return useMemo(() => {
     if (!wired) return undefined;
-    return (world) => {
-      const result = pickerRef.current?.(world);
+    return (world, viewId) => {
+      const view = viewId === null ? undefined : pickViewFor(registry, viewId, viewRef.current);
+      const result = pickerRef.current?.(world, view);
       cbRef.current?.(result ? { id: result.id, kind: result.kind, world: { x: world.x, y: world.y } } : null);
     };
-  }, [wired, cbRef, pickerRef]);
+  }, [wired, cbRef, pickerRef, registry, viewRef]);
 }

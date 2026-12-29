@@ -26,6 +26,7 @@ export function BoxInsert({ scene }: { scene: Scene<StoatData, StoatLayer> }) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
       // A drag whose preview draws nothing, a box of no width or no height, makes no box.
       if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
+      if (!scene.layers.some((layer) => layer.id === 'boxes' && !layer.locked)) return null;
       const id = scene.mintId();
       const { x, y, width, height } = bounds;
       const label: LabelData = { role: 'label', text: 'Drawn' };

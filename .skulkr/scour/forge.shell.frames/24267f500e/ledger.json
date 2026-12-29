@@ -4,8 +4,18 @@
  "files": [
   "packages/forge/src/shell/breadcrumb.ts",
   "packages/forge/src/shell/captureBaseline.ts",
+  "packages/forge/src/shell/captureControls.ts",
+  "packages/forge/src/shell/captureFlat.ts",
   "packages/forge/src/shell/captureLive.ts",
+  "packages/forge/src/shell/captureMeasure.ts",
+  "packages/forge/src/shell/captureMotion.ts",
+  "packages/forge/src/shell/capturePicture.fixture.ts",
+  "packages/forge/src/shell/capturePseudos.ts",
+  "packages/forge/src/shell/captureReplaced.ts",
+  "packages/forge/src/shell/captureScroll.ts",
   "packages/forge/src/shell/captureShadow.ts",
+  "packages/forge/src/shell/captureSheets.ts",
+  "packages/forge/src/shell/captureTopLayer.ts",
   "packages/forge/src/shell/checkShellConfig.ts",
   "packages/forge/src/shell/dependencies.ts",
   "packages/forge/src/shell/documentInstrument.tsx",
@@ -120,6 +130,66 @@
    "at": "2026-12-27T02:07:31.011Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6503174,
+   "minutes": 4.306133333333333,
+   "at": "2026-12-28T04:41:09.644Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.645319,
+   "minutes": 4.9637,
+   "at": "2026-12-28T04:46:30.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5220197,
+   "minutes": 3.41535,
+   "at": "2026-12-28T04:50:10.840Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5905787,
+   "minutes": 4.1931,
+   "at": "2026-12-28T04:54:40.076Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.661197,
+   "minutes": 4.817,
+   "at": "2026-12-28T05:00:15.817Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
   }
  ],
  "defects": [
@@ -1049,18 +1119,20 @@
    "id": "D42",
    "claim": "Animated images are captured from their starting frame instead of the one showing",
    "where": "packages/forge/src/shell/captureLive.ts:164 (keepImage)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A story displays an animated GIF and the user captures it while a later frame is visible. For a same-origin URL, drawing the image element to canvas uses the image's default or first frame. For a data URL the original animated resource is copied, which likewise carries no elapsed position from the source element.",
    "size": "design",
    "cause": "image conversion has no live animation position",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    11
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     11
     ]
    }
   },
@@ -1394,6 +1466,943 @@
      9
     ]
    }
+  },
+  {
+   "id": "D59",
+   "claim": "Scroll compensation drags viewport-fixed pseudo-elements with their parents",
+   "where": "packages/forge/src/shell/captureScroll.ts:74 (pseudosOf)",
+   "severity": "medium",
+   "scenario": "Scroll an overflow:auto panel containing a static block with a position:fixed ::after badge. Live, the badge is fixed to the viewport. The export translates the block, creating a new fixed-position containing block, then skips its pseudos because the block has already moved. The badge is drawn relative to the translated block.",
+   "size": "design",
+   "cause": "pseudo boxes bypass the held-position path",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureMeasure.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Scrolled textarea exports lose the horizontal scrollbar gutter",
+   "where": "packages/forge/src/shell/captureControls.ts:56 (fillStandIn)",
+   "severity": "medium",
+   "scenario": "Scroll a wrap=off textarea with long lines and enough rows to show both classic scrollbars. The export hides the real scrollbars and compensates only for the vertical one. The text can paint into the area occupied by the horizontal scrollbar live, exposing part of a line that should be clipped.",
+   "size": "function",
+   "cause": "stand-in omits the bottom scrollbar inset",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A failed video poster prevents capture of an available video frame",
+   "where": "packages/forge/src/shell/captureReplaced.ts:134 (videoPixels)",
+   "severity": "medium",
+   "scenario": "Capture a paused video at time zero with a poster URL that failed to load and a decoded first frame. The poster branch returns undefined as soon as the temporary poster image has no natural width. The decoded frame is never attempted and the resulting SVG image cannot load the original video source.",
+   "size": "line",
+   "cause": "poster branch returns before falling back to decoded video",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Shadow popovers paint in DOM order instead of opening order",
+   "where": "packages/forge/src/shell/captureTopLayer.ts:38 (topLayerOrder)",
+   "severity": "medium",
+   "scenario": "Put two overlapping manual popovers in an open shadow root and open the second DOM sibling, then the first. The window listener cannot see their noncomposed beforetoggle events and the hit-test fallback only handles modals. Both rank zero, so the second sibling paints over the first in the export even though the first was opened last.",
+   "size": "design",
+   "cause": "opening-order tracking stops at shadow boundaries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "Held elements use viewport bounding-box offsets as local offsets under rotation",
+   "where": "packages/forge/src/shell/captureMeasure.ts:64 (heldStyle)",
+   "severity": "medium",
+   "scenario": "A scrolled panel contains a static wrapper rotated 90 degrees and needs to preserve a held top-layer or positioned box against a rotated capture anchor. Under a rotated story host, a viewport displacement along x corresponds to local y. The helper divides viewport x and y independently by scalar size ratios and then uses them directly as CSS left and top, putting the exported box on the wrong axis.",
+   "size": "design",
+   "cause": "viewport-to-local conversion has no axis rotation",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Captured scoped rules stop matching around mixed checkboxes",
+   "where": "packages/forge/src/shell/captureSheets.ts:65 (liveCss)",
+   "severity": "medium",
+   "scenario": "A story uses `@scope (.row:has(:indeterminate)) { .label { color: orange } }` to style a mixed-checkbox label. Capture adds a mixed marker to the checkbox but only rewrites selectors in CSSStyleRule. The scope root still tests the native pseudo-class, so the label loses its color in the export.",
+   "size": "function",
+   "cause": "state-selector rewriting omits scope boundaries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Namespace-qualified rules lose their namespace when copied after another sheet",
+   "where": "packages/forge/src/shell/captureSheets.ts:39 (liveSheetCss)",
+   "severity": "low",
+   "scenario": "A story uses a second stylesheet beginning with an @namespace declaration and styles an inline SVG using a prefixed selector. Each sheet is valid on its own. The capture concatenates their text into a single stylesheet, where @namespace after the first sheet's style rules is invalid, and the prefixed selector stops matching.",
+   "fix": [
+    "packages/forge/src/shell/storyMarks.ts"
+   ],
+   "size": "design",
+   "cause": "stylesheet-local namespace declarations are concatenated",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Captures retain stale styling on light-DOM siblings of a shadow host",
+   "where": "packages/forge/src/shell/captureShadow.ts:67 (copyElement)",
+   "severity": "medium",
+   "scenario": "A web component has light children with slot attributes and shadow children that render through slots, and a sibling status label is styled with `x-picker:has(> [slot=selection]) + .status`. The light child is moved under the copied slot or omitted, so the selector stops matching even though the status label was orange live. The label remains on the stylesheet-driven capture path.",
+   "size": "design",
+   "cause": "composed tree replaces selector-visible light DOM",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Hot edits accumulate revision records for the lifetime of the workshop",
+   "where": "packages/forge/src/shell/followEdits.ts:39 (pendingEdits)",
+   "severity": "medium",
+   "scenario": "Leave a dev workshop open while repeatedly saving a story. Every announced importers revision remains in the array after its importer is in use. A story edit accepted by React Fast Refresh without an importers update also leaves its filename set in the map for that timestamp. Stale callbacks need rejection and invalidate can be delayed, but neither structure has a bound or retires obsolete entries.",
+   "size": "design",
+   "cause": "no retirement of historical HMR bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Picture fixture samples the wrong pixels on a scrolled story",
+   "where": "packages/forge/src/shell/capturePicture.fixture.ts:31 (pictureOf)",
+   "severity": "low",
+   "scenario": "Give the fixture a 200px-tall story whose main .fg-story__scroll contains a red box at content y=100. Scroll the main scroller down by 80px, then sample the red box. Its live top is now near y=20, but the SVG image contains the whole story and paints the box at content y=100. The fixture samples near image y=20.",
+   "size": "function",
+   "cause": "live viewport coordinates used on a full-content image",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Breadcrumb matching can drop a distinct negative-number story label",
+   "where": "packages/forge/src/shell/breadcrumb.ts:11 (restatesTitle)",
+   "severity": "low",
+   "scenario": "Use the component title `Examples/Level 1` and story name `Level -1`. Both labels normalize to `level1` because the space and minus sign are removed together. The breadcrumb uses the positive component title as the story's final label, hiding the negative value.",
+   "size": "function",
+   "cause": "numeric sign treated as a word separator",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Radio groups from separate shadow roots merge in the picture",
+   "where": "packages/forge/src/shell/captureShadow.ts:89 (copyElement)",
+   "severity": "medium",
+   "scenario": "Render two instances of a component with an open shadow root containing a checked radio named choice, with neither radio inside a form. Both radios are checked live because their tree roots differ. The export flattens both into the same tree, preserves the shared name, and writes both checked attributes. The picture's native radio grouping can uncheck one of the two controls.",
+   "fix": [
+    "packages/forge/src/shell/captureLive.ts"
+   ],
+   "size": "design",
+   "cause": "flattening erases native radio-group boundaries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Flattened shadow elements keep hover and focus styles that light-DOM copies lose",
+   "where": "packages/forge/src/shell/captureShadow.ts:154 (restate)",
+   "severity": "medium",
+   "scenario": "Focus a web component's shadow input with a `:focus` background and export the story. Restating the live computed style writes the focused background permanently into the picture. An equivalent light-DOM input remains stylesheet-driven, is not focused in the image, and shows its resting background. The capture's own pseudo-element policy describes a picture with nothing hovered or focused.",
+   "size": "design",
+   "cause": "restatement freezes transient selector state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Scrolling a container leaves preserved whitespace runs behind in its capture",
+   "where": "packages/forge/src/shell/captureScroll.ts:91 (movesIn)",
+   "severity": "low",
+   "scenario": "Horizontally scroll a preformatted code sample with underlined text and token spans separated by text nodes containing spaces. The capture shifts the spans but leaves the decorated spaces at their original coordinates because trim returns an empty string.",
+   "size": "line",
+   "cause": "whitespace-only nodes are assumed to paint nothing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A nested rotated scroller applies its sticky offset along the wrong axis",
+   "where": "packages/forge/src/shell/captureMeasure.ts:49 (stuckOffset)",
+   "severity": "medium",
+   "scenario": "Scroll a nested vertical scroller with `transform: rotate(90deg)` until its header sticks. The header's vertical sticking displacement appears on the horizontal viewport axis. The capture divides that horizontal displacement by a bounding-box scale and applies it as a horizontal local translation. It needs to convert the displacement into the scroller's own coordinate axes.",
+   "size": "design",
+   "cause": "viewport displacement converted using scale alone",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Moving raw text during scroll capture changes which sibling selectors match",
+   "where": "packages/forge/src/shell/captureScroll.ts:149 (applyMove)",
+   "severity": "medium",
+   "scenario": "A scroll box starts with text followed by a button styled with `.scroller > button:first-child`. Text nodes do not count for first-child, so that rule matches live. Once the capture wraps the text in an element, the button stops matching and can change size or color.",
+   "size": "function",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   },
+   "cause": "text offset wrapper matches the story's element child selectors",
+   "confidence": "sure"
+  },
+  {
+   "id": "D75",
+   "claim": "Nested media rules can keep evaluating against the picture viewport",
+   "where": "packages/forge/src/shell/captureSheets.ts:74 (liveCss)",
+   "severity": "medium",
+   "scenario": "A story has an `@media (min-width: 800px)` block inside `@supports (display: grid)`. The live viewport is 1200px wide and the exported picture is 400px wide. The enclosing rule's CSSOM serialization indents the nested rule's lines, so searching it for the child's standalone multiline cssText can fail. The unrewritten media query then evaluates against the picture and drops the live styling.",
+   "size": "function",
+   "cause": "nested CSS rewritten by exact substring matching against formatted serialization",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A throwing frame action covers the working story",
+   "where": "packages/forge/src/shell/frameLink.ts:61 (setStatus)",
+   "severity": "medium",
+   "scenario": "Press a config action that throws after the story renders. The link sets showing to true because the story is still usable, but sends the fault to the same full-stage overlay used for import and render failures. The opaque overlay covers the iframe and intercepts interaction. The action failure should be visible while the story remains available.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx",
+    "packages/forge/src/shell/shell.css"
+   ],
+   "size": "design",
+   "cause": "recoverable action faults and blocking story faults share one presentation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Scroll capture changes the stacking order of overlapping descendants",
+   "where": "packages/forge/src/shell/captureScroll.ts:139 (movedBy)",
+   "severity": "medium",
+   "scenario": "Two direct block children of a scrolling panel contain relatively positioned badges that overlap across the boundary between the blocks, with z-index 2 and 1 respectively. The blocks have no stacking contexts live, so the first badge paints above the second. The capture translates each block and creates separate stacking contexts. The later block and its badge then paint over the first badge.",
+   "size": "design",
+   "cause": "each translated block becomes an independent stacking context",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A modal's placeholder breaks selectors that inspect the modal's content",
+   "where": "packages/forge/src/shell/captureShadow.ts:109 (topLayerPlace)",
+   "severity": "low",
+   "scenario": "A light-DOM story styles a banner with `.form:has(dialog:modal .validation-error) > .banner`. The dialog opens on a validation error and the banner changes color. In the picture the marked dialog under the form has no descendants, and the populated copy is outside the form, so the banner loses its live styling.",
+   "size": "design",
+   "cause": "the top-layer placeholder preserves the element but drops its descendants",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Mixed checkbox replacement shrinks content-box controls",
+   "where": "packages/forge/src/shell/captureLive.ts:51 (drawMixed)",
+   "severity": "low",
+   "scenario": "A story styles a native mixed checkbox with `box-sizing: content-box; width: 20px; height: 20px; padding: 4px`. When rendered with that padding, its border box is larger than 20px. The capture reads the content dimensions, switches to border-box sizing and zeros the padding, shrinking the checkbox and shifting nearby content.",
+   "size": "function",
+   "cause": "a computed content width is reused as an outer width",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A video scrubbed back to zero can be captured as its poster",
+   "where": "packages/forge/src/shell/captureReplaced.ts:134 (videoPixels)",
+   "severity": "medium",
+   "scenario": "Load a paused video with a poster, seek forward with a scrubber and then back to zero without ever playing. The video is now showing its decoded frame at zero, but it is paused with an empty played range, so the capture substitutes the poster.",
+   "size": "design",
+   "cause": "playback history is used as a proxy for whether seeking dismissed the poster",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The capture fixture cannot distinguish transparent pixels from opaque black",
+   "where": "packages/forge/src/shell/capturePicture.fixture.ts:31 (pictureOf)",
+   "severity": "low",
+   "scenario": "A test checks a transparent region of a story picture with `Picture.at`. The helper returns `0,0,0` for both a transparent pixel and an opaque black pixel, so a black fill regression passes the same assertion.",
+   "size": "function",
+   "cause": "the pixel sampler discards alpha",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Scroll capture clips an absolute badge that escapes the live scroller",
+   "where": "packages/forge/src/shell/captureScroll.ts:111 (movesIn)",
+   "severity": "medium",
+   "scenario": "A positioned card contains an overflow-auto panel. A badge inside one of the panel's static rows is absolutely positioned against the card and extends over the panel's edge. The panel does not clip it live because its containing block is outside the panel. The capture holds it inside the translated row, giving it a containing block inside the panel, so the panel clips it.",
+   "size": "design",
+   "cause": "preserving position also changes the containing block used for clipping",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A late successful warm frame can leave the pool below capacity",
+   "where": "packages/forge/src/shell/framePool.ts:74 (onMessage)",
+   "severity": "low",
+   "scenario": "After two warm frames time out, two replacements are loading. The first replacement times out and reaches the miss limit, so its timeout does not schedule a refill. The other replacement says hello just afterward and resets the miss counter but never requests a refill. The pool keeps only one warm frame until a claim, so two trials opened together cannot both use warmed frames.",
+   "size": "line",
+   "cause": "successful hello clears the stop condition without rescheduling refill",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Flattening removes author-styled scrollbars in shadow components",
+   "where": "packages/forge/src/shell/captureFlat.ts:28 (FLAT_PSEUDOS)",
+   "severity": "medium",
+   "scenario": "A component's shadow stylesheet draws a wide colored scrollbar with Chromium's scrollbar pseudo-elements. Flattening drops the stylesheet and records none of those parts. The picture uses default scrollbar paint and can lay out the scroller's contents in a different width.",
+   "fix": [
+    "packages/forge/src/shell/capturePseudos.ts",
+    "packages/forge/src/shell/captureShadow.ts",
+    "packages/forge/src/shell/captureFlat.ts"
+   ],
+   "size": "design",
+   "cause": "missing scrollbar parts",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A scrolled nowrap textarea can be pictured with wrapped lines",
+   "where": "packages/forge/src/shell/captureControls.ts:56 (fillStandIn)",
+   "severity": "low",
+   "scenario": "Scroll a multiline textarea with wrap=\"off\" vertically past its first long line. The stand-in puts the value in a generic block that uses the inherited white-space style. The wrap attribute has no meaning on that block, so the native control's unwrapped layout can become wrapped and the same scroll offset shows different text.",
+   "size": "function",
+   "cause": "native wrapping mode is lost in the stand-in",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Important inline animation longhands can survive the capture freeze",
+   "where": "packages/forge/src/shell/captureMotion.ts:42 (holdFrame)",
+   "severity": "low",
+   "scenario": "A light-DOM element runs a keyframe animation with only animation-name and animation-duration set inline and important. Reading the animation shorthand's priority returns empty because its other longhands are absent. The capture-wide stop rule loses to those inline declarations, so the export can start the animation again.",
+   "size": "function",
+   "cause": "shorthand-only priority check",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Sticky generated headers are moved as ordinary scrolled content",
+   "where": "packages/forge/src/shell/captureScroll.ts:76 (pseudosOf)",
+   "severity": "medium",
+   "scenario": "A panel uses a block ::before with position:sticky and top:0 as a header. Scroll the panel far enough to stick the header. The copy keeps the pseudo-element sticky and translates it by the full negative scroll offset, so the header disappears instead of staying at the top of the panel.",
+   "fix": [
+    "packages/forge/src/shell/captureMeasure.ts"
+   ],
+   "size": "design",
+   "cause": "pseudo moves omit sticky displacement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Painted scrollbars reset to the start while their content shows a later position",
+   "where": "packages/forge/src/shell/captureScroll.ts:175 (keepScroll)",
+   "severity": "medium",
+   "scenario": "Scroll a nested panel with a visible native vertical scrollbar halfway down. The copied panel keeps its overflow and gets translated children, but its own scrollTop begins at zero in the SVG. Its scrollbar thumb shows the start while the content shows the middle.",
+   "size": "design",
+   "cause": "emulation moves content without emulating the thumb",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Frame handoff discards actions queued before initialization",
+   "where": "packages/forge/src/shell/frameLink.ts:346 (adopt)",
+   "severity": "medium",
+   "scenario": "While the first ready is waiting on the description or deep-link config, the trial's action button queues a press in its view. If that view remounts and hands off its ready link before init, the adopting view has a new presses ref. Its init drains only that new ref, leaving the old view's press behind even though the frame and trial survived.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "design",
+   "cause": "pre-init queue is owned by the replaced view",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Replacing a scrolled text control changes rules that style its siblings",
+   "where": "packages/forge/src/shell/captureShadow.ts:82 (copyElement)",
+   "severity": "medium",
+   "scenario": "A story styles a label with input + label. After the input is scrolled horizontally, capture swaps it for fg-control. The label is still styled by the live stylesheet, but its preceding sibling no longer matches input, so the label loses the rule in the picture.",
+   "fix": [
+    "packages/forge/src/shell/captureControls.ts"
+   ],
+   "size": "design",
+   "cause": "a painted stand-in replaces the selector subject",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "An earlier action rejection can overwrite the current render fault",
+   "where": "packages/forge/src/shell/frameLink.ts:243 (receive)",
+   "severity": "medium",
+   "scenario": "Start an async config action, change a knob so the frame's next render throws, then let the original action reject. The action fault has no input sequence and passes the stale-fault check. It replaces the actual render error with the action's message and reports that message as the reason the story and its audits cannot run.",
+   "fix": [
+    "packages/forge/src/frame/storySession.tsx"
+   ],
+   "size": "function",
+   "cause": "asynchronous action faults are accepted over an active render fault",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A stable scrollbar gutter is subtracted twice from a flattened box",
+   "where": "packages/forge/src/shell/captureControls.ts:26 (scrollbarsOf)",
+   "severity": "medium",
+   "scenario": "On a browser with classic scrollbars, a content-box element in a shadow root uses `overflow: hidden; scrollbar-gutter: stable; width: 200px`. Its resolved width excludes the reserved gutter. The scrollbar measurement returns zero for hidden overflow, so flattening writes the smaller width back as the declared width and the browser reserves the gutter again. The box narrows and its contents can wrap differently.",
+   "size": "line",
+   "cause": "hidden overflow excluded from gutter measurement",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Capturing a responsive image removes the siblings that its CSS selectors count",
+   "where": "packages/forge/src/shell/captureReplaced.ts:128 (keepImage)",
+   "severity": "medium",
+   "scenario": "A picture contains one source and an image styled with `picture img:nth-child(2)`, for example to give it a width or border. Once the selected image is embedded, the capture removes the source, so the image no longer matches that selector and its layout or paint changes. Making the source inert would preserve its position in the tree.",
+   "size": "function",
+   "cause": "source elements deleted to stop candidate selection",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Capturing a video changes which attribute selectors match it",
+   "where": "packages/forge/src/shell/captureReplaced.ts:150 (keepVideo)",
+   "severity": "medium",
+   "scenario": "A paused video with a decoded poster has a story rule `video[controls] { border-radius: 12px }`. Capturing the poster removes the controls attribute, so the picture loses the rounded corners. Rules on `[poster]` or `[src]` likewise stop matching when those attributes are removed.",
+   "size": "design",
+   "cause": "live attributes removed while the copy still relies on story selectors",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureSheets.ts"
+   ]
+  },
+  {
+   "id": "D95",
+   "claim": "Scrolled inline boxes lose relative right and bottom offsets",
+   "where": "packages/forge/src/shell/captureScroll.ts:134 (movedBy)",
+   "severity": "medium",
+   "scenario": "A span in a horizontal scroller has `position:relative;right:12px` and the scroller is 40px from its start. The copy replaces right with auto and applies only the scroll shift from the left, so the span paints 12px to the right of its live location. A bottom-only offset has the same problem vertically.",
+   "size": "function",
+   "cause": "relative movement is reconstructed from left and top alone",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Scrolled text inputs overwrite authored side borders",
+   "where": "packages/forge/src/shell/captureControls.ts:46 (fillStandIn)",
+   "severity": "medium",
+   "scenario": "A narrow text input keeps its native 2px inset top border but has an authored 4px solid red bottom border. Once its long value scrolls horizontally, the capture changes every side to 1px solid and adjusts every padding edge. The visible bottom border and box geometry change.",
+   "size": "function",
+   "cause": "one side's native border triggers a rewrite of every side",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A captured modal backdrop expands past its authored bounds",
+   "where": "packages/forge/src/shell/captureShadow.ts:141 (backdropOf)",
+   "severity": "medium",
+   "scenario": "A story styles `dialog::backdrop` with `inset:0 auto 0 0;width:50vw` and a translucent color to shade only the left half. The capture forces inset zero and automatic dimensions before restating styles, so it shades the entire host.",
+   "size": "function",
+   "cause": "fixed backdrop geometry takes precedence over the live backdrop geometry",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Canvas pixels move underneath an inset shadow in the capture",
+   "where": "packages/forge/src/shell/captureReplaced.ts:52 (paintContent)",
+   "severity": "low",
+   "scenario": "An opaque canvas fills its content box and has a CSS inset shadow. Live bitmap pixels cover the inset shadow in the content box. The capture turns the bitmap into a background layer, which is painted underneath the inset shadow, so the shadow darkens those pixels.",
+   "size": "design",
+   "cause": "replaced content and CSS backgrounds occupy different paint layers",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "File inputs revert to their empty label in the capture",
+   "where": "packages/forge/src/shell/captureLive.ts:6 (keepInput)",
+   "severity": "low",
+   "scenario": "Choose a file in a story's native file input. The live control shows the selected filename. The capture clones the input with no file selection and shows the empty label instead.",
+   "size": "design",
+   "cause": "the visible file-selection label has no serialized stand-in",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "Calling a retained audit function after the frame closes leaves its promise pending",
+   "where": "packages/forge/src/shell/frameLink.ts:276 (openLink)",
+   "severity": "low",
+   "scenario": "Read the connected trial's audit function from the frame registry, defer calling it, and scroll the trial far enough out of view to close the link before calling it. The retained function still inserts a request in the closed link's map and sends or queues it. No frame can answer and teardown already ran, so the promise never settles.",
+   "size": "function",
+   "cause": "audit closures do not check if the link has closed",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Hidden-overflow controls lose their reserved scrollbar gutter",
+   "where": "packages/forge/src/shell/captureControls.ts:27 (scrollbarsOf)",
+   "severity": "low",
+   "scenario": "A textarea with `overflow:hidden;scrollbar-gutter:stable` is programmatically scrolled to a highlighted line on a system with classic scrollbars. The live gutter narrows the area that wraps text. The capture reports a zero gutter and wraps its substitute with extra width, which can shift every line after the first wrap.",
+   "size": "function",
+   "cause": "hidden overflow is excluded even when it reserves a gutter",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "A flattened host can lose an explicit line height equal to its parent's used value",
+   "where": "packages/forge/src/shell/captureBaseline.ts:152 (bareElements)",
+   "severity": "medium",
+   "scenario": "A light-DOM parent inside the story has `font-size:16px;line-height:1.5`. Its child shadow host has `font-size:12px;line-height:24px`. The baseline stand-in writes the parent's computed 24px as a length, so the bare candidate also computes 24px and the capture omits the host's line-height declaration. The unflattened parent in the picture retains the multiplier, which the flattened host inherits and uses as 18px.",
+   "size": "function",
+   "cause": "the baseline stand-in freezes inherited relative style into a used length",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1417,7 +2426,7 @@
  },
  "lines": 671,
  "firstArea": "forge.shell.part1_3",
- "reviewAt": "23ef2c6074b865b317151dc01d7b82921fe47b3b",
+ "reviewAt": "ad97761491a672ef99df1323e14d3e1c8ec38281",
  "fixMoves": [
   {
    "run": 645,
@@ -1431,6 +2440,13 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "e3f7c47ed7a9b8fb78c8e185f5a1425e40577f1f",
+   "changed": true
+  },
+  {
+   "run": 2244,
+   "after": 9,
+   "from": "23ef2c6074b865b317151dc01d7b82921fe47b3b",
+   "to": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
    "changed": true
   }
  ],
@@ -1447,6 +2463,50 @@
    "from": "e3f7c47ed7a9b8fb78c8e185f5a1425e40577f1f",
    "to": "23ef2c6074b865b317151dc01d7b82921fe47b3b",
    "kept": 0.878
+  },
+  {
+   "after": 9,
+   "from": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "to": "ad97761491a672ef99df1323e14d3e1c8ec38281",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "to": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "to": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "changed": false
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "to": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
+   "changed": false
+  },
+  {
+   "id": "D67",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 14,
+   "from": "ad97761491a672ef99df1323e14d3e1c8ec38281",
+   "to": "ad97761491a672ef99df1323e14d3e1c8ec38281",
+   "changed": false
   }
  ]
 }

@@ -12,7 +12,7 @@ import { fadeDataBy } from '../paint/fadePaint';
 import { outlineIn } from '../geometry/framedPath';
 import type { SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
-import { boxOfPath, boxPaint, containerPaint, leafDraft, type leafPusher, NO_INHERIT } from './draftLeaf';
+import { boxOfPath, boxPaint, containerPaint, leafDraft, leafPose, type leafPusher, NO_INHERIT } from './draftLeaf';
 import { sceneMetaOf } from '../meta/sceneMeta';
 import { fieldsOf, groupPoseOf } from '../meta/sceneMetaFields';
 import { isBackgroundNode } from '../meta/sceneMetaPages';
@@ -27,6 +27,11 @@ export interface DraftWalk<TData> {
   options: SvgNodesToKitDraftsOptions<TData>;
   fades: FadeWalk;
   pushLeaf: ReturnType<typeof leafPusher<TData>>;
+  measure?: {
+    known: WeakMap<SvgNode, SvgDraftPose | null>;
+    bake(n: SvgGroupNode): SvgNode;
+    group(n: SvgGroupNode, content: SvgDraftPose | null, fallback: SvgDraftPose | null): void;
+  };
 }
 
 type GroupDraft<TData> = Extract<SvgSceneDraft<TData>, { kind: 'group' }>;
@@ -39,6 +44,15 @@ type TakesNow = { fill: boolean; stroke: boolean };
  * groups' opacities, and `from` what a child that sets no paint can take from its container as `'inherit'`.
  */
 export function visitNode<TData>(w: DraftWalk<TData>, n: SvgNode, parentId: string | null, inherited: number, from: Takes): SvgDraftPose | null {
+  if (w.measure) {
+    if (n.kind !== 'group') {
+      const leaf = n;
+      return w.pushLeaf(leaf, parentId, () => ({ pose: leafPose(leaf), data: {} }), inherited);
+    }
+    const known = w.measure.known.get(n);
+    if (known !== undefined) return known;
+    if (n.transform) n = w.measure.bake(n);
+  }
   if (n.kind !== 'group') {
     const k = inherited * (n.opacity ?? 1);
     return w.fades.under(n, () => w.pushLeaf(n, parentId, () => leafDraft(n, takesNow(w, n, from, k)), k));
@@ -74,7 +88,7 @@ type VisitChild = (child: SvgNode, parentId: string, below: Takes) => SvgDraftPo
 function visitGroup<TData>(
   w: DraftWalk<TData>, n: SvgGroupNode, boxed: { box: SvgPathNode; pose: SvgDraftPose } | null,
   parentId: string | null, k: number, takes: TakesNow,
-  visitChild: VisitChild = (c, id, below) => visitNode(w, c, id, k, below),
+  visitChild: VisitChild = (c, id, below) => w.measure && c.kind !== 'group' ? leafPose(c) : visitNode(w, c, id, k, below),
 ): SvgDraftPose | null {
   const { label, locked, minSize, effect } = sceneGroupFields(n);
   const draft: GroupDraft<TData> = {
@@ -99,7 +113,9 @@ function visitGroup<TData>(
   const acc = unionAabb(n.children.map((c) => visitChild(c, draft.id, below)));
   // A painted box is where the file draws it (`groupBoxParts`), whatever its scene metadata states.
   const boxPose = boxed?.pose ?? null;
-  const pose = boxPose ?? groupPoseOf(sceneMetaOf(n), acc) ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
+  const fallback = () => boxPose ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
+  w.measure?.group(n, acc, fallback());
+  const pose = boxPose ?? groupPoseOf(n, acc) ?? fallback();
   if (!pose) {
     // Nothing beneath has a box, so any draft beneath is a kept empty group.
     const kept = w.drafts.length > at + 1 || (w.options.keepEmpty?.(n) ?? false) || holdsEffect(n);
@@ -111,10 +127,12 @@ function visitGroup<TData>(
   const outline = n.clip ? outlineIn(n.clip, pose) : null;
   if (outline) draft.data.path = outline.path;
   draft.pose = outline?.pose ?? pose;
-  const paint = (): SvgKitLeafData => ({ ...containerPaint(n, takes, draft.pose), ...(boxed ? boxPaint(boxed.box, draft.pose) : {}) });
-  Object.assign(draft.data, fadeDataBy(paint(), k));
-  const fade = boxed ? w.fades.fadeOf(n, paint) : undefined;
-  if (fade) draft.fade = fade;
+  if (!w.measure) {
+    const paint = (): SvgKitLeafData => ({ ...containerPaint(n, takes, draft.pose), ...(boxed ? boxPaint(boxed.box, draft.pose) : {}) });
+    Object.assign(draft.data, fadeDataBy(paint(), k));
+    const fade = boxed ? w.fades.fadeOf(n, paint) : undefined;
+    if (fade) draft.fade = fade;
+  }
   return boxPose && !n.clip ? unionAabb([boxPose, acc]) : draft.pose;
 }
 

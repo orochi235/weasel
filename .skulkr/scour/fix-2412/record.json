@@ -1,0 +1,269 @@
+{
+ "run": 2412,
+ "areas": [
+  {
+   "area": "apps.chart.src",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "467d662f3fcf7e52222addc47284f8a230ad12f3",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/ChartWorkspace.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/ChartWorkspace.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/ChartWorkspace.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/useChartDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/ChartWorkspace.tsx",
+        "apps/chart/src/useChartDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/autoLayout.ts",
+        "apps/chart/src/useChartDiagram.tsx",
+        "packages/diagram/src/layoutAction.ts",
+        "apps/chart/src/ChartWorkspace.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/pages/useChartPages.ts",
+        "apps/chart/src/pages/useFittedView.ts",
+        "packages/editor/src/usePageVisit.ts",
+        "packages/editor/src/usePages.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/pages/useFittedView.ts",
+        "apps/chart/src/pages/useChartPages.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "apps/chart/src/exportCommands.ts",
+        "packages/diagram-formats/src/pageSvg.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "apps/chart/src/exportCommands.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/chartPersistence.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/diagram-formats/src/fromScene.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/pages/ChartPageStrip.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDrop.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/testing/pointer.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/chart/src/toolbar/ChartToolbar.tsx",
+        "apps/chart/src/toolbar/toolbarAssets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Sequence text editing bypasses sequence locks (scour) — fixed `a9b504f0b6`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Generic resize handles can resize plot marks (scour) — fixed `d77c2558eb`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Editing a sticky note hides its paper (scour) — fixed `0b38a5bf0c`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Imported path marks lack a canvas painter (scour) — fixed `190749e60b`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] New connectors inherit the document’s defaults (scour) — fixed `15c33443a8`, `bd6641b28c`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Auto layout ignores individual page types (scour) — fixed `15c33443a8`, `b124469551`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Visiting a page stops it refitting on resize (scour) — fixed `2a0bde16b5`, `8e13890bec`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Deleting a fitted middle page jumps to the first page (scour) — fixed `2a0bde16b5`, `8e13890bec`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] SVG titles can disagree with filenames (scour) — fixed `610c4bc822`, `8b978f7dbb`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] PDF export can use stale page membership or order (scour) — fixed `610c4bc822`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] An open text edit can overwrite a replacement chart’s label (scour) — fixed `78f3fc6e41`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Diagram exports silently omit standalone canvas content (scour) — fixed `fdad65e87c`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Page Setup retains the previous page’s dimensions (scour) — fixed `2ece9bcf28`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Stencil drops ignore the suspend-snapping modifier (scour) — fixed `dd3322e2b8`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] The stencil helper can carry a different stencil with the same label (scour) — fixed `e18a4123de`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Typing a zoom below 10% can zoom in (scour) — fixed `cad45cf611`",
+       "sha": null
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2412-apps.chart.src-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 578,
+       "total": 578
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.8419012000000001,
+     "minutes": 33.59373333333333
+    }
+   ]
+  }
+ ],
+ "commit": "467d662f3fcf7e52222addc47284f8a230ad12f3",
+ "on": "main",
+ "started": "2026-12-28T21:01:06.300Z",
+ "landing": "left out: scour2412-apps.chart.src-b1 is not in main; red: batch/2026-12-29-scour2412 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-29-scour2412; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-2412",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 0,
+   "ok": false,
+   "why": "its last gate names no failure of its own",
+   "at": "2026-12-29T01:16:34.296Z"
+  }
+ ],
+ "finished": "2026-12-29T01:16:34.558Z",
+ "relanded": "2026-12-29T01:41:47.354Z"
+}

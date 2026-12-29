@@ -24,6 +24,8 @@ export interface ContainerBuildOptions<TLayer extends string> {
   newId: () => string;
   /** The box's fill, stroke and title colors. Default `diagramScene`'s node style. */
   style?: NodeStyle;
+  /** The title typeface for the region and its initial lanes. Default sans-serif. */
+  fontFamily?: string;
   /** The container the new one goes in. Default the top level. */
   parent?: string | null;
   /** A pool's header colors and its lanes' bodies in turn. Default `style` for both. */
@@ -67,6 +69,7 @@ function regionData(role: ContainerRole, axis: 'x' | 'y', style: NodeStyle, opts
 /** A title's data. Its size is fixed, as its header's depth is, so it records no theme size. */
 const titleData = (text: string, style: NodeStyle, fontFamily: string = DEFAULT_FONT.fontFamily): DiagramSceneData => ({
   text,
+  regionTitle: true,
   style: { fontFamily, fontSize: 13, fontWeight: 700, align: 'center' },
   verticalAlign: 'center',
   fill: { paint: { color: style.text } },
@@ -119,7 +122,7 @@ export function firstLanes<TLayer extends string>(
       : { x: at.x + i * size, y: body.y, width: size, height: body.height };
     const style = laneBodyStyle(opts.laneStyles?.bodies ?? [], i) ?? opts.style;
     out.push(...regionSpecs('lane', axis, pose, titles[i]!, {
-      id: opts.newId(), layer: opts.layer, parent: poolId, ...(style ? { style } : {}),
+      id: opts.newId(), layer: opts.layer, parent: poolId, fontFamily: opts.fontFamily, ...(style ? { style } : {}),
     }));
   }
   return out;

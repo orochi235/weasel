@@ -4,38 +4,45 @@ import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { CanvasViewProps } from '../CanvasView';
 import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../canvasExtension';
 import { IDENTITY_VIEW } from 'core/viewport/view';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import { useOptionalViewRegistry, type ViewRegistration } from '../viewRegistry';
+
+export interface AddedView {
+  props: CanvasViewProps;
+  key: number;
+  mount: (layer: ViewRegistration['layer'] | undefined) => void;
+}
 
 /** Views added through the handle rather than declared as props or children. */
 export function useAddedViews(): {
-  views: readonly CanvasViewProps[];
+  views: readonly AddedView[];
   addView: SceneCanvasApi['addView'];
   viewAt: SceneCanvasApi['viewAt'];
   aimOf: SceneCanvasApi['aimOf'];
   setAim: SceneCanvasApi['setAim'];
 } {
   const surfaceViewRegistry = useOptionalViewRegistry();
-  const [views, setViews] = useState<readonly CanvasViewProps[]>([]);
-  /** Each id's latest add, so a handle a re-add replaced neither draws nor removes its successor, even one re-adding the same props. */
-  const owners = useRef(new Map<string, object>());
+  const [views, setViews] = useState<readonly AddedView[]>([]);
+  const owners = useRef(new Map<string, AddedView>());
+  const sequence = useRef(0);
   const addView = useCallback((props: CanvasViewProps): CanvasViewHandle => {
-    const token = {};
-    owners.current.set(props.id, token);
-    setViews((list) => [...list.filter((v) => v.id !== props.id), props]);
-    const layer = () => (owners.current.get(props.id) === token
-      ? surfaceViewRegistry?.list().find((r) => r.id === props.id)?.layer
-      : undefined);
+    let mounted: ViewRegistration['layer'] | undefined;
+    const entry: AddedView = {
+      props, key: ++sequence.current, mount: (layer) => { mounted = layer; },
+    };
+    owners.current.set(props.id, entry);
+    setViews((list) => [...list.filter((v) => v.props.id !== props.id), entry]);
+    const layer = () => owners.current.get(props.id) === entry ? mounted : undefined;
     return {
       id: props.id,
       draw: (data, outer, dims) => layer()?.draw(data, outer, dims) ?? [],
       content: (data, outer, dims) => layer()?.content(data, outer, dims) ?? null,
       remove: () => {
-        if (owners.current.get(props.id) !== token) return;
+        if (owners.current.get(props.id) !== entry) return;
         owners.current.delete(props.id);
-        setViews((list) => list.filter((v) => v.id !== props.id));
+        setViews((list) => list.filter((v) => v.props.id !== props.id));
       },
     };
-  }, [surfaceViewRegistry]);
+  }, []);
   const viewAt = useCallback<SceneCanvasApi['viewAt']>((at, opts) => (
     surfaceViewRegistry?.viewAt(at, opts) ?? { id: null, view: IDENTITY_VIEW, rect: { x: 0, y: 0, width: 0, height: 0 } }
   ), [surfaceViewRegistry]);

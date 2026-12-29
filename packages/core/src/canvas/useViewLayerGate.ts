@@ -30,9 +30,10 @@ export function useViewLayerGate(
         const surface = surfaceLayersRef.current();
         return sceneLayerRanks(surface, viewPaintedLayers(surface, layerPaintRef.current));
       },
-      layerRank: (layerId: string): number | undefined => (
-        sceneLayerRank(viewPaintedLayers(surfaceLayersRef.current(), layerPaintRef.current), layerId)
-      ),
+      layerRank: (layerId: string): number | undefined => {
+        const surface = surfaceLayersRef.current();
+        return sceneLayerRank(viewPaintedLayers(surface, layerPaintRef.current), layerId, surface);
+      },
     };
   }, [surfaceLayersRef, layerPaintRef]);
   return layerVisibility !== undefined || layerOrder !== undefined ? gate : undefined;

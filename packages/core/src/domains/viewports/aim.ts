@@ -23,6 +23,8 @@ export interface AimSpace {
   /** `'2d'` for core's views; any other value is its owner's (kernel3d: `'3d'`). */
   readonly kind: string;
   readonly size: { width: number; height: number };
+  /** The visible frame in CSS px as a convex outline with its interior on the positive cross-product side of each edge. Omitted for the full frame. */
+  readonly visible?: AimOutline;
   /** World point to frame px; `null` where the point does not draw (behind a 3D camera). */
   project(p: AimPoint): { x: number; y: number } | null;
   /** Frame px to the world point under it; `null` where there is none (a 3D ray missing its plane). */

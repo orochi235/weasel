@@ -1,0 +1,247 @@
+{
+ "run": 2466,
+ "areas": [
+  {
+   "area": "ui.components.part2_1",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8eaa2d561d5245bb9dc3c96697e438decb1bc6de",
+     "defects": [
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.tsx"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/CommandPalette.module.css"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/CommandPalette.module.css"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/CommandPalette.module.css"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/CommandPalette.module.css"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/comboBoxFrame.tsx"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/comboBoxFrame.tsx"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/comboBoxFrame.tsx"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorChip.tsx"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ComboBox/ComboBox.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Server-filtered ComboBox empty-results override documented and recorded (scour) | fixed 6d3c15a647",
+       "sha": "6d3c15a647"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Selection callback key types follow the row source, with the decision recorded (scour) | fixed b5217f6191, dba45da41d",
+       "sha": "b5217f6191"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Control refs reach their DOM elements under React 18 (scour) | fixed cb5fa02736",
+       "sha": "cb5fa02736"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] ComboBox preserves a controlled input cleared by its owner (scour) | fixed 9b27cd9545",
+       "sha": "9b27cd9545"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Search inputs retain a visible focus outline in forced colors (scour) | fixed b01b8847f3",
+       "sha": "b01b8847f3"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Long matching tags leave room for the command title (scour) | fixed eb41decc00",
+       "sha": "eb41decc00"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Unbroken disabled reasons wrap within the command row (scour) | fixed eb41decc00",
+       "sha": "eb41decc00"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Long shortcuts leave room for the command title (scour) | fixed eb41decc00",
+       "sha": "eb41decc00"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Replacing an unreadable color ends its pending pick (scour) | fixed 3aad89fcdb",
+       "sha": "3aad89fcdb"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Switching to mixed colors cancels an opacity drag without previewing black (scour) | fixed 3aad89fcdb",
+       "sha": "3aad89fcdb"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] An unlabeled ColorField names its slider “Color opacity” (scour) | fixed 250105eb6e",
+       "sha": "250105eb6e"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] A fit-width ComboBox measures the retained selected label (scour) | fixed c7211c281c",
+       "sha": "c7211c281c"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] A failed request respects ComboBox dismissal (scour) | fixed 09c1229bf9",
+       "sha": "09c1229bf9"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] ComboBox refuses commits for collection-disabled keys (scour) | fixed d466e926e4",
+       "sha": "d466e926e4"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Native picker listeners detach with their input under React 18 (scour) | fixed accb4c583f",
+       "sha": "accb4c583f"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] The ComboBox width comparison pins its fill example (scour) | fixed b08a6f9014",
+       "sha": "b08a6f9014"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour2466-ui.components.part2_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1604,
+       "total": 1604
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.6334082000000003,
+     "minutes": 35.838766666666665
+    }
+   ]
+  }
+ ],
+ "commit": "8eaa2d561d5245bb9dc3c96697e438decb1bc6de",
+ "on": "main",
+ "started": "2026-12-29T05:51:40.608Z"
+}

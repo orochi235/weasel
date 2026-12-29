@@ -51,7 +51,7 @@ export type SceneCanvasInputOptions = StandardActionsProps & Pick<
   Props,
   | 'selectTool' | 'geometryProjection' | 'enableGestureDispatcher' | 'enableKeybindings'
   | 'claimKeys' | 'longPress' | 'modes' | 'versionCheck' | 'onClick' | 'onDoubleClick' | 'routing'
-  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'shaders' | 'flattenTolerance'
+  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'shaders' | 'flattenTolerance' | 'imageMinification'
 >;
 
 /** What the content's bounds are read from, and the camera's ref they are published to. */
@@ -132,7 +132,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   const { publish, picking: source, sceneSlot, inWorker, ...gestures } = p.content;
   const { getView } = viewState;
   const paintsOwn = useMemo(() => paintsOwnIn(sceneSlot, inWorker, getView), [sceneSlot, inWorker, getView]);
-  const contentBounds = useContentBounds({ scene, ...source, ...gestures, paintsOwn, getView });
+  const contentBounds = useContentBounds({ scene, ...source, ...gestures, paintsOwn, getView, layerIsPainted: picking.viewLayerGate?.layerIsPainted });
   useInsertionEffect(() => { publish(contentBounds); });
   const { enableKeybindings = true } = props;
   const snapRegistry = useContext(SnapSourceRegistryContext);
@@ -149,7 +149,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   useSceneStandardActions({
     props, viewOn: p.viewOn,
     selection, enteredGroup: picking.enteredGroup, scene, adapter: picking.adapter, standardActions: p.tools.standardActions,
-    currentViewRef: viewState.viewRef, onViewChange: viewState.setViewFromInput,
+    currentViewRef: viewState.viewRef, onViewChange: viewState.setViewFromInput, canSetView: viewState.writable,
     poseDescriptor: p.descriptor, dispatcher: p.dispatcher,
     pickEvery: picking.pickEvery, layerGate: picking.viewLayerGate,
     viewAnimation: p.camera.viewAnimation, contentBounds, editAnchorsExternalState: p.pathEdit.state,
@@ -160,13 +160,14 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   useSceneColorAt({
     sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
     viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders, flattenTolerance: props.flattenTolerance,
+    imageMinification: props.imageMinification,
   });
 
   // Rides the gesture dispatcher as an OBSERVER rather than an Action binding because the
   // prop is a notification, not a behavior: as a binding it would lose first-match-wins to
   // `enterPathEdit` on every body hit and silently stop firing.
-  const onDoubleClick = useHitObserver(props.onDoubleClick, p.nodeAtPointRef);
-  const onClick = useHitObserver(props.onClick, p.nodeAtPointRef);
+  const onDoubleClick = useHitObserver(props.onDoubleClick, p.nodeAtPointRef, viewState.viewRef);
+  const onClick = useHitObserver(props.onClick, p.nodeAtPointRef, viewState.viewRef);
   const selectionRef = useLatest(selection);
   const { targetScale } = useDeviceProfile();
   const inspection = useCanvasInspection({

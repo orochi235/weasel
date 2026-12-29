@@ -69,18 +69,36 @@ function textPaintIn(n: SvgTextNode, box: SvgDraftBounds): (p: Paint) => Paint {
   };
 }
 
+function boxLeafPose(n: SvgTextNode | Extract<SvgNode, { kind: 'image' }>): SvgDraftPose {
+  return {
+    x: n.x, y: n.y, width: n.width, height: n.height,
+    ...(n.rotation ? { rotation: n.rotation } : {}), ...(n.transform ? { transform: n.transform } : {}),
+  };
+}
+
+function pathPlacement(n: SvgPathNode) {
+  const framed = storedFramedOf(n);
+  const own = framed ?? n;
+  const pose: SvgDraftPose = boxOfPath(own.path);
+  if (framed) {
+    if (Math.abs(framed.rotation) > 1e-12) pose.rotation = framed.rotation;
+    pose.transform = framed.transform;
+  } else if (n.rotation) pose.rotation = n.rotation;
+  return { own, pose };
+}
+
+/** The box a leaf contributes to its containing group. */
+export function leafPose(n: SvgLeafNode): SvgDraftPose {
+  return n.kind === 'path' ? pathPlacement(n).pose : boxLeafPose(n);
+}
+
 /** A leaf's draft pose and its kit-painter data, before any opacity fades it. `takes` says which paints it
  *  takes from its container as `'inherit'`. */
 export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolean }): { pose: SvgDraftPose; data: SvgKitLeafData } {
   if (n.kind === 'text') {
-    const pose: SvgDraftPose = {
-      x: n.x, y: n.y, width: n.width, height: n.height,
-    };
-    if (n.rotation) pose.rotation = n.rotation;
-    if (n.transform) pose.transform = n.transform;
-    const box: SvgDraftBounds = {
-      x: pose.x, y: pose.y, width: pose.width, height: pose.height,
-    };
+    const pose = boxLeafPose(n);
+    const { x, y, width, height } = pose;
+    const box = { x, y, width, height };
     const { runs, fill, stroke } = mapTextPaints({ ...n, fill: n.fill === undefined ? INITIAL_TEXT_FILL : n.fill }, textPaintIn(n, box));
     return { pose, data: {
       text: n.text,
@@ -96,9 +114,7 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
   }
 
   if (n.kind === 'image') {
-    const pose: SvgDraftPose = { x: n.x, y: n.y, width: n.width, height: n.height };
-    if (n.rotation) pose.rotation = n.rotation;
-    if (n.transform) pose.transform = n.transform;
+    const pose = boxLeafPose(n);
     return { pose, data: {
       image: {
         src: n.href,
@@ -110,16 +126,11 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
   }
 
   // A framed path is stored where its pose's frame draws it, so its stroke is drawn there as SVG draws it.
-  const framed = storedFramedOf(n);
-  const own = framed ?? n;
-  const b = boxOfPath(own.path);
-  const pose: SvgDraftPose = { x: b.x, y: b.y, width: b.width, height: b.height };
-  if (framed) {
-    if (Math.abs(framed.rotation) > 1e-12) pose.rotation = framed.rotation;
-    pose.transform = framed.transform;
-  } else if (n.rotation) pose.rotation = n.rotation;
-  const fill = fillDataFromSvg(own.fill, b);
-  const strokeFromSvg = strokeDataFromSvg(own.stroke, b);
+  const { own, pose } = pathPlacement(n);
+  const { x, y, width, height } = pose;
+  const box = { x, y, width, height };
+  const fill = fillDataFromSvg(own.fill, box);
+  const strokeFromSvg = strokeDataFromSvg(own.stroke, box);
   return { pose, data: {
     path: own.path,
     ...(takes.fill ? { fill: INHERIT } : fill !== undefined ? { fill: fill && { paint: fill } } : {}),

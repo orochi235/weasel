@@ -47,8 +47,8 @@ export const defaultNodeRouting: readonly NodeRoutingEntry[] = NODE_SHAPE_KINDS.
  * `path` routes to text-edit.
  */
 export const inferredNodeRouting: readonly NodeRoutingEntry[] = [
-  groupNodeRouting,
   booleanGroupRouting,
+  groupNodeRouting,
   { name: 'path', matches: (d) => isObj(d) && d.path != null },
   { name: 'image', matches: (d) => isObj(d) && d.image != null },
 ];

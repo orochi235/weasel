@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../instrument/types';
+import { serializeTrials } from '../state/helpers';
 import { createLabStore } from '../state/store';
 import { type TrialEditArgs, trialEditOf, trialEditOp } from './trialEditOp';
+import { trialHistoryOf } from './trialHistoryOf';
+import { trialUndoHistory } from './useRestoredHistory';
 
 const plain: Instrument = {
   name: 'Plain',
@@ -58,7 +61,7 @@ const tallied: Instrument<Tally, Record<string, never>> = {
 describe('a trial edit entry for an instrument that serializes its state', () => {
   it('undoes and redoes to class instances, through serialize and deserialize', () => {
     const store = storeWith(tallied as Instrument, new Tally(1));
-    const entry = trialEditOf(recordOf(store), 'edit', store, tallied as Instrument);
+    const entry = trialEditOf(recordOf(store), 'edit', store);
     store.getState().updateTrialState('t', new Tally(2) as never);
     const undo = entry.invert();
     undo.apply(null);
@@ -68,4 +71,60 @@ describe('a trial edit entry for an instrument that serializes its state', () =>
     expect(stateOf(store)).toBeInstanceOf(Tally);
     expect((stateOf(store) as Tally).next()).toBe(3);
   });
+});
+
+it.each(['trial', 'instrument'])(
+  'undoes and redoes in the new runtime shape on %s history',
+  (owner) => {
+    const previous: Instrument = {
+      ...plain,
+      serialize: (state) => [...(state as { seen: Set<string> }).seen],
+      deserialize: (data) => ({ seen: new Set(data as string[]) }),
+    };
+    const current: Instrument = {
+      ...plain,
+      serialize: (state) => (state as { items: string[] }).items,
+      deserialize: (data) => ({ items: data as string[] }),
+    };
+    const store = storeWith(previous, { seen: new Set(['first']) });
+    const history = trialUndoHistory(10);
+    const instrumentHistory = trialHistoryOf(history);
+    const entry = trialEditOf(recordOf(store), 'edit', store);
+    if (owner === 'trial') {
+      history.recordEntry([entry], 'state.change');
+      store.getState().setTrialHistory('t', history);
+    } else {
+      instrumentHistory.record(entry, 'state.change');
+    }
+    store.getState().updateTrialState('t', { seen: new Set(['second']) });
+    store.getState().setInstruments([current]);
+    expect(stateOf(store)).toEqual({ items: ['second'] });
+    const hooks = store.getState().instrumentHooks();
+    const [saved] = serializeTrials(store.getState().trials, hooks.serializers, () => ({
+      data: owner === 'instrument' ? instrumentHistory.serialize?.() : undefined,
+    }));
+    const wire = owner === 'trial' ? saved?.undo?.trial : saved?.undo?.own;
+    const steps = owner === 'trial' ? wire : (wire as { history: unknown }).history;
+    expect(steps).toMatchObject({
+      undoStack: [{ forwardOps: [{ args: { before: { state: ['first'] } } }] }],
+    });
+    history.undo();
+    expect(stateOf(store)).toEqual({ items: ['first'] });
+    history.redo();
+    expect(stateOf(store)).toEqual({ items: ['second'] });
+  },
+);
+
+it.each([
+  { serialize: (state: unknown) => (state as { n: number }).n },
+  { deserialize: (data: unknown) => ({ n: data }) },
+])('keeps the live runtime state with a one-sided codec', (codec) => {
+  const store = storeWith({ ...plain, ...codec }, { n: 1 });
+  const entry = trialEditOf(recordOf(store), 'edit', store);
+  store.getState().updateTrialState('t', { n: 2 });
+  const undo = entry.invert();
+  undo.apply(null);
+  expect(stateOf(store)).toEqual({ n: 1 });
+  undo.invert().apply(null);
+  expect(stateOf(store)).toEqual({ n: 2 });
 });

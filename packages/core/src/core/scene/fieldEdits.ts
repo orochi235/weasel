@@ -111,10 +111,11 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       const node = requireNode(id);
       refuse(id, 'retarget');
       if (sameDependsOn(node.dependsOn, dependsOn)) return;
-      const data = foundHiddenRetargeted(node.data, node.dependsOn, dependsOn);
-      if (data === null) return void record('kit:setDependsOn', { id, from: node.dependsOn, to: dependsOn }, 'setDependsOn');
+      const to = dependsOn === undefined || dependsOn === 'children' ? dependsOn : [...dependsOn];
+      const data = foundHiddenRetargeted(node.data, node.dependsOn, to);
+      if (data === null) return void record('kit:setDependsOn', { id, from: node.dependsOn, to }, 'setDependsOn');
       batch('setDependsOn', () => {
-        record('kit:setDependsOn', { id, from: node.dependsOn, to: dependsOn }, 'setDependsOn');
+        record('kit:setDependsOn', { id, from: node.dependsOn, to }, 'setDependsOn');
         record('kit:setData', { id, from: node.data, to: data }, 'setDependsOn');
       });
     },

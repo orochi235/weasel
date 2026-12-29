@@ -7,6 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene } from './scene';
+import { unionOfChildren } from './kitRegistry';
 import { derivedDepOf, documentDepOf, documentPose, effectivePose } from './effectivePose';
 import { PATH_L, PATH_M, type Path, type PolygonPath } from '@weasel-js/geom';
 import type { DerivedDep, NodeId, RectPose } from './types';
@@ -243,4 +244,28 @@ describe('documentDepOf — the scene a dependency hands on', () => {
     expect(effectivePose(through, scene.get(a)!)).toEqual(box(0, 0));
     expect(effectivePose(derivedDepOf(scene, a)!.scene as typeof scene, scene.get(a)!)).toEqual(box(50, 0));
   });
+});
+
+it('reads its own committed route while drawing an effective route', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const mark = { kind: 'mark', layer: 'main', pose: box(0, 0), data: {} } as const;
+  const endpoint = scene.add(mark);
+  const committed = segment({ x: 0, y: 0 }, { x: 10, y: 0 });
+  const line = scene.add({
+    ...mark, dependsOn: [endpoint],
+    derivePath: (node, [dep]) => dep?.pose.x === 20 ? documentDepOf(scene, node.id)?.path ?? null : committed,
+  });
+  scene.overrides.set(endpoint, { pose: box(20, 0) });
+  expect(derivedDepOf(scene, line)?.path).toEqual(committed);
+});
+
+it('preserves the container’s own extra pose fields in an axis-aligned envelope', () => {
+  type LabeledPose = RectPose & { label: string };
+  const scene = createScene<object, 'main', LabeledPose>({ systemLayers: LAYERS });
+  const group = scene.add({
+    kind: 'group', layer: 'main', data: {}, dependsOn: 'children', derivePose: unionOfChildren,
+    pose: { ...box(0, 0), label: 'group', rotation: 1, transform: [1, 0, 1, 1] },
+  });
+  scene.add({ kind: 'mark', layer: 'main', parent: group, pose: { ...box(20, 30), label: 'child' }, data: {} });
+  expect(effectivePose(scene, scene.get(group)!)).toEqual({ ...box(20, 30), label: 'group' });
 });

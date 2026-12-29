@@ -1,9 +1,9 @@
-import { rectContainsPointHalfOpen, type Rect } from '@weasel-js/geom';
+import { pathContainsPoint, rectContainsPointHalfOpen, type Rect } from '@weasel-js/geom';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramLabelOf } from '../labelTrait';
 import { DIAGRAM_TRAIT_KEY } from '../trait';
 import {
-  childVerdict, scenePoseFrame, targetTransformOf, worldToLocal, type AnyScene, type CanDropIntoDep, type DropVerdict, type Scene,
+  childVerdict, scenePoseFrame, shownClipsAbove, targetTransformOf, worldToLocal, type AnyScene, type CanDropIntoDep, type DropVerdict, type Scene,
 } from '@weasel-js/core';
 import { poolAxisOf } from './containerStencils';
 import { regionAxisOf } from './laneStack';
@@ -82,6 +82,7 @@ export function diagramDropParentAt<TData, TLayer extends string, TPose>(
   const drawn = scene as unknown as AnyScene;
   const verdict = canDropInto ?? diagramCanDropInto(drawn);
   const frame = scenePoseFrame(drawn);
+  const clipsAbove = shownClipsAbove(drawn, (id) => frame.world(id));
   let best: string | null = null;
   for (const node of drawn.renderOrderNodes()) {
     const taker = diagramContainerOf(node)?.role;
@@ -89,6 +90,7 @@ export function diagramDropParentAt<TData, TLayer extends string, TPose>(
     const world = frame.world(node.id) as Rect;
     const p = worldToLocal(targetTransformOf(world), point.x, point.y);
     if (p === null || !rectContainsPointHalfOpen(bodyBox(world, regionHeaderOf(node)), p.x, p.y)) continue;
+    if (!clipsAbove(node.id).every((clip) => pathContainsPoint(clip, point.x, point.y))) continue;
     if (childVerdict(drawn, node.id, [], verdict) === true) best = node.id;
   }
   return best;

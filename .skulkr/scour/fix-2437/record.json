@@ -1,0 +1,185 @@
+{
+ "run": 2437,
+ "areas": [
+  {
+   "area": "font.outline.tables",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3b6fa9c69ff2bb171a63a5d2d9bae53bc61073d9",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposPairValue.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposPairValue.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposPairValue.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/cff2Outline.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cmapCheck.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/fontFiles.fixture.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/gposTable.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Unreadable PairSets suppress legacy kerning (scour) — fixed 4884ecb9bc",
+       "sha": "4884ecb9bc"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Truncated Coverage arrays suppress legacy kerning (scour) — fixed 4884ecb9bc",
+       "sha": "4884ecb9bc"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Truncated PairSets lose complete pairs (scour) — fixed 4884ecb9bc",
+       "sha": "4884ecb9bc"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Embedding uses ascent for missing cap height (scour) — fixed 348b0ddd7d",
+       "sha": "348b0ddd7d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Live lookups override a script’s explicit kerning disable (scour) — fixed 5fb5f507df",
+       "sha": "5fb5f507df"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] CFF2 FDSelect leaves glyphs without valid Font DICTs (scour) — fixed 4b5a5ef0f5",
+       "sha": "4b5a5ef0f5"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] CFF2 loads variation stores with data outside their declared length (scour) — fixed d88b30d33c",
+       "sha": "d88b30d33c"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Incomplete cmap headers pass validation (scour) — fixed 4c5c255a4c",
+       "sha": "4c5c255a4c"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Legacy kern fixtures omit sorting and search fields (scour) — fixed 7b9f6711af. Verified with a throwaway fixture check.",
+       "sha": "7b9f6711af"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Unsupported GPOS extension formats are read as PairPos (scour) — fixed 54dc153a07",
+       "sha": "54dc153a07"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Script kerning fixtures hardcode the second subtable offset (scour) — fixed 197b045e4f. Verified both fixture builders with a throwaway check.",
+       "sha": "197b045e4f"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2437-font.outline.tables-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5032,
+       "total": 5033
+      },
+      "gui": true,
+      "baseline": [
+       "apps/chart/src/exportCommands.test.tsx"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7234131000000001,
+     "minutes": 30.674766666666667
+    }
+   ]
+  }
+ ],
+ "commit": "3b6fa9c69ff2bb171a63a5d2d9bae53bc61073d9",
+ "on": "main",
+ "started": "2026-12-29T02:04:50.342Z"
+}

@@ -181,3 +181,10 @@ describe('loupe model: a pinned aim', () => {
     expect(onColorChange).toHaveBeenLastCalledWith('#000040');
   });
 });
+
+it('samples a restored pin under a visible lens that can read the artwork there', () => {
+  const { surface } = pannedSurface({ covers: () => true, samplesUnder: () => true, sample: () => '#112233' });
+  const loupe = createLoupeModel({ surface });
+  loupe.holdPin({ x: 20, y: 30 });
+  expect(loupe.color).toBe('#112233');
+});

@@ -125,3 +125,24 @@ describe('undoing an add whose node depends on itself', () => {
   });
 });
 
+
+it('owns dependency lists submitted by add and retarget', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const mark = { kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} } as const;
+  const first = scene.add(mark);
+  const second = scene.add(mark);
+  const draft = [first];
+  const reader = scene.add({ ...mark, dependsOn: draft });
+  draft.splice(0, 1, second);
+  expect(scene.get(reader)?.dependsOn).toEqual([first]);
+  scene.setDependsOn(reader, draft);
+  draft.splice(0, 1, first);
+  expect(scene.get(reader)?.dependsOn).toEqual([second]);
+  expect([...sceneDependentsOf(scene, second)]).toEqual([reader]);
+  scene.undo();
+  expect(scene.get(reader)?.dependsOn).toEqual([first]);
+  scene.redo();
+  expect(scene.get(reader)?.dependsOn).toEqual([second]);
+  scene.setDependsOn(reader, draft);
+  expect(scene.get(reader)?.dependsOn).toEqual([first]);
+});

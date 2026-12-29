@@ -72,34 +72,31 @@ function commitToggle<TLayer extends string>(
   });
 }
 
-/**
- * How many of `shown`, the siblings under `parent` a drag left behind, lie behind a drop at gap `at` of the list's
- * top level, where the page run's children are listed beside the other roots. A sibling is behind when its front-most
- * row there is at or past the gap; the run, whose rows are its children's, counts by the first of them.
- */
-function behindTopGap(
-  childrenOf: (id: NodeId) => readonly NodeId[],
-  roots: readonly NodeId[],
-  run: NodeId | null,
-  moved: ReadonlySet<string>,
-  parent: string | null,
-  shown: readonly NodeId[],
-  at: number,
-): number {
-  const owners: (NodeId | undefined)[] = [];
-  for (const root of [...roots].reverse()) {
-    if (root !== run) {
-      if (!moved.has(root)) owners.push(parent === null ? root : undefined);
-      continue;
-    }
-    for (const kid of [...childrenOf(root)].reverse()) {
-      if (!moved.has(kid)) owners.push(parent === null ? root : parent === run ? kid : undefined);
-    }
+function layerListOrder<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, run: NodeId | null, annotationLayers: ReadonlySet<string>,
+) {
+  const layers = new Map(scene.layers.map((layer, index) => [layer.id, index]));
+  const layerOf = (id: NodeId) => scene.get(id)?.layer;
+  const rank = (id: NodeId) => layers.get(layerOf(id)!) ?? -1;
+  const ordered = (ids: readonly NodeId[]) => [...ids].reverse().sort((a, b) => rank(b) - rank(a));
+  const belongs = (id: NodeId, layer: string | null) => {
+    const own = layerOf(id);
+    return layer === null ? !annotationLayers.has(own ?? '') : own === layer;
+  };
+  const siblings = (parent: NodeId | null) => parent === null ? scene.roots : scene.childrenOf(parent);
+  const under = (parent: NodeId | null, layer: string | null) =>
+    ordered(siblings(parent).filter((id) => belongs(id, layer)));
+  const roots = under(null, null);
+  const top = roots.flatMap((id) => id === run ? under(run, null) : [id]).sort((a, b) => rank(b) - rank(a));
+  const annotationRoots = new Map<string, NodeId[]>();
+  for (const layer of scene.layers) {
+    if (!annotationLayers.has(layer.id)) continue;
+    const roots = scene.nodesOnLayer(layer.id)
+      .filter((node) => node.parent === null || layerOf(node.parent) !== layer.id)
+      .map((node) => node.id).reverse();
+    annotationRoots.set(layer.id, roots);
   }
-  return shown.filter((id) => {
-    const first = owners.indexOf(id);
-    return first < 0 || first >= at;
-  }).length;
+  return { under, top, annotationRoots, rank, siblings };
 }
 
 /** The `<LayerList>` props `useSceneLayerList` answers. */
@@ -153,25 +150,25 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
   // on it would serve the order from before. The page run lists as what it holds,
   // and a page as a fixed row of what is on it: pages are edited through the page API.
   const run = pageRunOf(scene);
+  const order = layerListOrder(scene, run, onAnnotation);
   const pages = new Map(placedPagesOf(scene).map((page) => [page.id, page]));
-  const build = (ids: readonly NodeId[], extra: Partial<LayerListItem>): LayerListItem[] =>
-    [...ids].reverse().flatMap((id) => {
+  const build = (ids: readonly NodeId[], layer: string | null, extra: Partial<LayerListItem>): LayerListItem[] =>
+    ids.flatMap<LayerListItem>((id) => {
       const node = scene.get(id);
       if (!node) return [];
-      const kids = scene.childrenOf(id);
-      if (id === run) return build(kids, extra);
+      const kids = order.under(id, layer);
       const page = node.page === undefined ? undefined : pages.get(pageIdOf(scene, id)!);
       // A group or a page is a container even when empty, so the list still offers a drop into it; a mark lists
       // children only when it holds some.
       const container = node.kind === 'group' || page !== undefined;
-      const children = kids.length > 0 || container ? { children: build(kids, extra) } : {};
+      const children = kids.length > 0 || container ? { children: build(kids, layer, extra) } : {};
       if (page !== undefined) return [{ id, label: pageName(page, page.index), fixed: true, ...children }];
       return [{
         ...itemFor(node), ...extra, id, visible: node.hidden !== true, locked: node.locked === true, ...children,
       }];
     });
 
-  const content = build(scene.roots.filter((id) => !isAnnotation(id)), annotations ? { removable: false } : {});
+  const content = build(order.top, null, annotations ? { removable: false } : {});
   const annotationRows: LayerListItem[] = annotations
     ? [...annotationLayers].reverse().map((layer) => ({
       id: `${ANNOTATION_LAYER_ROW}${layer.id}`,
@@ -181,7 +178,7 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
       locked: layer.locked,
       removable: false,
       renamable: false,
-      children: build(scene.roots.filter((id) => scene.get(id)?.layer === layer.id), { nonPrinting: true }),
+      children: build(order.annotationRoots.get(layer.id) ?? [], layer.id, { nonPrinting: true }),
     }))
     : [];
   const picked = annotations?.picked ?? null;
@@ -189,7 +186,6 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
   // the top level's own parent for a drop there. `canMove` and `onReorder` both ask it, so they cannot disagree.
   const dropParent = (parentId: string | null, ids: readonly string[]): string | null =>
     annotationLayerOf(parentId) !== null ? null : (parentId ?? topParent(scene, run, ids));
-  const layerIndex = (layer: string | undefined): number => scene.layers.findIndex((l) => l.id === layer);
 
   return {
     items: [...annotationRows, ...content],
@@ -205,45 +201,7 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
       if (added !== undefined) return;
       selection.set([...withoutPageStructure(scene, ids.filter((id) => !isAnnotation(id) && !id.startsWith(ANNOTATION_LAYER_ROW)).map(asNodeId))]);
     },
-    canMove: ({ ids, parentId }) => {
-      if (ids.some((id) => id.startsWith(ANNOTATION_LAYER_ROW))) return false;
-      const into = dropLayer(parentId);
-      if (!ids.every((id) => (isAnnotation(id) ? scene.get(asNodeId(id))?.layer === into : into === null))) return false;
-      // The scene refuses a child on a layer below its parent's, so a drop that would put one there is refused here.
-      const parent = dropParent(parentId, ids);
-      if (parent === null) return true;
-      const floor = layerIndex(scene.get(asNodeId(parent))?.layer);
-      return ids.every((id) => {
-        const node = scene.get(asNodeId(id));
-        return node === undefined || node.parent === parent || layerIndex(node.layer) >= floor;
-      });
-    },
-    onReorder: ({ ids, parentId, index }) => {
-      // An annotation layer's row holds roots on that layer; it is no node of the scene.
-      const layer = annotationLayerOf(parentId);
-      const parent = dropParent(parentId, ids);
-      const moved = new Set(ids);
-      const left = (parent === null ? scene.roots : scene.childrenOf(asNodeId(parent))).filter((id) => !moved.has(id));
-      // `index` counts from the front among the rows the drag left behind, the annotation rows heading the top
-      // level among them; the rows shown stand for the siblings of the list's own level.
-      const shown = parentId !== null && layer === null
-        ? left
-        : left.filter((id) => (layer !== null ? scene.get(id)?.layer === layer : !isAnnotation(id)));
-      const at = parentId === null ? Math.max(0, index - annotationRows.length) : index;
-      const back = parentId === null && layer === null
-        ? behindTopGap((id) => scene.childrenOf(id), scene.roots.filter((id) => !isAnnotation(id)), run, moved, parent, shown, at)
-        : Math.max(0, shown.length - at);
-      const to = back < shown.length ? left.indexOf(shown[back]!) : shown.length > 0 ? left.indexOf(shown.at(-1)!) + 1 : left.length;
-      // A node from another container joins this one first, back to front as the scene orders children.
-      const joining = [...ids].reverse().flatMap((id) => {
-        const from = scene.get(asNodeId(id))?.parent ?? null;
-        return from === parent ? [] : [coreOps.reparent({ id, fromParentId: from, toParentId: parent })];
-      });
-      // The dragged rows land as one block in their list order, whichever of them joined: `ids` reads front to back,
-      // the scene back to front.
-      const order = [...left.slice(0, to), ...[...ids].reverse(), ...left.slice(to)];
-      commit([...joining, coreOps.setChildOrder({ orders: [{ parentId: parent, ids: order }] })], label);
-    },
+    ...layerListMoves(scene, order, dropParent, dropLayer, isAnnotation, annotationRows.length, commit, label),
     onVisibilityChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerVisible(layer, on),
       (id, on) => coreOps.setHidden({ id, from: scene.get(asNodeId(id))?.hidden === true, to: !on }), ['Show', 'Hide', 'Show Only']),
     onLockChange: (changes) => commitToggle(scene, commit, changes, (layer: TLayer, on) => scene.setLayerLocked(layer, on),
@@ -263,5 +221,91 @@ export function useSceneLayerList<TData, TLayer extends string, TPose>(
         if (annotations.picked === id) annotations.pick(null);
       },
     } : {}),
+  };
+}
+
+function layerListMoves<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  order: ReturnType<typeof layerListOrder<TData, TLayer, TPose>>,
+  dropParent: (parentId: string | null, ids: readonly string[]) => string | null,
+  dropLayer: (parentId: string | null) => string | null,
+  isAnnotation: (id: string) => boolean,
+  annotationCount: number,
+  commit: (ops: Op[], entry: string) => void,
+  label: string,
+): Pick<SceneLayerListProps, 'canMove' | 'onReorder'> {
+  const gap = ({ ids, parentId, index }: Parameters<SceneLayerListProps['canMove']>[0]) => {
+    const layer = annotationLayerOf(parentId);
+    const resolved = dropParent(parentId, ids);
+    const parent = resolved === null ? null : asNodeId(resolved);
+    const moved = new Set(ids);
+    const rows = layer !== null ? order.annotationRoots.get(layer) ?? []
+      : parentId === null ? order.top : order.under(parent, dropLayer(parentId));
+    const shown = rows.filter((id) => !moved.has(id));
+    const at = parentId === null ? Math.max(0, index - annotationCount) : index;
+    return { parent, moved, shown, at, layer };
+  };
+
+
+  return {
+    canMove: (move) => {
+      const { ids, parentId } = move;
+      if (ids.some((id) => id.startsWith(ANNOTATION_LAYER_ROW))) return false;
+      const into = dropLayer(parentId);
+      if (!ids.every((id) => (isAnnotation(id) ? scene.get(asNodeId(id))?.layer === into : into === null))) return false;
+      const { parent, shown, at, layer } = gap(move);
+      if (parentId === null && move.index < annotationCount) return false;
+      const floor = parent === null ? -1 : order.rank(parent);
+      if (parent !== null && scene.isLocked(parent)) return false;
+      const front = shown[at - 1];
+      const back = shown[at];
+      if (front !== undefined && back !== undefined && order.rank(front) === order.rank(back)) {
+        const owner = (id: NodeId) => scene.get(id)?.parent === parent ? id
+          : scene.ancestorsOf(id).find((ancestor) => scene.get(ancestor)?.parent === parent);
+        const frontOwner = owner(front);
+        if (frontOwner !== undefined && frontOwner === owner(back)) return false;
+      }
+      return ids.every((id, index) => {
+        const target = asNodeId(id);
+        const node = scene.get(target);
+        const rank = order.rank(target);
+        return node !== undefined && !scene.isLocked(target)
+          && (layer === null || node.parent === null)
+          && rank >= floor
+          && (index === 0 || order.rank(asNodeId(ids[index - 1]!)) >= rank)
+          && (front === undefined || rank <= order.rank(front))
+          && (back === undefined || rank >= order.rank(back));
+      });
+    },
+    onReorder: (move) => {
+      const { ids } = move;
+      const { parent, moved, shown, at } = gap(move);
+      const left = order.siblings(parent).filter((id) => !moved.has(id));
+      const peers = new Set(left);
+      const owner = (id: NodeId): NodeId | undefined => peers.has(id) ? id
+        : scene.ancestorsOf(id).find((ancestor) => peers.has(ancestor));
+      const before = shown.slice(0, at);
+      const after = shown.slice(at);
+      const byLayer = new Map<number, string[]>();
+      for (const id of [...ids].reverse()) {
+        const rank = order.rank(asNodeId(id));
+        const block = byLayer.get(rank);
+        if (block) block.push(id);
+        else byLayer.set(rank, [id]);
+      }
+      const next: string[] = [...left];
+      for (const [rank, block] of byLayer) {
+        const front = before.filter((id) => order.rank(id) === rank).map(owner).filter((id) => id !== undefined).at(-1);
+        const back = after.filter((id) => order.rank(id) === rank).map(owner).find((id) => id !== undefined);
+        const to = back !== undefined ? next.indexOf(back) + 1 : front !== undefined ? next.indexOf(front) : next.length;
+        next.splice(to, 0, ...block);
+      }
+      // A node from another container joins this one first, back to front as the scene orders children.
+      const joining = [...ids].reverse().flatMap((id) => {
+        const from = scene.get(asNodeId(id))?.parent ?? null;
+        return from === parent ? [] : [coreOps.reparent({ id, fromParentId: from, toParentId: parent })];
+      });
+      commit([...joining, coreOps.setChildOrder({ orders: [{ parentId: parent, ids: next }] })], label);
+    },
   };
 }

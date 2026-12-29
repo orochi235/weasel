@@ -1,10 +1,6 @@
 /**
  * The container trait: what makes a core `GroupNode` a diagram container,
  * a pool, or one of a pool's lanes, and where its header is.
- *
- * A container's title is a text child in its header, named
- * `<container id>/title`. The layouts find it by that name, because a layout
- * strategy sees only ids and poses.
  */
 import type { ClusterInset } from '../cluster';
 import type { Outline } from '../outline';
@@ -89,8 +85,24 @@ export function regionHeaderOf(node: { data: unknown; layout?: unknown }): Conta
   return typeof node.layout === 'object' && node.layout !== null ? LAYOUT_HEADER.get(node.layout) : undefined;
 }
 
-/** The id of a container's title node. */
+/** The initial id assigned when building a region's title. */
 export const titleIdOf = (containerId: string): string => `${containerId}/title`;
+
+/** Find the marked title among a region's children. Older scenes use the title's original id. */
+export function findRegionTitle<T>(
+  region: string, children: readonly T[], idOf: (child: T) => string, dataOf: (child: T) => unknown,
+): T | undefined {
+  const legacy = titleIdOf(region);
+  return children.find((child) => (dataOf(child) as { regionTitle?: unknown } | null | undefined)?.regionTitle === true)
+    ?? children.find((child) => idOf(child) === legacy);
+}
+
+/** The title child of a region in a scene, if it has one. */
+export function regionTitleId<T extends string>(
+  scene: { childrenOf(id: never): readonly T[]; get(id: never): { data: unknown } | undefined }, region: string,
+): T | undefined {
+  return findRegionTitle(region, scene.childrenOf(region as never), (id) => id, (id) => scene.get(id as never)?.data);
+}
 
 /** The header strip of a container at `bounds`; null with no header. */
 export function headerBox(bounds: Rect, header: ContainerHeader | undefined): Rect | null {

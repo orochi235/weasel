@@ -187,6 +187,39 @@ describe('useActionsPropResolver', () => {
     expect(reg!.reflection!.entries().find((e) => e.key === 'tool.sides')!.shadowed).toHaveLength(2);
   });
 
+  it('inherits from an outer registration that shadows another still-held action', () => {
+    const prop = { 'tool.sides': { label: 'Canvas' } };
+    const scopes = new Map<boolean, ActionsRegistry>();
+    function Probe({ inner = false }: { inner?: boolean }) {
+      const reg = useActionsRegistry()!;
+      scopes.set(inner, reg);
+      useActionsPropResolver(inner ? prop : undefined, []);
+      return null;
+    }
+    render(<ActionsProvider><Probe /><InputScope><Probe inner /></InputScope></ActionsProvider>);
+    const outer = scopes.get(false)!;
+    const inner = scopes.get(true)!;
+    const old = action('tool.sides', 'Outer');
+    const newer = { ...action('tool.sides', 'Replacement'), invoker: { ...old.invoker } } as Action;
+    outer.register(old);
+    const off = outer.register(newer);
+    const shown = () => inner.reflection!.entries().find((e) => e.key === 'tool.sides')?.value.invoker;
+    expect(shown()).toBe(newer.invoker);
+    off();
+    expect(shown()).toBe(old.invoker);
+  });
+
+  it('keeps the same full merge and its settings through a mute', () => {
+    const base = { ...action('tool.sides', 'Outer'), settings: { fields: [] } } as unknown as Action;
+    const { reg } = mount({ 'tool.sides': action('tool.sides', 'Canvas') }, base);
+    const shown = () => reg().reflection!.entries().find((e) => e.key === 'tool.sides')?.value;
+    const merged = shown();
+    const off = reg().mute('tool.sides');
+    expect(shown()).toBe(merged);
+    off();
+    expect(shown()?.settings).toBe(base.settings);
+  });
+
   it("re-merges onto an outer scope's action when that scope registers it anew", () => {
     const forCanvas = { 'tool.sides': { label: 'Mine' } };
     const Outer = ({ run }: { run: () => void }) => {

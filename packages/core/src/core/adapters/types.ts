@@ -66,6 +66,15 @@ export interface SnapTarget<TPose = unknown> {
  * bottom first.
  */
 
+/** What a rewinding pose move reads of a history, to follow the entry it recorded. */
+export interface PoseAnimationHistory {
+  /** The id of the last applied entry. */
+  lastApplied(): string | undefined;
+  isApplied(id: string): boolean;
+  /** The number of applied history entries. */
+  index(): number;
+}
+
 /** Narrow adapter for move. */
 export interface MoveAdapter<TNode extends { id: string }, TPose> {
   getNode(id: string): TNode | undefined;
@@ -93,6 +102,12 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   /** Optional. Runs `fn`, whose writes through this adapter go unrecorded. An animation that writes
    *  `setPose` each frame writes through it, so the op it records is the move's only history. */
   untracked?<T>(fn: () => T): T;
+  /** Optional history access for rewinding pose moves. */
+  poseHistory?: PoseAnimationHistory;
+  /** Optional stored pose, without display overrides, or undefined if the node is absent. */
+  getDocumentPose?(id: string): TPose | undefined;
+  /** Optional geometry used by pose animations when the caller supplies none. */
+  poseDescriptor?: PoseDescriptor<TPose>;
   /** Optional. The animation target of node `id`'s pose, the same one on
    *  every call, so everything animating the node adds; `descriptor` supplies
    *  its axes the first time. `tweenPose`, `springPose`, and `momentum` move

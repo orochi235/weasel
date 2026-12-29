@@ -6,11 +6,13 @@ import { useElementEffect } from './useElementEffect';
 
 /** Where a client point is in the world and which view it is over, or `null`
  *  when no world point is there: an area the surface does not map, or a surface
- *  whose camera has not mounted. A `null` clears what this pointer published. */
+ *  whose camera has not mounted. A `null` clears what this pointer published.
+ *  A release resolves at the cursor without any press pin. */
 export type LocatePointer = (
   pointerId: number,
   clientX: number,
   clientY: number,
+  released?: boolean,
 ) => NonNullable<PointerWorldPos> | null;
 
 /**
@@ -37,6 +39,6 @@ export function usePublishPointer(
   const locateRef = useLatest(locate);
   useElementEffect(() => (store ? elementRef.current : null), (el) => {
     if (!store) return;
-    return arbiterOf(store).add(el, (e) => locateRef.current(e.pointerId, e.clientX, e.clientY));
+    return arbiterOf(store).add(el, (e, released) => locateRef.current(e.pointerId, e.clientX, e.clientY, released));
   }, [store, locateRef]);
 }

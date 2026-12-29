@@ -17,7 +17,7 @@ describe('ColorField naming', () => {
   it('is named "Color" with no label', () => {
     render(field());
     expect(swatch()).toHaveAttribute('aria-label', 'Color');
-    expect(names()).toEqual(['Clear Color', 'Opacity']);
+    expect(names()).toEqual(['Clear Color', 'Color opacity']);
   });
 
   it('takes its name from a label outside it, and names its other parts after it', () => {

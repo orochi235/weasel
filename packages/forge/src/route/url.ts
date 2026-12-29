@@ -1,6 +1,5 @@
 import { isConfigSegment } from '../configSegment';
-import { encodeKnob } from './encodeKnob';
-import { codecOf, decodeKnob, encodeLeafValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
+import { codecOf, decodeKnob, encodeClearedLeaf, encodeLeafValue, encodeLinkValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
@@ -99,7 +98,7 @@ export function sameKnob(a: unknown, b: unknown, keepUndefinedFields = false): b
     const array = Array.isArray(x);
     if (array ? !Array.isArray(y) : !isPlainObject(x) || !isPlainObject(y) || Array.isArray(y)) {
       return x !== null && y !== null && typeof x === 'object' && typeof y === 'object' &&
-        isCloneBuiltin(x) && isCloneBuiltin(y) && same(taggedClone(x), taggedClone(y));
+        isCloneBuiltin(x) && isCloneBuiltin(y) && same(taggedClone(x, 'contents'), taggedClone(y, 'contents'));
     }
     const xo = x as Record<string, unknown>;
     const yo = y as Record<string, unknown>;
@@ -129,13 +128,14 @@ export const sameLeafValue = (leaf: KnobLeaf, a: unknown, b: unknown): boolean =
 
 /**
  * The knob params for `config`: one per leaf whose value differs from its default, keyed by dotted path, in schema
- * order. A leaf absent from `config` is at its default; a cleared one is an empty param.
+ * order. A leaf absent from `config` is at its default. A clear uses an empty param unless an enum offers it as a choice.
  */
 export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, config: unknown): Record<string, string> {
   const params: Record<string, string> = {};
   for (const { path, leaf } of knobPaths(schema)) {
     if (isClearedKnob(config, path, leaf)) {
-      setOwn(params, path, '');
+      const encoded = encodeClearedLeaf(leaf);
+      if (encoded !== undefined) setOwn(params, path, encoded);
       continue;
     }
     const value = configValueAt(config, path);
@@ -166,7 +166,8 @@ export function paramsToKnobs(
 
 /**
  * A link to a story at a given state, for a host that has no schema to hand: each knob is a dotted path and a value,
- * encoded by its own type. `params` adds workshop params, such as `t`.
+ * encoded by its own type. Strings ambiguous with JSON are marked so either kind of reader gets the literal string.
+ * `params` adds workshop params, such as `t`.
  */
 export function storyHref(
   story: string,
@@ -175,7 +176,7 @@ export function storyHref(
 ): string {
   const encoded: Record<string, string> = {};
   for (const [path, value] of Object.entries(knobs)) {
-    const raw = encodeKnob(value);
+    const raw = encodeLinkValue(value);
     if (raw !== undefined && isKnobParam(path)) setOwn(encoded, path, raw);
   }
   return formatRoute({ story, params: { ...encoded, ...reservedParams(params) } });

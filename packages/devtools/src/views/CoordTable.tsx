@@ -19,6 +19,7 @@ export interface CoordEntry {
   view: { x: Coord; y: Coord; scaleX: Coord; scaleY: Coord } | null;
   world: { x: Coord; y: Coord };
   fallback: boolean;
+  via?: 'canvas' | 'override' | 'fallback';
 }
 
 const DISPLAY_LIMIT = 100;
@@ -33,7 +34,7 @@ const COLUMNS: readonly { id: string; header: string; pair(e: CoordEntry): Pair 
   { id: 'client', header: 'Client', pair: (e) => [e.clientX, e.clientY, 1] },
   { id: 'canvas', header: 'Canvas', pair: (e) => (e.rect ? [e.rect.left, e.rect.top, 1] : '') },
   { id: 'world', header: 'World', pair: (e) => [e.world.x, e.world.y, 1] },
-  { id: 'scale', header: 'Scale', pair: (e) => (e.fallback || !e.view ? 'fallback' : [e.view.scaleX, e.view.scaleY, 3]) },
+  { id: 'scale', header: 'Scale', pair: (e) => (e.via === 'override' ? 'override' : e.fallback || !e.view ? 'fallback' : [e.view.scaleX, e.view.scaleY, 3]) },
   { id: 'offset', header: 'Offset', pair: (e) => (e.view ? [e.view.x, e.view.y, 1] : '') },
 ];
 

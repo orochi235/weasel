@@ -1,3 +1,7 @@
+import { sentPart, withUnsent } from '../csf/portSafe';
+import { decodeJson, encodeJson } from './knobJson';
+import { pref, type PrefObject } from '@weasel-js/prefs-schema';
+import { describeSchema, schemaFromDescription } from '../protocol/schema';
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
 import { argsToSchema } from '../csf/argsToSchema';
@@ -381,4 +385,66 @@ describe('a story key starting with $', () => {
     expect(paramsToKnobs(dollar, { $tint: 'green' })).toEqual({ $tint: 'green' });
     expect(knobParams({ $tint: 'x', '$globals.mode': 'dark', t: '1' })).toEqual({ $tint: 'x' });
   });
+});
+
+it('keeps named array fields in linked JSON knobs', () => {
+  const value = Object.assign(['Open'], { '01': undefined, title: 'Menu' });
+  expect(decodeJson(encodeJson(value)!)).toEqual(value);
+  expect(encodeJson([1, 2])).toBe('[1,2]');
+
+  const open = () => 'open';
+  const close = () => 'close';
+  const rows = [['Open', open], ['Close', close]];
+  const edited = (sentPart(rows)?.value as [unknown[], unknown[]]).reverse();
+  edited[0][0] = 'Dismiss';
+  const leaf = f.list([], f.list([], f.custom('json', null)));
+  const linked = decodeKnob(encodeKnob(edited)!, leaf);
+  expect(linked).toBeDefined();
+  expect(withUnsent(linked?.value, rows)).toEqual([['Dismiss', close], ['Open', open]]);
+});
+
+it('keeps named array fields when an entry is held to its range', () => {
+  const leaf = { kind: 'list', default: [], annotations: { item: pref.number('Width', 1, { max: 10 }) } };
+  const linked = encodeJson(Object.assign([20, 5], { title: 'Widths' }))!;
+  expect(decodeKnob(linked, leaf)).toEqual({ value: Object.assign([10, 5], { title: 'Widths' }) });
+});
+
+it('accepts bounds in a public number knob literal', () => {
+  expect(decodeKnob('20', { kind: 'number', default: 5, annotations: { min: 1, max: 10 } })).toEqual({ value: 10 });
+});
+
+it('keeps scalar storage for object knobs in both document and isolated stories', () => {
+  const stroke: PrefObject = {
+    kind: 'object', name: 'Stroke', description: '', default: { paint: '#000000', width: 1 },
+    children: { paint: pref.string('Paint', '#000000'), width: pref.number('Width', 1, { max: 10 }) },
+    fromScalar: (held) => ({ paint: held, width: held === 'wide' ? 20 : 1 }),
+  };
+  const schema = f.prefs(pref.section('Drawing', { stroke }));
+  const rebuilt = schemaFromDescription(describeSchema(schema), { hidden: () => false, errors: () => [] });
+  for (const candidate of [schema, rebuilt]) {
+    const config = { stroke: '#ff0000' };
+    expect(paramsToKnobs(candidate, knobsToParams(candidate, config))).toEqual(config);
+  }
+  expect(paramsToKnobs(schema, { stroke: '"wide"' })).toEqual({ stroke: { paint: 'wide', width: 10 } });
+  expect(decodeKnob('"#ff0000"', f.object({ paint: f.string('#000000') }))).toBeUndefined();
+});
+
+it.each([['', 'Small'], ['Medium', 'Small']])('keeps a clear separate from the choices %j and %j', (first, second) => {
+  const base = f.schema({ size: f.enum(second, [first, second]) });
+  const described = describeSchema(base);
+  const size = described.nodes.size;
+  if (!size || size.branch) throw new Error('Expected a size knob');
+  size.annotations.clearable = true;
+  const schema = schemaFromDescription(described, { hidden: () => false, errors: () => [] });
+  for (const size of [first, undefined]) {
+    const params = knobsToParams(schema, { size });
+    expect(paramsToKnobs(schema, params)).toStrictEqual({ size });
+  }
+});
+
+it('reads an empty-string selection in a clearable preference enum whose default is unset', () => {
+  const schema = f.prefs(pref.section('Sizing', {
+    size: { ...pref.enum('Size', 'Small', ['Small', '']), clearable: true, default: undefined },
+  }));
+  expect(paramsToKnobs(schema, knobsToParams(schema, { size: '' }))).toStrictEqual({ size: '' });
 });

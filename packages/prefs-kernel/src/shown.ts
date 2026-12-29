@@ -10,7 +10,7 @@ import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefKindOf } from './kinds';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefStringHeld } from './repair';
-import type { PrefBoolean, PrefEnum, PrefLeaf, PrefObject, PrefString } from './schema';
+import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefString } from './schema';
 
 type Siblings = Record<string, unknown> | undefined;
 
@@ -21,8 +21,8 @@ export const prefVariantField = (value: unknown, tag: string): unknown =>
 /** What the control over `leaf` shows for `stored`: what its `encoding` reads it as, else `stored` itself.
  *  `siblings` is the object the leaf is a field of. */
 export function prefDecodedValue(leaf: PrefLeaf, stored: unknown, siblings?: Record<string, unknown>): unknown {
-  if (leaf.kind !== 'boolean' && leaf.kind !== 'enum') return stored;
-  const { encoding } = leaf as PrefBoolean | PrefEnum;
+  if (leaf.kind !== 'boolean' && leaf.kind !== 'enum' && leaf.kind !== 'number') return stored;
+  const { encoding } = leaf as PrefBoolean | PrefEnum | PrefNumber;
   return encoding ? (encoding.read as (stored: unknown, siblings: Siblings) => unknown)(stored, siblings) : stored;
 }
 

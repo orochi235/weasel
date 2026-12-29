@@ -1,3 +1,4 @@
+import { NESTING_LIMIT } from '../read/nestingLimit';
 import { getOwn } from '@weasel-js/registry';
 import { describe, it, expect } from 'vitest';
 import { parseSvg, serializeSvg } from '../index';
@@ -231,4 +232,49 @@ it('preserves whitespace between metadata children according to inherited xml:sp
   const xml = serializeSvg(nodes, { namespaces, documentMeta });
   expect(xml).toContain(kept);
   expect(xml).toContain(folded.replace('</m:word> <m:word>', '</m:word><m:word>'));
+});
+
+describe('metadata text across saves', () => {
+  const namespaces = { m: 'urn:metadata' };
+  const save = (body: string, rootAttrs = ''): string => {
+    const parsed = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:m="urn:metadata" xmlns:u="urn:unknown" ${rootAttrs}>${body}</svg>`, { namespaces });
+    return serializeSvg(parsed.nodes, { namespaces, documentMeta: parsed.documentMeta });
+  };
+
+  it('keeps a nonbreaking space between identically named children', () => {
+    expect(save('<m:label><m:w>A</m:w>&#160;<m:w>B</m:w></m:label>')).toContain('</m:w>\u00a0<m:w>');
+  });
+
+  it('keeps preserved whitespace around a discarded child', () => {
+    expect(save('<m:label xml:space="preserve"> <u:item/> </m:label>')).toContain('>  </m:label>');
+  });
+
+  it('keeps inherited space preservation when saved again', () => {
+    const once = save('<m:label><m:w>A</m:w> <m:w>B</m:w></m:label>', 'xml:space="preserve"');
+    const parsed = parseSvg(once, { namespaces });
+    expect(serializeSvg(parsed.nodes, { namespaces, documentMeta: parsed.documentMeta })).toContain('</m:w> <m:w>');
+  });
+
+  it('keeps text on both sides of children past the nesting limit', () => {
+    const wrap = '<m:level>'.repeat(NESTING_LIMIT - 1);
+    const end = '</m:level>'.repeat(NESTING_LIMIT - 1);
+    expect(save(`${wrap}<m:label>Before<m:cut/>between<m:cut/>after</m:label>${end}`)).toContain('<m:label>Beforebetweenafter</m:label>');
+  });
+});
+
+it('keeps one attribute per expanded name when namespace aliases collide', () => {
+  const namespaces = { a: 'urn:status', b: 'urn:status' };
+  const warnings: string[] = [];
+  const xml = serializeSvg([], {
+    namespaces, onWarn: (message) => warnings.push(message),
+    documentMeta: {
+      a: { attrs: { status: 'first' }, elements: { label: [{ attrs: { 'b:status': 'preferred', 'a:status': 'first' } }] } },
+      b: { attrs: { status: 'preferred' } },
+    },
+  });
+  const parsed = parseSvg(xml, { namespaces });
+  expect(parsed.warnings).toEqual([]);
+  expect(parsed.documentMeta?.b?.attrs?.status).toBe('preferred');
+  expect(parsed.documentMeta?.b?.elements?.label[0]?.attrs).toEqual({ 'b:status': 'preferred' });
+  expect(warnings.some((message) => message.includes('status'))).toBe(true);
 });

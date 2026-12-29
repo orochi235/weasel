@@ -3,7 +3,7 @@
  * the next. A no-op returns the data it was given, so a caller can tell
  * nothing changed by identity.
  */
-import { createdHeads, flatSteps } from './columns';
+import { effectiveCreates, idleDeactivates } from './columns';
 import type { SeqFragment, SeqStep, SeqTextTarget, SequenceData, StepPlace } from './types';
 
 /** Whether two places are in the same list. */
@@ -104,25 +104,61 @@ export function withList(steps: readonly SeqStep[], parent: StepPlace['parent'],
   });
 }
 
-/** How many of each participant's `create`s draw no head: all of them where a step above draws on it, else all but the first. */
-function idleCreates(data: SequenceData): Map<string, number> {
-  const created = createdHeads(data);
-  const idle = new Map<string, number>();
-  for (const s of flatSteps(data.steps)) {
-    if (s.kind === 'create') idle.set(s.participant, (idle.get(s.participant) ?? (created.has(s.participant) ? -1 : 0)) + 1);
-  }
-  return idle;
+type MarkKind = 'create' | 'deactivate';
+
+type MarkEffects = Map<SeqStep, boolean[]>;
+
+function markEffects(data: SequenceData, kind: MarkKind): Map<string, MarkEffects> {
+  const creates = kind === 'create' ? effectiveCreates(data) : undefined;
+  const idle = kind === 'deactivate' ? idleDeactivates(data) : undefined;
+  const lists = new Map<string, MarkEffects>();
+  let at = -1;
+  const visit = (steps: readonly SeqStep[], key: string) => {
+    const effects: MarkEffects = new Map();
+    for (const step of steps) {
+      at++;
+      if (step.kind === 'fragment') {
+        step.sections.forEach((section, index) => visit(section.steps, JSON.stringify([step.id, index])));
+      } else if (step.kind === kind) {
+        const active = creates === undefined ? !idle!.has(at) : creates.get(step.participant) === at;
+        const occurrences = effects.get(step);
+        if (occurrences === undefined) effects.set(step, [active]);
+        else occurrences.push(active);
+      }
+    }
+    if (effects.size > 0) lists.set(key, effects);
+  };
+  visit(data.steps, '');
+  return lists;
 }
 
-/**
- * `after`, or `before` where the edit between them leaves a `create` drawing no head that drew one, or adds one that
- * draws none: below a step that draws on its participant, or below another `create` of it. Those already idle in
- * `before`, as imported data may hold, refuse nothing.
- */
+/** Whether every formerly effective mark still draws, and every new creation draws a head. */
+function keepsMarks(before: SequenceData, after: SequenceData, kind: MarkKind): boolean {
+  if (before === after) return true;
+  const next = markEffects(after, kind);
+  const previous = markEffects(before, kind);
+  for (const [key, marks] of previous) {
+    const now = next.get(key);
+    for (const [mark, effects] of marks) {
+      if (effects.some((active, at) => active && now?.get(mark)?.[at] !== true)) return false;
+    }
+  }
+  if (kind === 'deactivate') return true;
+  for (const [key, marks] of next) {
+    const was = previous.get(key);
+    for (const [mark, effects] of marks) {
+      if (!effects.slice(was?.get(mark)?.length ?? 0).every(Boolean)) return false;
+    }
+  }
+  return true;
+}
+
 export function keepingCreates(before: SequenceData, after: SequenceData): SequenceData {
-  if (after === before) return before;
-  const was = idleCreates(before);
-  return [...idleCreates(after)].some(([id, count]) => count > (was.get(id) ?? 0)) ? before : after;
+  return keepsMarks(before, after, 'create') ? after : before;
+}
+
+function keepingMarks(before: SequenceData, after: SequenceData): SequenceData {
+  return keepsMarks(before, after, 'create') && keepsMarks(before, after, 'deactivate') ? after : before;
 }
 
 const contains = (step: SeqStep, id: string): boolean =>
@@ -148,7 +184,7 @@ export function moveStep(data: SequenceData, id: string, to: StepPlace): Sequenc
   const removed = withList(data.steps, from.parent, (list) => list.filter((_, i) => i !== from.index));
   const index = within && to.index > from.index ? to.index - 1 : to.index;
   const steps = withList(removed, to.parent, (list) => [...list.slice(0, index), step, ...list.slice(index)]);
-  return keepingCreates(data, { ...data, steps });
+  return keepingMarks(data, { ...data, steps });
 }
 
 /**
@@ -165,8 +201,9 @@ export function settleBoxMembership(data: SequenceData, id: string): SequenceDat
   const left = boxOf(data.participants[at - 1]?.id);
   const right = boxOf(data.participants[at + 1]?.id);
   const own = boxOf(id);
+  const hasOther = data.participants.some((p) => p.id !== id && boxOf(p.id) === own);
   const into = left !== undefined && left === right ? left
-    : own !== undefined && (left === own || right === own || own.members.length === 1) ? own
+    : own !== undefined && (left === own || right === own || !hasOther) ? own
     : undefined;
   if (into === own) return data;
   const boxes = data.boxes.flatMap((b) => {
@@ -196,7 +233,7 @@ export function moveParticipant(data: SequenceData, id: string, index: number): 
 export function reconnectMessage(data: SequenceData, id: string, end: 'from' | 'to', participant: string): SequenceData {
   const step = findStep(data.steps, id);
   if (step?.kind !== 'message' || step[end] === participant || !data.participants.some((p) => p.id === participant)) return data;
-  return keepingCreates(data, { ...data, steps: mapSteps(data.steps, (s) => (s === step ? { ...step, [end]: participant } : s)) });
+  return keepingMarks(data, { ...data, steps: mapSteps(data.steps, (s) => (s === step ? { ...step, [end]: participant } : s)) });
 }
 
 /** `data` with `target`'s text set to `text`. Empty text clears a label; a note keeps its text as given. */

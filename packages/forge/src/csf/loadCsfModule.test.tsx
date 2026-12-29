@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { answerSchema } from '../protocol/schema';
+import { storyDossier } from '../shell/info/dossier';
+import { StoryRoleContext } from './argsContext';
+import { useArgs } from './shims/preview-api';
 import { API_EXPORT } from '../story/api';
 import type { LoadedStory, StoryContext } from '../story/types';
 import { loadCsfModule } from './loadCsfModule';
@@ -47,12 +51,12 @@ describe('loadCsfModule', () => {
     const stories = loadCsfModule(
       {
         default: { title: 'ui/Button', excludeStories: /^helper/ },
-        Primary: {},
         Named: { name: 'A named one' },
         Legacy: { storyName: 'Old name' },
+        Primary: {},
         helperData: {},
         notAStory: 42,
-        __namedExportsOrder: ['Primary', 'Named', 'Legacy'],
+        __namedExportsOrder: ['Primary', 'missing', 'Named'],
       },
       'ui/Button',
     );
@@ -274,6 +278,22 @@ describe('loadCsfModule', () => {
     expect(loadCsfModule({ default: { title: 'ui/L' }, A: {} }, AUTO_TITLE)[0]?.layout).toBe('padded');
   });
 
+  it('takes isolation only from the meta or story', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const project = { forge: { isolate: 'project reason' } };
+      expect(loadCsfModule({ A: {}, B: {} }, AUTO_TITLE, project).map((s) => s.isolate)).toEqual([null, null]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const meta = { parameters: { forge: { isolate: 'meta reason' } } };
+      const cleared = { parameters: { forge: { isolate: null } } };
+      expect(loadCsfModule({ default: meta, A: {}, B: cleared }, AUTO_TITLE, project).map((s) => s.isolate))
+        .toEqual(['meta reason', null]);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('takes isolate from parameters.forge.isolate when it is a string', () => {
     const stories = loadCsfModule(
       {
@@ -406,13 +426,50 @@ describe('loadCsfModule', () => {
       expect(story?.config.nodes.disabled).toBeUndefined();
     });
 
-    it('are left out of a story whose render takes no args', () => {
+    it('stay hidden for a render that reads no args', () => {
       const [fixed, taking] = loadCsfModule(
         { default: {}, Fixed: { render: (/* static */) => null }, Taking: { render: (_args: unknown) => null }, __forgeArgTypes },
         AUTO_TITLE,
       );
-      expect(kinds(fixed)).toEqual({});
+      const story = fixed!;
+      const config = story.config.defaults();
+      show(story);
+      expect(kinds(story)).toEqual({ disabled: 'boolean', size: 'enum' });
+      expect(answerSchema(story.config, config).hidden).toEqual(['disabled', 'size']);
+      const entry = { id: story.id, title: story.title, name: story.name, exportName: story.exportName, file: 'Fixed.stories.tsx' };
+      const instrument = { name: story.id, config: story.config, initialState: () => null, render: () => null };
+      expect(storyDossier({ entry, instrument, config }).args).toEqual([]);
       expect(kinds(taking)).toEqual({ disabled: 'boolean', size: 'enum' });
+    });
+
+    it.each([false, true])('reveals inferred controls when useArgs is called in a child (%s)', (inChild) => {
+      function ReadArgs() {
+        useArgs();
+        return null;
+      }
+      function Parent() {
+        return <ReadArgs />;
+      }
+      const [story] = loadCsfModule({
+        A: { render: inChild ? Parent : ReadArgs, argTypes: { size: { if: { arg: 'disabled' } } } },
+        __forgeArgTypes,
+      }, AUTO_TITLE);
+      const loaded = story!;
+      const ctx = ctxFor(loaded);
+      const stop = vi.fn();
+      const off = loaded.answers!.subscribe(null, stop);
+      const before = loaded.answers!.version(null);
+      const copy = render(<StoryRoleContext.Provider value="copy"><Harness story={loaded} ctx={ctx} /></StoryRoleContext.Provider>);
+      expect(loaded.answers!.version(null)).toBe(before);
+      copy.unmount();
+      const mounted = show(loaded, ctx);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(loaded.answers!.version(null)).not.toBe(before);
+      expect(answerSchema(loaded.config, ctx.config).hidden).toEqual(['size']);
+      expect(answerSchema(loaded.config, { disabled: true }).hidden).toEqual([]);
+      mounted.unmount();
+      expect(answerSchema(loaded.config, ctx.config).hidden).toEqual(['disabled', 'size']);
+      off();
     });
 
     it('are kept for a render whose args are a default or a rest parameter', () => {

@@ -62,6 +62,31 @@ describe('registerMarker', () => {
 });
 
 describe('createViewMarkerRegistry', () => {
+  it.each([
+    { rect: { x: 0, y: 0, width: 200, height: 100 }, clip: { x: 0, y: 0, width: 100, height: 100 } },
+    { rect: { x: -100, y: 0, width: 200, height: 100 } },
+    { rect: { x: 0, y: 0, width: 200, height: 100 }, within: [{ x: 0, y: 0, width: 100, height: 100 }] },
+    { rect: { x: 0, y: 0, width: 100, height: 100 }, shape: 'round' as const },
+  ])('leaves marker interior presses to the view when the marker fills its visible frame', (frame) => {
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const registry = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
+      host: { aimOf: () => null, setAim: () => false, canSetAim: () => false },
+      surface: () => ({ view: () => view, dims: () => ({ width: 400, height: 300 }) }),
+      resolve: () => ({ id: 'pip', view, ...frame }),
+      changed: () => {},
+    });
+    const x = frame.rect.x < 0 ? 100 : 0;
+    const source = {
+      aim: () => rectAim(null, { x: x + 3, y: 3, width: 94, height: 94 }),
+      setAim: vi.fn(),
+    };
+    registry.gateMarkers(() => true);
+    registry.registerMarker(() => ({ id: 'm', source, target: 'pip' }));
+    const layer = registry.markerLayers('pip')[0]!;
+    expect(registry.markerHit('pip', layer, { x: x + 50, y: 50 })).toBeNull();
+    expect(registry.markerHit('pip', layer, { x: x + 50, y: 3 })).not.toBeNull();
+  });
+
   it('lists a marker in the frame it registered for until it registers again', () => {
     const registry = createViewMarkerRegistry(new Set<RegisteredMarker>(), {
       host: {} as ViewMarkerHost, surface: () => null, resolve: () => undefined, changed: vi.fn(),
@@ -96,7 +121,9 @@ describe('a drag on a marker whose source is an aim by value', () => {
     let props: ViewMarkerProps = { id: 'm', source, target: null };
     const off = reg.registerMarker(() => props);
     const grab = (reg.markerHit(null, reg.markerLayers(null)[0]!, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
-    return { grab, setAim, off, source, set: (next: ViewMarkerProps) => { props = next; } };
+    const wait = (replacement: AimSource) =>
+      reg.registerMarker(() => ({ id: 'm', target: null, source: replacement }));
+    return { grab, setAim, off, source, wait, set: (next: ViewMarkerProps) => { props = next; } };
   }
 
   it('writes nothing more once the marker is unregistered', () => {
@@ -106,6 +133,16 @@ describe('a drag on a marker whose source is an aim by value', () => {
     off();
     grab.moveTo({ x: 170, y: 150 });
     expect(setAim).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not move a waiting marker that takes over the pressed marker’s id', () => {
+    const { grab, setAim, off, source, wait } = pressed();
+    const replacement = vi.fn();
+    wait({ ...source, setAim: replacement });
+    off();
+    grab.moveTo({ x: 170, y: 150 });
+    expect(setAim).not.toHaveBeenCalled();
+    expect(replacement).not.toHaveBeenCalled();
   });
 
   it('writes nothing more once the marker stops being interactive', () => {

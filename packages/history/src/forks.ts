@@ -3,6 +3,7 @@
  * keeping a redo stack as a branch, switching between branches, and evicting
  * entries off the bottom along with every branch that forks from them.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { Entry, HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import type { EvictedEntry, HistoryBranch } from './historyTypes';
@@ -153,14 +154,19 @@ export function createForks(env: ForksEnv) {
 
   return {
     forkPoint,
-    deferBranchLimit(): () => void {
+    deferBranchLimit(): () => Entry[] {
       deferrals++;
       let released = false;
       return () => {
-        if (released) return;
+        if (released) return [];
         released = true;
         deferrals--;
-        capBranches();
+        const dropped: Entry[] = [];
+        if (deferrals === 0) evictBranchesPast(forks, branchLimit, (branch) => {
+          appendAll(dropped, branch);
+          evict(branch);
+        });
+        return dropped;
       };
     },
     /** Hear every eviction from now, or none with `undefined`. */

@@ -1,13 +1,14 @@
 import {
-  useDepSource, useTransformFollower, type Contribution, type SelectionApi, type SurfaceContribution, type Tool,
+  pageIdOf, useDepSource, useTransformFollower, type NodeId, type Contribution, type SelectionApi, type SurfaceContribution, type Tool,
 } from '@weasel-js/core';
 import {
   STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeStroke, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,
-  registerDiagramShape, sceneParticipants,
+  registerDiagramShape, registerMarkShape, sceneParticipants,
   useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
-  useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type DiagramType,
+  useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type ConnectActionOptions,
 } from '@weasel-js/diagram';
+import { chartPageTypeOf } from './pages/chartPageType';
 import { registerPlotShape } from '@weasel-js/plot';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAutoLayoutCommand } from './autoLayout';
@@ -52,24 +53,27 @@ export interface ChartDiagram {
 /** The diagram editing chart mode adds to its canvas: ports, route handles, edge ends, edge labels, where they
  *  settle and dragging them, lanes, off-page tags, the connector and the stencils, a stencil carried in from the
  *  Shapes panel, a sequence diagram's parts dragged and its tools, and Arrange › Auto layout. What it inserts is
- *  drawn in `theme`, and its connectors as `type` starts them. */
+ *  drawn in `theme`, with connector defaults from the source page. */
 export function useChartDiagram(
-  scene: ChartScene, selection: SelectionApi, theme: DiagramTheme, type: DiagramType,
+  scene: ChartScene, selection: SelectionApi, theme: DiagramTheme,
 ): ChartDiagram {
   useEffect(() => registerDiagramShape<ChartPose>(), []);
+  useEffect(() => registerMarkShape<ChartPose>(), []);
   useEffect(() => registerPlotShape({ scene }), [scene]);
   useFaceRemeasure(scene, LABEL_PLACEMENT);
   useLabelPlacement<ChartPose>(scene as never, LABEL_PLACEMENT);
   const participants = useMemo(() => sceneParticipants<ChartPose>(scene), [scene]);
   const selected = useCallback(() => selection.get() as readonly string[], [selection]);
-  const edgeStroke = useMemo(() => diagramTypeEdgeStroke(theme, type), [theme, type]);
-  const router = type.edge?.router ?? ROUTER;
-  useAutoLayoutCommand(type, participants);
+  const defaultsFrom = useCallback<NonNullable<ConnectActionOptions<ChartPose>['defaultsFrom']>>((source) => {
+    const type = chartPageTypeOf(scene, pageIdOf(scene, source.nodeId as NodeId));
+    return { router: type.edge?.router ?? ROUTER, edgeStroke: diagramTypeEdgeStroke(theme, type) };
+  }, [scene, theme]);
+  useAutoLayoutCommand(scene, participants);
   // --8<-- [start:ports]
   const ports = useMemo(
     // Chart has always drawn no port marks: its ports are hit targets only.
-    () => createDiagramPortsContribution<ChartPose>({ participants, bodies: true, router, edgeStroke, sizePx: 0 }),
-    [participants, router, edgeStroke],
+    () => createDiagramPortsContribution<ChartPose>({ participants, bodies: true, defaultsFrom, sizePx: 0 }),
+    [participants, defaultsFrom],
   );
   // --8<-- [end:ports]
   const ends = useMemo(
@@ -81,7 +85,7 @@ export function useChartDiagram(
   const labelDrag = useMemo(() => createDiagramLabelsContribution({ scene: scene as never, selected }), [scene, selected]);
   const drop = useMemo(() => stencilDrop(participants, ALL_STENCILS), [participants]);
   const sequenceEdit = useMemo(() => createDiagramSequenceContribution({ scene: scene as never, measure: rendererMeasure }), [scene]);
-  const connector = useMemo(() => ({ participants, router, edgeStroke }), [participants, router, edgeStroke]);
+  const connector = useMemo(() => ({ participants, defaultsFrom }), [participants, defaultsFrom]);
   const tools = useDiagramTools<ChartPose>({ connector, stencils: ALL_STENCILS, sequence: SEQUENCE });
   useOffPageMarkers<ChartPose>(scene as never, { theme: CHART_DEFAULT_THEME });
   return useMemo(() => ({

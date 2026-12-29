@@ -7,10 +7,10 @@ import type {
 import { type BindOptions, bindLabStore } from './bindLabStore';
 import { emptyDocument } from './document';
 import { hydrateSnapshots, hydrateTrials } from './hydrate';
-import { labPrefix, META_RECORD } from './labRecords';
-import type { PersistedState } from './labRecordWrites';
+import { prepareRecordAdoption, remoteState } from './labRecordReads';
+import { labPrefix, trialOrdersIn } from './labRecords';
+import { nextOrderIn, type PersistedState } from './labRecordWrites';
 import { holdRecords } from './labStorage';
-import { retireOwnUndo } from './ownUndo';
 import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
 import type { CreateLabStoreOptions, LabMode, UnreadableRecord } from './types';
@@ -100,7 +100,8 @@ async function bindOpened(
           reading = read;
           const late = await read;
           if (closed) return;
-          const binding = { ...mergeLate(store, late, records), heard: heard() };
+          const binding = mergeLate(store, late, records, heard());
+          if (closed) return;
           unbind = bindLabStore(store, records, binding);
           bound = true;
         } finally {
@@ -108,8 +109,10 @@ async function bindOpened(
         }
       })
       .catch((error: unknown) => {
-        console.warn('[labkit] could not merge the lab read late; not persisting', error);
-        records.stopWriting();
+        console.warn(
+          "[labkit] could not merge the lab read late; this lab's trials, snapshots, and layout are not being saved",
+          error,
+        );
       });
   }
   return {
@@ -119,7 +122,7 @@ async function bindOpened(
     whenRead: () => merged,
     close: async () => {
       closed = true;
-      await reading?.catch(() => {});
+      if (!bound && reading) await reading.catch(() => {});
       unbind();
       const sent = await records.close();
       return sent && (bound || !holdsWork(store.getState(), options.initialMode));
@@ -157,16 +160,19 @@ function hearEarly(records: RecordCache): () => RecordChange[] {
  * storage was away, and the rest of what was built follows the stored ones.
  * Returns what to bind with, naming what the records do not hold yet.
  */
-function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): BindOptions {
-  const { doc } = late;
+function mergeLate(
+  store: LabStore,
+  late: ReadLab,
+  records: OwnedRecordCache,
+  heard: readonly RecordChange[],
+): BindOptions {
+  const { doc, orders, hasStoredMode } = late;
   const away = store.getState();
   const hooks = away.instrumentHooks();
   const storedTrials = new Set(doc.trials.map((t) => t.id));
   const storedSaves = new Set(doc.saves.map((s) => s.id));
   const builtTrials = away.trials.filter((t) => !storedTrials.has(t.id));
   const builtSaves = away.savedSnapshots.filter((s) => !storedSaves.has(s.id));
-  // With no meta record, `doc` is the empty lab and its mode is nobody's choice.
-  const held = records.writable && records.has(META_RECORD);
   const unreadable: UnreadableRecord[] = [];
   const failed = (record: UnreadableRecord): void => {
     unreadable.push(record);
@@ -178,20 +184,33 @@ function mergeLate(store: LabStore, late: ReadLab, records: OwnedRecordCache): B
     unreadable,
     layout: { ...away.layout, ...doc.layout },
     undockedPanels: { ...away.undockedPanels, ...doc.undockedPanels },
-    ...(held ? { mode: doc.mode } : {}),
+    ...(hasStoredMode ? { mode: doc.mode } : {}),
   };
-  retireOwnUndo(store, stored);
-  store.setState(merged);
+  if (heard.length && builtTrials.length) {
+    for (const [id, order] of trialOrdersIn(records.entries('trial:'))) orders.set(id, order);
+  }
+  for (const trial of builtTrials) {
+    if (!orders.has(trial.id)) orders.set(trial.id, nextOrderIn(orders));
+  }
+  const remote = heard.length
+    ? remoteState({ ...away, ...merged }, () => hooks, records, heard, orders)
+    : {};
+  const { patch } = prepareRecordAdoption(store, { ...merged, ...remote });
+  const since = { ...away, ...patch };
+  store.setState(patch);
+  const liveTrials = new Set(since.trials);
+  const liveSaves = new Set(since.savedSnapshots);
   return {
-    orders: late.orders,
-    since: { ...away, ...merged },
+    orders,
+    heard,
+    since,
     ...(late.rewrite ? { rewrite: late.rewrite } : {}),
     unsaved: {
-      trials: builtTrials.map((t) => t.id),
-      saves: builtSaves.map((s) => s.id),
-      layout: Object.keys(away.layout).length > 0,
-      undock: Object.keys(away.undockedPanels).length > 0,
-      mode: !held && away.mode !== doc.mode,
+      trials: builtTrials.filter((t) => liveTrials.has(t)).map((t) => t.id),
+      saves: builtSaves.filter((s) => liveSaves.has(s)).map((s) => s.id),
+      layout: remote.layout === undefined && Object.keys(away.layout).length > 0,
+      undock: remote.undockedPanels === undefined && Object.keys(away.undockedPanels).length > 0,
+      mode: remote.mode === undefined && !hasStoredMode && away.mode !== doc.mode,
     },
   };
 }

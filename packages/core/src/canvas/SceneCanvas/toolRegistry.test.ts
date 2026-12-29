@@ -142,6 +142,28 @@ describe('resolveToolRegistry', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('tools.toString=true'));
   });
 
+  it('keeps a preset tool with a selection binding and an unavailable insert binding', () => {
+    const own = { ...tool('own'), bindings: [
+      { spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } },
+      { spec: { kind: 'click' }, actionId: 'select' },
+    ] } as Tool;
+    const enabled = resolveFeatures([{ id: 'mine', tools: [own] }]);
+    expect(resolveToolRegistry({ ...args, enabled, insertBuilds: () => false }).own).toBe(own);
+  });
+
+  it.each([
+    ['its own', 'engaged', []],
+    ['its own, as an atom', [{ channel: '&', phase: 'engaged' }], []],
+    ['any', [{ channel: '*', phase: 'engaged' }], ['own']],
+  ] as const)('weighs a binding that fires only during %s gesture beside an unavailable insert', (_name, phase, kept) => {
+    const own = { ...tool('own'), bindings: [
+      { spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } },
+      { spec: { kind: 'wheel', phase }, actionId: 'adjust' },
+    ] } as Tool;
+    const enabled = resolveFeatures([{ id: 'mine', tools: [own] }]);
+    expect(Object.keys(resolveToolRegistry({ ...args, enabled, insertBuilds: () => false }))).toEqual(kept);
+  });
+
   it("leaves out a preset's own tool that inserts nothing, though defaultTools names it", () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const own = { ...tool('own'), bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } }] } as Tool;

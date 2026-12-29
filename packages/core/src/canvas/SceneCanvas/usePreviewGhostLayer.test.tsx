@@ -5,6 +5,8 @@ import { createScene } from 'core/scene/scene';
 import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
 import type { Node, RectPose } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
+import type { OngoingHandle } from '@weasel-js/routing';
+import { publishPreviews } from '../publishPreviews';
 import type { GesturePreviewSource } from '../gestureBounds';
 import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 
@@ -36,6 +38,26 @@ function sceneWithGroup() {
 }
 
 describe('usePreviewGhostLayer', () => {
+  it.each([true, false])('retains mid-gesture field edits and their undo (publishes: %s)', (publishes) => {
+    const scene = createScene<{ fill: number; stroke: number }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: at(0), data: { fill: 1, stroke: 1 } });
+    const source: OngoingHandle = {
+      onMove() {}, previewIds: () => [id], previewData: () => ({ fill: 2, stroke: 1 }),
+      previewHidesSource: publishes,
+    };
+    const stop = publishPreviews(scene, { inFlight: () => new Map([['g', source]]), subscribe: () => () => {} });
+    const shown: unknown[] = [];
+    const { result } = renderHook(() => usePreviewGhostLayer({
+      scene, sceneSlot: { drawOne: (node) => { shown.push(node.data); return []; } },
+    }));
+    const draw = () => { result.current.draw({ getPreviewSources: () => [source] }, VIEW, DIMS); return shown.at(-1); };
+    scene.update(id, { data: { fill: 1, stroke: 9 } });
+    expect(draw()).toEqual({ fill: 2, stroke: 9 });
+    scene.undo();
+    expect(draw()).toEqual({ fill: 2, stroke: 1 });
+    stop();
+  });
+
   it('ghosts no hidden child and no child on a hidden layer of a dragged container, as the scene paints it', () => {
     const { scene, g } = sceneWithGroup();
     scene.add({ kind: 'mark', layer: 'main', pose: at(1), data: null, parent: g });

@@ -18,6 +18,7 @@ export {
 export {
   effectParts,
   isPathEffectKind,
+  pathEffectFault,
   PATH_EFFECT_KINDS,
   type BendAlongEffect,
   type TweenEffect,

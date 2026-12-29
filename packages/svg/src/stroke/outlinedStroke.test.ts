@@ -38,3 +38,12 @@ describe('a see-through stroke SVG would draw in parts', () => {
     expect(stroked(xml)).toBe(1);
   });
 });
+
+it('keeps a translucent pixel trim native across closed and open subpaths', () => {
+  const xml = serializeSvg([node('M0 0L30 0L30 20Z M50 0L100 0', {
+    paint: { kind: 'solid', color: '#000000' }, width: { px: 4 }, opacity: 0.5, trim: { end: 0.8 },
+  })]);
+  expect(outlines(xml)).toBe(0);
+  expect(stroked(xml)).toBe(1);
+  expect(xml).toContain('vector-effect="non-scaling-stroke"');
+});

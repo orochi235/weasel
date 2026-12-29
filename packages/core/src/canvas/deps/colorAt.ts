@@ -12,7 +12,7 @@ import type { RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { ColorAtDep } from 'interactions/actions/depSchema';
 import { DEFAULT_FLATTEN_TOLERANCE_PX, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle } from '@weasel-js/renderer';
-import { createLayerSampler } from '../layerSample';
+import { createLayerSampler, type LayerSampler } from '../layerSample';
 
 /** What the dep reads at each sample: the layers and how the canvas draws them now. */
 export interface ColorAtSource {
@@ -33,7 +33,19 @@ export interface ColorAtSource {
   painter?: () => { colorAt: (point: { x: number; y: number }) => Promise<string | null> } | null;
 }
 
-export function useColorAtDepSource(source: ColorAtSource): void {
+function sampleColor(source: ColorAtSource, sampler: LayerSampler, point: Parameters<ColorAtDep>[0]) {
+  const painter = source.painter?.();
+  if (painter) return painter.colorAt(point);
+  const dims = source.dims();
+  if (!dims) return null;
+  return sampler.sample({ layers: source.layers(), data: source.data?.(), view: source.view(), dims, point });
+}
+
+function colorReader(source: { readonly current: ColorAtSource }, sampler: LayerSampler): ColorAtDep {
+  return (point) => sampleColor(source.current, sampler, point);
+}
+
+export function useColorAt(source: ColorAtSource): ColorAtDep {
   const { shaders, imageMinification = 'auto', flattenTolerance } = source;
   // By value: a `{ px }` written inline is a new object each render.
   const world = typeof flattenTolerance === 'number' ? flattenTolerance : undefined;
@@ -45,12 +57,20 @@ export function useColorAtDepSource(source: ColorAtSource): void {
   }), [shaders, imageMinification, px, world]);
   useEffect(() => () => sampler.dispose(), [sampler]);
   const latest = useLatest(source);
-  useDepSource('colorAt', (): ColorAtDep => (point) => {
-    const s = latest.current;
-    const painter = s.painter?.();
-    if (painter) return painter.colorAt(point);
-    const dims = s.dims();
-    if (!dims) return null;
-    return sampler.sample({ layers: s.layers(), data: s.data?.(), view: s.view(), dims, point });
-  });
+  return useMemo<ColorAtDep>(() => colorReader(latest, sampler), [latest, sampler]);
+}
+
+export function useColorAtDepSource(source: ColorAtSource): void {
+  const colorAt = useColorAt(source);
+  useDepSource('colorAt', () => colorAt);
+}
+
+export function colorSamplingSettings({
+  shaders, imageMinification, flattenTolerance,
+}: { [K in 'shaders' | 'imageMinification' | 'flattenTolerance']?: ColorAtSource[K] }) {
+  return {
+    ...(shaders ? { shaders } : {}),
+    ...(imageMinification !== undefined ? { imageMinification } : {}),
+    ...(flattenTolerance !== undefined ? { flattenTolerance } : {}),
+  };
 }

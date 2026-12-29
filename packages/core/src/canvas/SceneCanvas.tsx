@@ -7,8 +7,7 @@
  * as-is — the internal tool registry is ignored in that case.
  */
 import { createActiveModeReader } from '@weasel-js/modes';
-import { useLatest, useStableByContent } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { useLatest } from '@weasel-js/react';
 import { DepRank, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import type { NodeId, Scene } from 'core/scene/types';
 import { useCanvasCamera } from './SceneCanvas/useCanvasCamera';
@@ -48,25 +47,26 @@ import { useScenePicking } from './SceneCanvas/useScenePicking';
 import { useNodeKinds } from './SceneCanvas/useNodeKinds';
 import { usePresetTraits } from './SceneCanvas/usePresetTraits';
 import { useMagnificationCheck } from './SceneCanvas/useMagnificationCheck';
-import { useStandInLayers } from './paintStandIns';
 import { CHILD_DEP_RANK, PresetComponents } from './SceneCanvas/PresetComponents';
-import { useSurfaceViewInputs } from './SceneCanvas/useSurfaceViewInputs';
+import { useSceneViewSampling, useSurfaceViewInputs } from './SceneCanvas/useSurfaceViewInputs';
 import type { CanvasExtensionApi, SceneCanvasApi } from './canvasExtension';
 import { ViewRegistryProvider } from './viewRegistry';
 export { defaultDrawOne } from './defaultDrawOne';
 export { rotateAboutAabbCenter } from './poseRotation';
 
-/** The camera of the surface `apiRef` draws on, sized by its props until it has mounted. */
+/** The surface's input element and camera, sized by its props until it mounts. */
 function useSurfaceCamera(
   props: Pick<SceneCanvasProps<never, never, never>, 'view' | 'defaultView' | 'onViewChange' | 'viewBounds' | 'width' | 'height'>,
-  apiRef: React.RefObject<CanvasExtensionApi | null>,
 ) {
+  const internalCanvasRef = useRef<HTMLElement | null>(null);
+  const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
   const declaredSize = useLatest({ width: props.width ?? 0, height: props.height ?? 0 });
-  return useCanvasCamera({
+  const camera = useCanvasCamera({
     view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, viewBounds: props.viewBounds,
-    dims: () => apiRef.current?.getSurfaceRect() ?? declaredSize.current,
-    requestRedraw: () => { apiRef.current?.requestRedraw(); },
+    dims: () => canvasApiRef.current?.getSurfaceRect() ?? declaredSize.current,
+    requestRedraw: () => { canvasApiRef.current?.requestRedraw(); },
   });
+  return { ...camera, internalCanvasRef, canvasApiRef };
 }
 
 function SceneCanvasInner<TData, TLayer extends string, TPose>(
@@ -83,10 +83,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   const getActiveMode = useMemo(() => (modes ? createActiveModeReader(modes) : undefined), [modes]);
   const heldModifiers = useHeldModifiers();
 
-  // Our own refs, so input listeners attach even when the consumer forwards its own ref.
-  const internalCanvasRef = useRef<HTMLElement | null>(null);
-  const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
-  const { viewState, viewAnimation, camera, publishContent } = useSurfaceCamera(props, canvasApiRef);
+  const { viewState, viewAnimation, camera, publishContent, internalCanvasRef, canvasApiRef } = useSurfaceCamera(props);
   const { viewRef } = viewState;
   const enabled = useEnabledFeatures(props.features, selectToolOpts?.rotate !== false);
   const traits = usePresetTraits(enabled, scene, props);
@@ -112,13 +109,10 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   const { dispatcher, resolveAll, resolverRef, gestureSource, previewIdsExtra, previewPoseExtra } = useCanvasDispatcher(actionsRegistry, scene as Scene<unknown, string, unknown>);
   useMagnificationCheck(scene as Scene<unknown, string, unknown>);
 
-  // An inline `layers` object is new each render; a new one rebuilds the overlays, which drops their caches.
-  const givenLayers = useStableByContent(props.layers, deepEqual);
-  const layers = useStandInLayers(scene, internalCanvasRef, givenLayers);
   const layered = useSceneCanvasLayers({
-    layers, presetLayers: enabled.layers, targetScale: deviceProfile.targetScale, scene, adapter, poseDescriptor: descriptor,
+    props, canvasRef: internalCanvasRef, presetLayers: enabled.layers, targetScale: deviceProfile.targetScale, scene, adapter, poseDescriptor: descriptor,
     enteredGroup: picking.enteredGroup, alphaFor: props.alphaFor, paintOverrides: props.animator, boundsOf, planeOfNode,
-    poseTransition: props.poseTransition, previewIds: previewIdsExtra, dispatcher, snapReadout: props.snap?.readout !== false, snapReadoutStyle: props.snap?.readoutStyle, pathEditState,
+    previewIds: previewIdsExtra, dispatcher, snapReadout: props.snap?.readout !== false, snapReadoutStyle: props.snap?.readoutStyle, pathEditState,
     slops: debug !== undefined && debug !== false && debug.slops === true,
     boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.tiles as Readonly<Record<string, TileOptions>> | undefined, redrawOn: props.redrawOn,
   });
@@ -147,8 +141,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
     ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
   });
-  const viewInputs = useSurfaceViewInputs({ picking, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
-    descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge,
+  const sampling = useSceneViewSampling(layered.layers.scene, scene, props);
+  const viewInputs = useSurfaceViewInputs({ picking, scene: scene as Scene<unknown, string, unknown>, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
+    descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, sampling,
   });
 
   return (

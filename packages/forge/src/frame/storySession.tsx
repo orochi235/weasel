@@ -3,7 +3,7 @@ import { withStoryGlobals } from '../shell/globals';
 import { flushSync } from 'react-dom';
 import type { createKitRoot } from '../kitIcons';
 import { type FromFrame, type StoryGlobals, configKey, type ToFrame } from '../protocol/messages';
-import { answerSchema, schemaActionAt } from '../protocol/schema';
+import { answerSchema, configPathFromProtocol, schemaActionAt } from '../protocol/schema';
 import { openingState } from '../story/openingState';
 import type { Decorator, LoadedStory, StoryContext } from '../story/types';
 import { afterPaint } from './afterPaint';
@@ -67,13 +67,15 @@ function createAnswers(story: LoadedStory, send: StorySessionOptions['send']) {
   return { answer, follow };
 }
 
-/** Runs the action leaf `ctx.path` names, reporting its throw or rejection as a fault that leaves the story showing. */
-function runStoryAction(story: LoadedStory, ctx: ConfigActionContext, send: StorySessionOptions['send']): void {
-  const run = schemaActionAt(story.config, ctx.path);
+/** Runs the action leaf at a protocol path, reporting its throw or rejection as a fault that leaves the story showing. */
+function runStoryAction(
+  story: LoadedStory, path: string, context: Omit<ConfigActionContext, 'path'>, send: StorySessionOptions['send'],
+): void {
+  const run = schemaActionAt(story.config, path);
   if (!run) return;
-  const report = (error: unknown) => send({ ...fault('render', error), action: ctx.path });
+  const report = (error: unknown) => send({ ...fault('render', error), action: path });
   try {
-    void Promise.resolve(run(ctx)).catch(report);
+    void Promise.resolve(run({ ...context, path: configPathFromProtocol(path) })).catch(report);
   } catch (error) {
     report(error);
   }
@@ -189,7 +191,7 @@ export function createStorySession({
       }),
     update: (msg) => input(() => take(msg)),
     runAction: (path) => {
-      if (shown) runStoryAction(story, { path, config: config as Record<string, unknown>, setConfig }, send);
+      if (shown) runStoryAction(story, path, { config: config as Record<string, unknown>, setConfig }, send);
     },
   };
 }

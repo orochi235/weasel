@@ -1,7 +1,7 @@
 // Chart mode's toolbar assets: each a prefs schema the kit's `Bar` draws, of registered actions and the few
 // value leaves `useToolbarBinding` binds.
 
-import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM, ZOOM_FLOOR } from '@weasel-js/core';
 import { TOGGLE_HOPS_ACTION_ID, SET_ROUTER_ACTION_IDS } from '@weasel-js/diagram';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { CHART_ACTIONS } from '../chartCommands';
@@ -31,7 +31,7 @@ export const TOOLBAR_ASSETS: readonly ToolbarAsset[] = [
   asset('zoom', 'Zoom', {
     out: pref.action('viewport.zoom:out', { icon: icon('ui:zoomOut') }),
     [ZOOM_PATH]: pref.number('Zoom', 1, {
-      min: DEFAULT_MIN_ZOOM, max: DEFAULT_MAX_ZOOM, unit: { suffix: '%', scale: 0.01, places: 0 },
+      min: ZOOM_FLOOR, max: DEFAULT_MAX_ZOOM, unit: { suffix: '%', scale: 0.01, places: 0 },
     }),
     in: pref.action('viewport.zoom:in', { icon: icon('ui:zoomIn') }),
     fit: pref.action('viewport.zoom:reset', { name: 'Fit page', icon: icon('ui:fit') }),

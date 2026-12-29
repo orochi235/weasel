@@ -22,8 +22,8 @@ export interface ResolveToolRegistryArgs {
   /** The presets the canvas runs with, each bringing the tools it names. */
   enabled: EnabledPresets;
   patch: ToolsPatch | null;
-  /** Whether an insert of a kind builds a node on the canvas. Given, a preset's own tool whose
-   *  every `insert` binding names a kind nothing builds is left out, so it cannot be chosen. A `patch`
+  /** Whether an insert of a kind builds a node on the canvas. Given, a preset's own tool that could do
+   *  nothing but insert kinds nothing builds is left out, so it cannot be chosen. A `patch`
    *  tool at that id is the caller's and is mounted unchecked, as at any other id. */
   insertBuilds?: (kind: string) => boolean;
   /** Whether to warn about a patch entry that is probably a mistake. */
@@ -100,15 +100,23 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
   return registry;
 }
 
+/** Whether `b` fires only during a gesture its own tool has in flight, as the held Space that repositions a draw does. */
+function needsOwnGesture(b: GestureBinding): boolean {
+  const phase = 'phase' in b.spec ? b.spec.phase : undefined;
+  if (phase === undefined || typeof phase === 'string') return phase === 'engaged';
+  return phase.length > 0 && phase.every((atom) => atom.channel === '&' && atom.phase === 'engaged');
+}
+
 /**
- * Whether `tool` binds `insert` only to kinds nothing on the canvas builds, so choosing it
- * could insert nothing. A binding whose params are a thunk, or name no kind, could build
- * anything and keeps the tool.
+ * Whether every gesture `tool` can begin is an `insert` of a kind nothing on the canvas builds, so
+ * choosing it could do nothing. A binding whose params are a thunk, or name no kind, could build
+ * anything and keeps the tool; one that only joins the tool's own gesture has none to join, and does not.
  */
 export function insertsNothing(tool: Tool, builds: (kind: string) => boolean): boolean {
-  const inserts = (tool.bindings ?? []).filter((b: GestureBinding) => b.actionId === 'insert');
-  if (inserts.length === 0) return false;
-  return inserts.every((b) => {
+  const begins = (tool.bindings ?? []).filter((b: GestureBinding) => !needsOwnGesture(b));
+  if (begins.length === 0) return false;
+  return begins.every((b) => {
+    if (b.actionId !== 'insert') return false;
     const params = b.opts?.params;
     const kind = typeof params === 'object' && params !== null ? (params as { kind?: unknown }).kind : undefined;
     return typeof kind === 'string' && !builds(kind);

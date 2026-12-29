@@ -64,8 +64,9 @@ export function useEdgePan(opts: EdgePanInputs): EdgePan {
     phase: 'update',
     target: () => live.current.element(), onResume: () => { pan.resume(); },
   });
-  const { dispatcher } = opts;
+  const { dispatcher, options } = opts;
   useEffect(() => dispatcher.subscribe(() => { pan.changed(loop); }), [dispatcher, pan, loop]);
+  useEffect(() => { pan.changed(loop); }, [options, pan, loop]);
   return useMemo(() => ({
     heldPointer: (feed: HeldPointerFeed | null) => { pan.hold(feed, loop); },
     clampWorld: pan.clampWorld,
@@ -76,6 +77,7 @@ export function useEdgePan(opts: EdgePanInputs): EdgePan {
 function edgePan(read: () => EdgePanInputs) {
   let feed: HeldPointerFeed | null = null;
   let lastFrame: number | null = null;
+  let replayed: View | null = null;
   /** This drag's limit, fixed when it began; `undefined` between drags. */
   let dragLimit: Bounds | null | undefined;
 
@@ -127,11 +129,12 @@ function edgePan(read: () => EdgePanInputs) {
         const reach = limit();
         // The limit stops the scroll too, but never pulls a view already past it back.
         const clamped = reach ? clampView(next, unionAabb([reach, viewportWorldRect(view, v.dims)])!, v.dims) : next;
-        // Held at the limit, nothing moves, so there is no move to repeat.
-        if (clamped.x !== view.x || clamped.y !== view.y) {
-          setView(clamped);
-          // A controlled camera takes the view a render later, so this move can
-          // trail the scroll by a frame; the next one catches it up.
+        replayed ??= view;
+        if (clamped.x !== view.x || clamped.y !== view.y) setView(clamped);
+        const applied = getView();
+        if (applied.x !== replayed.x || applied.y !== replayed.y
+          || applied.scale.x !== replayed.scale.x || applied.scale.y !== replayed.scale.y) {
+          replayed = applied;
           feed?.repeat();
         }
       }
@@ -144,6 +147,7 @@ function edgePan(read: () => EdgePanInputs) {
       if (velocity()) loop.request();
     },
     hold(next: HeldPointerFeed | null, loop: VisibleRaf): void {
+      if (feed !== next) replayed = null;
       feed = next;
       if (next) return;
       loop.cancel();

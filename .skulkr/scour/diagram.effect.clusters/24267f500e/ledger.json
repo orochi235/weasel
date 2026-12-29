@@ -21,6 +21,54 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4139489,
+   "minutes": 1.8694166666666667,
+   "at": "2026-12-27T13:44:09.929Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4929739,
+   "minutes": 2.20805,
+   "at": "2026-12-27T13:46:27.783Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5627122,
+   "minutes": 2.7904666666666667,
+   "at": "2026-12-27T13:49:24.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.47582990000000003,
+   "minutes": 2.318016666666667,
+   "at": "2026-12-27T13:51:45.739Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -85,6 +133,223 @@
     "id": "D20",
     "sightings": [
      14
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A cluster title press can pick a different cluster",
+   "where": "packages/diagram/src/effect/clusterOrder.ts:96 (clusterSlotsAt)",
+   "severity": "medium",
+   "scenario": "In the lanes look, a cluster spanning two widely separated chain stages can overlap the title band of a sibling between them. Press where the bands overlap and the earlier sibling is split on the chain. The initial hit test excludes that sibling and chooses the contiguous cluster, but the returned slots give the split sibling a grip. The reorder action picks the first matching grip and takes the split sibling, whose drop the editor then rejects. The press should pick the eligible cluster chosen by the initial hit test.",
+   "fix": [
+    "packages/diagram/src/effect/clusterOrder.ts"
+   ],
+   "size": "line",
+   "cause": "the selected cluster is omitted from the slot result's picked field",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A pending rename can restore a stale title without any typing",
+   "where": "packages/diagram/src/effect/clusterTitle.tsx:43 (useClusterTitle)",
+   "severity": "medium",
+   "scenario": "Open the rename field for a cluster called Draft, then update the controlled EffectEditor doc with a title of Review for the same cluster while the field is open. In nodeGraph the overlay target and field key stay the same, so the field keeps Draft in its local state. Blur without typing and the new callback compares Draft against Review and writes Draft back into the latest doc. Leaving an untouched rename field should preserve Review.",
+   "fix": [
+    "packages/diagram/src/effect/clusterTitle.tsx"
+   ],
+   "size": "function",
+   "cause": "completion compares a mount-time draft against a render-time baseline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A wire ID matching a generated cluster title crashes the drawing",
+   "where": "packages/diagram/src/effect/draw.ts:146 (drawableWires)",
+   "severity": "medium",
+   "scenario": "Draw the compact or nodeGraph look with a labeled cluster named mix and a wire with explicit ID mix/label. The collision check reserves mix but accepts mix/label, which is also the generated title node ID. diagramScene throws on the duplicate spec ID. The wire should receive a distinct fallback ID as it does for other scene ID conflicts.",
+   "fix": [
+    "packages/diagram/src/effect/draw.ts",
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/effect/editorMapping.ts",
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "design",
+   "cause": "collision filtering checks declared IDs and omits generated children",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Decision wires sharing a destination contradict the compact look's documented line count",
+   "where": "packages/diagram/src/effect/compact.ts:54 (lines)",
+   "severity": "low",
+   "scenario": "A decision has yes and no outputs feeding the same next stage. The README promises a single compact line for a pair of stages however many wires join them, but lines keys by decision output and emits two edges. The separate edges support run highlighting, so the README should describe that exception.",
+   "fix": [
+    "packages/diagram/README.md"
+   ],
+   "size": "line",
+   "cause": "the documented grouping rule omits decision exits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Moving a cluster leaves its wire label reset point behind",
+   "where": "packages/diagram/src/effect/clusterHandlers.ts:46 (dragEdit)",
+   "severity": "medium",
+   "scenario": "Give an internal wire on a bent route an authored world-space near point at its middle bend, then drag the label. Drag the enclosing cluster far along the route's axis and run Reset label. The cluster move translates the waypoints but leaves the point in labels[wire].draggedFrom.at.near at its old world position. Reset projects that old point onto the translated route and can put the label at an endpoint. The reset point should move with the wire so Reset restores its original bend.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "cluster translation updates only the active label placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Imported pipelines with duplicate page IDs fail after the reader accepts them",
+   "where": "packages/diagram/src/effect/docShape.ts:116 (readEffectDoc)",
+   "severity": "medium",
+   "scenario": "Copy a page entry in a saved pipeline to make another page, keeping its id and changing its name and dimensions. Open that file in WeaselChart. readEffectDoc checks the fields individually and accepts both pages, so Open installs the doc. Rendering calls layoutPages, which throws on the duplicate id. The reader should reject the file before Open replaces the current document.",
+   "fix": [
+    "packages/diagram/src/effect/docShape.ts"
+   ],
+   "size": "function",
+   "cause": "page ID uniqueness is checked only during layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Moving two clusters together leaves their connecting wire's waypoints behind",
+   "where": "packages/diagram/src/effect/clusterHandlers.ts:46 (dragEdit)",
+   "severity": "medium",
+   "scenario": "In the nodeGraph editor, connect a stage in one cluster to a stage in another, add a waypoint, then select both clusters and drag them by the same offset. Both stages move, but each moveCluster call only translates routes whose two ends are inside that one cluster. The waypoint stays at its old world coordinate and distorts the route. The two endpoints and waypoint should translate together, as the shared waypointFollower does for this case in waypoint.scene.test.ts.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "route ownership is computed per cluster instead of from the drag's combined motion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Compact drops the only authored label on a merged connection",
+   "where": "packages/diagram/src/effect/compact.ts:72 (compact)",
+   "severity": "low",
+   "scenario": "Connect an image output and a numeric control output from one stage to another. Name the control wire `Wet amount` and leave the image wire unlabeled. Compact correctly uses the image wire's style for the merged line, but it also takes the label exclusively from that wire, so the connection has no text. The single authored label can be kept on the merged line.",
+   "size": "function",
+   "cause": "style representative also decides the label",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The document reader accepts nonfinite stage positions from saved files",
+   "where": "packages/diagram/src/effect/docShape.ts:47 (vec2)",
+   "severity": "medium",
+   "scenario": "Open a pipeline file whose saved position for stage `mix` has `x: {\"__num\":\"Infinity\"}, y: 80`. The chart app's pipelineFromSaved calls decodeSnapshot, which produces Infinity, and readEffectDoc accepts it. The nodeGraph editor pins the stage at that position, where it cannot be drawn as a finite box. The reader should reject the coordinate and identify `doc.places.mix.x`. The same point validator admits nonfinite waypoint and label anchor coordinates.",
+   "size": "function",
+   "cause": "coordinate checks test the number type without checking finiteness",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
     ]
    }
   }
@@ -286,8 +551,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3497
  },
  "lines": 760,
- "firstArea": "diagram.effect.part1_2"
+ "firstArea": "diagram.effect.part1_2",
+ "reviewAt": "90a188c17f734698a4a985fd860b46f1745c62d7",
+ "fixMoves": [
+  {
+   "run": 493,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "to": "90a188c17f734698a4a985fd860b46f1745c62d7",
+   "kept": 0.949
+  }
+ ]
 }

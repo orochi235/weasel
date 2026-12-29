@@ -15,9 +15,8 @@ export interface DerivedDep<TPose, TData = unknown, TLayer extends string = stri
   /** Its override when it has one, else its own derived pose, else the pose
    *  the document stores — `effectivePose`, the same answer the renderer uses. */
   pose: TPose;
-  /** The path a pose override shows it by, else the one it derives, else
-   *  `null`; the document reading skips the override, and a `toPose` lookup
-   *  carries it into the box its `toPose` answers. Read
+  /** The painted path of an override or derivation, with its pose frame applied, else `null`.
+   *  The document reading skips overrides. A `toPose` lookup answers in the frame it paints. Read
    *  it to place something *along* a dependency: a label on a routed edge.
    *  Resolved on first read and memoized on the dependency. */
   readonly path: Path | null;

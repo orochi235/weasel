@@ -7,6 +7,8 @@
  */
 import { createPart } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/geom';
+import { pathAsPainted } from 'core/scene/depFrame';
+import { derivedFramePose } from './derivedPath';
 import { resolveDerivedPath, type PathDerivingNode } from 'core/scene/derivedPath';
 import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeMemo';
 import type { DerivedDep, Node, NodeId } from 'core/scene/types';
@@ -41,7 +43,10 @@ export function adapterDerivedPathOf<TPose>(
     return {
       node: node as Node<unknown, string, TPose>,
       pose: poseOf(id),
-      get path(): Path | null { return pathOf(id); },
+      get path(): Path | null {
+        const path = pathOf(id);
+        return path && pathAsPainted(path, this.pose, derivedFramePose(this.pose, adapter.getPose(id)));
+      },
       get children(): readonly (DerivedDep<TPose> | undefined)[] { return childrenOf(id).map(depOf); },
     };
   };

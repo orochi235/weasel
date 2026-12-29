@@ -6,7 +6,7 @@
 import { NODE_FN_FIELDS } from './nodeFnFields';
 import { SnapshotShapeError } from './snapshotShapeError';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
-import { pageLayoutFault } from '../pages/pages';
+import { pageLayoutFault, pageMetadataFault } from '../pages/pages';
 import type { NodeClip } from './nodeTypes';
 
 export { SnapshotShapeError };
@@ -121,9 +121,10 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
 
 /** What is wrong with `run` as `PageRunInfo`: its layout, and whether content may sit outside every page. */
 function pageRunFault(run: unknown): string | null {
-  const layout = pageLayoutFault(run);
+  if (!isPlainObject(run)) return 'is not an object';
+  const { pasteboard, origin: _origin, ...options } = run;
+  const layout = pageLayoutFault(options);
   if (layout !== null) return layout;
-  const { pasteboard } = run as Record<string, unknown>;
   return pasteboard === undefined || typeof pasteboard === 'boolean' ? null : 'has a `pasteboard` that is not a boolean';
 }
 
@@ -133,9 +134,9 @@ const CLIPS: readonly unknown[] = ['outline'] satisfies NodeClip[];
 /** What is wrong with `page` as `PageInfo`, or `null`. */
 function pageFault(page: unknown): string | null {
   if (!isPlainObject(page)) return 'is not an object';
-  if (!isOptionalString(page.id) || !isOptionalString(page.name)) return 'has an `id` or `name` that is not a string';
-  if (page.meta !== undefined && !isPlainObject(page.meta)) return 'has a `meta` that is not an object';
-  return null;
+  if (!isOptionalString(page.id)) return 'has an `id` that is not a string';
+  const metadata = pageMetadataFault(page);
+  return metadata === null ? null : `has ${metadata}`;
 }
 
 /** Whether `v` is a `UnitEntry`: a finite factor, or a `{ factor, offset }` of finite numbers. */

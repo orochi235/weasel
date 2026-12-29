@@ -3,6 +3,7 @@ import type { ColorModePreference } from '@weasel-js/theme';
 import type { ClockPosition } from '../clock/trialClock';
 import { applyConfigWrite } from '../config/configWrite';
 import { ownAt } from '../config/path';
+import { withoutUnreadable } from './hydrate';
 import { withColorMode, withSectionCollapsed, withSidebarWidth, withTitle } from './trialFields';
 import type { InstrumentHooks, LabStoreState, TrialRecord } from './types';
 
@@ -40,6 +41,7 @@ export function trialRecordActions(
     addTrial: (record) => {
       set((s) => ({
         trials: [...s.trials, record],
+        unreadable: withoutUnreadable(s.unreadable, 'trial', record.id),
       }));
     },
 

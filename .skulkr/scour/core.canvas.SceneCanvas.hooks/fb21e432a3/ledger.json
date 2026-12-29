@@ -2,6 +2,7 @@
  "area": "core.canvas.SceneCanvas.hooks",
  "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
  "files": [
+  "packages/core/src/canvas/SceneCanvas/toolProps.ts",
   "packages/core/src/canvas/SceneCanvas/toolRegistry.ts",
   "packages/core/src/canvas/SceneCanvas/useActionTunings.ts",
   "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts",
@@ -13,6 +14,7 @@
   "packages/core/src/canvas/SceneCanvas/useCanvasSelection.ts",
   "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts",
   "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts",
+  "packages/core/src/canvas/SceneCanvas/useChromeBoxes.ts",
   "packages/core/src/canvas/SceneCanvas/useContentBounds.ts",
   "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts",
   "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
@@ -226,6 +228,42 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
    "findings": 1
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.2334274,
+   "minutes": 0.6166166666666667,
+   "at": "2026-12-29T02:50:40.995Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 8
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6310897000000001,
+   "minutes": 3.48285,
+   "at": "2026-12-29T02:54:48.082Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.8014386,
+   "minutes": 4.33465,
+   "at": "2026-12-29T03:00:06.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
   }
  ],
  "defects": [
@@ -448,7 +486,7 @@
    "id": "D10",
    "claim": "defaultActiveTool naming a tool the registry left out throws for a built-in tool but only warns for a preset's own tool",
    "where": "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts:159 (seedOf)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`<SceneCanvas defaultTools={['hand']} tools={{ hand: false }} defaultActiveTool=\"hand\">` (or any `defaultActiveTool` naming a built-in that `tools[id] = false` drops). `seedOf` passes the id through, because it only forgives ids in `presetOwnTools(enabled)`, and `useTools` throws `useTools: active \"hand\" not in registry` on mount, which crashes the canvas. The same situation for a preset's own tool that `tools[id] = false` or the insert check leaves out gets a dev warning and a canvas that starts without it. One question, whether a left-out `defaultActiveTool` is fatal, gets two answers depending on where the tool came from.",
    "fix": [
     "packages/core/src/canvas/SceneCanvas/useCanvasTools.ts"
@@ -460,13 +498,19 @@
    "sightings": [
     6,
     9,
-    12
+    12,
+    20,
+    21
    ],
    "sources": {
     "claude": [
      6,
      9,
      12
+    ],
+    "codex": [
+     20,
+     21
     ]
    }
   },
@@ -499,20 +543,25 @@
    "severity": "low",
    "scenario": "`viewport={{ edgePan: { limit: { past: 0 } } }}`. The user drags a node to the canvas's edge and holds it there after the view reaches the limit. `velocity()` stays non-zero, because it reads only the pointer's place in the zone. So every frame calls `setView` with a clamped view equal to the current one, calls `feed.repeat()` (re-sending the move through the dispatcher and the action's move path), and calls `loop.request()`. That continues for as long as the button is held, though nothing can move. It should stop requesting frames, or skip the repeat, once the clamped view equals the current one.",
    "fix": [
-    "packages/core/src/canvas/SceneCanvas/useEdgePan.ts"
+    "packages/core/src/canvas/SceneCanvas/useEdgePan.ts",
+    "packages/core/src/canvas/useCanvasView.ts"
    ],
    "size": "function",
    "cause": "velocity ignores the limit",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
     8,
-    14
+    14,
+    21
    ],
    "sources": {
     "claude": [
      8,
      14
+    ],
+    "codex": [
+     21
     ]
    }
   },
@@ -550,21 +599,28 @@
    "id": "D14",
    "claim": "With geometry.pickEvery set, the asking view's and the surface's alpha gates are silently dropped",
    "where": "packages/core/src/canvas/SceneCanvas/usePointPick.ts:59 (usePointPick walk)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a `<CanvasView>` or surface fades a node to alpha 0 through `alphaOf` (`view.alphaOf` or the surface `alphaOf`). The default walk (`viewAlpha` into `scenePickSource`) and the id-frame path (`reachableHits` with `alphaOf`) both drop that node from the hits. The `pickEveryProp` branch hands the caller only `viewId` and `layerIsPainted`, and its result is filtered only by `isPointerInteractive`. So the invisible node is still hit, hovered and selected on a canvas that sets `pickEvery`. The layer gate is honored on this path but the alpha gate is not, so the two gates disagree.",
    "fix": [
-    "packages/core/src/canvas/SceneCanvas/usePointPick.ts"
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+    "packages/core/src/canvas/SceneCanvas/useScenePicking.ts"
    ],
    "size": "function",
    "cause": "alpha gate not applied after the caller's pickEvery",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 12,
    "sightings": [
-    12
+    12,
+    20,
+    21
    ],
    "sources": {
     "claude": [
      12
+    ],
+    "codex": [
+     20,
+     21
     ]
    }
   },
@@ -953,6 +1009,435 @@
      19
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "Returning to a previously visited scene re-seeds its initial selection, restoring a selection the user cleared",
+   "where": "packages/core/src/canvas/SceneCanvas/useCanvasSelection.ts:57 (useSeed)",
+   "severity": "low",
+   "scenario": "Clear scene A's initial selection, switch the mounted canvas to scene B, then back to A: the initial selection reappears",
+   "cause": "seeded ref holds only the most recently visited scene",
+   "recurs": "D16",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A live scene swap mid-gesture publishes the in-flight gesture's preview into the replacement scene, moving or restyling a node with the same id",
+   "where": "packages/core/src/canvas/SceneCanvas/useCanvasDispatcher.ts:37",
+   "severity": "medium",
+   "scenario": "Switching documents during a drag temporarily moves or restyles a node in the replacement scene that has the same id as the dragged node",
+   "cause": "dispatcher and in-flight handles survive a scene change",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D38",
+   "claim": "The handle addView returns for a replacement view can draw the previous view's content and camera before React commits, instead of nothing",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasHandle.ts:23 (addView)",
+   "severity": "medium",
+   "scenario": "A host replaces a view by id and draws through the returned handle before commit: the old view is drawn instead of nothing",
+   "cause": "ownership token transfers synchronously while the mounted layer is looked up by id alone",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   },
+   "size": "design",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx",
+    "packages/core/src/canvas/viewRegistry.tsx"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "The preview ghost of a dragged child ignores the clip of a container outside the preview tree, so it paints outside that container",
+   "where": "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts:134",
+   "severity": "medium",
+   "scenario": "Dragging a child in a clipped container shows it outside that container for the duration of the gesture",
+   "cause": "surviving ancestors' clips are not applied to preview roots",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+    "packages/core/src/canvas/ghostTree.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D40",
+   "claim": "The departure ghost of a removed child ignores its surviving parent's clip, exposing the clipped portion during the exit animation",
+   "where": "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts:125",
+   "severity": "medium",
+   "scenario": "Deleting a partly clipped child with an exit transition makes the clipped portion appear while it fades out",
+   "cause": "surviving parent's clip is not applied to departure roots",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+    "packages/core/src/canvas/ghostTree.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D41",
+   "claim": "A tool with one unavailable insert binding is left out entirely, although its non-insert bindings are usable",
+   "where": "packages/core/src/canvas/SceneCanvas/toolRegistry.ts:103 (insertsNothing)",
+   "severity": "medium",
+   "scenario": "A preset tool binding both an insert and a usable action such as selection disappears when the canvas lacks the insert factory",
+   "cause": "insertsNothing considers only insert bindings",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D42",
+   "claim": "A partial actions override keeps invoking an outer action after a newer outer registration has superseded it, because the staleness check accepts shadowed registrations",
+   "where": "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts:105",
+   "severity": "medium",
+   "scenario": "A canvas overrides only an action's label, then an enclosing scope registers a replacement for the same id while the old one is still held: the canvas keeps calling the old implementation",
+   "cause": "heldAt accepts shadowed registrations, so the base check passes",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D43",
+   "claim": "Turning edge panning off and back on during a drag held at the edge leaves panning stopped until the next input event",
+   "where": "packages/core/src/canvas/SceneCanvas/useEdgePan.ts:68",
+   "severity": "low",
+   "scenario": "With the pointer held at the edge in an eligible drag, disable edge pan, let a frame elapse, then re-enable it: the camera stays still until the dispatcher emits",
+   "cause": "an option change never restarts the stopped frame loop",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A custom painter's content bounds can stay stale after a plain pan",
+   "where": "packages/core/src/canvas/SceneCanvas/useContentBounds.ts:87 (cameraKey)",
+   "severity": "medium",
+   "scenario": "A custom scene drawOne uses the supplied view to skip drawing a node once it leaves the viewport. Read content bounds for viewBounds=\"content\", then pan at the same zoom on a scene without parallax. paintsOwnIn uses the painter's command count to decide if the node contributes, but the bounds cache reuses the old count at the new camera position.",
+   "size": "function",
+   "cause": "incomplete camera cache key for custom painters",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A contribution's dependency override loses precedence when the earlier contribution is rebuilt",
+   "where": "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts:82 (useKeyedInstall)",
+   "severity": "medium",
+   "scenario": "Two ambient contributions provide the same dep, with B after A. Initially B's registration is on top. Re-render with a new deps object for A and the same object for B, keeping their order. A is torn down and registered on top of B. The same ordered contributions now resolve A's source, and remounting resolves B again.",
+   "size": "function",
+   "cause": "incremental dep registration changes stack order",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A full action override loses inherited settings after a temporary mute",
+   "where": "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts:155 (isStale)",
+   "severity": "medium",
+   "scenario": "A canvas supplies a full descriptor for an existing action, overriding its label and invoker while inheriting its settings. Another user of the same registry temporarily mutes the id. Since list() omits muted actions, the resolver replaces the merge with the standalone descriptor. When the mute is released, the standalone descriptor is live and isStale accepts it, leaving the default settings missing.",
+   "size": "function",
+   "cause": "merge base discovery depends on unmuted listing",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Preview ghosts drop displayed data overrides during pose-only gestures",
+   "where": "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts:35 (ghostOf)",
+   "severity": "medium",
+   "scenario": "Use scene.overrides to show a different fill for a node and then drag the node using the move action, whose preview supplies pose. resolvePreviews falls back to stored data, and ghostOf passes the stored node directly to the painter. The displayed fill disappears for the drag and returns when committed paint resumes.",
+   "size": "function",
+   "cause": "stored-data fallback bypasses presentation data",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A departing child can jump to its local coordinates when its parent is removed before the first ghost draw",
+   "where": "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts:117 (useDepartureGhostLayer)",
+   "severity": "medium",
+   "scenario": "In a scene with composed poses, remove a child of a translated frame, then remove the frame in a second edit before the next paint, such as two batches in one event handler. The child's exit pose is relative to the frame. The first ghost draw finds the parent gone and the placement cache empty, so it draws that local pose as a world pose.",
+   "fix": [
+    "packages/core/src/core/scene/poseWrites.ts"
+   ],
+   "size": "design",
+   "cause": "last parent frame is captured only on drawing",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Group chrome measures mixed-parallax children in the group's plane",
+   "where": "packages/core/src/canvas/SceneCanvas/useChromeBoxes.ts:57 (useChromeBoxes)",
+   "severity": "medium",
+   "scenario": "Put a child on a parallax layer under a group on a regular scene layer and pan. The painter places the child in its own layer's plane, but drawnBoundsOf measures members using their adapter world poses and boxed applies only the group's plane to the aggregate. The selected group's bounds miss the child's drawn position.",
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts"
+   ],
+   "size": "function",
+   "cause": "aggregate box applies a single layer plane",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "An external controlled camera change can be overwritten by the running animation",
+   "where": "packages/core/src/canvas/SceneCanvas/useCanvasCamera.ts:77 (useCanvasCamera)",
+   "severity": "medium",
+   "scenario": "A controlled canvas normally accepts animateView frames through onViewChange, and also lets a parent reset its view when a document changes. If the reset and the frame write land in the same React commit, runnerWroteRef marks the reset as the frame's answer. The animation keeps running and the next frame overwrites the reset instead of stopping on the external change.",
+   "size": "design",
+   "cause": "shared commit treated as proof of write ownership",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Edge pan stops replaying the pointer one camera update too soon at a controlled limit",
+   "where": "packages/core/src/canvas/SceneCanvas/useEdgePan.ts:131 (edgePan)",
+   "severity": "medium",
+   "scenario": "Drag at the edge of a controlled canvas that accepts onViewChange into state, with a fixed edge-pan limit. The last accepted pan update reaches the limit, but repeat reads the previous controlled camera. Every subsequent frame clamps to the current camera and skips repeat, so the held gesture stays at the previous world position until another pointer event.",
+   "size": "function",
+   "cause": "pointer replay is keyed to the requested pan instead of the applied pan",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Removed action override slots keep their prior descriptors alive",
+   "where": "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts:35 (useActionsPropResolver)",
+   "severity": "medium",
+   "scenario": "Supply a complete custom action with a callback closing over an open document, then clear the actions prop when the document closes. The registration is released, but the canvas keeps the old callback and descriptor in its build cache. Repeating this with unique action ids grows the cache for the lifetime of the canvas.",
+   "size": "function",
+   "cause": "build cache never evicts removed slots",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Content bounds include layers the canvas explicitly excludes",
+   "where": "packages/core/src/canvas/SceneCanvas/useContentBounds.ts:70 (useContentBounds)",
+   "severity": "medium",
+   "scenario": "Place a reference image far outside the artwork on a visible scene layer and exclude it using SceneCanvas layerVisibility or layerOrder. Content bounds still include the reference because the content walk receives only the scene's layer visibility. A fit can shrink the visible artwork to frame the excluded image.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+   ],
+   "size": "function",
+   "cause": "the content walk has no canvas layer gate",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Preview ghosts can show stale fields after a mid-gesture edit",
+   "where": "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts:36 (ghostOf)",
+   "severity": "medium",
+   "scenario": "An ongoing action changes one data field through previewData and returns a copy of the starting data with that field changed. Another edit updates a different field before the gesture ends. The scene override publisher preserves the unrelated edit by overlaying only the fields changed by the handle. The ghost replaces that resolved data with the raw preview object, so the ghost can show the old field value while the rest of the scene sees the new one.",
+   "size": "function",
+   "cause": "ghost replaces merged shown data with a whole handle snapshot",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Reordering ambient contributions leaves their dep precedence in the old order",
+   "where": "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts:83 (useKeyedInstall)",
+   "severity": "medium",
+   "scenario": "Mount a base ambient contribution and a caller override that provide the same dep, then swap their positions in the ambient array while reusing their contribution objects. A fresh mount with that order resolves the last contribution's source because the dep registry stacks newest first. The existing canvas retains its original winner since both keyed installations are kept in place.",
+   "size": "function",
+   "cause": "keyed dep installation reconciles membership without reconciling stack order",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -974,8 +1459,35 @@
    "after": 16,
    "from": "40fea0a4a70eb74e6ab1ba2a0cbb4c11da9f8250",
    "to": "40fea0a4a70eb74e6ab1ba2a0cbb4c11da9f8250"
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "c7398f359db9b774e17ba7ae226566c332b16ce0",
+   "to": "2d8d69902f7fdde005be58c37ec8ff150080dd54",
+   "changed": false
   }
  ],
- "reviewAt": "40fea0a4a70eb74e6ab1ba2a0cbb4c11da9f8250",
- "firstArea": "core.canvas.SceneCanvas.part2_1"
+ "reviewAt": "2d8d69902f7fdde005be58c37ec8ff150080dd54",
+ "firstArea": "core.canvas.SceneCanvas.part2_1",
+ "fixMoves": [
+  {
+   "run": 439,
+   "after": 18,
+   "from": "40fea0a4a70eb74e6ab1ba2a0cbb4c11da9f8250",
+   "to": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 18,
+   "from": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "to": "c7398f359db9b774e17ba7ae226566c332b16ce0",
+   "kept": 0.825,
+   "gained": 2
+  }
+ ]
 }

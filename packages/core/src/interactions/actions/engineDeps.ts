@@ -46,6 +46,8 @@ export type { OperandsDep };
 export interface ViewApi {
   get(): View;
   set(v: View): void;
+  /** Whether the camera accepts writes now. Omitted for writable cameras. */
+  canSet?(): boolean;
   /** The camera dep for a pointer's view, published by the root canvas. */
   viewFor?(viewId: string | null): ViewApi | undefined;
   /** How this camera's world maps into the world the invocation edits in,

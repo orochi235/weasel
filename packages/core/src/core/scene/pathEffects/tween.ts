@@ -74,7 +74,9 @@ export function tweenStations(effect: TweenEffect, length: number): number[] {
 
 /** The middle a source's steps are interpolated about: its turn's center
  *  where it is a turned box, else its outline's bounds' middle. */
-function middleOf(source: EffectSource): { x: number; y: number } {
+type OutlinedSource = EffectSource & { world: Path };
+
+function middleOf(source: OutlinedSource): { x: number; y: number } {
   if (source.framed) return { x: source.framed.cx, y: source.framed.cy };
   const b = boundsOfPath(source.world);
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -82,7 +84,7 @@ function middleOf(source: EffectSource): { x: number; y: number } {
 
 /** The parts of `effect` between `a` and `b`, along `spine` when given.
  *  `null` when the spine has no length to measure. */
-export function tweenParts(effect: TweenEffect, a: EffectSource, b: EffectSource, spine?: Path): DerivedPart[] | null {
+export function tweenParts(effect: TweenEffect, a: OutlinedSource, b: OutlinedSource, spine?: Path): DerivedPart[] | null {
   const from = middleOf(a);
   const to = middleOf(b);
   const along: PathMeasure | null = spine === undefined ? null : measurePath(spine);

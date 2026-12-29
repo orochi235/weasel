@@ -145,3 +145,52 @@ describe("a saved trial history's configs", () => {
     expect(editArgs(store)?.before.config).toEqual({ grid: 7 });
   });
 });
+
+it('moves Auto paths in a trial, its Reset seed, snapshots, and undo when renaming a setting', () => {
+  const store = storeWithTrial();
+  store.setState({
+    trials: [
+      {
+        ...record(store),
+        config: { size: 5 },
+        auto: ['size', 'removed'],
+        configSeed: { size: 3 },
+        autoSeed: ['size'],
+      },
+    ],
+  });
+  store.getState().saveSnapshot('t', 'old settings');
+  const history = trialUndoHistory(10);
+  history.recordEntry([trialEditOf(record(store), 'settings', store)], 'settings.change');
+  const [saved] = serializeTrials([{ ...record(store), history }], {});
+  if (!saved) throw new Error('expected a saved trial');
+  const renamed = {
+    ...counter,
+    migrateConfig: (config: unknown) => {
+      const { size, ...rest } = config as { size?: number };
+      return size === undefined ? config : { ...rest, grid: { size } };
+    },
+    migrateAutoPath: (path: string) =>
+      path === 'removed' ? undefined : path === 'size' ? 'grid.size' : path,
+  };
+  const initial = {
+    ...emptyDocument('auto'),
+    trials: [saved],
+    saves: store.getState().savedSnapshots,
+  };
+  const loaded = createLabStore({ instruments: [renamed], initial });
+  const swapped = createLabStore({ instruments: [counter], initial });
+  swapped.getState().setInstruments([renamed]);
+  for (const result of [loaded, swapped]) {
+    expect(record(result)).toMatchObject({
+      config: { grid: { size: 5 } },
+      auto: ['grid.size'],
+      configSeed: { grid: { size: 3 } },
+      autoSeed: ['grid.size'],
+    });
+    expect(result.getState().savedSnapshots[0]?.auto).toEqual(['grid.size']);
+    expect(record(result).undo?.trial?.undoStack[0]?.forwardOps[0]?.args).toMatchObject({
+      before: { auto: ['grid.size'] },
+    });
+  }
+});

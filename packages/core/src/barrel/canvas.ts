@@ -42,6 +42,7 @@ export { CursorCoordsHud } from '../canvas/CursorCoordsHud';
 export type { CursorCoordsHudProps } from '../canvas/CursorCoordsHud';
 export { PickHud } from '../canvas/PickHud';
 export { clipOutline } from '../canvas/ownClip';
+export { shownClipsAbove } from '../canvas/shownClipsAbove';
 export type { PickHudProps } from '../canvas/PickHud';
 export {
   registerNodeShape,
@@ -129,7 +130,7 @@ export {
   defaultNodeProperties,
   inferredNodeProperties,
   rotationDegreesUnit,
-  shapePropertiesSchema,
+  shapePropertiesEntry,
   type ShapePropertiesExtras,
 } from '../canvas/SceneCanvas/defaultNodeProperties';
 export { registerPaintStandIn, type KeepPaint, type PaintStandIn } from '../canvas/paintStandIns';
@@ -211,7 +212,7 @@ export * from '../debug';
 export { DevtoolsLabel, useDevtoolsLabel } from '../canvas/devtoolsLabel';
 export type { DevtoolsLabelProps } from '../canvas/devtoolsLabel';
 export type { CanvasInspection, CanvasInspectionChange } from '../canvas/deps/inspection';
-export type { CoordTraceEntry } from '../canvas/SceneCanvas/coordTrace';
+export type { CoordMapping, CoordTraceEntry } from '../canvas/SceneCanvas/coordTrace';
 
 // ─── Layout: the contract a container's layout strategy implements. The
 // strategies themselves (freeform, tileGrid, snapPoint) are in @weasel-js/guides.

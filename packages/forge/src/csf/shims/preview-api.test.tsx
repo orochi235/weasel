@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { type ComponentType, type ReactNode, useContext, useState } from 'react';
+import { type ComponentType, type ReactNode, useContext, useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { LoadedStory, StoryContext } from '../../story/types';
 import { ArgsContext, type ArgsScope, createLocalsHolder } from '../argsContext';
@@ -405,16 +405,73 @@ describe('useArgs with values that cannot cross the port', () => {
     expect(captured?.[0].n).toBe(1);
   });
 
+  it('uses the latest trial state from callbacks retained at mount', () => {
+    let first: ReturnType<typeof useArgs> | undefined;
+    let captured: ReturnType<typeof useArgs> | undefined;
+    let scope: ArgsScope | null = null;
+    const story = load({ render: function Read() {
+      captured = useArgs();
+      first ??= captured;
+      scope = useContext(ArgsContext);
+      return null;
+    } });
+    const { replace, port } = mount(story);
+    replace({ ...port.config, label: 'B', n: 2, extra: 7 });
+    act(() => {
+      first?.[1]({ n: 2 });
+      expect.soft(scope!.pending.size).toBe(0);
+    });
+    const callback = () => 'B';
+    act(() => first?.[1]({ label: callback }));
+    expect.soft(captured?.[0].label).toBe(callback);
+    act(() => first?.[2]());
+    expect.soft(port.config.extra).toBeUndefined();
+    expect(captured?.[0].label).toBe('x');
+  });
+
+  it('settles an effect that writes with updateArgs in its dependencies', () => {
+    const derive = () => 'derived';
+    const writes = vi.fn();
+    const renders = vi.fn();
+    mount(load({ render: function Read() {
+      const [, updateArgs] = useArgs();
+      renders();
+      useEffect(() => {
+        writes();
+        if (writes.mock.calls.length < 5) updateArgs({ label: derive });
+      }, [updateArgs]);
+      return null;
+    } }));
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(renders).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the old object until a replacement arrives and retains the replacement after remount', async () => {
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const [story] = loadCsfModule({
+      default: { args: { button: { label: 'open', callback: original } } },
+      A: { render: function Read() { captured = useArgs(); return null; } },
+    }, 'Auto');
+    const { port, unmount } = mount(story!, undefined, { async: true });
+    act(() => captured?.[1]({ button: { label: 'close' } }));
+    expect.soft(captured?.[0].button).toEqual({ label: 'open', callback: original });
+    await flush();
+    expect(captured?.[0].button).toEqual({ label: 'close' });
+    unmount();
+    mount(story!, port.config);
+    expect(captured?.[0].button).toEqual({ label: 'close' });
+  });
+
   it('restores panel edits against the last object the story wrote', () => {
     let captured: ReturnType<typeof useArgs> | undefined;
     const [story] = loadCsfModule({
       default: { args: { button: { label: 'original', callback: original } } },
       A: { render: function Read() { captured = useArgs(); return null; } },
     }, 'Auto');
-    const { replace } = mount(story!);
+    const { replace, port } = mount(story!);
     act(() => captured?.[1]({ button: { label: 'replacement' } }));
     expect(captured?.[0].button).toEqual({ label: 'replacement' });
-    replace({ button: { label: 'panel' } });
+    replace({ button: { ...(port.config.button as Args), label: 'panel' } });
     expect(captured?.[0].button).toEqual({ label: 'panel' });
   });
 
@@ -425,19 +482,19 @@ describe('useArgs with values that cannot cross the port', () => {
         default: { args: { button: { label: 'open', callback: original } } },
         A: { render: function Read() { captured = useArgs(); return null; } },
       }, 'Auto');
-      const { replace } = mount(story!, undefined, { async: isAsync });
+      const { replace, port } = mount(story!, undefined, { async: isAsync });
       const write = async (button: Args) => {
         act(() => captured?.[1]({ button }));
         await flush();
       };
       await write(written);
-      return { replace, write, button: () => captured?.[0].button, defaults: story!.config.defaults() as Args };
+      return { replace, port, write, button: () => captured?.[0].button, defaults: story!.config.defaults() as Args };
     };
 
     it('shows its own arg again once the panel resets it, and after an edit from there', async () => {
-      const { replace, button, defaults } = await replaced({ label: 'close' });
+      const { replace, port, button, defaults } = await replaced({ label: 'close' });
       expect(button()).toEqual({ label: 'close' });
-      replace({ button: { label: 'panel' } });
+      replace({ button: { ...(port.config.button as Args), label: 'panel' } });
       expect(button()).toEqual({ label: 'panel' });
       replace(defaults);
       expect(button()).toEqual({ label: 'open', callback: original });

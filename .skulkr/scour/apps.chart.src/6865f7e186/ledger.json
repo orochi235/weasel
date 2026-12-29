@@ -1,0 +1,1486 @@
+{
+ "area": "apps.chart.src",
+ "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+ "files": [
+  "apps/chart/src/App.tsx",
+  "apps/chart/src/ChartWorkspace.tsx",
+  "apps/chart/src/NewChartDialog.tsx",
+  "apps/chart/src/PlotDataSection.tsx",
+  "apps/chart/src/SequenceEdits.tsx",
+  "apps/chart/src/SequencePanel.tsx",
+  "apps/chart/src/StencilPanel.tsx",
+  "apps/chart/src/app.css",
+  "apps/chart/src/autoLayout.ts",
+  "apps/chart/src/chartCommands.ts",
+  "apps/chart/src/chartDocument.ts",
+  "apps/chart/src/chartPersistence.ts",
+  "apps/chart/src/exportCommands.ts",
+  "apps/chart/src/icons.gen.ts",
+  "apps/chart/src/icons.table.ts",
+  "apps/chart/src/importExport.tsx",
+  "apps/chart/src/main.tsx",
+  "apps/chart/src/menuBar.ts",
+  "apps/chart/src/modes.ts",
+  "apps/chart/src/page.css",
+  "apps/chart/src/pages/AddPageDialog.tsx",
+  "apps/chart/src/pages/ChartPageStrip.tsx",
+  "apps/chart/src/pages/PageSetupDialog.tsx",
+  "apps/chart/src/pages/useChartPages.ts",
+  "apps/chart/src/pages/useFittedView.ts",
+  "apps/chart/src/prefs.ts",
+  "apps/chart/src/reportFailure.ts",
+  "apps/chart/src/stencilDrop.ts",
+  "apps/chart/src/stencilLook.ts",
+  "apps/chart/src/templates/TemplateDialog.tsx",
+  "apps/chart/src/templates/templateDialog.css",
+  "apps/chart/src/testIcons.ts",
+  "apps/chart/src/testing/canvasPixels.ts",
+  "apps/chart/src/testing/chartSession.ts",
+  "apps/chart/src/testing/choose.ts",
+  "apps/chart/src/testing/mountChartApp.tsx",
+  "apps/chart/src/testing/pointer.ts",
+  "apps/chart/src/testing/savedChart.ts",
+  "apps/chart/src/testing/toolName.ts",
+  "apps/chart/src/toolbar/ChartToolbar.tsx",
+  "apps/chart/src/toolbar/toolbar.css",
+  "apps/chart/src/toolbar/toolbarAssets.ts",
+  "apps/chart/src/useChartDiagram.tsx",
+  "apps/chart/src/useChartSnap.ts",
+  "apps/chart/src/useReplacedCount.ts",
+  "apps/chart/src/workspace.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5871555,
+   "minutes": 2.9537833333333334,
+   "at": "2026-12-26T22:43:13.812Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7931667,
+   "minutes": 3.6803,
+   "at": "2026-12-26T22:47:03.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6925870000000001,
+   "minutes": 3.5046833333333334,
+   "at": "2026-12-26T22:50:39.759Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.8380024,
+   "minutes": 3.9670166666666664,
+   "at": "2026-12-26T22:54:40.286Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.8824297000000001,
+   "minutes": 4.165166666666667,
+   "at": "2026-12-26T22:58:54.290Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A failed carry assertion leaves the synthetic pointer pressed",
+   "where": "apps/chart/src/testing/pointer.ts:62 (carryStencil)",
+   "severity": "low",
+   "scenario": "A browser test checks the drag ghost in the before callback and the assertion throws. The helper skips pointerup, leaving the carry active during failure cleanup. It should terminate the synthetic gesture even when the callback fails.",
+   "size": "function",
+   "cause": "pointer release follows an unguarded callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Chart test sessions retain canvas font registrations after teardown",
+   "where": "apps/chart/src/testing/chartSession.ts:32 (chartSession)",
+   "severity": "low",
+   "scenario": "Each test module that calls chartSession acquires an explicit sans-serif registration. The returned release function is discarded and the session cleanup only unmounts the app and clears storage. A completed session leaves an explicit registration and its hold count behind for the life of that browser context.",
+   "size": "function",
+   "cause": "font registration disposer is discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Client pixel reads use the horizontal scale for both axes",
+   "where": "apps/chart/src/testing/canvasPixels.ts:19 (readClientPixels)",
+   "severity": "low",
+   "scenario": "Apply a CSS transform with unequal X and Y scales to a chart canvas in a browser test. The Y coordinates are converted with the horizontal buffer-to-client ratio, so color and ink assertions read a different row from the requested point or rectangle.",
+   "size": "function",
+   "cause": "shared axis conversion ratio",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A new label ignores its connector's assigned role color",
+   "where": "apps/chart/src/useChartDiagram.tsx:26 (edgeLabel)",
+   "severity": "medium",
+   "scenario": "Give an unlabeled connector an Accent role, then double-click and type a label. The action receives a fixed theme label fill, which overrides the diagram action's role-aware color. Applying a theme then recolors that same label by the connector's role, even though its role did not change.",
+   "size": "function",
+   "cause": "fixed fill bypasses role resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D10",
+    "sightings": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The canvas disappears in a narrow workspace",
+   "where": "apps/chart/src/workspace.css:14 (.wc-sidebar)",
+   "severity": "medium",
+   "scenario": "Open the chart in a window 450 CSS pixels wide. The 200px and 260px sidebars both refuse to shrink, so the stage resolves to zero width and ChartWorkspace skips mounting SceneCanvas. Both panels remain in the row while the chart itself is unavailable.",
+   "size": "function",
+   "cause": "fixed sidebar widths consume the available row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D17",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The Note drag preview ignores the active sequence font",
+   "where": "apps/chart/src/useChartDiagram.tsx:85 (useChartDiagram)",
+   "severity": "medium",
+   "scenario": "Open a Sequence template, enlarge the theme font, and use the Note tool to drag a note across lifelines. The tool receives only a measurer, so createDrawNoteAction computes the preview box with sequenceLayout's default font. The commit derives the font from the document theme, so the note lands in a box that differs from the preview.",
+   "fix": [
+    "packages/diagram/src/sequence/authorDrags.ts"
+   ],
+   "size": "function",
+   "cause": "preview and commit resolve the sequence font differently",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.theming",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D18",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "File Open fails on a saved document containing a locked group with children because replacement adds the locked group first and the add path refuses children under it",
+   "where": "apps/chart/src/chartPersistence.ts:75",
+   "severity": "medium",
+   "scenario": "open a `.weaselchart.json` whose snapshot has a node with `locked: true` and a child under it (a locked container or group, e.g. saved by another weasel app or edited by hand). `replaceChart` lifts the lock guard only around `removeMany`; the `scene.add(spec)` loop runs guarded, so adding the child calls `refuse(parent, 'add under')` (packages/core/src/core/scene/treeEdits.ts:96) on the just-added locked parent and throws \"Scene: cannot add under …\". The batch fails and Open reports \"Could not open the file\" for a valid file. It should load the file as saved, with the lock last (as `docs/unruled.md`'s 2026-11-10 duplicate ruling does), e.g. by running the whole replacement inside `scene.unlocked`.",
+   "cause": "lock guard lifted for removal only, not for restoring the saved nodes",
+   "fix": [
+    "apps/chart/src/chartPersistence.ts"
+   ],
+   "size": "line",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.chart.src.part1",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D1",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Overlapping imports race: a slower earlier import replaces the chart after a newer one has finished, so the last file chosen is not the one left open",
+   "where": "apps/chart/src/importExport.tsx:30",
+   "severity": "low",
+   "scenario": "User starts an import, then starts a second before the first finishes reading and parsing; the second finishes first, then the first finishes and replaces it, so the last file chosen is not the one left open",
+   "cause": "no cancellation or latest-wins guard on async import",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Page Setup kept open across document replacement reusing the page ID applies a stale size draft to the new chart's page",
+   "where": "apps/chart/src/pages/ChartPageStrip.tsx:18 (with PageSetupDialog.tsx:28)",
+   "severity": "",
+   "scenario": "Page Setup open, a pending file load replaces the chart with one reusing the page ID; Apply writes the old draft size onto the new page",
+   "fix": [
+    "apps/chart/src/pages/ChartPageStrip.tsx",
+    "apps/chart/src/pages/PageSetupDialog.tsx"
+   ],
+   "size": "function",
+   "cause": "dialog lifetime keyed on page ID, draft initialized only at mount",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Single-page export reports conversion warnings from unrelated pages outside the export scope",
+   "where": "apps/chart/src/importExport.tsx:41",
+   "severity": "",
+   "scenario": "a plot omitted on another page triggers an omission warning when exporting the current page as DOT",
+   "fix": [
+    "apps/chart/src/importExport.tsx"
+   ],
+   "size": "function",
+   "cause": "diagnostics not scoped to the written page",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A pending file load can replace a chart after Undo or Redo has restored a different chart",
+   "where": "apps/chart/src/chartPersistence.ts:86 (loadLatestChart)",
+   "severity": "medium",
+   "scenario": "Create a new chart, start opening or importing a large file, then undo New while the file is still being read. Undo restores the previous chart, but it leaves the selection token current, so the delayed load replaces that restored chart. Direct replacements invalidate pending loads, while history navigation across a replacement leaves them live.",
+   "fix": [
+    "apps/chart/src/useReplacedCount.ts",
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "function",
+   "cause": "chart replacement through history bypasses load invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D5",
+    "sightings": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reordering two pages can switch the canvas to the other page",
+   "where": "apps/chart/src/pages/useChartPages.ts:33 (useChartPages)",
+   "severity": "medium",
+   "scenario": "Create two equal-size pages, click the second tab, then drag that tab ahead of the first. The page run swaps their world positions, but the chart keeps the view coordinates from the tab click. The first page now occupies that position, so the canvas switches away from the page being reordered. The page in view should follow its new position.",
+   "fix": [
+    "apps/chart/src/pages/useFittedView.ts",
+    "packages/editor/src/usePages.ts"
+   ],
+   "size": "function",
+   "cause": "the page visit stores an absolute view that survives a page layout change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D6",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Fitting a large custom page can leave much of it outside the viewport",
+   "where": "apps/chart/src/pages/useFittedView.ts:30 (useFittedView)",
+   "severity": "medium",
+   "scenario": "Set a Custom page to 10,000 by 8,000 chart units, then recenter it in an 800 by 600 workspace. The default minimum zoom of 0.1 produces a 1,000 by 800 screen rectangle. The fit needs a smaller zoom to show the whole page with its padding. Tab navigation inherits the same floor from useChartPages.",
+   "fix": [
+    "apps/chart/src/pages/useChartPages.ts"
+   ],
+   "size": "function",
+   "cause": "default zoom floor used for unrestricted custom paper",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A square custom page can show an orientation that immediately disappears after Apply",
+   "where": "apps/chart/src/pages/PageSetupDialog.tsx:30 (SetupDialog)",
+   "severity": "low",
+   "scenario": "Set a custom page to 800 by 800, choose Landscape, apply, and reopen Page Setup. The dialog initially accepts Landscape even though the dimensions remain square, and reopening displays Portrait because orientationOf classifies square pages as portrait. The orientation control should use a consistent answer for a square page.",
+   "size": "function",
+   "cause": "explicit orientation state disagrees with orientation derived from dimensions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D8",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The export function accepts formats that cannot write",
+   "where": "apps/chart/src/importExport.tsx:47 (exportChart)",
+   "severity": "low",
+   "scenario": "Call the exported function with a DiagramFormat implementing only read. The declared format type explicitly permits a missing writer, and the call typechecks, but invoking the missing writer throws a TypeError. The function's input type should require a writer, with the menu's existing filter narrowing to that type.",
+   "size": "design",
+   "cause": "the parameter type accepts read-only formats",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D9",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Undoing a chart replacement leaves the view fitted to the replacement chart",
+   "where": "apps/chart/src/pages/useFittedView.ts:23 (useFittedView)",
+   "severity": "medium",
+   "scenario": "Visit page 2 of a two-page chart, open another chart, then undo Open → Open calls fitTo(null) and clears the old view and page target. Undo restores the two-page chart but leaves the fit pointed at page 1. Redo likewise has no replacement-specific reset if the user pans after Undo, so the replacement can reopen at an unrelated view.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "apps/chart/src/useReplacedCount.ts"
+   ],
+   "size": "design",
+   "cause": "View state resets only on direct replacement callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D10",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Add Page uses the last sheet when the displayed fallback is the first sheet",
+   "where": "apps/chart/src/pages/AddPageDialog.tsx:15 (addChartPage)",
+   "severity": "low",
+   "scenario": "Make three pages with different sizes, navigate to the third, and delete it while the view is centered on it. In a workspace showing no remaining page at that view, usePages falls back to page 1 for shown. Page Setup and current-page export now target page 1. Add Page with a graph template inserts after page 2 and copies its size, although the dialog promises to add after the page in view and copy that page's size.",
+   "fix": [
+    "packages/editor/src/usePages.ts"
+   ],
+   "size": "function",
+   "cause": "Add uses the internal held page while other commands use shown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D11",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A carried pool previews a container that cannot receive it",
+   "where": "apps/chart/src/stencilDrop.ts:36 (stencilDrop)",
+   "severity": "medium",
+   "scenario": "Drag a Pool stencil over the body of a Container. The contribution's generic target finder tests admission as a shape and outlines that container as the destination. The stencil insert checks the actual pool role and inserts on the page outside the container hierarchy.",
+   "fix": [
+    "apps/chart/src/stencilDrop.ts",
+    "packages/diagram/src/itemDrop.ts",
+    "packages/diagram/src/itemDropTarget.ts"
+   ],
+   "size": "design",
+   "cause": "carry preview lacks the stencil's container role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "apps.chart.src.theming",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D12",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Stencil carry advertises an insertion gap that the drop ignores",
+   "where": "apps/chart/src/stencilDrop.ts:27 (dropStencil)",
+   "severity": "medium",
+   "scenario": "Carry a Process between children of a container where the carry overlay shows an insertion line. The drop handler uses only the pointer coordinates and commits a centered stencil, with no use of the advertised insertion position or ordering.",
+   "size": "design",
+   "cause": "drop preview and commit use different placement information",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/stencilTool.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.pages",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "apps.chart.src.theming",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D13",
+     "sightings": [
+      7,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "\"Box participants\" on the members of a labeled box throws away its label and colors",
+   "where": "apps/chart/src/SequenceEdits.tsx:88 (SequenceEdits, Box participants button)",
+   "severity": "low",
+   "scenario": "a sequence has box `b1` with `label: 'Backend'` and `colors`, holding participants P1 and P2. The user selects both heads and clicks \"Box participants\", which the panel shows whenever any participant is selected. `addBox` takes P1 and P2 out of every box they were in, so `b1` is left empty and dropped, and then it adds a fresh box with a new id and no label or colors. The diagram looks the same except that the label and fill are gone, and an undo entry is recorded for that. It should do nothing when the selection is already exactly one box's members, or keep that box's label and colors. The same thing happens when the selection is a superset of a box's members: the old box's label is lost instead of being carried over.",
+   "fix": [
+    "apps/chart/src/SequenceEdits.tsx"
+   ],
+   "size": "line",
+   "cause": "new box built without the label/colors of the box it supersedes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D1",
+    "sightings": [
+     1,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Sequence panel's open/closed start state is not recomputed when Undo reverses a New/Open/Import",
+   "where": "apps/chart/src/ChartWorkspace.tsx:145 (ChartWorkspace, key={replaced} on SequencePanel); apps/chart/src/SequencePanel.tsx:63",
+   "severity": "low",
+   "scenario": "a chart holding a sequence → File › New… with a flowchart template: `showFirstPage` bumps `replaced`, SequencePanel remounts and starts collapsed (no sequence). Undo restores the sequence, but nothing bumps `replaced`, so the panel stays collapsed although the chart again holds a sequence. The reverse happens too (Open a chart with a sequence, Undo → panel open over an empty chart). The panel's doc says it is open from the start when the chart holds a sequence; \"the chart was replaced\" is signaled only from the three commands, not from the scene's history.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "function",
+   "cause": "replacement signaled by command callback, not scene change",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Fragment picker silently refuses to retype a selected multi-section fragment to a single-section type but still changes the tool's default fragment type",
+   "where": "apps/chart/src/SequencePanel.tsx:101 (SequencePanel, Fragment onSelectionChange)",
+   "severity": "low",
+   "scenario": "select an `alt` fragment with two sections, pick `opt` in the Fragment picker → `setFragmentType` returns the data unchanged (a multi-section fragment takes only another multi-section type), `commitSelected` writes nothing, and the picker snaps back to `alt` with no message; meanwhile `setFragment('opt')` has changed what the fragment tool adds next. Expected: either the single-section types are disabled while such a fragment is selected, or the refusal is reported, and the tool default isn't changed by a retype that didn't happen.",
+   "fix": [
+    "apps/chart/src/SequencePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "picker options not filtered by what the selection can take",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A pending Open's file load is not invalidated by New, so the older load can replace the newly created chart when its read finishes",
+   "where": "apps/chart/src/NewChartDialog.tsx:19 (NewChartDialog)",
+   "severity": "",
+   "scenario": "User starts Open, then creates a chart from a template with New before the file read finishes; the read completes and replaces the new chart",
+   "fix": [
+    "apps/chart/src/NewChartDialog.tsx",
+    "(loadLatestChart/replaceChartWithDocument)"
+   ],
+   "cause": "New bypasses the async load guard used by Open",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Pool drag previews use the generic container colors",
+   "where": "apps/chart/src/StencilPanel.tsx:37 (GroupPanel)",
+   "severity": "low",
+   "scenario": "Drag a BPMN pool from Shapes in a theme whose lane header differs from its container style. The ghost uses the container fill and stroke, then the dropped pool switches to the lane header style chosen by containerBuild through StencilInsertPublisher. The ghost should preview the pool's landing colors.",
+   "size": "line",
+   "cause": "all container stencils share one ghost style",
+   "confidence": "sure",
+   "fix": [
+    "apps/chart/src/StencilPanel.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D5",
+    "sightings": [
+     12,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Auto layout treats shapes on separate pages as a single layout",
+   "where": "apps/chart/src/autoLayout.ts:12 (autoLayout)",
+   "severity": "medium",
+   "scenario": "In a Block chart, put an unconnected shape on page one and another on page two, then run Auto layout. The scene-wide source gives grid both shapes and grid packs them into neighboring cells anchored at the original minimum. For ordinary small shapes that places the second shape over page one, even though its scene parent remains on page two. Each page's content should be laid out within its own page frame.",
+   "size": "design",
+   "cause": "layout source has no page partition",
+   "confidence": "sure",
+   "fix": [
+    "apps/chart/src/useChartDiagram.tsx",
+    "apps/chart/src/autoLayout.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D6",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Auto layout remains enabled when the command has no work",
+   "where": "apps/chart/src/autoLayout.ts:19 (useAutoLayoutCommand)",
+   "severity": "low",
+   "scenario": "Create a blank Block chart or run Auto layout until the grid settles. Arrange still offers Auto layout as available, but running it writes nothing. The diagram package's layout action checks the actual planned writes before enabling its command.",
+   "size": "function",
+   "cause": "enablement checks only the type's layout field",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Switching modes resets the chart's current page and zoom",
+   "where": "apps/chart/src/App.tsx:39 (Modes)",
+   "severity": "low",
+   "scenario": "Navigate to page two or zoom in, switch to Pipeline, and return to Chart. Modes keeps the scene but unmounts ChartWorkspace, so useFittedView recreates its page and moved-view state from null and fits page one. Returning to the chart should restore the user's working view.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "apps/chart/src/pages/useFittedView.ts"
+   ],
+   "size": "design",
+   "cause": "the current view lives below the mode switch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D8",
+    "sightings": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Shapes on a visible neighboring page snap to the shown page's grid",
+   "where": "apps/chart/src/ChartWorkspace.tsx:112 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Enable Show grid and Snap to grid, choose a spacing for which adjacent page origins differ by a nonmultiple, and zoom out until both pages are visible. Drag or drop on the page away from the view center. Only the shown page supplies a grid and its unbounded snap source still rounds points on the other page relative to the shown page's origin. The neighboring page's snap positions should correspond to its own grid.",
+   "fix": [
+    "apps/chart/src/useChartSnap.ts"
+   ],
+   "size": "design",
+   "cause": "one page origin drives an unbounded snap source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D9",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Redoing a document replacement skips the replacement view reset",
+   "where": "apps/chart/src/ChartWorkspace.tsx:105 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Create a one-page chart from a multipage chart, undo New, navigate to a later page, then redo New. The replacement counter remounts panels, but the moved view stays over the old page's location because only the direct New, Open and Import callbacks reset it. The initial replacement and redo should both leave the new page in view.",
+   "size": "function",
+   "cause": "refit is tied to command callbacks instead of chart replacement",
+   "confidence": "sure",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D10",
+    "sightings": [
+     12,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Fragment picker silently rejects options it offers",
+   "where": "apps/chart/src/SequencePanel.tsx:102 (SequencePanel)",
+   "severity": "low",
+   "scenario": "Select an alt fragment, use Add section, then choose loop in the Fragment picker. Loop is offered as a regular selectable option, but the handler returns without changing the fragment or the insertion option and gives no reason. The picker should disable incompatible options or explain why they are unavailable.",
+   "size": "function",
+   "cause": "compatibility check only runs after selection",
+   "confidence": "sure",
+   "recurs": "D3",
+   "fix": [
+    "apps/chart/src/SequencePanel.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D11",
+    "sightings": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Removing a stencil group can leave its insertion tool active",
+   "where": "apps/chart/src/StencilPanel.tsx:60 (StencilPanel)",
+   "severity": "medium",
+   "scenario": "Activate Pool (rows), hide its group with More shapes, then drag on the canvas. The group disappears but its tool stays registered and active, so the drag can still insert a pool with no active button visible in either palette.",
+   "size": "function",
+   "cause": "hiding a group leaves its active tool selected",
+   "confidence": "sure",
+   "fix": [
+    "apps/chart/src/StencilPanel.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D12",
+    "sightings": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Sequence pickers silently skip selected parts from other sequences",
+   "where": "apps/chart/src/SequencePanel.tsx:62 (SequencePanel)",
+   "severity": "medium",
+   "scenario": "Add two sequence pages, then select a message from each. The Arrow picker shows the first sequence's arrow rather than Mixed when the arrows differ, and changes only the first sequence. Reversing selection order changes which message the same picker edits. The panel should either cover the selected messages or make its single-sequence scope explicit.",
+   "size": "design",
+   "cause": "multi-selection is projected onto its first sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D13",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "One Delete command can require several undos",
+   "where": "apps/chart/src/ChartWorkspace.tsx:44 (ACTIONS)",
+   "severity": "medium",
+   "scenario": "Select a sequence message and an ordinary flowchart shape together and press Delete. The installed action calls commitSequence in its own batch, then calls the ordinary delete commit separately. One Undo restores only the ordinary shape. Deleting parts from two sequences also creates separate entries. One Undo should restore the entire selection's deletion, as with ordinary multi-selection Delete.",
+   "fix": [
+    "packages/diagram/src/sequence/select.ts"
+   ],
+   "size": "function",
+   "cause": "separate batches for one command",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D14",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Deleting a selected plot mark leaves its data behind",
+   "where": "apps/chart/src/ChartWorkspace.tsx:44 (ACTIONS)",
+   "severity": "medium",
+   "scenario": "Select an individual slice mark in a pie chart and press Delete. The sequence-aware action sends the mark through ordinary scene deletion, so the slice disappears from the scene while its value remains in the plot root and the Data panel. The next data edit recompiles the plot from the same spec and the deleted slice reappears. Delete should either apply a supported data-level edit or decline deletion of a generated mark.",
+   "fix": [
+    "packages/plot/src/editing",
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "design",
+   "cause": "generated plot children routed through ordinary scene deletion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D15",
+    "sightings": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Formatting accepted by the text editor disappears from compiled labels",
+   "where": "apps/chart/src/ChartWorkspace.tsx:121 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Double-click a sequence message label, select a word, and press Cmd or Ctrl+B. The editor accepts the formatting and can commit it to the generated text node. Changing the arrow then rebuilds the label from its plain string, losing the bold. If the wording is also changed, the text fold loses the formatting immediately. The editor should offer only formatting the underlying label can keep, or store that formatting in the model.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "packages/text-tools/src/editor/useSceneTextEdit.ts"
+   ],
+   "size": "design",
+   "cause": "the generic rich-text editor writes styles to nodes whose models store plain labels",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.chart.src.workspace",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D16",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "SVG exports can use different names for the file and its embedded title",
+   "where": "apps/chart/src/exportCommands.ts:56 (useExportCommands)",
+   "severity": "low",
+   "scenario": "Start an SVG export and rename the shown page while the exporter loads. The region reader updates the download filename to the new page name, but the SVG title was already passed as a string with the old name. Both should name the revision drawn.",
+   "fix": [
+    "apps/chart/src/exportCommands.ts",
+    "packages/diagram-formats/src/pageSvg.ts"
+   ],
+   "size": "function",
+   "cause": "title captured before the region is read",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "PDF export can omit newly added pages or use the old page order",
+   "where": "apps/chart/src/exportCommands.ts:74 (usePdfCommand)",
+   "severity": "medium",
+   "scenario": "Start exporting a multipage chart while a font is loading, then add a page or reorder the tabs. The exporter retries against the newer document, but pageRegionsSource captured the original IDs in their original order. The resulting PDF omits the new page or retains the old order. It should use the page run from the same revision it draws.",
+   "fix": [
+    "apps/chart/src/exportCommands.ts"
+   ],
+   "size": "function",
+   "cause": "page membership and order captured before export settles",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Deleting a fitted middle page jumps to the first page",
+   "where": "apps/chart/src/pages/useFittedView.ts:50 (useFittedView)",
+   "severity": "medium",
+   "scenario": "In a four-page chart, visit the third tab, click Fit page, then delete that page. The missing fit target falls back to page one. The page navigation contract chooses the page that took the deleted page's place, which is the old fourth page.",
+   "fix": [
+    "apps/chart/src/pages/useFittedView.ts",
+    "apps/chart/src/pages/useChartPages.ts"
+   ],
+   "size": "design",
+   "cause": "missing fit target falls back without its former index",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Editing a sticky note hides its paper",
+   "where": "apps/chart/src/ChartWorkspace.tsx:135 (ChartWorkspace)",
+   "severity": "low",
+   "scenario": "Insert a sticky note and double-click to edit it. The workspace sets the entire note's canvas alpha to zero, including its yellow paper. The host editor already asks SceneCanvas to suppress the glyphs while keeping the note background drawn.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "function",
+   "cause": "whole-node opacity duplicates glyph suppression",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Typing a zoom below 10% can zoom in on an already fitted page",
+   "where": "apps/chart/src/toolbar/ChartToolbar.tsx:29 (useToolbarBinding)",
+   "severity": "low",
+   "scenario": "Fit a large custom page so the toolbar reads 7%, then type 6%. The number field has a 10% minimum and zoomAt uses its default 10% clamp too. An attempt to zoom out through the field can therefore enlarge the view to 10%. The field should respect the range reached by Fit page and avoid reversing the requested direction.",
+   "fix": [
+    "apps/chart/src/toolbar/ChartToolbar.tsx",
+    "apps/chart/src/toolbar/toolbarAssets.ts"
+   ],
+   "size": "function",
+   "cause": "typed zoom uses a higher minimum than fit",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A square custom page drops the chosen orientation",
+   "where": "apps/chart/src/pages/PageSetupDialog.tsx:29 (SetupDialog)",
+   "severity": "low",
+   "scenario": "Set the custom width and height to 800, choose Landscape, then select US Letter. The custom orientation handler recalculates orientation from the unchanged square dimensions and immediately resets the picker to Portrait. US Letter then opens in portrait despite the Landscape choice.",
+   "fix": [
+    "apps/chart/src/pages/PageSetupDialog.tsx"
+   ],
+   "size": "line",
+   "cause": "explicit orientation replaced by dimension inference",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Added diagram pages inherit the original chart's connector defaults",
+   "where": "apps/chart/src/useChartDiagram.tsx:65 (useChartDiagram)",
+   "severity": "medium",
+   "scenario": "Start a Flowchart and add a Network page through Add Page. The template records the page's Network type and adds its stencils. Connecting two devices on that page still uses the chart's default avoidance router and theme arrowhead, while a Network created through New Chart uses straight links without arrowheads. Both port drags and the Connector tool use the chart-wide defaults.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx",
+    "apps/chart/src/useChartDiagram.tsx",
+    "packages/diagram/src"
+   ],
+   "size": "design",
+   "cause": "connector defaults resolve the document type without the source page",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Auto layout ignores the diagram type of an added page",
+   "where": "apps/chart/src/useChartDiagram.tsx:67 (useChartDiagram)",
+   "severity": "medium",
+   "scenario": "Start a Flowchart, add an Org Chart page, and draw a hierarchy on it. Auto layout stays disabled because the original Flowchart type has no layout. Starting with an Org Chart instead enables tree layout, but adding a Mind Map page then applies that same tree algorithm to the map. The layout engine already partitions the graphs by page, and the template metadata identifies the intended type for each page.",
+   "fix": [
+    "apps/chart/src/autoLayout.ts",
+    "apps/chart/src/useChartDiagram.tsx",
+    "packages/diagram/src/layoutAction.ts",
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "design",
+   "cause": "all page graphs share a single document-level layout algorithm",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Changing the target of an open Page Setup dialog keeps the previous page's dimensions",
+   "where": "apps/chart/src/pages/PageSetupDialog.tsx:28 (SetupDialog)",
+   "severity": "low",
+   "scenario": "Invoke chart.page.setup with the ID of a landscape page, then invoke the same command with the ID of a portrait page while the dialog is open. The heading and Apply target change, but the initialized state survives the retarget. Apply can resize the second page to the first page's dimensions even when the user has edited nothing. The draft should be initialized for the new page.",
+   "fix": [
+    "apps/chart/src/pages/ChartPageStrip.tsx"
+   ],
+   "size": "line",
+   "cause": "page identity omitted from the dialog's component key",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Sequence text editing accepts edits to a sequence that cannot be rebuilt",
+   "where": "apps/chart/src/ChartWorkspace.tsx:50 (isEditableText)",
+   "severity": "low",
+   "scenario": "Open a saved chart with a sequence whose participant figure is locked and whose message label is unlocked. Double-click that message label and enter new text. The editor admits the label, then foldSequenceText undoes the label write and commitSequence refuses to rebuild the sequence because another part is locked. The user can type and commit an edit the chart immediately discards. The lock check should prevent opening that edit.",
+   "fix": [
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "function",
+   "cause": "editor admission checks the text node while sequence mutation checks the whole sequence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Imported path marks have no diagram mark painter on the canvas",
+   "where": "apps/chart/src/useChartDiagram.tsx:59 (useChartDiagram)",
+   "severity": "medium",
+   "scenario": "Import a Diagram JSON graph with a node whose marks include a path such as `M0 0L1 1`. The format keeps the mark and documentSpecs builds a derived RectPose node for it. Chart mode registers the diagram body and plot painters and omits registerMarkShape, so the path mark cannot be painted on the canvas or by the PNG export. SVG export supplies the mark painter itself and shows the mark.",
+   "fix": [
+    "apps/chart/src/useChartDiagram.tsx"
+   ],
+   "size": "line",
+   "cause": "missing registration for the path-mark trait",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Diagram format exports silently drop standalone text authored in Chart",
+   "where": "apps/chart/src/importExport.tsx:48 (exportChart)",
+   "severity": "medium",
+   "scenario": "Use the Text tool to add a heading beside a flowchart and choose File › Export › As Mermaid or Draw-style XML. documentFromScene skips the heading because it has no diagram trait and emits no warning. The downloaded diagram omits it, and the command should report the omission if the format cannot carry it.",
+   "fix": [
+    "packages/diagram-formats/src/fromScene.ts"
+   ],
+   "size": "function",
+   "cause": "unsupported canvas content bypasses export diagnostics",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Visiting a page stops it fitting when the workspace resizes",
+   "where": "apps/chart/src/ChartWorkspace.tsx:113 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Click the second page tab and then narrow the window. The tab visit fits that page through usePages, which sends the result to setView. In useFittedView that setter records a manual move, so the render after a resize uses the old fit and may crop the page. Fitting the same page with the toolbar immediately before resizing keeps it in view.",
+   "fix": [
+    "apps/chart/src/pages/useChartPages.ts",
+    "apps/chart/src/pages/useFittedView.ts",
+    "packages/editor/src/usePageVisit.ts",
+    "packages/editor/src/usePages.ts"
+   ],
+   "size": "design",
+   "cause": "page navigation and manual viewport moves share a setter that discards fit state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An open text edit can overwrite a replacement chart's label",
+   "where": "apps/chart/src/ChartWorkspace.tsx:131 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Start opening a saved copy of the current chart, then edit a label while the file is still being read. When Open applies, it replaces the nodes in the same scene object and may reuse the label ID from the saved copy. The text editor's scene-swap check sees the same scene, so ending the edit can write the old chart's draft into the loaded copy. The edit should end at the chart replacement boundary.",
+   "fix": [
+    "apps/chart/src/chartPersistence.ts"
+   ],
+   "size": "design",
+   "cause": "editor lifetime follows scene identity across replacement of its document",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Carrying a stencil ignores the suspend-snapping modifier",
+   "where": "apps/chart/src/stencilDrop.ts:15 (landingDelta)",
+   "severity": "medium",
+   "scenario": "Enable Snap to grid and hold Ctrl before releasing a Process stencil at an off-grid position. The carry action accepts Ctrl but the final move snap uses suspend: false, so the stencil shifts onto a grid line. Holding Ctrl during a canvas move or insert suspends snapping under the shared snap modifier roles.",
+   "fix": [
+    "packages/diagram/src/itemDrop.ts"
+   ],
+   "size": "function",
+   "cause": "the carry discards release modifiers before requesting a snap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Generic resize handles can change a plot mark independently of its data",
+   "where": "apps/chart/src/ChartWorkspace.tsx:107 (ChartWorkspace)",
+   "severity": "medium",
+   "scenario": "Create a bar chart, deep-select a bar with Mod+Alt, and use a selection resize handle. The resize policy allows the derived mark, so the drawn bar can change height while its value in the Data panel stays the same. Editing a value later rebuilds the marks from the data and discards the resize.",
+   "size": "line",
+   "cause": "resize eligibility excludes derived diagram parts but admits derived plot marks",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The stencil browser helper can drag a different stencil with the same label",
+   "where": "apps/chart/src/testing/pointer.ts:54 (carryStencil)",
+   "severity": "low",
+   "scenario": "Show both the Mind map and State groups, with Mind map first, and call carryStencil('state-note', to). Both groups have a Note button. The helper selects the first Note in the whole Shapes sidebar and carries floating-note, so the test interacts with the wrong stencil.",
+   "size": "function",
+   "cause": "lookup loses the stencil's group when converting its ID to a label",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "apps.chart.src.theming",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "reviewAt": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.15905339999999998,
+    "minutes": 0.08823333333333333,
+    "at": "2026-11-25T21:12:00.702Z",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2102198,
+    "minutes": 0.14196666666666666,
+    "at": "2026-12-04T04:23:07.124Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.210242,
+    "minutes": 0.17295,
+    "at": "2026-12-04T13:56:15.510Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+    "findings": 1
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.131639,
+    "minutes": 0.15748333333333334,
+    "at": "2026-12-05T01:51:36.398Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "04f4b297dfaacb007340a2ce7a6b3293d76657fa",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3687516,
+    "minutes": 1.5300333333333334,
+    "at": "2026-12-24T06:23:13.538Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.43415099999999995,
+    "minutes": 1.6527333333333334,
+    "at": "2026-12-24T06:24:55.439Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.40265970000000006,
+    "minutes": 1.53065,
+    "at": "2026-12-24T06:26:30.182Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.4020328,
+    "minutes": 1.5827333333333333,
+    "at": "2026-12-24T06:28:08.081Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.43918429999999997,
+    "minutes": 1.8396833333333333,
+    "at": "2026-12-24T06:29:59.644Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   }
+  ],
+  "after": 9,
+  "lines": 1225
+ },
+ "reviewAt": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "to": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+   "kept": 0.985
+  }
+ ],
+ "lines": 2378
+}

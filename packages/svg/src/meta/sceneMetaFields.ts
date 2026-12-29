@@ -8,6 +8,9 @@ import {
 } from '@weasel-js/core';
 import type { PoseLinear } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
+import { poseMovedBy } from '../geometry/placeBox';
+import type { Matrix, SvgGroupNode } from '../types';
+import { sceneMetaOf, withSceneMeta } from './sceneMeta';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { SceneMetaAttrs } from './sceneMeta';
 import type { SceneNode } from '../export/sceneSvgWalk';
@@ -71,7 +74,7 @@ export function fieldsOf(attrs: SceneMetaAttrs | undefined): SvgDraftFields {
   const lod = savedField('lod', attrs.lod);
   return {
     ...(attrs.pickable === 'false' ? { pickable: false as const } : {}), ...(units ? { units } : {}), ...(lod ? { lod } : {}),
-    ...(attrs.layout ? { layout: attrs.layout } : {}), ...(attrs['derive-pose'] ? { derivePose: attrs['derive-pose'] } : {}),
+    ...(attrs.layout !== undefined ? { layout: attrs.layout } : {}), ...(attrs['derive-pose'] !== undefined ? { derivePose: attrs['derive-pose'] } : {}),
   };
 }
 
@@ -112,36 +115,62 @@ const rectOf = (text: string | undefined): { x: number; y: number; width: number
 };
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
-/**
- * The attributes carrying a group's box, `pose` in the world, where reading it back from what is under it, posed at
- * `children`, would not give it. `drawn` says its box is drawn or clips, so an upright one is read off the drawing. The
- * children's box goes with it, so a group another program moves takes its box along.
- */
-export function groupBoxAttrs(pose: RectPose, children: readonly RectPose[], drawn: boolean): Record<string, string> {
+/** The saved box, where the drawing alone would not recover the authored pose. */
+export function groupBoxAttrs(pose: RectPose, content: RectPose | null, fallback: RectPose | null): Record<string, string> {
   const turn = pose.rotation ?? 0;
-  const content = unionAabb([...children]);
-  const given = content && (['x', 'y', 'width', 'height'] as const).every((k) => near(content[k], pose[k]));
-  if (turn === 0 && pose.transform === undefined && (drawn || given)) return {};
+  const given = fallback && !fallback.rotation && !fallback.transform
+    && (['x', 'y', 'width', 'height'] as const).every((key) => near(fallback[key], pose[key]));
+  if (turn === 0 && pose.transform === undefined && given) return {};
   return {
     box: rectText(pose), ...(content ? { 'box-content': rectText(content) } : {}),
     ...(turn !== 0 ? { 'box-turn': String(turn) } : {}), ...(pose.transform ? { 'box-linear': pose.transform.join(' ') } : {}),
   };
 }
 
-/** The group pose `attrs` carry, moved and scaled as what is under the group, now in `content`, has been since; null
- *  where they carry none. */
-export function groupPoseOf(attrs: SceneMetaAttrs | undefined, content: SvgDraftPose | null): SvgDraftPose | null {
-  const box = rectOf(attrs?.box);
-  if (box === null) return null;
-  const was = rectOf(attrs!['box-content']);
-  const sx = was && content && was.width > 0 && content.width > 0 ? content.width / was.width : 1;
-  const sy = was && content && was.height > 0 && content.height > 0 ? content.height / was.height : 1;
+/** Carry a saved pose through a map, keeping a positive axis scale in an upright box's dimensions. */
+function boxMovedBy(pose: SvgDraftPose, by: Matrix): SvgDraftPose {
+  const [a, b, c, d, e, f] = by;
+  if (b === 0 && c === 0 && a > 0 && d > 0 && !pose.rotation && !pose.transform) {
+    return { x: a * pose.x + e, y: d * pose.y + f, width: a * pose.width, height: d * pose.height };
+  }
+  return poseMovedBy(pose, by);
+}
+
+function statedGroupBox(n: SvgGroupNode): { pose: SvgDraftPose; baseline: RectPose | null } | null {
+  const attrs = sceneMetaOf(n);
+  const rect = rectOf(attrs?.box);
+  if (!rect) return null;
   const turn = Number(attrs!['box-turn'] ?? 0);
   const linear = attrs!['box-linear']?.trim().split(/\s+/).map(Number);
-  const x = was && content ? content.x + (box.x - was.x) * sx : box.x;
-  const y = was && content ? content.y + (box.y - was.y) * sy : box.y;
-  return {
-    x, y, width: box.width * sx, height: box.height * sy, ...(turn !== 0 && Number.isFinite(turn) ? { rotation: turn } : {}),
+  const pose = {
+    ...rect, ...(turn !== 0 && Number.isFinite(turn) ? { rotation: turn } : {}),
     ...(linear?.length === 4 && linear.every(Number.isFinite) ? { transform: linear as unknown as PoseLinear } : {}),
   };
+  const baseline = rectOf(attrs!['box-content']);
+  const frame = n.boxFrame;
+  return frame
+    ? { pose: boxMovedBy(pose, frame), baseline: baseline && unionAabb([boxMovedBy(baseline, frame)]) }
+    : { pose, baseline };
+}
+
+/** The stated pose, carried with the group, then adjusted for edits to its content coordinates. */
+export function groupPoseOf(n: SvgGroupNode, content: SvgDraftPose | null): SvgDraftPose | null {
+  const stated = statedGroupBox(n);
+  if (!stated) return null;
+  const { pose, baseline } = stated;
+  if (!baseline || !content || (['x', 'y', 'width', 'height'] as const).every((key) => near(baseline[key], content[key]))) return pose;
+  const sx = baseline.width > 0 && content.width > 0 ? content.width / baseline.width : 1;
+  const sy = baseline.height > 0 && content.height > 0 ? content.height / baseline.height : 1;
+  return boxMovedBy(pose, [sx, 0, 0, sy, content.x - baseline.x * sx, content.y - baseline.y * sy]);
+}
+
+/** Move the metadata into the space its group is now written in. */
+export function groupMetaForWrite(n: SvgGroupNode): SvgGroupNode['meta'] {
+  const stated = n.boxFrame && statedGroupBox(n);
+  if (!stated) return n.meta;
+  const { pose, baseline } = stated;
+  return withSceneMeta(n, {
+    box: rectText(pose), 'box-turn': String(pose.rotation ?? 0), 'box-linear': (pose.transform ?? [1, 0, 0, 1]).join(' '),
+    ...(baseline ? { 'box-content': rectText(baseline) } : {}),
+  }).meta;
 }

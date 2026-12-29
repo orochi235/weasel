@@ -9,7 +9,7 @@ import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalMark, ArrivalWindow } from './arrivalWindow';
-import { bindOpToAdapter, unwind } from './boundOps';
+import { bindOpToAdapter } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
 import type { OpMemory } from './opMemory';
@@ -79,7 +79,7 @@ export interface Recorder {
    *  undo takes back one that wrote no scene state. Answers how many changed
    *  something, and those applied outside a batch that wrote no scene state,
    *  for the caller to take back if the edit fails. */
-  applyPassOps(ops: readonly Op[], adapter: unknown): { applied: number; outer: Op[] };
+  applyPassOps(ops: readonly Op[], adapter: unknown): number;
   /** Mark how much the open `batch` has collected, ops and outside writes alike; the answer takes back the
    *  outside writes collected since, newest first, and drops what was collected since. Every `atomically` takes
    *  one, so a throw it catches leaves the batch as it was when it opened. */
@@ -123,8 +123,6 @@ function asRecorded(op: Op): Op[] {
 interface Collecting {
   label: string;
   ops: Op[];
-  /** The ops it holds that wrote outside the scene, which a refusal unwinds. */
-  outer: Op[];
   entry: RecordEntryOptions;
   /** The journal edits went to when it opened, or null for the engine: where its entry lands, whatever the accessor
    *  answers by the time it closes. */
@@ -132,8 +130,7 @@ interface Collecting {
 }
 
 /** `Recorder.join` into `into`, all or none: answers how many of `ops`
- *  changed something. An op that wrote outside the scene goes straight into
- *  `into.outer`, where a throw's savepoint finds it to take back. */
+ *  changed something. The rollback log keeps outside writes in execution order. */
 function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapter: unknown): number {
   let applied = 0;
   env.log.atomically(() => {
@@ -144,7 +141,7 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
       applied++;
       if (into.ops.length > before) continue;
       const bound = bindOpToAdapter(op, adapter);
-      into.outer.push(bound);
+      env.log.logOutside(bound);
       appendAll(into.ops, asRecorded(bound));
     }
   }, () => false);
@@ -154,24 +151,19 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
 /** Apply `ops` outside a batch, beside the kit ops an engine step is
  *  `captured`: one that wrote no scene state is captured itself, bound to
  *  `adapter`, so its entry undoes it. `captured` is null where nothing records. */
-function applyCapturing(ops: readonly Op[], adapter: unknown, captured: Op[] | null): { applied: number; outer: Op[] } {
+function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, captured: Op[] | null): number {
   let applied = 0;
-  const outer: Op[] = [];
-  try {
-    for (const op of ops) {
-      const before = captured?.length ?? 0;
-      const result = op.apply(adapter);
-      if (result === false || result === 'noop') continue;
-      applied++;
-      if (captured === null || captured.length > before) continue;
-      outer.push(bindOpToAdapter(op, adapter));
-      captured.push(...asRecorded(outer[outer.length - 1]!));
-    }
-  } catch (err) {
-    unwind(outer);
-    throw err;
+  for (const op of ops) {
+    const before = captured?.length ?? 0;
+    const result = op.apply(adapter);
+    if (result === false || result === 'noop') continue;
+    applied++;
+    if (captured === null || captured.length > before) continue;
+    const bound = bindOpToAdapter(op, adapter);
+    log.logOutside(bound);
+    appendAll(captured, asRecorded(bound));
   }
-  return { applied, outer };
+  return applied;
 }
 
 const NOTHING_TO_RESTORE = (): void => {};
@@ -180,12 +172,7 @@ const NOTHING_TO_RESTORE = (): void => {};
 function batchSavepoint(into: Collecting | null): () => void {
   if (into === null) return NOTHING_TO_RESTORE;
   const ops = into.ops.length;
-  const outer = into.outer.length;
-  return () => {
-    unwind(into.outer.slice(outer));
-    into.outer.length = outer;
-    into.ops.length = ops;
-  };
+  return () => { into.ops.length = ops; };
 }
 
 /** Write the poses a settle decided, keeping each in `settled`. */
@@ -257,7 +244,7 @@ function runBatch<T>(
   // the selection has already moved to wherever the batch put it.
   if (outermost) {
     const entry: RecordEntryOptions = { selectionBefore: env.selection(), ...options, ...(asPushed ? { coalesceByOpKeys: true } : {}) };
-    slot.collecting = { label, ops: [], outer: [], entry, journal: env.journal() };
+    slot.collecting = { label, ops: [], entry, journal: env.journal() };
   }
   const ownsArrivals = outermost && arrivals.open(true);
   const settled = ownsArrivals ? [] as ArrangedPose[] : null;
@@ -375,13 +362,15 @@ export function createRecorder(env: RecorderEnv): Recorder {
     join: (ops, adapter) => void joinBatch(env, slot.collecting!, ops, adapter),
     joinApplied(ops) {
       if (slot.collecting === null) return false;
-      appendAll(slot.collecting.outer, ops);
-      for (const op of ops) appendAll(slot.collecting.ops, asRecorded(op));
+      for (const op of ops) {
+        log.logOutside(op);
+        appendAll(slot.collecting.ops, asRecorded(op));
+      }
       return true;
     },
     applyPassOps(ops, adapter) {
-      if (mode.records() && slot.collecting !== null) return { applied: joinBatch(env, slot.collecting, ops, adapter), outer: [] };
-      return applyCapturing(ops, adapter, mode.untracked() ? null : captured);
+      if (mode.records() && slot.collecting !== null) return joinBatch(env, slot.collecting, ops, adapter);
+      return applyCapturing(log, ops, adapter, mode.untracked() ? null : captured);
     },
     savepoint: () => batchSavepoint(slot.collecting),
     capturing(step) {

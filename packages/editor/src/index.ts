@@ -48,3 +48,4 @@ export {
   editorMenuBar, menu, menuRun, EDITOR_MENU_TITLES,
   type MenuContributions, type MenuRuns, type MenuTitle,
 } from './menuBar';
+export { pageAtPlace, type PageLocation } from './usePageVisit';

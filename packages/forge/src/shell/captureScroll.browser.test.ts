@@ -46,6 +46,11 @@ test.each([
   )],
   ['an absolute box the scroller holds', scroller(`<div><i data-m="held" style="position:absolute;right:40px;top:130px">a</i>${ROWS}</div>`, 'position:relative')],
   ['runs of a line', scroller(`<span data-m="run">one</span> two <a data-m="link" style="position:relative;left:5px;top:2px">three</a><b data-m="moved" style="translate:50px">four</b>${ROWS}`)],
+  ['relative right and bottom offsets', scroller(`<span data-m="relative" style="position:relative;right:12px;bottom:7px">text</span>${ROWS}`)],
+  ['flex items', scroller(ROWS.replaceAll('height:30px', 'flex:none;height:30px'), 'display:flex;flex-direction:column;gap:3px')],
+  ['grid items', scroller(ROWS, 'display:grid;grid-template-columns:1fr 2fr;gap:3px;grid-auto-rows:40px')],
+  ['a sticky header under a rotation', scroller(STICKY + ROWS, 'rotate:90deg')],
+  ['a sticky header under a reflection', scroller(STICKY + ROWS, 'scale:1 -1')],
   ['a contents wrapper holding runs, boxes, and a header', scroller(
     `<div style="display:contents"><span data-m="run">one</span> two <u style="display:contents"><i data-m="deep">three</i></u>${STICKY}${ROWS}</div>`,
   )],
@@ -60,7 +65,7 @@ test.each([
 
 test('a right-to-left box scrolled both ways is pictured where it stands', async () => {
   const host = storyHost(
-    scroller(`<div style="width:900px"><div data-m="corner" style="position:sticky;right:0;top:0;width:50px;height:20px"></div>${ROWS}</div><span data-m="run">one</span>`, 'direction:rtl'),
+    scroller(`<div style="width:900px"><div data-m="corner" style="position:sticky;right:0;top:0;width:50px;height:20px"></div>${ROWS}</div><span data-m="run" style="position:relative;left:4px;right:12px;bottom:7px">one</span>`, 'direction:rtl'),
   );
   added.push(host);
   Object.assign(host.querySelector('.scroller')!, { scrollTop: 70, scrollLeft: -120 });
@@ -95,4 +100,79 @@ test('what a scrolled box generates before and after its content moves with it',
     const picture = await pictureOf(host);
     expect([5, 20, 40].map((y) => picture.at(box, 5, y))).toEqual(['255,0,0', '0,255,0', '0,0,255']);
   }
+});
+
+test('scrolling preserves viewport-fixed generated boxes', async () => {
+  const host = storyHost(`<style>.row::after{content:"";position:fixed;inset:40px auto auto 30px;width:20px;height:20px;background:lime}</style>
+    ${scroller(`<div class="row">${ROWS}</div>`, 'width:100px')}`);
+  added.push(host);
+  host.querySelector('.scroller')!.scrollTop = 70;
+  const picture = await pictureOf(host);
+  const { left, top } = host.getBoundingClientRect();
+  expect(picture.at(host, 35 - left, 45 - top)).toBe('0,255,0');
+});
+
+test('scrolling leaves an absolute badge outside the scroller clip', async () => {
+  const host = storyHost(`<section style="position:relative">${scroller(
+    `<div><i class="badge" style="position:absolute;left:120px;top:25px;width:20px;height:20px;background:blue"></i>${ROWS}</div>`,
+    'width:100px',
+  )}</section>`);
+  added.push(host);
+  host.querySelector('.scroller')!.scrollTop = 70;
+  const picture = await pictureOf(host);
+  expect(picture.at(host.querySelector('.badge')!, 10, 10)).toBe('0,0,255');
+});
+
+test('scrolling keeps overlapping descendants in their shared stacking context', async () => {
+  const row = (color: string, z: number, top: number) =>
+    `<div style="height:40px"><div style="position:relative;top:${top}px;z-index:${z};width:40px;height:30px;background:${color}"></div></div>`;
+  const host = storyHost(scroller(row('lime', 2, 35) + row('red', 1, 0) + ROWS));
+  added.push(host);
+  const box = host.querySelector('.scroller')!;
+  box.scrollTop = 20;
+  expect((await pictureOf(host)).at(box, 10, 30)).toBe('0,255,0');
+});
+
+test('scrolling moves decorated whitespace between token spans', async () => {
+  const host = storyHost(scroller(
+    '<span>AAAAAA</span>      <span>BBBBBBBBBBBB</span>',
+    'width:120px;scrollbar-width:none;white-space:pre;font:20px/30px monospace;text-decoration:underline red 2px',
+  ));
+  added.push(host);
+  const box = host.querySelector('.scroller')!;
+  const space = document.createRange();
+  space.selectNode(box.childNodes[1]!);
+  box.scrollLeft = 60;
+  const x = Math.round(space.getBoundingClientRect().left - box.getBoundingClientRect().left + 5);
+  const picture = await pictureOf(host);
+  expect(Array.from({ length: 12 }, (_, i) => picture.at(box, x, 15 + i))).toContain('255,0,0');
+});
+
+test('a captured scrollbar thumb shows the scroll position', async () => {
+  const host = storyHost(`<style>.scroller::-webkit-scrollbar{width:16px}
+    .scroller::-webkit-scrollbar-track{background:blue}.scroller::-webkit-scrollbar-thumb{background:lime}</style>
+    ${scroller(ROWS.repeat(2), 'width:100px;overflow-y:scroll')}`);
+  added.push(host);
+  const box = host.querySelector<HTMLElement>('.scroller')!;
+  box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+  if (box.clientWidth === box.offsetWidth) {
+    expect((await captureHost(host)).markup).not.toContain('<fg-scroll-track');
+    return;
+  }
+  expect(box.offsetWidth - box.clientWidth).toBe(16);
+  const picture = await pictureOf(host);
+  expect([10, 50, 90].map((y) => picture.at(box, 92, y))).toEqual(['0,0,255', '0,255,0', '0,0,255']);
+});
+
+test.each([false, true])('generated sticky headers and footers stay in place in the main scroller (%s)', async (main) => {
+  const css = '<style>.generated::before,.generated::after{content:"";display:block;position:sticky;height:20px}' +
+    '.generated::before{top:0;background:red}.generated::after{bottom:0;background:blue}</style>';
+  const host = storyHost(main ? css + ROWS : css + scroller(ROWS), 400, 100);
+  added.push(host);
+  const box = host.querySelector<HTMLElement>(main ? '.fg-story__scroll' : '.scroller')!;
+  box.classList.add('generated');
+  box.style.cssText = 'height:100px;overflow:auto;scrollbar-width:none';
+  box.scrollTop = 70;
+  const picture = await pictureOf(host);
+  expect([10, 90].map((y) => picture.at(box, 5, y))).toEqual(['255,0,0', '0,0,255']);
 });

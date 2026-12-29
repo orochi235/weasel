@@ -315,7 +315,7 @@ What a scene holds that SVG has no word for rides on its element as attributes u
 | A path with editable corners | `corners`, `corner-anchors` |
 | A text frame | `edge`, `shadow` |
 | A live path effect's group | `effect`, `depends-on` (its sources' ids); other readers see the paths it shows |
-| A page's group | `role="page"`, `page-id`. The root holds one `<wzs:page id name width height meta>` per page, and `page-run`, as JSON, where they are not laid out by default. |
+| A page's group | `role="page"`, `page-id`. The root holds one `<wzs:page page-id name width height meta>` per page, and `page-run`, as JSON, where they are not laid out by default. |
 | A mark with children | `role="mark"` |
 | A page's background | `role="background"` |
 

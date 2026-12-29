@@ -38,7 +38,10 @@ function lifecycleOf(raw: Journal): Lifecycle {
 function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Journal {
   const { replay, notify } = env;
   /** Whether edits go here now, and so the entry of an open `batch` does. */
-  const isTarget = (): boolean => env.activeJournal() === wrapped;
+  const isTarget = (): boolean => {
+    const active = env.activeJournal();
+    return active !== null && engineJournal(active) === raw;
+  };
   const wrapped: Journal = {
     targetId: raw.targetId,
     forkedAtEntryId: raw.forkedAtEntryId,
@@ -133,11 +136,12 @@ export interface SceneJournals {
   target(): Journal | null;
   /** Start tracking the journal edits go to now, when the accessor answers one not opened here. */
   adopt(): void;
+  active(): Journal | null;
 }
 
 export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
   /** Every journal tracked and not yet closed, outermost first: those opened here, by their wrappers, and those the
-   *  active-journal accessor answered, adopted as they are. */
+   *  active-journal accessor answered, by their scene wrappers. */
   const opened: Journal[] = [];
   const journalChanged = createEmitter();
   /** The accessor's journals among `opened`, which edits reach through the accessor and not ahead of it. */
@@ -170,13 +174,15 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
 
   /** Adopt the journal the accessor answers, when it is not one opened here: the scene tracks every journal edits
    *  went to until it closes, suspended ones included. */
-  function adopt(): void {
+  function adopt(): Journal | null {
     const active = env.activeJournal();
-    if (active === null || opened.includes(active)) return;
+    if (active === null) return null;
     const raw = engineJournal(active);
-    if (opened.some((j) => engineJournal(j) === raw)) return;
-    adopted.add(active);
-    watch(active, raw);
+    const tracked = opened.find((j) => engineJournal(j) === raw);
+    if (tracked) return tracked;
+    const wrapped = open.wrap(raw);
+    adopted.add(wrapped);
+    return wrapped;
   }
 
   const open: OpenJournals = {
@@ -207,11 +213,10 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
     },
   };
   return {
-    observeJournal: journalChanged.subscribe,
+    observeJournal: (listener) => env.deliver(listener, journalChanged.subscribe),
     begin(opts) {
       env.refuseInBatch('history.beginJournal');
-      adopt();
-      const parent = env.activeJournal();
+      const parent = adopt();
       const begun = open.driving(() => open.wrap(parent ? engineJournal(parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined));
       journalChanged.emit();
       env.notify();
@@ -242,6 +247,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       return [...opened];
     },
     adopt,
+    active: adopt,
     target() {
       adopt();
       const j = env.activeJournal();

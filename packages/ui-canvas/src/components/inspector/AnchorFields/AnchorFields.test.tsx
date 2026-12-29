@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import type { AnchorFieldValues } from '@weasel-js/geom';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { pathFromD, type AnchorFieldValues } from '@weasel-js/geom';
+import type { DepRegistry } from '@weasel-js/routing';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry } from '@weasel-js/routing/react';
+import { createEditAnchorsDepForTests } from '@weasel-js/core/test-seams';
+import { useEffect } from 'react';
 import { AnchorFields } from './AnchorFields';
 
 function setup(values: AnchorFieldValues) {
@@ -15,6 +19,46 @@ function setup(values: AnchorFieldValues) {
 }
 
 describe('AnchorFields', () => {
+  it.each(['anchor', 'path'])('discards a draft when the edited %s changes at the same Y', (target) => {
+    const path = pathFromD('M0 0 L10 0');
+    const dep = createEditAnchorsDepForTests({
+      editingId: 'first',
+      selectedAnchors: new Set([0]),
+      getEditablePath: () => path,
+    });
+    const write = vi.fn();
+    const registry: { current: DepRegistry | null } = { current: null };
+    function Register() {
+      const deps = useDepRegistry();
+      const actions = useActionsRegistry();
+      useEffect(() => {
+        registry.current = deps;
+        deps.register('editAnchors', () => dep);
+        actions?.register({
+          id: 'setAnchorField', label: 'Set anchor field',
+          invoker: { timing: 'immediate', run: (_deps, params) => { write(params); } },
+        });
+      }, [deps, actions]);
+      return null;
+    }
+    render(<DepRegistryProvider><ActionsProvider><Register /><AnchorFields /></ActionsProvider></DepRegistryProvider>);
+    const y = screen.getByRole('spinbutton', { name: 'Y' });
+    fireEvent.focus(y);
+    fireEvent.change(y, { target: { value: '20' } });
+    act(() => {
+      if (target === 'anchor') dep.selectedAnchors = new Set([1]);
+      else dep.editingId = 'second';
+      registry.current?.changed?.();
+    });
+    const next = screen.getByRole('spinbutton', { name: 'Y' });
+    expect(next).toHaveValue('0');
+    fireEvent.keyDown(next, { key: 'Enter' });
+    expect(write).not.toHaveBeenCalled();
+    fireEvent.change(next, { target: { value: '30' } });
+    fireEvent.blur(next);
+    expect(write).toHaveBeenCalledWith({ field: 'y', to: 30 });
+  });
+
   it('shows its empty state with no anchor selected', () => {
     setup({});
     expect(screen.getByText('No anchors')).toBeInTheDocument();
@@ -39,16 +83,23 @@ describe('AnchorFields', () => {
     expect(write).toHaveBeenLastCalledWith('outAngle', { by: 15 });
   });
 
-  it('offers the handle toggle for any handle field a host supplies, and reaches each through it', () => {
+  it('shows a Y-only source and settles an edit', () => {
+    const { write, type } = setup({ y: null });
+    expect(screen.getByRole('spinbutton', { name: 'Y' })).toHaveAttribute('placeholder', 'Mixed');
+    type('Y', '120');
+    expect(write).toHaveBeenCalledWith('y', { to: 120 });
+  });
+
+  it('shows polar fields when they are the only available form', () => {
     setup({ x: 0, y: 0, outAngle: 90, outLength: 10 });
     expect(screen.queryByRole('spinbutton', { name: 'Out X' })).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: 'Angle / length' }));
+    expect(screen.queryByRole('radio', { name: 'Angle / length' })).toBeNull();
     expect(screen.getByRole('spinbutton', { name: 'Out length' })).toHaveValue('10');
   });
 
-  it('offers the handle toggle for a host that supplies only points', () => {
+  it('shows point fields when they are the only available form', () => {
     setup({ x: 0, y: 0, inX: -5, inY: 0 });
-    expect(screen.getByRole('radio', { name: 'X / Y' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'X / Y' })).toBeNull();
     expect(screen.getByRole('spinbutton', { name: 'In X' })).toHaveValue('−5');
   });
 

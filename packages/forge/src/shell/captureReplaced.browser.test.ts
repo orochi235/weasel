@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
+import { trackVideoPosters } from './captureReplaced';
 import { pictureOf, storyHost } from './capturePicture.fixture';
 
 const added: HTMLElement[] = [];
@@ -24,7 +25,7 @@ function paint(canvas: HTMLCanvasElement): void {
 
 // Each point is measured from the corner of a 40 × 40 content box inside 5px of padding.
 test.each([
-  { style: '', points: [[5, 2, RED], [30, 38, BLUE]] },
+  { style: 'box-shadow:inset 0 0 0 10px black', points: [[5, 2, RED], [30, 38, BLUE]] },
   { style: 'object-fit:contain', points: [[5, 5, GRAY], [5, 20, RED], [30, 20, BLUE], [30, 35, GRAY]] },
   { style: 'object-fit:cover', points: [[2, 2, RED], [12, 20, BLUE], [38, 38, BLUE]] },
   { style: 'object-fit:none', points: [[5, 2, GRAY], [5, 20, RED], [15, 20, BLUE], [38, 20, BLUE]] },
@@ -73,7 +74,7 @@ function nameOf(color: string): string {
 }
 
 test('a video is pictured at the frame it was paused on, in a box of its own size, with what follows it in place', async () => {
-  const host = hostOf('<video></video><i style="display:inline-block;width:20px;height:20px;background:blue"></i>');
+  const host = hostOf('<video style="box-shadow:inset 0 0 0 10px black"></video><i style="display:inline-block;width:20px;height:20px;background:blue"></i>');
   const video = host.querySelector('video')!;
   await framed(video, () => (video.src = VIDEO));
   expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
@@ -112,4 +113,43 @@ test('an image chosen from a set is pictured at the size its density gives it, w
     const picture = await pictureOf(host);
     expect([picture.at(img, 5, 5), picture.at(img, 25, 13), picture.at(host.querySelector('i')!, 10, 10)]).toEqual([RED, BLUE, BLUE]);
   }
+});
+
+test('a video with a failed poster is pictured by its decoded frame', async () => {
+  const host = hostOf('<video></video>');
+  const video = host.querySelector('video')!;
+  video.poster = 'data:image/png;base64,AA==';
+  await framed(video, () => (video.src = VIDEO));
+  expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
+});
+
+test('a paused video seek back to zero keeps the poster dismissed', async () => {
+  const stop = trackVideoPosters(window);
+  try {
+    const poster = document.createElement('canvas');
+    poster.width = 60;
+    poster.height = 30;
+    paint(poster);
+    const host = hostOf('<video></video>');
+    const video = host.querySelector('video')!;
+    video.poster = poster.toDataURL();
+    const loaded = new Promise((resolve) => video.addEventListener('loadeddata', resolve, { once: true }));
+    video.src = VIDEO;
+    await loaded;
+    await framed(video, () => (video.currentTime = 0.5));
+    await framed(video, () => (video.currentTime = 0));
+    expect(video.played).toHaveLength(0);
+    expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
+  } finally {
+    stop();
+  }
+});
+
+test('a transparent canvas pixel and an opaque black pixel have distinct alpha', async () => {
+  const host = hostOf('<canvas width="20" height="20"></canvas>');
+  host.style.background = 'transparent';
+  const canvas = host.querySelector('canvas')!;
+  canvas.getContext('2d')!.fillRect(0, 0, 10, 20);
+  const picture = await pictureOf(host);
+  expect([picture.rgbaAt(canvas, 5, 5), picture.rgbaAt(canvas, 15, 5)]).toEqual(['0,0,0,255', '0,0,0,0']);
 });

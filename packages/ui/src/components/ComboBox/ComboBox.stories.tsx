@@ -47,7 +47,7 @@ export const Controlled: Story = {
     const [v, setV] = useState<string | null>('r');
     return (
       <ComboBox<string>
-        {...shared(args as ComboBoxProps<string>)}
+        {...shared(args as Extract<ComboBoxProps, { options: unknown }>)}
         label={`Color (= ${v ?? '∅'})`}
         options={COLORS}
         selectedKey={v}
@@ -77,6 +77,7 @@ export const FitWidth: Story = {
         <Button variant="ghost">Add trial</Button>
         <ComboBox {...shared(args)}
           aria-label="Fills the row"
+          width="fill"
           placeholder="Filter…"
           options={[...COLORS, { value: 'v', label: 'Vermilion' }]}
         />
@@ -111,7 +112,7 @@ export const AsyncOptions: Story = {
     });
     return (
       <div className={s.stack}>
-        <ComboBox {...shared(args as ComboBoxProps<string>)}
+        <ComboBox {...shared(args as Extract<ComboBoxProps, { options: unknown }>)}
           label="Part"
           placeholder="Type a part number…"
           allowsCustomValue

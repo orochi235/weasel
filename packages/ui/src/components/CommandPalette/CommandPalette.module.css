@@ -58,6 +58,10 @@
 /* Forced colors drop the background above, and focus stays in the input: the highlight takes the system's colors, the
    row's tag and reason with it. */
 @media (forced-colors: active) {
+  .input:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
   .rowActive {
     forced-color-adjust: none;
     background: Highlight;
@@ -83,27 +87,43 @@
   white-space: nowrap;
 }
 
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--wzl-space-2) var(--wzl-space-6);
+  min-width: 0;
+  max-width: 50%;
+}
+.details:empty {
+  display: none;
+}
+.tag,
+.reason,
+.shortcutText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .tag {
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-subtle);
-  flex-shrink: 0;
 }
-
-/* Wraps within half the row rather than squeezing the label out of it. */
 .reason {
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 50%;
   text-align: end;
 }
-
 .shortcuts {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--wzl-space-4);
-  flex-shrink: 0;
+  min-width: 0;
+}
+.shortcuts > * {
+  min-width: 0;
 }
 
 .empty {
