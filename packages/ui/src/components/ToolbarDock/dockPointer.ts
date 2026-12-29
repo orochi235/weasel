@@ -4,7 +4,7 @@ import { ownClosest } from '@weasel-js/gestures';
 import { swallowNextClick, type ControlDrag, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import { DOCK_HANDLE } from './dockContext';
-import { DOCK_BAR, DOCK_ROOT, drawnBars, movedLayout, spreadTarget, type DockDropMark, type DockPoint } from './dockDrop';
+import { barElement, DOCK_BAR, DOCK_ROOT, drawnBars, isDrawn, movedLayout, spreadTarget, type DockDropMark, type DockPoint } from './dockDrop';
 import { emptyDocks, holdBar, measureEdges, measureScene, tearStep, toLayer, type DockHold } from './dockTear';
 import { canEnter, floatOf, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import type { DockDragView } from './useDockDrag';
@@ -107,11 +107,14 @@ function barRun(
     flushSync(() => setView((v) => (v === null || lifting ? { barId, drop: null, float, size: h.size, ...fresh } : { ...v, ...fresh })));
   };
 
-  const liveBar = () => drawnBars(root).has(barId) ? draggable(now(), barId) : undefined;
+  const liveBar = (n: BarDragNow) => {
+    const slot = barElement(root, barId);
+    return slot && isDrawn(slot) ? draggable(n, barId) : undefined;
+  };
 
   const stepAt = (p: DockPoint) => {
     const n = now();
-    const bar = liveBar();
+    const bar = liveBar(n);
     measured = n;
     if (!bar) return null;
     const lifting = hold === null;
@@ -146,8 +149,8 @@ function barRun(
       if (step.next) commit(step.next);
     },
     live() {
-      if (ended || !liveBar()) return false;
       const current = now();
+      if (ended || !liveBar(current)) return false;
       if (last && measured && !queued &&
         (current.docks !== measured.docks || current.bars !== measured.bars || current.layout !== measured.layout)) {
         queued = true;
