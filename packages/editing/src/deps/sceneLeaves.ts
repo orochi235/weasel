@@ -75,7 +75,7 @@ export function createScenePiece(reads: SceneLeafReads, path: Path, sourceId: st
     ...(stroke !== undefined ? { stroke: stroke === INHERIT && inherited?.stroke !== destination?.stroke ? inherited?.stroke : stroke } : {}),
   };
   const carried = carry ? pieceData(rest, contentKeysOf(scene, sourceId)) : {};
-  const data = { ...carried, ...kept, path: stored.path };
+  const data = { ...carried, ...pieceData(kept), path: stored.path };
   return {
     id: scene.mintId(),
     kind: 'mark' as const,
