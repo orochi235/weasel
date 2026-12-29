@@ -111,27 +111,27 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
         const { deps } = ctx;
         // Asked at each move, not once per place: the target hands the host the pointer too.
         const landAt = landing === undefined ? undefined : (at: Vec2) => landing(item, at, deps);
-        const over = (c: InvocationCtx) => {
-          const { gap, ...drop } = itemDropTargetAt(scene, participants, c.world, landAt, deps.canDropInto);
+        const over = (at: Vec2) => {
+          const { gap, ...drop } = itemDropTargetAt(scene, at, landAt, deps.canDropInto);
           return { drop, gap, verdict: canDrop(item, drop) };
         };
         let pointer = { ...ctx.world };
         let generation = participants.generation?.();
-        let now = over(ctx);
+        let now = over(pointer);
         let open = true;
         return {
           kind: 'diagram-item-drop',
           onMove(moveCtx) {
             pointer = { ...moveCtx.world };
             generation = participants.generation?.();
-            now = over(moveCtx);
+            now = over(pointer);
           },
           overlay(): readonly OngoingOverlay[] | null {
             if (!open) return null;
             const current = participants.generation?.();
             if (current === undefined || generation === undefined || current.length !== generation.length ||
               current.some((key, i) => !Object.is(key, generation?.[i]))) {
-              now = over({ ...ctx, world: pointer });
+              now = over(pointer);
               generation = current;
             }
             const { drop, gap, verdict } = now;
@@ -147,7 +147,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
           onEnd(endCtx, reason) {
             open = false;
             if (reason !== 'commit') return;
-            now = over(endCtx);
+            now = over(endCtx.world);
             if (now.verdict === true) report({ item, ...now.drop }, deps, snapMods(endCtx));
           },
         };

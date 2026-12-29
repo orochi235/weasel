@@ -3,15 +3,18 @@
  * container under the pointer, the container that would hold it, and its
  * place among that container's members.
  */
-import { nodeOutline, worldPoseOf, type Bounds, type CanDropIntoDep, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
-import { asPolygonPath, flatSubpaths } from '@weasel-js/geom';
+import { nodeOutline, nodeGates, scenePoseFrame, shownClipsAbove, targetTransformOf, worldToLocal, worldPoseOf, type Bounds, type CanDropIntoDep, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
+import { asPolygonPath, flatSubpaths, pathContainsPoint, rectContainsPoint } from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
-import { bodyAt } from './connectTargets';
 import { diagramDropParentAt } from './containers/canDropInto';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSceneData } from './dataTypes';
 import { worldRectOf } from './overlays';
-import type { ParticipantSource } from './portAffordance';
+import { diagramClusterOf } from './clusterBox';
+import { diagramEdgeOf } from './edgeTrait';
+import { diagramLabelOf } from './labelTrait';
+import { outlinePath } from './outline';
+import { diagramNodeOf } from './trait';
 import { slotsAlong, type ReorderGap } from './reorder';
 import { membersOf } from './reorderModel';
 
@@ -55,6 +58,29 @@ function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: 
   return { index: gap?.index ?? 0, gap };
 }
 
+/** The topmost diagram body at the pointer, including headers and locked bodies. */
+function itemBodyAt(scene: DiagramScene, at: Vec2): string | null {
+  const frame = scenePoseFrame(scene);
+  const { hidden } = nodeGates(scene);
+  const clipsAbove = shownClipsAbove(scene as never, (id) => frame.world(id));
+  let hit: string | null = null;
+  for (const node of scene.renderOrderNodes()) {
+    if (hidden(node.id) || diagramEdgeOf(node) !== null || diagramLabelOf(node) !== null || diagramClusterOf(node) !== null) continue;
+    const trait = diagramNodeOf(node);
+    const region = diagramContainerOf(node);
+    if (region === null && (trait === null || trait.cluster !== undefined)) continue;
+    const box = frame.world(node.id) as RectPose;
+    const point = worldToLocal(targetTransformOf(box), at.x, at.y);
+    if (point === null) continue;
+    const outline = region === null ? trait?.outline : undefined;
+    const inside = outline === undefined
+      ? rectContainsPoint(box, point.x, point.y)
+      : pathContainsPoint(outlinePath(outline, box), point.x, point.y);
+    if (inside && clipsAbove(node.id).every((clip) => pathContainsPoint(clip, at.x, at.y))) hit = node.id;
+  }
+  return hit;
+}
+
 /**
  * What `at` is over, and the insertion bar to draw there in a reorderable container. Given `landing`, the
  * container it names is the whole answer: the target and the holder both, at no place among its members and with
@@ -62,7 +88,6 @@ function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: 
  */
 export function itemDropTargetAt(
   scene: DiagramScene,
-  participants: ParticipantSource<RectPose>,
   at: Vec2,
   landing?: (at: Vec2) => string | null,
   canDropInto?: CanDropIntoDep,
@@ -72,11 +97,10 @@ export function itemDropTargetAt(
     const into = landing(point);
     return { target: into, container: into, index: null, at: point, gap: null };
   }
-  const hit = bodyAt(participants, point);
+  const target = itemBodyAt(scene, point);
   const container = diagramDropParentAt(scene, point, null, canDropInto);
   const place = container === null ? null : placeAmong(scene, container, point);
-  // What is drawn under the pointer, a container's header included; a lane is no participant, so the holder stands in.
-  return { target: hit?.end.nodeId ?? container, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
+  return { target, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
 }
 
 /** How closely a drop outline follows a curve, in world units. */

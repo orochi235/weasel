@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createScene, overlaysOf, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, overlaysOf, scenePoseFrame, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, type DiagramData, type DiagramSceneData } from './fromData';
 import { createItemDropAction, DIAGRAM_ITEM_CARRY, type ItemDrop } from './itemDrop';
@@ -238,4 +238,30 @@ it.each([
   expect(overlaysOf(handle)).toContainEqual({ kind: 'reason', at: { x: 240, y: 160 }, text: 'No holder' });
   handle.onEnd!(ctxAt(240, 160), 'commit');
   expect(report).not.toHaveBeenCalled();
+});
+
+it('picks the visible extent of a sheared shape', () => {
+  const { scene, report, carry, ctxAt } = setup();
+  scene.setPose('free' as never, { x: 60, y: 400, width: 60, height: 40, transform: [1, 0, 2, 1] });
+  carry(140, 435).onEnd!(ctxAt(140, 435), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'free', container: null });
+});
+
+it('reports a locked shape to the host', () => {
+  const { scene, report, carry, ctxAt } = setup();
+  scene.update('free' as never, { locked: true });
+  carry(90, 420).onEnd!(ctxAt(90, 420), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'free', container: null });
+});
+
+it('picks a lane header without proposing the lane as its holder', () => {
+  const { scene, report, carry, ctxAt } = setup();
+  const data: DiagramData = { nodes: [], edges: [], containers: [
+    { id: 'pool', role: 'pool', axis: 'y', pinned: true, box: { x: 0, y: 0, width: 400, height: 250 }, lanes: [{ id: 'lane', label: 'Lane' }] },
+  ] };
+  for (const spec of diagramScene(data, { layout: 'none' })) scene.add(spec as never);
+  const lane = scenePoseFrame(scene).world('lane' as never) as RectPose;
+  const x = lane.x + 2, y = lane.y + 2;
+  carry(x, y).onEnd!(ctxAt(x, y), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'lane', container: null });
 });
