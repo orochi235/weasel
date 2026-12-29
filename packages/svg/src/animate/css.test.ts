@@ -183,6 +183,16 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-fill')).toContain('100% { fill: rgba(255, 0, 0, 0.5) }');
   });
 
+  it('writes and frames a cut between a font-relative length and pixels', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.stroke-width': [{ t: 0, value: '0.1em' }, { t: 1000, value: '6px' }],
+    }, { duration: 500 }), { onWarn: (m) => { warnings.push(m); } });
+    expect(keyframes(out, 'a-stroke-width')).toContain('100% { stroke-width: calc(0.05em + 3px) }');
+    expect(out).toContain('viewBox="0 -1.9 50 3.8"');
+    expect(warnings).toEqual([]);
+  });
+
   it('cuts a color or length tween at the value it shows there, rather than holding its first', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({
       'a.stroke': [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }],

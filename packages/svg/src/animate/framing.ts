@@ -12,6 +12,7 @@ import { textInkBox, type TextLayoutOf } from '../text/textBounds';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 import { easingRange } from './easing';
 import { grownLines } from './grownLines';
+import { resolveLengthSum } from './lengthSum';
 import { lerpFor } from './lerpFor';
 import type { ClipPlan, PlannedTrack } from './plan';
 
@@ -62,9 +63,12 @@ function lengthsOf(moves: Moves, prop: string, em: number, leftOut: LeftOut): nu
   return (moves.get(prop) ?? []).flatMap((v): number[] => {
     if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
     if (typeof v !== 'string') return [];
-    const d = dimension(v.trim());
-    const scale = !d ? undefined : d.unit === '' ? 1 : emsPer(d.unit) !== undefined ? emsPer(d.unit)! * em : fixedPx(d.unit);
-    if (d && scale !== undefined && Number.isFinite(d.n * scale)) return [d.n * scale];
+    const length = resolveLengthSum(v, ({ n, unit }) => {
+      const ems = emsPer(unit);
+      const scale = ems === undefined ? fixedPx(unit) : ems * em;
+      return scale === undefined ? undefined : n * scale;
+    });
+    if (length !== undefined && Number.isFinite(length)) return [length];
     leftOut(prop, v);
     return [];
   });
@@ -75,7 +79,8 @@ function fontSizesOf(moves: Moves, above: readonly number[], leftOut: LeftOut): 
   return (moves.get('font-size') ?? []).flatMap((v): number[] => {
     if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
     if (typeof v !== 'string') return [];
-    const sizes = above.map((size) => computedFontSize(v, size));
+    const sizes = above.map((size) => computedFontSize(v, size)
+      ?? resolveLengthSum(v, ({ n, unit }) => computedFontSize(`${n}${unit}`, size)));
     if (sizes.every((n): n is number => n !== undefined && Number.isFinite(n))) return sizes;
     leftOut('font-size', v);
     return [];
