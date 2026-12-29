@@ -75,9 +75,9 @@ it('ranges over the layers painted by the input view', () => {
     return null;
   }
   render(
-    <SceneCanvas scene={scene} width={200} height={200} features={[pickPreset]}>
+    <SceneCanvas scene={scene} layers={{}} width={200} height={200} features={[pickPreset]}>
       <CanvasView id="panel" bounds={{ x: 0, y: 0, width: 100, height: 100 }}
-        layers={(layers) => layers.filter((layer) => layer.id === 'main')} />
+        layerVisibility={{ 'scene:extra': false }} />
       <Probe />
     </SceneCanvas>,
   );
