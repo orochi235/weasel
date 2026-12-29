@@ -15,6 +15,7 @@ import { HOME_VIEW } from 'core/viewport/homeView';
 
 interface Wiring {
   currentViewRef: React.RefObject<View>;
+  canSet?: () => boolean;
   onViewChange: (v: View) => void;
   recenter?: () => View | void;
   hostSize?: () => { width: number; height: number } | null;
@@ -41,11 +42,12 @@ export function useViewDepSource(
   layerIsPainted?: (layerId: string) => boolean,
   contentBounds?: () => Bounds | null,
   layerRanks?: () => ReadonlyMap<string, number> | null,
+  canSet?: () => boolean,
 ): ViewApi {
   // Every method reads through this, so the latest onViewChange / recenter /
   // runner is captured without the API object itself changing identity.
   const wiring = useLatest<Wiring>({
-    currentViewRef, onViewChange, recenter, hostSize, animation, decay, layerIsPainted, contentBounds, layerRanks,
+    currentViewRef, onViewChange, canSet, recenter, hostSize, animation, decay, layerIsPainted, contentBounds, layerRanks,
   });
 
   // An unwired optional member must read falsy — `viewportZoomAction` branches
@@ -71,6 +73,7 @@ export function useViewDepSource(
       // Not the canvas's only cancel feed (`onViewChange` is), but a `view` dep
       // wired to something other than a `<SceneCanvas>` has only this one.
       set,
+      canSet: () => wiring.current.canSet?.() ?? true,
       ...(hasRecenter ? { recenter: () => (wiring.current.recenter ? wiring.current.recenter() : HOME_VIEW) } : {}),
       ...(hasHostSize ? { hostSize: () => wiring.current.hostSize?.() ?? null } : {}),
       ...(hasAnimation

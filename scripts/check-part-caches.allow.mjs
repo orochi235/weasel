@@ -32,6 +32,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/core/src/core/selection/readOnlySelection.ts', 'replaced when the api\'s adapter methods change identity'],
   ['packages/core/src/interactions/actions/pathCommands/pathNodes.ts', 'the entry turns on the world path and is replaced on every miss'],
   ['packages/core/src/interactions/actions/transform-again/memory.ts', 'replaced on each record and deleted on clear'],
+  ['packages/core/src/domains/presentation/presentationStep.ts', ['`cameraOwners` is set at creation from the canvas or view a camera was made over, and read with a fallback; `arrivedAt` is overwritten with the page each step reaches, and read without being made', 2]],
   // the rest
   ['packages/animator/src/elementTarget.ts', 'set at creation from creation arguments, and read without being made'],
   ['packages/animator/src/target.ts', 'a registry of targets: set at creation from its arguments, and tested with has'],

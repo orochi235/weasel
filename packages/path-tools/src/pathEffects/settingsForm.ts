@@ -56,7 +56,7 @@ function copiesDrawn(scene: AnyScene, node: AnyNode, effect: Extract<PathEffect,
     const dep = derivedDepOf(documentOf(scene), id);
     return dep === undefined ? null : readEffectSource(dep);
   });
-  if (!shape || !path) return undefined;
+  if (shape?.world == null || path?.world == null) return undefined;
   return stationsAlongPath(path.world, effect, boundsOfPath(shape.world).width).length;
 }
 

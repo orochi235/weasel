@@ -4,7 +4,7 @@
  * and leave the node whole where neither can be done.
  */
 import {
-  type AnyNode, type AnyScene, type NodeId, type Op, pathEffectOf, scenePoseFrame, slotOf, sourcesHiddenBy, sourcesOf,
+  type AnyNode, type AnyScene, type NodeId, type Op, pathEffectOf, scenePoseFrame, slotOf, hiddenSourcesTakenWith, sourcesOf,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { dataMovedUnder } from '@weasel-js/editing';
@@ -77,37 +77,6 @@ function blockedBy(scene: AnyScene, id: NodeId, standIn: () => StandIn, going: R
   return moved.some((n) => frame.localUnder(landing, frame.world(n)) === null) ? NotApplicable : null;
 }
 
-/** What removing `source` takes once nothing that stays reads a node of `going`. */
-function takenWith(scene: AnyScene, source: NodeId, going: ReadonlySet<NodeId>): Set<NodeId> {
-  const out = new Set<NodeId>([source]);
-  for (const id of out) {
-    for (const n of [...scene.childrenOf(id), ...readersOf(scene, id)]) if (!going.has(n)) out.add(n);
-  }
-  return out;
-}
-
-/** The sources effects among `replaced` hid that nothing staying reads or is in, each with what goes with it. */
-function hiddenSourcesTaken(scene: AnyScene, replaced: ReadonlySet<NodeId>): Map<NodeId, ReadonlySet<NodeId>> {
-  const going = new Set(replaced);
-  const taken = new Map<NodeId, ReadonlySet<NodeId>>();
-  const staying = [...replaced].flatMap((id) => [landingOf(scene, replaced, id), ...readersOf(scene, id)])
-    .filter((id): id is NodeId => id !== null && !replaced.has(id));
-  const inside = (id: NodeId, root: NodeId) => id === root || scene.ancestorsOf(id).includes(root);
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const source of [...going].flatMap((id) => sourcesHiddenBy(scene, id))) {
-      if (going.has(source) || scene.get(source)?.hidden !== true) continue;
-      if (staying.some((id) => inside(id, source))) continue;
-      const reach = takenWith(scene, source, going);
-      if (![...reach].every((n) => inside(n, source))) continue;
-      for (const n of reach) going.add(n);
-      taken.set(source, reach);
-      grew = true;
-    }
-  }
-  return taken;
-}
-
 /**
  * Which of `replacements` a command can replace, all of them worked out together. One is left whole where replacing
  * it would write or remove a locked node, or would leave a node that reads it with nothing to read. With `effects`,
@@ -128,9 +97,12 @@ export function planReplace(
       settled = false;
     }
   }
-  const taken = effects ? hiddenSourcesTaken(scene, going) : new Map<NodeId, ReadonlySet<NodeId>>();
-  locked ||= [...taken.values()].some((ids) => [...ids].some((id) => scene.isLocked(id)));
-  if (going.size > 0 && !(effects && locked)) return { going, taken: [...taken.keys()], reason: null };
+  const replaced = [...going];
+  const staying = new Set(replaced.flatMap((id) => [landingOf(scene, going, id), ...readersOf(scene, id)])
+    .filter((id): id is NodeId => id !== null && !going.has(id)));
+  const taken = effects ? hiddenSourcesTakenWith(scene, replaced, staying, { replacing: true }) : [];
+  locked ||= scene.removalClosure(taken, { keep: replaced }).some((id) => scene.isLocked(id));
+  if (going.size > 0 && !(effects && locked)) return { going, taken, reason: null };
   return { going: new Set(), taken: [], reason: locked ? Locked : NotApplicable };
 }
 

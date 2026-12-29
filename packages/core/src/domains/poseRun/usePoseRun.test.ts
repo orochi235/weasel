@@ -73,6 +73,37 @@ const marching = (a: NodeId, frames: number) =>
     done: frame + 1 >= frames,
   });
 
+it('does not call the producer when releasing the old scene cancels the run', () => {
+  const makeScene = () => createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const scene = makeScene();
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+  const clock = makeClock();
+  const step = vi.fn(marching(id, 100));
+  const { result, rerender } = renderHook(({ currentScene }) => usePoseRun<RectPose>({
+    scene: currentScene, step, requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame,
+  }), { initialProps: { currentScene: scene } });
+  act(() => { result.current.start(); clock.frame(); });
+  const off = scene.overrides.subscribe(() => result.current.cancel());
+  rerender({ currentScene: makeScene() });
+  act(() => { clock.frame(); });
+  off();
+  expect(step).toHaveBeenCalledTimes(1);
+});
+
+it('leaves a pose pinned during frame production to the new owner', () => {
+  const s = setup(() => ({
+    poses: (function* () {
+      yield [s.a, box(10, 0)] as const;
+      hold.set(new Map([[s.a, box(20, 0)]]));
+    })(),
+    done: false,
+  }));
+  const hold = s.scene.overrides.hold();
+  act(() => { s.run().start(); s.clock.frame(); });
+  expect(s.drawnAt(s.a)).toEqual(box(20, 0));
+  hold.drop();
+});
+
 describe('usePoseRun', () => {
   it('shows each frame without writing the document', () => {
     const { a, clock, run, scene, drawnAt } = setup((ctx) => marching(a, 10)(ctx));

@@ -1,6 +1,6 @@
 /**
- * A dependency's derived path read from another frame is carried by the
- * frame change between the two, however the dependency itself is posed.
+ * A dependency's derived path read from another frame is the one it paints, its
+ * own turn applied once, carried by the frame change between the two.
  */
 import { describe, expect, it } from 'vitest';
 import { linePath, type PoseLinear } from '@weasel-js/geom';
@@ -35,7 +35,7 @@ describe('a derived path read across frames', () => {
     expect(framedDependency()).toEqual(linePath({ x: 100, y: 0 }, { x: 100, y: 20 }));
   });
 
-  it('applies a singular dependency transform before carrying the path across frames', () => {
+  it('applies a singular dependency transform once, about its center, before carrying the path across frames', () => {
     expect(framedDependency([0, 0, 0, 2])).toEqual(linePath({ x: 105, y: -5 }, { x: 105, y: 35 }));
   });
 });

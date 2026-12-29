@@ -60,6 +60,32 @@ function mount(opts: PresentationOptions = {}, paged = true, fallback?: () => vo
 }
 
 describe('createPresentationContribution', () => {
+  it('leaves keys unclaimed while a controlled camera has no writer', () => {
+    const scene = createScene<object, 'paper', RectPose>({ systemLayers: [{ id: 'paper' }] });
+    createPageRun(scene, [{ id: 'one', width: 200, height: 150 }, { id: 'two', width: 200, height: 150 }]);
+    const onPage = vi.fn();
+    const onViewChange = vi.fn();
+    const ambient = [createPresentationContribution({ animate: false, onPage })];
+    const canvas = (write?: (view: View) => void) => (
+      <SceneCanvas scene={scene} layers={{}} width={DIMS.width} height={DIMS.height}
+        view={START} onViewChange={write} ambient={ambient} />
+    );
+    const press = (prevented: boolean) => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'End' });
+      act(() => { document.dispatchEvent(event); });
+      act(() => { document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'End' })); });
+      expect(event.defaultPrevented).toBe(prevented);
+    };
+    const mounted = render(canvas());
+    press(false);
+    mounted.rerender(canvas(onViewChange));
+    press(true);
+    expect(onViewChange).toHaveBeenCalledTimes(1);
+    mounted.rerender(canvas());
+    press(false);
+    expect(onPage).toHaveBeenCalledTimes(1);
+  });
+
   it('steps on and back through the pages with the arrow keys, and to either end with Home and End', () => {
     const s = mount();
     // The first view shows page one most, so a step on goes to page two.

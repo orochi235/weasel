@@ -13,7 +13,7 @@ import { pathPaintOf } from 'canvas/nodeShapes/nodePaint';
 import { withInheritedPaint } from 'core/scene/inheritedPaint';
 import { derivedPartsOf, resolvePartPaint } from 'core/scene/derivedParts';
 
-/** `dep` as a path effect's source, or `null` when it has no outline. A
+/** `dep` as a path effect's source, or `null` when it supplies neither an outline nor items. A
  *  source whose painter lays it out as items (`effectItems`) carries them,
  *  laid from its data with an `'inherit'` fill or stroke resolved, as it draws. */
 export function readEffectSource(dep: DerivedDep<unknown>): EffectSource | null {
@@ -23,10 +23,13 @@ export function readEffectSource(dep: DerivedDep<unknown>): EffectSource | null 
   // landed — is an outside read: without it, an effect that found no outline while the face
   // loads would never look again.
   if (entry?.geometryGeneration) noteOutsideRead();
-  const source = readShape(dep, entry, shapes);
+  const data = (dep.node.data ?? {}) as { fill?: Fill | null; stroke?: Stroke | null };
+  const { fill, stroke } = pathPaintOf(data, dep.inherited);
+  const paint = { fill, stroke: stroke ?? null };
+  const source = readShape(dep, entry, shapes, paint, data);
   const items = entry?.effectItems;
-  if (source === null || !items) return source;
-  return { ...source, items: () => items(withInheritedData(dep), dep.pose) };
+  if (!items) return source;
+  return { ...(source ?? { world: null, ...paint }), items: () => items(withInheritedData(dep), dep.pose) };
 }
 
 function withInheritedData(dep: DerivedDep<unknown>): DerivedDep<unknown>['node'] {
@@ -38,10 +41,8 @@ function withInheritedData(dep: DerivedDep<unknown>): DerivedDep<unknown>['node'
 
 function readShape(
   dep: DerivedDep<unknown>, entry: NodeShapeEntry<unknown, unknown> | undefined, shapes: NodeShapes | undefined,
+  paint: Pick<EffectSource, 'fill' | 'stroke'>, data: { fill?: Fill | null; stroke?: Stroke | null },
 ): EffectSource | null {
-  const data = (dep.node.data ?? {}) as { fill?: Fill | null; stroke?: Stroke | null };
-  const { fill, stroke } = pathPaintOf(data, dep.inherited);
-  const paint = { fill, stroke: stroke ?? null };
   const shown = dep.path;
   if (shown !== null) {
     // A derivation that paints in parts, a tween or another effect, shows each part in its own paint.

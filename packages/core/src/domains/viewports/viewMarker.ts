@@ -2,7 +2,7 @@ import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import { lerp, polygonContainsPoint, pointSegmentDistance2, polygonFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { liveSources, type RenderLayer } from 'core/layers/render';
-import { aimSpace2d, type AimOutline, type AimSpace, type ViewAim } from './aim';
+import { aimSpace2d, isRectAim, type AimOutline, type AimSpace, type ViewAim } from './aim';
 
 /** An aim handed in by value (another surface's view, a 3D pane), with the writer that moves it. */
 export interface AimSource {
@@ -137,9 +137,11 @@ function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: View
  * calls this itself; a canvas with none, such as a detached minimap, calls it to route a press to its marker.
  *
  * `current` reads the marker's props as they are now, by its id, or `null` once it is gone. Given, each move asks
- * it first: a marker removed, or no longer interactive or writable, takes no more writes from the drag, and one
- * handed a new source is moved through that source's writer. Without it the grab writes through the props it was
- * pressed with for the whole drag.
+ * it first: the grab ends if its marker is missing or its id, source, or target changes. An {@link AimSource} made
+ * anew, as a re-render does with a literal, is the same source while its aim names the same view at the same size,
+ * and is moved through its own writer; to point a marker at another view of that size, change its id. Writes require
+ * the marker to be interactive and its source to be writable at the time of the move. Without `current`, the grab
+ * writes through the props it was pressed with for the whole drag.
  */
 export function grabViewMarker(
   props: ViewMarkerProps,
@@ -148,22 +150,31 @@ export function grabViewMarker(
   at: { x: number; y: number },
   current?: () => ViewMarkerProps | null,
 ): ViewMarkerGrab | null {
-  const { id, source } = props;
+  const { id, source, target } = props;
   const pressed = markerWriter(props, host);
   if (!pressed) return null;
   const startAim = markerSourceAim(source, host);
   const outline = startAim?.outlineIn(space);
   if (!startAim || !outline) return null;
   const { width: fw, height: fh } = space.size;
-  const interior = polygonArea(clipToFrame(outline, fw, fh)) <= INTERIOR_MAX_COVER * fw * fh;
+  const frame = space.visible ?? frameOutline({ x: 0, y: 0, width: fw, height: fh });
+  const available = polygonArea(frame);
+  if (available === 0) return null;
+  const interior = polygonArea(clipAimOutline(outline, frame)) <= INTERIOR_MAX_COVER * available;
   if (!outlineHolds(outline, at, VIEW_MARKER_HIT_SLOP_PX, interior)) return null;
+  let ended = false;
   return {
     markerId: id,
     moveTo: (world) => {
+      if (ended) return;
       let write: ((aim: ViewAim) => void) | null = pressed;
       if (current) {
         const now = current();
-        write = now && markerWriter(now, host);
+        if (!now || now.id !== id || now.target !== target || !sameSource(now.source, source, startAim)) {
+          ended = true;
+          return;
+        }
+        write = markerWriter(now, host);
       }
       if (!write) return;
       const to = space.project(world);
@@ -173,14 +184,41 @@ export function grabViewMarker(
   };
 }
 
-/** The part of `outline` inside the frame `[0, w] × [0, h]`, clipped edge by edge (Sutherland–Hodgman): how much
- *  of the frame a marker covers, whatever of it lies off the frame. */
-function clipToFrame(outline: AimOutline, w: number, h: number): AimOutline {
+/** Whether `now` is still the source `pressed` was, whose aim was `startAim` at the press. */
+function sameSource(now: ViewMarkerProps['source'], pressed: ViewMarkerProps['source'], startAim: ViewAim): boolean {
+  if (now === pressed) return true;
+  if (now === null || pressed === null || typeof now === 'string' || typeof pressed === 'string') return false;
+  const aim = now.aim();
+  return aim !== null && sameAimedView(aim, startAim);
+}
+
+/** Whether two aims are one view's, as far as a pan leaves it: where each lies is not compared. */
+function sameAimedView(a: ViewAim, b: ViewAim): boolean {
+  if (a.viewId !== b.viewId || a.kind !== b.kind) return false;
+  if (!isRectAim(a) || !isRectAim(b)) return true;
+  const close = (p: number, q: number) => Math.abs(p - q) <= 1e-6 * Math.max(p, q);
+  const { extent: p } = a;
+  const { extent: q } = b;
+  return close(p.width, q.width) && close(p.height, q.height)
+    && (p.flip?.x ?? false) === (q.flip?.x ?? false) && (p.flip?.y ?? false) === (q.flip?.y ?? false);
+}
+
+/** @internal The polygon of a rectangular frame, with its interior on the positive side of each edge. */
+export function frameOutline({ x, y, width, height }: { x: number; y: number; width: number; height: number }): AimOutline {
+  return width <= 0 || height <= 0 ? [] : [
+    { x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height },
+  ];
+}
+
+/** @internal Clip an outline against the directed edges of a convex frame (Sutherland–Hodgman). */
+export function clipAimOutline(outline: AimOutline, frame: AimOutline): AimOutline {
   type Pt = { x: number; y: number };
-  // Each edge's signed distance inside the frame.
-  const edges: ReadonlyArray<(p: Pt) => number> = [(p) => p.x, (p) => w - p.x, (p) => p.y, (p) => h - p.y];
-  let poly: readonly Pt[] = outline;
-  for (const inside of edges) {
+  if (frame.length < 3) return [];
+  let poly = outline;
+  for (let edge = 0; edge < frame.length; edge++) {
+    const from = frame[edge]!;
+    const to = frame[(edge + 1) % frame.length]!;
+    const inside = (p: Pt) => (to.x - from.x) * (p.y - from.y) - (to.y - from.y) * (p.x - from.x);
     const out: Pt[] = [];
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i]!;
