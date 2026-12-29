@@ -39,7 +39,7 @@ export interface LabelMove {
   edge: string;
   /** A drag's placement records where the label stood before its first drag
    *  as `draggedFrom`. Reset label reports that placement, without the record,
-   *  or `null` when it was `LABEL_PLACEMENT`. */
+   *  or `null` when it inherited the diagram’s placement. */
   placement: DiagramLabel | null;
 }
 

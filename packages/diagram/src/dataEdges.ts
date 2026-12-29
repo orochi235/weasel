@@ -140,7 +140,10 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
       specs.push(edgeLabelSpec(id, text, { ...look, id: endLabelIdOf(id, end), label }) as DiagramSpec);
     }
     if (!e.label) continue;
-    specs.push(edgeLabelSpec(id, e.label, { ...look, label: placementOf(e, route, ctx) }) as DiagramSpec);
+    const label = placementOf(e, route, ctx);
+    specs.push(edgeLabelSpec(id, e.label, { ...look,
+      label: e.labelPlacement === undefined ? { ...label, inherited: true } : label,
+    }) as DiagramSpec);
   }
   return specs;
 }

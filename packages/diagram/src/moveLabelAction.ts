@@ -20,8 +20,7 @@ import { AUTO_LAYOUT_FRAME } from './layoutFrame';
 export const MOVE_LABEL_ACTION_ID = 'diagram.moveLabel';
 
 /** A label placed: where a drag left it on its edge, which records where it stood before (`draggedFrom`); or, for
- *  Reset label, where it stood before its first drag, without that record, and `null` when that was
- *  {@link LABEL_PLACEMENT}. */
+ *  Reset label, where it stood before its first drag, without that record, and `null` when that placement was inherited. */
 export interface LabelEdit {
   labelId: string;
   edgeId: string;
@@ -61,7 +60,7 @@ export function commitLabelToScene(edit: LabelEdit, ctx: InvocationCtx): void {
   const node = scene?.get(edit.labelId as never);
   const was = node === undefined ? null : diagramLabelOf(node);
   if (scene === undefined || node === undefined || was === null) return;
-  const placement = edit.placement ?? LABEL_PLACEMENT;
+  const placement = edit.placement ?? was.draggedFrom ?? LABEL_PLACEMENT;
   const reset = edit.placement === null || (was.draggedFrom !== undefined && placement.draggedFrom === undefined);
   scene.batch(reset ? 'Reset label' : 'Move label', () => {
     scene.update(node.id, { data: placedData(node.data, placement) as never });

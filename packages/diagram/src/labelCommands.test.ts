@@ -96,14 +96,20 @@ describe('createResetLabelAction', () => {
     expect(enabled(['ab', 'bc'])).toBe(true);
   });
 
-  it('reports placement null through commit', () => {
+  it.each([
+    [LABEL_PLACEMENT, LABEL_PLACEMENT],
+    [{ at: 'mid', offset: 24, inherited: true }, null],
+  ] as const)('reports the reset placement according to its source (%o)', (home, placement) => {
     const scene = load();
+    authored(scene, home);
     drag(scene, 'ab');
     const commit = vi.fn();
     run(scene, ['ab', 'bc'], commit);
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(commit.mock.calls[0]![0]).toEqual({ labelId: 'ab/label', edgeId: 'ab', placement: null });
+    expect(commit.mock.calls[0]![0]).toEqual({ labelId: 'ab/label', edgeId: 'ab', placement });
     expect((commit.mock.calls[0]![1] as InvocationCtx).deps.scene).toBe(scene);
+    run(scene, ['ab']);
+    expect(labelOf(scene, 'ab')).toEqual(home);
   });
 
   it('puts a dragged end label back at its own end, with its inset, and reports where through commit', () => {

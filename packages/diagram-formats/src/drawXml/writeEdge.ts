@@ -46,6 +46,7 @@ function labelGeometry(placement: DiagramLabel | undefined, line: readonly Vec2[
   if (placement === undefined) return undefined;
   const { at } = placement;
   if ((placement.inset ?? 0) !== 0 && (at === 'start' || at === 'end')) warn('Room kept between a label and the end of its connector was left out.');
+  if (placement.inherited === true) warn('The diagram-wide origin of an inherited label placement was left out.');
   if (placement.run === 'last') warn('The destination run of a dragged label was left out.');
   if (placement.draggedFrom !== undefined) warn('Where dragged labels stood before they were dragged was left out; Reset label cannot put them back.');
   const fraction = at === 'start' ? 0 : at === 'mid' ? 0.5 : at === 'end' ? 1 : typeof at === 'number' ? at : fractionNear(line, at.near);

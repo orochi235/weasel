@@ -18,6 +18,8 @@ export interface DiagramLabel {
   at: 'start' | 'mid' | 'end' | number | { near: Vec2; laidOut?: true };
   /** Retains a label's destination run after a drag changes its station to a fraction. */
   run?: 'last';
+  /** The data edge omitted its placement, so Reset label restores inheritance. */
+  inherited?: true;
   /** World units between the route and the label's near side, to the **left
    *  of the direction of travel** — above a left-to-right edge. Default 0,
    *  which centers the label on the line. */
