@@ -7,6 +7,7 @@ import { nearestInSpan, nearestInSpanOf, type Span } from './boundedSpan';
 import { flatDim, intersectFlats, nearestOnFlat, type Flat, type Vec } from './flat';
 import { minNormSolve } from './minNorm';
 import { resolveSnap, type SnapCandidate, type SnapProblem } from './resolve';
+import { screenMetric } from './screenMetric';
 
 const RUNS = runs(300);
 const TIMEOUT = timeoutFor(300, 3);
@@ -165,3 +166,22 @@ describe('nearestInSpan against every choice of bounds', () => {
     }), RUNS);
   }, TIMEOUT);
 });
+
+it('finds a clipped perspective line at least as close as its sampled visible part', async () => {
+  const line = fc.tuple(eighth(5), eighth(5), eighth(5), eighth(5), fc.integer({ min: 5, max: 200 }), eighth(0.5));
+  await fc.assert(fc.property(line, ([x, y, dx, dy, focal, clip]) => {
+    const toScreen = ([wx, wy, z]: Vec): Vec => z >= 0.125 + Math.abs(clip) ? [focal * wx / z, focal * wy / z] : [NaN, NaN];
+    const f = { at: [x, y, -1], dirs: [[dx, dy, 1]] };
+    const probe = [0, 0, 1];
+    const metric = screenMetric(toScreen, probe);
+    const draw = (delta: Vec) => Math.hypot(...toScreen(plus(probe, delta)));
+    let sampled = Infinity;
+    for (let i = 0; i <= 512; i++) {
+      const t = i * 12 / 512;
+      const gap = draw([x + dx * t, y + dy * t, t - 1]);
+      if (gap < sampled) sampled = gap;
+    }
+    const near = metric.nearInSpan(f, [[0, 12]], f, [0, 0, 0], [probe], EPS)!;
+    expect(draw(near)).toBeLessThanOrEqual(sampled + 1e-6);
+  }), RUNS);
+}, TIMEOUT);
