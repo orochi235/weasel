@@ -187,7 +187,7 @@ function emitHitboxes(
       commands[pts.length] = PATH_Z;
       out.push({ kind: 'path', path: { kind: 'polygon', commands, coords, fillRule: 'nonzero' }, fill: { paint: fill }, stroke });
     } else if (h.shape.kind === 'path') {
-      const path = transformPath(h.shape.path, [t.zoom.x, 0, 0, t.zoom.y, t.panX, t.panY]);
+      const path = transformPath(h.shape.path, [t.zoom.x, 0, 0, t.zoom.y, t.panX, t.panY], { expandCorners: true });
       out.push({ kind: 'path', path, fill: { paint: fill }, stroke });
     }
   }
