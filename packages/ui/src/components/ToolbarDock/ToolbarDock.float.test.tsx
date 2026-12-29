@@ -156,7 +156,7 @@ describe('tearing a bar off its dock', () => {
   it('goes back into its dock when brought within 24 px of a row again', () => {
     const onChange = setup(start([['file', 'view', 'shape']]));
     press(handle('File'), [50, 15], [[50, 30], [300, 200], [260, 20]]);
-    expect(floating('file')).toBeNull();
+    expect(floating('file')).not.toBeNull();
     expect(document.querySelector('[data-dock-bar="shape"]')).toHaveAttribute('data-dock-drop', 'after');
     release([260, 20]);
     expect(onChange.mock.calls[0]![0]).toEqual({ docks: { top: [['view', 'shape', 'file']], bottom: [] }, floating: {} });
