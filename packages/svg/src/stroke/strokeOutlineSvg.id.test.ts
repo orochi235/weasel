@@ -29,11 +29,13 @@ describe('a path with an id and a stroke drawn apart', () => {
     expect(doc.querySelectorAll('[display]')).toHaveLength(1);
   });
 
-  it('puts it on a group of a cut shaft and its mid markers', () => {
+  it('puts it on a group of a cut shaft, its mid markers, and its end head over them', () => {
     const doc = root([node({ path: pathFromD('M0 0 L50 0 L100 0'), fill: { kind: 'none' }, stroke: { paint: blue, width: 2, markerMid: 'square', markerEnd: 'arrow' } })]);
     const g = doc.getElementById('p')!;
     expect(g.tagName).toBe('g');
-    expect(g.querySelectorAll(':scope > path')).toHaveLength(2);
+    const drawn = [...g.querySelectorAll(':scope > path')].map((p) => ['marker-mid', 'marker-end'].map((n) => p.getAttribute(n)));
+    expect(drawn).toEqual([[null, null], ['url(#square--tip)', null], [null, 'url(#arrow)']]);
+    expect(doc.querySelectorAll('svg > path')).toHaveLength(0);
   });
 
   it.each(STROKES)('keeps the fill, its opacity, and its rule off what draws %s', (_, stroke) => {

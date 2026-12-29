@@ -13,7 +13,7 @@
  */
 import type { Stroke } from '@weasel-js/core';
 import type { StyledRun, TextPoseLayout } from '@weasel-js/text';
-import { maxOf } from '@weasel-js/geom';
+import { alignedMaskBox } from '../stroke/alignedMaskBox';
 import type { PaintServerRegistry } from '../paint/paintServers';
 import { WEASEL_NS_PREFIX } from '../paint/gradients';
 import { boxTransformAttr } from '../geometry/placeBox';
@@ -101,7 +101,7 @@ export function alignedTextXml(
   const write = (n: SvgTextNode): string => textXml(n, registry, namespaces, warn, layout, families, strokedAbove);
   const parts = [write(flat)];
   const glyphs = repainted(flat, BLACK, () => undefined);
-  const widest = Math.max(0, maxOf(strokesOf(node), (s) => (s ? widthOf(s) : 0)));
+  const outer = strokesOf(node).filter((s): s is Stroke => s !== undefined && alignOf(s) === 'outer');
   for (const align of aligns) {
     const id = registry.mintId('textcut');
     const copy = write(repainted(flat, null, (s) => strokeFor(s, align)));
@@ -109,10 +109,7 @@ export function alignedTextXml(
       parts.push(`<clipPath id="${id}" ${ROLE}="stroke-outline">${write(glyphs)}</clipPath>`);
       parts.push(marked(copy, `clip-path="url(#${id})" ${ROLE}="stroke-outline"`));
     } else {
-      // Past every glyph and every stroke, a line run past its box included.
-      const pad = node.width + node.height + 2 * widest;
-      const box = `x="${trimNumber(node.x - pad)}" y="${trimNumber(node.y - pad)}"`
-        + ` width="${trimNumber(node.width + 2 * pad)}" height="${trimNumber(node.height + 2 * pad)}"`;
+      const box = alignedMaskBox(node, outer);
       parts.push(`<mask id="${id}" maskUnits="userSpaceOnUse" ${box} ${ROLE}="stroke-outline">`
         + `<rect ${box} ${WHITE_FILL} stroke="none"/>${write(glyphs)}</mask>`);
       parts.push(marked(copy, `mask="url(#${id})" ${ROLE}="stroke-outline"`));

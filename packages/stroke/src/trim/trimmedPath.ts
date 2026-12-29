@@ -27,6 +27,22 @@ export interface TrimmedPath {
  * is no trim.
  */
 export function trimmedPath(path: Path, trim: StrokeTrim | undefined): TrimmedPath | null {
+  return cutPath(path, trim);
+}
+
+/** A trim cut with each visible run's source index and its window in that subpath's length units. */
+export function trimmedPathWithSources(path: Path, trim: StrokeTrim): {
+  cut: TrimmedPath | null;
+  sources: { run: number; start: number; end: number }[];
+} {
+  const sources: { run: number; start: number; end: number }[] = [];
+  const cut = cutPath(path, trim, (run, start, end) => sources.push({ run, start, end }));
+  return { cut, sources };
+}
+
+function cutPath(
+  path: Path, trim: StrokeTrim | undefined, source?: (run: number, start: number, end: number) => void,
+): TrimmedPath | null {
   if (trim === undefined) return { path, dashPhases: [], fromClosed: [] };
   const span = trimSpan(path, trim);
   if (!span) return null;
@@ -43,6 +59,7 @@ export function trimmedPath(path: Path, trim: StrokeTrim | undefined): TrimmedPa
       if (writeDot(table, r, segs, commands, coords)) {
         out.dashPhases.push(0);
         out.fromClosed.push(closed);
+        source?.(r, 0, 0);
       }
       continue;
     }
@@ -50,11 +67,13 @@ export function trimmedPath(path: Path, trim: StrokeTrim | undefined): TrimmedPa
     const hi: CurvePosition = r === span.to.run ? span.to : { run: r, segment: segs - 1, t: 1 };
     const at = table.runStart[r];
     const head = lengthAtCurve(table, lo) - at;
-    if (segs <= 0 || lengthAtCurve(table, hi) - at - head <= EPS) continue;
+    const end = lengthAtCurve(table, hi) - at;
+    if (segs <= 0 || end - head <= EPS) continue;
     const whole = closed && head <= EPS && table.runStart[r + 1] - lengthAtCurve(table, hi) <= EPS;
     writeRun(table, r, lo, hi, whole, commands, coords);
     out.dashPhases.push(whole ? 0 : head);
     out.fromClosed.push(closed);
+    source?.(r, head, end);
   }
   if (out.dashPhases.length === 0) return null;
   const shape = path.kind === 'rect' ? asPolygonPath(path) : path;

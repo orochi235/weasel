@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
+import { withDashesResolved } from './resolvedDashes';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
 import { svgStrokeFromKit } from '../export/fromKit';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke } from '../types';
@@ -44,8 +45,8 @@ describe('stroke-dashoffset', () => {
     expect((draft!.data as { stroke?: { dashOffset?: number } }).stroke?.dashOffset).toBe(1.25);
   });
 
-  it('is written on a solid stroke, for a dash an animation supplies', () => {
-    const svg = serializeSvg([line({ dashOffset: 3 })]);
+  it.each([{ dash: undefined }, { dash: [] as number[] }])('keeps the offset of a solid stroke with %j', ({ dash }) => {
+    const svg = serializeSvg([line({ dash, dashOffset: 3 })]);
     expect(svg).toContain('stroke-dashoffset="3"');
     expect((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.dashOffset).toBe(3);
   });
@@ -177,4 +178,13 @@ describe('a dash under seated heads', () => {
     const svg = serializeSvg([line({ width: 50 / 3, markerEnd: 'arrow', dash: [0.0008, 0.0008] })]);
     expect(pathTags(svg).find((p) => p.includes('wzl:d='))).toContain('stroke-dasharray=');
   });
+});
+
+it.each([
+  { d: 'M0 0L100 0 M0 10L100 10', width: 10, dash: [0.0015, 0.0015] },
+  { d: 'M0 0L100 0', width: 10, dash: [0.0008, 0.0008], nib: { angle: 0, ratio: 0.5 } },
+  { d: 'M0 0L10 0 M0 10L10 10', width: 10, dash: [0.00001, 0.00001] },
+])('budgets dashes against the untrimmed shafts (%j)', ({ d, ...stroke }) => {
+  const [node] = withDashesResolved([line({ ...stroke, markerEnd: 'arrow' }, d)]) as SvgPathNode[];
+  expect(node.stroke?.dash).toEqual(stroke.dash);
 });

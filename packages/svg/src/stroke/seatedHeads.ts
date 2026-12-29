@@ -8,7 +8,7 @@
 
 import type { Path } from '@weasel-js/core';
 import { drawsAsGroup, paintOnWhole } from './openSubpathFill';
-import { seatCutOf } from './seatCut';
+import { seatCutOf, seatFrameOf, withSeatFrames } from './seatCut';
 import type { SvgGroupNode, SvgPathNode } from '../types';
 
 /** Which ends of a path element were cut back for a seated head, and the path as authored. */
@@ -34,7 +34,7 @@ const NONE = { kind: 'none' } as const;
  */
 export function withSeatedHeads(drawn: SeatedPathNode): SeatedPathNode | SvgGroupNode {
   if (drawn.seat) return drawn;
-  const cut = drawn.stroke && seatCutOf(drawn.path, drawn.stroke);
+  const cut = drawn.stroke && seatCutOf(drawn, drawn.stroke);
   // Heads that eat the whole line are drawn by the stroke's outline (`headsEatShaft`).
   if (!cut?.path) return drawn;
   const { path: _cut, ...ends } = cut;
@@ -46,5 +46,6 @@ export function withSeatedHeads(drawn: SeatedPathNode): SeatedPathNode | SvgGrou
   const stroke = paint === drawn.stroke!.paint ? drawn.stroke! : { ...drawn.stroke!, paint };
   if (drawn.fill.kind === 'none') return { ...drawn, path: cut.path, stroke, seat };
   const shaft: SeatedPathNode = { kind: 'path', path: cut.path, fill: NONE, stroke, seat };
-  return drawsAsGroup(drawn, [{ kind: 'path', path: drawn.path, fill: drawn.fill }, shaft]);
+  const group = drawsAsGroup(drawn, [{ kind: 'path', path: drawn.path, fill: drawn.fill }, shaft]);
+  return withSeatFrames([group], seatFrameOf(drawn))[0] as SvgGroupNode;
 }

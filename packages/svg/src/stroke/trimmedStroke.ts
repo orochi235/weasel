@@ -4,21 +4,37 @@
  * where the canvas cuts it, so markers land at the window's ends.
  */
 import {
-  lengthAtCurve, pathLengthTable, rotateAboutPoint, transformPath, type Path,
+  lengthAtCurve, pathLengthTable, rotateAboutPoint, splitSubpaths, transformPath, type Path,
 } from '@weasel-js/geom';
-import { resolveTrim, trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js/stroke';
+import { resolveTrim, trimSpan, trimmedPath, trimmedPathWithSources, type TrimmedPath } from '@weasel-js/stroke';
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
 import { isIdentity, multiply } from '../geometry/transform';
 import { isFrameGroup } from '../geometry/framedWrite';
 import { pathBounds } from '../geometry/pathBounds';
 import { strokeRunsOf, writesOutlineOn } from './outlinedStroke';
+import { midsNeedOwnPath } from './midMarks';
 import { withoutInherited } from './resolvedDashes';
+
+const TRIM_SOURCE = Symbol('trim source');
+const MID_SOURCE = Symbol('trimmed mid source');
+
+interface TrimSource {
+  path: Path;
+  trim: NonNullable<SvgStroke['trim']>;
+  dashOffset?: number;
+}
+
+type TrimmedLeaf = SvgPathNode & { [TRIM_SOURCE]?: TrimSource; [MID_SOURCE]?: TrimSource };
+
+export const trimSourceOf = (node: TrimmedLeaf): TrimSource | undefined => node[TRIM_SOURCE];
+
+export const trimmedMidSourceOf = (node: TrimmedLeaf): TrimSource | undefined => trimSourceOf(node) ?? node[MID_SOURCE];
 
 const NONE = { kind: 'none' } as const;
 
 /** One element a trimmed node is drawn in. */
-type StrokedPart = Pick<SvgPathNode, 'kind' | 'path' | 'fill' | 'stroke'>;
+type StrokedPart = Pick<TrimmedLeaf, 'kind' | 'path' | 'fill' | 'stroke' | typeof MID_SOURCE>;
 
 /** Whether `stroke`'s trim leaves part of `path` unstroked. */
 export function trimCuts(path: Path, stroke: SvgStroke): boolean {
@@ -37,7 +53,7 @@ export function trimCuts(path: Path, stroke: SvgStroke): boolean {
  * outright rather than inheriting it, so the fill and the cut stroke each
  * keep their own.
  */
-export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX): SvgPathNode | SvgGroupNode | null {
+export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX, warn?: (message: string) => void): TrimmedLeaf | SvgGroupNode | null {
   const { stroke, inherits, ...rest } = node;
   if (!stroke || stroke.trim === undefined || writesOutlineOn(node.path, stroke)) return node;
   const { trim, ...own } = stroke;
@@ -47,12 +63,25 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
   }
   // A run's own box is not the node's: a box-relative paint is placed on the whole path first.
   const bare = { ...own, paint: paintOnWhole(own.paint, node.path) };
-  const cut = trimmedPath(node.path, trim);
+  const roundedMids = midsNeedOwnPath(node.path, stroke);
+  const parts = trimmedStrokeParts(node, stroke, bare, trim, ctm, roundedMids);
   const children: StrokedPart[] = [
     ...(node.fill.kind === 'none' ? [] : [{ kind: 'path', path: node.path, fill: node.fill } as const]),
-    ...(cut ? strokeRuns(phasedForRoot(cut, stroke, node.path, ctm, node.rotation), bare) : []),
+    ...parts,
   ];
   if (children.length === 0) return null;
+  const onlyStroke = children.length === 1 && children[0].stroke ? children[0] : null;
+  const singlePath = onlyStroke && (onlyStroke.path.kind !== 'polygon' || splitSubpaths(onlyStroke.path).length === 1);
+  if (roundedMids && singlePath && node.path.kind === 'polygon' && splitSubpaths(node.path).length === 1) {
+    const kept = {
+      ...onlyStroke, [TRIM_SOURCE]: { path: node.path, trim, dashOffset: stroke.dashOffset },
+    };
+    if (node.rotation) return drawsAsGroup(node, [kept]);
+    return { ...rest, ...kept };
+  }
+  if (roundedMids && children.some((child) => child.stroke)) {
+    warn?.('a trimmed stroke with rounded mid markers spans multiple SVG paths, so its editable corners and trim cannot be restored');
+  }
   if (children.length === 1 && !node.rotation) {
     const [only] = children;
     const kept = only.fill === node.fill ? withoutInherited(inherits, 'stroke') : undefined;
@@ -61,17 +90,42 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
   return drawsAsGroup(node, children);
 }
 
+/** Keep each separated carrier with the visible run whose authored vertices it draws. */
+function trimmedStrokeParts(
+  node: SvgPathNode, stroke: SvgStroke, bare: SvgStroke, trim: TrimSource['trim'], ctm: Matrix, roundedMids: boolean,
+): StrokedPart[] {
+  const { path } = node;
+  if (!roundedMids || path.kind !== 'polygon') {
+    const cut = trimmedPath(path, trim);
+    return cut ? strokeRuns(phasedForRoot(cut, stroke, path, ctm, node.rotation), bare) : [];
+  }
+  const { cut, sources } = trimmedPathWithSources(path, trim);
+  if (!cut || cut.path.kind !== 'polygon') return [];
+  const phased = phasedForRoot(cut, stroke, path, ctm, node.rotation);
+  const authored = splitSubpaths(path);
+  return splitSubpaths(cut.path).map((part, i) => {
+    const [shaft] = strokeRuns({
+      path: part, dashPhases: [phased.dashPhases[i]], fromClosed: [cut.fromClosed[i]],
+    }, bare);
+    const { run, start, end } = sources[i];
+    return {
+      ...shaft,
+      [MID_SOURCE]: { path: authored[run], trim: { start: { length: start }, end: { length: end } } },
+    };
+  });
+}
+
 /** `nodes`, under `ctm` from the root, with every trimmed stroke drawn by {@link withTrimDrawn}, and what then draws
  *  nothing left out: the tree the serializer registers paints from and writes, so a stroke an
  *  empty window hides registers no marker. */
-export function withTrimsDrawn(nodes: readonly SvgNode[], ctm: Matrix = IDENTITY_MATRIX): SvgNode[] {
+export function withTrimsDrawn(nodes: readonly SvgNode[], ctm: Matrix = IDENTITY_MATRIX, warn?: (message: string) => void): SvgNode[] {
   const out: SvgNode[] = [];
   for (const n of nodes) {
     if (n.kind === 'group') {
-      const children = withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm);
+      const children = withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm, warn);
       if (children.length > 0 || !isFrameGroup(n)) out.push({ ...n, children });
     } else {
-      const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm) : n;
+      const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm, warn) : n;
       if (drawn) out.push(drawn);
     }
   }

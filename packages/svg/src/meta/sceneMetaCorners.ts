@@ -50,6 +50,12 @@ function parseCorners(text: string, anchors: number): (CornerSpec | null)[] | nu
   return out;
 }
 
+/** The corners stored on `bare` before it is transformed. */
+export function cornersOnBarePath(bare: PolygonPath, text: string): PolygonPath | null {
+  const corners = parseCorners(text, countPathAnchors(bare));
+  return corners ? { ...bare, corners } : null;
+}
+
 /** Whether the same commands reach the same points within the error of writing their coordinates. */
 function drawsAlike(a: PolygonPath, b: PolygonPath, slack: AxisSlack): boolean {
   const ac = worldCoords(a), bc = worldCoords(b);
@@ -73,11 +79,11 @@ export function pathWithCorners(drawn: Path, attrs: SceneMetaAttrs | undefined):
   } catch {
     return drawn;
   }
-  const corners = parseCorners(text, countPathAnchors(bare));
-  if (!corners) return drawn;
+  const authored = cornersOnBarePath(bare, text);
+  if (!authored) return drawn;
   const { origin: _drawnFrom, ...look } = withoutCorners(asPolygonPath(drawn));
   const spec: PolygonPath = {
-    ...look, commands: bare.commands, coords: bare.coords, ...(bare.origin ? { origin: bare.origin } : {}), corners,
+    ...look, commands: bare.commands, coords: bare.coords, ...(bare.origin ? { origin: bare.origin } : {}), corners: authored.corners,
   };
   const from = boundsOfPath(spec);
   const to = boundsOfPath(drawn);

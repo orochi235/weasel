@@ -11552,3 +11552,21 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   container with overflow on that axis, even when the browser snaps back to its current offset. This also holds at
   the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
   (labkit.loupe.lens.api~b2 D69).
+
+## Audit scour fix 2410 (2026-12-28)
+
+- 2026-12-28 (the ruling's direction, scour fix 2410): pixel-width outer stroke masks cover the stroke down to a
+  hundredth of a screen pixel across the path or text box, with a minimum coverage down to 1/1000 scale
+  (`svg.stroke~b1` D42).
+- 2026-12-28 (the ruling's direction, scour fix 2410): a path with rounded mid markers keeps its bare anchors and
+  corner specs in SVG. They apply only while the visible path data matches the writer's stamp. A trim drawn as one
+  path keeps its trim, and a trim drawn in several paths reports the loss of editable geometry
+  (`svg.stroke~b1` D51).
+
+- 2026-12-28 (scour fix 2410): SVG export outlines a see-through stroke whose mid markers would
+  otherwise draw on a separate path. Line-painted heads and the shaft share one application of the stroke paint
+  (svg.stroke~b2 D55, D57).
+
+- 2026-12-28 (scour fix 2410): SVG export seats pixel-width strokes in the root's user space at the
+  document's viewBox size. SVG cannot move the cut when the document is viewed at another zoom
+  (svg.stroke~b2 D45).
