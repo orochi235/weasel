@@ -11658,3 +11658,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction, scour fix 2482): A delegated root insert uses the layer named by the
   covering insert dep and declines a missing or locked layer. Inserts into pages and containers follow the
   parent's layer rules (D38).
+
+## Dependency reads in singular frames
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): A derivation in a singular frame reads dependencies in
+  that frame as stored. Dependencies from other frames are read in world coordinates (D45).

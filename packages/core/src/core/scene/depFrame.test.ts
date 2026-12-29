@@ -49,3 +49,16 @@ describe('carryPathBy', () => {
     expect(carryPathBy(path, [1, 0, 0, 1, 0, 5])).toBe(b);
   });
 });
+
+it('reads siblings as stored and outside dependencies in world under a singular frame', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+  const mark = { kind: 'mark', layer: 'main', data: {} } as const;
+  const frame = scene.add({ ...mark, kind: 'group', pose: rect(100, 0, [0, 0, 0, 1]) });
+  const outside = scene.add({ ...mark, pose: rect(30, 0) });
+  const sibling = scene.add({ ...mark, parent: frame, pose: rect(10, 0) });
+  const reader = scene.add({
+    ...mark, parent: frame, pose: rect(0, 0), dependsOn: [sibling, outside],
+    derivePose: (node, [a, b]) => ({ ...node.pose, x: a!.pose.x, y: b!.pose.x }),
+  });
+  expect(derivedDepOf(scene, reader)?.pose).toMatchObject({ x: 10, y: 30 });
+});
