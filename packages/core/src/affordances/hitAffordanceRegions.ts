@@ -148,7 +148,12 @@ export function pointRegionFrame(
     x: c * u - sn * v,
     y: sn * u + c * v,
   }));
-  for (const n of cutNormals(shape, xf, view)) area = outwardOf(area, n);
+  const normals = cutNormals(shape, xf, view);
+  if (normals.length) {
+    const corner = shape.standoff ? localToWorld(xf, shape.x, shape.y) : a;
+    const offset = scaleDelta(corner.x - a.x, corner.y - a.y, view.scale);
+    for (const n of normals) area = outwardOf(area, n, offset);
+  }
   return { x: a.x, y: a.y, angle, half, area };
 }
 
@@ -168,12 +173,13 @@ function cutNormals(shape: PointRegionShape, xf: TargetTransform, view: View): {
   ];
 }
 
-/** The part of the convex `area` on the side of the line through its origin that `n` points to. */
-function outwardOf(area: readonly { x: number; y: number }[], n: { x: number; y: number }): { x: number; y: number }[] {
+/** The part of the convex `area` on the side of the line through the body corner that `n` points to. */
+function outwardOf(area: readonly { x: number; y: number }[], n: { x: number; y: number }, offset: { x: number; y: number }): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
   area.forEach((p, i) => {
     const q = area[(i + 1) % area.length]!;
-    const dp = p.x * n.x + p.y * n.y, dq = q.x * n.x + q.y * n.y;
+    const dp = (p.x - offset.x) * n.x + (p.y - offset.y) * n.y;
+    const dq = (q.x - offset.x) * n.x + (q.y - offset.y) * n.y;
     if (dp >= 0) out.push(p);
     if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) {
       const t = dp / (dp - dq);
