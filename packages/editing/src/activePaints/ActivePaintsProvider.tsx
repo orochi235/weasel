@@ -46,6 +46,7 @@ export function ActivePaintsProvider({
     () => given ?? createActivePaints({
       values, ...start, initial: { ...defaults, ...start.initial }, defaults: () => defaultsRef.current, seed: false,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- defaults seed a new store without replacing the current one
     [given, values, start, defaultsRef],
   );
   useLayoutEffect(() => {
