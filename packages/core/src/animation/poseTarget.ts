@@ -172,6 +172,16 @@ export function createPoseTarget<TPose>(opts: PoseTargetOptions<TPose>): Target<
   return built.target;
 }
 
+const sceneWrites = new WeakMap<object, (write: () => void) => void>();
+
+export function writePoseTarget<TPose>(target: Target<TPose>, write: () => void): void {
+  (sceneWrites.get(target) ?? writeDirectly)(write);
+}
+
+function writeDirectly(write: () => void): void {
+  write();
+}
+
 /** One node's target, and the descriptor it was made with. */
 interface NodeTarget extends Built<unknown> {
   descriptor: PoseDescriptor<unknown>;
@@ -247,6 +257,16 @@ export function scenePoseTarget<TPose>(
   let mine: TPose | undefined;
   /** While this target's own commit is being written. */
   let writing = false;
+  const writeOwnPose = (write: () => void): void => {
+    const wasWriting = writing;
+    writing = true;
+    try {
+      write();
+    } finally {
+      mine = own()?.pose;
+      writing = wasWriting;
+    }
+  };
   let entry: NodeTarget | undefined;
   const built = build<TPose>({
     id,
@@ -262,13 +282,9 @@ export function scenePoseTarget<TPose>(
       const n = own();
       if (!n) return;
       // The write runs the layout's reflow at once, and a reflow publishes glides to the overrides.
-      writing = true;
-      try {
+      writeOwnPose(() => {
         if (!samePoseShallow(n.pose, pose)) scene.untracked(() => scene.setPose(nid, pose));
-      } finally {
-        writing = false;
-      }
-      mine = scene.get(nid)?.pose;
+      });
     },
   }, () => {
     if (!scene.get(nid) && made.get(id) === entry) made.delete(id);
@@ -280,6 +296,7 @@ export function scenePoseTarget<TPose>(
   }, () => scene.get(nid) === undefined);
   if (!built) return undefined;
   entry = { ...built, descriptor: by, born } as unknown as NodeTarget;
+  sceneWrites.set(built.target, writeOwnPose);
   made.set(id, entry);
   return built.target;
 }

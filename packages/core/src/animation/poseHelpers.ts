@@ -6,6 +6,7 @@ import type {
 } from '@weasel-js/animator';
 import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/animator';
 import { lerp as lerpNumber } from '@weasel-js/geom';
+import { writePoseTarget } from './poseTarget';
 import { holds, rewindingSpring, rewindingTween, type RewindingSpring, type RewindingTween } from './rewind';
 
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
@@ -92,7 +93,7 @@ function recordMove<TPose>(
 ): TPose {
   if (!animator.canMove(target)) throw new Error('animator: this target is being moved by another animator');
   const before = target.committed();
-  recordTransformOp(adapter, opts, before);
+  writePoseTarget(target, () => recordTransformOp(adapter, opts, before));
   return holds(target, before) ? opts.to : target.committed();
 }
 

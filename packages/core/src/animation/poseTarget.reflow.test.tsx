@@ -14,6 +14,8 @@ import { effectivePose } from '../core/scene/effectivePose';
 import { asNodeId, type RectPose } from '../core/scene/types';
 import type { LayoutStrategy } from '../layout/types';
 import { createDepartures } from './departures';
+import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { tweenPose } from './poseHelpers';
 import { scenePoseTarget } from './poseTarget';
 import { bindPoseTransition } from './poseTransition';
 import { createReflowTransition } from './reflow';
@@ -68,15 +70,17 @@ function setup() {
 }
 
 describe('a pose target on a container its layout reflows', () => {
-  it('keeps running when retargeted mid-run, though its own write publishes the children\'s glides', () => {
+  it.each([false, true])('keeps running when retargeted during reflow (recordOp: %s)', (recordOp) => {
     const { animator, frame, scene, shown } = setup();
     const target = scenePoseTarget(scene, C)!;
-    act(() => { animator().tween({ target, to: at(100), ms: 100, easing: linear }); });
+    const adapter = sceneToAdapter(scene);
+    const move = (width: number) => tweenPose(animator(), adapter, { id: C, to: at(width), ms: 100, easing: linear, recordOp });
+    act(() => { move(100); });
     frame(0);
     frame(20);
     expect(shown()).toBeCloseTo(28);
     const published = scene.overrides.getGeneration();
-    act(() => { animator().tween({ target, to: at(200), ms: 100, easing: linear }); });
+    act(() => { move(200); });
     // The premise: the retarget's write reached the children's reflow, which wrote overrides.
     expect(scene.overrides.getGeneration()).toBeGreaterThan(published);
     expect(scene.overrides.ids()).toEqual(expect.arrayContaining([C, 'a', 'b']));
