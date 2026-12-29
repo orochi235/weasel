@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SceneCanvas } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import type { NodeId, SceneCanvasApi, SceneCanvasViewport } from '@weasel-js/core';
@@ -32,13 +32,14 @@ const frames = async (n: number) => {
 };
 
 /** A 200×200 canvas over one selected 50×50 rect at the origin. */
-function mount(viewport: SceneCanvasViewport) {
+function mount(viewport: SceneCanvasViewport, controlled = false) {
   const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
   const id = scene.add({ kind: 'mark', data: { kind: 'rect' }, layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 } }) as NodeId;
   const apiRef = { current: null as SceneCanvasApi | null };
   function Mount({ viewport }: { viewport: SceneCanvasViewport }): ReactNode {
     const selection = useSelection({ mode: 'multiple', initial: [id] });
-    return <SceneCanvas ref={apiRef} features={[drawPreset]} scene={scene} width={200} height={200} selection={selection} viewport={viewport} />;
+    const [camera, setCamera] = useState({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    return <SceneCanvas {...(controlled ? { view: camera, onViewChange: setCamera } : {})} ref={apiRef} features={[drawPreset]} scene={scene} width={200} height={200} selection={selection} viewport={viewport} />;
   }
   const { container, rerender } = render(<Mount viewport={viewport} />);
   const canvas = container.querySelector('canvas')!;
@@ -47,7 +48,7 @@ function mount(viewport: SceneCanvasViewport) {
     act(() => { canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1 })); });
   };
   return { fire, setViewport: (next: SceneCanvasViewport) => { rerender(<Mount viewport={next} />); },
-    x: () => (scene.get(id)!.pose as P).x, view: () => apiRef.current!.getView() };
+    previewX: () => scene.overrides.read(id)?.pose?.x, x: () => (scene.get(id)!.pose as P).x, view: () => apiRef.current!.getView() };
 }
 
 describe('SceneCanvas edge panning', () => {
@@ -76,6 +77,19 @@ describe('SceneCanvas edge panning', () => {
     setViewport(enabled);
     await frames(4);
     expect(view().x).toBeGreaterThan(stopped);
+    fire('pointerup', 195, 25);
+  });
+
+  it('replays the final accepted controlled pan at the scroll limit', async () => {
+    const { fire, view, previewX } = mount({
+      edgePan: { zone: 20, speed: 10000, limit: { x: 0, y: 0, width: 230, height: 200 } },
+    }, true);
+    fire('pointerdown', 25, 25);
+    fire('pointermove', 100, 25);
+    fire('pointermove', 195, 25);
+    await frames(7);
+    expect(view().x).toBeCloseTo(30);
+    expect(previewX()).toBeCloseTo(200);
     fire('pointerup', 195, 25);
   });
 
