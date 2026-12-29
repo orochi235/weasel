@@ -49,9 +49,12 @@ export function doubleClick(el: Element, p: Point): void {
 /** Carries the stencil `id` from its Shapes panel button to client point `to` in eight steps a frame apart, runs
  *  `before` there, releases (even if `before` throws), and waits a frame. */
 export async function carryStencil(id: string, to: Point, before?: () => void): Promise<void> {
-  const label = Object.values(STENCIL_GROUPS).flatMap((g) => g.stencils).find((s) => s.id === id)!.label;
-  const button = [...document.querySelectorAll<HTMLElement>('[aria-label="Shapes"] button')]
-    .find((b) => b.children[1]?.textContent === label)!;
+  const group = Object.values(STENCIL_GROUPS).find((g) => g.stencils.some((s) => s.id === id))!;
+  const stencil = group.stencils.find((s) => s.id === id)!;
+  const palette = [...document.querySelectorAll('[aria-label="Shapes"] [role="toolbar"]')]
+    .find((el) => el.getAttribute('aria-label') === group.label)!;
+  const button = [...palette.querySelectorAll<HTMLElement>('button')]
+    .find((b) => b.children[1]?.textContent === stencil.label)!;
   const box = button.getBoundingClientRect();
   const from = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   pointer(button, 'pointerdown', from);

@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { ActionsProvider, DepRegistryProvider } from '@weasel-js/core';
+import { ChartToolbar } from './ChartToolbar';
 import { App } from '../App';
 import { chartPrefs } from '../prefs';
 import { withIcons } from '../testIcons';
@@ -68,6 +69,17 @@ describe('ChartToolbar', () => {
     commit(within(group('Grid and snapping')).getByRole('spinbutton', { name: 'Spacing' }), '24');
     expect(chartPrefs().get('view.gridSpacing')).toBe(24);
   });
+
+  it.each([[0.07, '6', 0.07], [0.07, '8', 0.08], [1, '5', 0.1]])(
+    'clamps typed zoom from %s to the reachable range',
+    (scale, input, expected) => {
+      const setView = vi.fn();
+      render(<ChartToolbar tools={null} include={() => true} dims={{ width: 800, height: 600 }}
+        view={{ x: 0, y: 0, scale: { x: scale, y: scale } }} setView={setView} />, { wrapper: withIcons });
+      commit(within(group('Zoom')).getByRole('spinbutton', { name: 'Zoom' }), input);
+      expect(setView.mock.calls.at(-1)?.[0].scale.x).toBeCloseTo(expected);
+    },
+  );
 
   it('zooms to a typed percentage', () => {
     mount();

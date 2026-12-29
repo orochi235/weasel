@@ -3091,6 +3091,7 @@
     "wheelZoom": "function",
     "wheelZoomFactor": "function",
     "when": "function",
+    "widenZoomClamp": "function",
     "widestHalfWidth": "function",
     "withCoord": "function",
     "withCorner": "function",
