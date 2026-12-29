@@ -3,17 +3,20 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { resolve } from 'node:path';
 import { Project } from 'ts-morph';
 import type { TraitSchemaIndex } from '../src/dev/traitSchemas.types.ts';
-import { existsSync } from 'node:fs';
-import { SCHEMA_ENTRIES, extractTraitSchemas, isWatched, watchedFilesFor } from './extract.ts';
+import { EventEmitter } from 'node:events';
+import type { ViteDevServer } from 'vite';
+import { traitSchemasPlugin } from '../vite-plugin-trait-schemas.ts';
+import { SCHEMA_ENTRIES, extractTraitSchemas } from './extract.ts';
 import { extractOps } from './extract-ops.ts';
 import { EXTRA_DATA_ROW, extractShapes } from './extract-shapes.ts';
 import { GESTURE_CATALOG_KEYS } from '../src/dev/registryEntries.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 let index: TraitSchemaIndex;
+let files: ReadonlySet<string>;
 
 beforeAll(() => {
-  index = extractTraitSchemas(repoRoot);
+  ({ index, files } = extractTraitSchemas(repoRoot));
 }, 120_000);
 
 describe('extractTraitSchemas', () => {
@@ -31,7 +34,8 @@ describe('a missing entry', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const gone = 'packages/gestures/src/ui/renamedAway.ts';
-      const partial = extractTraitSchemas(repoRoot, [...SCHEMA_ENTRIES.filter((rel) => !rel.startsWith('packages/gestures/')), gone]);
+      const { index: partial, files: partialFiles } = extractTraitSchemas(repoRoot, [...SCHEMA_ENTRIES.filter((rel) => !rel.startsWith('packages/gestures/')), gone]);
+      expect(partialFiles.has(resolve(repoRoot, gone))).toBe(true);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining(gone));
       expect(Object.keys(partial.shapes)).toContain('rect');
       expect(Object.keys(partial.ops)).toContain('createInsertOp');
@@ -168,18 +172,42 @@ describe('extractShapes', () => {
   });
 });
 
-describe('watchedFilesFor', () => {
-  it('names only paths that exist', () => {
-    for (const path of watchedFilesFor(repoRoot)) expect(existsSync(path), path).toBe(true);
-  });
+const pose = resolve(repoRoot, 'packages/geom/src/poseFrame.ts');
+const opTest = resolve(repoRoot, 'packages/core/src/core/ops/reorder/reorderOps.pbt.test.ts');
 
-  it('covers every file a schema in the index was read from', () => {
-    const watched = watchedFilesFor(repoRoot);
-    const sources = [
-      ...Object.values(index.shapes), ...Object.values(index.ops),
-      ...Object.values(index.gestures), index.node,
-    ].flatMap((s) => (s.source ? [s.source.file] : []));
-    for (const file of new Set(sources)) expect(isWatched(watched, resolve(repoRoot, file)), file).toBe(true);
-    expect(isWatched(watched, resolve(repoRoot, 'packages/core/src/core/opsX/a.ts'))).toBe(false);
-  });
+it('tracks the files the extractor reads, including its imported types', () => {
+  const sources = [
+    ...Object.values(index.shapes), ...Object.values(index.ops),
+    ...Object.values(index.gestures), index.node,
+  ].flatMap((schema) => (schema.source ? [schema.source.file] : []));
+  for (const file of new Set(sources)) expect(files.has(resolve(repoRoot, file)), file).toBe(true);
+  expect(files.has(pose)).toBe(true);
+  expect(files.has(opTest)).toBe(false);
 });
+
+it('refreshes a loaded index for a type dependency edit only', () => {
+  const watcher = Object.assign(new EventEmitter(), { add: vi.fn() });
+  const mod = { id: '\0virtual:weasel-trait-schemas' };
+  const getModuleById = vi.fn<(id: string) => typeof mod | undefined>().mockReturnValue(undefined);
+  const server = {
+    watcher,
+    moduleGraph: { getModuleById, invalidateModule: vi.fn() },
+    reloadModule: vi.fn(async () => {}),
+    ws: { send: vi.fn() },
+  };
+  const plugin = traitSchemasPlugin({ repoRoot });
+  (plugin.configureServer as (s: ViteDevServer) => void)(server as unknown as ViteDevServer);
+  watcher.emit('change', pose);
+  expect(server.reloadModule).not.toHaveBeenCalled();
+  expect(server.ws.send).not.toHaveBeenCalled();
+
+  (plugin.load as (id: string) => string)(mod.id);
+  expect(watcher.add).toHaveBeenCalledWith(expect.arrayContaining([pose]));
+  getModuleById.mockReturnValue(mod);
+  watcher.emit('change', opTest);
+  expect(server.reloadModule).not.toHaveBeenCalled();
+  watcher.emit('change', pose);
+  expect(server.moduleGraph.invalidateModule).toHaveBeenCalledWith(mod);
+  expect(server.reloadModule).toHaveBeenCalledWith(mod);
+  expect(server.ws.send).not.toHaveBeenCalled();
+}, 120_000);

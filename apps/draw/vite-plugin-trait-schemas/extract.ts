@@ -8,7 +8,7 @@
  */
 import { Project, Node, SyntaxKind, type SourceFile, type Type } from 'ts-morph';
 import { readFileSync } from 'node:fs';
-import { resolve, relative, sep } from 'node:path';
+import { resolve, relative, sep, isAbsolute } from 'node:path';
 import type {
   TraitSchemaIndex,
   SceneNodeSchema,
@@ -16,32 +16,27 @@ import type {
   SourceRef,
 } from '../src/dev/traitSchemas.types.ts';
 import { extractShapes, SHAPES_SOURCE } from './extract-shapes.ts';
-import { extractOps, OPS_BARREL, OPS_READS } from './extract-ops.ts';
+import { extractOps, OPS_BARREL } from './extract-ops.ts';
 import { extractGestures, GESTURE_SPEC_FILE } from './extract-gestures.ts';
-import { extractNode, NODE_ENTRY, NODE_READS } from './extract-node.ts';
-
-/** The files and directories (absolute paths) the extractors read, so the Vite
- *  plugin can wire them into the dev-server file watcher. */
-export function watchedFilesFor(repoRoot: string): readonly string[] {
-  return [
-    SHAPES_SOURCE, ...OPS_READS, GESTURE_SPEC_FILE, ...NODE_READS, EXPORTS_INVENTORY,
-  ].map((rel) => resolve(repoRoot, rel));
-}
-
-/** Whether `file` is one of `watched` or inside one of its directories. */
-export function isWatched(watched: readonly string[], file: string): boolean {
-  return watched.some((w) => file === w || file.startsWith(w + sep));
-}
+import { extractNode, NODE_ENTRY } from './extract-node.ts';
 
 const EXPORTS_INVENTORY = 'packages/core/exports.inventory.json';
 
 /** The files the extractors start from, repo-relative; the program holds these and what they import. */
 export const SCHEMA_ENTRIES: readonly string[] = [SHAPES_SOURCE, OPS_BARREL, GESTURE_SPEC_FILE, NODE_ENTRY];
 
-export function extractTraitSchemas(repoRoot: string, entries: readonly string[] = SCHEMA_ENTRIES): TraitSchemaIndex {
+export function extractTraitSchemas(repoRoot: string, entries: readonly string[] = SCHEMA_ENTRIES): {
+  index: TraitSchemaIndex;
+  files: ReadonlySet<string>;
+} {
   // Not the root tsconfig's file list, every app and package: the same index from it took 3.4 GB of heap and 9-12 s
   // where the entries' imports take 0.5 GB and 2 s, in the vitest process serving this module (2026-12-14).
   const project = new Project({ tsConfigFilePath: resolve(repoRoot, 'tsconfig.json'), skipAddingFilesFromTsConfig: true });
+  // The linked consumer config can redirect workspace packages to another checkout's declarations.
+  const workspace = new Project({ tsConfigFilePath: resolve(repoRoot, 'tsconfig.base.json'), skipAddingFilesFromTsConfig: true });
+  const paths = Object.fromEntries(Object.entries(workspace.getCompilerOptions().paths ?? {}).map(([name, targets]) =>
+    [name, targets.map((path) => resolve(repoRoot, path))]));
+  project.compilerOptions.set({ paths: { ...project.getCompilerOptions().paths, ...paths } });
   // An entry that cannot be read (renamed or removed mid-refactor) costs only the surfaces that need it: their
   // extractors find it missing inside `safe` below, and the rest of the index is still served.
   for (const rel of entries) safe(`entry ${rel}`, () => project.addSourceFileAtPath(resolve(repoRoot, rel)));
@@ -56,10 +51,14 @@ export function extractTraitSchemas(repoRoot: string, entries: readonly string[]
   const exports = safe('exports', () =>
     JSON.parse(readFileSync(resolve(repoRoot, EXPORTS_INVENTORY), 'utf8')) as TraitSchemaIndex['exports']) ?? {};
 
-  return {
-    shapes, ops, gestures, node, exports,
-    extractedAt: Date.now(),
-  };
+  const files = new Set([...entries, EXPORTS_INVENTORY].map((path) => resolve(repoRoot, path)));
+  for (const source of project.getSourceFiles()) {
+    const file = resolve(source.getFilePath());
+    const path = relative(repoRoot, file);
+    const parts = path.split(sep);
+    if (parts[0] !== '..' && !isAbsolute(path) && !parts.includes('node_modules')) files.add(file);
+  }
+  return { index: { shapes, ops, gestures, node, exports, extractedAt: Date.now() }, files };
 }
 
 function safe<T>(label: string, fn: () => T): T | null {

@@ -18,7 +18,6 @@ import { srcRef, readJsDoc, sourceFileOrThrow, checkedProperties } from './extra
 
 /** The ops barrel, and the directory holding every file it re-exports from. */
 export const OPS_BARREL = 'packages/core/src/core/ops/index.ts';
-export const OPS_READS: readonly string[] = ['packages/core/src/core/ops'];
 
 export function extractOps(project: Project, repoRoot: string): Record<string, OpFactorySchema> {
   const barrel = sourceFileOrThrow(project, resolve(repoRoot, OPS_BARREL));
