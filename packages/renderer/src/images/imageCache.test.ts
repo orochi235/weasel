@@ -15,10 +15,13 @@ import {
   setImageCacheBudget,
   _resetImageCacheForTests,
   bitmapSrc,
+  adoptBitmapSrc,
 } from './imageCache';
 import { GLImageCache } from '../cache/GLImageCache';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
+import { imagePatternTextureId } from '../patterns/imagePatternId';
+import { registerTextureAs, textureRegistry } from '../textures/registerTexture';
 
 const fakeBitmap = (): ImageBitmap =>
   ({ width: 2, height: 2, close() {} } as unknown as ImageBitmap);
@@ -487,6 +490,50 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(requests).toHaveLength(4);
   });
 
+  it('checks the current texture cap when an exact SVG raster lands', async () => {
+    const requests = manualLoader();
+    const large = liveRenderer();
+    const original = await primeNatural(requests, 1024, 1024);
+    const huge = { width: 4096, height: 4096 };
+    getImageBitmap(SVG, huge);
+    const small = liveRenderer(2048);
+    try {
+      requests[1].d.resolve(sized(4096, 4096));
+      await imageLoadsSettled();
+      expect(getImageBitmap(SVG, huge)).toBe(original);
+      expect(requests[2].size).toEqual({ width: 2048, height: 2048 });
+      requests[2].d.resolve(sized(2048, 2048));
+      await imageLoadsSettled();
+      expect(getImageBitmap(SVG)?.width).toBe(2048);
+    } finally {
+      small.dispose();
+      large.dispose();
+    }
+  });
+
+  it('reconsiders a rejected shrink answer when the held raster no longer uploads', async () => {
+    const requests = manualLoader();
+    const large = liveRenderer();
+    const original = await primeNatural(requests, 4096, 4096);
+    const draw = { width: 1024, height: 1024 };
+    getImageBitmap(SVG, draw);
+    requests[1].d.resolve(sized(512, 512));
+    await imageLoadsSettled();
+    expect(getImageBitmap(SVG, draw)).toBe(original);
+    expect(requests).toHaveLength(2);
+    const small = liveRenderer(1024);
+    try {
+      getImageBitmap(SVG, draw);
+      expect(requests[2].size).toEqual(draw);
+      requests[2].d.resolve(sized(512, 512));
+      await imageLoadsSettled();
+      expect(getImageBitmap(SVG)?.width).toBe(512);
+    } finally {
+      small.dispose();
+      large.dispose();
+    }
+  });
+
   it('asks once for a size the loader answers smaller, and goes on from the size it got', async () => {
     const requests = manualLoader();
     await primeNatural(requests, 100, 50);
@@ -890,6 +937,31 @@ describe('the failed loads the image cache remembers', () => {
     } finally {
       still.dispose();
       busy.dispose();
+    }
+  });
+
+  it('does not evict a bitmap adopted by a subscriber during failure eviction', async () => {
+    __setImageLoaderForTests(async () => { throw new Error('unavailable'); });
+    const still = new GLImageCache(webglDevice(createGLRecorder().gl));
+    const first = 'weasel-bitmap:elsewhere.1', second = 'weasel-bitmap:elsewhere.2';
+    const bitmap = { width: 2, height: 2, close: vi.fn() } as unknown as ImageBitmap;
+    try {
+      for (const src of [first, second, ...broken(300)]) getImageBitmap(src);
+      still.beginFrame();
+      await imageLoadsSettled();
+      registerTextureAs(imagePatternTextureId(first), fakeBitmap());
+      const unsubscribe = textureRegistry.subscribe(() => adoptBitmapSrc(second, bitmap));
+      try {
+        still.beginFrame();
+        getImageBitmap('one more.png');
+        await imageLoadsSettled();
+        expect(getImageBitmap(second)).toBe(bitmap);
+        expect(bitmap.close).not.toHaveBeenCalled();
+      } finally {
+        unsubscribe();
+      }
+    } finally {
+      still.dispose();
     }
   });
 
