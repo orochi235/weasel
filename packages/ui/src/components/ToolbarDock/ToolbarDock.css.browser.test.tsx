@@ -33,7 +33,7 @@ function Grip({ label }: { label: string }) {
 }
 
 test('a custom handle spreading useDockHandle’s props takes no touch scroll', () => {
-  const bars: DockBar[] = [{ id: 'custom', label: 'Custom', docks: ['top'], render: () => <Grip label="Custom" /> }];
+  const bars: DockBar[] = [{ id: 'custom', label: 'Custom', docks: ['top'], render: () => <div><Grip label="Custom" /></div> }];
   render(
     <div className={s.frame}>
       <ToolbarDock docks={top} bars={bars} movable />
