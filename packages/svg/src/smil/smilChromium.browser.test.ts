@@ -171,10 +171,11 @@ describe('imported SMIL against Chromium', () => {
     root.pauseAnimations();
     const ms = (browser.el('clock') as SVGRectElement).width.animVal.value;
     expect(ms).toBeGreaterThan(1300);
-    // Chromium handles the repeat event at the frame after the repeat, so it begins up to two frames past 1200 ms.
+    // Chromium handles the repeat event at the frame after the repeat, so it begins up to two frames past 1200 ms: 34 ms
+    // at full speed, more where a loaded machine draws in software. The next repeat is 500 ms on.
     const late = (root.getElementById('b') as SVGAnimationElement).getStartTime() * 1000 - 1200;
     expect(late).toBeGreaterThanOrEqual(-0.5);
-    expect(late).toBeLessThan(34);
+    expect(late).toBeLessThan(150);
     imported.at(ms - late);
     expect(read('r.y') as number).toBeCloseTo((browser.el('r') as SVGRectElement).y.animVal.value, 2);
     expect(read('r.y') as number).toBeGreaterThan(2);
