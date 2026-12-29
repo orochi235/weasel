@@ -1,12 +1,13 @@
 import {
-  forwardRef, useEffect, useRef,
+  forwardRef, useCallback, useEffect, useRef, useState,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria';
+import { FocusScope, UNSAFE_PortalProvider, mergeProps, useFocusManager, useOverlay } from 'react-aria';
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
 import { inertOutside } from '@weasel-js/react';
 import { ModalStateContext, useOpenState } from './useOpenState';
+import s from './Dialog.module.css';
 import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link ContainedModal}. */
@@ -56,6 +57,8 @@ export function ContainedModal(props: ContainedModalProps) {
   const { root, dismissable = false, keyboardDismissDisabled = false, overlayClassName, modalClassName } = props;
   const state = useOpenState(props);
   const overlay = useRef<HTMLDivElement>(null);
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+  const getContainer = useCallback(() => layer!, [layer]);
   const modal = useRef<HTMLDivElement>(null);
   const { overlayProps, underlayProps } = useOverlay(
     {
@@ -87,9 +90,12 @@ export function ContainedModal(props: ContainedModalProps) {
       <FocusScope restoreFocus autoFocus>
         <CyclingBox ref={modal} className={modalClassName} {...props.modalProps} {...overlayProps}>
           <OverlayTriggerStateContext.Provider value={state}>
-            <ModalStateContext.Provider value={state}>{props.children}</ModalStateContext.Provider>
+            <ModalStateContext.Provider value={state}>
+              {layer && <UNSAFE_PortalProvider getContainer={getContainer}>{props.children}</UNSAFE_PortalProvider>}
+            </ModalStateContext.Provider>
           </OverlayTriggerStateContext.Provider>
         </CyclingBox>
+        <div className={s.childOverlays} ref={setLayer} />
       </FocusScope>
     </div>,
     root,
