@@ -24,5 +24,6 @@ export function pageInView(
   view: View,
   viewportDims: ViewportDims,
 ): PlacedPage | null {
-  return pageOfBounds(pages, viewportWorldRect(view, viewportDims));
+  const bounds = viewportWorldRect(view, viewportDims);
+  return bounds.width > 0 && bounds.height > 0 ? pageOfBounds(pages, bounds) : null;
 }
