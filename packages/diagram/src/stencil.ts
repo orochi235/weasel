@@ -14,7 +14,7 @@ import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor } from './dataCol
 import { DEFAULT_FONT } from './edgeLabel';
 import { DEFAULT_NODE_STYLE, type DiagramSceneData, type NodeStyle } from './dataTypes';
 import { outlineOf } from './dataTypes';
-import { asideFace, rowTextStyle } from './rowStyle';
+import { asideFace, ownRowFont, rowTextStyle } from './rowStyle';
 import type { IconSpec } from '@weasel-js/icons';
 import { outlinePath, type Outline } from './outline';
 import { boundsOfPath } from '@weasel-js/geom';
@@ -142,6 +142,7 @@ export function stencilInsertOps<TLayer extends string>(
         ? {
             text,
             style: rowTextStyle(box.row, font),
+            ...ownRowFont(box.row.style),
             ...sized,
             fill: { paint: { color: rowTextColor(box.row, style) } },
             bodyRow: box.index,
@@ -149,7 +150,7 @@ export function stencilInsertOps<TLayer extends string>(
           }
         : null,
       aside: (text, box) => ({
-        text, style: asideFace(rowTextStyle(box.row, font)), ...sized, fill: asideFillOf(style), bodyRow: box.index, bodyAside: true,
+        text, style: asideFace(rowTextStyle(box.row, font)), ...ownRowFont('style' in box.row ? box.row.style : undefined), ...sized, fill: asideFillOf(style), bodyRow: box.index, bodyAside: true,
       }),
     },
   ).specs.map((spec, k) => ({ ...spec, id: spec.id ?? `${id}/${k}` }));

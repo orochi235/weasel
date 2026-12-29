@@ -1,3 +1,5 @@
+import { createScene, type RectPose } from '@weasel-js/core';
+import { withDiagramRegistry } from '../edge';
 import { describe, expect, it } from 'vitest';
 import { applyDiagramTheme, diagramStyleOf, setDiagramColor, setDiagramStyle } from './applyTheme';
 import { diagramScene } from '../fromData';
@@ -21,7 +23,7 @@ it('rejects a missing default role before applying a theme', () => {
 });
 
 it('reports the missing default role when building an unstyled node', () => {
-  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }] }, { theme: missingDefault })).toThrow(/default/);
+  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }], edges: [] }, { theme: missingDefault })).toThrow(/default/);
 });
 
 describe('applying a theme to a scene', () => {
@@ -99,7 +101,7 @@ it('rejects a missing default role before applying a theme', () => {
 });
 
 it('reports the missing default role when building an unstyled node', () => {
-  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }] }, { theme: missingDefault })).toThrow(/default/);
+  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }], edges: [] }, { theme: missingDefault })).toThrow(/default/);
 });
 
 describe('applying a theme over a locked node', () => {
@@ -135,4 +137,26 @@ describe('a stroke color set by hand on a shape or connector drawn with none', (
     expect([strokeOf(scene, 'c'), strokeOf(scene, AB)]).toEqual(set);
     expect((set[0] as { width?: unknown }).width).toBeTypeOf('number');
   });
+});
+
+it('keeps current text families on a role change and authored families on a theme change', () => {
+  const initial = diagramScene({
+    nodes: [{ id: 'a', rows: [
+      { kind: 'label', id: 'plain', text: 'Plain' },
+      { kind: 'label', id: 'authored', text: 'Authored', style: { fontFamily: 'serif' } },
+    ] }],
+    edges: [],
+  }, { font: { fontFamily: 'monospace', fontSize: 12 } });
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], initial, registry: withDiagramRegistry(),
+  });
+  const family = (id: string) => (scene.get(id as never)?.data as { style: { fontFamily: string } }).style.fontFamily;
+
+  setDiagramStyle(scene, ['a'], 'accent');
+  expect(family('a/plain')).toBe('monospace');
+  expect(family('a/authored')).toBe('serif');
+
+  applyDiagramTheme(scene, blueprint!);
+  expect(family('a/plain')).toBe(blueprint!.font.family);
+  expect(family('a/authored')).toBe('serif');
 });

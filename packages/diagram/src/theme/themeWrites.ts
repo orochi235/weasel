@@ -168,7 +168,7 @@ interface ThemeSize { to: number; from: number }
  *  the step to `theme.to`, or `null` when nothing changes. Text whose size is its author's (`ownSize`) keeps it,
  *  and records the new theme size all the same. A size the step takes below 1 is drawn at 1 and kept as
  *  {@link UNCLAMPED_FONT_SIZE}, and the next step moves from it. */
-function paintText(data: Data, color: string | undefined, family: string, theme: ThemeSize | undefined, ownSize = false): Data | null {
+function paintText(data: Data, color: string | undefined, family: string | undefined, theme: ThemeSize | undefined, ownSize = false): Data | null {
   const fill = color === undefined ? undefined : recolored(data.fill, color);
   const size = data.style?.fontSize;
   const owed = data[UNCLAMPED_FONT_SIZE];
@@ -177,8 +177,10 @@ function paintText(data: Data, color: string | undefined, family: string, theme:
   const restamped = theme !== undefined && typeof size === 'number' && against !== theme.to ? { [THEME_FONT_SIZE]: theme.to } : undefined;
   const want = step !== 0 && typeof size === 'number' ? (typeof owed === 'number' ? owed : size) + step : undefined;
   const resized = want !== undefined ? { fontSize: Math.max(MIN_FONT_SIZE, want) } : {};
-  const face = data.style !== undefined && (data.style.fontFamily !== family || 'fontSize' in resized)
-    ? { ...data.style, fontFamily: family, ...resized } : undefined;
+  const familyChanged = family !== undefined && data.style?.fontFamily !== family
+    && !(Array.isArray(data.ownFont) && data.ownFont.includes('family'));
+  const face = data.style !== undefined && (familyChanged || 'fontSize' in resized)
+    ? { ...data.style, ...(familyChanged ? { fontFamily: family } : {}), ...resized } : undefined;
   if (fill === undefined && face === undefined && restamped === undefined) return null;
   const { [UNCLAMPED_FONT_SIZE]: _, ...rest } = data;
   const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
@@ -286,7 +288,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
       const edgeTrait = edgeId === null ? null : traitOf(scene.get(edgeId as never)?.data);
       if (edgeId === null || edgeTrait === null || (ids !== undefined && !ids.has(edgeId))) continue;
       const look = edgeLook(edgeTrait, theme);
-      write(node.id, paintText(data, look.own.has('text') ? undefined : look.label, themeLabelFamily(theme), labelSize, look.ownSize));
+      write(node.id, paintText(data, look.own.has('text') ? undefined : look.label, ids === undefined ? themeLabelFamily(theme) : undefined, labelSize, look.ownSize));
       continue;
     }
     if (trait !== null && 'offPageTag' in trait) {
@@ -308,7 +310,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const ownerNode = scene.get(owner as never)!;
     const pool = ownerLook.kind === 'lane' ? ownerNode.parent : null;
     const restacking = pool !== null && scene.laneOrderOf?.(pool) !== undefined;
-    const family = restacking && typeof data.style?.fontFamily === 'string' ? data.style.fontFamily : theme.font.family;
+    const family = ids !== undefined || restacking ? undefined : theme.font.family;
     write(node.id, paintText(data, rowColor(data, ownerNode, ownerLook), family, sized, ownerLook.ownSize));
   }
   return out;

@@ -31,7 +31,7 @@ import { DEFAULT_FONT, labelSize, labelStyleOf } from './edgeLabel';
 import { grownBy } from './footprint';
 import { graphOf, labelFollowsLayout, layoutRoomsLabelOf, routeIsAuthored, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
 import { LABEL_PLACEMENT } from './labelTrait';
-import { MIN_FONT_SIZE, asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
+import { MIN_FONT_SIZE, asideFace, ownRowFont, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
 import { layoutOf } from './layoutAction';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutPlan } from './layout';
 import { markSpecs } from './marks';
@@ -97,7 +97,7 @@ function nodeSpecs(
 ): DiagramSpec[] {
   const { style } = look;
   const textData = (text: string, row: Row | undefined): DiagramSceneData =>
-    ({ text, style: look.text(row), fill: { paint: { color: rowTextColor(row, style) } } });
+    ({ text, style: look.text(row), ...ownRowFont(row && 'style' in row ? row.style : undefined), fill: { paint: { color: rowTextColor(row, style) } } });
   const built = buildBody<DiagramSceneData, 'main', RectPose>(body, box, {
     id: n.id,
     layer: 'main',
@@ -116,7 +116,7 @@ function nodeSpecs(
       at.row.kind === 'slot'
         ? slotData(at.row, at.index, style)
         : text === '' ? null : { ...textData(text, at.row), bodyRow: at.index, ...(at.row.kind === 'field' ? { bodyField: at.row.label } : {}) },
-    aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
+    aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), ...ownRowFont('style' in at.row ? at.row.style : undefined), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
     portLabel: (text, at) => ({ ...textData(text, undefined), bodyPort: at.port.id }),
   });
   const specs = built.specs.map((s, k) => ({ ...s, ...(s.id !== undefined ? {} : { id: `${n.id}/${k}` }) }) as DiagramSpec);

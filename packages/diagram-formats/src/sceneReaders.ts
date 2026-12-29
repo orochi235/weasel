@@ -12,7 +12,7 @@ import {
   type BodyLayout, type ClusterRow, type DataCluster, type DataContainer, type DataEdge, type DataLane, type DataNode, type DiagramCluster, type DiagramLabel,
   type DiagramRouter, type DiagramTheme, type EdgeStyle, type FixedBody, type HeaderBand, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
-import { readMarks, rowStyleOf } from './markReaders';
+import { ownsFamily, readMarks, rowStyleOf } from './markReaders';
 import { dataOf, optional, type Paint, type ReadNode, type ReadScene } from './sceneNodes';
 import { fixedRows, headerRow, slotRows, textRow, withDividers, type RowExtras } from './sceneRows';
 
@@ -96,7 +96,7 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const extrasOf = (r: ReadNode): RowExtras => {
     const id = r.id.startsWith(`${node.id}/`) ? r.id.slice(node.id.length + 1) : '';
     return {
-      ...optional('style', rowStyleOf(dataOf(r).style, font, ownSize)), ...(id !== '' && !/^\d+$/.test(id) ? { id } : {}),
+      ...optional('style', rowStyleOf(dataOf(r).style, font, ownSize, ownsFamily(dataOf(r)))), ...(id !== '' && !/^\d+$/.test(id) ? { id } : {}),
       ...optional('room', rooms.get(dataOf(r).bodyRow as number)),
     };
   };
@@ -287,7 +287,7 @@ export function readCluster(scene: ReadScene, node: ReadNode, theme: DiagramThem
     const row = scene.get(clusterRowIdOf(node.id, i) as never);
     if (row === undefined || typeof dataOf(row).text !== 'string') break;
     // A heading is set a size under the diagram's, bold or not as its row says.
-    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: Math.max(1, font.fontSize - 1) })) }) as ClusterRow);
+    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: Math.max(1, font.fontSize - 1) }, false, ownsFamily(dataOf(row)))) }) as ClusterRow);
   }
   const members = (Array.isArray(node.dependsOn) ? node.dependsOn : []).filter((id) => {
     const member = scene.get(id as never);

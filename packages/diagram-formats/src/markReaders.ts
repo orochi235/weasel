@@ -4,6 +4,7 @@ import type { ReadNode, ReadScene } from './sceneNodes';
 
 type Paint = { paint?: { color?: unknown; opacity?: unknown }; width?: unknown; dash?: unknown };
 type MarkData = {
+  ownFont?: unknown;
   diagram?: { mark?: { d?: unknown }; anchor?: { at: PortAnchor; self: PortAnchor; offset?: { x: number; y: number } } };
   fill?: Paint; stroke?: Paint; text?: unknown;
   style?: DrawnFace;
@@ -33,11 +34,11 @@ function pathMark(data: MarkData, d: string, nodeStroke: string | undefined): Da
 export interface DrawnFace { fontFamily?: string; fontSize?: number; fontWeight?: number; fontStyle?: string; letterSpacing?: number }
 
 /** What `face` sets apart from `font`, `undefined` for nothing. `ownSize` keeps its size even where `font`'s is the same. */
-export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: string; fontSize: number }, ownSize = false): RowTextStyle | undefined {
+export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: string; fontSize: number }, ownSize = false, ownFamily = false): RowTextStyle | undefined {
   const { fontSize = font.fontSize, fontFamily, fontWeight, fontStyle, letterSpacing } = face ?? {};
   const style: RowTextStyle = {
     ...(ownSize || fontSize !== font.fontSize ? { fontSize } : {}),
-    ...(fontFamily !== undefined && fontFamily !== font.fontFamily ? { fontFamily } : {}),
+    ...(fontFamily !== undefined && (ownFamily || fontFamily !== font.fontFamily) ? { fontFamily } : {}),
     ...(fontWeight !== undefined ? (fontWeight === 700 ? { bold: true } : { weight: fontWeight }) : {}),
     ...(fontStyle === 'italic' ? { italic: true } : {}),
     // To six places, which takes off what multiplying by the size and dividing again adds.
@@ -50,7 +51,7 @@ export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: stri
 function textMark(data: MarkData, text: string, nodeText: string | undefined, theme: DiagramTheme): DataMark {
   const anchor = data.diagram!.anchor!;
   const face = data.style ?? {};
-  const style = rowStyleOf(face, themeFont(theme));
+  const style = rowStyleOf(face, themeFont(theme), false, ownsFamily(data));
   const fill = color(data.fill);
   return {
     text,
@@ -89,3 +90,6 @@ function markIdsOf(scene: ReadScene, node: ReadNode): string[] {
   }
   return [...found].sort(([a], [b]) => a - b).map(([, id]) => id);
 }
+
+export const ownsFamily = (data: { ownFont?: unknown }): boolean =>
+  Array.isArray(data.ownFont) && data.ownFont.includes('family');

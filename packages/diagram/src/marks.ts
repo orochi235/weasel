@@ -3,6 +3,7 @@
  * data in a unit square, stretched over the node's box, so it follows the node
  * wherever layout or a drag puts it. A text mark is pinned to a point on the box.
  */
+import { ownRowFont } from './rowStyle';
 import { measureRowText } from './rowMeasure';
 import {
   commandFill,
@@ -192,6 +193,7 @@ export function markSpecs(
         diagram: { anchor: { at: mark.at, self, ...(mark.offset ? { offset: mark.offset } : {}) } },
         text: mark.text,
         style: ctx.textStyle(mark.style),
+        ...ownRowFont(mark.style),
         fill: { paint: { color: mark.color ?? ctx.style.text } },
       },
       dependsOn: [nodeId as never],

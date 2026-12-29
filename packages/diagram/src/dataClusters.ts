@@ -2,6 +2,7 @@
  * `diagramScene`'s clusters: which nodes each one holds, and the box and label
  * it draws around them.
  */
+import { ownRowFont } from './rowStyle';
 import { measureRowText } from './rowMeasure';
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
@@ -220,7 +221,7 @@ export function clusterSpecs(
         layer: 'main',
         pickable: false,
         pose: { x: x + g.pad, y: y + g.pad + line.y, width: line.width, height: line.height },
-        data: { diagram: { anchor }, text: line.text, style: text(line.style), fill: { paint: { color: style.text } }, ...(line.field !== undefined ? { bodyField: line.field } : {}) },
+        data: { diagram: { anchor }, text: line.text, style: text(line.style), ...ownRowFont(line.style), fill: { paint: { color: style.text } }, ...(line.field !== undefined ? { bodyField: line.field } : {}) },
         dependsOn: [g.cluster.id as never],
         derivePose: ANCHOR_DERIVE_POSE as never,
       });

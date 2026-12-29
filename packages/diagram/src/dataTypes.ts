@@ -292,6 +292,8 @@ export interface DiagramSceneData {
   headerFill?: { paint: { color: string } };
   text?: string;
   style?: DiagramTextStyle;
+  /** The text face fields named by this row or mark. */
+  ownFont?: readonly 'family'[];
   /** The theme's own size when `style.fontSize` was last set against it: its label size on a connector's label or
    *  an off-page tag, its font size on any other text. A theme change moves the text by the step from it. A container's,
    *  pool's, or lane's title has one size in every theme, and records none. */

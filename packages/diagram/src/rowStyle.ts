@@ -32,3 +32,8 @@ export function rowTextStyle(row: Row | undefined, font: { fontFamily: string; f
 
 /** The face a header's `aside` is set in, from its title's: the same, set right. */
 export const asideFace = (title: DiagramTextStyle): DiagramTextStyle => ({ ...title, align: 'right' });
+
+/** Records the part of a text face that belongs to the row itself. */
+export function ownRowFont(style?: RowTextStyle): { ownFont?: readonly 'family'[] } {
+  return style?.fontFamily === undefined ? {} : { ownFont: ['family'] };
+}
