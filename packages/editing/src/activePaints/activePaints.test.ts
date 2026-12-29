@@ -138,12 +138,12 @@ describe('createActivePaints', () => {
     expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
   });
 
-  it('forgets the paint its toggle took once another writer of the shared options paints the slot', () => {
+  it.each([{ color: '#00ff00' }, undefined])('forgets a saved paint after an external change to %s', (change) => {
     const values = createToolOptionValues();
     const paints = createActivePaints({ values });
     paints.setFillColor('#ff0000');
     paints.toggleNone('fill');
-    values.set(SHARED_TOOL_OPTIONS, 'fill', { color: '#00ff00' });
+    values.set(SHARED_TOOL_OPTIONS, 'fill', change);
     values.set(SHARED_TOOL_OPTIONS, 'fill', null);
     expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
   });

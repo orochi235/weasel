@@ -205,8 +205,8 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   const heard = (): void => {
     if (writing) return;
     const held = values.get(SHARED_TOOL_OPTIONS);
-    if (held.fill != null) delete beforeNone.fill;
-    if (held.stroke != null) delete beforeNone.stroke;
+    if (held.fill !== null) delete beforeNone.fill;
+    if (held.stroke !== null) delete beforeNone.stroke;
     listenWhileSaved();
   };
 

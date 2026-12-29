@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ActivePaintsProvider, useActivePaints } from './ActivePaintsProvider';
-import { createActivePaints } from './activePaints';
+import { createActivePaints, DEFAULT_ACTIVE_PAINTS } from './activePaints';
 import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/routing';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 
@@ -88,6 +88,9 @@ describe('ActivePaintsProvider', () => {
     rerender(<ActivePaintsProvider values={next} defaults={{ fill: blue }}><Swatch /></ActivePaintsProvider>);
     expect(getByTestId('swatch').textContent).toBe(JSON.stringify(blue));
     expect(next.get(SHARED_TOOL_OPTIONS).fill).toEqual(blue);
+    const withoutDefaults = createToolOptionValues();
+    rerender(<ActivePaintsProvider values={withoutDefaults}><Swatch /></ActivePaintsProvider>);
+    expect(withoutDefaults.get(SHARED_TOOL_OPTIONS).fill).toEqual(DEFAULT_ACTIVE_PAINTS.fill);
   });
 
   it('seeds the shared values once it commits', () => {

@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import type { PaintSlot } from '@weasel-js/paint';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import {
-  createActivePaints, type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsState,
+  createActivePaints, DEFAULT_ACTIVE_PAINTS, type ActivePaint, type ActivePaintPair, type ActivePaints, type ActivePaintsState,
 } from './activePaints';
 
 /** What {@link useActivePaints} answers: the active paints now, and every edit to them. */
@@ -44,7 +44,14 @@ export function ActivePaintsProvider({
   const defaultsRef = useLatest(defaults);
   const paints = useMemo(
     () => given ?? createActivePaints({
-      values, ...start, initial: { ...defaults, ...start.initial }, defaults: () => defaultsRef.current, seed: false,
+      values, ...start,
+      initial: {
+        fill: defaults?.fill === undefined ? DEFAULT_ACTIVE_PAINTS.fill : defaults.fill,
+        stroke: defaults?.stroke === undefined ? DEFAULT_ACTIVE_PAINTS.stroke : defaults.stroke,
+        ...start.initial,
+      },
+      defaults: () => defaultsRef.current,
+      seed: false,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- defaults seed a new store without replacing the current one
     [given, values, start, defaultsRef],
