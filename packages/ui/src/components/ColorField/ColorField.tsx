@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useLabelledByText, useNativeLabel } from '../../useNativeLabel';
-import { hexAlpha, withAlpha01 } from '@weasel-js/paint';
+import { withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
 import { ClearColor } from './ClearColor';
 import s from './ColorField.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
-import { readHex8 } from './readHex8';
+import { useColorDraft } from './useColorDraft';
 import { FieldScope, useFieldControl } from '../Field/fieldSemantics';
 
 /**
@@ -58,15 +58,6 @@ export interface ColorFieldProps extends HoldProps {
 }
 
 /**
- * `value` as `#rrggbbaa`, which is all the native picker shows. A color written any other way CSS has (`rgba()`,
- * `hsl()`, a name) is read as the color it names; one that cannot be read here (`rgb(from …)`, `lab()`) is black.
- */
-function hex8Of(value: string): string {
-  return readHex8(value) ?? '#000000ff';
-}
-
-
-/**
  * Compact color editor: native color input + optional opacity slider.
  * Commit semantics are gesture-based (see `onChange`) because native
  * color/range inputs fire `change` continuously during interaction —
@@ -78,69 +69,10 @@ export function ColorField(props: ColorFieldProps) {
   const { onInput, onChange, onCancel, onClear } = hold.callbacks({
     onInput: props.onInput, onChange: props.onChange, onCancel: props.onCancel, onClear: props.onClear,
   });
-  const hex8 = hex8Of(value ?? '#000000');
-  const rgb6 = hex8.slice(0, 7);
-  const alpha01 = hexAlpha(hex8);
-  // An omitted value holds no color, as `unset` says.
-  const blank = unset || value === undefined;
-  // The black in `hex8` stands in for a color: none is held, they differ, or the one held cannot be read here.
-  const placeholder = mixed || value === undefined || unset || readHex8(value) === null;
-
-  // The chip holds the color through a pick; this is the pick it last reported, until it commits, so the
-  // opacity slider composes against it and an indeterminate chip stops looking indeterminate once edited. Each draft
-  // keeps the part of the value it was made over: once the owner writes another, the owner's wins, and a value that
-  // later returns does not revive the draft.
-  // A real black written over a placeholder is another value, though its hex is the same.
-  const [pickDraft, setPickDraft] = useState<{ rgb: string; over: string; overPlaceholder: boolean } | null>(null);
-  const [alphaHeld, setAlphaHeld] = useState<{ a01: number; over: number; overPlaceholder: boolean } | null>(null);
-  const pickStands = pickDraft !== null && pickDraft.over === rgb6 && pickDraft.overPlaceholder === placeholder;
-  const alphaStands = alphaHeld !== null && alphaHeld.over === alpha01 && alphaHeld.overPlaceholder === placeholder;
-  if (pickDraft !== null && !pickStands) setPickDraft(null);
-  if (alphaHeld !== null && !alphaStands) setAlphaHeld(null);
-  const picked = pickStands ? pickDraft.rgb : null;
-  const alphaDraft = alphaStands ? alphaHeld.a01 : null;
-  const setPicked = (rgb: string | null): void =>
-    setPickDraft(rgb === null ? null : { rgb, over: rgb6, overPlaceholder: placeholder });
-  const setAlphaDraft = (a01: number | null): void =>
-    setAlphaHeld(a01 === null ? null : { a01, over: alpha01, overPlaceholder: placeholder });
-  const visibleRgb = picked ?? rgb6;
-  // The slider moves in whole percents; an alpha it has not moved keeps its exact byte.
-  const visibleAlpha = alphaDraft ?? alpha01;
-
-  // Without the slider an alpha the value already holds is kept, and an opaque one stays `#rrggbb`.
-  const compose = (rgb: string, a01: number): string =>
-    alpha || a01 < 1 ? withAlpha01(rgb, a01) : rgb;
-
-  // A placeholder with no color edit yet: the alpha slider has nothing real to compose against, so keep it disabled
-  // until the first color edit lands.
-  const alphaLocked = placeholder && picked === null;
-  // A pick that began where the opacity is each target's own (mixed, unset, no value) stays RGB-only, though a preview
-  // has since made the field determinate. A value that cannot be read is one held color, black only as a stand-in, so a
-  // pick over it composes as any other.
-  const targetsOwnOpacity = mixed || blank;
-  const pickBegan = useRef<boolean | null>(null);
-  const pickRgb = (rgb: string): string => {
-    pickBegan.current ??= targetsOwnOpacity;
-    return pickBegan.current && alphaDraft === null ? rgb : compose(rgb, visibleAlpha);
-  };
-
-  // The value the gesture in flight began from. A preview of that same color sends it as the caller wrote it, so a
-  // cancel's restore, or a drag back to the start, gives back `rgba(…)` or a name rather than its hex.
-  const start = useRef<{ value: string | undefined } | null>(null);
-  const preview = (next: string): void => {
-    start.current ??= { value: mixed || blank ? undefined : value };
-    const from = start.current.value;
-    onInput?.(from !== undefined && readHex8(from) === readHex8(next) ? from : next);
-  };
-  const settle = (): void => { start.current = null; };
-  // A canceled gesture gives `onInput` its start back before `onCancel`. A readable start the chip or the slider has
-  // already restored; one that cannot be read has no hex for them to restore, so it goes back here as given.
-  const cancel = (): void => {
-    const from = start.current?.value;
-    settle();
-    if (from !== undefined && readHex8(from) === null) onInput?.(from);
-    onCancel?.();
-  };
+  const {
+    blank, placeholder, picked, visibleRgb, visibleAlpha, alphaLocked, pickOwner,
+    previewPick, previewAlpha, commitPick, commitAlpha, cancelPick, cancelAlpha,
+  } = useColorDraft({ value, mixed, unset, alpha, onInput, onCancel });
 
   // One name for every part, the first of: `aria-label`, the field's label, a `<label>` of the input, "Color". The
   // clear button and the slider are named after it by its text; the input by the attribute that gives it.
@@ -169,27 +101,14 @@ export function ColorField(props: ColorFieldProps) {
         className={s.color}
         value={visibleRgb}
         placeholder={placeholder}
+        editOwner={pickOwner}
         refuses={hold.refuses}
         {...hold.attrs}
         {...field}
         aria-label={inputLabel}
-        onInput={(rgb) => {
-          setPicked(rgb);
-          preview(pickRgb(rgb));
-        }}
-        onChange={(rgb) => {
-          const next = pickRgb(rgb);
-          pickBegan.current = null;
-          settle();
-          setPicked(null);
-          setAlphaDraft(null);
-          return apply(next);
-        }}
-        onCancel={() => {
-          pickBegan.current = null;
-          setPicked(null);
-          cancel();
-        }}
+        onInput={previewPick}
+        onChange={(rgb) => apply(commitPick(rgb))}
+        onCancel={cancelPick}
       />
     </span>,
   );
@@ -213,21 +132,12 @@ export function ColorField(props: ColorFieldProps) {
             value={visibleAlpha}
             disabled={alphaLocked || alphaDisabled}
             aria-label={labelled}
-            onInput={(a01) => {
-              setAlphaDraft(a01);
-              preview(compose(visibleRgb, a01));
-            }}
+            onInput={previewAlpha}
             onChange={(a01) => {
-              settle();
-              setAlphaDraft(null);
-              setPicked(null);
-              const next = compose(visibleRgb, a01);
+              const next = commitAlpha(a01);
               recordApplied(apply(next), next);
             }}
-            onCancel={() => {
-              setAlphaDraft(null);
-              cancel();
-            }}
+            onCancel={cancelAlpha}
           />
         </FieldScope>
       ))}
