@@ -14,6 +14,8 @@ export interface PoseAnimationHistory {
   /** The id of the last applied entry. */
   lastApplied(): string | undefined;
   isApplied(id: string): boolean;
+  /** The number of applied history entries. */
+  index(): number;
 }
 
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
@@ -110,7 +112,9 @@ function recordMove<TPose>(
   const before = target.committed();
   const history = opts.rewind && opts.recordOp !== false ? adapter.poseHistory : undefined;
   const previous = history?.lastApplied();
-  writePoseTarget(target, () => { recordTransformOp(adapter, opts, before); });
+  if (opts.recordOp !== false && adapter.applyOps) {
+    writePoseTarget(target, () => { recordTransformOp(adapter, opts, before); });
+  }
   const id = history?.lastApplied();
   const after = target.committed();
   return {
@@ -132,7 +136,8 @@ function frameWriter<TPose>(
 ) {
   const { id } = opts;
   const read = () => adapter.getDocumentPose ? adapter.getDocumentPose(id) : adapter.getPose(id);
-  const before = read() ?? adapter.getPose(id);
+  const document = read();
+  const before = document === undefined ? adapter.getPose(id) : document;
   const start = opts.from ?? adapter.getPose(id);
   let stored: TPose | undefined = before;
   const write = (pose: TPose): void => {
@@ -141,15 +146,26 @@ function frameWriter<TPose>(
     stored = read();
   };
   let handle: AnimationHandle;
+  const history = adapter.poseHistory;
+  let recordedId: string | undefined;
+  let recordedIndex = 0;
   return {
     start,
     record(animation: AnimationHandle): AnimationHandle {
       handle = animation;
-      if (recordTransformOp(adapter, opts, before) && !deepEqual(read(), start)) write(start);
+      if (recordTransformOp(adapter, opts, before)) {
+        const destination = read();
+        if (history && !deepEqual(destination, before)) {
+          recordedId = history.lastApplied();
+          recordedIndex = history.index();
+        }
+        if (!deepEqual(destination, start)) write(start);
+      }
       return handle;
     },
     tick(pose: TPose): void {
-      if (deepEqual(read(), stored)) write(pose);
+      const applied = recordedId === undefined || !history || history.index() >= recordedIndex || history.isApplied(recordedId);
+      if (applied && deepEqual(read(), stored)) write(pose);
       else handle.cancel({ commit: false });
     },
   };

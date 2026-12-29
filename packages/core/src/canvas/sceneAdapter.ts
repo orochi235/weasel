@@ -233,6 +233,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     },
     ...scenePoseReads(scene),
     poseHistory: {
+      index: scene.historyIndex,
       lastApplied() {
         const index = scene.historyIndex();
         return index > 0 ? scene.historyEntries().at(index - 1)?.id : undefined;
