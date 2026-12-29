@@ -95,7 +95,7 @@ export function pxProperty(style: CSSStyleDeclaration, name: string): number | n
  *  the curved root, which the face inherits). A px track height is read straight off the custom property, the
  *  `trackHeight` prop's ahead of a caller's, so it is right where no stylesheet applies; there the face's stroke width
  *  is the initial 1px or nothing at all. */
-function thicknessOf(band: SVGElement | null): number {
+export function thicknessOf(band: SVGElement | null): number {
   if (!band) return UNSTYLED_THICKNESS;
   const style = getComputedStyle(band);
   const own = style.getPropertyValue('--_rp-track-height').trim() !== '';

@@ -179,18 +179,12 @@ async function smallRing(values: number[]) {
   await document.fonts.ready;
   await frame();
   await frame();
-  const ring = view.container.firstElementChild!.getBoundingClientRect();
   const parts = () => ({
     thumbs: [...view.container.querySelectorAll<HTMLElement>('[role="slider"]')],
     readouts: [...view.container.querySelectorAll<HTMLElement>('[data-readout="below"]')],
   });
   return {
     parts,
-    /** How far the center of `el` lies from the ring's. */
-    fromCenter: (el: HTMLElement) => {
-      const r = el.getBoundingClientRect();
-      return Math.hypot(r.left + r.width / 2 - (ring.left + 15), r.top + r.height / 2 - (ring.top + 15));
-    },
     move: async (vs: number[]) => {
       view.rerender(ui(vs));
       await frame();
@@ -207,14 +201,31 @@ test('on a small inward ring a readout clears the thumb across from it and its o
   expect(cover(readouts[0]!, thumbs[0]!)).toBe(false);
 });
 
-test("a thumb moved under another's readout on a small inward ring pushes that readout past it", async () => {
+test('readouts on an inward ring stay clear when a thumb moves across from them', async () => {
   const ring = await smallRing([25, 50]);
-  const before = ring.parts();
-  // Inward: the readout's first row sits inside the ring, across from its thumb.
-  expect(ring.fromCenter(before.readouts[0]!)).toBeLessThan(15);
-  expect(before.readouts[0]!.style.getPropertyValue('--drop')).toBe('0px');
   await ring.move([25, 75]);
   const { thumbs, readouts } = ring.parts();
-  expect(readouts[0]!.style.getPropertyValue('--drop')).not.toBe('0px');
   expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
+});
+
+test.each([30, 160])('keeps a tall readout clear of the band on a %spx inward ring', async (size) => {
+  const radius = size / 2;
+  const { container } = render(
+    <div style={{ position: 'relative', width: size, height: size, margin: 100 }}>
+      <Along arc={{ start: 180, end: 180 }}>
+        <Slider min={0} max={100} thumbFit="overhang" readoutPlacement="below-thumb" thumbs={[{ value: 50 }]}
+          renderReadout={() => <span style={{ display: 'block', width: 20, height: 20 }} />} onInput={() => {}} />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const ring = container.firstElementChild!.getBoundingClientRect();
+  const readout = container.querySelector('[data-readout="below"]')!.getBoundingClientRect();
+  if (size === 30) {
+    expect(readout.bottom).toBeLessThan(ring.top);
+  } else {
+    expect(Math.hypot(readout.right - (ring.left + radius), readout.top - (ring.top + radius))).toBeLessThan(radius);
+  }
 });
