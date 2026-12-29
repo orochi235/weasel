@@ -153,6 +153,23 @@ describe('startSceneRenderWorker, the worker animator', () => {
     void scene;
   });
 
+  it('restamps and folds unsent state calls when the page loop resumes', () => {
+    const { client, posted } = start();
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValue(10);
+    client.animator.pause();
+    now.mockReturnValue(20);
+    client.animator.resume();
+    now.mockReturnValue(30);
+    client.resumed();
+    client.sync();
+    expect(frames(posted).at(-1)!.animations).toEqual([
+      { n: 1, at: { time: 30 }, resumed: true },
+      { n: 2, at: { time: 30 }, op: { op: 'resumeAll' } },
+    ]);
+    now.mockRestore();
+  });
+
   it('folds the animator calls made while no frame went into what they come to', () => {
     const { client, posted } = start();
     for (let i = 0; i < 100; i++) {

@@ -6,6 +6,7 @@ import { createReparentOp } from 'core/ops/reparent';
 import { pathEditPathOf } from 'domains/paths/editablePath';
 import { shownNodeOf } from 'domains/paths/nodeFrame';
 import { createScene } from 'core/scene/scene';
+import { createSetDataOp } from 'core/ops/setData';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
 import type { Scene } from 'core/scene/types';
@@ -58,6 +59,45 @@ describe('transformOps', () => {
 });
 
 describe('createTransformPreview', () => {
+  it.each([false, true])('previews and commits dependent removals in either extension order (%s)', (reverse) => {
+    const { scene, a, b } = setup();
+    const dependent = scene.add({ kind: 'mark', layer: 'main', pose: {}, data: {}, dependsOn: [b] });
+    const extensions: PathEditExtension[] = [
+      { id: 'remove', finishTransform: () => [{ id: b, remove: true }] },
+      { id: 'write', finishTransform: () => [{ id: dependent, data: { touched: true } }] },
+    ];
+    if (reverse) extensions.reverse();
+    const moved = poly([5, 5], [15, 5], [15, 15]);
+    expect(createTransformPreview(scene, extensions, new Map([[a, moved]]))).toEqual([
+      { id: b, remove: true }, { id: dependent, remove: true },
+    ]);
+    const op = createSetPoseOp({ id: a, from: scene.get(a)!.pose, to: moved, label: 'Move' });
+    scene.applyBatch(transformOps(scene, extensions, [op], 'Move')!, 'Move', defaultCommitAdapter(scene));
+    expect(scene.get(dependent)).toBeUndefined();
+  });
+
+  it('reads data-only follower writes with the derived pose in preview and commit', () => {
+    const { scene, a, b } = setup();
+    const derived = poly([100, 0], [110, 0], [110, 10]);
+    const node = scene.add({ kind: 'mark', layer: 'main', pose: scene.get(b)!.pose, data: {}, dependsOn: [b], derivePose: () => derived });
+    const reads: unknown[] = [];
+    const ext: PathEditExtension = {
+      id: 'read',
+      finishTransform(ctx) {
+        reads.push({ ids: ctx.ids, pose: ctx.node(node)?.pose, data: ctx.node(node)?.data, path: ctx.path(node) });
+        return [];
+      },
+    };
+    const moved = poly([5, 5], [15, 5], [15, 15]);
+    const data = { touched: true };
+    createTransformPreview(scene, [ext], new Map([[a, moved]]), new Map([[node, data]]));
+    transformOps(scene, [ext], [
+      createSetPoseOp({ id: a, from: scene.get(a)!.pose, to: moved, label: 'Move' }),
+      createSetDataOp({ id: node, from: {}, to: data, label: 'Move' }),
+    ], 'Move');
+    expect(reads).toEqual(Array.from({ length: 2 }, () => ({ ids: [a, node], pose: derived, data, path: derived })));
+  });
+
   it('previews each other node as transformOps commits it, data and all', () => {
     const { scene, a, b } = setup();
     const c = scene.add({ kind: 'mark', layer: 'main', pose: poly([40, 0], [50, 0], [50, 10]), data: { kept: 1 } } as never);
