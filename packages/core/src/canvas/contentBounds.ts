@@ -144,7 +144,7 @@ class ContentFold<TData, TLayer extends string, TPose> {
     private readonly boxOf: (id: NodeId) => Bounds | null,
     private readonly draws: (layer: string) => boolean,
     private readonly flagsOf: (node: Node<TData, TLayer, TPose>) => Node<TData, TLayer, TPose>,
-    private readonly opts: Pick<ContentBoundsOptions, 'childrenBoxOf' | 'ownBoxOf'>,
+    private readonly opts: Pick<ContentBoundsOptions, 'childrenBoxOf' | 'ownBoxOf' | 'layerDraws'>,
   ) {}
 
   /** Take in a container that draws its children. */
@@ -169,7 +169,7 @@ class ContentFold<TData, TLayer extends string, TPose> {
   boxes(node: Node<TData, TLayer, TPose>, own: DrawnParts, cut: boolean, out: Boxes): void {
     if ((own & DRAWS_SELF) === 0) {
       if ((own & DRAWS_CHILDREN) !== 0) this.boxesUnder(node, cut, out);
-    } else if (this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && (cut || this.clipsUnder(node.id))) {
+    } else if (this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && (cut || this.opts.layerDraws || this.clipsUnder(node.id))) {
       out.push(this.opts.ownBoxOf(node.id, this.clipOf(node) !== null));
       this.boxesUnder(node, cut, out);
     } else out.push(this.boxOf(node.id));

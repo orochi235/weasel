@@ -42,6 +42,23 @@ describe('useContentBounds', () => {
     expect(result.current()?.width).toBe(210);
   });
 
+  it('refreshes content bounds when the canvas excludes a layer', () => {
+    const scene = createScene<null, 'main' | 'ref', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'ref' }] });
+    const art = { x: 0, y: 0, width: 10, height: 10 };
+    scene.add({ kind: 'mark', layer: 'main', pose: art, data: null });
+    scene.add({ kind: 'mark', layer: 'ref', pose: { ...art, x: 90 }, data: null });
+    let showReference = true;
+    const { result } = renderHook(() => useContentBounds<RectPose>({
+      scene: scene as never, boundsOf: (id) => scene.get(id as never)!.pose, boundsOfPose: () => null,
+      layerIsPainted: (layer) => layer !== 'ref' || showReference,
+      adapter: { getPose: (id) => scene.get(id as never)!.pose },
+      gestureSource: undefined, previewPoseExtra: undefined,
+    }));
+    expect(result.current()?.width).toBe(100);
+    showReference = false;
+    expect(result.current()).toEqual(art);
+  });
+
   it('reaches the copies a group draws', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const g = scene.add({

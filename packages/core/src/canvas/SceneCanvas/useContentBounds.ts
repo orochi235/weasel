@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { unionAabb } from 'core/geometry/unionBounds';
+import { hiddenLayerIds } from 'core/scene/nodeGates';
 import type { Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
@@ -36,8 +37,9 @@ export function useContentBounds<TPose>(args: {
   previewPoseExtra: ((id: string) => unknown) | undefined;
   /** The camera `boundsOf` boxes under: a stroke can take its scale, and a parallax layer its plane. */
   getView?: () => View | null;
+  layerIsPainted?: ((id: string) => boolean) | undefined;
 }): () => Bounds | null {
-  const { scene, boundsOf, ownBoundsOf, paintsOwn, adapter, gestureSource, getView } = args;
+  const { scene, boundsOf, ownBoundsOf, paintsOwn, adapter, gestureSource, getView, layerIsPainted } = args;
   const committedPoseOf = useCallback((id: string): TPose | null => {
     try {
       return adapterWorldPoseOf(adapter, id);
@@ -53,7 +55,7 @@ export function useContentBounds<TPose>(args: {
     composer: adapter,
   });
 
-  const committed = useRef<{ scene: unknown; boundsOf: unknown; ownBoundsOf: unknown; paintsOwn: unknown; poseOf: unknown; version: number; camera: string; bounds: Bounds | null } | null>(null);
+  const committed = useRef<{ scene: unknown; boundsOf: unknown; ownBoundsOf: unknown; paintsOwn: unknown; poseOf: unknown; version: number; camera: string; layers: string; bounds: Bounds | null } | null>(null);
   useEffect(() => {
     const stale = () => { committed.current = null; };
     const offOverrides = scene.overrides.subscribe(stale);
@@ -64,19 +66,23 @@ export function useContentBounds<TPose>(args: {
     const version = scene.getVersion();
     const view = getView?.() ?? null;
     const camera = cameraKey(scene, view, paintsOwn !== undefined && paintsOwn !== assumePainted);
+    const excluded = layerIsPainted && new Set(scene.layers.filter((layer) => !layerIsPainted(layer.id)).map((layer) => layer.id));
+    const layers = excluded?.size ? JSON.stringify([...excluded]) : '';
     let held = committed.current;
     if (held === null || held.scene !== scene || held.boundsOf !== boundsOf || held.ownBoundsOf !== ownBoundsOf || held.paintsOwn !== paintsOwn
-      || held.poseOf !== committedPoseOf || held.version !== version || held.camera !== camera) {
+      || held.poseOf !== committedPoseOf || held.version !== version || held.camera !== camera || held.layers !== layers) {
+      const hidden = excluded?.size ? hiddenLayerIds(scene) : null;
       const bounds = sceneContentBounds(scene, boundsOf, (node) => committedPoseOf(node.id) ?? node.pose, {
+        ...(excluded?.size ? { layerDraws: (id: string) => !excluded.has(id) && hidden?.has(id) !== true } : {}),
         ...(ownBoundsOf ? { ownBoxOf: (id, clips) => ownBoundsOf(id, clips, paintsOwn) } : {}),
         // `boundsOf` answers in the camera's world, and a clip and a copy are made in their layer's.
         ...(view ? { scale: view.scale, planeOf: createLayerPlaneLookup(scene.layers, view) } : {}),
       });
-      held = { scene, boundsOf, ownBoundsOf, paintsOwn, poseOf: committedPoseOf, version, camera, bounds };
+      held = { scene, boundsOf, ownBoundsOf, paintsOwn, poseOf: committedPoseOf, version, camera, layers, bounds };
       committed.current = held;
     }
     return unionAabb([held.bounds, gestureBoundsOf(gestureSource, previewBoundsOf, addedBounds)]);
-  }, [scene, boundsOf, ownBoundsOf, paintsOwn, committedPoseOf, gestureSource, previewBoundsOf, addedBounds, getView]);
+  }, [scene, boundsOf, ownBoundsOf, paintsOwn, committedPoseOf, gestureSource, previewBoundsOf, addedBounds, getView, layerIsPainted]);
 }
 
 /** What of the camera a committed box can depend on: its scale, and where it looks if a custom painter or parallax layer reads it. */
