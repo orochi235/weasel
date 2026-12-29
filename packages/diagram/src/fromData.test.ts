@@ -430,6 +430,22 @@ it('rejects distinct routes under the same explicit id and drops true repeats', 
   expect(build([edge, { ...edge, endLabels: { from: '' } }]).filter((s) => s.id === 'link')).toHaveLength(1);
 });
 
+it('warns once for distinct edges deduplicated by generated id', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const edge = { from: 'a', to: 'b', label: 'generated', waypoints: [{ x: 0, y: 2 }] };
+    const build = (edges: readonly DataEdge[]) => diagramScene({ nodes: DATA.nodes, edges });
+    expect(build([edge, { ...edge, endLabels: { from: '' } }]).filter((s) => s.id === edgeIdOf(edge))).toHaveLength(1);
+    expect(warn).not.toHaveBeenCalled();
+    const distinct = { ...edge, waypoints: [{ x: 0, y: 3 }] };
+    expect(build([edge, distinct]).filter((s) => s.id === edgeIdOf(edge))).toHaveLength(1);
+    build([edge, distinct]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('generated edge id'));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
 it('preserves an empty port id in the graph and edge trait', () => {
   const edge = { from: 'a', to: 'b', fromPort: '' };
   const layout = vi.fn(() => new Map());

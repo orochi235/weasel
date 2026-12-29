@@ -18,6 +18,7 @@ import { buildBody } from './buildBody';
 import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
 import { deepEqual, isDev } from '@weasel-js/registry';
+import { firstSight } from './firstSight';
 import { warnIgnoredRegionFields, warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
@@ -154,6 +155,8 @@ function edgeFields(edge: DataEdge): Omit<DataEdge, 'id'> {
   } };
 }
 
+const unseenDuplicate = firstSight();
+
 function distinctEdges(edges: readonly DataEdge[], ids: ReadonlySet<string>): DataEdge[] {
   const seen = new Map<string, DataEdge>();
   return edges.filter((edge) => {
@@ -166,7 +169,7 @@ function distinctEdges(edges: readonly DataEdge[], ids: ReadonlySet<string>): Da
     }
     if (deepEqual(edgeFields(earlier), edgeFields(edge), { undefinedAsAbsent: true })) return false;
     if (earlier.id !== undefined || edge.id !== undefined) throw new Error(`diagramScene: edge id "${id}" names two different edges`);
-    if (isDev()) console.warn(`@weasel-js/diagram: generated edge id "${id}" names different edges; only the first is drawn`);
+    if (isDev() && unseenDuplicate(id)) console.warn(`@weasel-js/diagram: generated edge id "${id}" names different edges; only the first is drawn`);
     return false;
   });
 }
