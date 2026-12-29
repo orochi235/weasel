@@ -258,7 +258,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       };
     },
     resumeJournal: journals.resume,
-    activeJournal: () => env.activeJournal(),
+    activeJournal: journals.active,
     openJournals: journals.unclosed,
   };
   return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,

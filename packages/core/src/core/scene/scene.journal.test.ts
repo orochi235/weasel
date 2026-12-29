@@ -30,7 +30,7 @@ describe('Scene — openJournals', () => {
     expect(() => scene.loadState(saved)).toThrow(/journal is open/);
     const other = createHistory(undefined).beginJournal({ label: 'other' });
     scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
-    expect(scene.history.openJournals()).toEqual([own, other]);
+    expect(scene.history.openJournals()).toEqual([own, scene.history.activeJournal!()]);
     scene.history.resumeJournal(own);
     own.commit();
     other.cancel();
@@ -305,9 +305,10 @@ describe('Scene — a journal the accessor answers is tracked until it closes', 
     const other = createHistory(undefined).beginJournal({ label: 'mode' });
     scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
     move(0, 5);
+    const adopted = scene.history.activeJournal!();
     other.suspend();
     expect(scene.history.activeJournal?.()).toBeNull();
-    expect(scene.history.openJournals()).toEqual([other]);
+    expect(scene.history.openJournals()).toEqual([adopted]);
     expect(() => scene.loadState(saved)).toThrow(/journal is open/);
   });
 
@@ -426,4 +427,25 @@ describe('Scene — a history listener that writes while a step replays', () => 
     scene.jumpToHistoryIndex(0);
     expect(heard).toEqual([2]);
   });
+});
+
+it.each([false, true])('captures writes through an accessor journal once (session: %s)', (session) => {
+  const { scene, x } = makeScene();
+  const raw = createHistory(undefined).beginJournal({ label: 'outer' });
+  scene.setActiveJournalAccessor(() => raw.isActive() ? raw : null);
+  const writer = session ? createEditingSession(scene) : scene;
+  const journal = writer.history.activeJournal!()!;
+  const pose = (from: number, to: number) => ({
+    apply: () => { writer.setPose(A, { ...POSE, x: to }); },
+    invert: () => pose(to, from),
+  });
+  journal.applyOps([pose(0, 7)], 'move');
+  expect(x()).toBe(7);
+  expect(raw.entries().undo).toHaveLength(1);
+  journal.undo();
+  expect(x()).toBe(0);
+  expect(raw.entries().undo).toHaveLength(0);
+  journal.redo();
+  expect(x()).toBe(7);
+  expect(raw.entries().undo).toHaveLength(1);
 });

@@ -758,7 +758,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `dropRedo`, `switchBranch`, `dropBranch` and `restore`, and a scene journal's `dropRedo`. A throwing batch reverts
   its edits and could not put such a change back (`core.core.scene.recording` D44).
 - 2026-12-26 (the ruling's direction, scour fix 1917): a scene adopts the journal its active-journal accessor answers
-  when it was not opened on `scene.history`, and tracks it until it closes: `openJournals()` keeps it while it is
+  when it was not opened on `scene.history`, hands out a scene journal for it, and tracks it until it closes: `openJournals()` keeps it while it is
   suspended (so `loadState` refuses), journals opened inside it close with it, and the scene's subscribers hear when
   any tracked journal's lifecycle moves by a step that is not the scene's own. `@weasel-js/history` says closed from
   suspended through the internal `_journalUnclosedInternal` (`core.core.scene.recording` D41, D46).

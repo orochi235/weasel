@@ -1,3 +1,4 @@
+import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
 /**
  * Ops built outside the scene and handed to `applyBatch` or `scene.history`.
  *
@@ -104,7 +105,8 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
     apply(engine, ops, label, adapter) {
       if (env.recorder().joins()) return env.recorder().join(ops, adapter);
       env.adoptJournal();
-      const journal = env.openJournal() ?? activeJournal?.() ?? null;
+      const active = env.openJournal() ?? activeJournal?.() ?? null;
+      const journal = active === null ? null : engineJournal(active);
       env.driving(() => {
         // Neither engine was built with an adapter, so an op is bound to
         // this call's before either applies or stores it.
