@@ -294,7 +294,7 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
       depsAsRead(source, this.posed, reading),
       (depId) => source.childrenOf(depId),
       PATH_SLOT[reading],
-      source,
+      this.scene,
     );
   }
 

@@ -244,3 +244,16 @@ describe('documentDepOf — the scene a dependency hands on', () => {
     expect(effectivePose(derivedDepOf(scene, a)!.scene as typeof scene, scene.get(a)!)).toEqual(box(50, 0));
   });
 });
+
+it('reads its own committed route while drawing an effective route', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const mark = { kind: 'mark', layer: 'main', pose: box(0, 0), data: {} } as const;
+  const endpoint = scene.add(mark);
+  const committed = segment({ x: 0, y: 0 }, { x: 10, y: 0 });
+  const line = scene.add({
+    ...mark, dependsOn: [endpoint],
+    derivePath: (node, [dep]) => dep?.pose.x === 20 ? documentDepOf(scene, node.id)?.path ?? null : committed,
+  });
+  scene.overrides.set(endpoint, { pose: box(20, 0) });
+  expect(derivedDepOf(scene, line)?.path).toEqual(committed);
+});
