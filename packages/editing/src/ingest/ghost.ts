@@ -7,7 +7,7 @@
 import { rectPath, type Rect } from '@weasel-js/geom';
 import { pendingKindOf, type ActionDeps, type CarriedItem, type PreviewParamsOf } from '@weasel-js/routing';
 import { couldClaim, type ContentHandlerEntry, type IngestCtx } from '@weasel-js/core';
-import { arrivalBounds } from '@weasel-js/core';
+import { arrivalBounds, arrivalFileIndex } from '@weasel-js/core';
 import type { IngestParams } from '@weasel-js/core';
 
 /** A file's ghost is a square this fraction of the viewport's shorter side;
@@ -32,9 +32,7 @@ export function ghostBounds(
   const hasString = claimable.some((item) => kindOf(item) === 'string');
   const view = at.viewportWorldRect();
   const side = Math.min(view.width, view.height) * GHOST_FRACTION;
-  // A file keeps its place among every file carried, as the kit's handlers place it.
-  const places = items.filter((item) => kindOf(item) === 'file');
-  if (files.length > 0) return files.map((f) => arrivalBounds(at, { width: side, height: side }, places.indexOf(f)));
+  if (files.length > 0) return files.map((f) => arrivalBounds(at, { width: side, height: side }, arrivalFileIndex(items, f, 0)));
   return hasString ? [arrivalBounds(at, { width: side * 2, height: side / 4 }, 0)] : [];
 }
 
