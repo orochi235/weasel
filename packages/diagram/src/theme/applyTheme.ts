@@ -11,6 +11,7 @@ import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
 import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
+import { diagramThemeErrors } from './themeFile';
 import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
 type Paint = { paint?: Record<string, unknown> } & Record<string, unknown>;
@@ -102,6 +103,8 @@ export interface ApplyDiagramThemeOptions {
 export function applyDiagramTheme(
   scene: AnyScene, theme: DiagramTheme, label = `Theme: ${theme.name}`, opts: ApplyDiagramThemeOptions = {},
 ): void {
+  const errors = diagramThemeErrors(theme);
+  if (errors.length > 0) throw new RangeError(errors.join('; '));
   const from = opts.from ?? diagramThemeOf(scene);
   scene.batch(label, () => {
     writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, undefined, from), opts.measure);

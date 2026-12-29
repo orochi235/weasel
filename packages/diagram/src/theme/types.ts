@@ -55,4 +55,8 @@ export interface DiagramTheme {
 export const DIAGRAM_THEME_KEY = 'diagram:theme';
 
 /** The style of `theme`'s default role. */
-export const defaultRoleStyle = (theme: DiagramTheme): NodeStyle => getOwn(theme.roles, theme.defaultRole)!;
+export function defaultRoleStyle(theme: DiagramTheme): NodeStyle {
+  const style = getOwn(theme.roles, theme.defaultRole);
+  if (style === undefined) throw new RangeError(`Theme "${theme.name}" has no default role "${theme.defaultRole}"`);
+  return style;
+}

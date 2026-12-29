@@ -11709,3 +11709,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the fixer's call): adding a preference, branch, or alias from the schema toolbar focuses the newly
   selected row. Returning focus to the initiating button after a successful add was the alternative (`apps.draw` D32).
+
+## Diagram theme application
+
+- 2026-12-29 (scour fix 2503): Applying a theme supplied in code rejects invalid values with a RangeError before
+  writing to the scene. Resolving a missing default role from a theme supplied in code names the theme and role in
+  a RangeError. A document reader still falls back when its saved theme is invalid.

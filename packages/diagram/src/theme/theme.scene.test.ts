@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyDiagramTheme, diagramStyleOf, setDiagramColor, setDiagramStyle } from './applyTheme';
+import { diagramScene } from '../fromData';
 import { diagramThemeOf } from './resolve';
 import { forkTheme, setThemeValue } from './themeEdit';
 import { DIAGRAM_THEMES } from './themes';
@@ -8,6 +9,20 @@ import { AB, colorOf, themedScene } from './themeFixture';
 
 const { blueprint, pastel } = DIAGRAM_THEMES as Record<string, DiagramTheme>;
 const datas = (scene: ReturnType<typeof themedScene>) => scene.renderOrderNodes().map((n) => [n.id, n.data]);
+
+const missingDefault = { ...blueprint!, roles: { task: blueprint!.roles.default! } };
+
+it('rejects a missing default role before applying a theme', () => {
+  const scene = themedScene();
+  const before = datas(scene);
+  expect(() => applyDiagramTheme(scene, missingDefault)).toThrow(RangeError);
+  expect(datas(scene)).toEqual(before);
+  expect(scene.doc.get(DIAGRAM_THEME_KEY)).toBeUndefined();
+});
+
+it('reports the missing default role when building an unstyled node', () => {
+  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }] }, { theme: missingDefault })).toThrow(/default/);
+});
 
 describe('applying a theme to a scene', () => {
   it('is one undo entry, which restores every color and the document value', () => {
@@ -71,6 +86,20 @@ describe('a color set by hand', () => {
     applyDiagramTheme(scene, blueprint!);
     expect(colorOf(scene, `${AB}/label`, 'fill')).toBe('#00ff00');
   });
+});
+
+const missingDefault = { ...blueprint!, roles: { task: blueprint!.roles.default! } };
+
+it('rejects a missing default role before applying a theme', () => {
+  const scene = themedScene();
+  const before = datas(scene);
+  expect(() => applyDiagramTheme(scene, missingDefault)).toThrow(RangeError);
+  expect(datas(scene)).toEqual(before);
+  expect(scene.doc.get(DIAGRAM_THEME_KEY)).toBeUndefined();
+});
+
+it('reports the missing default role when building an unstyled node', () => {
+  expect(() => diagramScene({ nodes: [{ id: 'a', lines: ['A'] }] }, { theme: missingDefault })).toThrow(/default/);
 });
 
 describe('applying a theme over a locked node', () => {
