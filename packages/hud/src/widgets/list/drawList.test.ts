@@ -64,3 +64,16 @@ describe('hudItemList.draw', () => {
     expect(rings(l.draw({ ...ctx, focusVisible: true }))).toHaveLength(1);
   });
 });
+
+it('resolves the cut color hook for the lines and label', () => {
+  const rows = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+  const state = { ...base, rows, cuts: { names: ['b'], editable: false, label: () => 'Cut' } };
+  const fg = '#abc123';
+  const cmds = hudItemList.draw(state, {
+    bounds: { x: 0, y: 0, width: 240, height: 240 },
+    ctx: { ...ctx, tokens: { ...tokens, '--wzl-fg': fg, '--wzl-cut-color': 'currentColor' } },
+  });
+  const cut = textsOf(cmds).find((c) => c.runs.some((r) => r.text === 'Cut'));
+  expect(cut?.runs[0]?.fill).toMatchObject({ paint: { color: fg } });
+  expect(cmds).toContainEqual(expect.objectContaining({ kind: 'path', fill: { paint: { kind: 'solid', color: fg } } }));
+});

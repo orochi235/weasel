@@ -43,7 +43,8 @@ export function drawCutParts(
   const muted = resolveCurrentColor(t['--wzl-fg-muted'], fg);
   // Hook tokens, which a theme sets or leaves out: they are not among the theme's own token names.
   const hooks = t as Readonly<Record<string, string | undefined>>;
-  const own = hooks['--wzl-cut-color'] || undefined;
+  const hook = hooks['--wzl-cut-color'];
+  const own = hook ? resolveCurrentColor(hook, fg) : undefined;
   const at = (r: Rect): Rect => ({ x: origin.x + r.x, y: origin.y + r.y, width: r.width, height: r.height });
   // Each part in the face the measure fitted it in: a label in `labelFont`, whose weight is `--wzl-cut-weight` or the
   // list's own, and a head in `headFont`.
