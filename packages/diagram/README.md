@@ -1264,7 +1264,7 @@ and a `color(type)` for the ports. `EFFECT_LOOKS` holds `nodeGraph`, `rack`, `la
 | `nodeGraph` (default) | Every port a named row on its stage, a wire from port to port, flowing left to right. | `router` (default `'bezier'`), `nodeGap`, `rankGap`, `colors`, `showParams`, `showValues`, `showPreviews`, `previewSize`, `branch` |
 | `rack` | The main signal on one straight line, and everything else hung beside the stage on the line it is nearest to, whichever way the wire runs. | `chain`, `direction`, `side`, `nodeGap`, `rankGap`, `colors`, `showParams`, `showValues`, `showPreviews`, `previewSize`, `branch`, `collapseSkips` |
 | `lanes` | A horizontal lane per value type, and each stage standing across the lanes of the types it reads and writes, as tall as they are, its ports in their own lanes. | `lanes`, `laneHeight`, `rankGap`, `router`, `colors`, `showParams`, `showValues`, `showPreviews`, `previewSize`, `branch`, `measure` |
-| `compact` | Each stage one line, its title alone, no ports drawn, and one line between two stages however many wires join them. For a pipeline too big to read as a node graph. | `router`, `nodeGap`, `rankGap`, `colors`, `branch` |
+| `compact` | Each stage one line, its title alone, no ports drawn, and one line per pair of stages, or one per decision exit to each destination. For a pipeline too big to read as a node graph. | `router`, `nodeGap`, `rankGap`, `colors`, `branch` |
 
 `colors` maps a value type to a color, over the palette; `showParams` (default
 true) shows the `params` of ordinary stages, sources and sinks; `showValues`
@@ -1312,7 +1312,8 @@ another `branch` draws at that symbol's own size. Wires between two stages
 draw as one line, in the color of a data wire among them, dashed only when
 every one is a control wire, and in the warning color when any was flagged;
 a decision keeps one line per exit, labeled, so a run can fade the exits it
-did not take.
+did not take. A line takes the styled wire’s label when present, then the
+only distinct authored label, then the decision exit name when applicable.
 
 With `collapseSkips` (default true), `rack` draws a decision as an arc over the
 stages it skips, not as a symbol, when all of these hold:
