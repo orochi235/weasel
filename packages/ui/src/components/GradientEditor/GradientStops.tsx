@@ -169,7 +169,8 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
           const neighbor = order[place + 1] ?? order[place - 1];
           const offset = offsets[selected]!;
           const other = neighbor === undefined ? (offset >= 1 ? 0 : 1) : offsets[neighbor]!;
-          const added = prepareInsertion(Math.max(0, Math.min(1, (offset + other) / 2)));
+          const midpoint = (offset + other) / 2;
+          const added = prepareInsertion(neighbor === undefined ? Math.max(0, Math.min(1, midpoint)) : midpoint);
           if (added?.base) insert(added.value, added.base);
         }}
         onColorInput={color.onInput}

@@ -18,7 +18,7 @@ export function readableRamp(ramp: ColorRamp): ColorRamp {
     if (color === colorOf(stop)) return stop;
     return typeof stop === 'string' ? color : { ...stop, color };
   });
-  return { ...ramp, stops };
+  return stops.some((stop, i) => stop !== ramp.stops[i]) ? { ...ramp, stops } : ramp;
 }
 
 /** The color of a stop added at `at`: the gradient's own there, or, where a stop's color cannot be read here, the
@@ -29,7 +29,7 @@ export function addedStopColor(ramp: GradientPaint, at: number): string {
   const left = above < 0 ? stops.at(-1) : stops[Math.max(0, above - 1)];
   const right = above < 0 || left?.offset === at ? left : stops[above];
   if (left && right && (!readable(left.color) || !readable(right.color))) {
-    return at - left.offset <= right.offset - at || left === right ? left.color : right.color;
+    return left === right || at - left.offset <= right.offset - at ? left.color : right.color;
   }
   return sampleColorRamp(readableRamp(ramp), at);
 }
