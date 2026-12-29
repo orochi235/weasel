@@ -259,3 +259,17 @@ describe('making a Continuous scene paged', () => {
     expect(scene.get(r)!).toMatchObject({ parent: 'a', pose: { x: 120 } });
   });
 });
+
+it('uses only the final page poses when changing both size and gap', () => {
+  const { scene } = setup();
+  scene.setLocked('b' as NodeId, true);
+  resizeAndCloseGap(scene);
+  expect(worldX(scene, 'b' as NodeId)).toBe(120);
+});
+
+function resizeAndCloseGap(scene: S): void {
+  setPages(scene, {
+    pages: TWO.pages.map((page) => page.id === 'a' ? { ...page, width: 110 } : page),
+    layout: { gap: 10 },
+  });
+}

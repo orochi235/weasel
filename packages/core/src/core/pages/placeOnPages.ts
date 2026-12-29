@@ -155,13 +155,15 @@ function relaysOut(was: PageRunInfo | undefined, info: PageRunInfo): boolean {
   return was?.direction !== info.direction || was?.gap !== info.gap || was?.align !== info.align;
 }
 
+export const writePageRunInfo = Symbol('writePageRunInfo');
+
 /** `methods`, a scene's edits, with a `setPageRun` that, when it changes how the pages are laid out, writes each
  *  page's new place in the same batch, so what reads the pages before the layout pass reads the new layout; and
  *  when it turns the run's pasteboard off, then puts what sits at the top of the tree on the pages
  *  (`placeOnPages`), against those new places. One undo entry either way. */
 export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M extends {
   setPageRun(id: NodeId, info: PageRunInfo | null): void;
-}>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M {
+}>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M & { [writePageRunInfo]: M['setPageRun'] } {
   const write = methods.setPageRun;
   const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
     const scene = sceneOf();
@@ -183,7 +185,7 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
       if (closes) placeOnPages(scene, scene.roots.filter((root) => root !== id));
     });
   };
-  return { ...methods, setPageRun };
+  return { ...methods, setPageRun, [writePageRunInfo]: write };
 }
 
 /** Add `specs`, placed in world space, and put each root among them on its page (`placeOnPages`, with

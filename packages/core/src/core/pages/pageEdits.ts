@@ -10,7 +10,7 @@ import { sameValue } from '../scene/sameValue';
 import { heldIndex } from '../scene/stackIndex';
 import type { NodeId, Scene } from '../scene/types';
 import type { Page, PlacedPage } from './pages';
-import { placeOnPages } from './placeOnPages';
+import { placeOnPages, writePageRunInfo } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
   requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
@@ -106,7 +106,9 @@ export function setPages<TData, TLayer extends string, TPose>(
     const dropped = had.filter((id) => !keep.has(pageIdOf(s, id)!));
     if (dropped.length > 0) s.removeMany(dropped);
     const info = runInfo(next.layout, node.pageRun!.pasteboard);
-    if (!sameValue(node.pageRun, info)) s.setPageRun(run, info);
+    if (!sameValue(node.pageRun, info)) {
+      (s as AnyScene & { [writePageRunInfo]: AnyScene['setPageRun'] })[writePageRunInfo](run, info);
+    }
     const poses = pagePoses(next.pages, next.layout);
     for (const page of next.pages) {
       const id = pageNodeOf(s, page.id);
