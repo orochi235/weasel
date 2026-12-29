@@ -5,50 +5,48 @@
  */
 import type { AnyScene, RectPose } from '@weasel-js/core';
 import type { DiagramSpec } from '../dataTypes';
-import { mapSteps, stepListOf } from './edit';
+import { sequenceCorrespondence } from './correspondence';
+import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf, type SeqPartTrait } from './trait';
-import type { SeqStep, SequenceData } from './types';
+import type { SequenceData, StepPlace } from './types';
 
-type ActivationOpener = SeqStep | string;
-
-/** What opened a bar drawn from `data`: a message's flag, or the mark step itself; `undefined` where that is not one step. */
-function activationOpeners(data: SequenceData) {
-  const seen = new Set<SeqStep>();
-  const repeated = new Set<SeqStep>();
-  mapSteps(data.steps, (step) => {
-    if (seen.has(step)) repeated.add(step);
-    seen.add(step);
-    return step;
-  });
-  return (part: SeqPartTrait): ActivationOpener | undefined => {
-    const opener = part.marks?.[0];
-    if (opener === undefined) return undefined;
-    if ('message' in opener) return JSON.stringify([opener.message, opener.flag]);
-    const step = stepListOf(data.steps, opener.place.parent)?.[opener.place.index];
-    return step !== undefined && !repeated.has(step) ? step : undefined;
-  };
+function activationKey(part: SeqPartTrait, follow: (place: StepPlace) => StepPlace | undefined): string | undefined {
+  const opener = part.marks?.[0];
+  if (opener === undefined) return undefined;
+  if ('message' in opener) return JSON.stringify([opener.message, opener.flag]);
+  const place = follow(opener.place);
+  return place === undefined ? undefined : JSON.stringify([place.parent?.fragment, place.parent?.section, place.index]);
 }
 
-/** The id each of root `id`'s part nodes has once `parts` draw `data`, for those that stay. An activation bar's id only
- *  counts the bars, so one is followed by what opened it. */
+/** The generated IDs the existing parts will draw after the edit. */
 function partsKept(scene: AnyScene, id: string, data: SequenceData, parts: readonly DiagramSpec[]): Map<string, string> {
-  const barOf = new Map<ActivationOpener, string | undefined>();
+  const pairs = sequenceCorrespondence(sequenceRootOf(scene.get(id as never)!)!.sequence, data);
+  const bars = new Map<string, string | undefined>();
   const next = new Set<string>();
-  const openerNow = activationOpeners(data);
   for (const spec of parts) {
-    next.add(spec.id as string);
+    const generated = String(spec.id);
+    next.add(generated);
     const part = sequencePartOf(spec)!;
-    const opener = part.part === 'activation' ? openerNow(part) : undefined;
-    if (opener !== undefined) barOf.set(opener, barOf.has(opener) ? undefined : spec.id as string);
+    const opener = part.part === 'activation' ? activationKey(part, (place) => place) : undefined;
+    if (opener !== undefined) bars.set(opener, bars.has(opener) ? undefined : generated);
   }
-  const openerBefore = activationOpeners(sequenceRootOf(scene.get(id as never)!)!.sequence);
   const kept = new Map<string, string>();
   for (const [key, node] of partNodesOf(scene, id)) {
     const part = sequencePartOf(scene.get(node as never)!)!;
-    const opener = part.part === 'activation' ? openerBefore(part) : undefined;
-    const to = part.part !== 'activation' ? `${id}/${key}` : opener === undefined ? undefined : barOf.get(opener);
-    if (to !== undefined && next.has(to)) kept.set(node, to);
+    let to = `${id}/${key}`;
+    if (part.part === 'activation') {
+      const opener = activationKey(part, pairs.mark);
+      to = opener === undefined ? '' : bars.get(opener) ?? '';
+    } else {
+      const suffix = /\/(label|divider):(\d+)$/.exec(key);
+      const fragment = part.target && 'fragment' in part.target ? part.target.fragment : part.id;
+      if (key.startsWith('frag:') && suffix !== null && fragment !== undefined) {
+        const section = pairs.section(fragment, Number(suffix[2]));
+        to = section === undefined ? '' : `${id}/${seqPartId('frag', fragment, `/${suffix[1]}:${section}`)}`;
+      }
+    }
+    if (next.has(to)) kept.set(node, to);
   }
   return kept;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
 import { DIAGRAM_THEMES } from '../theme/themes';
-import { insertMessage, insertNote, removeStep, removeStepAt, setMessageArrow } from './authorSteps';
+import { insertMessage, insertNote, removeSection, removeStep, removeStepAt, setMessageArrow } from './authorSteps';
 import { commitSequence } from './commit';
 import { moveStep, setSequenceText } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
@@ -185,4 +185,28 @@ it('creates a part alongside a foreign node with its preferred ID', () => {
   commitSequence(scene, 'seq', insertMessage(empty, { id: 'request', from: 'a', to: 'b', at: top(0) }), 'Add message');
   expect(scene.get(foreign as never)?.data).toEqual({});
   expect(sequencePartNodeOf(scene, { root: 'seq', part: 'step', id: 'request' })).toBeDefined();
+});
+
+it('keeps the activation of an unchanged mark in copied data', () => {
+  const scene = sceneOf(bars);
+  scene.setHidden('seq/act:0' as never, true);
+  const attached = follower(scene, 'seq/act:0');
+  commitSequence(scene, 'seq', setSequenceText(structuredClone(bars), { participant: 'a' }, 'Alice'), 'Edit text');
+  expect(hidden(scene, 'seq/act:0')).toBe(true);
+  expect(scene.get(attached as never)?.dependsOn).toEqual(['seq/act:0']);
+});
+
+it.each([false, true])('keeps a surviving section label when copying data is %s', (copy) => {
+  const seq: SequenceData = { ...data, steps: [{ kind: 'fragment', id: 'alt', type: 'alt', sections: [
+    { label: 'Success', steps: [] }, { label: 'Failure', steps: [] },
+  ] }] };
+  const scene = sceneOf(seq);
+  scene.setHidden('seq/frag:alt/label:0' as never, true);
+  const attached = follower(scene, 'seq/frag:alt/label:1');
+  const next = removeSection(seq, 'alt', 0);
+  commitSequence(scene, 'seq', copy ? structuredClone(next) : next, 'Remove section');
+  const label = partNodesOf(scene, 'seq').get('frag:alt/label:0');
+  expect(label).toBe('seq/frag:alt/label:1');
+  expect(scene.isHidden(label as never)).toBe(false);
+  expect(scene.get(attached as never)?.dependsOn).toEqual([label]);
 });
