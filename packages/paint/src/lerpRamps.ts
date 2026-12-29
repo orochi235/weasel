@@ -1,7 +1,7 @@
 /** Two ramps that blend differently, as one list of stops that runs from the first to the second. */
 import { rgbaToHex, tryParseColor } from './color';
-import { mixColor } from './mix';
-import type { GradStop } from './paint';
+import { mixStop } from './mixStop';
+import type { GradientPaint, GradStop } from './paint';
 import { hexBlend, isRestless, samplesUpTo } from './plainStops';
 import { colorRampKey, colorSampler, placedStops, type ColorRamp } from './ramp';
 import { BREAK_SIDE, spanSteps, type RampSample } from './rampSamples';
@@ -36,24 +36,27 @@ const MOST_PLACES = 1020;
 
 /** `t` of the way between two ramps of as many stops that blend differently, as stops to blend in sRGB. There are as many
  *  at any `t`, each moving evenly. `null` where a color cannot be read. */
-export function lerpRamps(a: ColorRamp, b: ColorRamp, t: number): GradStop[] | null {
-  const stops = pairOf(`${colorRampKey(a)}\n${colorRampKey(b)}`, () => {
-    const paired = pairedStops(a, b);
+export function lerpRamps(a: GradientPaint, b: GradientPaint, t: number): GradStop[] | null {
+  const opacity = [a.opacity ?? 1, b.opacity ?? 1] as const;
+  const stops = pairOf(`${opacity.join(',')}\n${colorRampKey(a)}\n${colorRampKey(b)}`, () => {
+    const paired = pairedStops(a, b, opacity);
     return paired && packed(paired);
   });
   return stops && Array.from({ length: stops.length / FIELDS }, (_, i) => {
     const [placeA, placeB, r0, g0, b0, a0, r1, g1, b1, a1] = stops.subarray(i * FIELDS, (i + 1) * FIELDS);
-    return { offset: lerp(placeA!, placeB!, t), color: rgbaToHex(mixColor([r0!, g0!, b0!, a0!], [r1!, g1!, b1!, a1!], t)) };
+    return { offset: lerp(placeA!, placeB!, t), color: rgbaToHex(mixStop([r0!, g0!, b0!, a0!], [r1!, g1!, b1!, a1!], t, ...opacity)) };
   });
 }
 
-function pairedStops(a: ColorRamp, b: ColorRamp): Paired[] | null {
+type Opacities = readonly [number, number];
+
+function pairedStops(a: ColorRamp, b: ColorRamp, opacity: Opacities): Paired[] | null {
   const from = placedStops(a.stops), to = placedStops(b.stops);
   const read = (stops: readonly GradStop[]) => stops.map(({ color }) => tryParseColor(color));
   const [colorsA, colorsB] = [read(from), read(to)];
   if ([...colorsA, ...colorsB].includes(null)) return null;
   const ways = from.slice(1).map((_, i): Ways => [[a, from[i]!, from[i + 1]!], [b, to[i]!, to[i + 1]!]]);
-  const across = sampledAcross(ways, MOST_PLACES);
+  const across = sampledAcross(ways.map(withSpanBlend), MOST_PLACES, opacity);
   return from.flatMap((stop, i) => [
     ...(i > 0 ? pairedAcross(ways[i - 1]!, across[i - 1]!) : []),
     { places: [stop.offset, to[i]!.offset], colors: [colorsA[i]!, colorsB[i]!] } satisfies Paired,
@@ -67,6 +70,14 @@ type Ways = readonly [Way, Way];
 
 const widthOf = ([, from, to]: Way): number => to.offset - from.offset;
 
+/** A collapsed span draws no blend of its own, so it borrows the visible span's blend as it opens. */
+function withSpanBlend([a, b]: Ways): Ways {
+  const borrow = ([, from, to]: Way, [ramp, , otherTo]: Way): Way => [ramp, from, { ...to, ease: otherTo.ease }];
+  if (widthOf(a) === 0 && widthOf(b) > 0) return [borrow(a, b), b];
+  if (widthOf(b) === 0 && widthOf(a) > 0) return [a, borrow(b, a)];
+  return [a, b];
+}
+
 /** How much of 0..1 the way between two stops may cover, wherever between its two ramps it is. */
 const seenOf = ([[, a0, a1], [, b0, b1]]: Ways): number =>
   Math.max(0, clamp01(Math.max(a1.offset, b1.offset)) - clamp01(Math.min(a0.offset, b0.offset)));
@@ -74,7 +85,7 @@ const seenOf = ([[, a0, a1], [, b0, b1]]: Ways): number =>
 /** Every one of `ways` sampled, at `most` places in all but for their breaks. Each has a share by how much of it is seen,
  *  and what some leave over goes to those that need more. One that needs more still takes even places instead, since places
  *  that follow its colors would crowd into turns too thin to be drawn. */
-function sampledAcross(ways: readonly Ways[], most: number): RampSample<Both>[][] {
+function sampledAcross(ways: readonly Ways[], most: number, opacity: Opacities): RampSample<Both>[][] {
   const broken = ways.map((way) => (way.some((one) => widthOf(one) > 0) ? brokenWay(way) : null));
   // Its own stops and breaks may be too many already.
   if (broken.reduce((sum, way) => sum + (way ? way.kept.length - 1 : 0), 0) >= most) return broken.map((way) => (way ? ownWay(way) : []));
@@ -85,7 +96,7 @@ function sampledAcross(ways: readonly Ways[], most: number): RampSample<Both>[][
     const over: number[] = [];
     let used = 0;
     for (const i of open) {
-      const samples = sampledWay(ways[i]!, Math.max(1, Math.floor((left * seenOf(ways[i]!)) / (seen || 1))));
+      const samples = sampledWay(ways[i]!, Math.max(1, Math.floor((left * seenOf(ways[i]!)) / (seen || 1))), opacity);
       if (samples === null) over.push(i);
       else used += (out[i] = samples).length - 1;
     }
@@ -100,10 +111,10 @@ function sampledAcross(ways: readonly Ways[], most: number): RampSample<Both>[][
 }
 
 /** Every place either way needs, or their mix does, in both ramps' colors, or `null` for over `most` steps of them. */
-function sampledWay([a, b]: Ways, most: number): RampSample<Both>[] | null {
+function sampledWay([a, b]: Ways, most: number, opacity: Opacities): RampSample<Both>[] | null {
   const steps = spanSteps(Math.max(widthOf(a), widthOf(b)));
   const [x, y] = [readWay(a, steps, most + 1), readWay(b, steps, most + 1)];
-  return x.samples.length > most + 1 || y.samples.length > most + 1 ? null : withMixed(x, y, most + 1);
+  return x.samples.length > most + 1 || y.samples.length > most + 1 ? null : withMixed(x, y, most + 1, opacity);
 }
 
 /** Whether either ramp's color jumps at a sample. Sides less than a level apart are no jump: a steep run has those too. */
@@ -186,13 +197,13 @@ type Both = Paired['colors'];
 
 /** The places two ways are sampled at together, with both colors to either side of each, and those their mix needs besides,
  *  or `null` for more than `most` of them. */
-function withMixed(a: ReadWay, b: ReadWay, most: number): RampSample<Both>[] | null {
+function withMixed(a: ReadWay, b: ReadWay, most: number, opacity: Opacities): RampSample<Both>[] | null {
   const both = (t: number): Both => [a.at(t), b.at(t)];
   let all = together(a, b);
   if (all.length > most) return null;
   if (a.restless || b.restless) return all;
   for (const share of SHARES) {
-    const mix = ([x, y]: Both): Rgba => mixColor(x, y, share);
+    const mix = ([x, y]: Both): Rgba => mixStop(x, y, share, ...opacity);
     const known = new Map(all.map((sample) => {
       const before = mix(sample.before);
       return [{ t: sample.t, before, after: sample.after === sample.before ? before : mix(sample.after) }, sample];

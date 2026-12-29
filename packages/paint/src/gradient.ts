@@ -26,9 +26,9 @@ export function isGradientPaint(fill: Paint | null | undefined): fill is Gradien
  * keeps the color it would have opaque, so one blended again, as a mesh's edges are, still has its hue.
  */
 export function lerpPremultiplied(
-  from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
+  from: Rgba, to: Rgba, t: number, space: ColorSpace = 'rgb',
 ): [number, number, number, number] {
-  return mixColor(from as Rgba, to as Rgba, t, space);
+  return mixColor(from, to, t, space);
 }
 
 /**

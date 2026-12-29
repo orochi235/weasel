@@ -89,12 +89,14 @@ export function lerpOklch(
 ): [number, number, number] {
   const [L1, C1, h1Raw] = from;
   const [L2, C2, h2Raw] = to;
-  const C_EPS = 1e-4;
   // When one endpoint is near-achromatic, take hue from the other endpoint
   // to avoid spurious arc rotation through undefined hue space.
-  const h1 = C1 < C_EPS ? h2Raw : h1Raw;
-  const h2 = C2 < C_EPS ? h1Raw : h2Raw;
-  const dh = shortArc(h2 - h1);
+  const h1 = C1 < OKLCH_ACHROMATIC_EPS ? h2Raw : h1Raw;
+  const h2 = C2 < OKLCH_ACHROMATIC_EPS ? h1Raw : h2Raw;
+  const arc = shortArc(h2 - h1);
+  const turn = 2 * Math.PI;
+  const wrap = (h: number): number => ((h % turn) + turn) % turn;
+  const dh = Math.abs(arc) === Math.PI ? Math.sign(wrap(h2) - wrap(h1)) * Math.PI : arc;
   return [
     lerp(L1, L2, t),
     lerp(C1, C2, t),
@@ -205,15 +207,13 @@ export function linearToSrgb(c: number): number {
   return c < 0 ? -v : v;
 }
 
-/** An endpoint with less chroma (OKLCH) or saturation (HSL) than this has no
- *  hue of its own. */
-const ACHROMATIC_EPS = 1e-4;
+const OKLCH_ACHROMATIC_EPS = 1e-4;
 
-type Polar = readonly [radius: number, hueDeg: number, axis: number];
+type Polar = readonly [radius: number, hueDeg: number, axis: number, hasHue: boolean];
 
 function lerpPolar(a: Polar, b: Polar, t: number, method: HueInterpolation, hueT: number): [number, number, number] {
-  const h1 = a[0] < ACHROMATIC_EPS ? b[1] : a[1];
-  const h2 = b[0] < ACHROMATIC_EPS ? a[1] : b[1];
+  const h1 = a[3] ? a[1] : b[1];
+  const h2 = b[3] ? b[1] : a[1];
   return [lerp(a[0], b[0], t), lerpHueDeg(h1, h2, hueT, method), lerp(a[2], b[2], t)];
 }
 
@@ -292,7 +292,7 @@ export function srgbBlender(from: Rgb, to: Rgb, space: ColorSpace, hue: HueInter
     case 'oklch': {
       const polar = (c: Rgb): Polar => {
         const [L, C, h] = oklabToOklch(...srgbToOklabFloat(c));
-        return [C, wrapDeg((h * 180) / Math.PI), L];
+        return [C, wrapDeg((h * 180) / Math.PI), L, C >= OKLCH_ACHROMATIC_EPS];
       };
       const a = polar(from), b = polar(to);
       return (t, hueT) => {
@@ -304,7 +304,7 @@ export function srgbBlender(from: Rgb, to: Rgb, space: ColorSpace, hue: HueInter
     case 'hsl': {
       const polar = (c: Rgb): Polar => {
         const [h, s, l] = srgbToHsl(c[0], c[1], c[2]);
-        return [s, h, l];
+        return [s, h, l, Math.max(...c) - Math.min(...c) > 4 * Number.EPSILON];
       };
       const a = polar(from), b = polar(to);
       return (t, hueT) => {

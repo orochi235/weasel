@@ -88,3 +88,33 @@ describe('parsesAsColor', () => {
     expect(parsesAsColor('rgb(from color-mix(in srgb, red, blue) r g b)', () => true)).toBe(true);
   });
 });
+
+it('reads CSS comments and identifier escapes before checking color tokens', () => {
+  const literal = 'rgb(255 /* / , ; ) */ 0 0)';
+  expect(parsesAsColor(literal, (value) => value === literal)).toBe(true);
+  expect(parsesAsColor(literal, null)).toBe(true);
+  expect(parsesAsColor(String.raw`v\61r(--accent)`, () => true)).toBe(false);
+  expect(parsesAsColor(String.raw`r\65 d`, null)).toBe(true);
+  for (const value of ['re/**/d', 'rgb/**/(0 0 0)', 'red /* open', String.raw`rgb\28 0 0 0)`]) {
+    expect(parsesAsColor(value, null)).toBe(false);
+  }
+});
+
+it('accepts system palette colors without a browser', () => {
+  for (const value of ['CanvasText', 'AccentColor', 'SelectedItemText', 'WindowText']) {
+    expect(parsesAsColor(value, null)).toBe(true);
+  }
+});
+
+it('checks nested and relative color channels without a browser', () => {
+  for (const value of [
+    'rgb(calc(50%))', 'rgb(from red)', 'rgb(from nope r g b)', 'rgb(from red h g b)',
+    'rgb(r g b)', 'rgb(calc(50%) 0 nope)', 'rgb(calc(1) 2 3 /)', 'rgb(calc() 1 2)',
+    'rgb(calc(1) 2 3 / 1 / 1)', 'color(from red nowhere r g b)', 'hwb(calc(1), 2, 3)',
+  ]) expect(parsesAsColor(value, null), value).toBe(false);
+  for (const value of [
+    'rgb(calc(50% / 2), 0, 0)', 'hsla(calc(120deg), 50%, 50%, calc(1 / 2))',
+    'rgb(from color-mix(in srgb, red, blue) calc(r / 2) g b / alpha)',
+    'color(from red xyz x y z / alpha)', 'oklch(from red l c h)',
+  ]) expect(parsesAsColor(value, null), value).toBe(true);
+});
