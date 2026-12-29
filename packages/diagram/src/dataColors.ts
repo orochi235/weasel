@@ -10,7 +10,7 @@ const BAND_FIELDS: readonly BandField[] = ['header', 'headerText'];
 const LINE_FIELDS: readonly LineField[] = ['width', 'dash', 'markerStart', 'markerEnd', 'trim'];
 
 /** The `ownLine` listing each field `line` sets, `null` included. */
-const ownLineOf = (line: Partial<Record<LineField, unknown>>): { ownLine?: LineField[] } => {
+export const ownLineOf = (line: Partial<Record<LineField, unknown>>): { ownLine?: LineField[] } => {
   const own = LINE_FIELDS.filter((f) => line[f] !== undefined);
   return own.length > 0 ? { ownLine: own } : {};
 };

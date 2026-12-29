@@ -214,8 +214,7 @@ function edgeEndsOf(theme: DiagramTheme, role: string | undefined): Paint {
 
 /**
  * `stroke` with each end marker and its trim moved from what `was` draws to what `now` does. One in
- * `own` stays, and so does one that differs from `was`'s: a diagram type's ends, and those of a document
- * saved before `ownLine` listed them, have no recorded owner.
+ * `own` stays, and so does one that differs from `was`'s, for documents saved without ownership.
  */
 function reEnded(stroke: Paint, was: Paint, now: Paint, own: ReadonlySet<LineField>): Paint {
   const take = (field: 'markerStart' | 'markerEnd' | 'trim') =>

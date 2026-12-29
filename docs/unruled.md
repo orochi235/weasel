@@ -7528,8 +7528,9 @@ Calls the lanes made without a ruling:
   that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
   refusing the new one, were the alternatives (diagram.sequence.authoring D1).
 - 2026-12-23 (the fixer's call): a connector's `ownLine` lists the end markers and trim its data's `colors` set, `null`
-  included, and applying a theme leaves those. Ends with no recorded owner, a diagram type's or an older document's,
-  move to the new theme's only where they still match the theme it was in (`diagram.theme~b2` D6).
+  included, and applying a theme leaves those. A connector drawn from a diagram type also records the markers and
+  dash the type sets (scour fix 2503). Ends with no recorded owner move to the new theme's only where they still
+  match the theme it was in (`diagram.theme~b2` D6).
 ## Audit scour fix 624 (2026-12-09): DOT, draw-style XML, and Mermaid formats
 
 - 2026-12-09 (the fixer's call): DOT export writes a page's name as the root `label`, which Graphviz draws as a title,
