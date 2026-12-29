@@ -34,6 +34,8 @@ export interface ClipWindow {
   ranges: ClipRange[];
   /** What the window draws beside the clipped ribbon, where a cut ends it, or `null` for nothing. */
   ends: Mesh | null;
+  /** How many indices of `ends` belong before the body ranges. */
+  startIndexCount?: number;
 }
 
 /**
@@ -103,12 +105,13 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
     drawSpan(head, ribbon.style, from, headTo, true, false, out);
     from = float32Past(from + seam, true);
   }
+  const startIndexCount = out.idx.length;
   if (cutsTail) {
     if (hi <= EPS) drawShort(tail, null, end, 0);
     drawSpan(tail, ribbon.style, tailFrom, to, false, true, out);
     to = float32Past(to - seam, false);
   }
-  return { ranges: rangesOf(subs, r0, r1, from, to), ends: meshOf(out, path, ribbon) };
+  return { ranges: rangesOf(subs, r0, r1, from, to), ends: meshOf(out, path, ribbon), startIndexCount };
 }
 
 /** Subpaths `r0` to `r1`, whose triangles follow one another, with `from` bounding the first and `to` the last. */

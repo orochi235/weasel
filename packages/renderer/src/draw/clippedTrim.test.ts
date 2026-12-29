@@ -79,6 +79,15 @@ describe('a stroke drawn from its clipped ribbon', () => {
     expect(ctx.drawBatch.length).toBeGreaterThan(0);
   });
 
+  it('covers a vertex-colored trim in stroke order from start through body to end', () => {
+    const { ctx, calls } = createRecorderCtx();
+    const vertexColors = Array.from({ length: 1200 }, (_, i) => [i % 2, 0, 0, 1]).flat();
+    dispatch(ctx, stroke({ paint: { color: '#fff' }, vertexColors, trim: { start: 0.1, end: 0.5 } }));
+    const clipped = glProgramHandle(ctx.batchVariants!.trimmedRibbon(true));
+    const cutEnd = glProgramHandle(ctx.pathFillVColor);
+    expect(draws(calls).slice(-3).map((draw) => draw.program)).toEqual([cutEnd, clipped, cutEnd]);
+  });
+
   it('colors per vertex through the clip, so what the trim hides paints nothing', () => {
     const { ctx, calls } = createRecorderCtx();
     const vertexColors = Array.from({ length: 1200 }, (_, k) => [k % 2, 0, 0, 1]).flat();

@@ -169,14 +169,23 @@ function markAndCoverColored(
     setSolidPaintUniforms(ctx, program, base.color, base.opacity);
     setColorMatrixUniforms(ctx, program);
   };
-  bind(prog);
-  drawRanges(ctx, prog, body, window, { stencil });
-  releaseVertexColors(ctx, body);
-  if (!ends) return;
   const vc = ctx.pathFillVColor;
-  bind(vc);
-  const colored = withVertexColors(ctx, vc, colors, ends);
-  drawTriangles(ctx, vc, colored.geometry, ends.indexCount, { stencil });
+  const colored = ends && withVertexColors(ctx, vc, colors, ends);
+  const start = window.startIndexCount ?? 0;
+  if (colored && start > 0) {
+    bind(vc);
+    drawTriangles(ctx, vc, colored.geometry, start, { stencil });
+  }
+  if (window.ranges.length > 0) {
+    bind(prog);
+    drawRanges(ctx, prog, body, window, { stencil });
+  }
+  releaseVertexColors(ctx, body);
+  if (!colored || !ends) return;
+  if (start < ends.indexCount) {
+    bind(vc);
+    drawTriangles(ctx, vc, colored.geometry, ends.indexCount - start, { stencil, firstIndex: start });
+  }
   releaseVertexColors(ctx, colored);
 }
 
