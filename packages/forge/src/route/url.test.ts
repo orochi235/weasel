@@ -397,7 +397,7 @@ it('keeps named array fields in linked JSON knobs', () => {
   const edited = (sentPart(rows)?.value as [unknown[], unknown[]]).reverse();
   edited[0][0] = 'Dismiss';
   const leaf = f.list([], f.list([], f.custom('json', null)));
-  const linked = decodeKnob(encodeKnob(edited, leaf)!, leaf);
+  const linked = decodeKnob(encodeKnob(edited)!, leaf);
   expect(linked).toBeDefined();
   expect(withUnsent(linked?.value, rows)).toEqual([['Dismiss', close], ['Open', open]]);
 });
