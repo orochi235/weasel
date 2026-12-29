@@ -68,10 +68,8 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   errorLabel?: ReactNode;
   /**
    * How typed text narrows `options`. Defaults to `'contains'`, or to React Aria's `defaultFilter` when that is
-   * given and this is not. `'none'` also
-   * keeps the popover open on an empty collection: a list the kit does not
-   * filter can arrive empty from a server mid-query, and without that the
-   * popover closes and `emptyLabel` is never seen.
+   * given and this is not. `'none'` enables `allowsEmptyCollection` by default for server results. With
+   * `allowsEmptyCollection={false}`, an empty result closes the popover and hides `emptyLabel`.
    */
   filter?: ComboBoxFilter;
   /** Marks the options as out of date while the next set is being fetched, and holds back `emptyLabel` until it lands. */

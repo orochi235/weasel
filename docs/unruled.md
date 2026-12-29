@@ -10379,6 +10379,9 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 1827 (2026-12-25): ComboBox and ColorField
 
+- 2026-12-29 (the ruling's direction, scour fix 2466): `ComboBox` with `filter="none"` defaults
+  `allowsEmptyCollection` to true. An explicit false closes on empty results and hides `emptyLabel`.
+  A load error still keeps the empty collection available to show its error.
 - 2026-12-25 (the ruling's direction, scour fix 1827): `ComboBox` takes none of React Aria's `items`, `defaultItems`,
   `value`, `defaultValue`, `onChange` or `selectionMode`, in its type or at run time, rather than supporting them:
   `options` or `children` and `selectedKey`/`onSelectionChange` are the kit's names for those jobs, and `children` is
