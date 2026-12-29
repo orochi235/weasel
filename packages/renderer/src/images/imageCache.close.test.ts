@@ -148,6 +148,7 @@ describe('the image cache closes the bitmaps it drops', () => {
     const before = bitmapNameGeneration();
     mine.close();
     expect([imageStatus(name), imageStatus(name)]).toEqual(['idle', 'idle']);
+    expect(releaseImageSource).toHaveBeenCalledWith(mine);
     expect(bitmapNameGeneration()).toBe(before + 1);
 
     vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });

@@ -3,6 +3,7 @@
  * load. The names live here; the cache asks whether a `src` is one and which bitmap it names.
  */
 
+import { releaseImageSource } from '../cache/GLImageCache';
 import { closed } from '../draw/closedBitmap';
 
 const BITMAP_SCHEME = 'weasel-bitmap:';
@@ -66,6 +67,7 @@ export function namedBitmap(src: string): ImageBitmap | undefined {
   const bitmap = held.get(src)?.deref();
   if (bitmap !== undefined && !closed(bitmap)) return bitmap;
   retireBitmapName(src);
+  if (bitmap !== undefined) releaseImageSource(bitmap);
   return undefined;
 }
 
