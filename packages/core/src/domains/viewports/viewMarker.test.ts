@@ -138,6 +138,24 @@ describe('grabViewMarker', () => {
     expect(source.setAim.mock.lastCall![0].extent).toEqual({ x: 80, y: 0, width: 400, height: 300 });
   });
 
+  it('ends the grab when the marker switches sources', () => {
+    const source = { aim: () => rectAim(null, R), setAim: vi.fn() };
+    const replacement = {
+      aim: () => rectAim('other', { ...R, width: 560, height: 420 }),
+      setAim: vi.fn(),
+    };
+    const pressed = { ...props, source };
+    let current = pressed;
+    const grab = grabViewMarker(pressed, host, space, { x: 50, y: 20 }, () => current)!;
+    grab.moveTo({ x: 240, y: 120 });
+    current = { ...pressed, source: replacement };
+    grab.moveTo({ x: 280, y: 80 });
+    current = pressed;
+    grab.moveTo({ x: 320, y: 80 });
+    expect(replacement.setAim).not.toHaveBeenCalled();
+    expect(source.setAim).toHaveBeenCalledTimes(1);
+  });
+
   it('does not grab a source with no writer, or a marker that is not interactive', () => {
     expect(grabViewMarker({ ...props, source: { aim: () => rectAim(null, R) } }, host, space, { x: 50, y: 40 })).toBeNull();
     expect(grabViewMarker({ ...props, interactive: false }, host, space, { x: 50, y: 40 })).toBeNull();

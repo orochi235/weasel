@@ -9,6 +9,11 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2481 (2026-12-29): View marker drags
+
+- 2026-12-29 (the fixer's call, scour fix 2481): an active view marker drag ends when a move finds the marker missing
+  or its id, source, or target changed. The next press starts a fresh grab (`core.domains.viewports~b2` D20).
+
 ## Audit scour fix 2409 (2026-12-28): SVG metadata
 
 - 2026-12-28 (the ruling's direction, scour fix 2409): an SVG metadata element that inherits `xml:space="preserve"`

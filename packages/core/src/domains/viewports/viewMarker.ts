@@ -137,9 +137,9 @@ function markerWriter(props: ViewMarkerProps, host: ViewMarkerHost): ((aim: View
  * calls this itself; a canvas with none, such as a detached minimap, calls it to route a press to its marker.
  *
  * `current` reads the marker's props as they are now, by its id, or `null` once it is gone. Given, each move asks
- * it first: a marker removed, or no longer interactive or writable, takes no more writes from the drag, and one
- * handed a new source is moved through that source's writer. Without it the grab writes through the props it was
- * pressed with for the whole drag.
+ * it first: the grab ends if its marker is missing or its id, source, or target changes. Writes require the
+ * marker to be interactive and its source to be writable at the time of the move. Without `current`, the grab
+ * writes through the props it was pressed with for the whole drag.
  */
 export function grabViewMarker(
   props: ViewMarkerProps,
@@ -148,7 +148,7 @@ export function grabViewMarker(
   at: { x: number; y: number },
   current?: () => ViewMarkerProps | null,
 ): ViewMarkerGrab | null {
-  const { id, source } = props;
+  const { id, source, target } = props;
   const pressed = markerWriter(props, host);
   if (!pressed) return null;
   const startAim = markerSourceAim(source, host);
@@ -160,13 +160,19 @@ export function grabViewMarker(
   if (available === 0) return null;
   const interior = polygonArea(clipAimOutline(outline, frame)) <= INTERIOR_MAX_COVER * available;
   if (!outlineHolds(outline, at, VIEW_MARKER_HIT_SLOP_PX, interior)) return null;
+  let ended = false;
   return {
     markerId: id,
     moveTo: (world) => {
+      if (ended) return;
       let write: ((aim: ViewAim) => void) | null = pressed;
       if (current) {
         const now = current();
-        write = now && markerWriter(now, host);
+        if (!now || now.id !== id || now.source !== source || now.target !== target) {
+          ended = true;
+          return;
+        }
+        write = markerWriter(now, host);
       }
       if (!write) return;
       const to = space.project(world);
