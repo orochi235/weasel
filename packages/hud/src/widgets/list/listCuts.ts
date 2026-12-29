@@ -137,7 +137,7 @@ export function cutTabStops(places: readonly CutPlace[], row: number | null): (n
 export function cutKeyStep(press: HudKeyEvent, s: CutKeyInput): CutKeyStep | null {
   if (press.key === 'Tab' && !press.ctrlKey && !press.metaKey && !press.altKey) {
     const to = s.stops.indexOf(s.focused) + (press.shiftKey ? -1 : 1);
-    if (to < 0 || to >= s.stops.length) return { handled: false, focused: null };
+    if (to < 0 || to >= s.stops.length) return { handled: false, focused: s.focused };
     return { handled: true, focused: s.stops[to]! };
   }
   if (s.focused === null) {

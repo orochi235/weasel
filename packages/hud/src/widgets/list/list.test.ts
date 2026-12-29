@@ -25,6 +25,20 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('leaves scroll at the cut when Tab exits the list', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, height: rowH, rows: rows.map((r) => ({ ...r, selected: false })),
+      cuts: ['c'], onCutsChange: vi.fn(),
+    });
+    l.onFocusChange!(true, { step: 'next' });
+    expect(l.onKey!(key('Tab'))).toBe(true);
+    const atCut = l.scrollTop;
+    expect(atCut).toBeGreaterThan(0);
+    expect(l.onKey!(key('Tab'))).toBe(false);
+    l.onFocusChange!(false);
+    expect(l.scrollTop).toBe(atCut);
+  });
+
   it('keeps cut focus when the owner removes the drag preview destination', () => {
     const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
     const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows: more, cuts: ['b'], onCutsChange: vi.fn() });
