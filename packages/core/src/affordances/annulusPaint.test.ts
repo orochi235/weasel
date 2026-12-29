@@ -79,3 +79,11 @@ it('insets the outer ellipse and keeps paint up to the cutout', () => {
   expect(pathContainsPoint(path, 35, 0)).toBe(true);
   expect(pathContainsPoint(path, 37, 0)).toBe(false);
 });
+
+it('keeps a zoomed ellipse within half a screen pixel of its analytic edge', () => {
+  const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
+  const [fill] = annulusCommands(shape, shape, { x: 0, y: 0 }, (x, y) => [100 * x, 100 * y], PAINT, undefined);
+  const path = (fill as { path: PolygonPath }).path;
+  const angle = Math.PI / 96;
+  expect(pathContainsPoint(path, 3999.4 * Math.cos(angle), 3999.4 * Math.sin(angle))).toBe(true);
+});
