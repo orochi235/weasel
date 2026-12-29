@@ -171,6 +171,7 @@ function endLabelsOf(ends: EndLabelNodes | undefined): DataEdge['endLabels'] {
  */
 export function readEdge(
   node: ReadNode, labels: { label?: ReadNode | undefined; ends?: EndLabelNodes | undefined }, page: Vec2 | null, theme: DiagramTheme,
+  labelOrigin: Vec2 | null = page,
 ): DataEdge {
   const { label } = labels;
   const endLabels = endLabelsOf(labels.ends);
@@ -197,8 +198,8 @@ export function readEdge(
     if (n === undefined) return undefined;
     const trait = traitOf(n);
     const label = trait?.label as DiagramLabel | undefined;
-    if (label === undefined || label.inherited === true || (page === null && typeof label.at === 'object')) return undefined;
-    return placementOf(trait, page ?? { x: 0, y: 0 });
+    if (label === undefined || label.inherited === true || labelOrigin === null) return undefined;
+    return placementOf(trait, labelOrigin);
   };
   const endLabelPlacements = { ...optional('from', endPlacement(labels.ends?.from)), ...optional('to', endPlacement(labels.ends?.to)) };
   const fromPort = authored(trait.from);
