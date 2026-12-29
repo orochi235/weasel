@@ -23,6 +23,9 @@ import {
   type Action,
   type DropVerdict,
   insertLayerOf,
+  pathNode,
+  polylineFromPoints,
+  type ProposedNode,
   type GestureBinding,
   type InvocationCtx,
   type OngoingHandle,
@@ -120,6 +123,8 @@ export interface ConnectActionOptions<TPose> extends FrameOptions<TPose> {
   /** What the default commit draws the edge with. Default {@link DEFAULT_EDGE_STROKE}.
    *  Ignored when `commit` is given. */
   edgeStroke?: Stroke;
+  /** Defaults supplied by the source end of each new connector. */
+  defaultsFrom?: (source: ConnectEnd) => { router?: string; edgeStroke?: Stroke };
   /**
    * The `derivePath` the committed edge is drawn with, and what the preview routes
    * with. Default {@link EDGE_DERIVE_PATH}, which draws with the shipped `ROUTERS`
@@ -258,6 +263,33 @@ function warnUnmatchedCommit(id: string, opts: Pick<ConnectActionOptions<unknown
   );
 }
 
+function connectDrawing(
+  scratch: ConnectScratch, read: () => OngoingOverlay[] | null, stroke?: Stroke,
+): Pick<OngoingHandle, 'overlay' | 'previewAdds'> {
+  const scene = scratch.deps.scene;
+  const layer = scene?.get(scratch.from.nodeId as never)?.layer;
+  if (scene === undefined || layer === undefined || stroke === undefined) return { overlay: read };
+  const id = scene.mintId();
+  let last: { at: Vec2; version: number; chrome: OngoingOverlay[] | null; mark: ProposedNode | null } | undefined;
+  const draw = () => {
+    const at = scratch.current;
+    const version = scene.getVersion();
+    if (last?.at === at && last.version === version) return last;
+    const overlays = read();
+    const run = overlays?.find((entry) => entry.kind === 'polyline' && entry.role === 'connector');
+    const mark = run?.kind === 'polyline' ? pathNode(id, polylineFromPoints(run.points), { stroke }, { layer }) : null;
+    const chrome = mark && overlays ? overlays.filter((entry) => entry !== run) : overlays;
+    return (last = { at, version, chrome, mark });
+  };
+  return {
+    overlay: () => scratch.open ? draw().chrome : null,
+    previewAdds: () => {
+      const mark = scratch.open ? draw().mark : null;
+      return mark === null ? null : [mark];
+    },
+  };
+}
+
 /**
  * The `diagram.connect` action: an ongoing drag whose preview is an ephemeral
  * edge and whose commit is one op batch.
@@ -267,16 +299,10 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
     id = CONNECT_ACTION_ID,
     canConnect = defaultCanConnect,
     snapRadius = DEFAULT_SNAP_RADIUS,
-    router: routerKey = DEFAULT_ROUTER,
+    router = DEFAULT_ROUTER,
   } = opts;
-  const stroke = opts.edgeStroke;
   const derivePath = opts.edgeDerivePath as ReturnType<typeof edgeDerivePath> | undefined;
   if (opts.commit === undefined && derivePath === undefined) warnUnmatchedCommit(id, opts as Parameters<typeof warnUnmatchedCommit>[1]);
-  const commit = opts.commit
-    ?? ((edge: PendingEdge, ctx: InvocationCtx) => commitEdgeToScene(edge, ctx, {
-      ...(stroke ? { stroke } : {}),
-      ...(derivePath ? { derivePath } : {}),
-    }));
   // Routed with the options the edge will be drawn with, so the preview is the committed edge.
   const drawnWith = derivePath === undefined ? null : edgeRouteOptionsOf<TPose>(derivePath);
   const targets = createTargets({
@@ -305,6 +331,14 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
         // backstop, and an empty handle is how the dispatcher is told to fall
         // through.
         if (from === null) return {};
+        const defaults = opts.defaultsFrom?.(from);
+        const routerKey = defaults?.router ?? router;
+        const stroke = defaults?.edgeStroke ?? opts.edgeStroke;
+        const commit = opts.commit
+          ?? ((edge: PendingEdge, ctx: InvocationCtx) => commitEdgeToScene(edge, ctx, {
+            ...(stroke ? { stroke } : {}),
+            ...(derivePath ? { derivePath } : {}),
+          }));
         // A source deleted, locked or hidden mid-drag stops the connect: nothing previews or commits.
         const live = edgeEditEligibility(opts.participants, from.nodeId, ctx.deps);
         const scratch: ConnectScratch = {
@@ -314,16 +348,16 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
           deps: ctx.deps,
         };
 
+        const drawing = connectDrawing(scratch, () => {
+          if (!scratch.open || !live()) return null;
+          const edge: DiagramEdge = { from: edgeEndOf(scratch.from), to: {}, router: routerKey };
+          return targets.overlays(edge, scratch.from, scratch.current, scratch.deps.view);
+        }, defaults?.edgeStroke);
         return {
+          ...drawing,
           kind: 'diagram-connect',
           onMove(moveCtx: InvocationCtx): void {
             scratch.current = { x: moveCtx.world.x, y: moveCtx.world.y };
-          },
-          overlay(): readonly OngoingOverlay[] | null {
-            if (!scratch.open || !live()) return null;
-            // How a connector reads belongs to whatever surface paints the role.
-            const edge: DiagramEdge = { from: edgeEndOf(scratch.from), to: {}, router: routerKey };
-            return targets.overlays(edge, scratch.from, scratch.current, scratch.deps.view);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;

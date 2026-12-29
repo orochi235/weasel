@@ -17,6 +17,7 @@ export interface PageGraphs {
   /** Everything in {@link parts}. With one part, that part. */
   all: Graph;
   parts: readonly Graph[];
+  pageOf: (graph: Graph) => string | null;
 }
 
 /** The page each of `items` is laid out on: its own, or for an edge, a label, or a cluster the one all it is drawn from is
@@ -59,7 +60,7 @@ export function pageGraphsOf<TPose>(
   const source = withSceneLocks(scene, sourceIn);
   if (!isPaged(scene)) {
     const all = buildGraph(source, opts);
-    return { all, parts: [all] };
+    return { all, parts: [all], pageOf: () => null };
   }
   const items = [...source()];
   const pageOf = pagesOfItems(scene, items, opts.read);
@@ -71,11 +72,18 @@ export function pageGraphsOf<TPose>(
     if (held) held.push(item);
     else byPage.set(page, [item]);
   }
-  const parts = [...byPage.values()].map((of) => buildGraph(() => of, opts)).filter((graph) => graph.nodes.length > 0);
-  if (parts.length === 1) return { all: parts[0]!, parts };
+  const pageIds = new Map<Graph, string | null>();
+  for (const [page, entries] of byPage) {
+    const graph = buildGraph(() => entries, opts);
+    if (graph.nodes.length > 0) pageIds.set(graph, page);
+  }
+  const parts = [...pageIds.keys()];
+  const pageOfGraph = (graph: Graph) => pageIds.get(graph) ?? null;
+  if (parts.length === 1) return { all: parts[0]!, parts, pageOf: pageOfGraph };
   return {
     all: graphOf(parts.flatMap((g) => [...g.nodes]), parts.flatMap((g) => [...g.edges]), parts.flatMap((g) => [...g.clusters ?? []])),
     parts,
+    pageOf: pageOfGraph,
   };
 }
 

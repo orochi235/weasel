@@ -1,14 +1,14 @@
-import { SceneCanvas, createToolOptionValues, isToolSet, useCanvasSize, useLatest, useScene, type Tool, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createToolOptionValues, isToolSet, useCanvasSize, useLatest, useScene, type Tool, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
 import { isTextData } from '@weasel-js/text';
 import { TEXT_TOOLS, useSceneTextEdit } from '@weasel-js/text-tools';
 import {
-  commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, diagramTypeOf, foldSequenceText, isSequenceText,
-  offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequencePartOf, STENCIL_TOOLS,
+  commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, foldSequenceText, isSequenceText,
+  offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequenceLocked, sequencePartOf, STENCIL_TOOLS,
 } from '@weasel-js/diagram';
-import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, replacePlotData } from '@weasel-js/plot';
+import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, plotResizable, replacePlotData } from '@weasel-js/plot';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { usePublishEditorTools, usePaperLayer, useSessionPersistence } from '@weasel-js/editor';
-import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useChartCommands } from './chartCommands';
 import { useExportCommands } from './exportCommands';
 import { ImportExportCommands } from './importExport';
@@ -47,8 +47,13 @@ const ACTIONS = { delete: createSequenceDeleteAction({ measure: rendererMeasure,
 
 /** Text a double-click edits: an off-page tag's is the pass's to write, and a sequence's or a chart's only where its
  *  data holds it. */
-const isEditableText = (data: ChartData): boolean =>
-  isTextData(data) && offPageTagOf({ data }) === null && (sequencePartOf({ data }) === null || isSequenceText(data))
+function editableSequenceText(scene: ChartScene, data: ChartData): boolean {
+  const part = sequencePartOf({ data });
+  return part === null || (isSequenceText(data) && !sequenceLocked(scene as never, part.root));
+}
+
+const isEditableText = (scene: ChartScene, data: ChartData): boolean =>
+  isTextData(data) && offPageTagOf({ data }) === null && editableSequenceText(scene, data)
   && (plotMarkOf({ data }) === null || isPlotText(data));
 
 /** A sequence and a chart hold their text as strings, which keep no styling. */
@@ -64,6 +69,31 @@ function endTextEdit(scene: ChartScene, id: string, wrote: boolean): void {
   foldPlotText(loose, id, wrote, (edit) => replacePlotData(scene, edit.rootId, edit.data, { label: edit.label }));
 }
 // --8<-- [end:delete-and-text]
+
+function useChartTextEdit(scene: ChartScene, host: HTMLDivElement | null, replaced: number): void {
+  const editRevision = useRef(replaced);
+  const { editingId, cancelEdit } = useSceneTextEdit(scene, host, {
+    escape: 'commit', isText: (data) => isEditableText(scene, data), isPlain: isPlainText,
+    dropEmpty: (node) => editRevision.current === replaced && isEdgeLabel(node),
+    onEnd: (id, wrote) => {
+      if (editRevision.current === replaced) endTextEdit(scene, id, wrote);
+    },
+  });
+  useLayoutEffect(() => {
+    if (editRevision.current === replaced) return;
+    cancelEdit();
+    editRevision.current = replaced;
+  }, [replaced, cancelEdit]);
+  useLayoutEffect(() => {
+    if (editingId === null) return undefined;
+    const check = () => {
+      const node = scene.get(asNodeId(editingId));
+      if (node !== undefined && !editableSequenceText(scene, node.data)) cancelEdit();
+    };
+    check();
+    return scene.subscribe(check);
+  }, [scene, editingId, cancelEdit]);
+}
 
 /** The palette's tools: select, hand and the connector; the stencils have the Shapes panel, the sequence tools the
  *  Sequence panel. */
@@ -100,18 +130,22 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const { scene, replaced, place, toolOptionValues } = chart;
   const selection = useSelection({ mode: 'multiple', scene });
   const theme = chartThemeOf(scene);
-  const diagram = useChartDiagram(scene, selection, theme, diagramTypeOf(scene));
+  const diagram = useChartDiagram(scene, selection, theme);
   const plot = useMemo(() => createPlotEditingContribution({ scene: scene as never }), [scene]);
   // The plot's handles first, so a diagram handle beside one is hit over it.
   const ambient = useMemo(() => [plot, ...diagram.ambient], [diagram.ambient, plot]);
-  const selectTool = useMemo(() => ({ resize: { resizable: diagramResizable(scene) } }), [scene]);
+  const selectTool = useMemo(() => {
+    const diagramAllows = diagramResizable(scene);
+    const plotAllows = plotResizable(scene);
+    return { resize: { resizable: (id: string) => diagramAllows(id) && plotAllows(id) } };
+  }, [scene]);
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const attachHost = useCallback((el: HTMLDivElement | null) => { hostRef.current = el; setHost(el); }, []);
   const dims = useCanvasSize(hostRef);
   const { view, setView, fitTo } = useFittedView(scene, dims, place);
-  const pages = useChartPages(scene, view, dims, setView);
+  const pages = useChartPages(scene, view, dims, setView, fitTo, place.moved !== null);
   useChartCommands(scene);
   useExportCommands(scene, pages);
   const shownRef = useLatest(pages.shown);
@@ -128,12 +162,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   usePublishEditorTools(tools, SHEET_TOOL_SETS);
   const [themeOpen, setThemeOpen] = useState(false);
 
-  const textEdit = useSceneTextEdit(scene, host, {
-    escape: 'commit', isText: isEditableText, isPlain: isPlainText, dropEmpty: isEdgeLabel, onEnd: (id, wrote) => endTextEdit(scene, id, wrote),
-  });
-  const editingId = textEdit.editingId;
-  const alphaFor = useCallback((id: string) => (id === editingId ? 0 : 1), [editingId]);
-
+  useChartTextEdit(scene, host, replaced);
 
   return (
     <div className="wc-workspace">
@@ -165,7 +194,6 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
                 ambient={ambient}
                 actions={ACTIONS}
                 onToolsCreated={setTools}
-                alphaFor={alphaFor}
                 layers={layers}
                 toolOptionValues={toolOptionValues}
               >

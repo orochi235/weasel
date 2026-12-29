@@ -24,6 +24,8 @@ import {
   type Vec2,
   isPrimaryPress,
 } from '@weasel-js/core';
+import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
+import type { SnapMods } from '@weasel-js/core';
 import { useMemo, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DiagramSceneData } from './dataTypes';
 import { itemDropTargetAt, outlineOf, type ItemDropTarget } from './itemDropTarget';
@@ -71,7 +73,7 @@ export interface ItemDropOptions {
   /** Deps `report` reads beyond the scene, such as `insert` and `snap` to add the item itself. */
   requires?: readonly DepName[];
   /** Hears a drop that lands, with the canvas's deps as the carry came over it: `scene` and whatever `requires` names. */
-  report: (drop: ItemDrop, deps: ActionDeps) => void;
+  report: (drop: ItemDrop, deps: ActionDeps, mods: SnapMods) => void;
   /**
    * Where `item` lands at `at`, for a host that adds it by a rule of its own: the container or lane it will become a
    * member of, or `null` for the top level. The carry then outlines only that container, reports it as both
@@ -93,6 +95,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
     id: DROP_ITEM_ACTION_ID,
     label: 'Drop an item',
     group: 'diagram',
+    modifierRoles: SNAP_ROLES,
     requires: [...new Set<DepName>(['scene', ...requires])],
     defaultBinding: [{
       spec: { kind: 'carry', types: [DIAGRAM_ITEM_CARRY], mods: { alt: ANY, ctrl: ANY, meta: ANY, shift: ANY } },
@@ -134,7 +137,7 @@ export function createItemDropAction(opts: ItemDropOptions): Action {
             open = false;
             if (reason !== 'commit') return;
             now = over(endCtx);
-            if (now.verdict === true) report({ item, ...now.drop }, deps);
+            if (now.verdict === true) report({ item, ...now.drop }, deps, snapMods(endCtx));
           },
         };
       },

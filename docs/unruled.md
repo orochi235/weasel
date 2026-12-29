@@ -11552,3 +11552,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   container with overflow on that axis, even when the browser snaps back to its current offset. This also holds at
   the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
   (labkit.loupe.lens.api~b2 D69).
+- 2026-12-28 (the ruling's direction): visiting a page in Chart keeps it fitted until the view moves. Deleting a fitted
+  page fits the page that takes its place, or the last page, and undo restores the fit to the original page
+  (apps.chart.src~b1 D38, D48).
+- 2026-12-28 (the ruling's direction): Chart takes new connectors' defaults from their source page and chooses auto
+  layout separately for each page. A page's explicit type takes precedence over its notation, and the document's type
+  supplies the fallback and applies off the pages (apps.chart.src~b1 D42, D43).

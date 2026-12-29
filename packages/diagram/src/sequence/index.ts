@@ -28,7 +28,7 @@ export {
   commitSequence, foldSequenceText, redrawSequences, sequenceCommitOf, startSequence, type SequenceDrawOptions, type SequenceEdit,
   type SequenceEditOptions,
 } from './commit';
-export { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, sequenceScratchOf, type SequenceScratch } from './layer';
+export { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, sequenceLocked, sequenceScratchOf, type SequenceScratch } from './layer';
 export { GRAB_SEQUENCE_ACTION_ID, DRAG_SEQUENCE_ACTION_ID, createSequenceDragAction, createDiagramSequenceContribution } from './actions';
 export {
   ADD_MARK_ACTION_ID, ADD_NOTE_ACTION_ID, ADD_PARTICIPANT_ACTION_ID, NOTE_OVER_REACH, createAddMarkAction, createAddNoteAction,

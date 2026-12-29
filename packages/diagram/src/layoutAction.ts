@@ -19,7 +19,7 @@ import {
 } from '@weasel-js/core';
 import { refitContainers } from './fitContainers';
 import { force } from './force';
-import type { GraphNodeLike, GraphSource } from './graph';
+import type { Graph, GraphNodeLike, GraphSource } from './graph';
 import { AUTO_LAYOUT_FRAME, frameFor, type FrameOptions, type LayoutFrame } from './layoutFrame';
 import { chain } from './chain';
 import { grid } from './grid';
@@ -205,12 +205,16 @@ export interface LayoutActionOptions<TPose> extends FrameOptions<TPose> {
   /** A key in {@link LAYOUTS}, or a layout of the consumer's own. Default
    *  `'layered'`. */
   algorithm?: string | LayoutFn;
+  /** Choose a layout per graph page, with `null` as the page ID for pasteboard content. Return null to skip. */
+  algorithmForPage?: (page: string | null) => string | LayoutFn | null;
   layout?: LayoutOptions;
   read?: DiagramNodeReader;
 }
 
 /** Options for {@link layoutDiagram}. */
 export interface LayoutDiagramOptions<TPose> extends FrameOptions<TPose> {
+  /** Choose a layout per graph page, with `null` as the page ID for pasteboard content. Return null to skip. */
+  algorithmForPage?: (page: string | null) => string | LayoutFn | null;
   layout?: LayoutOptions;
   read?: DiagramNodeReader;
   /** The undo entry's name. Default `'Layout'`. */
@@ -245,8 +249,14 @@ function planDiagram<TPose>(
   const frame = frameFor(opts);
   const graphs = pageGraphsOf(scene, source, { ...(opts.read ? { read: opts.read } : {}), frame });
   const layout = layoutOf(algorithm);
-  const plan = planPages(graphs, (graph) => planOf(layout, graph, opts.layout));
-  const writes = layoutWrites(scene, plan.moves, { frame, routes: routesOf(graphs.all, plan) });
+  const routed: Graph['edges'][number][] = [];
+  const plan = planPages(graphs, (graph) => {
+    const selected = opts.algorithmForPage === undefined ? algorithm : opts.algorithmForPage(graphs.pageOf(graph));
+    if (selected === null) return { moves: new Map() };
+    routed.push(...graph.edges);
+    return planOf(selected === algorithm ? layout : layoutOf(selected), graph, opts.layout);
+  });
+  const writes = layoutWrites(scene, plan.moves, { frame, routes: routesOf({ ...graphs.all, edges: routed }, plan) });
   return { result: plan.moves, writes };
 }
 
@@ -261,8 +271,9 @@ const sameEntries = <TPose>(a: readonly SourceEntry<TPose>[], b: readonly Source
  * participant it would move locked. Lays each page out on its own, as {@link layoutDiagram} does.
  */
 export function createLayoutAction<TPose>(opts: LayoutActionOptions<TPose>): Action {
-  const { read, layout, label } = opts;
+  const { read, layout, label, algorithmForPage } = opts;
   const options = {
+    ...(algorithmForPage ? { algorithmForPage } : {}),
     ...(read ? { read } : {}), frame: frameFor(opts), ...(layout ? { layout } : {}), ...(label ? { label } : {}),
   };
   const algorithm = opts.algorithm ?? 'layered';
