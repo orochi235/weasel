@@ -11,7 +11,7 @@ bridges the two without making the painter async:
 - `getImageBitmap(src)` is a synchronous read. It returns the decoded
   `ImageBitmap` if one is ready, and otherwise returns `undefined` *and*
   kicks off a de-duped load in the background.
-- `subscribeImageReady(fn)` fires when any load resolves or errors.
+- `subscribeImageReady(fn)` fires when any load resolves or errors, or when a held source is released.
   `<SceneCanvas>` subscribes and calls `requestRedraw()`, so the painter
   re-runs and this time gets a bitmap.
 

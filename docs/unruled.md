@@ -343,6 +343,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the node jumps to its document pose rather than staying held at its preview. The error is still thrown once every
   other glide has settled (`editing.actions.move.behaviors` D38).
 
+## Audit scour fix 2491 (2026-12-29): releasing displayed images
+
+- 2026-12-29 (the ruling's direction, scour fix 2491): releasing a source invalidates retained pixels and requests a
+  redraw, so an idle canvas still displaying a released URL immediately asks for it again. Releasing an absent source
+  does not request another redraw (`renderer.images` D80, D85).
+
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 
 - 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`

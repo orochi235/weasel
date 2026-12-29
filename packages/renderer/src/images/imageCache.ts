@@ -318,20 +318,19 @@ export function imageStatus(src: string): ImageStatus {
  * every live renderer holds for it, an image pattern's included, and abandon a
  * load in flight. The cache is keyed by `src` across every scene on the page,
  * so it cannot know when the last use is gone; whoever does know calls this. A later {@link getImageBitmap} for the
- * same `src` loads it again, and pixels a renderer kept of it (tiles, retained groups) are drawn again, which reads it.
+ * same `src` loads it again. When a source was held, {@link subscribeImageReady} requests a redraw of retained pixels.
  */
 export function releaseImage(src: string): void {
-  if (cache.get(src)?.bitmap) noteReleasedPicture();
-  // A reader waiting on the abandoned load hears that it will not land, and can ask again.
-  if (forget(src)) notifyImageReady();
+  if (forget(src, true)) notifyImageReady();
 }
 
-/** {@link releaseImage} without its notice: whether it abandoned a load or a re-raster in flight. */
-function forget(src: string): boolean {
+/** Remove a source and return whether it held an entry or a runtime bitmap. */
+function forget(src: string, released = false): boolean {
   const bitmap = retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
+  if (released && entry) noteReleasedPicture();
   forgetFailure(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   const id = imagePatternTextureId(src);
@@ -340,7 +339,7 @@ function forget(src: string): boolean {
   const abandoned = entry && loadOf(entry);
   abandoned?.settle();
   if (entry?.bitmap) closeDropped(entry.bitmap);
-  return abandoned !== undefined;
+  return entry !== undefined || bitmap !== undefined;
 }
 
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the

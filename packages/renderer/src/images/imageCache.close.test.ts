@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { releaseImageSource } from '../cache/GLImageCache';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
-  imageLoadsSettled, imageStatus, releaseImage, setImageCacheBudget,
+  imageLoadsSettled, imageStatus, releaseImage, setImageCacheBudget, subscribeImageReady,
 } from './imageCache';
 import { bitmapNameGeneration } from './bitmapNames';
 
@@ -168,6 +168,26 @@ describe('the image cache closes the bitmaps it drops', () => {
     const before = bitmapNameGeneration();
     mine.close();
     expect(bitmapNameGeneration()).toBe(before + 1);
+  });
+
+  it('invalidates retained pixels and notifies once for each released image status', async () => {
+    await load('ready', counted());
+    __setImageLoaderForTests(async () => { throw new Error('failed'); });
+    getImageBitmap('failed');
+    await imageLoadsSettled();
+    __setImageLoaderForTests(() => new Promise(() => {}));
+    getImageBitmap('loading');
+    const runtime = counted();
+    for (const src of ['ready', 'failed', 'loading', bitmapSrc(runtime), 'absent']) {
+      const before = bitmapNameGeneration();
+      const listener = vi.fn(() => releaseImage(src));
+      const unsubscribe = subscribeImageReady(listener);
+      releaseImage(src);
+      unsubscribe();
+      const changes = src === 'absent' ? 0 : 1;
+      expect(listener).toHaveBeenCalledTimes(changes);
+      expect(bitmapNameGeneration()).toBe(before + changes);
+    }
   });
 
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {
