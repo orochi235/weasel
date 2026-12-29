@@ -189,8 +189,15 @@ export function planClip(
   clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn, reaches: ReadonlyMap<string, GroupReach> = new Map(),
   timing: ClipTiming = clipTimingOf(clip),
 ): ClipPlan {
+  return planWritableClip(writableTracks(clip, timing.duration, format, warn), kinds, format, warn, reaches, timing);
+}
+
+/** Plan a clip whose tracks have already passed writableTracks before any lowering. */
+export function planWritableClip(
+  eligible: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn,
+  reaches: ReadonlyMap<string, GroupReach> = new Map(), timing: ClipTiming = clipTimingOf(eligible),
+): ClipPlan {
   const { duration, passes } = timing;
-  const eligible = writableTracks(clip, duration, format, warn);
   const sampled = eligible.tracks.filter((t): t is ClipSampledTrack => t.kind === 'sampled');
   if (sampled.length < eligible.tracks.length) warn(`the clip has event or nested timeline tracks, which ${format} cannot carry; they are skipped`);
   const tracks: PlannedTrack[] = [];

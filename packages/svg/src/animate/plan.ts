@@ -19,12 +19,12 @@ import { withOwnPaints } from './ownPaints';
 import { dashTracksOf, drawnSubpathsOf, holdsFractions, localShapeOf, stillTrimShape, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
 import {
-  clipTimingOf, createWarnOnce, ELEMENTS, keysForPass, nodeKindsIn, pastEndWarning, planClip, targetOf, writableTracks,
+  clipTimingOf, createWarnOnce, ELEMENTS, keysForPass, nodeKindsIn, pastEndWarning, planWritableClip, targetOf, writableTracks,
   type ClipFormat, type ClipPlan, type Warn,
 } from './clipPlan';
 
 export {
-  clipTimingOf, createWarnOnce, frameAt, nodeKindsIn, planClip, valueText, writableTracks,
+  clipTimingOf, createWarnOnce, frameAt, nodeKindsIn, planClip, planWritableClip, valueText, writableTracks,
   type ClipFormat, type ClipPlan, type Frame, type PlannedTrack, type Warn,
 } from './clipPlan';
 
@@ -191,7 +191,7 @@ export function serializeAnimated(
     attrsOf: (id: string) => decorated.attrsOf?.(id) ?? sourceOf(copies, id, (s) => decorated.attrsOf?.(s)),
     childrenOf: (id: string) => decorated.childrenOf?.(id) ?? sourceOf(copies, id, (s) => decorated.childrenOf?.(s)),
   };
-  const plan = planClip(withOwnPaints(asWritten, lowered), kinds, format, warn, groupReachesIn(asWritten, texts), timing);
+  const plan = planWritableClip(withOwnPaints(asWritten, lowered), kinds, format, warn, groupReachesIn(asWritten, texts), timing);
   const written = write(plan, warn);
   // What the plan animates on a group cascades into its children unless they state their own.
   const groupPaints = new Map<string, string[]>();

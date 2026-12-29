@@ -6,7 +6,7 @@
  */
 export { lottieTangentsOf, numText, rounded } from './animate/easing';
 export {
-  clipTimingOf, createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, writableTracks, type ClipFormat, type ClipPlan, type Frame, type PlannedTrack, type Warn,
+  clipTimingOf, createWarnOnce, nodeKindsIn, pathsIn, planClip, planWritableClip, strokeLossWarning, strokelessTrimWarning, writableTracks, type ClipFormat, type ClipPlan, type Frame, type PlannedTrack, type Warn,
 } from './animate/plan';
 export { keysThrough, SAMPLES } from './animate/keysThrough';
 export { trimEdgesOf, trimsByLength } from './animate/trim';
