@@ -208,7 +208,10 @@ function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c
   if (sizes.length === 0 && letter === undefined && word === undefined) return states;
   const frame = poseFrameOf(node);
   const boxes = states.map((state): SvgPathNode => {
-    const { box, pxReach } = grownLines(state, textInkBox(state, layoutOf), Math.max(0, ...sizes), { letter: letter ?? restLetter, word: word ?? 0 });
+    const largest = Math.max(0, ...sizes);
+    const fromZero = largest > 0 && resolveTextStyle(state.style).fontSize === 0;
+    const measured = fromZero ? { ...state, style: { ...state.style, fontSize: DEFAULT_FONT_SIZE } } : state;
+    const { box, pxReach } = grownLines(measured, textInkBox(measured, fromZero ? undefined : layoutOf), largest, { letter: letter ?? restLetter, word: word ?? 0 });
     return {
       kind: 'path', path: rectPath(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY), fill: BLACK,
       ...(pxReach > 0 ? { stroke: { paint: BLACK, width: { px: 2 * pxReach } } } : {}),

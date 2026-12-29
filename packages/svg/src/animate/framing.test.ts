@@ -78,6 +78,11 @@ describe('the frame of an animated document', () => {
     expect(framed([text({ text: '10 kg' })], { 'a.word-spacing': to(0, 40) }).right).toBe(80);
   });
 
+  it('frames text animated from zero size using a positive measurement', () => {
+    const node = text({ style: { fontSize: 0 } });
+    expect(framed([node], { 'a.font-size': to(0, 48) })).toEqual(framed([text()], { 'a.font-size': to(16, 48) }));
+  });
+
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {
     expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
     expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));
