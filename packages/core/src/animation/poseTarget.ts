@@ -1,6 +1,6 @@
 import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
-import { documentPose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
+import { documentPose, effectivePose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
 import { axesOf, createTarget, offsetValue, type Target, type TargetAxes } from '@weasel-js/animator';
 import { SWEEP_FLOOR, sweepAtRest, type SweptTable } from './targetSweep';
@@ -186,14 +186,25 @@ export function createPoseTarget<TPose>(opts: PoseTargetOptions<TPose>): Target<
   return built.target;
 }
 
-const sceneWrites = new WeakMap<object, (write: () => void) => void>();
-
-export function writePoseTarget<TPose>(target: Target<TPose>, write: () => void): void {
-  (sceneWrites.get(target) ?? writeDirectly)(write);
+/** What a pose move needs of a scene's node beyond its target. */
+interface SceneSide {
+  write(write: () => void): void;
+  /** The pose on screen, whichever override shows it. */
+  shown(): unknown;
 }
 
-function writeDirectly(write: () => void): void {
-  write();
+const sceneSides = new WeakMap<object, SceneSide>();
+
+export function writePoseTarget<TPose>(target: Target<TPose>, write: () => void): void {
+  const side = sceneSides.get(target);
+  if (side) side.write(write);
+  else write();
+}
+
+/** The pose on screen of the node `target` moves, or `other()` for a target {@link scenePoseTarget} did not make. */
+export function shownPose<TPose>(target: Target<TPose>, other: () => TPose): TPose {
+  const side = sceneSides.get(target);
+  return side ? side.shown() as TPose : other();
 }
 
 /** One node's target, and the descriptor it was made with. */
@@ -316,7 +327,13 @@ export function scenePoseTarget<TPose>(
   }, () => scene.get(nid) === undefined);
   if (!built) return undefined;
   entry = { ...built, descriptor: by, born, checkedPose: pose } as unknown as NodeTarget;
-  sceneWrites.set(built.target, writeOwnPose);
+  sceneSides.set(built.target, {
+    write: writeOwnPose,
+    shown: () => {
+      const n = own();
+      return n ? effectivePose(scene, n) : last;
+    },
+  });
   made.set(id, entry);
   return built.target;
 }

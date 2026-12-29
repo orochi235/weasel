@@ -8,7 +8,7 @@ import type {
 } from '@weasel-js/animator';
 import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/animator';
 import { lerp as lerpNumber } from '@weasel-js/geom';
-import { writePoseTarget } from './poseTarget';
+import { shownPose, writePoseTarget } from './poseTarget';
 import { rewindingSpring, rewindingTween, type RewindingSpring, type RewindingTween } from './rewind';
 
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
@@ -241,8 +241,9 @@ export function springPose<TPose>(
     const move: RewindingSpring<TPose> = {
       target,
       // Read ahead of the op: the spring starts from the pose on screen, wherever that commit
-      // and the interrupted moves leave the committed one.
-      from: opts.from ?? adapter.getPose(opts.id),
+      // and the interrupted moves leave the committed one. A scene's own answer comes first: a
+      // gesture's adapter reads the document.
+      from: opts.from ?? shownPose(target, () => adapter.getPose(opts.id)),
       to: opts.to,
       preset: opts.preset,
       stiffness: opts.stiffness,
