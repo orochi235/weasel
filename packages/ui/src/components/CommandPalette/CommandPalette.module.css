@@ -58,6 +58,10 @@
 /* Forced colors drop the background above, and focus stays in the input: the highlight takes the system's colors, the
    row's tag and reason with it. */
 @media (forced-colors: active) {
+  .input:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
   .rowActive {
     forced-color-adjust: none;
     background: Highlight;
