@@ -50,7 +50,7 @@ function leafOf(reads: SceneLeafReads, id: string) {
 }
 
 /**
- * A node holding world-space `path` in place of leaf `sourceId`: the source's layer, kind of pose and frame, and
+ * A node holding world-space `path` in place of leaf `sourceId`: the source's layer and pose kind, and
  * the data `options` says. Not yet in the scene; the caller inserts it. Throws when no leaf stands behind
  * `sourceId` or the destination frame cannot store the piece.
  */

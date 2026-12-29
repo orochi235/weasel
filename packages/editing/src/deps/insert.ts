@@ -185,19 +185,22 @@ export function useInsertDepReads(reads: InsertDepReads): void {
   const registry = useDepRegistry();
   const insertSeqRef = useRef(0);
   const liveRef = useRef<InsertLive>({ gesture: null });
-  const byScene = useMemo(() => new WeakMap<Scene<unknown, string, unknown>, WeakMap<OpsApplier, InsertDep>>(), [registry]);
+  const cache = useMemo(() => ({
+    registry,
+    scenes: new WeakMap<Scene<unknown, string, unknown>, WeakMap<OpsApplier, InsertDep>>(),
+  }), [registry]);
   useDepSource('insertLive', () => liveRef.current);
   useDepSource('insert', () => {
     const sc = latest.current.scene();
     const ad = latest.current.adapter();
-    let byAdapter = byScene.get(sc);
+    let byAdapter = cache.scenes.get(sc);
     if (!byAdapter) {
       byAdapter = new WeakMap();
-      byScene.set(sc, byAdapter);
+      cache.scenes.set(sc, byAdapter);
     }
     let dep = byAdapter.get(ad);
     if (!dep) {
-      dep = createInsertDep(sc, ad, () => latest.current.factories(), registry, insertSeqRef);
+      dep = createInsertDep(sc, ad, () => latest.current.factories(), cache.registry, insertSeqRef);
       byAdapter.set(ad, dep);
     }
     return dep;
