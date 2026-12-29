@@ -130,7 +130,6 @@ interface StoryLocals {
   story: string;
   local: LocalArgs;
   pending: Map<string, string[]>;
-  committed: ArgsScope['committed'];
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
 
@@ -156,7 +155,7 @@ function Scoped({
   const [pending] = useState(() => new Map<string, string[]>());
   const owns = outer?.story !== id;
   const previous = useRef(config);
-  const shared = owns ? { story: id, local, pending, committed: previous, setLocal } : outer;
+  const shared = owns ? { story: id, local, pending, setLocal } : outer;
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
@@ -279,7 +278,7 @@ export function loadCsfModule(
         id,
         config: ctx.config as Args,
         holder,
-        build: ({ local, pending, committed, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+        build: ({ local, pending, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
           const context = csfContext(ctx.config, ctx.globals, local);
           const scope: ArgsScope = {
             args: context.args,
@@ -287,7 +286,6 @@ export function loadCsfModule(
             defaults,
             original: args,
             pending,
-            committed,
             encode: (key, value) => choiceLabel(getOwn(choices, key), value),
             setConfig: ctx.setConfig,
             setLocal,

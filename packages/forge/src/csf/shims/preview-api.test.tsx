@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { type ComponentType, type ReactNode, useContext, useState } from 'react';
+import { type ComponentType, type ReactNode, useContext, useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { LoadedStory, StoryContext } from '../../story/types';
 import { ArgsContext, type ArgsScope, createLocalsHolder } from '../argsContext';
@@ -403,6 +403,45 @@ describe('useArgs with values that cannot cross the port', () => {
     await flush();
     expect(waiting()).toEqual([]);
     expect(captured?.[0].n).toBe(1);
+  });
+
+  it('uses the latest trial state from callbacks retained at mount', () => {
+    let first: ReturnType<typeof useArgs> | undefined;
+    let captured: ReturnType<typeof useArgs> | undefined;
+    let scope: ArgsScope | null = null;
+    const story = load({ render: function Read() {
+      captured = useArgs();
+      first ??= captured;
+      scope = useContext(ArgsContext);
+      return null;
+    } });
+    const { replace, port } = mount(story);
+    replace({ ...port.config, label: 'B', extra: 7 });
+    act(() => first?.[1]({ label: 'B' }));
+    expect(scope!.pending.size).toBe(0);
+    const callback = () => 'B';
+    act(() => first?.[1]({ label: callback }));
+    expect(captured?.[0].label).toBe(callback);
+    act(() => first?.[2]());
+    expect(port.config.extra).toBeUndefined();
+    expect(captured?.[0].label).toBe('x');
+  });
+
+  it('settles an effect that writes with updateArgs in its dependencies', () => {
+    const derive = () => 'derived';
+    const writes = vi.fn();
+    const renders = vi.fn();
+    mount(load({ render: function Read() {
+      const [, updateArgs] = useArgs();
+      renders();
+      useEffect(() => {
+        writes();
+        if (writes.mock.calls.length < 5) updateArgs({ label: derive });
+      }, [updateArgs]);
+      return null;
+    } }));
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(renders).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the old object until a replacement arrives and retains the replacement after remount', async () => {
