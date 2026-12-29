@@ -1,3 +1,4 @@
+import { keepScrollbars } from './captureScrollbars';
 import { FLAT } from './captureFlat';
 import { stuckOffset, writeAll } from './captureMeasure';
 
@@ -97,7 +98,6 @@ export function keepScroll(el: Element, out: Element, children: Children): Eleme
     'box-sizing': 'border-box',
     width: `${el.clientWidth}px`,
     height: `${el.clientHeight}px`,
-    margin: `${y}px ${-x}px ${-y}px ${x}px`,
   });
   writeAll(outer, {
     display: style.display.startsWith('inline') ? 'inline-block' : 'flow-root',
@@ -105,9 +105,18 @@ export function keepScroll(el: Element, out: Element, children: Children): Eleme
     width: `${el.offsetWidth}px`,
     height: `${el.offsetHeight}px`,
     padding: '0',
+    overflow: 'hidden',
+    'scrollbar-width': 'none',
+    'scrollbar-gutter': 'auto',
+    'min-width': '0',
+    'min-height': '0',
+    'max-width': 'none',
+    'max-height': 'none',
   });
   content.append(...out.childNodes);
-  out.append(content);
+  const { left, top } = keepScrollbars(el, outer, style);
+  writeAll(content, { margin: `${top + y}px ${el.offsetWidth - el.clientWidth - el.clientLeft - (parseFloat(style.borderRightWidth) || 0) - x}px ${-y}px ${left + x}px` });
+  out.prepend(content);
   keepPositionedBy(el, children, true);
   return content;
 }

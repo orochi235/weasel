@@ -11191,6 +11191,9 @@ Calls the lanes made without a ruling:
   outside-held absolute boxes where the screen shows them. In the picture a stuck box is a relative one, and a fixed or
   absolute box carried inside a row of the panel is an absolute one of its laid-out size. A sticky `::before` or
   `::after` moves with the content (`forge.shell.frames~b2` D22, D30, D40, D45).
+- 2026-12-29 (the fixer's call, scour fix 2462): a scrolled panel's capture draws scrollbar tracks and thumbs
+  in the room they take live, with each thumb placed and sized from the scroll offset and range. Bars lying
+  over the content are omitted. This applies to panels and leaves the text field and textarea rule above in place (D88).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
   story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
   left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside

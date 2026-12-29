@@ -139,3 +139,15 @@ test('scrolling moves decorated whitespace between token spans', async () => {
   const picture = await pictureOf(host);
   expect(Array.from({ length: 12 }, (_, i) => picture.at(box, x, 15 + i))).toContain('255,0,0');
 });
+
+test('a captured scrollbar thumb shows the scroll position', async () => {
+  const host = storyHost(`<style>.scroller::-webkit-scrollbar{width:16px}
+    .scroller::-webkit-scrollbar-track{background:blue}.scroller::-webkit-scrollbar-thumb{background:lime}</style>
+    ${scroller(ROWS.repeat(2), 'width:100px;overflow-y:scroll')}`);
+  added.push(host);
+  const box = host.querySelector<HTMLElement>('.scroller')!;
+  box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+  expect(box.offsetWidth - box.clientWidth).toBe(16);
+  const picture = await pictureOf(host);
+  expect([10, 50, 90].map((y) => picture.at(box, 92, y))).toEqual(['0,0,255', '0,255,0', '0,0,255']);
+});
