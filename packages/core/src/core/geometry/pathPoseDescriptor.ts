@@ -6,7 +6,11 @@ import {
   lerp,
   originFor,
   ORIGIN_THRESHOLD,
+  cornersByAnchor,
   lerpCorners,
+  PATH_Z,
+  withoutCorners,
+  type CornerSpec,
   translatePath,
   transformPath,
   worldCoords,
@@ -56,8 +60,25 @@ function polygonAxes(p: PolygonPath): ArrayLike<number> {
 /** `base` at the numbers {@link polygonAxes} reads. */
 function fromPolygonAxes(base: PolygonPath, a: ArrayLike<number>): PolygonPath {
   const n = base.coords.length;
-  if (!drawsBeforeMove(base.commands)) return withWorldCoords(base, a, null);
+  if (!drawsBeforeMove(base.commands)) {
+    return withWorldCoords(base, a.length === n ? a : Array.prototype.slice.call(a, 0, n), null);
+  }
   return withWorldCoords(base, Array.prototype.slice.call(a, 0, n), { x: a[n]!, y: a[n + 1]! });
+}
+
+function withAxisCorners(base: PolygonPath, pose: PolygonPath, axes: ArrayLike<number>, at: number): PolygonPath {
+  let corners: (CornerSpec | null)[] | undefined;
+  const corner = cornersByAnchor(base);
+  for (let i = at; i < axes.length; i++) {
+    const radius = axes[i]!;
+    if (!(radius > 0)) continue;
+    const slot = i - at;
+    corners ??= [];
+    while (corners.length < slot) corners.push(null);
+    corners.push({ radius, shape: corner(slot)?.shape ?? 'round' });
+  }
+  const bare = withoutCorners(pose);
+  return corners ? { ...bare, corners } : bare;
 }
 
 /**
@@ -101,7 +122,7 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
     }
     throw new Error('pathPoseDescriptor.lerp: incompatible path shapes');
   },
-  // A polygon's axes are its points, so a move needs both ends to have one command stream.
+  // A polygon's point and corner axes need one shared command stream.
   axes: (like) => {
     if (like.kind === 'rect') {
       return {
@@ -121,23 +142,41 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
         },
       };
     }
-    const count = like.coords.length + (drawsBeforeMove(like.commands) ? 2 : 0);
-    // A pose of another shape has no axes here, as a polygon has none in the rect branch.
+    const coordinates = like.coords.length + (drawsBeforeMove(like.commands) ? 2 : 0);
+    const slots = like.commands.reduce((total, command) => total + Number(command !== PATH_Z), 0);
+    const count = coordinates + slots;
     const fits = (p: Path): p is PolygonPath => p.kind === 'polygon' && samePolygonShape(p, like);
+    const write = (p: PolygonPath, out: { [index: number]: number }, at: number): void => {
+      const world = polygonAxes(p);
+      for (let i = 0; i < coordinates; i++) out[at + i] = world[i]!;
+      const first = at + coordinates;
+      if (!p.corners) {
+        for (let i = 0; i < slots; i++) out[first + i] = 0;
+        return;
+      }
+      const corner = cornersByAnchor(p);
+      for (let i = 0; i < slots; i++) out[first + i] = Math.max(0, corner(i)?.radius ?? 0);
+    };
+    const from = (base: PolygonPath, values: ArrayLike<number>): PolygonPath =>
+      withAxisCorners(base, fromPolygonAxes(base, values), values, coordinates);
     return {
       count,
-      to: (p) => (fits(p) ? Array.from(polygonAxes(p)) : []),
-      from: (a) => fromPolygonAxes(like, a as ArrayLike<number>),
+      to: (p) => {
+        if (!fits(p)) return [];
+        const values = new Array<number>(count);
+        write(p, values, 0);
+        return values;
+      },
+      from: (a) => from(like, a as ArrayLike<number>),
       add: (p, d) => {
         if (!fits(p)) return p;
-        const moved = Float64Array.from(polygonAxes(p));
-        for (let i = 0; i < moved.length; i++) moved[i]! += d[i]!;
-        return fromPolygonAxes(p, moved);
+        const values = new Float64Array(count);
+        write(p, values, 0);
+        for (let i = 0; i < count; i++) values[i]! += d[i]!;
+        return from(p, values);
       },
       write: (p, out, at) => {
-        if (!fits(p)) return;
-        const world = polygonAxes(p);
-        for (let i = 0; i < world.length; i++) out[at + i] = world[i]!;
+        if (fits(p)) write(p, out, at);
       },
     };
   },
