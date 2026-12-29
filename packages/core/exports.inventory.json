@@ -1881,6 +1881,7 @@
     "WorkerAnimationHandle": "type",
     "WorkerAnimator": "type",
     "WorkerCanvasHandle": "type",
+    "WorkerFrameTiming": "type",
     "WorkerPaintedScene": "type",
     "WorkerPaintedView": "type",
     "WorkerSceneSlot": "type",

@@ -69,8 +69,11 @@ export type FrameTime = { time: number } | { elapsed: number; rate: number };
  *  the worker took it in, and the worker skips a number it already took. */
 export type WireAnimation = { n: number; at: FrameTime } & ({ op: AnimationOp } | { resumed: true });
 
+/** What one frame cost a render worker, in CPU milliseconds on its own thread. */
 export interface WorkerFrameTiming {
+  /** Building the layers' draw commands. */
   buildMs: number;
+  /** Dispatching them to the renderer. */
   dispatchMs: number;
   drawCalls: number;
 }
