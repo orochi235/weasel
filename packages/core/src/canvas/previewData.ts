@@ -1,4 +1,4 @@
-import { isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
+import { createPart, isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { GesturePreviewSource } from './gestureBounds';
@@ -12,13 +12,13 @@ export interface PreviewDataSnapshot {
   published: boolean;
 }
 
-const scenes = new WeakMap<object, WeakMap<GesturePreviewSource, Map<NodeId, PreviewDataSnapshot>>>();
+/** What each gesture in flight over a scene has proposed, by the node it proposes it for. */
+const trackedOf = createPart((_scene: object) => new WeakMap<GesturePreviewSource, Map<NodeId, PreviewDataSnapshot>>());
 
 export function samplePreviewData(
   scene: object, source: GesturePreviewSource, id: NodeId, value: unknown, stored: unknown,
 ): PreviewDataSnapshot {
-  let sources = scenes.get(scene);
-  if (!sources) scenes.set(scene, sources = new WeakMap());
+  const sources = trackedOf(scene);
   let fields = sources.get(source);
   if (!fields) sources.set(source, fields = new Map());
   const before = fields.get(id);
@@ -45,8 +45,8 @@ export function previewDataLifetime(scene: object): (active: Iterable<GesturePre
   let previous = new Set<GesturePreviewSource>();
   return (active) => {
     const next = new Set(active);
-    const tracked = scenes.get(scene);
-    for (const source of previous) if (!next.has(source)) tracked?.delete(source);
+    const tracked = trackedOf(scene);
+    for (const source of previous) if (!next.has(source)) tracked.delete(source);
     previous = next;
   };
 }
@@ -57,7 +57,7 @@ export function previewDataAsShown<TData, TLayer extends string, TPose>(
   const node = scene.get(id);
   if (!node) return value;
   const shown = nodeAsShown(scene.overrides, node).data;
-  const tracked = scenes.get(scene)?.get(source)?.get(id);
+  const tracked = trackedOf(scene).get(source)?.get(id);
   if (tracked?.published) return shown;
   return samplePreviewData(scene, source, id, value, node.data).apply(shown);
 }
