@@ -166,12 +166,13 @@ describe('createDebugOverlayLayer', () => {
     const sink = createDebugSink({ viewport: true });
     const from = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     sink.beginFrame({ width: 800, height: 600 });
-    sink.recordViewport('pan', from, { x: -10, y: 0, scale: { x: 1, y: 1 } });
+    const gesture = {};
+    sink.recordViewport('pan', from, { x: -10, y: 0, scale: { x: 1, y: 1 } }, undefined, gesture);
     sink.beginFrame({ width: 400, height: 300 });
-    sink.recordViewport('pan', from, { x: -20, y: 0, scale: { x: 1, y: 1 } });
+    const to = { x: -20, y: 0, scale: { x: 1, y: 1 } };
+    sink.recordViewport('pan', from, to, undefined, gesture);
     expect(sink.snapshot().viewport!.size).toEqual({ width: 800, height: 600 });
-    // The next gesture starts from another view, at the canvas's size then.
-    sink.recordViewport('zoom', { x: -20, y: 0, scale: { x: 1, y: 1 } }, { x: -20, y: 0, scale: { x: 2, y: 2 } });
+    sink.recordViewport('pan', from, to, undefined, {});
     expect(sink.snapshot().viewport!.size).toEqual({ width: 400, height: 300 });
   });
 

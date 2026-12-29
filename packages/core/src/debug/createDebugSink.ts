@@ -48,6 +48,7 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     paints: [],
   };
   let painting = false;
+  let viewportGesture: object | undefined;
   // The canvas's size at the last paint, which a viewport record is stamped with.
   let size: { width: number; height: number } | null = null;
   // Per list, where the records made since the last paint closed start; null when there are none.
@@ -92,11 +93,12 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
       if (!config.layers) return;
       add('layers', { id, label, space, index }, (l) => l.id === id);
     },
-    recordViewport(kind, from, to, anchor) {
+    recordViewport(kind, from, to, anchor, gesture) {
       if (!config.viewport) return;
-      // A gesture's later records start from the same view; they keep the size its first one saw.
       const prev = snap.viewport;
-      const at = prev && sameView(prev.from, from) ? prev.size : size ?? undefined;
+      const at = gesture && gesture === viewportGesture && prev && sameView(prev.from, from)
+        ? prev.size : size ?? undefined;
+      viewportGesture = gesture;
       snap.viewport = { kind, from, to, ...(anchor ? { anchor } : {}), ...(at ? { size: at } : {}) };
     },
     recordFrame(stats) {
@@ -106,7 +108,10 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     beginFrame(at) {
       if (at) size = { width: at.width, height: at.height };
       // A feature turned off forgets what it kept, so turning it back on shows nothing stale.
-      if (!config.viewport) snap.viewport = null;
+      if (!config.viewport) {
+        snap.viewport = null;
+        viewportGesture = undefined;
+      }
       if (!config.snap) snap.snap.length = 0;
       if (config.fps) stampPaint(snap.paints, now());
       else {
