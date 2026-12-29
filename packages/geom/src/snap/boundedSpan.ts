@@ -161,15 +161,16 @@ export function nearestInSpanOf(f: Flat, p: Vec, span: Span | undefined, limits:
     }), f.at.length);
     return normv(normals.map((n, i) => dotv(n, off) - goal[i]!)) <= eps ? off : null;
   };
-  const u = box.lo.map((lo, j) => Math.min(box.hi[j]!, Math.max(lo, 0)));
-  const kept: number[][] = [];
-  if (within) levels.unshift({ cols: dirs.map((d) => normals.map((n) => dotv(n, d))), goal });
-  for (const [n, level] of levels.entries()) {
-    descend(level, kept, u, box);
-    if (n === 0 && within && !offset(u)) return null;
-    level.goal.forEach((_, i) => { kept.push(level.cols.map((c) => c[i]!)); });
-  }
-  const off = offset(u);
+  const solve = (objectives: readonly Level[]): Vec | null => {
+    const u = box.lo.map((lo, j) => Math.min(box.hi[j]!, Math.max(lo, 0)));
+    const kept: number[][] = [];
+    for (const level of objectives) {
+      descend(level, kept, u, box);
+      level.goal.forEach((_, i) => { kept.push(level.cols.map((c) => c[i]!)); });
+    }
+    return offset(u);
+  };
+  const off = solve(levels) ?? solve([{ cols: dirs.map((d) => normals.map((n) => dotv(n, d))), goal }, ...levels]);
   return off && f.at.map((v, i) => v + off[i]!);
 }
 
