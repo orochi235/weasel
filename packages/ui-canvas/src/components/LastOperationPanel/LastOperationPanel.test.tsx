@@ -27,7 +27,7 @@ describe('LastOperationPanel', () => {
   });
 
   it('is titled with the command and holds its params at the values it used', () => {
-    render(<LastOperationPanel store={storeOf({ id: 'bridgePaths', label: 'Bridge', schema: SCHEMA, values: { tension: 0.8, closed: true } })} />);
+    render(<LastOperationPanel store={storeOf({ id: 'bridgePaths', runId: 1, label: 'Bridge', schema: SCHEMA, values: { tension: 0.8, closed: true } })} />);
     expect(screen.getByRole('region', { name: 'Bridge' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bridge' })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Tension' })).toHaveValue('0.8');
@@ -46,7 +46,7 @@ describe('LastOperationPanel', () => {
   });
 
   it('adjusts the operation by the field changed, and dismisses it from its close button', () => {
-    const store = storeOf({ id: 'bridgePaths', label: 'Bridge', schema: SCHEMA, values: { tension: 0.4, closed: false } });
+    const store = storeOf({ id: 'bridgePaths', runId: 1, label: 'Bridge', schema: SCHEMA, values: { tension: 0.4, closed: false } });
     render(<LastOperationPanel store={store} closeLabel="Close Bridge" />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Closed' }));
     expect(store.adjust).toHaveBeenCalledWith({ closed: true });
@@ -56,7 +56,7 @@ describe('LastOperationPanel', () => {
 
   it('calls dismiss as a method of a store written as a class', () => {
     class Store implements LastOperationStore {
-      op: LastOperation | null = { id: 'bridgePaths', label: 'Bridge', schema: SCHEMA, values: { tension: 0.4, closed: false } };
+      op: LastOperation | null = { id: 'bridgePaths', runId: 1, label: 'Bridge', schema: SCHEMA, values: { tension: 0.4, closed: false } };
       get() { return this.op; }
       subscribe() { return () => {}; }
       adjust() { return true; }
@@ -66,6 +66,29 @@ describe('LastOperationPanel', () => {
     render(<LastOperationPanel store={store} />);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(store.op).toBeNull();
+  });
+
+  it.each(['bridge', 'other'])('drops unfinished edits when the next run is %s', (id) => {
+    const schema = pref.group('Bridge', { tension: pref.number('Tension', 1), name: pref.string('Name', '') });
+    let op: LastOperation = { id: 'bridge', runId: 1, label: 'Bridge', schema, values: { tension: 1, name: 'First' } };
+    let notify = () => {};
+    const store: LastOperationStore = {
+      get: () => op,
+      subscribe: (listener) => { notify = listener; return () => {}; },
+      adjust: vi.fn(() => true),
+      dismiss: () => {},
+    };
+    render(<LastOperationPanel store={store} />);
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Tension' }), { target: { value: '9' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Pending' } });
+    act(() => {
+      op = { ...op, id, runId: 2, values: { tension: 2, name: 'Next' } };
+      notify();
+    });
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    expect(input).toHaveValue('Next');
+    fireEvent.blur(input);
+    expect(store.adjust).not.toHaveBeenCalled();
   });
 
   it('follows the store of the actions tree in scope', () => {

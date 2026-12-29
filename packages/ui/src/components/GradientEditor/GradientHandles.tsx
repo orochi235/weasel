@@ -36,6 +36,8 @@ export interface GradientHandlesProps extends HoldProps {
   onInput?: (next: GradientPaint) => void;
   onChange: (next: GradientPaint) => void;
   onCancel?: () => void;
+  /** Draw the supplied value during a drag when the host owns its preview. */
+  controlledPreview?: boolean;
   /** Overlay size in CSS pixels. */
   width: number;
   height: number;
@@ -58,7 +60,8 @@ export interface GradientHandlesProps extends HoldProps {
 export function GradientHandles(props: GradientHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
-  const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, hold.callbacks(props), { refuses: hold.refuses });
+  const { shown, edits } = useControlEdits<GradientPaint>(props.value, hold.callbacks(props), { refuses: hold.refuses });
+  const value = props.controlledPreview ? props.value : shown;
   const drags = useOverlayDrags();
   const handleRadius = handleHalf('--wzl-handle-size-lg', useTints().resolved);
 

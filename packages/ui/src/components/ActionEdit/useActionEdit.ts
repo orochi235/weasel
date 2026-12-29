@@ -14,7 +14,7 @@ export type ActionEdit<V> = Required<EditCallbacks<V>> & {
 /**
  * Edit callbacks that run the ongoing action `actionId`, for any control keeping the kit's edit protocol
  * (`docs/conventions.md`, "Edit callbacks"): a `Slider`, an `InlineRange` (as `onValueInput`, `onValueChange` and
- * `onValueCancel`), a paint or a curve editor. `toParams` turns the control's value into the action's params, and
+ * `onValueCancel`), a paint or a curve editor. `toParams` turns the control's value into the action's params or returns null to refuse it, and
  * `value` is what the control edits; draw `shown`.
  *
  * `onInput` begins the action on an edit's first preview and moves it on each one after, `onChange` ends it, and
@@ -31,7 +31,7 @@ export type ActionEdit<V> = Required<EditCallbacks<V>> & {
  */
 export function useActionEdit<Id extends string, V>(
   actionId: Id,
-  toParams: (value: V) => InvokeParams<Id>,
+  toParams: (value: V) => InvokeParams<Id> | null,
   value: NoInfer<V>,
 ): ActionEdit<V> {
   const registry = useActionsRegistry();
@@ -39,7 +39,14 @@ export function useActionEdit<Id extends string, V>(
   const edit = useOngoingAction(actionId, { onEnded: () => edits.end() });
   const map = useLatest(toParams);
   const { shown, edits } = useControlEdits<V>(
-    value, { onChange: (v) => edit.commit(map.current(v)), onCancel: () => edit.cancel() }, { owner },
+    value, {
+      onChange: (v) => {
+        const params = map.current(v);
+        if (params === null) edit.cancel();
+        else edit.commit(params);
+      },
+      onCancel: () => edit.cancel(),
+    }, { owner },
   );
   /** Set while the action's refusal of a first preview is passed on, so the control's edit opens as refused. */
   const refused = useRef(false);
@@ -49,7 +56,8 @@ export function useActionEdit<Id extends string, V>(
     return {
       onInput: (v: V) => {
         if (control.over) return;
-        refused.current = !edit.input(map.current(v));
+        const params = map.current(v);
+        refused.current = params === null || !edit.input(params);
         control.onInput(v);
         refused.current = false;
       },

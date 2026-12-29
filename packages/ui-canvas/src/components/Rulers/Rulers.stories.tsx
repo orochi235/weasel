@@ -35,15 +35,15 @@ function RulersPreview({ zoom, root, pan }: PreviewProps): ReactElement {
 const meta: Meta<typeof RulersPreview> = {
   title: 'ui-canvas/Rulers',
   component: RulersPreview,
-  args: { zoom: 10, root: BOARD, pan: -2 },
+  args: { zoom: 8, root: BOARD, pan: -2 },
 };
 export default meta;
 type Story = StoryObj<typeof RulersPreview>;
 
-/** A board in inches at 10 px an inch, labeled in feet. */
+/** A board in inches at 8 px an inch, labeled in feet. */
 export const Board: Story = {};
 
-/** Zoomed in to 200 px an inch: tenths of an inch. */
+/** Zoomed in to 200 px an inch: half-inch labels with twentieth-inch subdivisions. */
 export const ZoomedIn: Story = { args: { zoom: 200, pan: -0.1 } };
 
 /** A metric document, at 4 px a millimeter. */

@@ -1,9 +1,14 @@
 import { useLastOperation, useLastOperationStore } from '@weasel-js/routing/react';
-import type { LastOperationStore } from '@weasel-js/routing';
+import type { LastOperation, LastOperationStore } from '@weasel-js/routing';
 import { nestPrefValues } from '@weasel-js/prefs';
+import { identityKeyOf } from '@weasel-js/registry';
 import { Button, CLOSE_BUTTON_PROPS } from '@weasel-js/ui/components/Button';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 import s from './LastOperationPanel.module.css';
+
+function operationKey(operation: LastOperation): string {
+  return operation.runId !== undefined ? `run:${operation.runId}` : `snapshot:${identityKeyOf(operation)}`;
+}
 
 /** Props for {@link LastOperationPanel}. */
 export interface LastOperationPanelProps {
@@ -33,7 +38,18 @@ export function LastOperationPanel({ store, closeLabel = 'Close', className }: L
         <h2 className={s.title}>{op.label}</h2>
         <Button {...CLOSE_BUTTON_PROPS} aria-label={closeLabel} onClick={() => source.dismiss()} />
       </header>
-      <PrefsForm schema={op.schema} layout="list" values={nestPrefValues(op.values)} onChange={(path, value) => source.adjust({ [path]: value })} />
+      <PrefsForm
+        key={operationKey(op)}
+        schema={op.schema}
+        layout="list"
+        values={nestPrefValues(op.values)}
+        onChange={(path, value) => {
+          const current = source.get();
+          if (current && (op.runId === undefined ? current === op : current.runId === op.runId)) {
+            source.adjust({ [path]: value });
+          }
+        }}
+      />
     </section>
   );
 }

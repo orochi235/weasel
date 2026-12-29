@@ -31,7 +31,7 @@ export function PlotTableView({ data, table, scope, path = [], edit, error = nul
   const here = error !== null && inTable(error.at, tables, scope) ? error : null;
   const rowsAt = (action: 'insert' | 'remove' | 'move'): PlotEditAt => ({ kind: 'rows', tables, scope, action });
   const count = table.count(data, scope);
-  const { ids, track } = useRowIds(data, count);
+  const { ids, track } = useRowIds(data, table, scope);
   const rows: Row[] = ids.map((id, index) => ({ id, index }));
   const rowName = (r: number) => table.rowLabel?.(data, scope, r) || `${table.item} ${r + 1}`;
   const columns: DataGridColumn<Row>[] = table.columns(data, scope).map((column) => ({
@@ -59,6 +59,7 @@ export function PlotTableView({ data, table, scope, path = [], edit, error = nul
     },
   }));
   const { insert, remove } = table;
+  const insertReason = table.insertDisabledReason?.(data, scope);
   if (insert || remove) {
     columns.push({
       id: '__row', header: '', sortable: false,
@@ -66,7 +67,7 @@ export function PlotTableView({ data, table, scope, path = [], edit, error = nul
         <span className={s.rowActions}>
           {insert && (
             <Button
-              size="sm" variant="ghost" aria-label={`Insert ${table.item} after ${rowName(index)}`}
+              size="sm" variant="ghost" disabled={insertReason !== undefined} disabledReason={insertReason} aria-label={`Insert ${table.item} after ${rowName(index)}`}
               onClick={() => edit(track((d) => insert(d, scope, index + 1), insertedAt(index + 1)), `Add ${table.item}`, rowsAt('insert'))}
             >
               +
@@ -104,7 +105,7 @@ export function PlotTableView({ data, table, scope, path = [], edit, error = nul
       />
       {here?.at.kind === 'rows' && <BareRow error={here.message}>{null}</BareRow>}
       {insert && (
-        <Button size="sm" variant="ghost" className={s.add} onClick={() => edit(track((d) => insert(d, scope, table.count(d, scope)), insertedAt(count)), `Add ${table.item}`, rowsAt('insert'))}>
+        <Button size="sm" variant="ghost" className={s.add} disabled={insertReason !== undefined} disabledReason={insertReason} onClick={() => edit(track((d) => insert(d, scope, table.count(d, scope)), insertedAt(count)), `Add ${table.item}`, rowsAt('insert'))}>
           {`Add ${table.item}`}
         </Button>
       )}

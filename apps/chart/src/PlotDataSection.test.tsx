@@ -25,6 +25,17 @@ describe('PlotDataSection', () => {
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toEqual({ kind: 'pie', slices: [{ label: 'Dogs', value: 3 }] });
   });
 
+  it('discards an unfinished number when its chart is deleted', () => {
+    const scene = chartWithPie();
+    const { rerender } = render(<PlotDataSection scene={scene} selected={['p']} />);
+    const value = screen.getByRole('spinbutton', { name: 'Value of Dogs' });
+    fireEvent.focus(value);
+    fireEvent.change(value, { target: { value: '12' } });
+    scene.remove('p' as NodeId);
+    expect(() => rerender(<PlotDataSection scene={scene} selected={[]} />)).not.toThrow();
+    expect(screen.queryByRole('spinbutton', { name: 'Value of Dogs' })).toBeNull();
+  });
+
   it('shows nothing for a selection in no chart', () => {
     const { container } = render(<PlotDataSection scene={chartWithPie()} selected={[]} />);
     expect(container.textContent).toBe('');

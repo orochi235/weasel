@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
+import { useLastOperation } from '@weasel-js/routing/react';
 import type { LastOperation, LastOperationStore } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs';
 import { LastOperationPanel, type LastOperationPanelProps } from '@weasel-js/ui-canvas/components/LastOperationPanel';
@@ -14,6 +15,7 @@ export default meta;
 type Story = StoryObj<typeof LastOperationPanel>;
 
 const RESAMPLE: LastOperation = {
+  runId: 1,
   id: 'resamplePath',
   label: 'Resample',
   schema: pref.group('Resample', {
@@ -24,21 +26,29 @@ const RESAMPLE: LastOperation = {
   values: { count: 12, keepCorners: true, tolerance: 0.5 },
 };
 
-/** A store holding one operation, as a canvas's actions tree would after Resample ran. */
-function useStoryStore(): { store: LastOperationStore; rerun: () => void } {
-  const [op, setOp] = useState<LastOperation | null>(RESAMPLE);
-  return useMemo(() => ({
-    store: {
-      get: () => op,
-      subscribe: () => () => {},
-      adjust: (patch) => {
-        setOp((was) => (was ? { ...was, values: { ...was.values, ...patch } } : was));
-        return true;
-      },
-      dismiss: () => setOp(null),
+function makeStoryStore(): LastOperationStore & { rerun(): void } {
+  let op: LastOperation | null = RESAMPLE;
+  let runId = 1;
+  const listeners = new Set<() => void>();
+  const publish = (next: LastOperation | null) => {
+    op = next;
+    for (const listener of listeners) listener();
+  };
+  return {
+    get: () => op,
+    subscribe: (listener) => {
+      const notify = () => listener();
+      listeners.add(notify);
+      return () => { listeners.delete(notify); };
     },
-    rerun: () => setOp(RESAMPLE),
-  }), [op]);
+    adjust: (patch) => {
+      if (!op) return false;
+      publish({ ...op, values: { ...op.values, ...patch } });
+      return true;
+    },
+    dismiss: () => publish(null),
+    rerun: () => publish({ ...RESAMPLE, runId: ++runId }),
+  };
 }
 
 /** The panel after Resample: each change of a field is an adjustment of the command just run. The close button
@@ -46,11 +56,12 @@ function useStoryStore(): { store: LastOperationStore; rerun: () => void } {
 export const AfterACommand: Story = {
   args: { closeLabel: 'Close' },
   render: function AfterACommandStory(args: LastOperationPanelProps) {
-    const { store, rerun } = useStoryStore();
+    const [store] = useState(makeStoryStore);
+    const op = useLastOperation(store);
     return (
       <>
         <LastOperationPanel {...args} store={store} />
-        {store.get() === null && <Button size="sm" onClick={rerun}>Run Resample again</Button>}
+        {op === null && <Button size="sm" onClick={() => store.rerun()}>Run Resample again</Button>}
       </>
     );
   },

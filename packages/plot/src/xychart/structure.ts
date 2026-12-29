@@ -34,15 +34,20 @@ function eachRow(data: XyChartData, rows: (list: number[]) => number[], names: (
   return { ...data, series, x: { ...axis, categories: names(labels(axis.categories, n)) } };
 }
 
+export function xyRowInsertReason(data: XyChartData): string | undefined {
+  return data.x?.kind === 'range' && data.series.length === 0 ? 'Add a series first' : undefined;
+}
+
 /** `data` with a row before row `at`: a zero in every series that reaches it and, on category axes, the supplied
- *  `label` or a fresh one when the rows already have labels. A range axis has nowhere to hold a label, so it takes a
- *  row only with none, and throws on one. */
+ *  `label` or a fresh one when the rows already have labels or there are no series. A range axis requires a series and accepts no label. */
 export function insertXyRow(data: XyChartData, at: number, label?: string): XyChartData {
   const n = xyRows(data);
   if (!Number.isInteger(at) || at < 0 || at > n) throw new Error(`insertXyRow: cannot insert at ${at} in ${n} rows`);
   if (label !== undefined && data.x?.kind === 'range') throw new Error('insertXyRow: the chart runs along a range, not categories');
+  const unavailable = xyRowInsertReason(data);
+  if (unavailable) throw new Error(`insertXyRow: ${unavailable}`);
   const name = label ?? freshName('Category', data.x?.kind === 'band' ? data.x.categories : [], n + 1);
-  return eachRow(data, (list) => insertAt(list, at, NEW_ROW, 'insertXyRow'), (list) => insertAt(list, at, name, 'insertXyRow'), label !== undefined);
+  return eachRow(data, (list) => insertAt(list, at, NEW_ROW, 'insertXyRow'), (list) => insertAt(list, at, name, 'insertXyRow'), label !== undefined || data.series.length === 0);
 }
 
 /** `data` without row `at`, in every series and the labels. Throws on a row it does not hold. */
