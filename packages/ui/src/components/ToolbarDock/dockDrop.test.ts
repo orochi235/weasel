@@ -15,6 +15,15 @@ describe('dropAt', () => {
     expect(dropAt([top, left], bar, { clientX: 500, clientY: 50 })?.target).toEqual({ dock: 'top', row: 1, index: 0, newRow: true });
   });
 
+  it('uses an explicit reach at both ends of a tall dock', () => {
+    const tall = { ...top, rows: [{ ...top.rows[0]!, end: 80 }] };
+    for (const y of [-30, 110]) {
+      const p = { clientX: 500, clientY: y };
+      expect(dropAt([tall], bar, p)).not.toBeNull();
+      expect(dropAt([tall], bar, p, 24)).toBeNull();
+    }
+  });
+
   it('gives a point over a dock row the bar may not enter no drop, even inside another dock’s zone', () => {
     expect(dropAt([top, left], { ...bar, docks: ['top'] }, { clientX: 20, clientY: 50 })).toBeNull();
   });
