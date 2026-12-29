@@ -482,3 +482,14 @@ it('detaches a nested follower before its rehomed ancestor carries it to another
   expect(scene.get(G)!.parent).toBe(PAGE_B);
   expect(scene.get(label)!.parent).toBe(PAGE_A);
 });
+
+it('keeps a derived follower’s authored offset when its source changes page', () => {
+  const { scene } = drag(40, {
+    add: [rect(R2, PAGE_A, 5, {
+      dependsOn: [ON_PAGE], derivePose: (node, [dep]) => ({ ...node.pose, x: node.pose.x + dep!.pose.x }),
+    })],
+  });
+  expect(scene.get(R2)!.parent).toBe(PAGE_B);
+  expect(scene.get(R2)!.pose.x).toBe(5);
+  expect(scenePoseFrame(scene).world(R2)).toMatchObject({ x: 135 });
+});

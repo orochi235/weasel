@@ -2,9 +2,14 @@ import { createReparentOp } from 'core/ops/reparent';
 import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
 import { landedRootOf, rehomedFollowers } from 'core/pages/pagePlacement';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
+import { poseDescriptorForNode, translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
+import { authoredWorldPose } from 'core/scene/authoredWorldPose';
+import { documentPose } from 'core/scene/effectivePose';
+import { sameValue } from 'core/scene/sameValue';
 import { composeWorldPose, rebaseLocalPose } from 'core/scene/composePose';
 import { sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
-import type { NodeId } from 'core/scene/types';
+import type { Node, NodeId } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** A node following others moved into `into`, from `parent`, its stored pose `from` becoming `to` so it keeps
@@ -23,9 +28,40 @@ export function followerMove(scene: AnyScene, id: NodeId, into: NodeId | null, w
   const node = scene.get(id)!;
   const adapter = sceneViewPoseAdapter(scene);
   const pc = scene.composition;
-  const at = world ?? composeWorldPose(adapter, id as string, pc.compose);
-  const to = rebaseLocalPose(adapter, at, into as string | null, pc.compose, pc.decompose);
+  const shown = composeWorldPose(adapter, id, pc.compose);
+  const wanted = world ?? shown;
+  const local = rebaseLocalPose(adapter, wanted, into, pc.compose, pc.decompose);
+  if (local === null) return null;
+  const to = node.derivePose === undefined ? local : authoredLanding(scene, node, into, shown, wanted);
   return to === null ? null : { id, parent: node.parent, into, from: node.pose, to };
+}
+
+function authoredLanding(
+  scene: AnyScene, node: Node<unknown, string, unknown>, into: NodeId | null, shown: unknown, wanted: unknown,
+): unknown {
+  const adapter = sceneViewPoseAdapter(scene);
+  const { compose, decompose } = scene.composition;
+  const moved = { ...node, parent: into };
+  const source = {
+    composition: scene.composition,
+    overrides: scene.overrides,
+    childrenOf: (id: NodeId) => scene.childrenOf(id),
+    get: (id: NodeId) => id === node.id ? moved : scene.get(id),
+  };
+  const candidate = documentPose(source, moved);
+  const projected = {
+    ...adapter,
+    getPose: (id: string) => id === node.id ? candidate : adapter.getPose(id),
+    getParent: (id: string) => id === node.id ? into : adapter.getParent(id),
+  };
+  if (sameValue(composeWorldPose(projected, node.id, compose), wanted)) return node.pose;
+
+  const descriptor = poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node);
+  const authored = authoredWorldPose(adapter, scene.composition, node.id, node.pose);
+  const from = descriptor.getBounds(shown);
+  const to = descriptor.getBounds(wanted);
+  const shifted = translatePoseViaDescriptor(authored, to.x - from.x, to.y - from.y, descriptor);
+  return rebaseLocalPose(adapter, shifted, into, compose, decompose);
 }
 
 /** Where an edit carries follower `id`, under the landed node `root`, in world: undefined where it leaves it in place. */
