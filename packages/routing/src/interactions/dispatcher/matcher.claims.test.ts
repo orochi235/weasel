@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { matchSorted, targetConsultsAffordance, type ScopedBinding } from './matcher';
 import { isBody, isEmpty, isResizeHandle, isSelectedBody, isUnselectedBody } from './predicates';
+import type { AffordanceHit } from '../actions/invoker';
 import type { InputEvent } from '@weasel-js/gestures';
 import { hitPredicate, bodyPredicate } from '@weasel-js/gestures';
 
@@ -206,7 +207,7 @@ describe('per-kind claims', () => {
 
   it('a shared claim never bars, whatever it lists', () => {
     // @ts-expect-error Shared claims cannot declare gesture restrictions.
-    const e = wheelOn({ kind: 'layer:weasel-hud', strength: 'shared', claimedKinds: ['wheel'] });
+    const e = wheelOn({ kind: 'layer:weasel-hud', strength: 'shared', claimedKinds: ['wheel'] } satisfies AffordanceHit);
     const out = matchSorted(e, [viewportZoom], false, undefined, () => {});
     expect(out.map((m) => m.binding.actionId)).toEqual(['viewport.zoom']);
   });
