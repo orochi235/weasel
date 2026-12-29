@@ -184,11 +184,12 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         return report;
       }
       // Only the stacks are rebuilt: no op applies.
-      const report = env.restoring(() => engine.restore(snapshot, options));
-      if (!report.restored) return report;
-      // Read what the engine kept: a best-effort restore drops entries too malformed to walk.
-      restored.read();
-      notify();
+      const report = env.restoring(() => {
+        const result = engine.restore(snapshot, options);
+        if (result.restored) restored.read();
+        return result;
+      });
+      if (report.restored) notify();
       return report;
     },
   };

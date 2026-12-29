@@ -243,7 +243,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     replay,
     joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),
     joinApplied: recorder.joinApplied,
-    restoring: lineage.adopting,
+    restoring: (restore) => gate.bracket(() => lineage.adopting(restore)),
     notify,
     refuseUntracked,
     refuseInBatch,

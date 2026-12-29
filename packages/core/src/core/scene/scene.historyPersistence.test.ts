@@ -299,3 +299,25 @@ describe('a removed node restored from a persisted history', () => {
     expect(b.layoutOf(g)).toBeNull();
   });
 });
+
+it.each(['subscribe', 'observe'] as const)('reserves restored IDs before history %s listeners edit', (listen) => {
+  let n = 0;
+  const make = () => createScene<Data, Layer>({
+    systemLayers: [{ id: 'structures' }, { id: 'plantings' }],
+    generateId: () => asNodeId(`n${n++}`),
+  });
+  const source = make();
+  const gone = source.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'gone' } });
+  source.remove(gone);
+  const target = make();
+  n = 0;
+  const off = target.history[listen]!(() => {
+    off();
+    target.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'fresh' } });
+  });
+  target.restoreHistory(source.serializeHistory());
+  expect(target.get(gone)).toBeUndefined();
+  target.undo();
+  target.undo();
+  expect(target.get(gone)?.data.label).toBe('gone');
+});
