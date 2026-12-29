@@ -194,7 +194,11 @@ const EDGE_SLACK_PX = 1e-9;
 
 /** Whether the convex `area`, wound as {@link pointRegionFrame} winds it, holds (x, y). */
 function areaHolds(area: readonly { x: number; y: number }[], x: number, y: number): boolean {
-  return area.length > 2 && area.every((p, i) => {
+  if (!area.length) return false;
+  const xs = area.map((p) => p.x), ys = area.map((p) => p.y);
+  if (x < Math.min(...xs) - EDGE_SLACK_PX || x > Math.max(...xs) + EDGE_SLACK_PX ||
+      y < Math.min(...ys) - EDGE_SLACK_PX || y > Math.max(...ys) + EDGE_SLACK_PX) return false;
+  return area.every((p, i) => {
     const q = area[(i + 1) % area.length]!;
     const ex = q.x - p.x, ey = q.y - p.y;
     return ex * (y - p.y) - ey * (x - p.x) >= -EDGE_SLACK_PX * Math.hypot(ex, ey);
