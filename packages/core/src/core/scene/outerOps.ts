@@ -1,4 +1,3 @@
-import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
 /**
  * Ops built outside the scene and handed to `applyBatch` or `scene.history`.
  *
@@ -7,6 +6,7 @@ import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
  * needs an adapter to replay through: the one it was applied with, or after a
  * reload the one `setHistoryAdapter` supplies.
  */
+import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
 import type { History, Journal, RebuildContext, UnresolvableOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { defaultOpRegistry, type OpRegistry } from 'core/ops/registry';

@@ -1,9 +1,9 @@
-import { appendAll } from '@weasel-js/registry';
 /**
  * The futures a history set aside and the floor beneath its undo stack:
  * keeping a redo stack as a branch, switching between branches, and evicting
  * entries off the bottom along with every branch that forks from them.
  */
+import { appendAll } from '@weasel-js/registry';
 import type { Entry, HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import type { EvictedEntry, HistoryBranch } from './historyTypes';
