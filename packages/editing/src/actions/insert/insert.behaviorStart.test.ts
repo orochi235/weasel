@@ -28,6 +28,26 @@ function start(s: ReturnType<typeof scope>, kind: string, behavior: InsertBehavi
 }
 
 describe('insert: a start a behavior shaped', () => {
+  it('cancels and settles the behaviors if reading the initial frame fails', () => {
+    const s = scope();
+    let armed = false;
+    const endings: string[] = [];
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const invoker = insertAction.invoker;
+    expect(() => invoker.start(s.ctx(0, 0), {
+      params: () => {
+        if (armed) throw new Error('params unavailable');
+        return { kind: 'rect' };
+      },
+      behaviors: [{
+        onStart: () => { armed = true; },
+        onCancel: () => { endings.push('cancel'); },
+        onSettled: () => { endings.push('settled'); },
+      }],
+    })).toThrow('params unavailable');
+    expect(endings).toEqual(['cancel', 'settled']);
+  });
+
   it('is the point a Shift-held line turns about', () => {
     const s = scope();
     const shifted: InsertBehavior<unknown> = {

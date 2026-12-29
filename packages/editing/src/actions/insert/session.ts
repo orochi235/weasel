@@ -186,8 +186,20 @@ export function beginInsert(
     plane: readers.plane,
     descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
   };
-  const startLanding = snap.landingAt(startPoint);
-  const frame: InsertFrame = {
+  try {
+    return { session, readers, frame: initialFrame(session, ctx, startPoint) };
+  } catch (err) {
+    abandonStart({ end: () => snap.close() }, { behaviors, ctx: gestureCtx, hold: undefined });
+    try {
+      restoreSelection(session);
+    } catch { /* Preserve the startup error. */ }
+    throw err;
+  }
+}
+
+function initialFrame(session: InsertSession, ctx: InvocationCtx, startPoint: InsertPoint): InsertFrame {
+  const startLanding = session.snap.landingAt(startPoint);
+  return {
     pointer: { x: ctx.world.x, y: ctx.world.y },
     points: ctx.drag?.points ?? null,
     altHeld: ctx.modifiers.alt,
@@ -195,14 +207,13 @@ export function beginInsert(
     aim: startPoint,
     offset: { x: 0, y: 0 },
     landings: startLanding !== undefined ? { start: startLanding } : {},
-    site: { ...place.site },
+    site: { ...session.place.site },
     origin: startPoint,
     rawStart: { x: ctx.world.x, y: ctx.world.y },
     startMods: snapMods(ctx),
     carried: { x: 0, y: 0 },
     inputs: frameInputs(session, 0),
   };
-  return { session, readers, frame };
 }
 
 /** Snap the insert's start in the container it lands in, and run each behavior's
