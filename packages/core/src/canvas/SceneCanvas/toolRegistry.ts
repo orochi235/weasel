@@ -106,9 +106,10 @@ export function resolveToolRegistry(args: ResolveToolRegistryArgs): Record<strin
  * anything and keeps the tool.
  */
 export function insertsNothing(tool: Tool, builds: (kind: string) => boolean): boolean {
-  const inserts = (tool.bindings ?? []).filter((b: GestureBinding) => b.actionId === 'insert');
-  if (inserts.length === 0) return false;
-  return inserts.every((b) => {
+  const bindings = tool.bindings ?? [];
+  if (bindings.length === 0) return false;
+  return bindings.every((b: GestureBinding) => {
+    if (b.actionId !== 'insert') return false;
     const params = b.opts?.params;
     const kind = typeof params === 'object' && params !== null ? (params as { kind?: unknown }).kind : undefined;
     return typeof kind === 'string' && !builds(kind);

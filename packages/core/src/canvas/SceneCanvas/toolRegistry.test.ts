@@ -142,6 +142,15 @@ describe('resolveToolRegistry', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('tools.toString=true'));
   });
 
+  it('keeps a preset tool with a selection binding and an unavailable insert binding', () => {
+    const own = { ...tool('own'), bindings: [
+      { spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } },
+      { spec: { kind: 'click' }, actionId: 'select' },
+    ] } as Tool;
+    const enabled = resolveFeatures([{ id: 'mine', tools: [own] }]);
+    expect(resolveToolRegistry({ ...args, enabled, insertBuilds: () => false }).own).toBe(own);
+  });
+
   it("leaves out a preset's own tool that inserts nothing, though defaultTools names it", () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const own = { ...tool('own'), bindings: [{ spec: { kind: 'drag' }, actionId: 'insert', opts: { params: { kind: 'widget' } } }] } as Tool;
