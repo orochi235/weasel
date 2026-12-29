@@ -74,9 +74,23 @@ it('refuses a repeated page ID at the second page', () => {
 
 it('refuses nonfinite geometry in a saved document', () => {
   for (const x of [NaN, Infinity, -Infinity]) {
-    expect(() => readEffectDoc({ ...current, places: { a: { x, y: 80 } } }))
-      .toThrow(expect.objectContaining({ path: 'doc.places.a.x' }));
-    expect(() => readEffectDoc({ ...current, labels: { w: { at: 'mid', draggedFrom: { at: x } } } }))
-      .toThrow(expect.objectContaining({ path: 'doc.labels.w.draggedFrom.at' }));
+    const point = { x, y: 80 };
+    const route = { waypoints: [], ends: [{ x: 0, y: 0 }, point] };
+    const fields = [
+      [{ places: { a: point } }, 'places.a.x'],
+      [{ routes: { w: [point] } }, 'routes.w[0].x'],
+      [{ lookRoutes: { rack: { w: route } } }, 'lookRoutes.rack.w.ends[1].x'],
+      [{ lookRoutes: { lanes: { w: { ...route, waypoints: [point] } } } }, 'lookRoutes.lanes.w.waypoints[0].x'],
+      [{ clusterBoxes: { outer: { ...BOXES.outer, x } } }, 'clusterBoxes.outer.x'],
+      [{ labels: { w: { at: { near: point } } } }, 'labels.w.at.near.x'],
+      [{ labels: { w: { at: x } } }, 'labels.w.at'],
+      [{ labels: { w: { at: 'mid', inset: x } } }, 'labels.w.inset'],
+      [{ labels: { w: { at: 'mid', offset: x } } }, 'labels.w.offset'],
+      [{ labels: { w: { at: 'mid', placed: { at: x, offset: 0 } } } }, 'labels.w.placed.at'],
+      [{ labels: { w: { at: 'mid', draggedFrom: { at: 'mid', placed: { at: 0, offset: x } } } } }, 'labels.w.draggedFrom.placed.offset'],
+    ] as const;
+    for (const [patch, path] of fields) {
+      expect(() => readEffectDoc({ ...current, ...patch })).toThrow(expect.objectContaining({ path: `doc.${path}` }));
+    }
   }
 });
