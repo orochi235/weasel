@@ -1,0 +1,225 @@
+{
+ "run": 2482,
+ "areas": [
+  {
+   "area": "core.core.scene.history",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneJournals.ts",
+        "packages/core/src/core/scene/historyFacade.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/historyFacade.ts",
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/historyFacade.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/readOnlyGate.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/depFrame.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/effectivePose.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/fieldEdits.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/frameFixture.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/appliedLog.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/history/src/forks.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/insertLayer.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeFnFields.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/kitRegistry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Adopted journals capture scene writes once | scour | fixed 72cd8e4084",
+       "sha": "72cd8e4084"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Restore reserves IDs before notifying history listeners | scour | fixed 1fea44d6d2",
+       "sha": "1fea44d6d2"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Journal lifecycle callbacks run outside the initiating session | scour | fixed f06d1270c4",
+       "sha": "f06d1270c4"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Document value edits capture the editing session’s selection | scour | fixed 8ea17ff06b",
+       "sha": "8ea17ff06b"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Singular-frame dependency coordinates are documented and tested | scour | fixed 307e5619d0",
+       "sha": "307e5619d0"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Dependency paths include the node’s own turn | scour | fixed 0ab9f94ddd",
+       "sha": "0ab9f94ddd"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Effective paths can read their own committed paths | scour | fixed df2c52585d",
+       "sha": "df2c52585d"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Add and retarget own their dependency lists | scour | fixed 38817bceb3",
+       "sha": "38817bceb3"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Frame assertions compare affine transforms | scour | fixed cb70dca0bc",
+       "sha": "cb70dca0bc"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Batch rollback reverses scene and outside writes in execution order | scour | fixed 961ea1d6d3",
+       "sha": "961ea1d6d3"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Deferred branch eviction notifies history listeners | scour | fixed 26c985ee81",
+       "sha": "26c985ee81"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Delegated root inserts honor the covering layer | scour | fixed ad7d7882e3",
+       "sha": "ad7d7882e3"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Persisted replay preserves envelopes with unregistered derivations | scour | fixed aa2b35c66b",
+       "sha": "aa2b35c66b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Rect envelopes preserve custom pose fields | scour | fixed ce381381b1",
+       "sha": "ce381381b1"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2482-core.core.scene.history-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4052,
+       "total": 4052
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4089592000000002,
+     "minutes": 42.39005
+    }
+   ]
+  }
+ ],
+ "commit": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+ "on": "main",
+ "started": "2026-12-29T08:16:50.653Z"
+}
