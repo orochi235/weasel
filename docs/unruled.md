@@ -11703,3 +11703,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Presentation pages with the same fit
 
 - 2026-12-29 (the ruling's direction, scour fix 2481): the last page reached breaks ties between pages with the same fit or the same best overlap. The live view or its glide target still determines the candidates, and removing a page removes it from consideration (D28).
+
+- 2026-12-29 (the fixer's call): a Playwright suite starting its own server requires a free port and owns its
+  optimizer cache for the invocation. Reusing a listener on the port was the alternative (`apps.draw` D28/D31).
