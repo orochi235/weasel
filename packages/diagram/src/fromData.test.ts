@@ -414,3 +414,11 @@ it('inherits a diagram offset in both layout room and the drawn midpoint label',
   expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ label: expect.objectContaining({ offset: 24 }) })] }), expect.anything());
   expect(specs.find((s) => s.data?.text === 'link')?.data?.diagram).toMatchObject({ label: { offset: 24 } });
 });
+
+it('seeds layout from a persisted route when both ends have positions', () => {
+  const routed = [{ x: 40, y: 50 }];
+  const layout = vi.fn(() => new Map());
+  diagramScene({ nodes: DATA.nodes.map((node) => ({ ...node, at: { x: 0, y: 0 } })),
+    edges: [{ from: 'a', to: 'b', routed }] }, { layout });
+  expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ waypoints: routed })] }), expect.anything());
+});

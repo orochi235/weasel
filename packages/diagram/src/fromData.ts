@@ -72,7 +72,10 @@ function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily:
 
 /** A data edge as layout reads it: its ends, the ports it names, whether its
  *  route is the author's, and the room its label asks for. */
-function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom | null): GraphEdge {
+function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom | null, positioned: boolean): GraphEdge {
+  const trait = dataRouteTraitOf(e, opts);
+  const authored = routeIsAuthored(trait);
+  const waypoints = authored ? e.waypoints : trait.router === 'avoid' ? undefined : e.routed;
   return {
     id: edgeIdOf(e),
     from: e.from,
@@ -80,7 +83,8 @@ function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom
     ...(e.fromPort ? { fromPort: e.fromPort } : {}),
     ...(e.toPort ? { toPort: e.toPort } : {}),
     ...(room !== null ? { label: room } : {}),
-    ...(routeIsAuthored(dataRouteTraitOf(e, opts)) ? { authored: true } : {}),
+    ...(authored ? { authored: true } : {}),
+    ...(positioned && waypoints !== undefined && waypoints.length > 0 ? { waypoints } : {}),
   };
 }
 
@@ -211,7 +215,8 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
       ...(outline !== undefined ? { outline } : {}), ...(margin !== undefined ? { margin } : {}) };
   });
   const rooms = new Map(edges.map((e) => [e, labelRoomOf(e, opts, labelFont, measure)]));
-  const laid = layOut(seeds, edges, clusters, boxes, opts, (e) => rooms.get(e) ?? null);
+  const positioned = new Set(data.nodes.filter((n) => n.at !== undefined).map((n) => n.id));
+  const laid = layOut(seeds, edges, clusters, boxes, opts, positioned, (e) => rooms.get(e) ?? null);
 
   const specs: DiagramSpec[] = [];
   const sizes = new Map(data.nodes.map((n, i) => [n.id, { ...seeds[i]!.bounds, ...(n.at ? { at: n.at } : {}),
@@ -280,6 +285,7 @@ function layOut(
   clusters: readonly ResolvedCluster[],
   boxes: ContainerLayout,
   opts: DiagramSceneOptions,
+  positioned: ReadonlySet<string>,
   room: (e: DataEdge) => EdgeLabelRoom | null,
 ): { placed: Map<string, Rect>; plan: LayoutPlan | null; remapped: ReadonlySet<DataEdge> } {
   const graphClusters: GraphCluster[] = [...clusters.map((g) => ({
@@ -301,14 +307,14 @@ function layOut(
   }
   const remapped = new Set<DataEdge>();
   const graphEdges = edges.flatMap((e): GraphEdge[] => {
-    const edge = graphEdgeOf(e, opts, room(e));
+    const edge = graphEdgeOf(e, opts, room(e), positioned.has(e.from) && positioned.has(e.to));
     const from = boxes.endOf(e.from);
     const to = boxes.endOf(e.to);
     if (from === e.from && to === e.to) return [edge];
     remapped.add(e);
     if (from === to) return [];
     // Its plan is dropped (`mainSpecs` keeps none of it), so its label keeps no room either.
-    const { fromPort: _f, toPort: _t, label: _l, ...rest } = edge;
+    const { fromPort: _f, toPort: _t, label: _l, waypoints: _w, ...rest } = edge;
     return [{ ...rest, from, to, ...(from === e.from && e.fromPort ? { fromPort: e.fromPort } : {}),
       ...(to === e.to && e.toPort ? { toPort: e.toPort } : {}) }];
   });
