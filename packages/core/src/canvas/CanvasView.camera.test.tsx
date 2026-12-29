@@ -118,6 +118,15 @@ describe('<CanvasView> camera', () => {
     expect(camera.getView().x).toBe(50);
   });
 
+  it.each([at(100), () => at(100)])('clamps a held camera when it gains a writer', (view) => {
+    const viewBounds = { x: 0, y: 0, width: 150, height: 100 };
+    const { rerender } = mount({ view, viewBounds });
+    const onViewChange = vi.fn();
+    rerender({ view, viewBounds, onViewChange });
+    rerender({ view, viewBounds, onViewChange });
+    expect(onViewChange.mock.calls.map(([next]) => next.x)).toEqual([50]);
+  });
+
   it('forwards the clamped view of a derived camera once when its rect leaves the bounds, and not again', () => {
     const onViewChange = vi.fn();
     const viewBounds = { x: 0, y: 0, width: 150, height: 100 };
