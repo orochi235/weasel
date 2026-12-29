@@ -85,12 +85,16 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const order = stopOrder(stops);
   const locale = useFieldLocale();
   const position = useMemo(() => new Intl.NumberFormat(locale, POSITION_FORMAT), [locale]);
-  const { selected, select, afterRemoval } = useStopSelection(stops, props.selectedStop, props.onSelectionChange);
+  const reported = useRef<number | undefined>(undefined);
+  const { selected, select, afterRemoval } = useStopSelection(stops, props.selectedStop, props.onSelectionChange && ((index) => {
+    reported.current = index;
+    props.onSelectionChange?.(index);
+  }));
 
   const rootRef = picks.root;
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => trackHandles(trackRef.current);
-  const { focusNext, landing } = useHandleLanding(stops, rootRef, handleEls, select);
+  const { focusNext, landing } = useHandleLanding(stops, rootRef, handleEls, select, props.selectedStop, reported);
 
   // A press on the track or on the opacity has the gradient from the moment it lands, before its drag has moved anything.
   // A typed position is left out: the press that takes its focus is what commits it.
@@ -188,6 +192,8 @@ function useHandleLanding(
   root: RefObject<HTMLDivElement | null>,
   handles: () => HTMLElement[],
   select: (index: number, report?: boolean) => void,
+  controlled: number | undefined,
+  reported: RefObject<number | undefined>,
 ) {
   const landing = useRef(false);
   const focusNext = useFocusAfterCommit(stops, root, (index, how) => {
@@ -195,7 +201,7 @@ function useHandleLanding(
     if (!how.focus) return;
     landing.current = true;
     try { handles()[index]?.focus(); } finally { landing.current = false; }
-  });
+  }, controlled, reported);
   return { focusNext, landing };
 }
 

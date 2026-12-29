@@ -98,6 +98,21 @@ describe('GradientEditor selection', () => {
     expect(handle(2)).toHaveFocus();
   });
 
+  it.each([true, false])('preserves a newer controlled selection through removal (same render: %s)', (together) => {
+    const picks = vi.fn();
+    const commit = vi.fn<(next: Paint) => void>();
+    const editor = (value: Paint, selectedStop: number) => (
+      <GradientEditor value={value} selectedStop={selectedStop} onChange={commit} onSelectionChange={picks} />
+    );
+    const { rerender } = renderWithIcons(editor(THREE, 1));
+    fireEvent.contextMenu(handle(1));
+    const next = commit.mock.calls[0][0];
+    if (!together) rerender(editor(THREE, 2));
+    rerender(editor(next, together ? 1 : 2));
+    expect(picks.mock.calls).toEqual(together ? [] : [[1]]);
+    expect(handle(1)).not.toHaveFocus();
+  });
+
   it('reports the stop an add selects once', () => {
     const picks = vi.fn();
     renderWithIcons(<Owned initial={THREE} picks={picks} />);

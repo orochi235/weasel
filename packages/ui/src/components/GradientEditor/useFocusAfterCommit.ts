@@ -44,12 +44,35 @@ export function useFocusAfterCommit(
   stops: readonly GradStop[],
   root: RefObject<HTMLElement | null>,
   land: (index: number, how: Landing) => void,
+  controlled: number | undefined,
+  reported: RefObject<number | undefined>,
 ) {
   const pending = useRef<Pending | null>(null);
   const intent = useRef<Intent | null>(null);
   const [, settle] = useReducer((n: number) => n + 1, 0);
+  const moved = (picked: number): void => {
+    const want = pending.current;
+    if (!want) return;
+    if (want.removed === undefined || picked === want.removed) {
+      pending.current = null;
+      return;
+    }
+    want.index = picked > want.removed ? picked - 1 : picked;
+    want.how = { focus: false, report: false };
+  };
+  const previous = useRef(controlled);
   useLayoutEffect(() => {
     const want = pending.current;
+    if (controlled !== previous.current) {
+      previous.current = controlled;
+      const echo = controlled === reported.current;
+      reported.current = undefined;
+      if (want && !echo && controlled !== undefined) {
+        if (stops.length === want.from.length) moved(controlled);
+        else pending.current = null;
+      }
+    }
+    if (want !== pending.current) return;
     // A list as long as the one the commit began from is not that commit yet: a caller applying commits one render
     // each shows a typed position, committed just before an added stop, before it shows the stop.
     if (!want || stops.length === want.from.length) return;
@@ -81,15 +104,6 @@ export function useFocusAfterCommit(
       pending.current = { ...want, to };
       settle();
     },
-    moved: (picked: number) => {
-      const want = pending.current;
-      if (!want) return;
-      if (want.removed === undefined || picked === want.removed) {
-        pending.current = null;
-        return;
-      }
-      want.index = picked > want.removed ? picked - 1 : picked;
-      want.how = { focus: false, report: false };
-    },
+    moved,
   };
 }
