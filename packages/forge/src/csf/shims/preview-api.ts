@@ -1,4 +1,4 @@
-import { useCallback, useContext, useInsertionEffect, useRef } from 'react';
+import { useCallback, useContext, useInsertionEffect, useLayoutEffect, useRef } from 'react';
 import { ArgsContext, type ArgsScope, coverOf, type LocalArgs } from '../argsContext';
 import { isConfigArg } from '../configArg';
 import { isPortSafe, sentReplacement } from '../portSafe';
@@ -33,6 +33,8 @@ export function useArgs(): [
 ] {
   const scope = useContext(ArgsContext);
   if (!scope) throw new Error('useArgs must be called inside a CSF story loaded by forge');
+  const { reportArgsUse } = scope;
+  useLayoutEffect(() => { reportArgsUse(); }, [reportArgsUse]);
   const committed = useRef(scope);
   useInsertionEffect(() => { committed.current = scope; }, [scope]);
   const updateArgs = useCallback((patch: Args) => {

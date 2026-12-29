@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type ReactNode,
   type SetStateAction,
+  useCallback,
   useContext,
   useLayoutEffect,
   useRef,
@@ -130,6 +131,7 @@ interface StoryLocals {
   story: string;
   local: LocalArgs;
   pending: Map<string, string[]>;
+  reportArgsUse: ArgsScope['reportArgsUse'];
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
 
@@ -155,11 +157,14 @@ function Scoped({
   const [pending] = useState(() => new Map<string, string[]>());
   const owns = outer?.story !== id;
   const previous = useRef(config);
-  const shared = owns ? { story: id, local, pending, setLocal } : outer;
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
   const [render] = useState(() => ({}));
+  const reportArgsUse = useCallback(() => {
+    if (reports) holder.reportArgsUse(trialId, render);
+  }, [reports, holder, trialId, render]);
+  const shared = owns ? { story: id, local, pending, reportArgsUse, setLocal } : outer;
   useLayoutEffect(() => {
     if (reports) holder.report(trialId, render, local);
   }, [reports, trialId, render, local, holder]);
@@ -199,6 +204,15 @@ function Scoped({
     { value: shared },
     createElement(ArgsContext.Provider, { value: scope }, createElement(Call, { fn: () => fn(context) })),
   );
+}
+
+function implicitControls(
+  inferred: Record<string, ArgType> | undefined, args: Args, explicit: Record<string, ArgType>,
+): Record<string, ArgType> {
+  return Object.fromEntries(Object.entries(inferred ?? {}).filter(([key]) => {
+    const own = getOwn(explicit, key);
+    return !Object.hasOwn(args, key) && own?.control === undefined && own?.options === undefined && own?.type === undefined;
+  }));
 }
 
 function orderedExports(mod: Record<string, unknown>): [string, unknown][] {
@@ -241,9 +255,9 @@ export function loadCsfModule(
     const parameters = combineParameters(projectParameters, meta.parameters, spec.parameters);
     const matchers = (parameters.controls as { matchers?: ControlMatchers } | undefined)?.matchers;
     const render = spec.render ?? meta.render;
-    // A render that takes no args draws the same thing whatever a prop's control says.
-    const fromProps = render === undefined || takesArgs(render) ? propArgTypes : undefined;
-    const argTypes = combineParameters(fromProps, meta.argTypes, spec.argTypes) as Record<string, ArgType>;
+    const explicit = combineParameters(meta.argTypes, spec.argTypes) as Record<string, ArgType>;
+    const implicit = render && !takesArgs(render) ? implicitControls(propArgTypes, args, explicit) : undefined;
+    const argTypes = combineParameters(implicit ?? propArgTypes, explicit) as Record<string, ArgType>;
     const holder = createLocalsHolder();
     const storyGlobals = { ...meta.globals, ...spec.globals };
     const globalAnswers = createGlobalAnswers(holder, storyGlobals);
@@ -251,6 +265,9 @@ export function loadCsfModule(
       args, argTypes, isPlainObject(matchers) ? matchers : {},
       (config, trialId) => appliedLocal(holder.current(trialId), config),
       globalAnswers.read,
+      implicit && ((key) => Object.hasOwn(implicit, key)
+        ? (_config, asker) => holder.hasReadArgs(asker?.trialId ?? null)
+        : undefined),
     );
     const choices = argChoices(argTypes);
     const defaults = config.defaults() as Args;
@@ -278,7 +295,7 @@ export function loadCsfModule(
         id,
         config: ctx.config as Args,
         holder,
-        build: ({ local, pending, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+        build: ({ local, pending, reportArgsUse, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
           const context = csfContext(ctx.config, ctx.globals, local);
           const scope: ArgsScope = {
             args: context.args,
@@ -286,6 +303,7 @@ export function loadCsfModule(
             defaults,
             original: args,
             pending,
+            reportArgsUse,
             encode: (key, value) => choiceLabel(getOwn(choices, key), value),
             setConfig: ctx.setConfig,
             setLocal,

@@ -351,6 +351,7 @@ export function argsToSchema(
   matchers: ControlMatchers = {},
   local?: (config: Record<string, unknown>, trialId: string | null) => Readonly<Record<string, unknown>>,
   readGlobal?: ArgReader,
+  visibility?: (key: string) => ConfigPredicate | undefined,
 ): ConfigSchema<unknown> {
   const nodes: Record<string, Leaf> = {};
   const choices = argChoices(argTypes);
@@ -382,7 +383,11 @@ export function argsToSchema(
     if (argType?.description) node = node.describe(argType.description);
     if (argType?.name) node = node.label(argType.name);
     const shownWhen = argType?.if ? conditionOf(argType.if, read, readGlobal) : null;
-    if (shownWhen) node = node.showIf(shownWhen);
+    const visible = visibility?.(key);
+    if (visible) node = node.showIf((config, asker) =>
+      visible(config, asker) && (shownWhen?.(config, asker) ?? true),
+    );
+    else if (shownWhen) node = node.showIf(shownWhen);
     setOwn(nodes, key, node);
   }
   return f.schema(nodes as ConfigShape);

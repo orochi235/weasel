@@ -26,6 +26,8 @@ export const appliedLocal = (local: LocalArgs, config: Args): Args =>
 export interface LocalsHolder {
   current(trialId: string | null): LocalArgs;
   subscribe(trialId: string | null, listener: () => void): () => void;
+  hasReadArgs(trialId: string | null): boolean;
+  reportArgsUse(trialId: string | null, render: object): void;
   /** Records what `render` holds for `trialId`; a render gone from the page takes its args with it through `drop`. */
   report(trialId: string | null, render: object, local: LocalArgs): void;
   /** Forgets the args reported by `render`. */
@@ -36,6 +38,7 @@ const NO_LOCALS: LocalArgs = {};
 
 export function createLocalsHolder(): LocalsHolder {
   const held = new Map<string | null, Map<object, LocalArgs>>();
+  const readers = new Map<string | null, Set<object>>();
   const changed = createKeyedEmitter<string | null>();
   const current = (trialId: string | null): LocalArgs => Array.from(held.get(trialId)?.values() ?? []).at(-1) ?? NO_LOCALS;
   const replace = (trialId: string | null, render: object, local: LocalArgs) => {
@@ -45,14 +48,28 @@ export function createLocalsHolder(): LocalsHolder {
     if (Object.keys(local).length > 0) renders.set(render, local);
     if (renders.size === 0) held.delete(trialId);
     else held.set(trialId, renders);
-    if (current(trialId) !== before) changed.emit(trialId);
+    return current(trialId) !== before;
   };
   return {
     current,
     subscribe: changed.subscribe,
-    report: replace,
+    hasReadArgs: (trialId) => readers.has(trialId),
+    reportArgsUse(trialId, render) {
+      const active = readers.get(trialId);
+      if (active) active.add(render);
+      else {
+        readers.set(trialId, new Set([render]));
+        changed.emit(trialId);
+      }
+    },
+    report(trialId, render, local) {
+      if (replace(trialId, render, local)) changed.emit(trialId);
+    },
     drop(trialId, render) {
-      replace(trialId, render, NO_LOCALS);
+      const active = readers.get(trialId);
+      const stoppedReading = active?.delete(render) && active.size === 0;
+      if (stoppedReading) readers.delete(trialId);
+      if (replace(trialId, render, NO_LOCALS) || stoppedReading) changed.emit(trialId);
     },
   };
 }
@@ -69,6 +86,7 @@ export interface ArgsScope {
   /** The trial's config as it stands. An `undefined` key means the story's own arg. */
   config: Args;
   defaults: Args;
+  reportArgsUse: () => void;
   /** The story's own args, before config and the frame-local ones. */
   original: Args;
   /** What each key was sent that `config` has yet to answer, oldest first, as {@link coverOf} records it. */
