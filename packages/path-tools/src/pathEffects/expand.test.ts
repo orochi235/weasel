@@ -4,7 +4,7 @@ import { type ActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@w
 import { type AnyNode, asNodeId, createScene, PATH_EFFECT_DERIVATIONS, pathEffectNode, type PathEffect, pathFromParts, type RectPose, withPathEffectsRegistry } from '@weasel-js/core';
 import { expandPathEffectAction } from './actions';
 
-const RED = { paint: { kind: 'solid', color: '#f00' } };
+const RED = { paint: { kind: 'solid', color: '#f00' } } as const;
 const ROUGH: PathEffect = { kind: 'roughen', size: 1, detail: 1, seed: 1 };
 const PEN = { paint: { kind: 'solid', color: '#00f' }, width: 3 };
 

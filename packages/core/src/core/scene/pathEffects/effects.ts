@@ -143,8 +143,8 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return each((path) => puckerBloatPath(path, center ? { ...effect, center } : effect));
     }
   }
-  const path = b?.world;
-  if (path == null) return null;
+  if (!b || b.world === null) return null;
+  const path = b.world;
   switch (effect.kind) {
     case 'tween': {
       const spine = sources[2]?.world;
