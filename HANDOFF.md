@@ -36,19 +36,24 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
-## GitHub CI on Linux: the last 9 failures are fixed and pushed, CI still running (2026-12-28, msb account)
+## GitHub CI on Linux: the first fix broke 9 other tests; the second is being verified (2026-12-28, msb account)
 
-Mike, word for word, 2026-12-27 ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual Regression on a
-push to `main` (`gh run list -R orochi235/weasel --branch main`): 9 in 5 files in run 52335051315, with Visual Regression passing. All 9 were
-reproduced in CI's container and pass there with `b6f1e3a3b8`, pushed on 2026-12-28; its message gives each cause.
-Visual Regression passed on `3b6fa9c69f`, which has it; CI there is run 52428906578. The P2 "GitHub CI's `test:browser` step" entry
-in `docs/TODO.md` closes when a push passes both workflows. The step had been hiding every post-build check after it, so read those too.
+**Mike, word for word, 2026-12-28 ~22:20: "yes, push main once it's green"** (kouhai t-1605). Green is both runs below. Then: merge `ci-linux-2` into `main`
+(`git merge ci-linux-2`; two commits, tests and `vitest.config.ts` only), push, and read CI and Visual Regression on the pushed commit.
 
-**Reproducing on Linux:** on studio, `~/weasel-ci-linux/try.sh <name> <test files…>` applies `patches/<name>.diff` to `main` in the running container
-`wl` and runs the browser project on those files, in about 25 s. Its `main` is `src.git`, at `99ce4696d6`. Remove `wl` and the `weasel-linux` volume
-once CI passes.
+- **What it fixes:** `test:browser` in CI run 52427859695 failed 17 tests, 9 of them because `b6f1e3a3b8` had turned font hinting off for every browser
+  test. The commit messages on `ci-linux-2` give each cause. A PDF test that timed out in run 52428906578 is fixed on `main` (`35d28caf64`).
+- **Run 1, Linux, the whole browser project:** `~/.local/state/weasel-promote/ci2-linux-full.log` ends with `FULL_ENDED`, but `tryw.sh` always exits 0, so read
+  `Test Files` in studio's `~/weasel-ci-linux/full.log`. The 9 riskiest files already pass there (238 tests).
+- **Run 2, a Mac:** `~/.local/state/weasel-promote/ci2-mac.log`, the 5 changed or affected files, `lint`, and `typecheck`, at `c31b624a74`. The later commit
+  only widens a delay in `smilChromium.browser.test.ts`.
+- **The number to move:** failing tests in `test:browser` and Visual Regression on a push to `main`: 17 at `1ec77f70f8`, with Visual Regression passing. The P2
+  entry in `docs/TODO.md` closes when a push passes both workflows; the step had been hiding every check after it, so read those too.
+- **Lesson:** a change to the browser project's flags needs the whole project run on Linux, not only the tests it was made for.
 
-**An `onto do` log goes outside the tree:** one written inside it changes during the upload, and the node refuses it with a hash mismatch.
+**Reproducing on Linux:** on studio, `W=5 ~/weasel-ci-linux/tryw.sh <name> [test files…]` applies `patches/<name>.diff` (a diff from `99ce4696d6`, the container's
+`main`) in the container `wl` and runs the browser project; one at a time, as each resets the checkout. `docker update --cpus 1 wl` makes it as slow as GitHub's
+runner; put it back to 5. Remove `wl` and the `weasel-linux` volume once CI passes.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 
