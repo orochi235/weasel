@@ -196,7 +196,8 @@ export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): 
   const paint = field === 'text'
     ? colorTextNodesOf(scene, id, state, 'text', diagramThemeOf(scene)).map((t) => (scene.get(t as never)!.data as Data).fill)[0]
     : (node!.data as Data)[field];
-  const color = paint?.paint?.color ?? (field === 'text' ? (node!.data as Data).diagram?.textColor : undefined);
+  const held = field === 'text' ? (node!.data as Data).diagram?.textColor : undefined;
+  const color = held ?? paint?.paint?.color;
   return typeof color === 'string' ? color : undefined;
 }
 
@@ -230,8 +231,7 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
       const data = scene.get(id as never)!.data as Data;
       const own = state.own.includes(field) ? state.own : [...state.own, field];
       const reached = colorTextNodesOf(scene, id, state, field, theme);
-      // A shape with no row its text color reaches holds the color on its trait, to be read back.
-      const held = field === 'text' && state.kind === 'shape' && reached.length === 0 ? { textColor: color } : {};
+      const held = field === 'text' ? { textColor: color } : {};
       const next = withTrait(data, { ...data.diagram, ownStyle: own, ...held });
       if (field === 'stroke' && data.stroke === undefined) next.stroke = strokeIn(themeLine(theme, state.kind, state.role), color);
       else if (field !== 'text') next[field] = painted(data[field], color);
@@ -265,7 +265,8 @@ export function setDiagramFontSize(
       if (state === null || !diagramTextEditable(scene, id, 'size')) continue;
       if (state.kind === 'shape' && bodyRelayoutLocked(scene as unknown as RelayoutScene, id)) continue;
       const data = scene.get(id as never)!.data as Data;
-      if (!state.ownFont.includes('size')) scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont: [...state.ownFont, 'size'] }) });
+      const ownFont = state.ownFont.includes('size') ? state.ownFont : [...state.ownFont, 'size'];
+      scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont, textSize: size }) });
       const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;
       for (const t of textNodesOf(scene, id, state.kind)) {
         const { [UNCLAMPED_FONT_SIZE]: _, ...text } = scene.get(t as never)!.data as Data & { style?: Record<string, unknown> };

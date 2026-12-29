@@ -11715,3 +11715,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (scour fix 2503): Applying a theme supplied in code rejects invalid values with a RangeError before
   writing to the scene. Resolving a missing default role from a theme supplied in code names the theme and role in
   a RangeError. A document reader still falls back when its saved theme is invalid.
+
+- 2026-12-29 (scour fix 2503): A shape or connector stores its authored text values on its own trait. Text skipped
+  while locked takes the stored value on the next theme apply after it unlocks. A connector's new middle label
+  takes its stored text color and size, and export reads the stored color even when no body row draws it.

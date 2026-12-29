@@ -78,8 +78,10 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const ownSize = Array.isArray(trait.ownFont) && trait.ownFont.includes('size');
   const themed = dataNodeStyle({ style: trait.style as string | undefined }, theme);
   const fill = colorOf(data.fill);
+  const held = Array.isArray(trait.ownStyle) && trait.ownStyle.includes('text') && typeof trait.textColor === 'string'
+    ? trait.textColor : undefined;
   const colors = ownColors<NodeStyle>({
-    fill, stroke: colorOf(data.stroke), text: colorOf(dataOf(rows.find((r) => !isHeader(r))).fill) ?? (trait.textColor as string | undefined),
+    fill, stroke: colorOf(data.stroke), text: held ?? colorOf(dataOf(rows.find((r) => !isHeader(r))).fill),
     strokeWidth: data.stroke?.width as number | undefined, dash: data.stroke?.dash as number[] | undefined,
     header: colorOf(data.headerFill), headerText: colorOf(dataOf(rows.find(isHeader)).fill),
   }, {
@@ -182,7 +184,7 @@ export function readEdge(
   const stroke = dataOf(node).stroke;
   const themed = dataEdgeStyle({ style: trait.style }, theme);
   const colors = ownColors<EdgeStyle>({
-    stroke: colorOf(stroke), label: label === undefined ? undefined : colorOf(dataOf(label).fill),
+    stroke: colorOf(stroke), label: (trait.ownStyle?.includes('text') ? trait.textColor : undefined) ?? colorOf(dataOf(label).fill),
     width: stroke?.width as number | undefined, dash: stroke?.dash as number[] | undefined, trim: stroke?.trim as EdgeStyle['trim'],
     markerStart: (stroke?.markerStart ?? null) as EdgeStyle['markerStart'], markerEnd: (stroke?.markerEnd ?? null) as EdgeStyle['markerEnd'],
   }, {

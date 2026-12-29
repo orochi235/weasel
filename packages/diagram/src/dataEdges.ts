@@ -117,6 +117,7 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
           ...(laidOut ? { laidOut: waypoints } : {}),
           ...(e.style !== undefined ? { style: e.style } : {}),
           ...ownEdgeStyle(e.colors),
+          ...(e.colors?.label !== undefined ? { textColor: e.colors.label } : {}),
           ...(split !== undefined ? { offPage: split } : {}),
         },
         stroke: edgeStrokeOf(style),

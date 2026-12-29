@@ -6,7 +6,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import type { EdgeHop } from './hops/types';
 import type { OffPageSplit } from './offPage/trait';
-import type { LineField, StyleField } from './theme/styleField';
+import type { FontField, LineField, StyleField } from './theme/styleField';
 
 /** Where an edge attaches at one end. */
 export interface EdgeEnd {
@@ -53,6 +53,10 @@ export interface DiagramEdge {
   style?: string;
   /** The colors the author set by hand, which a theme leaves as they are. */
   ownStyle?: readonly StyleField[];
+  ownFont?: readonly FontField[];
+  /** Authored label color and size, shared by all labels on this connector. */
+  textColor?: string;
+  textSize?: number;
   /** The parts of its line and ends the author set by hand, which a theme leaves as they are. */
   ownLine?: readonly LineField[];
 }
