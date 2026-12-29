@@ -132,7 +132,7 @@ export function readEffectDoc(value: unknown): EffectDoc {
   doc(named, 'doc');
   const parsed = named as EffectDoc;
   const pageIds = new Set<string>();
-  getOwn(parsed, 'pages')?.forEach(({ id }, index) => {
+  parsed.pages?.forEach(({ id }, index) => {
     if (pageIds.has(id)) fail(`doc.pages[${index}].id`, 'duplicates a page ID');
     pageIds.add(id);
   });
