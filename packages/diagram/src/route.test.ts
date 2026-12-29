@@ -36,7 +36,7 @@ describe('layered routes', () => {
     const labeled: DataEdge = { from: 'a', to: 'b', label: 'then' };
     const data: DiagramData = { ...chain, edges: [labeled, chain.edges[1]!] };
     const label = diagramScene(data).find((s) => s.id === `${edgeIdOf(labeled)}/label`)!;
-    expect((label.data!.diagram as { label: unknown }).label).toEqual({ at: roomOf(data, labeled), offset: 9 });
+    expect((label.data!.diagram as { label: unknown }).label).toEqual({ at: roomOf(data, labeled), offset: 9, inherited: true });
     expect(traitOf(data, labeled).waypoints).toHaveLength(2);
   });
 
