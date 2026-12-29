@@ -163,7 +163,7 @@ function createOutlineFace(
     kernOf(left: number, right: number): number {
       const l = glyphIndexOf(left);
       const r = glyphIndexOf(right);
-      return l && r ? kern(l, r) / upem : 0;
+      return l && r ? kern(l, r, left, right) / upem : 0;
     },
     glyphD(cp: number): string | null {
       const index = glyphIndexOf(cp);

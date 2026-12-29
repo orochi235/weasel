@@ -11052,6 +11052,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2200): a font whose default LangSys tables name a `kern` feature that
   lists no lookups, as a feature variation can make it, kerns nothing. Reading its legacy `kern` table, as for a font
   with no `kern` feature, was the alternative (`font.outline.tables~b1` D22, D29).
+- 2026-12-28 (the ruling's direction, scour fix 2437): a default LangSys with an empty kern feature disables
+  kerning for its script even when other scripts have live lookups. The first non-Common, non-Inherited character
+  identifies the pair's script. An empty DFLT feature applies the same rule to scripts absent from the ScriptList.
+  Two shared characters retain the lookup order and fall-through (D35).
+
 - 2026-12-27 (the ruling's direction, scour fix 2200): a GPOS pair subtable whose header sizes a PairSet list or class
   matrix past the end of the table is passed over whole, the pairs that could be read included, and a font with no other
   is kerned by its legacy `kern` table (`font.outline.tables~b1` D24).

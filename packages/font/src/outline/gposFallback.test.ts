@@ -30,11 +30,15 @@ function pairOf(first: number, second: number, value: number): number[] {
 }
 
 /**
- * A GPOS whose `latn` default LangSys names the first of two `kern` features, the second named by nothing. The first
+ * A GPOS whose `latn` default LangSys names the first of two `kern` features, the second named by DFLT if requested. The first
  * lists `first`, the second lookup 0, which holds `subtable`; `variations` replaces the first by one listing none.
  */
-function twoKernFeatures(first: number[], subtable: number[], variations: boolean): number[] {
-  const scriptList = [...u16(1), 0x6c, 0x61, 0x74, 0x6e, ...u16(8), ...u16(4), ...u16(0), ...u16(0), ...u16(0xffff), ...u16(1), ...u16(0)];
+function twoKernFeatures(first: number[], subtable: number[], variations: boolean, dflt = false): number[] {
+  const script = (feature: number) => [...u16(4), ...u16(0), ...u16(0), ...u16(0xffff), ...u16(1), ...u16(feature)];
+  const latn = [0x6c, 0x61, 0x74, 0x6e];
+  const scriptList = dflt
+    ? [...u16(2), 0x44, 0x46, 0x4c, 0x54, ...u16(14), ...latn, ...u16(26), ...script(1), ...script(0)]
+    : [...u16(1), ...latn, ...u16(8), ...script(0)];
   const firstFeature = [...u16(0), ...u16(first.length), ...first.flatMap(u16)];
   const featureList = [
     ...u16(2), ...KERN, ...u16(14), ...KERN, ...u16(14 + firstFeature.length),
@@ -62,6 +66,15 @@ describe('a default LangSys whose kern feature lists no lookups', () => {
   it('kerns by the lookups the feature lists until a feature variation empties it', async () => {
     expect(await kernsAV(twoKernFeatures([0], sub, false))).toBe(-50);
     expect(await kernsAV(twoKernFeatures([0], sub, true))).toBe(0);
+  });
+
+  it('disables Latin pairs at the varied instance while keeping DFLT kerning for Cyrillic', () => {
+    const bytes = sfntWithGpos(twoKernFeatures([0], pairPos(2, -50), true, true));
+    const kern = gposPairKerning(bytes)!;
+    expect(kern(1, 2, 0x410, 0x412)).toBe(-50);
+    expect(kern(1, 2, A, V)).toBe(0);
+    expect(kern(1, 2, 0x28, V)).toBe(0);
+    expect(kern(1, 2, 0x28, 0x29)).toBe(-50);
   });
 
   it('kerns nothing, by an unused kern feature or by the legacy table', async () => {
