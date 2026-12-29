@@ -416,16 +416,16 @@ describe('useArgs with values that cannot cross the port', () => {
       return null;
     } });
     const { replace, port } = mount(story);
-    replace({ ...port.config, label: 'B', extra: 7 });
+    replace({ ...port.config, label: 'B', n: 2, extra: 7 });
     act(() => {
-      first?.[1]({ label: 'B' });
-      expect(scope!.pending.size).toBe(0);
+      first?.[1]({ n: 2 });
+      expect.soft(scope!.pending.size).toBe(0);
     });
     const callback = () => 'B';
     act(() => first?.[1]({ label: callback }));
-    expect(captured?.[0].label).toBe(callback);
+    expect.soft(captured?.[0].label).toBe(callback);
     act(() => first?.[2]());
-    expect(port.config.extra).toBeUndefined();
+    expect.soft(port.config.extra).toBeUndefined();
     expect(captured?.[0].label).toBe('x');
   });
 
@@ -454,7 +454,7 @@ describe('useArgs with values that cannot cross the port', () => {
     }, 'Auto');
     const { port, unmount } = mount(story!, undefined, { async: true });
     act(() => captured?.[1]({ button: { label: 'close' } }));
-    expect(captured?.[0].button).toEqual({ label: 'open', callback: original });
+    expect.soft(captured?.[0].button).toEqual({ label: 'open', callback: original });
     await flush();
     expect(captured?.[0].button).toEqual({ label: 'close' });
     unmount();
