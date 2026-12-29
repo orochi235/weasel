@@ -36,7 +36,7 @@ export interface LocalsHolder {
 
 const NO_LOCALS: LocalArgs = {};
 
-export function createLocalsHolder(): LocalsHolder {
+export function createLocalsHolder(trackArgsUse = false): LocalsHolder {
   const held = new Map<string | null, Map<object, LocalArgs>>();
   const readers = new Map<string | null, Set<object>>();
   const changed = createKeyedEmitter<string | null>();
@@ -55,6 +55,7 @@ export function createLocalsHolder(): LocalsHolder {
     subscribe: changed.subscribe,
     hasReadArgs: (trialId) => readers.has(trialId),
     reportArgsUse(trialId, render) {
+      if (!trackArgsUse) return;
       const active = readers.get(trialId);
       if (active) active.add(render);
       else {

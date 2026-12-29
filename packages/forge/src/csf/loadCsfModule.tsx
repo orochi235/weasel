@@ -241,7 +241,7 @@ function loadCsfStory(
   const explicit = combineParameters(meta.argTypes, spec.argTypes) as Record<string, ArgType>;
   const implicit = render && !takesArgs(render) ? implicitControls(propArgTypes, args, explicit) : undefined;
   const argTypes = combineParameters(implicit ?? propArgTypes, explicit) as Record<string, ArgType>;
-  const holder = createLocalsHolder();
+  const holder = createLocalsHolder(implicit !== undefined && Object.keys(implicit).length > 0);
   const storyGlobals = { ...meta.globals, ...spec.globals };
   const globalAnswers = createGlobalAnswers(holder, storyGlobals);
   const config = argsToSchema(
