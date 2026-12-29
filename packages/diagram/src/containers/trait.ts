@@ -5,7 +5,6 @@
 import type { ClusterInset } from '../cluster';
 import type { Outline } from '../outline';
 import { DIAGRAM_TRAIT_KEY } from '../trait';
-import type { SavedNode } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 
 /** Which kind of region a container is. */
@@ -103,13 +102,6 @@ export function regionTitleId<T extends string>(
   scene: { childrenOf(id: never): readonly T[]; get(id: never): { data: unknown } | undefined }, region: string,
 ): T | undefined {
   return findRegionTitle(region, scene.childrenOf(region as never), (id) => id, (id) => scene.get(id as never)?.data);
-}
-
-/** Give saved titles the same structural association as newly built titles. */
-export function upgradeRegionTitle(node: SavedNode): SavedNode {
-  const data = node.data as { text?: unknown; regionTitle?: unknown } | null | undefined;
-  if (node.parent == null || node.id !== titleIdOf(node.parent) || node.pickable !== false || typeof data?.text !== 'string' || data.regionTitle === true) return node;
-  return { ...node, data: { ...data, regionTitle: true } };
 }
 
 /** The header strip of a container at `bounds`; null with no header. */

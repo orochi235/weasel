@@ -14,7 +14,7 @@
  * Arrowheads are not here. They are stroke markers, the same
  * `markerStart` / `markerEnd` any other stroke carries.
  */
-import { upgradeRegionTitle } from './containers/trait';
+import { upgradeRegionTitle } from './containers/regionTitleUpgrade';
 import {
   PathBuilder,
   polylineFromPoints,
