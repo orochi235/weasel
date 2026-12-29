@@ -76,7 +76,7 @@ export type PrefDottedHead<K> = K extends `${infer H}.${string}` ? H : never;
  *  `fromScalar` takes), and a union one variant's fields
  *  under that variant's tag — where the schema keeps `tag` a literal
  *  (`tag: 'type' as const`); one widened to `string` is typed by its default.
- *  A boolean or an enum with an `encoding` holds what its `write` stores.
+ *  A boolean, enum, or number with an `encoding` holds what its `write` stores.
  *  Any leaf may also hold `undefined` where it reads that unset: a `clearable`
  *  one, one with an `encoding`, which holds nothing at its default, a number or enum that can default to `undefined`, or one opting into `auto` with no
  *  `auto.value`, which reads `undefined` while auto. */
@@ -85,7 +85,7 @@ export type PrefValueOf<L> = PrefHeldValueOf<L> | PrefUnsetValueOf<L>;
 /** `undefined` where the leaf `L` can read that with nothing set, beyond its kind's own value type. */
 export type PrefUnsetValueOf<L> =
   | (L extends { clearable: true } ? undefined : never)
-  | (L extends { kind: 'boolean' | 'enum'; encoding: object } ? undefined : never)
+  | (L extends { kind: 'boolean' | 'enum' | 'number'; encoding: object } ? undefined : never)
   | (L extends { auto: infer A extends object } ? (A extends { value: infer V } ? Extract<V, undefined> : undefined) : never)
   | (L extends { kind: 'enum' | 'number'; default: infer D } ? Extract<D, undefined> : never);
 
@@ -95,7 +95,7 @@ export type PrefTagValue<T extends string, V> =
 
 /** What the leaf `L` holds when set: {@link PrefValueOf} without what it reads unset. */
 export type PrefHeldValueOf<L> =
-  L extends { kind: 'boolean' | 'enum'; encoding: { write: (...args: never) => infer W } } ? W
+  L extends { kind: 'boolean' | 'enum' | 'number'; encoding: { write: (...args: never) => infer W } } ? W
   : L extends { kind: 'number' } ? number
   : L extends { kind: 'boolean' } ? boolean
   : L extends { kind: 'string' | 'field' } ? string

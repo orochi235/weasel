@@ -14,10 +14,17 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { DrawnBoxes } from 'interactions/actions/drawnBoxes';
-import type { NodeAtPointDep, ViewApi } from 'interactions/actions/depSchema';
+import type { ColorAtDep, NodeAtPointDep, ViewApi } from 'interactions/actions/depSchema';
 import type { SnapDep } from 'interactions/actions/snapDep';
 import type { View } from 'core/viewport/view';
+import type { LayerSampleArgs } from './layerSample';
 import { useSnapDepSource } from './deps/snap';
+
+const sample = vi.hoisted(() => vi.fn<(args: LayerSampleArgs) => string>(() => '#336699'));
+vi.mock('./layerSample', () => ({ createLayerSampler: () => ({ sample, dispose: () => {} }) }));
+
+const blue = { id: 'scene:blue', label: 'Blue', draw: () => [] };
+const red = { id: 'scene:red', label: 'Red', draw: () => [] };
 
 const LEFT = 10;
 const TOP = 20;
@@ -30,7 +37,7 @@ beforeAll(() => {
   proto.getContext = vi.fn(() => null);
 });
 
-function mount(options: { brought?: { nodeAtPoint: NodeAtPointDep } } = {}) {
+function mount(options: { brought?: { nodeAtPoint?: NodeAtPointDep; colorAt?: ColorAtDep } } = {}) {
   let registry!: ViewRegistry;
   const asked: unknown[] = [];
   const boxesFor: (ViewApi | undefined)[] = [];
@@ -48,10 +55,10 @@ function mount(options: { brought?: { nodeAtPoint: NodeAtPointDep } } = {}) {
       return r.attachSurface({
         view: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }),
         dims: () => ({ width: 300, height: 200 }),
-        layers: () => [],
+        layers: () => [red, blue],
         requestRedraw: () => {},
         pressIn: () => null, pressAt: () => null,
-        claimsAbove: () => false, painted: (layers) => layers,
+        claimsAbove: () => false, painted: () => registry.list().filter((reg) => reg.paint).map((reg) => reg.layer),
         clientToWorld: (x, y) => [(x - LEFT) / 2, (y - TOP) / 2],
         chromeState: () => ({
           selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
@@ -62,6 +69,7 @@ function mount(options: { brought?: { nodeAtPoint: NodeAtPointDep } } = {}) {
     return null;
   }
   const inputs = {
+    sampling: { dpr: 2, sampleLayers: undefined, documentLayers: () => [red, blue] },
     adapter: undefined,
     geometry: AUTO_POSE_DESCRIPTOR as never,
     boundsOf: undefined,
@@ -78,7 +86,7 @@ function mount(options: { brought?: { nodeAtPoint: NodeAtPointDep } } = {}) {
         <ViewInputsProvider value={inputs as never}>
           <Surface />
           <CanvasView
-            id="inset" bounds={INSET} defaultView={INSET_VIEW}
+            id="inset" bounds={INSET} defaultView={INSET_VIEW} layerVisibility={{ [red.id]: false }}
             {...(options.brought ? { deps: options.brought } : {})}
           />
         </ViewInputsProvider>
@@ -101,6 +109,19 @@ describe('deps an action reads in an inset view', () => {
   it('lets a nodeAtPoint the view brings, a 3D host\'s projection, win', () => {
     const own: NodeAtPointDep = () => 'projected' as never;
     expect(mount({ brought: { nodeAtPoint: own } }).view().nodeAtPoint).toBe(own);
+  });
+
+  it('samples a view-local pixel using the inset camera and its visible document layers', () => {
+    const t = mount();
+    expect(t.view().colorAt!({ x: 50, y: 50 })).toBe('#336699');
+    expect(sample).toHaveBeenLastCalledWith(expect.objectContaining({
+      layers: [blue],
+      view: INSET_VIEW,
+      dims: { width: INSET.width, height: INSET.height, dpr: 2 },
+      point: { x: 50, y: 50 },
+    }));
+    const own = () => '#ff0000';
+    expect(mount({ brought: { colorAt: own } }).view().colorAt).toBe(own);
   });
 
   it('places a world point of the inset on screen as the inverse of its client map', () => {

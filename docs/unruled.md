@@ -11663,3 +11663,20 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction, scour fix 2482): A derivation in a singular frame reads dependencies in
   that frame as stored. Dependencies from other frames are read in world coordinates (D45).
+## Page run origins
+
+- 2026-12-29 (the ruling's direction): the run's pose determines where its pages start. Scene writes refuse
+  an origin in page run metadata. A saved origin in that field is dropped on load with a warning
+  (core.core.pages~b1 D32).
+- 2026-12-29 (the ruling's direction): a run frames the union of its pages even when a negative gap places
+  later pages before the first. Layout edits retain the layout origin, which is recovered from the run's
+  bounds and the page offsets (core.core.pages~b1 D24).
+## Overlapping timeline exports
+
+- 2026-12-29 (scour fix 2477): Concurrent frame exports of the same timeline sample from the first export's
+  playback state. The last export to finish restores that state and resumes playback if it was playing.
+
+## View layer order and markers
+
+- 2026-12-29 (scour fix 2477): A view's explicit layer order includes its marker layers by ID. An unlisted marker
+  neither draws nor takes input in that view.

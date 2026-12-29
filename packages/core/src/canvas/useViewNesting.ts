@@ -4,11 +4,11 @@
  * paint. Without a `parent` the frame is the surface's.
  */
 import { useCallback, useRef, useMemo } from 'react';
-import type { Dims, RenderLayer } from 'core/layers/render';
+import { paintedLayers, type Dims, type RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
-import { sceneLayerKey, sceneLayerRank, sceneLayerRanks, viewPaintedLayers } from './sceneLayerPaint';
+import { sceneCarrierId, sceneLayerRank, sceneLayerRanks } from './sceneLayerPaint';
 import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 
 export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -111,17 +111,20 @@ export function useViewNesting(
 
   /** The layers this view draws, in the order it draws them: of the surface's,
    *  or of what the view it follows draws, and only those the view it is nested in draws. */
-  const drawnLayers = useCallback((): readonly RenderLayer<unknown>[] => {
+  const resolveLayers = useCallback((markers: readonly RenderLayer<unknown>[]): readonly RenderLayer<unknown>[] => {
+    const { parent, layers, layerVisibility, layerOrder } = live.current;
     const followed = ofFollowed((reg) => reg.drawnLayers());
-    if (followed) {
-      const drawn = viewPaintedLayers(followed.value, live.current);
-      if (live.current.parent === undefined) return drawn;
-      const inParent = new Set(ofParent((reg) => reg.drawnLayers())?.value);
-      return drawn.filter((l) => inParent.has(l));
-    }
-    if (live.current.parent !== undefined) return viewPaintedLayers(ofParent((reg) => reg.drawnLayers())?.value ?? [], live.current);
-    return viewPaintedLayers(registry?.surface()?.layers() ?? [], live.current);
+    const outer = parent === undefined ? null : ofParent((reg) => reg.drawnLayers());
+    const inherited = followed?.value ?? (parent === undefined ? undefined : outer?.value ?? []);
+    const base = inherited ?? registry?.surface()?.layers() ?? [];
+    const selected = layers ? layers(base) : base;
+    const inParent = followed && parent !== undefined ? new Set(outer?.value) : null;
+    const allowed = inParent ? selected.filter((layer) => inParent.has(layer)) : selected;
+    return paintedLayers([...allowed, ...markers], layerVisibility ?? {}, layerOrder, inherited && new Set(inherited));
   }, [registry, live, ofParent, ofFollowed]);
+
+  const drawnLayers = useCallback(() => resolveLayers([]), [resolveLayers]);
+  const paintedStack = useCallback((id: string) => resolveLayers(registry?.markerLayers(id) ?? []), [registry, resolveLayers]);
 
   /** What this view's picks, marquees and select-alls ask of a scene layer: whether {@link drawnLayers} holds the
    *  render layer carrying it, its own `scene:<id>` or the bundled `scene`, which is what paint draws. A surface
@@ -130,8 +133,8 @@ export function useViewNesting(
    *  own: a walk asking once per candidate takes {@link gateSnapshot} of it. */
   const layerIsPainted = useCallback((layerId: string): boolean => {
     const surface = registry?.surface()?.layers() ?? [];
-    const carrier = surface.find((l) => l.id === sceneLayerKey(layerId)) ?? surface.find((l) => l.id === 'scene');
-    if (carrier !== undefined) return drawnLayers().includes(carrier);
+    const carrier = sceneCarrierId((id) => surface.some((layer) => layer.id === id), layerId);
+    if (carrier !== undefined) return drawnLayers().some((layer) => layer.id === carrier);
     const followed = ofFollowed((reg) => reg.layerIsPainted(layerId));
     if (followed && !followed.value) return false;
     if (live.current.parent === undefined) return true;
@@ -145,9 +148,9 @@ export function useViewNesting(
   const layerGate = useMemo(() => ({ layerIsPainted, layerRanks }), [layerIsPainted, layerRanks]);
 
   /** `ChromeState.layerRank`: a scene layer's place among {@link drawnLayers}. */
-  const layerRank = useCallback((layerId: string) => sceneLayerRank(drawnLayers(), layerId), [drawnLayers]);
+  const layerRank = useCallback((layerId: string) => sceneLayerRank(drawnLayers(), layerId, registry?.surface()?.layers() ?? []), [drawnLayers, registry]);
 
   /** The selection this view acts on: its surface's. */
   const selectionNow = useCallback(() => live.current.shared, [live]);
-  return { frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerGate, layerRank, selectionNow };
+  return { frameIn, rectAt, derivedAt, drawnLayers, paintedStack, layerIsPainted, layerGate, layerRank, selectionNow };
 }

@@ -107,6 +107,7 @@ export interface ViewportLayer<TData, TSource = TData> extends RenderLayer<TData
  *  sub-region of the canvas — a minimap, an inset, a magnifier. */
 export function createViewportLayer<TData, TSource = TData>(
   opts: CreateViewportLayerOptions<TData, TSource>,
+  layersArePainted = false,
 ): ViewportLayer<TData, TSource> {
   const { id, label, source, view, bounds, layerVisibility, layerOrder, clip: clipAt, shape, within: withinAt, background, data: sourceData } = opts;
   const fixedView = typeof view === 'function' ? null : normalizeView(view);
@@ -125,6 +126,7 @@ export function createViewportLayer<TData, TSource = TData>(
   const sources = liveSources(sourceAt);
   const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
     layers: sourceAt(),
+    ...(layersArePainted ? { layersArePainted } : {}),
     layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
     layerOrder,
     // Sound because the options require `data` unless `TData` is assignable to `TSource`.

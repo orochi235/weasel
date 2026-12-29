@@ -51,7 +51,7 @@ export type SceneCanvasInputOptions = StandardActionsProps & Pick<
   Props,
   | 'selectTool' | 'geometryProjection' | 'enableGestureDispatcher' | 'enableKeybindings'
   | 'claimKeys' | 'longPress' | 'modes' | 'versionCheck' | 'onClick' | 'onDoubleClick' | 'routing'
-  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'shaders' | 'flattenTolerance'
+  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'shaders' | 'flattenTolerance' | 'imageMinification'
 >;
 
 /** What the content's bounds are read from, and the camera's ref they are published to. */
@@ -160,13 +160,14 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   useSceneColorAt({
     sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
     viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders, flattenTolerance: props.flattenTolerance,
+    imageMinification: props.imageMinification,
   });
 
   // Rides the gesture dispatcher as an OBSERVER rather than an Action binding because the
   // prop is a notification, not a behavior: as a binding it would lose first-match-wins to
   // `enterPathEdit` on every body hit and silently stop firing.
-  const onDoubleClick = useHitObserver(props.onDoubleClick, p.nodeAtPointRef);
-  const onClick = useHitObserver(props.onClick, p.nodeAtPointRef);
+  const onDoubleClick = useHitObserver(props.onDoubleClick, p.nodeAtPointRef, viewState.viewRef);
+  const onClick = useHitObserver(props.onClick, p.nodeAtPointRef, viewState.viewRef);
   const selectionRef = useLatest(selection);
   const { targetScale } = useDeviceProfile();
   const inspection = useCanvasInspection({

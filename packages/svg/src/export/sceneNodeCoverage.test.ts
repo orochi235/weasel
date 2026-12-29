@@ -160,7 +160,7 @@ describe('a saved document does what its tables say with', () => {
       samples: {
         locked: { changes: [true], same: [false] }, hidden: { changes: [true], same: [false] }, units: { changes: [UNITS] }, lod: { changes: [LOD] }, layout: { changes: [ROW] },
         page: { changes: [{ name: 'Cover' }, { meta: { 'a:b': 1 } }] },
-        pageRun: { changes: [{ gap: 5 }, { direction: 'column' }, { align: 'end' }, { pasteboard: true }, { origin: { x: 30, y: 40 } } as never], same: [{}] },
+        pageRun: { changes: [{ gap: 5 }, { direction: 'column' }, { align: 'end' }, { pasteboard: true }], same: [{}] },
       },
     })).toEqual([]);
   });

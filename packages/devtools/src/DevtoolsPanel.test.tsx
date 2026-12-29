@@ -188,7 +188,7 @@ describe('DevtoolsPanel', () => {
   it('shows coord records only behind their toggle', async () => {
     const t = mount({ tabs: ['dispatch'] });
     const coords = await screen.findByRole('switch', { name: 'coords' });
-    const record = { ts: Date.now(), clientX: 12, clientY: 34, rect: null, view: null, world: { x: 1.5, y: 2.5 }, fallback: true };
+    const record = { ts: Date.now(), clientX: 12, clientY: 34, rect: null, view: null, world: { x: 1.5, y: 2.5 }, fallback: true, via: 'fallback' as const };
     act(() => { t.root().source.coords.push(record); });
     await act(settle);
     expect(screen.queryByRole('region', { name: 'Coord records' })).toBeNull();
@@ -201,7 +201,7 @@ describe('DevtoolsPanel', () => {
   it('shows a coord record whose world point is not finite', async () => {
     const t = mount({ tabs: ['dispatch'] });
     fireEvent.click(await screen.findByRole('switch', { name: 'coords' }));
-    const record = { ts: Date.now(), clientX: 12, clientY: 34, rect: null, view: null, world: { x: NaN, y: Infinity }, fallback: true };
+    const record = { ts: Date.now(), clientX: 12, clientY: 34, rect: null, view: null, world: { x: NaN, y: Infinity }, fallback: true, via: 'fallback' as const };
     act(() => { t.root().source.coords.push(record); });
     const table = await screen.findByRole('region', { name: 'Coord records' });
     await waitFor(() => expect(table.textContent).toMatch(/NaN\s+Infinity/));

@@ -147,7 +147,10 @@ export function useDispatcherOverlayLayer(args: {
           }
 
           if (ov.kind === 'brush') {
-            out.push(...brushOverlayCommands(onScreen(ov.points, t), ov.radiusPx, cfg));
+            out.push(...brushOverlayCommands(ov.points.map((point) => {
+              const [x, y] = worldToScreen(point.x, point.y, t);
+              return { ...point, x, y };
+            }), ov.radiusPx, cfg, view.scale));
             continue;
           }
         }

@@ -156,16 +156,23 @@ describe('collectPropertiesTrait', () => {
     ]);
   });
 
-  it('gives the text kind every base shape leaf plus the text-only ones', () => {
+  it('gives the text kind every base shape leaf glyphs can draw, plus the text-only ones', () => {
     const entries = collectPropertiesTrait();
     const rect = entries.find((e) => e.id === 'rect')!;
     const text = entries.find((e) => e.id === 'text')!;
     expect(text).toBeDefined();
     // The text schema is the shape schema with its text groups interleaved, so
-    // every base leaf must survive in relative order — a count would only tell
+    // every base leaf but the trim and marker ones, which glyph strokes do not
+    // draw, must survive in relative order — a count would only tell
     // us the total changed, not whether `text` still carries pose and
     // appearance. Not a prefix: `Content` sits between Layout and Appearance.
-    expect(text.leafPaths.filter((p) => rect.leafPaths.includes(p))).toEqual(rect.leafPaths);
+    const notOnGlyphs = [
+      'data.stroke.markerStart', 'data.stroke.markerMid', 'data.stroke.markerEnd',
+      'data.stroke.trim.start', 'data.stroke.trim.end', 'data.stroke.trim.pace',
+    ];
+    expect(rect.leafPaths).toEqual(expect.arrayContaining(notOnGlyphs));
+    expect(text.leafPaths.filter((p) => rect.leafPaths.includes(p)))
+      .toEqual(rect.leafPaths.filter((p) => !notOnGlyphs.includes(p)));
     expect(text.leafPaths.length).toBeGreaterThan(rect.leafPaths.length);
     // The text-only leaves, one per nesting level of the Text group, so a
     // group that stops being flattened is caught.

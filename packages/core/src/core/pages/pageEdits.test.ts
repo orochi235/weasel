@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createScene } from '../scene/scene';
 import { composeWorldPose } from '../scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../scene/composeFrame';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { unionOfChildrenVia } from '../scene/unionOfChildren';
 import { RECT_POSE_DESCRIPTOR } from '../geometry/poseDescriptor';
@@ -258,4 +259,107 @@ describe('making a Continuous scene paged', () => {
     addPage(scene, { id: 'a', width: 100, height: 100 }, { descriptor: shifted as never });
     expect(scene.get(r)!).toMatchObject({ parent: 'a', pose: { x: 120 } });
   });
+});
+
+it('uses only the final page poses when changing both size and gap', () => {
+  const { scene } = setup();
+  scene.setLocked('b' as NodeId, true);
+  resizeAndCloseGap(scene);
+  expect(worldX(scene, 'b' as NodeId)).toBe(120);
+});
+
+function resizeAndCloseGap(scene: S): void {
+  setPages(scene, {
+    pages: TWO.pages.map((page) => page.id === 'a' ? { ...page, width: 110 } : page),
+    layout: { gap: 10 },
+  });
+}
+
+it('reorders pages after a locked page that keeps its slot', () => {
+  const { scene } = setup({ ...TWO, pages: [...TWO.pages, { id: 'c', width: 100, height: 100 }] });
+  scene.setLocked('a' as NodeId, true);
+  movePage(scene, 'c', 1);
+  expect(placedPagesOf(scene).map((page) => page.id)).toEqual(['a', 'c', 'b']);
+});
+
+it('preserves the pasteboard setting when copying a layout', () => {
+  const { scene } = setup();
+  const layout = { gap: 10, pasteboard: true };
+  setPages(scene, { ...TWO, layout });
+  expect(scene.get(pageRunOf(scene)!)!.pageRun!.pasteboard).toBeUndefined();
+});
+
+it('rejects an origin expressed as a class instance at each page entry point', () => {
+  const { scene } = setup();
+  const options = { origin: new (class { x = 5; y = 2; })() };
+  const empty = createScene({ systemLayers: [{ id: 'l' }] });
+  expect(() => createPageRun(empty, TWO.pages, options)).toThrow(/createPageRun.*origin/);
+  expect(() => setPages(scene, { ...TWO, layout: options })).toThrow(/setPages.*origin/);
+  expect(() => createScene({
+    systemLayers: [{ id: 'l' }], pages: { ...TWO, layout: options },
+  })).toThrow(/createScene.*origin/);
+});
+
+it('rejects page metadata that cannot round-trip through a snapshot', () => {
+  const { scene } = setup();
+  const pages = [{ ...TWO.pages[0]!, meta: [] as unknown as Record<string, unknown> }];
+  expect(() => setPages(scene, { pages })).toThrow(/meta.*object/);
+  setPages(scene, { pages: [{ ...pages[0]!, meta: { custom: { value: 1 } } }] });
+  expect(() => scene.loadState(scene.toJSON())).not.toThrow();
+});
+
+it('keeps the layout origin in the run pose across writes and loads', () => {
+  const { scene } = setup();
+  const run = pageRunOf(scene)!;
+  const pageRun = { gap: 20, origin: { x: 80, y: 40 } };
+  expect(() => scene.setPageRun(run, pageRun)).toThrow(/origin/);
+  expect(() => scene.add({
+    kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { n: 'run' }, pageRun,
+  })).toThrow(/origin/);
+  const snapshot = scene.toJSON();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    scene.loadState({ ...snapshot, nodes: snapshot.nodes.map((node) => node.id === run ? { ...node, pageRun } : node) });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('origin'));
+    renamePage(scene, 'a', 'Cover');
+    expect(worldX(scene, 'a' as NodeId)).toBe(0);
+    expect(scene.get(run)!.pageRun).toEqual({ gap: 20 });
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it.each(['row', 'column'] as const)('frames every page in an overlapping %s and round-trips its layout', (direction) => {
+  const pages = [
+    { id: 'a', width: 50, height: 50 },
+    { id: 'b', width: 100, height: 100 },
+  ];
+  const { scene } = setup({ pages, layout: { direction, gap: -60, origin: { x: 20, y: 30 } } });
+  const before = placedPagesOf(scene);
+  const pose = scene.get(pageRunOf(scene)!)!.pose;
+  expect(pose).toEqual(direction === 'row'
+    ? { x: 10, y: 30, width: 100, height: 100 }
+    : { x: 20, y: 20, width: 100, height: 100 });
+  setPages(scene, pagesOf(scene)!);
+  expect(placedPagesOf(scene)).toEqual(before);
+  resizePage(scene, 'a', { width: 45, height: 45 });
+  expect(placedPagesOf(scene)[0]).toMatchObject({ x: 20, y: 30 });
+});
+
+it('stores pages in world space and carries their content under identity composition', () => {
+  const scene = createScene<{ n: string }, 'l', Pose>({
+    systemLayers: [{ id: 'l' }], composition: IDENTITY_POSE_COMPOSITION as PoseComposition<Pose>,
+    pages: { ...TWO, layout: { ...TWO.layout, origin: { x: 200, y: 30 } } },
+  });
+  expect(placedPagesOf(scene).map((page) => page.x)).toEqual([200, 320]);
+  const child = scene.add({
+    parent: 'b' as NodeId, kind: 'mark', layer: 'l', data: { n: 'child' },
+    pose: { x: 330, y: 40, width: 10, height: 10 },
+  });
+  resizePage(scene, 'a', { width: 110, height: 100 });
+  expect(worldX(scene, child)).toBe(340);
+  scene.undo();
+  expect(worldX(scene, child)).toBe(330);
+  movePage(scene, 'b', 0);
+  expect(worldX(scene, child)).toBe(210);
 });

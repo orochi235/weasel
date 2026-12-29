@@ -177,7 +177,7 @@ describe('sand', () => {
     h.onMove?.(at(10, 60));
     expect(h.overlay?.()).toEqual({
       kind: 'brush',
-      points: [{ x: 0, y: 60 }, { x: 10, y: 60 }],
+      points: [0, 10].map((x) => ({ x, y: 60, footprint: { radiusPx: SAND_RADIUS_PX, scale: { x: 1, y: 1 } } })),
       radiusPx: SAND_RADIUS_PX,
     });
     expect(h.cursor?.()).toMatchObject({ glyph: 'brush' });

@@ -170,6 +170,8 @@ describe('contribution frame hooks cost nothing unused', () => {
     const e = (id: string): SurfaceContribution => ({ id, eligibility: { always: true }, beforePaint: () => {} });
     const x = e('x');
     const { rerender } = renderHook(({ list }) => useContributionFrameHooks(list, api, reader), { initialProps: { list: [x] } });
+    // The paint the arrival asked for: until it runs, the hook is still owed one.
+    vi.mocked(api.subscribeBeforePaint).mock.calls[0]![0](0);
     const before = vi.mocked(api.requestRedraw).mock.calls.length;
     rerender({ list: [x] });
     expect(api.requestRedraw).toHaveBeenCalledTimes(before);

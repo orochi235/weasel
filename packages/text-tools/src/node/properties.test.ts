@@ -35,6 +35,18 @@ describe('TEXT_PROPERTIES', () => {
     expect(Object.keys(appearance.members)).toEqual(expect.arrayContaining(['data.fill', 'data.stroke']));
   });
 
+  it('offers glyph stroke controls and keeps the dash style through width edits', () => {
+    const appearance = TEXT_PROPERTIES.schema.members.appearance as PrefSection;
+    const { children } = appearance.members['data.stroke'] as PrefObject;
+    expect(Object.keys(children)).toEqual(['width', 'paint', 'cap', 'join', 'align', 'dash', 'nib', 'nib.angle', 'nib.ratio']);
+    const stroke = { width: 1, dash: [3, 2] };
+    const prev = { pose: {}, data: { stroke } };
+    const next = { ...prev, data: { stroke: { ...stroke, width: 4 } } };
+    expect(TEXT_PROPERTIES.settle!(next, prev)).toEqual({
+      ...next, data: { stroke: { width: 4, dash: [12, 8] } },
+    });
+  });
+
   it('separates a text node\'s content from its typography', () => {
     // Two sections, not one: the content is what the node is, the style is how
     // it is drawn, and a single group named after the content field nested the

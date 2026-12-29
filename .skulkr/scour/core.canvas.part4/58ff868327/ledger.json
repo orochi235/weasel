@@ -2,6 +2,8 @@
  "area": "core.canvas.part4",
  "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
  "files": [
+  "packages/core/src/canvas/timelineFrames.ts",
+  "packages/core/src/canvas/topmostOf.ts",
   "packages/core/src/canvas/trimOverrides.ts",
   "packages/core/src/canvas/useCanvasElements.ts",
   "packages/core/src/canvas/useCanvasHandle.ts",
@@ -100,6 +102,66 @@
    "at": "2026-12-24T06:11:30.933Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6828853,
+   "minutes": 3.6604666666666668,
+   "at": "2026-12-29T02:34:41.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7321582999999999,
+   "minutes": 3.8138166666666664,
+   "at": "2026-12-29T02:39:01.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6124537000000001,
+   "minutes": 3.4985333333333335,
+   "at": "2026-12-29T02:43:16.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5925402,
+   "minutes": 3.7988,
+   "at": "2026-12-29T02:48:28.795Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7261318999999999,
+   "minutes": 3.8235166666666665,
+   "at": "2026-12-29T02:52:54.482Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -776,11 +838,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
    }
   },
@@ -860,11 +924,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
    }
   },
@@ -1188,6 +1254,725 @@
      5
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "Rendering a looped span past the timeline's duration consumes the caller's remaining laps; restore resets time but not lap counters, so playback ends a pass early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:73",
+   "severity": "medium",
+   "scenario": "With a 1,000 ms duration and two laps left, seeking to 1,100 ms spends one lap and 1,200 ms spends another though both are in the same lap; after export, reverse playback can go a different distance back and a repeated export can yield different poses",
+   "cause": "absolute sample times passed to a seek that is relative to the current lap",
+   "fix": [
+    "packages/animator/src/timeline/playhead.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "timelineFrameTimes with default includeEnd:false emits a frame for an empty interval (start == end) because the count floor forces one",
+   "where": "packages/core/src/canvas/timelineFrames.ts:52 (timelineFrameTimes)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Exporting multiple frames from a later lap exhausts the loop early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:96 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a one-second timeline with loop:2 at 4 fps through 2 seconds. Seeking to 1250 ms spends the remaining lap and samples 250 ms into it. Seeking to 1500 ms then sees zero laps left and samples the 1000 ms endpoint, where the 500 ms pose of the second lap should appear.",
+   "size": "design",
+   "cause": "absolute export times passed to lap-relative seeks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D96",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A timeline export leaves the reverse playback boundary changed",
+   "where": "packages/core/src/canvas/timelineFrames.ts:104 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a looping timeline starting from its first lap and request a frame beyond its duration. Animator seek advances its internal lap index. Cleanup restores the remaining loop count and the in-lap time, but neither setLoop nor an in-range seek restores that lap index. Reverse playback can now wrap backward at time zero, where the original first lap would stop.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/timeline/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "incomplete playhead checkpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D97",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A controlled camera that becomes writable is not reclamped, so it can stay outside its bounds",
+   "where": "packages/core/src/canvas/useCanvasView.ts:191 (reclamp)",
+   "severity": "medium",
+   "scenario": "Mount a controlled view outside a measured viewBounds with no onViewChange, then add the handler without changing the bounds or dimensions → the first commit records the clamp key despite having no way to apply the clamp, and the second commit skips the clamp request to the newly available handler.",
+   "size": "line",
+   "cause": "clamp key recorded before checking writability",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/useCanvasView.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Timeline export can leave playback paused if checkpoint setup throws",
+   "where": "packages/core/src/canvas/timelineFrames.ts:94 (renderTimelineFrames)",
+   "severity": "low",
+   "scenario": "Supply a SteppedTimeline adapter whose checkpoint throws when its backing player is no longer available → export has already paused the timeline, and the exception bypasses the finally block that restores playback.",
+   "size": "function",
+   "cause": "timeline setup precedes cleanup scope",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/timelineFrames.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "Two waiting views rebuilding in one commit can swap queue positions",
+   "where": "packages/core/src/canvas/viewIdClaims.ts:51 (createViewIdClaims)",
+   "severity": "medium",
+   "scenario": "A holds an id while B and C wait in that order. B and C both rebuild their registrations in one commit, with cleanups in B/C order and setups in B/C order → both vacate index zero and C reinserts ahead of B. When A leaves, C takes the id despite B arriving first.",
+   "size": "design",
+   "cause": "saved array indexes shift as other waiters leave",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/viewIdClaims.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "A marker drag can transfer to a different marker that takes the same id",
+   "where": "packages/core/src/canvas/viewMarkers.ts:111 (markerHit)",
+   "severity": "medium",
+   "scenario": "Start dragging the active marker, then unmount it while a second marker with the same id and target is waiting → the next move resolves the waiting marker by id and target, so the in-flight drag can write to the replacement using the first marker's grab.",
+   "size": "line",
+   "cause": "drag continuation reidentifies its marker by a reusable id",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/viewMarkers.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "A finite looping export of a timeline without checkpoint spends the same lap again on consecutive frames",
+   "where": "packages/core/src/canvas/timelineFrames.ts:101 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Pass an animator handle through the supported stepped adapter that forwards seek, loop and setLoop but omits checkpoint. Export a 1000 ms two-pass timeline from 1250 to 1750 ms at 4 fps → seeking 1250 spends the final lap, so the next seek at 1500 lands at 1000 instead of 500. The saved loop allowance is used only on exit.",
+   "size": "function",
+   "cause": "per-frame restoration only handles checkpoints",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/timelineFrames.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "A detached input element can leave hover state behind when replaced",
+   "where": "packages/core/src/canvas/useSurfaceInput.ts:39 (useSurfaceInput)",
+   "severity": "medium",
+   "scenario": "Hover a layer on a paintInto canvas, then replace its inputElement while the pointer stays still → the old listeners are detached without calling onLeave, and the unchanged painted stack leaves its hover state set until another pointer event reaches the new element.",
+   "size": "function",
+   "cause": "input detachment silently removes the leave listener",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/useSurfaceInput.ts",
+    "packages/core/src/canvas/layerHover.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "Root layer hits can resolve a slot that the full stack replaced",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:90 (hitTestExtrasIn)",
+   "severity": "medium",
+   "scenario": "Give a hit-testable custom slot an id also used by a later CanvasView and name it in layerOrder → paint chooses the later viewport layer, but CanvasExtensionApi.hitTestExtras builds a stack without views and can return the invisible slot's hit.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx"
+   ],
+   "size": "function",
+   "cause": "hit testing projects away layers before resolving order and id collisions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A layer shadowed by a later overlay can still report that it paints",
+   "where": "packages/core/src/canvas/useExtraLayers.ts:83 (isLayerPainted)",
+   "severity": "medium",
+   "scenario": "Register a layer with the same id as a later debug or cursor layer and include that id in layerOrder → the full stack paints the later layer, but isLayerPainted checks only slots and registrations and tells the registered layer's owner it can take keys.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/useExtraLayers.ts",
+    "packages/core/src/canvas/useViewRegistrySurface.ts",
+    "packages/core/src/canvas/viewRegistry.tsx"
+   ],
+   "size": "design",
+   "cause": "membership checked against an incomplete paint stack",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "An overwritten viewport still participates in view lookup",
+   "where": "packages/core/src/canvas/viewRegistry.tsx:207 (onScreen)",
+   "severity": "medium",
+   "scenario": "Register a hitless extra layer with the id of an interactive CanvasView and include that id in root layerOrder → the extra paints in its place, but viewAt can still report the view, and input can resolve into its dispatcher because claimsAbove finds no hit on the replacement.",
+   "fix": [
+    "packages/core/src/canvas/useViewRegistrySurface.ts"
+   ],
+   "size": "design",
+   "cause": "viewport membership checked against only viewport layers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Rebuilding one child view can move it in front of its peers",
+   "where": "packages/core/src/canvas/viewRegistry.tsx:242 (ViewRegistryProvider register callback)",
+   "severity": "medium",
+   "scenario": "Mount two overlapping child CanvasViews at their default order and change the first view's label → CanvasView rebuilds its registration, and the registry gives it a fresh sequence number. The first child now paints and receives input above the second despite their unchanged order and mount positions.",
+   "fix": [
+    "packages/core/src/canvas/viewIdClaims.ts"
+   ],
+   "size": "design",
+   "cause": "paint tiebreak keyed to registration rebuilds instead of owner",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A before-paint id read can rebuild the previous tiled frame from edited content",
+   "where": "packages/core/src/canvas/useFrameLoop.ts:81 (runPaint)",
+   "severity": "medium",
+   "scenario": "Paint a tiled scene without reading its ids, move a node, then read ids from subscribeBeforePaint on the pending redraw → runPaint has cleared the content flag before the subscriber runs, so useIdReaders rebuilds the previous frame's deferred commands from the edited scene. The result can name a node at its new position while the old pixels are still on screen.",
+   "fix": [
+    "packages/core/src/canvas/useIdReaders.ts",
+    "packages/core/src/canvas/useFrameLoop.ts"
+   ],
+   "size": "function",
+   "cause": "pending content cleared before observers of the old frame run",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A receiver-dependent depth method loses its receiver and throws during hit ranking",
+   "where": "packages/core/src/canvas/topmostOf.ts:64 (pickHighestZ)",
+   "severity": "medium",
+   "scenario": "Pass a typed adapter with compareZ(a, b) implemented as a class method that reads its instance's layer order → two unrelated hits cause an unbound call and throw when the method reads this. getZIndex has the same problem.",
+   "size": "line",
+   "cause": "adapter methods extracted and invoked without their receiver",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Overlapping exports can restore the same timeline to the wrong position and pause state",
+   "where": "packages/core/src/canvas/timelineFrames.ts:95 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Advance export A through its first yielded frame, advance export B on the same playing timeline through a frame, then close A before B → A restores playback while B still holds the timeline, and B later restores A's sampled playhead instead of the original playhead.",
+   "size": "design",
+   "cause": "overlapping iterators independently checkpoint and restore shared playback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/timelineFrames.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "A view whose frame grows during an outer camera move stays outside its bounds",
+   "where": "packages/core/src/canvas/useViewAim.ts:98 (useViewAim)",
+   "severity": "medium",
+   "scenario": "Give an uncontrolled CanvasView viewBounds and a bounds function that widens the viewport as the outer camera zooms. Pan the inner camera against its right limit, then zoom the outer camera imperatively → the viewport paints wider and exposes world outside viewBounds. The only automatic reclamp is an effect on a CanvasView commit, while the outer camera writes and repaints without a React commit.",
+   "size": "design",
+   "cause": "live frame changes do not drive the bounds clamp",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A derived view's camera subscribers are never notified when its camera moves",
+   "where": "packages/core/src/canvas/useCanvasView.ts:165 (adoptControlled)",
+   "severity": "medium",
+   "scenario": "Subscribe through the cameraRef of an aim-held view, then change its aim prop or resize its frame. getView and paint use the new derived camera, but adoptControlled skips thunks, so subscribeView receives no change. The same happens to a view derived from the outer camera when that camera pans.",
+   "fix": [
+    "packages/core/src/canvas/useCanvasView.ts",
+    "packages/core/src/canvas/useViewAim.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "design",
+   "cause": "Camera change notifications only track writes and literal controlled values",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "HUD world coordinates discard a successful custom conversion",
+   "where": "packages/core/src/canvas/useHudPointer.ts:83 (pointerAt)",
+   "severity": "low",
+   "scenario": "Supply clientToWorld for a CSS-transformed surface whose content box cannot be inverted. The canvas handle uses the custom answer, but the HUD replaces a successful answer with null when its independent layout conversion fails. The layout failure should only make inCanvas false.",
+   "size": "line",
+   "cause": "layout hit test overrides custom world conversion",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Nested-view layer hit tests receive different view data from their draws",
+   "where": "packages/core/src/canvas/useViewPicking.ts:73 (useViewPicking)",
+   "severity": "medium",
+   "scenario": "Add a custom layer that uses CanvasHelpers.viewId to paint and hit-test a control only in one CanvasView. The viewport's draw supplies viewId and the surface helpers, but pressIn receives the view-only helper object. The visible control misses because hitTest sees no viewId.",
+   "fix": [
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "function",
+   "cause": "hit path omits the surface half of the draw envelope",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A nested view drops layers its parent explicitly made visible",
+   "where": "packages/core/src/canvas/useViewNesting.ts:122 (useViewNesting.drawnLayers)",
+   "severity": "medium",
+   "scenario": "Create a custom layer with defaultVisible false, turn it on in a parent CanvasView's layerVisibility, and give the child no visibility or layer overrides. The child starts with the parent's already-visible stack but re-runs layer defaults and drops the layer. A following view hits the same problem on the followed branch.",
+   "fix": [
+    "packages/core/src/canvas/CanvasView.tsx",
+    "packages/core/src/canvas/useViewPicking.ts",
+    "packages/core/src/canvas/sceneLayerPaint.ts"
+   ],
+   "size": "design",
+   "cause": "default visibility reapplied to an already gated stack",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A canvas coordinate override sends nested view menus to the wrong client point",
+   "where": "packages/core/src/canvas/useViewClientMaps.ts:51 (useViewClientMaps.toClient)",
+   "severity": "medium",
+   "scenario": "Supply a clientToWorld override that subtracts a CSS-pixel offset, then open a menu from an object in a CanvasView. Input reaches the offset-adjusted world point, but the view's worldToClient dep uses the surface's standard DOM conversion, which never inverts the override. The menu is offset from the press. The conversion contract needs an inverse for callers using this override.",
+   "fix": [
+    "packages/core/src/canvas/canvasProps.ts",
+    "packages/core/src/canvas/deps/surface.ts"
+   ],
+   "size": "design",
+   "cause": "forward mapping is customizable and reverse mapping is fixed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A lazy ID replay that throws is later treated as a frozen frame",
+   "where": "packages/core/src/canvas/useCanvasPaint.ts:170 (useCanvasPaint)",
+   "severity": "low",
+   "scenario": "A custom layer's draw succeeds in a tiled paint but throws during the first lazy ID replay, for example because its external data was temporarily unavailable. After the data recovers and schedules a redraw, a read before that redraw sees built true and skips repainting. The memo has no commands and retries against the changed data. The old frame should stay marked unbuilt until commands actually exist.",
+   "size": "line",
+   "cause": "built flag set before successful command generation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Nested picking can hide the scene layer that the view actually paints",
+   "where": "packages/core/src/canvas/useViewNesting.ts:133 (layerIsPainted)",
+   "severity": "medium",
+   "scenario": "Supply a custom scene carrier with the same scene:<id> as a slot carrier, placed after it in the surface stack. Name that render ID in a CanvasView layerOrder. The last carrier paints, but picking checks the first carrier by identity and rejects nodes of that scene layer.",
+   "size": "function",
+   "cause": "first-match lookup disagrees with last-match paint ordering",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A shared theme token can substitute another chrome role's fallback",
+   "where": "packages/core/src/canvas/useChromeColors.ts:26 (useChromeColors)",
+   "severity": "low",
+   "scenario": "Two custom layers use the same optional theme token and supply different fallback colors for their chrome roles. With the token unset, the first layer's fallback is cached by token and returned to the second role as well. Each role should get its own fallback when there is no theme value.",
+   "size": "function",
+   "cause": "color cache omits the role fallback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A view can grab resize handles on a selection overlay it omits from its paint",
+   "where": "packages/core/src/canvas/useViewPicking.ts:78 (useViewPicking)",
+   "severity": "medium",
+   "scenario": "Select a rectangle and configure a CanvasView to draw the scene but omit the selection overlay via its layers selector. A press on the selected rectangle's handle position still reaches the unconditional chrome fallback after the painted stack misses. Dragging there can resize the rectangle even though the view drew no handle.",
+   "size": "function",
+   "cause": "chrome fallback bypasses the view's layer gate",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Host-drawn views can be occluded by an extra that lost its layer id",
+   "where": "packages/core/src/canvas/useViewRegistrySurface.ts:81 (useViewRegistrySurface)",
+   "severity": "low",
+   "scenario": "A host-drawn interactive view overlaps a registered layer with hitTest. Register a later painted debug layer with the same id via the debug overlay and use root layerOrder to pick that id. The root paints only the debug layer, but the fallback tests extras in isolation and lets the replaced layer claim input over the view. The fallback should use the registered entries from the actual painted stack.",
+   "fix": [
+    "packages/core/src/canvas/useExtraLayers.ts"
+   ],
+   "size": "function",
+   "cause": "occlusion walk uses independently gated extras",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A view's layer order does not exclude its markers, so markers the view leaves out can still be hit",
+   "where": "packages/core/src/canvas/useViewPicking.ts:71 (useViewPicking)",
+   "severity": "medium",
+   "scenario": "Set a CanvasView's layerOrder to just [\"scene:art\"] and target a draggable marker at that view. The documented whole-list order excludes unlisted layers, but the marker is appended after the ordered stack is built and still paints and grabs presses. The view should apply its order to the stack containing the marker as well.",
+   "fix": [
+    "packages/core/src/canvas/CanvasView.tsx",
+    "packages/core/src/canvas/useViewNesting.ts"
+   ],
+   "size": "function",
+   "cause": "markers appended outside the layer-order gate",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A zero-sized canvas still returns ids from its former frame",
+   "where": "packages/core/src/canvas/useCanvasPaint.ts:112 (useCanvasPaint)",
+   "severity": "medium",
+   "scenario": "Paint a non-tiled Canvas with pick ids, then set its explicit width to 0. The canvas's size attribute clears the buffer and paint exits before binding or replacing the last frame. readIds can still use the old commands and renderer dimensions to return prior ids. A zero-sized surface has no frame to pick.",
+   "size": "function",
+   "cause": "last id frame survives a zero-sized surface",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": null,
@@ -1311,7 +2096,7 @@
   "after": 11,
   "lines": 4086
  },
- "reviewAt": "827fe365d14afb65ea7c22a3528b773abd403ace",
+ "reviewAt": "3012af696e604bf7bb5657863bd189ea2d8d9976",
  "drifts": [
   {
    "after": 0,
@@ -1321,5 +2106,43 @@
    "gained": 5
   }
  ],
- "lines": 3197
+ "lines": 3197,
+ "spotFixes": [
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 1924,
+   "after": 5,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "3012af696e604bf7bb5657863bd189ea2d8d9976",
+   "changed": true
+  }
+ ]
 }

@@ -4,14 +4,16 @@ import { viewScreenToWorld } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { CanvasHelpers } from './useViewHelpers';
-import type { SurfaceHandle, ViewRegistry } from './viewRegistry';
+import type { ChromeLayerSlot, SurfaceHandle, ViewRegistry } from './viewRegistry';
 import type { HitTestExtrasIn } from './useExtraLayers';
+import { isCustomEntry } from './layerSlots';
+import type { CanvasProps } from './canvasProps';
 
 /** What the canvas reads at draw and hit time that changes outside a render. */
 export interface SurfaceFrame {
   viewRef: { readonly current: View };
   dimsRef: { readonly current: Dims };
-  helpersRef: { readonly current: Pick<CanvasHelpers<unknown>, 'getChromeState'> | null };
+  helpersRef: { readonly current: CanvasHelpers<unknown> | null };
 }
 
 /** What the canvas does for a view that asks. */
@@ -19,11 +21,9 @@ export interface SurfaceServices {
   requestRedraw: () => void;
   hitTestExtrasIn: HitTestExtrasIn;
   pressIn: SurfaceHandle['pressIn'];
-  /** Everything the canvas paints, slots to cursor, in paint order: before its layer gate. */
-  composed: () => readonly RenderLayer<unknown>[];
   painted: SurfaceHandle['painted'];
-  /** The painted layers registered from outside `layers`, in paint order: those over `view`'s layer, when given. */
-  paintedExtras: (view?: RenderLayer<unknown>) => readonly RenderLayer<unknown>[];
+  layerSlots: CanvasProps<unknown>['layers'];
+  extrasRef: { readonly current: ReadonlySet<RenderLayer<unknown>> };
   clientToWorld: SurfaceHandle['clientToWorld'];
   setView: NonNullable<SurfaceHandle['setView']>;
   canSetView: NonNullable<SurfaceHandle['canSetView']>;
@@ -42,8 +42,9 @@ export function useViewRegistrySurface(
 ): void {
   const surfaceLayersRef = useLatest<readonly RenderLayer<unknown>[]>(layers);
   const { viewRef, dimsRef, helpersRef } = frame;
+  const slotsRef = useLatest(services.layerSlots);
   const {
-    requestRedraw, hitTestExtrasIn, pressIn, composed, painted, paintedExtras, clientToWorld, setView, canSetView,
+    requestRedraw, hitTestExtrasIn, pressIn, painted, extrasRef, clientToWorld, setView, canSetView,
   } = services;
   useEffect(() => {
     if (!viewRegistry) return;
@@ -58,13 +59,19 @@ export function useViewRegistrySurface(
       const at = stack.indexOf(under);
       return at < 0 ? undefined : walk(worldX, worldY, stack.slice(at + 1));
     };
-    const pressAt: SurfaceHandle['pressAt'] = (worldX, worldY, under) => over(worldX, worldY, painted(composed()), under) ?? null;
+    const pressAt: SurfaceHandle['pressAt'] = (worldX, worldY, under) => over(worldX, worldY, painted(), under) ?? null;
     return viewRegistry.attachSurface({
       view: () => viewRef.current,
       dims: () => dimsRef.current,
+      layerData: () => helpersRef.current,
       layers: () => surfaceLayersRef.current,
       requestRedraw,
       chromeState: () => helpersRef.current!.getChromeState(),
+      helpers: () => helpersRef.current,
+      paintsChrome: (slot: ChromeLayerSlot, stack) => {
+        const carrier = slot === 'selectionOverlay' ? slotsRef.current.selectionOverlay : slotsRef.current.pathEditingOverlay;
+        return !isCustomEntry(carrier) || (stack ?? painted()).includes(carrier.layer);
+      },
       pressIn,
       pressAt,
       clientToWorld,
@@ -76,10 +83,11 @@ export function useViewRegistrySurface(
         const world = viewScreenToWorld(view, { x, y });
         // A view the surface paints is occluded by whatever is painted over it; a host-drawn one has no place in
         // the stack, so only the registered layers, which paint over everything, can claim its pixels.
-        const claim = under ? over(world.x, world.y, painted(composed()), under) : undefined;
-        if (claim !== undefined) return claim !== null;
-        return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras()) !== null;
+        const stack = painted();
+        if (under) return over(world.x, world.y, stack, under) != null;
+        const extras = stack.filter((layer) => extrasRef.current.has(layer));
+        return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, extras) !== null;
       },
     });
-  }, [viewRegistry, requestRedraw, hitTestExtrasIn, pressIn, composed, painted, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
+  }, [viewRegistry, requestRedraw, hitTestExtrasIn, pressIn, painted, extrasRef, dimsRef, surfaceLayersRef, slotsRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
 }

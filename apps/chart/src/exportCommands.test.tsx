@@ -70,7 +70,8 @@ beforeAll(() => {
   );
 });
 afterEach(async () => {
-  // Undone while the app is mounted: unmounting saves the chart, and the next test opens what was saved.
+  // Undone while the app is mounted: unmounting saves the chart under the name it has then, and the next test
+  // opens what was saved.
   act(() => { svgRename.cleanup(); });
   svgRename.cleanup = () => {};
   cleanup();

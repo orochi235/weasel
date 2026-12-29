@@ -14,7 +14,7 @@ import { statedFields } from './statedFields';
 import { slotIndex } from './treeOrder';
 import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
-import { refuseTiltedPage } from './uprightPages';
+import { refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from './types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -122,6 +122,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     const id = spec.id ?? mint();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     requireLayerIndex(spec.layer);
+    refusePageRunOrigin('add', spec.pageRun);
     refuseTiltedPage('add', id, spec.pose, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;

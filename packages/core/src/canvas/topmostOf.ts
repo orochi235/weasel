@@ -51,27 +51,25 @@ export function topmostOf(
 }
 
 /** Highest-z survivor, or the last one when the adapter exposes no z signal.
- *  Scanning forward and taking strictly-greater makes the array's own order
+ *  Scanning forward and taking greater-or-equal makes the array's own order
  *  the tiebreaker, so equal-z ids resolve the same way as no-z ones. */
 function pickHighestZ(
   ids: readonly string[],
   adapter: TopmostTree,
 ): string {
-  const compareZ = adapter.compareZ;
-  if (typeof compareZ === 'function') {
+  if (typeof adapter.compareZ === 'function') {
     let best = ids[0];
     for (let i = 1; i < ids.length; i++) {
-      if (compareZ(ids[i], best) >= 0) best = ids[i];
+      if (adapter.compareZ(ids[i], best) >= 0) best = ids[i];
     }
     return best;
   }
 
-  const getZIndex = adapter.getZIndex;
-  if (typeof getZIndex === 'function') {
+  if (typeof adapter.getZIndex === 'function') {
     let best = ids[0];
-    let bestZ = zOf(getZIndex, best);
+    let bestZ = zOf(adapter.getZIndex(best));
     for (let i = 1; i < ids.length; i++) {
-      const z = zOf(getZIndex, ids[i]);
+      const z = zOf(adapter.getZIndex(ids[i]));
       if (z >= bestZ) { best = ids[i]; bestZ = z; }
     }
     return best;
@@ -80,7 +78,6 @@ function pickHighestZ(
   return ids[ids.length - 1];
 }
 
-function zOf(getZIndex: (id: string) => number | null | undefined, id: string): number {
-  const z = getZIndex(id);
+function zOf(z: number | null | undefined): number {
   return isFiniteNumber(z) ? z : -Infinity;
 }

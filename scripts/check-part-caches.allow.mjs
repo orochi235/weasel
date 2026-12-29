@@ -10,6 +10,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/core/src/canvas/nodeShapes/derivedPainter.ts', ['each entry turns on the pose frame (and a dashed one on its stroke and view scale) and is replaced when it changes', 2]],
   ['packages/core/src/canvas/nodeShapes/strokedBounds.ts', 'the entry turns on the stroke, scale and screen map and is replaced on every miss'],
   ['packages/core/src/canvas/tileHosts.ts', 'made only once a frame tiles a layer, and read by tileHostOf without being made'],
+  ['packages/core/src/canvas/timelineFrames.ts', 'counts the runs borrowing a timeline\'s playback, and deleted when the last one gives it back'],
   ['packages/core/src/canvas/renderWorker/liveClients.ts', 'entries are deleted on release'],
   ['packages/core/src/core/scene/depFrame.ts', 'the entry turns on the matrix and is replaced when its key changes'],
   ['packages/core/src/core/scene/derivedParts.ts', 'set from the parts argument in one function and read in another'],

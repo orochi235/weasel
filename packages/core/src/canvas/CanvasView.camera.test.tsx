@@ -36,7 +36,7 @@ function Surface({ outer, redraw, onReady }: {
       layers: () => [],
       requestRedraw: redraw,
       pressIn: () => null, pressAt: () => null,
-      claimsAbove: () => false, painted: (layers) => layers,
+      claimsAbove: () => false, painted: () => registry.list().filter((reg) => reg.paint).map((reg) => reg.layer),
       clientToWorld: (x, y) => [x, y],
       chromeState: () => ({
         selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
@@ -116,6 +116,15 @@ describe('<CanvasView> camera', () => {
     expect(camera.getView().x).toBe(250);
     act(() => { rerender({ viewBounds: { x: 0, y: 0, width: 150, height: 100 } }); });
     expect(camera.getView().x).toBe(50);
+  });
+
+  it.each([at(100), () => at(100)])('clamps a held camera when it gains a writer', (view) => {
+    const viewBounds = { x: 0, y: 0, width: 150, height: 100 };
+    const { rerender } = mount({ view, viewBounds });
+    const onViewChange = vi.fn();
+    rerender({ view, viewBounds, onViewChange });
+    rerender({ view, viewBounds, onViewChange });
+    expect(onViewChange.mock.calls.map(([next]) => next.x)).toEqual([50]);
   });
 
   it('forwards the clamped view of a derived camera once when its rect leaves the bounds, and not again', () => {

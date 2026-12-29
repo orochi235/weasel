@@ -12,7 +12,7 @@ import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 
 type Opts = {
-  onDoubleClick: (p: { x: number; y: number }) => void;
+  onDoubleClick: (p: { x: number; y: number }, viewId: string | null) => void;
   clientToWorld: (x: number, y: number) => { x: number; y: number };
 };
 
@@ -42,6 +42,6 @@ describe('useGestureDispatcher after an abandoned render', () => {
     const canvas = document.querySelector('[data-testid="c"]')!;
     act(() => { click(canvas, 10, 20); click(canvas, 10, 20); });
     expect(abandoned.onDoubleClick).not.toHaveBeenCalled();
-    expect(committed.onDoubleClick).toHaveBeenCalledWith({ x: 10, y: 20 });
+    expect(committed.onDoubleClick).toHaveBeenCalledWith({ x: 10, y: 20 }, null);
   });
 });

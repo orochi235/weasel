@@ -43,8 +43,10 @@ export function repairPrefValue(
   const kind = prefKnownKind(leaf.kind);
   if (kind && prefLackedField(leaf, kind) !== undefined) return stored;
   switch (leaf.kind) {
-    case 'number':
-      return repairNumber(leaf as PrefNumber, stored);
+    case 'number': {
+      const number = leaf as PrefNumber;
+      return number.encoding ? stored : repairNumber(number, stored);
+    }
     case 'boolean':
       return (leaf as PrefBoolean).encoding || typeof stored === 'boolean' ? stored : leaf.default;
     case 'string': {

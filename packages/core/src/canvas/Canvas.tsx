@@ -14,6 +14,7 @@
 
 import { forwardRef, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
+import type { RenderLayer } from 'core/layers/render';
 import type { CanvasExtensionApi } from './canvasExtension';
 import { useMountedCanvas } from './mountedCanvases';
 import { useChromeColors, type CanvasChromeColors } from './useChromeColors';
@@ -37,7 +38,7 @@ import { useCanvasElements } from './useCanvasElements';
 import { alwaysVisible, useExtraLayers } from './useExtraLayers';
 import { usePaintedCursor } from './usePaintedCursor';
 import { useCanvasHandle } from './useCanvasHandle';
-import { useComposedLayers, useSlotLayers } from './useLayerStack';
+import { composeLayers, useComposedLayers, useSlotLayers } from './useLayerStack';
 import { useViewRegistrySurface } from './useViewRegistrySurface';
 import { useCanvasPaint, usePaintedVersion } from './useCanvasPaint';
 import { useLayerHover } from './layerHover';
@@ -76,6 +77,7 @@ function CanvasInner<TPose>(
   // The frame loop paints; a committed render only marks the surface dirty, so
   // no prop can reach the paint without repainting it. The thunk defers to
   // `useCanvasPaint` below, which needs inputs this render has not computed yet.
+  const viewRegistry = useOptionalViewRegistry();
   const paintRef = useRef<() => boolean>(() => false);
   const chromeRef = useRef<CanvasChromeColors | null>(null);
   // Ahead of the surface, whose resize paint would otherwise show the view before it is held in its bounds.
@@ -83,7 +85,11 @@ function CanvasInner<TPose>(
   const {
     lease, requestRedraw, repaint, paintNow, contentPending, subscribeFrame, subscribeBeforePaint, subscribeResume,
   } = useCanvasSurface(
-    useCallback(() => { chromeRef.current?.refresh(); return paintRef.current(); }, []),
+    useCallback(() => {
+      if (viewRegistry) for (const view of viewRegistry.list()) view.reclamp?.();
+      chromeRef.current?.refresh();
+      return paintRef.current();
+    }, [viewRegistry]),
     { syncPaint: props.syncPaint ?? false, target: canvasRef, dpr: props.dpr, redrawOn: props.redrawOn, shaders: props.shaders, onCommit: 'redraw', size: { width, height },
       // A worker's stack reads its page canvases' ids at once, which WebGPU cannot.
       backend: props.worker ? 'webgl2' : props.backend },
@@ -105,12 +111,18 @@ function CanvasInner<TPose>(
 
   const frame = { viewRef, dimsRef, helpersRef: helpersForLayersRef };
 
-  const viewRegistry = useOptionalViewRegistry();
-
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
   const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
-  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, isLayerPainted, hitTestExtrasIn, pressIn } = useExtraLayers(gateRef, useLatest(slots));
+  const above = { viewRegistry, debugOverlay, cursorLayer: paintedCursorLayer };
+  const stackInputs = useRef({ layers, above });
+  useInsertionEffect(() => { stackInputs.current = { layers, above }; });
+  const compose = useCallback((extras: ReadonlySet<RenderLayer<unknown>>) => {
+    const current = stackInputs.current;
+    return composeLayers(current.layers, current.above, extras);
+  }, []);
+  const { extrasRef, extrasVersion, registerLayer, painted, isLayerPainted, hitTestExtrasIn, pressIn } =
+    useExtraLayers(gateRef, useLatest(slots), compose);
   const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);
   const { helpers: viewHelpers } = useViewHelpers<TPose>({
     adapter: props.adapter, geometry, boundsOf: props.boundsOf, boundsOfPose: props.boundsOfPose,
@@ -126,13 +138,10 @@ function CanvasInner<TPose>(
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, canvasKey, viewId: null };
 
   const layersWithDebug = useComposedLayers(layers, {
-    viewRegistry, debugOverlay, extrasRef, extrasVersion, cursorLayer: paintedCursorLayer,
+    ...above, extrasRef, extrasVersion,
   }, requestRedraw);
-  // The stack the frame paints, read at press time.
-  const composedRef = useLatest(layersWithDebug);
-  const composedNow = useCallback(() => composedRef.current, [composedRef]);
   useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, hitTestExtrasIn, pressIn, composed: composedNow, painted, paintedExtras,
+    requestRedraw, hitTestExtrasIn, pressIn, painted, extrasRef, layerSlots: props.layers,
     clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
   });
 

@@ -96,7 +96,9 @@ describe('a drag on a marker whose source is an aim by value', () => {
     let props: ViewMarkerProps = { id: 'm', source, target: null };
     const off = reg.registerMarker(() => props);
     const grab = (reg.markerHit(null, reg.markerLayers(null)[0]!, { x: 150, y: 150 })!.payload as ViewMarkerGrab);
-    return { grab, setAim, off, source, set: (next: ViewMarkerProps) => { props = next; } };
+    const wait = (replacement: AimSource) =>
+      reg.registerMarker(() => ({ id: 'm', target: null, source: replacement }));
+    return { grab, setAim, off, source, wait, set: (next: ViewMarkerProps) => { props = next; } };
   }
 
   it('writes nothing more once the marker is unregistered', () => {
@@ -106,6 +108,16 @@ describe('a drag on a marker whose source is an aim by value', () => {
     off();
     grab.moveTo({ x: 170, y: 150 });
     expect(setAim).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not move a waiting marker that takes over the pressed marker’s id', () => {
+    const { grab, setAim, off, source, wait } = pressed();
+    const replacement = vi.fn();
+    wait({ ...source, setAim: replacement });
+    off();
+    grab.moveTo({ x: 170, y: 150 });
+    expect(setAim).not.toHaveBeenCalled();
+    expect(replacement).not.toHaveBeenCalled();
   });
 
   it('writes nothing more once the marker stops being interactive', () => {

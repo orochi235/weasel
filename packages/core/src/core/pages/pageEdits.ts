@@ -10,10 +10,10 @@ import { sameValue } from '../scene/sameValue';
 import { heldIndex } from '../scene/stackIndex';
 import type { NodeId, Scene } from '../scene/types';
 import type { Page, PlacedPage } from './pages';
-import { placeOnPages } from './placeOnPages';
+import { placeOnPages, PAGE_PLACES_WRITTEN_BY_EDIT } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
-  requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
+  requireValidPageLayout, requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
 } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -61,8 +61,9 @@ function orderPages(scene: AnyScene, run: NodeId, order: readonly NodeId[]): voi
   if (target.every((id, i) => id === children[i])) return;
   // Pages out of the way first, so the other children close up in their order; then each page into its final
   // index, lowest first, so what precedes it is already as the target has it.
-  for (const at of slots) scene.reorder(children[at]!, children.length - 1);
-  slots.forEach((at) => scene.reorder(target[at]!, at));
+  const changed = slots.filter((at) => target[at] !== children[at]);
+  for (const at of changed) scene.reorder(children[at]!, children.length - 1);
+  for (const at of changed) scene.reorder(target[at]!, at);
 }
 
 /** Bring page node `id` to `page`'s name and meta. */
@@ -89,6 +90,7 @@ export function setPages<TData, TLayer extends string, TPose>(
   options: PageEditOptions = {},
 ): void {
   requireValidPages(next.pages, 'setPages');
+  requireValidPageLayout(next.layout, 'setPages');
   const s = asAny(scene);
   const { label = 'Set pages', descriptor } = options;
   const place = descriptor ? { descriptor } : {};
@@ -106,11 +108,15 @@ export function setPages<TData, TLayer extends string, TPose>(
     const dropped = had.filter((id) => !keep.has(pageIdOf(s, id)!));
     if (dropped.length > 0) s.removeMany(dropped);
     const info = runInfo(next.layout, node.pageRun!.pasteboard);
-    if (!sameValue(node.pageRun, info)) s.setPageRun(run, info);
-    const poses = pagePoses(next.pages, next.layout);
+    if (!sameValue(node.pageRun, info)) {
+      (s.setPageRun as (id: NodeId, value: typeof info, places: typeof PAGE_PLACES_WRITTEN_BY_EDIT) => void)(
+        run, info, PAGE_PLACES_WRITTEN_BY_EDIT,
+      );
+    }
+    const poses = pagePoses(s, next.pages, next.layout);
     for (const page of next.pages) {
       const id = pageNodeOf(s, page.id);
-      if (id === null) addPageNode(s, run, page, poses.get(page.id)!);
+      if (id === null) addPageNode(s, run, page, poses.get(page.id)!, keep);
       else writePageInfo(s, id, page);
     }
     orderPages(s, run, next.pages.map((p) => pageNodeOf(s, p.id)!));

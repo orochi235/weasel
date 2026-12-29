@@ -80,6 +80,7 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
     | 'layers'          // stripped so we can re-add as optional below
     | 'getIsVisible'    // SceneCanvas synthesizes this from chromeVisibility
     | 'contentVersion'  // SceneCanvas wires this to the scene's own version
+    | 'drawnNow'        // SceneCanvas shares its draw predicate across root and declared views
     | 'layerVisibility' | 'layerOrder' // re-declared below: they gate picking here too
     | 'debug' | 'worker' // `debug` re-declared below with `slops`; `worker` in `SceneCanvasPaintedBy`
   > & SceneCameraProps & SceneCanvasSceneProps<TData, TLayer, TPose>

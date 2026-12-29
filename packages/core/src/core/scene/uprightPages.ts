@@ -32,6 +32,12 @@ export function refuseTiltedPage(
   throw new TypeError(`Scene.${method}: "${id}" is ${what}, which is upright; its pose cannot carry ${tilt}`);
 }
 
+export function refusePageRunOrigin(method: string, info: unknown): void {
+  if (info != null && (info as { origin?: unknown }).origin !== undefined) {
+    throw new TypeError(`Scene.${method}: pageRun cannot carry an origin; the run's pose places the pages`);
+  }
+}
+
 /** `pose` with its `rotation` and `transform` dropped, or `pose` itself when it is upright. */
 export function uprightPose<TPose>(pose: TPose): TPose {
   if (tiltOf(pose) === null) return pose;

@@ -11,6 +11,8 @@ export interface LayerStack<TData = unknown> {
   layerVisibility?: Record<string, boolean>;
   /** The complete list of layer ids to draw, bottom first. */
   layerOrder?: readonly string[];
+  /** Whether the layers already have their visibility and order resolved. */
+  layersArePainted?: boolean;
   /** What the layers receive as `data`. */
   data: TData;
   /** The view they draw through. */
@@ -27,7 +29,8 @@ export function layerStackCommands<TData>(stack: LayerStack<TData>, dpr: number)
   const out: DrawCommand[] = stack.background
     ? backgroundFillCommands({ kind: 'solid', color: stack.background }, dims)
     : [];
-  for (const layer of paintedLayers(stack.layers, stack.layerVisibility ?? {}, stack.layerOrder)) {
+  const layers = stack.layersArePainted ? stack.layers : paintedLayers(stack.layers, stack.layerVisibility ?? {}, stack.layerOrder);
+  for (const layer of layers) {
     for (const c of drawOneLayer(layer, stack.data, stack.view, dims)) out.push(c);
   }
   return out;

@@ -444,3 +444,52 @@ describe('resolveDrop in a paged scene', () => {
     expect(resolveDrop(admits as never, { x: 165, y: 15 })).toMatchObject({ newParent: PAGE_B, hitSibling: R2 });
   });
 });
+
+it.each([
+  { pose: { x: 65, y: 20, width: 40, height: 4, rotation: Math.PI / 2 }, x: 81 },
+  { pose: { x: 85, y: 20, width: 4, height: 20, transform: [1, 0, 2, 1] as const }, x: 105 },
+])('keeps a transformed drag on its page by its drawn box', ({ pose, x }) => {
+  const moved = drag(20, { ids: [R2], add: [rect(R2, PAGE_A, pose.x, { pose })], from: { x: 70, y: 22 } });
+  expect(moved.node.parent).toBe(PAGE_A);
+  expect(moved.pose.x).toBeCloseTo(x);
+});
+
+it('rehomes a nested follower when its source changes page indirectly', () => {
+  const connector = asNodeId('connector');
+  const label = asNodeId('label');
+  const { scene } = drag(20, {
+    ids: [ON_PAGE, G],
+    add: [
+      rect(G, PAGE_A, 10, { kind: 'group' }),
+      rect(connector, PAGE_A, 0, { dependsOn: [ON_PAGE] }),
+      rect(label, G, 0, { dependsOn: [connector] }),
+    ],
+  });
+  expect(scene.get(G)!.parent).toBe(PAGE_A);
+  expect(scene.get(connector)!.parent).toBe(PAGE_B);
+  expect(scene.get(label)!.parent).toBe(PAGE_B);
+});
+
+it('detaches a nested follower before its rehomed ancestor carries it to another page', () => {
+  const label = asNodeId('label');
+  const { scene } = drag(40, {
+    add: [
+      rect(R2, PAGE_A, 20),
+      rect(G, PAGE_A, 10, { kind: 'group', dependsOn: [ON_PAGE] }),
+      rect(label, G, 0, { dependsOn: [R2] }),
+    ],
+  });
+  expect(scene.get(G)!.parent).toBe(PAGE_B);
+  expect(scene.get(label)!.parent).toBe(PAGE_A);
+});
+
+it('keeps a derived follower’s authored offset when its source changes page', () => {
+  const { scene } = drag(40, {
+    add: [rect(R2, PAGE_A, 5, {
+      dependsOn: [ON_PAGE], derivePose: (node, [dep]) => ({ ...node.pose, x: node.pose.x + dep!.pose.x }),
+    })],
+  });
+  expect(scene.get(R2)!.parent).toBe(PAGE_B);
+  expect(scene.get(R2)!.pose.x).toBe(5);
+  expect(scenePoseFrame(scene).world(R2)).toMatchObject({ x: 135 });
+});
