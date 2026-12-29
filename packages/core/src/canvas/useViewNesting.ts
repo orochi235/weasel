@@ -8,7 +8,7 @@ import type { Dims, RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
-import { sceneLayerKey, sceneLayerRank, sceneLayerRanks, viewPaintedLayers } from './sceneLayerPaint';
+import { sceneCarrierId, sceneLayerRank, sceneLayerRanks, viewPaintedLayers } from './sceneLayerPaint';
 import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 
 export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -130,8 +130,8 @@ export function useViewNesting(
    *  own: a walk asking once per candidate takes {@link gateSnapshot} of it. */
   const layerIsPainted = useCallback((layerId: string): boolean => {
     const surface = registry?.surface()?.layers() ?? [];
-    const carrier = surface.find((l) => l.id === sceneLayerKey(layerId)) ?? surface.find((l) => l.id === 'scene');
-    if (carrier !== undefined) return drawnLayers().includes(carrier);
+    const carrier = sceneCarrierId((id) => surface.some((layer) => layer.id === id), layerId);
+    if (carrier !== undefined) return drawnLayers().some((layer) => layer.id === carrier);
     const followed = ofFollowed((reg) => reg.layerIsPainted(layerId));
     if (followed && !followed.value) return false;
     if (live.current.parent === undefined) return true;
@@ -145,7 +145,7 @@ export function useViewNesting(
   const layerGate = useMemo(() => ({ layerIsPainted, layerRanks }), [layerIsPainted, layerRanks]);
 
   /** `ChromeState.layerRank`: a scene layer's place among {@link drawnLayers}. */
-  const layerRank = useCallback((layerId: string) => sceneLayerRank(drawnLayers(), layerId), [drawnLayers]);
+  const layerRank = useCallback((layerId: string) => sceneLayerRank(drawnLayers(), layerId, registry?.surface()?.layers() ?? []), [drawnLayers, registry]);
 
   /** The selection this view acts on: its surface's. */
   const selectionNow = useCallback(() => live.current.shared, [live]);

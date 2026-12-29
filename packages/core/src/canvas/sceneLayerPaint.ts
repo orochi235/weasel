@@ -34,11 +34,18 @@ export function viewPaintedLayers(
   return paintedLayers(narrowed, view.layerVisibility ?? {}, view.layerOrder);
 }
 
-/** Where the render layer carrying scene layer `layerId` comes in `drawn`, a
- *  view's own ({@link viewPaintedLayers}), or `undefined` when it holds none. */
-export function sceneLayerRank(drawn: readonly RenderLayer<unknown>[], layerId: string): number | undefined {
-  const own = drawn.findIndex((l) => l.id === sceneLayerKey(layerId));
-  const at = own >= 0 ? own : drawn.findIndex((l) => l.id === 'scene');
+export function sceneCarrierId(has: (id: string) => boolean, layerId: string): string | undefined {
+  const own = sceneLayerKey(layerId);
+  if (has(own)) return own;
+  return has('scene') ? 'scene' : undefined;
+}
+
+/** Where the topmost carrier of the scene layer is drawn. */
+export function sceneLayerRank(
+  drawn: readonly RenderLayer<unknown>[], layerId: string, surface = drawn,
+): number | undefined {
+  const carrier = sceneCarrierId((id) => surface.some((layer) => layer.id === id), layerId);
+  const at = drawn.findLastIndex((layer) => layer.id === carrier);
   return at >= 0 ? at : undefined;
 }
 
@@ -75,10 +82,10 @@ export function createSceneLayerGate(): (
   return (surface, view) => {
     const inputs = [surface, view.layers, view.layerVisibility, view.layerOrder];
     if (last && last.inputs.every((v, i) => v === inputs[i])) return last.gate;
-    const byId = new Map(surface.map((l) => [l.id, l]));
-    const drawn = new Set(viewPaintedLayers(surface, view));
+    const byId = new Set(surface.map((layer) => layer.id));
+    const drawn = new Set(viewPaintedLayers(surface, view).map((layer) => layer.id));
     const gate = (layerId: string): boolean => {
-      const carrier = byId.get(sceneLayerKey(layerId)) ?? byId.get('scene');
+      const carrier = sceneCarrierId((id) => byId.has(id), layerId);
       return carrier === undefined || drawn.has(carrier);
     };
     last = { inputs, gate };

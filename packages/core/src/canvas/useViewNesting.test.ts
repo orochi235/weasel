@@ -100,7 +100,7 @@ describe('useViewNesting', () => {
 
   it('answers the pick gate as membership in drawnLayers over random nestings, follows, selectors, visibility and order', () => {
     const ids = ['a', 'b', 'c', 'd'];
-    const surface = [layer('bg'), ...ids.map((id) => layer(`scene:${id}`))];
+    const surface = [layer('bg'), ...ids.map((id) => layer(`scene:${id}`)), layer('scene:a')];
     let seed = 0x5eed1764;
     const rand = (): number => {
       seed = (seed + 0x6d2b79f5) | 0;
