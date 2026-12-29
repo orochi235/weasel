@@ -188,6 +188,89 @@ interface InsertReads {
   factories?: InsertNodeFactories;
 }
 
+function insertPlacement(registry: ReturnType<typeof useDepRegistry>, readScene: () => InsertReads['scene']) {
+  /** How the camera's world maps into each layer's, for a scene with parallax layers; null for one without. */
+  const planes = (sc: InsertReads['scene']) => {
+    const view = registry.get('view');
+    return view ? createLayerPlaneLookup(sc.layers, view.get()) : null;
+  };
+  /** Where an insert at `at`, in the camera's world, lands: each page is tested where it sits seen from there. */
+  const site = (sc: InsertReads['scene'], at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes(sc)) =>
+    insertSite(sc, {
+      at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
+      descriptor: poseDescriptorOf(registry.get('poseDescriptor')),
+      ...(parent !== undefined ? { parent } : {}),
+      ...(planeOf ? { planeOf } : {}),
+    });
+  const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(readScene(), at).layer;
+  /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
+  const nodeFor = (
+    { scene: sc, factories }: InsertReads,
+    bounds: Parameters<NonNullable<InsertDep['build']>>[0],
+    extras: InsertExtras,
+    ends: InsertEnds | undefined,
+    seq: number,
+    quiet = false,
+  ): ({ parent: NodeId | null; layer: string; pose: unknown; data: unknown } & Hooks) | null => {
+    const kind = extras.kind;
+    // The gesture was measured in the plane `ends.plane` maps into; the page it lands on is found from the camera's world.
+    const edited = ends?.plane ?? null;
+    const replay = ends?.replayLanding;
+    const pinned = replay?.kind === 'pinned' ? replay.value as LandingConversion : undefined;
+    const planeOf = pinned ? null : planes(sc);
+    const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
+    const at = edited ? fromPlane(edited, from) : from;
+    const landing = site(sc, at, ends?.parent, planeOf);
+    if (landing.refused) return null;
+    const { parent, local } = landing;
+    if (parent !== null && pinned && pinned.layer !== landing.layer) return null;
+    const top = registry.get('insert');
+    const named = pinned?.layer ?? (parent === null && top?.layer !== siteLayer ? top?.layer?.(at) : undefined);
+    if (named !== undefined && !sc.layers.some((layer) => layer.id === named && !layer.locked)) return null;
+    const layer = named ?? landing.layer;
+    // A shape carried onto a layer of another plane than the one it was drawn in is stored in that plane's world.
+    const across = pinned ? pinned.across : planeToPlane(edited, planeOf?.(layer) ?? null);
+    if (replay?.kind === 'record') replay.record({ layer, across } satisfies LandingConversion);
+    const style = (extras as { style?: InsertStyle }).style;
+    const painted = (as: string = kind) => paintOf(as, style, seq);
+
+    // The nascent node's extent — drag AABB reconciled with whatever
+    // richer geometry `extras` carries.
+    const drawn = insertPreviewExtent({ shape: kind, bounds, extras });
+    // A drag that made nothing to draw (no area, a line of no length, a pencil short of two samples) makes no
+    // node. Only a gesture's: a pen path or a paste arrives with no ends, and a straight one has no height.
+    if (ends && !isInsertPreviewDrawn(drawn)) return null;
+    const extent = across ? insertExtentInPlane(drawn, null, across) : drawn;
+    const box = across ? rectToPlane(across, bounds) : bounds;
+    const pose: unknown = extent.bounds;
+
+    // Consumer factory wins over the kit default for this kind. It owns the node's
+    // data + optional pose; the dep still supplies id/layer/op.
+    const factory = factories ? getOwn(factories, kind) : undefined;
+    if (factory) {
+      const built = factory(box, extras);
+      if (built === null) return null;
+      return { parent, layer, pose: local(built.pose ?? pose), data: built.data, batch: built.batch, inserted: built.inserted };
+    }
+
+    let data = kitData(kind, extent, extras, painted, drawn.geometry);
+    if (data === null) {
+      if (!quiet) {
+        console.warn(
+          `weasel insertDep: no factory for kind="${kind}", so nothing was inserted. ` +
+          `Give <SceneCanvas insertNodeFactories={{ '${kind}': (bounds, extras) => ({ data }) }}> one.`,
+        );
+      }
+      return null;
+    }
+    data = withFillRule(data, style?.fillRule);
+    const min = minSizeOf(extras);
+    if (min) data = { ...(data as object), minSize: min };
+    return { parent, layer, pose: local(pose), data };
+  };
+  return { siteLayer, nodeFor };
+}
+
 export function useLiveInsertDepSource(read: () => InsertReads): void {
   const reads = useLatest(read);
   const registry = useDepRegistry();
@@ -196,86 +279,7 @@ export function useLiveInsertDepSource(read: () => InsertReads): void {
   useDepSource('insertLive', () => liveRef.current);
 
   const dep = useMemo((): InsertDep => {
-
-    /** How the camera's world maps into each layer's, for a scene with parallax layers; null for one without. */
-    const planes = (sc: InsertReads['scene']) => {
-      const view = registry.get('view');
-      return view ? createLayerPlaneLookup(sc.layers, view.get()) : null;
-    };
-    /** Where an insert at `at`, in the camera's world, lands: each page is tested where it sits seen from there. */
-    const site = (sc: InsertReads['scene'], at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes(sc)) =>
-      insertSite(sc, {
-        at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
-        descriptor: poseDescriptorOf(registry.get('poseDescriptor')),
-        ...(parent !== undefined ? { parent } : {}),
-        ...(planeOf ? { planeOf } : {}),
-      });
-    const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(reads.current().scene, at).layer;
-    /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
-    const nodeFor = (
-      { scene: sc, factories }: InsertReads,
-      bounds: Parameters<NonNullable<InsertDep['build']>>[0],
-      extras: InsertExtras,
-      ends: InsertEnds | undefined,
-      seq: number,
-      quiet = false,
-    ): ({ parent: NodeId | null; layer: string; pose: unknown; data: unknown } & Hooks) | null => {
-        const kind = extras.kind;
-        // The gesture was measured in the plane `ends.plane` maps into; the page it lands on is found from the camera's world.
-        const edited = ends?.plane ?? null;
-        const replay = ends?.replayLanding;
-        const pinned = replay?.kind === 'pinned' ? replay.value as LandingConversion : undefined;
-        const planeOf = pinned ? null : planes(sc);
-        const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
-        const at = edited ? fromPlane(edited, from) : from;
-        const landing = site(sc, at, ends?.parent, planeOf);
-        if (landing.refused) return null;
-        const { parent, local } = landing;
-        if (parent !== null && pinned && pinned.layer !== landing.layer) return null;
-        const top = registry.get('insert');
-        const named = pinned?.layer ?? (parent === null && top?.layer !== siteLayer ? top?.layer?.(at) : undefined);
-        if (named !== undefined && !sc.layers.some((layer) => layer.id === named && !layer.locked)) return null;
-        const layer = named ?? landing.layer;
-        // A shape carried onto a layer of another plane than the one it was drawn in is stored in that plane's world.
-        const across = pinned ? pinned.across : planeToPlane(edited, planeOf?.(layer) ?? null);
-        if (replay?.kind === 'record') replay.record({ layer, across } satisfies LandingConversion);
-        const style = (extras as { style?: InsertStyle }).style;
-        const painted = (as: string = kind) => paintOf(as, style, seq);
-
-        // The nascent node's extent — drag AABB reconciled with whatever
-        // richer geometry `extras` carries.
-        const drawn = insertPreviewExtent({ shape: kind, bounds, extras });
-        // A drag that made nothing to draw (no area, a line of no length, a pencil short of two samples) makes no
-        // node. Only a gesture's: a pen path or a paste arrives with no ends, and a straight one has no height.
-        if (ends && !isInsertPreviewDrawn(drawn)) return null;
-        const extent = across ? insertExtentInPlane(drawn, null, across) : drawn;
-        const box = across ? rectToPlane(across, bounds) : bounds;
-        const pose: unknown = extent.bounds;
-
-        // Consumer factory wins over the kit default for this kind. It owns the node's
-        // data + optional pose; the dep still supplies id/layer/op.
-        const factory = factories ? getOwn(factories, kind) : undefined;
-        if (factory) {
-          const built = factory(box, extras);
-          if (built === null) return null;
-          return { parent, layer, pose: local(built.pose ?? pose), data: built.data, batch: built.batch, inserted: built.inserted };
-        }
-
-        let data = kitData(kind, extent, extras, painted, drawn.geometry);
-        if (data === null) {
-          if (!quiet) {
-            console.warn(
-              `weasel insertDep: no factory for kind="${kind}", so nothing was inserted. ` +
-              `Give <SceneCanvas insertNodeFactories={{ '${kind}': (bounds, extras) => ({ data }) }}> one.`,
-            );
-          }
-          return null;
-        }
-        data = withFillRule(data, style?.fillRule);
-        const min = minSizeOf(extras);
-        if (min) data = { ...(data as object), minSize: min };
-        return { parent, layer, pose: local(pose), data };
-    };
+    const { siteLayer, nodeFor } = insertPlacement(registry, () => reads.current().scene);
     const make = (inputs: InsertReads, ...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
       const [bounds, extras, ends] = args;
       const made = nodeFor(inputs, bounds, extras, ends, insertSeqRef.current + 1);
