@@ -173,3 +173,12 @@ it('ends seat-owned glides when the seat changes transitions', () => {
   rerender({ seat: null });
   expect(where(K)).toBe(200);
 });
+
+it('leaves a replacement settle alone when the old seat unbinds', () => {
+  const { scene, transition, where } = setup();
+  const unbind = bindPoseTransition(scene, () => ({ transition }));
+  scene.setPose(K, at(100));
+  transition.settle(K, { from: at(50) });
+  unbind();
+  expect(where(K)).toBe(50);
+});

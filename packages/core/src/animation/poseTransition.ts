@@ -4,6 +4,8 @@ import { loadVersion } from '../core/scene/loadVersion';
 import type { PoseRemoval, PoseWrite, RemovedNode, ScenePoseReports } from '../core/scene/poseWrites';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
+import { reflowRun } from './reflow';
+import { SWEEP_FLOOR } from './targetSweep';
 import { createDepartures, type Departures } from './departures';
 
 /**
@@ -96,6 +98,39 @@ function followWrite<TPose>(
   return true;
 }
 
+function ownedSettles<TPose>() {
+  let owner: ReflowTransition<TPose> | undefined;
+  const runs = new Map<string, object>();
+  const custom = {};
+  let sweepAt = SWEEP_FLOOR;
+  const current = (id: string): object | undefined =>
+    owner?.settling?.(id) ? reflowRun(owner, id) ?? custom : undefined;
+  const release = (): void => {
+    for (const [id, run] of runs) if (current(id) === run) owner?.stop(id);
+    runs.clear();
+    sweepAt = SWEEP_FLOOR;
+  };
+  return {
+    follow(transition: ReflowTransition<TPose> | undefined): void {
+      if (owner === transition) return;
+      release();
+      owner = transition;
+    },
+    note(id: string, started: boolean): void {
+      const run = current(id);
+      if (!run) runs.delete(id);
+      else if (started) {
+        runs.set(id, run);
+        if (runs.size >= sweepAt) {
+          for (const [key, held] of runs) if (current(key) !== held) runs.delete(key);
+          sweepAt = Math.max(SWEEP_FLOOR, runs.size * 2);
+        }
+      }
+    },
+    release,
+  };
+}
+
 /** Hand `scene`'s pose writes to the seat's transition, each gliding from the
  *  pose it was shown at. A node something else poses through an override — a
  *  drag's preview, another animation — is left to it. A write the seat does not
@@ -109,21 +144,13 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   departures?: Departures<TPose, TNode>,
   reflow?: () => ReflowTransition<TPose> | null | undefined,
 ): () => void {
-  let owner: ReflowTransition<TPose> | undefined;
-  const settled = new Set<string>();
-  const release = (): void => {
-    for (const id of settled) if (owner?.settling?.(id)) owner.stop(id);
-    settled.clear();
-  };
+  const settles = ownedSettles<TPose>();
   const unwrites = scene.onPoseWrite((writes, removed) => {
     // With no seat too: a node that is back is never shown beside its ghost.
     const back = new Map<string, TPose | undefined>();
     for (const w of writes) if (w.from === undefined) back.set(w.id as string, departures?.recall(w.id as string));
     const s = seat();
-    if (s?.transition !== owner) {
-      release();
-      owner = s?.transition;
-    }
+    settles.follow(s?.transition);
     const layout = reflow?.();
     for (const r of removed) {
       if (layout && layout !== s?.transition) stopRemoved(layout, r);
@@ -133,8 +160,7 @@ export function bindPoseTransition<TPose, TNode = unknown>(
     }
     for (const w of writes) {
       const id = w.id as string;
-      if (followWrite(scene, w, s, layout, back.get(id)) && owner?.settling?.(id)) settled.add(id);
-      else if (!owner?.settling?.(id) || (w.origin === 'layout' && owner === layout)) settled.delete(id);
+      settles.note(id, followWrite(scene, w, s, layout, back.get(id)));
     }
   });
   let loaded = loadVersion(scene);
@@ -147,7 +173,7 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   return () => {
     unwrites();
     unchanges?.();
-    release();
+    settles.release();
   };
 }
 
