@@ -72,10 +72,10 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
       if (!handle.advancing()) rewind(handle);
       raf.request();
     },
-    onLoopChange: (next) => { handle.setLoop(next); },
-    onRateChange: (next) => { handle.setTimeScale(withSignOf(next, handle.timeScale())); },
+    onLoopChange: (next) => { if (!handle.isCanceled()) handle.setLoop(next); },
+    onRateChange: (next) => { if (!handle.isCanceled()) handle.setTimeScale(withSignOf(next, handle.timeScale())); },
     // The handle's own sign flipped, as the animator's direction turns it around too.
-    onReverseChange: (next) => { if (next !== handle.playsBackward()) handle.setTimeScale(-handle.timeScale()); },
-    onSeek: (t) => { handle.seek(t); },
+    onReverseChange: (next) => { if (!handle.isCanceled() && next !== handle.playsBackward()) handle.setTimeScale(-handle.timeScale()); },
+    onSeek: (t) => { if (!handle.isCanceled()) handle.seek(t); },
   };
 }

@@ -116,8 +116,8 @@ export const loopsAgain = (loop: boolean | number): boolean => loop === true || 
 export function Transport(props: TransportProps): ReactElement {
   const { playing, loop, rate, playhead, duration } = props;
   const hold = useControlHold(props, { readonlyRole: false });
-  // The scrub bar is a slider held with the transport, which puts a scrub a hold cuts off back through `onSeek`.
-  const { onPlayingChange, onLoopChange, onRateChange, onSeek, onReverseChange } = hold.callbacks(props, { looks: ['onPlayingChange'], free: ['onSeek'] });
+  // The nested sliders apply the hold and restore their starting values through these callbacks.
+  const { onPlayingChange, onLoopChange, onRateChange, onSeek, onReverseChange } = hold.callbacks(props, { looks: ['onPlayingChange'], free: ['onSeek', 'onRateChange'] });
   const why = hold.focus['aria-describedby'];
   const reverse = props.reverse ?? false;
   const start = props.start ?? 0;
