@@ -48,6 +48,7 @@ interface LastDrawn { frame: number; width: number; height: number }
 
 interface DrawnRecord {
   frame: number;
+  readFrame?: object;
   readonly at: WeakMap<object, LastDrawn>;
 }
 
@@ -113,6 +114,22 @@ export function framesBegunSince(
   return fewestDrawing ?? most;
 }
 
+// Painters read before submitting their frame. Pattern binds read while it runs.
+let nextReadFrame = {};
+let activeReadFrame: object | undefined;
+
+export const imageReadFrame = (): object => activeReadFrame ?? nextReadFrame;
+export const pendingImageReadFrame = (): object => nextReadFrame;
+
+export function liveImageReadFrames(): object[] {
+  const frames: object[] = [];
+  for (const cache of liveCaches()) {
+    const frame = cache.latestReadFrame();
+    if (frame !== undefined) frames.push(frame);
+  }
+  return frames;
+}
+
 /** The largest texture side every live renderer can hold: the smallest
  *  `MAX_TEXTURE_SIZE` among them, or a conservative default when none is live. */
 export function maxImageTextureSide(): number {
@@ -165,7 +182,21 @@ export class GLImageCache {
    *  The renderer calls this at the top of each `render()`. */
   beginFrame(): void {
     this.drawn.frame++;
+    this.drawn.readFrame = nextReadFrame;
+    nextReadFrame = {};
     this.drainPendingDeletes();
+  }
+
+  latestReadFrame(): object | undefined { return this.drawn.readFrame; }
+
+  withFrameReads<T>(draw: () => T): T {
+    const previous = activeReadFrame;
+    activeReadFrame = this.drawn.readFrame;
+    try {
+      return draw();
+    } finally {
+      activeReadFrame = previous;
+    }
   }
 
   /** Whether `key` was uploaded or bound since the last {@link beginFrame}. */

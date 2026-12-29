@@ -860,6 +860,39 @@ describe('the failed loads the image cache remembers', () => {
     expect(imageStatus('one more.png')).toBe('error');
   });
 
+  it('prunes unread failures even with an idle renderer', async () => {
+    __setImageLoaderForTests(async () => { throw new Error('unavailable'); });
+    const still = new GLImageCache(webglDevice(createGLRecorder().gl));
+    try {
+      still.beginFrame();
+      const srcs = broken(300);
+      for (const src of srcs) getImageBitmap(src);
+      await imageLoadsSettled();
+      expect(srcs.filter((src) => imageStatus(src) === 'error')).toHaveLength(256);
+    } finally {
+      still.dispose();
+    }
+  });
+
+  it('keeps the failures in a still renderer’s latest frame while another renderer advances', async () => {
+    __setImageLoaderForTests(async () => { throw new Error('unavailable'); });
+    const still = new GLImageCache(webglDevice(createGLRecorder().gl));
+    const busy = new GLImageCache(webglDevice(createGLRecorder().gl));
+    try {
+      const srcs = broken(300);
+      for (const src of srcs) getImageBitmap(src);
+      still.beginFrame();
+      await imageLoadsSettled();
+      for (let i = 0; i < 4; i++) busy.beginFrame();
+      getImageBitmap('other.png');
+      await imageLoadsSettled();
+      expect(srcs.every((src) => imageStatus(src) === 'error')).toBe(true);
+    } finally {
+      still.dispose();
+      busy.dispose();
+    }
+  });
+
   it('with no renderer live, keeps those read since the last failure', async () => {
     let asked = 0;
     __setImageLoaderForTests(async () => { asked++; throw new Error('unavailable'); });

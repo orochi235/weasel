@@ -20,7 +20,9 @@ import { owned } from './bitmapOwners';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, noteReleasedPicture, retireBitmapName,
 } from './bitmapNames';
-import { _resetFailedImagesForTests, addFailure, forgetFailure, noteFailedRead } from './failedImages';
+import {
+  _resetFailedImagesForTests, addFailure, forgetFailure, noteFailedRead, recordFailureRead, type FailureReads,
+} from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
 import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
@@ -44,6 +46,7 @@ interface Entry {
   vector?: VectorRaster;
   /** While `'loading'`: the load. */
   load?: BitmapLoad;
+  failureReads?: FailureReads;
   /** The value of `reads` when this entry was last read. */
   readAt: number;
 }
@@ -123,7 +126,8 @@ export function setImageCacheBudget(bytes: number): number {
 function startLoad(src: string): void {
   // Before the loader is called: one that reads the cache as it starts finds this load to wait for.
   const inFlight = beginBitmapLoad();
-  const entry: Entry = { status: 'loading', readAt: ++reads, load: inFlight };
+  const failureReads = recordFailureRead(++reads);
+  const entry: Entry = { status: 'loading', readAt: reads, load: inFlight, failureReads };
   cache.set(src, entry);
   // The entry keeps the loader it started with: a later `setImageLoader` is for sources not loaded yet.
   void openImage(loader, src).then(
@@ -149,7 +153,7 @@ function startLoad(src: string): void {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
       cache.set(src, { status: 'error', readAt: ++reads });
-      forgetImages(addFailure(src, reads));
+      forgetImages(addFailure(src, reads, failureReads));
       notifyImageReady();
     },
   ).finally(inFlight.settle);
@@ -212,6 +216,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
   else {
     entry.readAt = ++reads;
     if (entry.status === 'error') noteFailedRead(src, reads);
+    else if (entry.failureReads) recordFailureRead(reads, entry.failureReads);
     if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.

@@ -359,8 +359,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   smaller of two that cover it wins, and the larger of two that fall short. So 100 px held, 200 asked, and 800 answered
   takes the 800, and 800 held, 200 asked, and 100 answered keeps the 800 (`renderer.images` D55).
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
-  limit: one read within a live renderer's last two frames is kept, so a scene of more broken images than that does not
-  reload them. With no renderer live, one read since the last failure is kept (`renderer.images` D56).
+  limit: a failure read for a live renderer's latest frame or read outside a frame since the previous failure is kept
+  (`renderer.images` D56, D73, D82).
 - 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
   itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
   twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
