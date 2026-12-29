@@ -72,6 +72,8 @@
   display: flex;
   pointer-events: auto;
   isolation: isolate;
+  width: max-content;
+  max-width: 100%;
 }
 
 .floating:not([data-placed]),
