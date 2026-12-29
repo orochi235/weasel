@@ -110,8 +110,9 @@ describe('a kern lookup with a subtable that cannot be read', () => {
     expect(await kernsAV(build(length - at))).toBe(-50);
   });
 
-  it('skips an unsupported extension format', async () => {
-    expect(await kernsAV(lookupOf(9, [[...u16(2), ...u16(2), ...u32(8), ...pairOf(gidA, gidV, -50)]]))).toBe(-77);
+  it('skips an unsupported extension format', () => {
+    const unsupported = [...u16(2), ...u16(2), ...u32(8), ...pairPos(2, -50)];
+    expect(gposPairKerning(sfntWithGpos(lookupOf(9, [unsupported])))).toBeNull();
   });
 
   it('keeps complete pairs before a cut PairSet record', () => {
