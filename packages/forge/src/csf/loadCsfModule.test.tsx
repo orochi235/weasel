@@ -274,6 +274,21 @@ describe('loadCsfModule', () => {
     expect(loadCsfModule({ default: { title: 'ui/L' }, A: {} }, AUTO_TITLE)[0]?.layout).toBe('padded');
   });
 
+  it('takes isolation only from the meta or story', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const project = { forge: { isolate: 'project reason' } };
+      expect(loadCsfModule({ A: {}, B: {} }, AUTO_TITLE, project).map((s) => s.isolate)).toEqual([null, null]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const meta = { parameters: { forge: { isolate: 'meta reason' } } };
+      const cleared = { parameters: { forge: { isolate: null } } };
+      expect(loadCsfModule({ default: meta, A: {}, B: cleared }, AUTO_TITLE, project).map((s) => s.isolate))
+        .toEqual(['meta reason', null]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('takes isolate from parameters.forge.isolate when it is a string', () => {
     const stories = loadCsfModule(
       {

@@ -43,6 +43,8 @@ export const Interactive = story({ isolate: 'asserts placement against the windo
 // CSF: parameters: { forge: { isolate: 'asserts placement against the window edge' } }
 ```
 
+For CSF, declare isolation with a string literal in the file's meta or on an individual story.
+
 It then renders in an iframe. Its component's index page, a custom one included,
 shows the reason and a link to the story rather than a specimen. The frame path
 gets no new features; `npm run check:forge-isolate`

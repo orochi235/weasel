@@ -235,6 +235,9 @@ export function loadCsfModule(
   projectParameters: Record<string, unknown> = {},
   metaId?: string,
 ): LoadedStory[] {
+  if ((projectParameters.forge as { isolate?: unknown } | undefined)?.isolate != null) {
+    console.warn('Forge ignores project-wide CSF isolation. Set parameters.forge.isolate on the meta or story.');
+  }
   const meta = (isPlainObject(mod.default) ? mod.default : {}) as Annotations;
   const stories: LoadedStory[] = [];
   const propArgTypes = isPlainObject(mod[PROP_ARG_TYPES_EXPORT]) ? (mod[PROP_ARG_TYPES_EXPORT] as Record<string, ArgType>) : undefined;
@@ -319,8 +322,9 @@ export function loadCsfModule(
         );
 
     const layout = parameters.layout as StoryLayout | undefined;
-    const forgeParams = parameters.forge as { isolate?: unknown; timeline?: unknown } | undefined;
-    const isolate = forgeParams?.isolate;
+    const forgeParams = parameters.forge as { timeline?: unknown } | undefined;
+    const annotationForge = combineParameters(meta.parameters, spec.parameters).forge as { isolate?: unknown } | undefined;
+    const isolate = annotationForge?.isolate;
     const play = spec.play ?? meta.play;
 
     stories.push({
