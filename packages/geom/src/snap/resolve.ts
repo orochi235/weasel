@@ -110,7 +110,7 @@ interface Measure {
    *  Where that takes one of `limited` past its reach, a point that keeps them all in reach when the flat has one. */
   near<M>(f: Flat, moving: readonly { probe: Vec }[], limited?: readonly { c: SnapCandidate<M>; probe: Vec }[]): Vec;
   /** A spanned candidate's own nearest δ: in `within`, on the bounded part of its locus. Null when no δ is both. */
-  nearInSpan<M>(c: SnapCandidate<M>, probe: Vec, within: Flat): Vec | null;
+  nearInSpan<M>(c: SnapCandidate<M>, probe: Vec, within: Flat, moving?: readonly Vec[]): Vec | null;
   eps: number;
 }
 
@@ -132,9 +132,9 @@ function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, metric: ScreenMetric
       const probes = [...new Set([...reach.keys(), ...moving.map((l) => l.probe)])];
       return metric.nearInReach(f, least, base, probes, [...reach.values()]);
     },
-    nearInSpan: (c, probe, within) => (c.span
-      ? metric.nearInSpan({ at: minus(c.locus.at, probe), dirs: c.locus.dirs }, c.span, within, base, [probe], eps)
-      : metric.near(within, base, [probe])),
+    nearInSpan: (c, probe, within, moving = [probe]) => (c.span
+      ? metric.nearInSpan({ at: minus(c.locus.at, probe), dirs: c.locus.dirs }, c.span, within, base, moving, eps)
+      : metric.near(within, base, moving)),
     move(probeId, probe, delta) {
       let h = home.get(probeId);
       if (!h) {
@@ -351,15 +351,22 @@ function search<M>(candidates: Live<M>[], root: Combo<M>, m: Measure): Combo<M> 
 }
 
 /** Every candidate the result meets and has in reach. A target's reach is measured where the winning targets and it
- *  alone put the probe, on its own locus, as a member's is. */
+ *  alone put the probe, on the bounded part of its locus. */
 function satisfiedBy<M>(problem: SnapProblem<M>, at: readonly Placed[], win: Combo<M>, m: Measure): SnapCandidate<M>[] {
   const targets = win.members.filter((l) => l.c.tier === 'target');
+  const members = new Set(win.members.map((l) => l.c));
   return problem.candidates.filter((c, i) => {
+    if (members.has(c)) return true;
     const p = at[i];
-    if (!p) return false;
-    if (!meets({ c, own: p.own }, win.delta, m.eps)) return false;
-    const shared = c.tier === 'target' ? intersectFlats(win.targetFlat, p.within, m.eps) : null;
-    return reached(m, c, p.probe, win.delta, shared ? m.near(shared, [...targets, p], [...targets, { c, probe: p.probe }]) : win.delta) !== null;
+    if (!p || !meets({ c, own: p.own }, win.delta, m.eps)) return false;
+    if (c.tier !== 'target') return reached(m, c, p.probe, win.delta) !== null;
+    const shared = intersectFlats(win.targetFlat, p.within, m.eps);
+    if (!shared) return false;
+    const moving = [...targets, p];
+    const reachAt = c.span
+      ? m.nearInSpan(c, p.probe, shared, [...new Set(moving.map((l) => l.probe))])
+      : m.near(shared, moving, [...targets, { c, probe: p.probe }]);
+    return reachAt !== null && reached(m, c, p.probe, win.delta, reachAt) !== null;
   });
 }
 
