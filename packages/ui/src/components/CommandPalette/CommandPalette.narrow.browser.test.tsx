@@ -12,13 +12,15 @@ afterEach(cleanup);
 const tag = 'internationalization';
 const reason = 'customer_account_verification_configuration_is_required_for_this_command';
 const shortcut = 'ShiftAltControlKeyboardShortcutWithAnUnbrokenName';
-const binding = { kind: 'key', key: 'X', mods: { mod: true, alt: true, shift: true } } as const;
+const chords = ['X', 'Y', 'Z'].map((key) => ({ kind: 'key' as const, key, mods: { mod: true, alt: true, shift: true } }));
 const invoker = { timing: 'immediate' as const, run: () => {} };
 
 function Commands() {
-  useAction({ id: 'tag', label: 'Translate', tags: [tag], defaultBinding: binding, invoker });
+  useAction({ id: 'tag', label: 'Translate', tags: [tag], defaultBinding: chords, invoker });
   useAction({ id: 'reason', label: 'Verify', enabled: () => reason, invoker });
   useAction({ id: 'text', label: 'Rename', shortcut, invoker });
+  useAction({ id: 'chips', label: 'Export', defaultBinding: chords, invoker });
+  useAction({ id: 'combined', label: 'Publish', tags: [tag], enabled: () => reason, defaultBinding: chords, invoker });
   useAction({ id: 'all', label: 'Validate', tags: [tag], enabled: () => reason, shortcut, invoker });
   return null;
 }
@@ -32,10 +34,10 @@ it('keeps command titles readable while each kind of secondary content wraps', a
     </ActionsProvider>,
   );
   const input = await screen.findByPlaceholderText('Search actions…');
-  for (const query of ['Verify', 'Rename', tag]) {
+  for (const query of ['Verify', 'Rename', 'Export', tag]) {
     fireEvent.change(input, { target: { value: query } });
-    const rows = screen.getAllByRole('option');
-    expect(rows).toHaveLength(query === tag ? 2 : 1);
+    const rows = await screen.findAllByRole('option');
+    expect(rows).toHaveLength(query === tag ? 3 : 1);
     for (const row of rows) {
       const label = row.querySelector<HTMLElement>(`.${styles.label}`)!;
       expect(label.clientWidth).toBeGreaterThanOrEqual(100);
