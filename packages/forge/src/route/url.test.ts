@@ -408,7 +408,9 @@ it('keeps scalar storage for object knobs in both document and isolated stories'
 it.each([['', 'Small'], ['Medium', 'Small']])('keeps a clear separate from the choices %j and %j', (first, second) => {
   const base = f.schema({ size: f.enum(second, [first, second]) });
   const described = describeSchema(base);
-  described.nodes.size!.annotations.clearable = true;
+  const size = described.nodes.size;
+  if (!size || size.branch) throw new Error('Expected a size knob');
+  size.annotations.clearable = true;
   const schema = schemaFromDescription(described, { hidden: () => false, errors: () => [] });
   for (const size of [first, undefined]) {
     const params = knobsToParams(schema, { size });

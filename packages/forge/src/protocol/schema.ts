@@ -16,10 +16,10 @@ import {
   type NodeOptions,
 } from '@weasel-js/labkit/config';
 import {
-  isPrefLeaf, prefConditionInGroup, prefConditionPaths, prefIsEncoded,
+  isPrefLeaf, prefConditionInGroup, prefConditionPaths,
   prefJudge, prefReader, prefSchemaHolding, type PrefCondition, type PrefGroup, type PrefSection,
 } from '@weasel-js/prefs-schema';
-import { prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
+import { prefIsEncoded, prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
@@ -298,7 +298,7 @@ export function answerSchema(
         disabled.push(path);
       }
       if (isConfigBranch(entry)) {
-        if (child && 'children' in child) walk(entry.children, path, configPath, child, shown);
+        if (child && !isPrefLeaf(child)) walk(entry.children, path, configPath, child, shown);
         continue;
       }
       const { validate, autoResolve } = entry.options;
