@@ -1,5 +1,7 @@
-import { useCallback, type RefCallback } from 'react';
+import { useCallback } from 'react';
 import { useLatest } from '@weasel-js/react';
+
+import { useAttachRef } from '../../useAttachRef';
 
 const finishPick = new WeakMap<HTMLInputElement, () => void>();
 
@@ -16,10 +18,9 @@ export function finishColorPicksWithin(root: HTMLElement | null): void {
  * not deliver apart from `input`; the input can keep focus after it closes,
  * so waiting for blur alone would hold a commit until the next click.
  */
-export function usePickerClose(onClose: () => void): RefCallback<HTMLInputElement> {
+export function usePickerClose(onClose: () => void): (el: HTMLInputElement | null) => void {
   const latest = useLatest(onClose);
-  return useCallback((el: HTMLInputElement | null) => {
-    if (!el) return;
+  const attach = useCallback((el: HTMLInputElement) => {
     const fire = (): void => latest.current();
     el.addEventListener('change', fire);
     finishPick.set(el, fire);
@@ -28,4 +29,5 @@ export function usePickerClose(onClose: () => void): RefCallback<HTMLInputElemen
       el.removeEventListener('change', fire);
     };
   }, [latest]);
+  return useAttachRef(attach);
 }

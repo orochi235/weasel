@@ -1,5 +1,6 @@
 import { useCallback, useRef, type InputHTMLAttributes, type ReactElement, type RefObject } from 'react';
 import type { Edit } from '@weasel-js/ui-input';
+import { useAttachRef } from '../../useAttachRef';
 import { useControlEdits } from '../../useControlEdits';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { usePickerClose } from './usePickerClose';
@@ -55,14 +56,15 @@ export function ColorChip(
     onCancel,
   }, { refuses });
   const picker = usePickerClose(close);
-  const ref = useCallback((el: HTMLInputElement | null) => {
+  const attach = useCallback((el: HTMLInputElement) => {
     if (inputRef) inputRef.current = el;
-    const off = picker(el);
+    picker(el);
     return () => {
       if (inputRef) inputRef.current = null;
-      off?.();
+      picker(null);
     };
   }, [picker, inputRef]);
+  const ref = useAttachRef(attach);
   function close(): void {
     // Ends where the edit has reached: what the owner wrote since the last tick, else that tick.
     pick.current?.edit.commit();
