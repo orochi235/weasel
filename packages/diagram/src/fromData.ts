@@ -21,7 +21,7 @@ import { warnIgnoredRegionFields, warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
 import { scenePageSplits } from './dataPages';
-import { dataRouteTraitOf, edgeSpecs, wireLabels } from './dataEdges';
+import { dataLabelPlacement, dataRouteTraitOf, edgeSpecs, wireLabels } from './dataEdges';
 import {
   DEFAULT_NODE_STYLE, outlineOf,
   type DataEdge, type DataCluster, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSceneOptions, type DiagramSpec,
@@ -64,7 +64,7 @@ export { edgeIdOf };
 function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily: string; fontSize: number },
   measure: MeasureRowText): EdgeLabelRoom | null {
   if (!e.label || !layoutRoomsLabelOf(dataRouteTraitOf(e, opts))) return null;
-  const { at, offset } = e.labelPlacement ?? opts.labelPlacement ?? LABEL_PLACEMENT;
+  const { at, offset } = dataLabelPlacement(e, opts.labelPlacement);
   if (!labelFollowsLayout(at)) return null;
   const style = labelStyleOf(font);
   return { ...labelSize(e.label, style, measure), ...(offset !== undefined ? { offset } : {}) };
@@ -226,7 +226,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
       ...laid.plan,
       ...(laid.plan.labels !== undefined ? { labels: new Map([...laid.plan.labels].filter(([id]) => roomed.has(id))) } : {}),
     });
-  const edgeCtx = { idOf: edgeIdOf, font, labelFont, measure, labelPlacement: LABEL_PLACEMENT, routes, opts, ...(theme ? { theme } : {}) };
+  const edgeCtx = { idOf: edgeIdOf, font, labelFont, measure, routes, opts, ...(theme ? { theme } : {}) };
   const clusterLook = (g: DataCluster) => ({ style: opts.clusterStyle?.(g) ?? theme?.container ?? DEFAULT_CLUSTER_STYLE, text: (s?: RowTextStyle) => styleOf({ ...titleStyle, ...s }) });
   const footprints = new Map([...placedAt, ...seeds.map((s) => [s.id, grownBy(placedAt.get(s.id)!, s.margin)] as const)]);
   // Regions and cluster boxes first, so a box never paints over what it holds.

@@ -7,7 +7,7 @@ import type { DataEdge, DiagramRouter, DiagramSceneOptions, DiagramSpec } from '
 import { ownEdgeStyle, withColors } from './dataColors';
 import { END_LABEL_PLACEMENT, edgeLabelIdOf, edgeLabelSpec, endLabelIdOf, labelSize, labelStyleOf } from './edgeLabel';
 import { labelCenter } from './label';
-import type { DiagramLabel } from './labelTrait';
+import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import type { DiagramEdge } from './edgeTrait';
 import { labelFollowsLayout } from './graph';
 import type { LayeredRoute } from './route';
@@ -24,7 +24,6 @@ export interface EdgeSpecContext {
   measure: MeasureRowText;
   /** Styles each edge under its role. Unset, edges take `dataEdgeStyle`'s defaults. */
   theme?: DiagramTheme;
-  labelPlacement: DiagramLabel;
   /** Ports and waypoints by edge id, overriding the edge's own (from `layeredRoutes`). */
   routes?: ReadonlyMap<string, LayeredRoute> | null;
   opts: Pick<DiagramSceneOptions, 'edgeStyle' | 'router' | 'labelPlacement' | 'edgeDerivePath'>;
@@ -32,11 +31,20 @@ export interface EdgeSpecContext {
   splits?: ReadonlyMap<string, OffPageSplit>;
 }
 
+/** Resolves an edge's midpoint offset for layout room and drawing. */
+export function dataLabelPlacement(e: DataEdge, fallback?: DiagramLabel): DiagramLabel {
+  const own = e.labelPlacement;
+  if (own === undefined) return fallback ?? LABEL_PLACEMENT;
+  const offset = own.offset ?? fallback?.offset;
+  return own.offset === undefined && offset !== undefined && labelFollowsLayout(own.at)
+    ? { ...own, offset } : own;
+}
+
 /** Where a label sits: beside the room layout left it, at the edge's own
  *  offset or else the diagram's; else the edge's own placement, else the
  *  diagram's. */
 function placementOf(e: DataEdge, route: LayeredRoute | undefined, ctx: EdgeSpecContext): DiagramLabel {
-  const placement = e.labelPlacement ?? ctx.opts.labelPlacement ?? ctx.labelPlacement;
+  const placement = dataLabelPlacement(e, ctx.opts.labelPlacement);
   // A placement layout does not station (an end, a fraction, an author's point) stays, whatever the plan says.
   return route?.labelAt === undefined || !labelFollowsLayout(placement.at)
     ? placement : { ...placement, at: { near: route.labelAt, laidOut: true } };

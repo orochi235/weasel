@@ -406,3 +406,11 @@ describe('diagramScene label room', () => {
     expect(labelOf(edge, { router: 'avoid' }).at).toBe('mid');
   });
 });
+
+it('inherits a diagram offset in both layout room and the drawn midpoint label', () => {
+  const edge = { from: 'a', to: 'b', label: 'link', labelPlacement: { at: 'mid' as const } };
+  const layout = vi.fn(() => new Map());
+  const specs = diagramScene({ nodes: DATA.nodes, edges: [edge] }, { layout, labelPlacement: { at: 'mid', offset: 24 } });
+  expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ label: expect.objectContaining({ offset: 24 }) })] }), expect.anything());
+  expect(specs.find((s) => s.data?.text === 'link')?.data?.diagram).toMatchObject({ label: { offset: 24 } });
+});
