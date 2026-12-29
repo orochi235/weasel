@@ -1,4 +1,4 @@
-import { forwardRef, type ReactElement, useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { forwardRef, type ReactElement, useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   ComboBox as RACComboBox,
   ComboBoxStateContext,
@@ -144,18 +144,9 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
   const missingText = useRef<string | undefined>(undefined);
   const userInput = useRef(false);
   const dismissed = useRef(false);
-  const stateRef = useRef<ComboBoxState | null>(null);
-  // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
-  // a revert and a form reset as selection changes, which nobody picked.
-  const pickRef = useRef(false);
-  const repickRef = useRef<Key | null>(null);
-  // A press selects on its release or its click, within that event's dispatch; it picks only on a row choosing picks.
-  const pressing = (e: PointerEvent | MouseEvent) => {
-    pickRef.current = picksOption(stateRef.current, held, rowKeyAt(stateRef.current, e.target));
-    setTimeout(() => {
-      pickRef.current = false;
-    }, 0);
-  };
+  const { stateRef, pickRef, repickRef, pressing, selectionChanged } = useComboBoxPick(
+    held, selectedKey === undefined, onSelectionChange as ComboBoxSelection<T>['onSelectionChange'], onCommit, dismissed,
+  );
 
   return hold.wrap(
     <RACComboBox
@@ -179,23 +170,7 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
       }}
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
-      onSelectionChange={(k) => {
-        const picked = pickRef.current;
-        pickRef.current = false;
-        repickRef.current = null;
-        if (held) {
-          // Put an uncontrolled key back. The state's key is still the one before this change, which React Aria then
-          // reports to nobody, since it is the key it shows.
-          const state = stateRef.current;
-          if (selectedKey === undefined && state && state.selectedKey !== k) state.setSelectedKey(state.selectedKey);
-          return;
-        }
-        onSelectionChange?.(k as T | null);
-        if (k !== null && picked) {
-          dismissed.current = true;
-          onCommit?.({ source: 'option', key: k as T });
-        }
-      }}
+      onSelectionChange={selectionChanged}
       className={fieldRootClass({ orientation, width, fit: s.fit, className })}
     >
       {anchor}
@@ -241,6 +216,46 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
       )}
     </RACComboBox>,
   );
+}
+
+function useComboBoxPick<T extends OptionKey>(
+  held: boolean,
+  uncontrolled: boolean,
+  onSelectionChange: ComboBoxSelection<T>['onSelectionChange'],
+  onCommit: ComboBoxSelection<T>['onCommit'],
+  dismissed: RefObject<boolean>,
+) {
+  const stateRef = useRef<ComboBoxState | null>(null);
+  // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
+  // a revert and a form reset as selection changes, which nobody picked.
+  const pickRef = useRef(false);
+  const repickRef = useRef<Key | null>(null);
+  // A press selects on its release or its click, within that event's dispatch; it picks only on a row choosing picks.
+  const pressing = (e: PointerEvent | MouseEvent) => {
+    pickRef.current = picksOption(stateRef.current, held, rowKeyAt(stateRef.current, e.target));
+    setTimeout(() => {
+      pickRef.current = false;
+    }, 0);
+  };
+
+  const selectionChanged = (k: Key | null) => {
+    const picked = pickRef.current;
+    pickRef.current = false;
+    repickRef.current = null;
+    if (held) {
+      // Put an uncontrolled key back. The state's key is still the one before this change, which React Aria then
+      // reports to nobody, since it is the key it shows.
+      const state = stateRef.current;
+      if (uncontrolled && state && state.selectedKey !== k) state.setSelectedKey(state.selectedKey);
+      return;
+    }
+    onSelectionChange?.(k as T | null);
+    if (k !== null && picked) {
+      dismissed.current = true;
+      onCommit?.({ source: 'option', key: k as T });
+    }
+  };
+  return { stateRef, pickRef, repickRef, pressing, selectionChanged };
 }
 
 /**

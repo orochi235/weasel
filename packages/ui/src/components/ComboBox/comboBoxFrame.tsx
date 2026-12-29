@@ -69,6 +69,50 @@ export function ComboBoxFrame({
     if (arrived && !dismissed.current && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
   });
 
+  const { onKeyDownCapture, settled } = comboBoxKeyboard(state, {
+    pickRef, repickRef, held, dismissed, onCommitOption, onCommitText,
+  });
+
+  return (
+    <div className={`${f.frame} ${s.frame}`}>
+      <RACInput
+        ref={inputRef}
+        {...holdAttrs}
+        placeholder={placeholder}
+        aria-busy={loading || undefined}
+        onChangeCapture={() => {
+          userInput.current = true;
+          dismissed.current = false;
+          queueMicrotask(() => { userInput.current = false; });
+        }}
+        onKeyDownCapture={onKeyDownCapture}
+        onKeyDown={settled}
+      />
+      {children?.(retainedText)}
+      <RACButton
+        className={s.openButton}
+        aria-label="Show options"
+        onPressStart={(e) => { if (e.pointerType !== 'touch' && state?.isOpen) dismissed.current = true; }}
+        onPress={(e) => { if (e.pointerType === 'touch' && state?.isOpen) dismissed.current = true; }}
+      >
+        <Caret />
+      </RACButton>
+    </div>
+  );
+}
+
+interface ComboBoxKeyboard {
+  pickRef: RefObject<boolean>;
+  repickRef: RefObject<Key | null>;
+  held: boolean;
+  dismissed: RefObject<boolean>;
+  onCommitOption?: (key: Key) => void;
+  onCommitText?: (text: string) => void;
+}
+
+function comboBoxKeyboard(state: ComboBoxState | null, {
+  pickRef, repickRef, held, dismissed, onCommitOption, onCommitText,
+}: ComboBoxKeyboard) {
   // Capture, not bubble: React Aria's own Enter handler runs on the way up and
   // clears the focused key, so by then there is no way to tell an option
   // commit from a text one.
@@ -113,32 +157,7 @@ export function ComboBoxFrame({
     }
   };
 
-  return (
-    <div className={`${f.frame} ${s.frame}`}>
-      <RACInput
-        ref={inputRef}
-        {...holdAttrs}
-        placeholder={placeholder}
-        aria-busy={loading || undefined}
-        onChangeCapture={() => {
-          userInput.current = true;
-          dismissed.current = false;
-          queueMicrotask(() => { userInput.current = false; });
-        }}
-        onKeyDownCapture={onKeyDownCapture}
-        onKeyDown={settled}
-      />
-      {children?.(retainedText)}
-      <RACButton
-        className={s.openButton}
-        aria-label="Show options"
-        onPressStart={(e) => { if (e.pointerType !== 'touch' && state?.isOpen) dismissed.current = true; }}
-        onPress={(e) => { if (e.pointerType === 'touch' && state?.isOpen) dismissed.current = true; }}
-      >
-        <Caret />
-      </RACButton>
-    </div>
-  );
+  return { onKeyDownCapture, settled };
 }
 
 function useRetainedText(state: ComboBoxState | null, controlled: boolean, missing: RefObject<string | undefined>) {
