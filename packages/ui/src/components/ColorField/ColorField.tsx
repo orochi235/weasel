@@ -152,7 +152,7 @@ export function ColorField(props: ColorFieldProps) {
   const fieldLabel = explicit === undefined ? field['aria-labelledby'] : undefined;
   const fieldText = useLabelledByText(input, fieldLabel);
   const native = useNativeLabel(input, explicit === undefined && fieldLabel === undefined, { asText: true, frame: root });
-  const labelled = explicit ?? (fieldText || undefined) ?? (native?.text || undefined);
+  const labelled = explicit ?? (fieldText || undefined) ?? (native?.text || undefined) ?? 'Color';
   // A label outside the field names the input itself; one wrapped around it would take in the clear button's name, so
   // the input gets the label's clean reading instead.
   const inputLabel = explicit ?? (fieldLabel !== undefined || (native !== null && !native.wraps && native.text !== '')
@@ -204,7 +204,7 @@ export function ColorField(props: ColorFieldProps) {
       {/* One parent whether or not the field clears, so giving or taking `onClear` does not remount the input. */}
       <span className={s.swatch}>
         {swatch}
-        {onClear && <ClearColor name={labelled ?? 'Color'} onClear={onClear} disabled={(blank && !mixed) || hold.refuses} />}
+        {onClear && <ClearColor name={labelled} onClear={onClear} disabled={(blank && !mixed) || hold.refuses} />}
       </span>
       {/* The slider names itself after the chip, and takes none of the field's semantics, which are the chip's. */}
       {alpha && holdScope(props, (
