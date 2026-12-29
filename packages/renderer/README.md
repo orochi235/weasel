@@ -105,7 +105,7 @@ whose registration functions (`registerFont`, `registerCanvasFont`,
 `registerFontOutlines`, …) this package re-exports.
 
 `getImageBitmap` decodes and caches an image by its `src`, and
-`subscribeImageReady` reports when one a frame asked for has arrived.
+`subscribeImageReady` reports when an image loads, fails, or is released.
 `subscribeTileReady` does the same for a pattern tile that could not rasterize at first.
 
 ## Testing

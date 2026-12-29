@@ -69,13 +69,13 @@ that, the least recently read images are dropped, sparing any a live renderer
 drew in its latest frame and any read since the previous bitmap landed. A
 scene showing more than the budget therefore stays over it rather than
 reloading on every paint. `releaseImage(src)` drops one entry and its GL
-textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`,
-or until 256 others have failed since anything read it.
-An SVG size whose re-raster failed is not asked for again until another raster lands or `retryImage(src)`.
-One answered at another size is not asked for again until a raster that large lands or `retryImage(src)`, and its
-answer replaces the raster held only if it serves that size better: one that covers it beats one that falls short, the
-smaller of two that cover it wins, and the larger of two that fall short. A raster past the size limits loses to any
-answer within them.
+textures at once and asks canvases to redraw. A canvas still displaying a released URL starts loading it again on
+its next frame. A failed load stays `'error'` until `retryImage(src)` or until the cache prunes it. The cache targets
+256 failures and keeps those read by a live renderer's latest frame or read outside a frame since the previous failure.
+A failed SVG resize is retried after another raster lands or on `retryImage(src)`. The cache remembers the dimensions
+of a mismatched or refused answer and asks again only when that answer would improve the raster under the current
+texture limit. An uploadable raster wins over one past the size limits. Among uploadable answers, a raster covering the
+requested size beats one that falls short, the smaller of two that cover it wins, and the larger of two that fall short.
 
 The cache owns every bitmap it loads or adopts, and closes one when it drops it:
 to fit the budget, on `releaseImage`, when a sharper SVG raster replaces it, or
