@@ -45,7 +45,7 @@ interface RowBox {
   end: number;
   from: number;
   to: number;
-  bars: { id: string; at: number; end: boolean; line?: number }[];
+  bars: { id: string; at: number; half: number; end: boolean; line?: number }[];
   lines?: { start: number; end: number }[];
 }
 
@@ -144,7 +144,7 @@ export function measureDocks(root: HTMLElement, docks: readonly DockSpec[], boxO
         const last = lines.at(-1);
         if (!last || across.start >= last.end || across.end <= last.start) lines.push(across);
         else lines[lines.length - 1] = { start: Math.min(last.start, across.start), end: Math.max(last.end, across.end) };
-        return { id: slotBar(bar), at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
+        return { id: slotBar(bar), at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, half: (vertical ? b.height : b.width) / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
       });
       if (vertical) return { start: mirrored ? -r.right : r.left, end: mirrored ? -r.left : r.right, from: r.top, to: r.bottom, bars, lines };
       const rtl = getComputedStyle(row).direction === 'rtl';
@@ -182,9 +182,10 @@ export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, re
     const starts = others.filter((b) => !b.end).length;
     const nearBar = others[starts - 1];
     const farBar = others[starts];
-    const near = nearBar && onLine(nearBar) ? nearBar.at : box.from;
-    const far = farBar && onLine(farBar) ? farBar.at : box.to;
-    const end = index > starts || (index === starts && Math.abs(along - far) < Math.abs(along - near));
+    const direction = back ? -1 : 1;
+    const near = nearBar && onLine(nearBar) ? nearBar.at + direction * nearBar.half : box.from;
+    const far = farBar && onLine(farBar) ? farBar.at - direction * farBar.half : box.to;
+    const end = index > starts || (index === starts && direction * along > direction * (near + far) / 2);
     const target = { dock: dock.id, row, index, ...(end ? { end: true } : {}) };
     const mark = rowMark(others, starts, index, end, dock.id, row, onLine);
     return { target, mark: back ? { ...mark, rtl: true } : mark };

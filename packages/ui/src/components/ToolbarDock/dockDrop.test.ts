@@ -3,8 +3,8 @@ import { dropAt, keyTarget, measureDocks, type DockBox } from './dockDrop';
 import { tearStep } from './dockTear';
 import type { DockBar } from './layout';
 
-const top: DockBox = { id: 'top', edge: 'top', vertical: false, mirrored: false, along: [0, 1000], rows: [{ start: 0, end: 40, from: 0, to: 1000, bars: [{ id: 't1', at: 100, end: false }] }] };
-const left: DockBox = { id: 'left', edge: 'left', vertical: true, mirrored: false, along: [40, 800], rows: [{ start: 0, end: 40, from: 40, to: 800, bars: [{ id: 'l1', at: 100, end: false }] }] };
+const top: DockBox = { id: 'top', edge: 'top', vertical: false, mirrored: false, along: [0, 1000], rows: [{ start: 0, end: 40, from: 0, to: 1000, bars: [{ id: 't1', at: 100, half: 20, end: false }] }] };
+const left: DockBox = { id: 'left', edge: 'left', vertical: true, mirrored: false, along: [40, 800], rows: [{ start: 0, end: 40, from: 40, to: 800, bars: [{ id: 'l1', at: 100, half: 20, end: false }] }] };
 const bar: DockBar = { id: 'b', label: 'B', docks: ['top', 'left'], vertical: true, render: () => null };
 
 it('gives a shared strip boundary to the strip beginning there', () => {
@@ -56,14 +56,14 @@ describe('dropAt', () => {
   });
 
   it('drops before the only bar of a right-to-left row with the pointer on its right', () => {
-    const rtl: DockBox = { ...top, rows: [{ start: 0, end: 40, from: 1000, to: 0, bars: [{ id: 't1', at: 500, end: false }] }] };
+    const rtl: DockBox = { ...top, rows: [{ start: 0, end: 40, from: 1000, to: 0, bars: [{ id: 't1', at: 500, half: 20, end: false }] }] };
     expect(dropAt([rtl], bar, { x: 700, y: 20 })?.mark).toEqual({ bar: 't1', side: 'before', rtl: true });
     expect(dropAt([rtl], bar, { x: 300, y: 20 })?.mark).toEqual({ bar: 't1', side: 'after', rtl: true });
   });
 
   it('places a drop among the bars of the line under the pointer in a wrapped row', () => {
     const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
-    const bars = [{ id: 'w1', at: 100, end: false, line: 0 }, { id: 'w2', at: 300, end: false, line: 0 }, { id: 'w3', at: 100, end: false, line: 1 }];
+    const bars = [{ id: 'w1', at: 100, half: 20, end: false, line: 0 }, { id: 'w2', at: 300, half: 20, end: false, line: 0 }, { id: 'w3', at: 100, half: 20, end: false, line: 1 }];
     const wrapped: DockBox = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
     expect(dropAt([wrapped], bar, { x: 200, y: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1 });
     expect(dropAt([wrapped], bar, { x: 50, y: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 2 });
@@ -72,7 +72,7 @@ describe('dropAt', () => {
 
   it('marks a gap at a wrap on the line under the pointer', () => {
     const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
-    const bars = [{ id: 'w1', at: 100, end: false, line: 0 }, { id: 'w2', at: 300, end: false, line: 0 }, { id: 'w3', at: 100, end: false, line: 1 }];
+    const bars = [{ id: 'w1', at: 100, half: 20, end: false, line: 0 }, { id: 'w2', at: 300, half: 20, end: false, line: 0 }, { id: 'w3', at: 100, half: 20, end: false, line: 1 }];
     const wrapped: DockBox = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
     const onFirst = dropAt([wrapped], bar, { x: 400, y: 20 });
     expect(onFirst?.target).toEqual({ dock: 'top', row: 0, index: 2 });
