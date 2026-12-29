@@ -342,8 +342,8 @@ describe('pools in a scene', () => {
     expect(addLane(back as never, pool)).toBeNull();
   });
 
-  it('keeps the stored poses of locked nodes through allowed lane edits', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 }), fc.boolean(), (locked, index, release) => {
+  it('keeps the stored poses of locked nodes through allowed lane edits', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 }), fc.boolean(), (locked, index, release) => {
       const scene = makeScene();
       const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
       addLane(scene as never, pool);
