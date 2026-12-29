@@ -1,3 +1,4 @@
+import { sameTime } from './foldAnimationOp';
 /**
  * The animator a render worker runs. An animation is code, so it crosses the way a node function
  * does: the worker module registers each program under a key, and the page plays it by that key.
@@ -172,7 +173,3 @@ export function createWorkerAnimations(
     },
   };
 }
-
-const sameTime = (a: FrameTime, b: FrameTime): boolean => ('time' in a
-  ? 'time' in b && a.time === b.time
-  : !('time' in b) && a.elapsed === b.elapsed && a.rate === b.rate);

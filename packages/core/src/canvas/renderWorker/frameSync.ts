@@ -15,9 +15,7 @@ import { cloneablePart } from './cloneable';
 export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
   sync(write: () => FrameMessage, at: FrameTime): void;
-  /** An animator call made at `at`, to send with the next frame, folded into those not yet sent
-   *  (`foldAnimationOp`): a stopped frame loop holds one call per run played and not canceled, one per distinct
-   *  cancel, and between each two of those one call per state. A call already sent is never folded into. */
+  /** An animator call for the next frame, folded only with calls that have yet to be sent. */
   queue(op: AnimationOp, at: FrameTime): void;
   /** The page's frames came back at `at` after time nobody saw: the calls not yet sent count as made then. */
   resume(at: FrameTime): void;
@@ -91,7 +89,7 @@ export function createFrameSync(hooks: {
     queue: (op, at) => { foldAnimationOp(unsent, { op, at }); },
     resume: (at) => {
       resumedAt = at;
-      for (const q of unsent) q.at = at;
+      for (const { op } of unsent.splice(0)) foldAnimationOp(unsent, { op, at });
     },
     taken: (n) => {
       let drop = 0;

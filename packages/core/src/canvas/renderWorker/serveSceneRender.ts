@@ -229,7 +229,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       if (n <= taken) continue;
       taken = n;
       // Held or run, it is taken in.
-      foldAnimationOp(held, call as TakenAnimation);
+      foldAnimationOp(held, call as TakenAnimation, 'sent');
     }
     const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();

@@ -948,8 +948,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   call made on another timeline than its frame's (the clock came or went between) applies at the frame's start. A
   call held for a refused scene applies where the animator stands when the time it was made is behind it on the
   page's timeline; on a clock it follows the clock back to that position, as a seek would. Calls made while the frame
-  loop was stopped are restamped to the resume, read once for a whole stack. Folding a pause, resume or scale into a
-  later one keeps the later one's time.
+  loop was stopped are restamped to the resume, read once for a whole stack. Folding a pause, resume, or scale requires equal
+  times, so a hidden canvas following a clock keeps each distinct transition. Key-wide and animator-wide cancels
+  stay in order because their callbacks can start runs. A play already sent runs even if a cancel reaches the
+  worker before its scene lands.
 - 2026-12-25 (the ruling's direction): in worker mode a canvas's `className` and `style` go on the box around the
   stack, not on the input canvas, since the box takes the canvas's place in the layout; `CanvasProps` and the
   README say so.

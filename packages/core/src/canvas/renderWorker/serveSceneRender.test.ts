@@ -417,7 +417,7 @@ describe('hostSceneRender', () => {
     });
     expect(played).toHaveBeenCalledTimes(1);
     expect(out.at(-1)).toMatchObject({ type: 'drawn', id: 60, lost: true, taken: held[0]!.n });
-    frame({ animations: held });
+    frame({ animations: [...held, ...calls({ op: 'cancel', id: 2 })] });
     expect(played).toHaveBeenCalledTimes(2);
   });
 
