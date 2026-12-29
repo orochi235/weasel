@@ -142,7 +142,7 @@ function measureEmpties(root: HTMLElement): EmptyBox[] {
 }
 
 function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['drop'] {
-  const hit = empties.find((e) => p.clientX >= e.left && p.clientX <= e.right && p.clientY >= e.top && p.clientY <= e.bottom);
+  const hit = empties.find((e) => p.clientX >= e.left && p.clientX < e.right && p.clientY >= e.top && p.clientY < e.bottom);
   return hit ? { target: { dock: hit.id, row: 0, index: 0, newRow: true }, mark: { dock: hit.id, row: 0 } } : null;
 }
 
