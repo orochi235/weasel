@@ -183,7 +183,7 @@ export function readCff2VariationStore(cff: DataView, at: number): DataView {
   const remaining = cff.byteLength - start;
   if (length !== 0xffff && length > remaining) throw past();
   const store = new DataView(cff.buffer, cff.byteOffset + start, length === 0xffff ? remaining : length);
-  if (!readDataRegionLayout(store, 0)) throw bad('its variation store is incomplete or invalid');
+  if (!readDataRegionLayout(store, 0)) throw bad('its variation store cannot be read: incomplete or invalid data');
   return store;
 }
 
