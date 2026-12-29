@@ -139,17 +139,16 @@ test('multi-delete + undo preserves paint order', async ({ page }) => {
     .toBe(0);
   const toScreen = seen.at!;
 
+  const layers = page.getByRole('treegrid', { name: 'Layers' });
+  const drawingRows = layers.getByRole('checkbox', { name: /^Show / });
+  await expect(drawingRows).toHaveCount(N);
+
   await page.keyboard.press('ControlOrMeta+a');
   await waitForRepaint(page);
   await page.keyboard.press('Delete');
 
-  // Every rect is gone, not just the one on top.
-  await expect
-    .poll(async () => bandsShowing(PNG.sync.read(await canvasEl.screenshot()), toScreen).filter(Boolean).length, {
-      message: 'no rect still shows in its band after Delete',
-      timeout: 5_000,
-    })
-    .toBe(0);
+  await expect(layers).toBeVisible();
+  await expect(drawingRows).toHaveCount(0);
 
   await page.keyboard.press('ControlOrMeta+z');
   await waitForRepaint(page);

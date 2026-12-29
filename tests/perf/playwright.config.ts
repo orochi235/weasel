@@ -37,7 +37,7 @@ export default defineConfig({
     // WEASEL_UNWATCHED keeps a late file event from restarting the server mid-test.
     // The optimizer cache is this run's own, removed by the teardown.
     env: { WAKE_EXTRA: String(port), WEASEL_UNWATCHED: '1', [VITE_CACHE_ENV]: suiteCacheDir(repoRoot, 'perf', port) },
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
   globalTeardown: resolve(repoRoot, 'scripts/lib/e2e-vite-cache.ts'),

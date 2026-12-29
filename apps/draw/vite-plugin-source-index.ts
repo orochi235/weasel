@@ -43,8 +43,9 @@ function collect(dir: string, out: string[]): void {
 export function buildSourceIndex(repoRoot: string): SourceIndex {
   const files: string[] = [];
   for (const dir of sourceIndexDirs(repoRoot)) collect(dir, files);
-  const sources: Record<string, string> = {};
-  for (const file of files) sources[`/${relative(repoRoot, file).split(sep).join('/')}`] = readFileSync(file, 'utf8');
+  const sources = Object.fromEntries(files.map((file) => [
+    `/${relative(repoRoot, file).split(sep).join('/')}`, readFileSync(file, 'utf8'),
+  ]));
   return indexExports(sources);
 }
 
@@ -54,6 +55,7 @@ export function sourceIndexPlugin({ repoRoot }: { readonly repoRoot: string }): 
     name: 'weasel:source-index',
     configureServer(server) {
       const dirs = sourceIndexDirs(repoRoot);
+      server.watcher.add([...dirs]);
       const refresh = (file: string) => {
         const abs = resolve(file);
         if (!isIndexedSource(abs) || !dirs.some((d) => abs.startsWith(d + sep))) return;

@@ -90,7 +90,7 @@ export interface StructurePaneProps {
   /** Set copies of the nodes at `paths` at `target`, leaving the nodes where they are. */
   onCopy(paths: readonly string[], target: SchemaTarget): void;
   /** Set an alias of each leaf at `paths` at `target`. */
-  onAlias(paths: readonly string[], target: SchemaTarget): void;
+  onAlias(paths: readonly string[], target: SchemaTarget): readonly string[] | void;
 }
 
 /** A place outside the structure pane that takes drops of schema nodes. */
@@ -137,15 +137,26 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
   );
   useEffect(() => onFiltered?.(sought === '' ? null : new Set([...rowIdsOf(shown), ...rowIdsOf(seekRows(looseNodes, sought))])), [onFiltered, sought, shown, looseNodes]);
   const treeArea = useRef<HTMLDivElement | null>(null);
+  const focusAdded = useRef<string | null>(null);
   // A selection made in the preview may sit outside the tree's scrolled view. Optional-called for jsdom.
   useEffect(() => {
+    const focus = focusAdded.current;
+    focusAdded.current = null;
     if (lead === null) return;
-    const rows = treeArea.current?.querySelectorAll('[data-tree-id]') ?? [];
-    [...rows].find((r) => r.getAttribute('data-tree-id') === lead)?.scrollIntoView?.({ block: 'nearest' });
+    const rows = treeArea.current?.querySelectorAll<HTMLElement>('[data-tree-id]') ?? [];
+    const row = [...rows].find((r) => r.getAttribute('data-tree-id') === lead);
+    if (focus === lead) row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: 'nearest' });
   }, [lead]);
   const waiting = useMemo(() => (unplaced ? stillUnplaced(unplaced, schema) : null), [unplaced, schema]);
 
-  const adder = useNodeAdder(schema, lead, pageless, { kinds, types, custom }, { onChange, onExpandedChange, onSelect });
+  const adder = useNodeAdder(schema, lead, pageless, { kinds, types, custom }, {
+    onChange, onExpandedChange,
+    onSelect: (paths) => {
+      focusAdded.current = paths.at(-1) ?? null;
+      onSelect(paths);
+    },
+  });
   const { branch } = adder;
 
   const rules = treeDropRulesFor(schema, links, maxDepth, pageless, fits);
@@ -173,7 +184,9 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
           branch={branch} links={links}
           onAddPref={readOnly || pageless || !adder.addsPref ? null : () => adder.open('pref')}
           onAddBranch={readOnly || !adder.fitsBranch(rules.takesNew) ? null : () => adder.open('branch')}
-          onLink={aliasAt === null ? null : () => alias(selected, aliasAt)}
+          onLink={aliasAt === null ? null : () => {
+            focusAdded.current = alias(selected, aliasAt)?.at(-1) ?? null;
+          }}
           onRemove={readOnly || selected.length === 0 ? null : onRemove} />,
         toolSlot,
       )}

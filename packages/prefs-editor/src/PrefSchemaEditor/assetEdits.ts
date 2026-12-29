@@ -94,6 +94,7 @@ export function createAssetEdits(
     openMade(made.root, made.paths);
     if (keepsSelection() && restore !== undefined) selection.set(restore);
     reveal(made.paths);
+    return made.paths;
   };
   // One value dragged through a control is one step back.
   const setDefaultsFrom = (edits: readonly DefaultEdit[]) =>

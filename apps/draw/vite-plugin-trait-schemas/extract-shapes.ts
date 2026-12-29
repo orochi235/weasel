@@ -9,7 +9,7 @@
 import { type Node, type Project, SyntaxKind, type Type } from 'ts-morph';
 import { resolve } from 'node:path';
 import type { PropertyDescriptor, ShapeSchema } from '../src/dev/traitSchemas.types.ts';
-import { srcRef, sourceFileOrThrow, readJsDoc } from './extract.ts';
+import { srcRef, sourceFileOrThrow, checkedProperties } from './extract.ts';
 
 export const SHAPES_SOURCE = 'packages/editing/src/deps/insert.ts';
 const KINDS_NAME = 'KIT_INSERT_KINDS';
@@ -60,16 +60,13 @@ function propertiesOf(type: Type, at: Node): readonly PropertyDescriptor[] {
   const byName = new Map<string, Merged>();
   const extra: string[] = [];
   for (const member of members) {
-    for (const sym of member.getProperties()) {
-      const decl = sym.getDeclarations()[0];
-      const row = byName.get(sym.getName()) ?? { types: [], optional: false, seen: 0 };
-      const text = definedText(sym.getTypeAtLocation(at), at);
+    for (const { name, type: text, optional, doc } of checkedProperties(member, at)) {
+      const row = byName.get(name) ?? { types: [], optional: false, seen: 0 };
       if (!row.types.includes(text)) row.types.push(text);
-      row.optional ||= sym.isOptional();
+      row.optional ||= optional;
       row.seen++;
-      const doc = decl ? readJsDoc(decl) : undefined;
       if (doc && !row.doc) row.doc = doc;
-      byName.set(sym.getName(), row);
+      byName.set(name, row);
     }
     const index = member.getStringIndexType();
     if (index) {
@@ -87,13 +84,6 @@ function propertiesOf(type: Type, at: Node): readonly PropertyDescriptor[] {
     rows.push({ name: EXTRA_DATA_ROW, type: clipType(extra.join(' | ')), optional: true, doc: "data the insert's caller adds" });
   }
   return rows;
-}
-
-/** A type's text without the `undefined` an optional property's type carries; `?` already says it. */
-function definedText(type: Type, at: Node): string {
-  if (!type.isUnion()) return type.getText(at);
-  const kept = type.getUnionTypes().filter((t) => !t.isUndefined());
-  return kept.length === type.getUnionTypes().length ? type.getText(at) : kept.map((t) => t.getText(at)).join(' | ');
 }
 
 function clipType(t: string): string {
