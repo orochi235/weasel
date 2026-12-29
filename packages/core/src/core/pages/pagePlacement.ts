@@ -101,60 +101,74 @@ export function followerLandings(
   return out;
 }
 
-/**
- * The followers that move once each node `landed` names, with what is under
- * it, lands on the page it gives (`null`: on none), each with the node it
- * moves into (`homeOfPage`): any follower under the page run outside what
- * lands, whose page by the follower rule (`followerLandings`) is not the page
- * it is on; and any follower under a node that lands, the landed node itself
- * left out, whose page by the rule is not the one its landed node lands on
- * ({@link landedRootOf} names that node). A landing that changes neither the
- * page of a follower under it nor the page of anything that follower follows
- * leaves it alone, so moving a group within its page pulls no wire out of it.
- * Empty in a scene without pages. The one rule for every edit that moves
- * content between pages.
- */
+/** Followers rehomed by a page landing, in parent-first order. */
 export function rehomedFollowers<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   landed: ReadonlyMap<string, string | null>,
 ): Map<NodeId, NodeId> {
-  const out = new Map<NodeId, NodeId>();
   const run = pageRunOf(scene);
-  if (run === null || landed.size === 0) return out;
+  if (run === null || landed.size === 0) return new Map();
   const skip = (id: NodeId) => landed.has(id);
-  const outside = followersIn(scene, [run], skip);
-  const rootPage = new Map<string, string | null>();
-  const inside: FollowerOf[] = [];
-  for (const [root, page] of landed) {
-    if (scene.get(root as NodeId) === undefined) continue;
-    for (const f of followersIn(scene, scene.childrenOf(root as NodeId), skip)) {
-      inside.push(f);
-      rootPage.set(f.id, page);
-    }
+  const followers = followersIn(scene, [run], skip);
+  for (const root of landed.keys()) {
+    followers.push(...followersIn(scene, scene.childrenOf(root as NodeId), skip));
   }
-  const pages = followerLandings(scene, landed, [...outside, ...inside]);
-  // The page a node is on once everything lands, by what it is under: a landed node, else where it is now.
+  return planFollowerHomes(scene, landed, followers);
+}
+
+/** Settle followers after imported roots have landed, using their actual sites (including failed landings). */
+export function settledFollowerHomes(
+  scene: AnyScene, run: NodeId, roots: readonly NodeId[], imported: ReadonlySet<NodeId>,
+): Map<NodeId, NodeId> {
+  if (roots.length === 0) return new Map();
+  const followers = [...followersIn(scene, roots), ...followersIn(scene, [run], (id) => imported.has(id))];
+  const before = (id: NodeId) => imported.has(id) ? null : pageIdOf(scene, id);
+  const runIds = new Set([run]);
+  const force = (id: NodeId) => imported.has(id) && landedRootOf(scene, runIds, id) === null;
+  return planFollowerHomes(scene, new Map(), followers, before, force);
+}
+
+function planFollowerHomes<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  landed: ReadonlyMap<string, string | null>,
+  followers: readonly FollowerOf[],
+  before: (id: NodeId) => string | null = (id) => pageIdOf(scene, id),
+  force: (id: NodeId) => boolean = () => false,
+): Map<NodeId, NodeId> {
+  const resolved = followerLandings(scene, landed, followers);
+  const homes = new Map<NodeId, NodeId>();
+  const moving = new Map(landed);
   const pageAfter = (id: NodeId): string | null => {
     for (let at: NodeId | null | undefined = id; at != null; at = scene.get(at)?.parent) {
       if (landed.has(at)) return landed.get(at)!;
+      if (resolved.has(at)) return resolved.get(at)!;
     }
     return pageIdOf(scene, id);
   };
-  for (const [id, page] of pages) {
-    const nid = id as NodeId;
-    const was = pageIdOf(scene, nid);
-    if (rootPage.has(id)) {
-      const carried = rootPage.get(id)!;
+  const depth = new Map<string, number>();
+  const depthOf = (id: string): number => {
+    const known = depth.get(id);
+    if (known !== undefined) return known;
+    const parent = scene.get(id as NodeId)?.parent;
+    const value = parent == null ? 0 : depthOf(parent) + 1;
+    depth.set(id, value);
+    return value;
+  };
+  for (const { id, dependsOn } of [...followers].sort((a, b) => depthOf(a.id) - depthOf(b.id))) {
+    const node = id as NodeId;
+    const page = resolved.get(id)!;
+    const ancestor = landedRootOf(scene, moving, node);
+    const carried = ancestor === null ? pageIdOf(scene, node) : moving.get(ancestor)!;
+    if (!force(node)) {
       if (page === carried) continue;
-      const deps = scene.get(nid)!.dependsOn as NodeId[];
-      if (carried === was && deps.every((dep) => pageAfter(dep) === pageIdOf(scene, dep))) continue;
-    } else if (page === was) {
-      continue;
+      if (carried === before(node) && dependsOn.every((id) => pageAfter(id as NodeId) === before(id as NodeId))) continue;
     }
     const home = homeOfPage(scene, page);
-    if (home !== null) out.set(nid, home);
+    if (home === null) continue;
+    moving.set(id, page);
+    homes.set(node, home);
   }
-  return out;
+  return homes;
 }
 
 /** The nearest node of `landed` that `id` lies under, itself left out, or `null` when it lies under none: for a

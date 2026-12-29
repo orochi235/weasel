@@ -372,3 +372,64 @@ describe('settling followers once content lands', () => {
     expect(scene.get('c' as NodeId)!.parent).toBe('p');
   });
 });
+
+it.each([
+  { pose: { x: 85, y: 20, width: 40, height: 4, rotation: Math.PI / 2 }, x: 81 },
+  { pose: { x: 105, y: 20, width: 4, height: 20, transform: [1, 0, 2, 1] as const }, x: 105 },
+])('places a transformed mark according to its drawn box', ({ pose, x }) => {
+  const scene = load([]);
+  createPageRun(scene, [TWO.pages[0]!]);
+  const [id] = addOnPages(scene, [{ ...rect('mark', 0), pose }]);
+  expect(scene.get(id!)!.pose.x).toBeCloseTo(x);
+});
+
+it('settles a follower of a descendant carried by another follower', () => {
+  const scene = load([rect('source', 10)]);
+  const run = createPageRun(scene, TWO.pages, { ...TWO.layout, pasteboard: true });
+  const group = scene.add({ ...rect('group', 0), kind: 'group', parent: run, dependsOn: ['source' as NodeId] });
+  const child = scene.add({ ...rect('child', 0), parent: group });
+  const tag = scene.add({ ...rect('tag', 0), parent: run, dependsOn: [child] });
+  scene.setPageRun(run, { ...TWO.layout, pasteboard: false });
+  expect(pageIdOf(scene, group)).toBe('a');
+  expect(pageIdOf(scene, tag)).toBe('a');
+});
+
+it('leaves an imported nested follower on the page its source lands on', () => {
+  const scene = load([]);
+  createPageRun(scene, TWO.pages, TWO.layout);
+  const [, , , group, tag] = addOnPages(scene, [
+    rect('left', 10), rect('right', 120), { ...rect('outer', 10), kind: 'group' },
+    { ...rect('inner', 0), kind: 'group', parent: 'outer' as NodeId, dependsOn: ['right' as NodeId] },
+    { ...rect('tag', 5), parent: 'inner' as NodeId, dependsOn: ['left' as NodeId] },
+  ]);
+  expect(pageIdOf(scene, group!)).toBe('b');
+  expect(pageIdOf(scene, tag!)).toBe('a');
+});
+
+it.each([0, 200])('preserves authored inputs while placing derived nodes on a page at x=%s', (origin) => {
+  const scene = load([]);
+  createPageRun(scene, [TWO.pages[0]!], { origin: { x: origin, y: 0 } });
+  const source = 'source' as NodeId;
+  const [additive, fromSource, fallback, authored] = addOnPages(scene, [
+    {
+      ...rect('additive', 5), dependsOn: [source],
+      derivePose: (node, [dep]) => ({ ...node.pose, x: node.pose.x + dep!.pose.x }),
+    },
+    {
+      ...rect('fromSource', 5), dependsOn: [source],
+      derivePose: (_node, [dep]) => dep!.pose,
+    },
+    { ...rect('fallback', origin + 35), dependsOn: [source], derivePose: () => null },
+    {
+      ...rect('authored', origin + 40), dependsOn: [source],
+      derivePose: (node, [dep]) => ({ ...dep!.pose, x: node.pose.x }),
+    },
+    rect(source, origin + 20),
+  ]);
+  const world = (id: NodeId) => composeWorldPose(
+    scenePoseAdapter(scene as never), id, scene.composition.compose as never,
+  ) as Pose;
+  expect([additive, fromSource, fallback, authored].map((id) => world(id!).x))
+    .toEqual([origin + 25, origin + 20, origin + 35, origin + 40]);
+  expect([additive, fromSource, fallback, authored].map((id) => scene.get(id!)!.pose.x)).toEqual([5, 5, 35, 40]);
+});

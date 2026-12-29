@@ -33,6 +33,12 @@ export interface PageLayoutOptions {
   origin?: { readonly x: number; readonly y: number };
 }
 
+export function pageMetadataFault({ name, meta }: { name?: unknown; meta?: unknown }): string | null {
+  if (name !== undefined && typeof name !== 'string') return 'a name that is not a string';
+  if (meta !== undefined && !isPlainObject(meta)) return 'a meta that is not an object';
+  return null;
+}
+
 const ALIGN = { start: 0, center: 0.5, end: 1 } as const;
 const DIRECTIONS: readonly unknown[] = ['row', 'column'];
 
@@ -79,6 +85,13 @@ export function layoutPages(pages: readonly Page[], options: PageLayoutOptions =
     along += (row ? page.width : page.height) + gap;
     return placed;
   });
+}
+
+/** Laid out from zero, with the run's bounds relative to that layout origin. */
+export function pageRunGeometry(pages: readonly Page[], layout: Omit<PageLayoutOptions, 'origin'>) {
+  const placed = layoutPages(pages, { ...layout, origin: { x: 0, y: 0 } });
+  const bounds = unionRects(placed) ?? { x: 0, y: 0, width: 0, height: 0 };
+  return { placed, bounds };
 }
 
 /** The name page `index` of the page order shows: its own, else "Page" and its place. */

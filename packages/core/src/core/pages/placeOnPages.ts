@@ -1,14 +1,16 @@
 /** Putting content placed in world space onto a paged scene's pages. */
-import { poseDescriptorForNode, translatePoseViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
+import { poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/composePose';
+import { authoredWorldPose } from '../scene/authoredWorldPose';
+import { dependencyIdsOf } from '../scene/dependents';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
+import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
 import { treePreorder } from '../scene/treeOrder';
 import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {
-  asFollower, followerLandings, followersIn, keepOnPage, pageForBounds, pasteboardOn, type FollowerOf,
+  asFollower, followerLandings, keepOnPage, pageForBounds, pasteboardOn, settledFollowerHomes, type FollowerOf,
 } from './pagePlacement';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -64,7 +66,7 @@ function destinations(
       content.set(id, { page: stated, shift: STILL });
       continue;
     }
-    const bounds = poseDescriptorForNode(descriptor, node).getBounds(composeWorldPose(poses, id, scene.composition.compose));
+    const bounds = visualBoundsViaDescriptor(composeWorldPose(poses, id, scene.composition.compose), poseDescriptorForNode(descriptor, node));
     const page = pageForBounds(scene, bounds, placed);
     if (page) content.set(id, { page: page.id, shift: pasteboard ? STILL : keepOnPage(page, bounds) });
   }
@@ -108,52 +110,23 @@ export function placeOnPages<TData, TLayer extends string, TPose>(
   if (run === null) return;
   const descriptor = options.descriptor ?? AUTO_POSE_DESCRIPTOR;
   const content = roots.filter((id) => id !== run && isRoot(s, id));
+  const imported = new Set(treePreorder(content, s.nodes).map((node) => node.id));
+  const derived = new Map<NodeId, PlacementPose>();
   s.unlocked(() => {
-    moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor);
-    moveIn(s, followerMoves(s, content, run), run, descriptor);
+    moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor, derived);
+    const followers = settledFollowerHomes(s, run, content, imported);
+    const going = new Map([...followers].map(([id, home]) => [id, { page: pageIdOf(s, home), shift: STILL }]));
+    moveIn(s, going, run, descriptor, derived);
+    settleDerivedPoses(s, derived);
   });
-}
-
-/**
- * Where the followers placing `placed` (roots, now moved) leaves out of place go, by the follower rule read off
- * the tree as it now stands: the roots among `placed` that follow others, the followers nested in what was placed,
- * and the followers under `run` that follow, directly or through another follower, something placed. Each whose
- * page by the rule (`followerLandings`) is not where it is, or that is not under `run` at all, goes to that page,
- * else into the run. Read after the move, so a root a singular frame left where it was counts where it is.
- */
-function followerMoves(s: AnyScene, placed: readonly NodeId[], run: NodeId): Map<NodeId, Destination> {
-  const moved = new Set(treePreorder(placed, s.nodes).map((n) => n.id as string));
-  const followers = followersIn(s, placed);
-  const pending = followersIn(s, [run], (id) => moved.has(id));
-  const reached = new Set<string>(moved);
-  for (let grew = true; grew;) {
-    grew = false;
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const f = pending[i]!;
-      if (!f.dependsOn.some((dep) => reached.has(dep))) continue;
-      followers.push(f);
-      reached.add(f.id);
-      pending.splice(i, 1);
-      grew = true;
-    }
-  }
-  const out = new Map<NodeId, Destination>();
-  for (const [id, page] of followerLandings(s, new Map(), followers)) {
-    if (page !== pageIdOf(s, id as NodeId) || !isUnder(s, id as NodeId, run)) out.set(id as NodeId, { page, shift: STILL });
-  }
-  return out;
-}
-
-/** Whether `id` lies under `ancestor`. */
-function isUnder(s: AnyScene, id: NodeId, ancestor: NodeId): boolean {
-  for (let at = s.get(id)?.parent ?? null; at !== null; at = s.get(at)?.parent ?? null) if (at === ancestor) return true;
-  return false;
 }
 
 /** Whether `info` lays pages out differently from `was`: another direction, gap or align. */
 function relaysOut(was: PageRunInfo | undefined, info: PageRunInfo): boolean {
   return was?.direction !== info.direction || was?.gap !== info.gap || was?.align !== info.align;
 }
+
+export const PAGE_PLACES_WRITTEN_BY_EDIT = Symbol('PAGE_PLACES_WRITTEN_BY_EDIT');
 
 /** `methods`, a scene's edits, with a `setPageRun` that, when it changes how the pages are laid out, writes each
  *  page's new place in the same batch, so what reads the pages before the layout pass reads the new layout; and
@@ -163,7 +136,11 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
   setPageRun(id: NodeId, info: PageRunInfo | null): void;
 }>(sceneOf: () => Scene<TData, TLayer, TPose>, methods: M): M {
   const write = methods.setPageRun;
-  const setPageRun = (id: NodeId, info: PageRunInfo | null): void => {
+  const setPageRun = (id: NodeId, info: PageRunInfo | null, places?: typeof PAGE_PLACES_WRITTEN_BY_EDIT): void => {
+    if (places === PAGE_PLACES_WRITTEN_BY_EDIT) {
+      write(id, info);
+      return;
+    }
     const scene = sceneOf();
     const s = scene as unknown as AnyScene;
     const was = scene.get(id)?.pageRun;
@@ -174,11 +151,12 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
       return;
     }
     scene.batch('Set page run', () => {
+      const doc = moves ? pagesOf(s) : null;
       write(id, info);
-      if (moves) {
-        const { x, y } = s.get(id)!.pose as RectPose;
+      if (doc !== null) {
         const { pasteboard: _pasteboard, ...layout } = info!;
-        writeRunPlaces(s, id, pagesOf(s)?.pages ?? [], { ...layout, origin: { x, y } });
+        const origin = doc.layout?.origin;
+        writeRunPlaces(s, id, doc.pages, { ...layout, ...(origin === undefined ? {} : { origin }) });
       }
       if (closes) placeOnPages(scene, scene.roots.filter((root) => root !== id));
     });
@@ -215,6 +193,28 @@ function raiseOnto(s: AnyScene, subtree: readonly NodeId[], layer: string): void
   }
 }
 
+interface PlacementPose {
+  readonly shown: unknown;
+  readonly authored: unknown;
+}
+
+function settleDerivedPoses(scene: AnyScene, pending: Map<NodeId, PlacementPose>): void {
+  const poses = scenePoseAdapter(scene);
+  const { compose, decompose } = scene.composition;
+  const settle = (id: NodeId): void => {
+    const at = pending.get(id);
+    if (at === undefined) return;
+    pending.delete(id);
+    const node = scene.get(id)!;
+    if (node.parent !== null) settle(node.parent);
+    for (const dep of dependencyIdsOf(node, (id) => scene.childrenOf(id))) settle(dep);
+    if (sameValue(composeWorldPose(poses, id, compose), at.shown)) return;
+    const local = rebaseLocalPose(poses, at.authored, node.parent, compose, decompose);
+    if (local !== null && !sameValue(local, node.pose)) scene.setPose(id, local);
+  };
+  for (const id of pending.keys()) settle(id);
+}
+
 /** Move each root into its page, or into `run` when it has none, keeping where its subtree is in the world
  *  but for its destination's shift. A root whose destination is a singular frame is not moved. */
 function moveIn(
@@ -222,24 +222,44 @@ function moveIn(
   going: ReadonlyMap<NodeId, Destination>,
   run: NodeId,
   descriptor: PoseDescriptor<unknown>,
+  derived: Map<NodeId, PlacementPose>,
 ): void {
   const poses = scenePoseAdapter(s);
   const { compose, decompose } = s.composition;
-  for (const [root, { page, shift }] of going) {
-    const subtree = treePreorder([root], s.nodes).map((n) => n.id);
-    const world = new Map(subtree.map((id) => {
-      const at = composeWorldPose(poses, id, compose);
-      const d = poseDescriptorForNode(descriptor, s.get(id)!);
-      return [id, shift.dx === 0 && shift.dy === 0 ? at : translatePoseViaDescriptor(at, shift.dx, shift.dy, d)];
+  const placements = [...going].map(([root, { page, shift }]) => {
+    const subtree: NodeId[] = [];
+    const visit = (id: NodeId): void => {
+      subtree.push(id);
+      for (const child of s.childrenOf(id)) if (!going.has(child)) visit(child);
+    };
+    visit(root);
+    const world = new Map(subtree.map((id): [NodeId, PlacementPose] => {
+      const previous = derived.get(id);
+      if (previous !== undefined) return [id, previous];
+      const node = s.get(id)!;
+      const d = poseDescriptorForNode(descriptor, node);
+      const shiftPose = (pose: unknown) => shift.dx === 0 && shift.dy === 0
+        ? pose : translatePoseViaDescriptor(pose, shift.dx, shift.dy, d);
+      const shown = shiftPose(composeWorldPose(poses, id, compose));
+      const authored = node.derivePose === undefined ? shown
+        : shiftPose(authoredWorldPose(poses, s.composition, id, node.pose));
+      return [id, { shown, authored }];
     }));
-    const into = page === null ? run : pageNodeOf(s, page)!;
-    if (rebaseLocalPose(poses, world.get(root), into, compose, decompose) === null) continue;
+    return { root, subtree, world, into: page === null ? run : pageNodeOf(s, page)! };
+  });
+  for (const { root, subtree, world, into } of placements) {
+    if (rebaseLocalPose(poses, world.get(root)!.shown, into, compose, decompose) === null) continue;
     raiseOnto(s, subtree, s.get(into)!.layer);
     s.move(root, into);
     for (const id of subtree) {
-      // Under a singular frame of its own subtree, a node's stored pose still composes where it was.
-      const local = rebaseLocalPose(poses, world.get(id), s.get(id)!.parent, compose, decompose);
-      if (local !== null && !sameValue(local, s.get(id)!.pose)) s.setPose(id, local);
+      const node = s.get(id)!;
+      const at = world.get(id)!;
+      if (node.derivePose !== undefined) {
+        derived.set(id, at);
+        continue;
+      }
+      const local = rebaseLocalPose(poses, at.authored, node.parent, compose, decompose);
+      if (local !== null && !sameValue(local, node.pose)) s.setPose(id, local);
     }
   }
 }

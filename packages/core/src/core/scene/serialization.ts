@@ -200,6 +200,13 @@ function currentSpecs<TData, TLayer extends string, TPose>(
     };
     if (n.parent !== undefined) spec.parent = n.parent as NodeId;
     Object.assign(spec, statedFields(n, detach));
+    if (spec.pageRun !== undefined) {
+      const { origin, ...info } = spec.pageRun as typeof spec.pageRun & { origin?: unknown };
+      if (origin !== undefined) {
+        console.warn(`[weasel] Scene: "${spec.id}" has a stored page run origin, which is dropped; its pose places the pages`);
+        spec.pageRun = info;
+      }
+    }
     const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
     if (tilt !== null) {
       console.warn(`[weasel] Scene: "${spec.id}" is page structure, which is upright; the save gave it ${tilt}, which is dropped`);

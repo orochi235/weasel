@@ -2,15 +2,17 @@
  * Pages as scene nodes: a page run, the root that lays the document's pages
  * out, and one page node under it per page, framing what is on that page.
  */
-import { maxOf } from '@weasel-js/geom';
-import { composeWorldPose } from '../scene/composePose';
+import { composesFrames, composeWorldPose } from '../scene/composePose';
+import { carriedDescendants, sceneCarrySource } from '../scene/carryDescendants';
+import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
+import { poseDescriptorForNode, translatePoseViaDescriptor } from '../geometry/poseDescriptor';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
-import { layoutPages, pageLayoutFault } from './pages';
+import { pageLayoutFault, pageMetadataFault, pageRunGeometry } from './pages';
 import { PAGE_RUN_LAYOUT } from './pageRunLayout';
 import { pageClip } from './pageClip';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -25,8 +27,8 @@ export interface PageInfo {
 }
 
 /** What makes a root the page run (`SceneNode.pageRun`): how it lays out its pages, and whether content may
- *  sit outside them. Its `origin` is not stored: the run's own pose is where the pages start. */
-export interface PageRunInfo extends PageLayoutOptions {
+ *  sit outside them. The run's pose frames the pages and determines their layout origin. */
+export interface PageRunInfo extends Omit<PageLayoutOptions, 'origin'> {
   /** Content may sit outside every page, in world space. Default off. */
   readonly pasteboard?: boolean;
 }
@@ -63,10 +65,8 @@ function pagesFault(pages: readonly unknown[]): string | null {
     if (!isPlainObject(p)) return `has page ${i} that is not an object`;
     if (typeof p.id !== 'string') return `has page ${i} without a string id`;
     if (![p.width, p.height].every((n) => isFiniteNumber(n) && n >= 0)) return `has page "${p.id}" without a finite size`;
-    if (p.name !== undefined && typeof p.name !== 'string') return `has page "${p.id}" with a name that is not a string`;
-    if (p.meta !== undefined && (typeof p.meta !== 'object' || p.meta === null)) {
-      return `has page "${p.id}" with a meta that is not an object`;
-    }
+    const metadata = pageMetadataFault(p);
+    if (metadata !== null) return `has page "${p.id}" with ${metadata}`;
     if (seen.has(p.id)) return `has page id "${p.id}" twice`;
     seen.add(p.id);
   }
@@ -144,10 +144,14 @@ export function pagesOf<TData, TLayer extends string, TPose>(scene: Scene<TData,
   const run = pageRunOf(s);
   if (run === null) return null;
   const node = s.get(run)!;
-  const { pasteboard: _pasteboard, ...layout } = node.pageRun!;
-  const { x, y } = node.pose as RectPose;
+  const layout = runInfo(node.pageRun);
+  const pages = pageIdsOf(s, run).map((id) => pageFromNode(s, id));
+  const { bounds } = pageRunGeometry(pages, layout);
+  const pose = node.pose as RectPose;
+  const x = pose.x - bounds.x;
+  const y = pose.y - bounds.y;
   return {
-    pages: pageIdsOf(s, run).map((id) => pageFromNode(s, id)),
+    pages,
     layout: x === 0 && y === 0 ? layout : { ...layout, origin: { x, y } },
   };
 }
@@ -165,42 +169,59 @@ export function placedPagesOf<TData, TLayer extends string, TPose>(scene: Scene<
   });
 }
 
-/** The run's own pose: at `origin`, the size of the pages laid out from there. */
+/** The run's box enclosing every page, in world space. */
 export function runPose(pages: readonly Page[], layout: PageLayoutOptions = {}): RectPose {
-  const { x = 0, y = 0 } = layout.origin ?? {};
-  const placed = layoutPages(pages, { ...layout, origin: { x, y } });
-  const right = Math.max(x, maxOf(placed, (p) => p.x + p.width));
-  const bottom = Math.max(y, maxOf(placed, (p) => p.y + p.height));
-  return { x, y, width: right - x, height: bottom - y };
+  const { x, y } = layout.origin ?? { x: 0, y: 0 };
+  const { bounds } = pageRunGeometry(pages, layout);
+  return { ...bounds, x: x + bounds.x, y: y + bounds.y };
 }
 
-/** Each page's pose in the run's frame, by id: where `pageRunLayout` places it. An edit writes these itself, so
- *  the pages are in place while the edit is still open, before the run's layout pass has run. */
-export function pagePoses(pages: readonly Page[], layout: PageLayoutOptions = {}): Map<string, RectPose> {
-  return new Map(layoutPages(pages, { ...layout, origin: { x: 0, y: 0 } })
-    .map((p) => [p.id, { x: p.x, y: p.y, width: p.width, height: p.height }]));
+/** Each page's stored pose, written even before the layout pass. */
+export function pagePoses(scene: AnyScene, pages: readonly Page[], layout: PageLayoutOptions = {}): Map<string, RectPose> {
+  const { placed, bounds } = pageRunGeometry(pages, layout);
+  const offset = composesFrames(scene.composition)
+    ? { x: -bounds.x, y: -bounds.y }
+    : layout.origin ?? { x: 0, y: 0 };
+  return new Map(placed.map((p) => [
+    p.id, { x: p.x + offset.x, y: p.y + offset.y, width: p.width, height: p.height },
+  ]));
 }
 
 /** Bring `run`'s page nodes and the run itself to where `layout` places `pages` (`pagePoses`, `runPose`), so the
  *  pages are in place while the edit is still open. A page with no node under `run` is skipped; writes only what
  *  differs. */
 export function writeRunPlaces(scene: AnyScene, run: NodeId, pages: readonly Page[], layout: PageLayoutOptions = {}): void {
-  const poses = pagePoses(pages, layout);
+  const poses = pagePoses(scene, pages, layout);
   for (const page of pages) {
     const id = pageNodeOf(scene, page.id);
     if (id === null) continue;
     const pose = scene.get(id)!.pose as RectPose;
     const to = { ...pose, ...poses.get(page.id)! };
-    if (!sameValue(pose, to)) scene.setPose(id, to);
+    if (!sameValue(pose, to)) writePagePose(scene, id, pose, to);
   }
   const pose = runPose(pages, layout);
   if (!sameValue(scene.get(run)!.pose, pose)) scene.setPose(run, pose);
 }
 
+function writePagePose(scene: AnyScene, id: NodeId, from: RectPose, to: RectPose): void {
+  scene.setPose(id, to);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (composesFrames(scene.composition) || (dx === 0 && dy === 0)) return;
+  const carried = carriedDescendants(sceneCarrySource(scene), id, (pose, child) =>
+    translatePoseViaDescriptor(pose, dx, dy, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(child)!)));
+  for (const [child, pose] of carried) scene.setPose(child, pose);
+}
+
 /** The `pageRun` field for `layout` and `pasteboard`: every stated setting but `origin`. */
 export function runInfo(layout: PageLayoutOptions = {}, pasteboard?: boolean): PageRunInfo {
-  const { origin: _origin, ...rest } = layout;
-  return pasteboard === undefined ? rest : { ...rest, pasteboard };
+  const { direction, gap, align } = layout;
+  return {
+    ...(direction === undefined ? {} : { direction }),
+    ...(gap === undefined ? {} : { gap }),
+    ...(align === undefined ? {} : { align }),
+    ...(pasteboard === undefined ? {} : { pasteboard }),
+  };
 }
 
 /** The `page` field for `page` on node `node`: its id when the node's differs, and its name and meta, when it
@@ -220,12 +241,18 @@ export function requireValidPages(pages: readonly Page[], caller: string): void 
   if (fault !== null) throw new Error(`${caller}: the page list ${fault}`);
 }
 
+export function requireValidPageLayout(layout: PageLayoutOptions | undefined, caller: string): void {
+  if (layout === undefined) return;
+  const fault = pageLayoutFault(layout);
+  if (fault !== null) throw new Error(`${caller}: the layout ${fault}`);
+}
+
 /** Options for {@link createPageRun}. */
 export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
   /** Content may sit outside every page. Default off. */
   pasteboard?: boolean;
   /** The layer the run and its pages go on. Default the lower of the one that takes an insert (`insertLayerOf`)
-   *  and the lowest layer a root is on, locked or not, since nothing placed on the pages may sit below them. */
+   *  and the lowest layer that holds content, locked or not, since nothing placed on the pages may sit below them. */
   layer?: TLayer;
 };
 
@@ -246,73 +273,81 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   options: CreatePageRunOptions<TLayer> = {},
 ): NodeId {
   requireValidPages(pages, 'createPageRun');
+  requireValidPageLayout(options, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
   const s = asAny(scene);
-  const run = mintRunId(s, new Set(pages.map((p) => p.id)));
+  const { run, ids } = assignPageIds(s, pages);
   return s.batch('Add pages', () => {
-    for (const spec of pageRunSpecs(run, pages, options.layer ?? defaultRunLayer(s), options, (page) => freePageId(s, page))) s.add(spec);
+    for (const spec of pageRunSpecs(s, run, pages, options.layer ?? defaultRunLayer(s, s.roots.map((id) => s.get(id)!.layer)), options, ids)) s.add(spec);
     return run;
   });
 }
 
 /** The layer a new page run goes on: the lowest of the one that takes an insert (`insertLayerOf`) and every
- *  layer a root is on, since what is placed on the pages may not sit below them. A locked layer is no bar: page
+ *  layer that holds content, since what is placed on the pages may not sit below them. A locked layer is no bar: page
  *  structure ignores layer locks. */
-function defaultRunLayer(scene: AnyScene): string {
+function defaultRunLayer(scene: AnyScene, contentLayers: readonly string[]): string {
   const insert = insertLayerOf(scene)!;
-  return lowestLayerOf(scene, [insert, ...scene.roots.map((id) => scene.get(id)!.layer)]) ?? insert;
+  return lowestLayerOf(scene, [insert, ...contentLayers]) ?? insert;
 }
 
 /** The pages a scene is made with (`SceneOptions.pages`): their list and layout, and the run's layer and
  *  pasteboard, as {@link createPageRun} takes them. */
 export interface InitialPages<TLayer extends string> extends PagesDoc, Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> {}
 
-/** A fresh id for a page run that is none of `taken`: ids its pages are to have as nodes, and any other a node
- *  not yet added will hold. Each of `taken` can turn away at most one minted id, so that many tries settle it. */
-function mintRunId(scene: AnyScene, taken: ReadonlySet<string>): NodeId {
-  let run = scene.mintId();
-  for (let tries = taken.size; tries > 0 && taken.has(run); tries--) run = scene.mintId();
-  return run;
+function mintOutside(scene: AnyScene, reserved: Set<string>): NodeId {
+  for (let tries = reserved.size; tries >= 0; tries--) {
+    const id = scene.mintId();
+    if (reserved.has(id)) continue;
+    reserved.add(id);
+    return id;
+  }
+  throw new Error('scene: generateId keeps giving reserved page or node ids');
 }
 
-/** The nodes of a new page run `run` on `layer`, the run first, then each of `pages` under the id `idOf` gives it,
- *  asked for only once the node before it has been taken: added as they come, no minted id meets a later page's. */
+function assignPageIds(scene: AnyScene, pages: readonly Page[], initialIds: Iterable<string> = []) {
+  const occupied = new Set(initialIds);
+  const reserved = new Set([...occupied, ...pages.map((page) => page.id)]);
+  const run = mintOutside(scene, reserved);
+  const ids = new Map(pages.map(({ id }) => [
+    id, occupied.has(id) || scene.get(id as NodeId) !== undefined ? mintOutside(scene, reserved) : id as NodeId,
+  ]));
+  return { run, ids };
+}
+
 function* pageRunSpecs(
-  run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, idOf: (page: Page) => NodeId,
+  scene: AnyScene, run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, ids: ReadonlyMap<string, NodeId>,
 ): Generator<AddNodeSpec<undefined, string, RectPose>> {
   const { pasteboard, layer: _layer, ...layout } = options;
-  const poses = pagePoses(pages, layout);
+  const poses = pagePoses(scene, pages, layout);
   yield {
     id: run, kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
     layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
   };
-  for (const page of pages) yield pageNodeSpec(run, layer, page, idOf(page), poses.get(page.id)!);
+  for (const page of pages) yield pageNodeSpec(run, layer, page, ids.get(page.id)!, poses.get(page.id)!);
 }
 
-/** The nodes `createScene` adds ahead of `initial` for {@link InitialPages}, on a scene that holds nothing yet:
- *  each page under its own id, and the run under one none of them nor of `initialIds`, the ids the scene's
- *  initial nodes state, holds. Throws on a page list {@link pagesFault} refuses. */
+/** The page structure `createScene` adds ahead of `initial`, with node IDs that avoid explicit initial IDs. */
 export function initialPageSpecs<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   { pages, layout, layer, pasteboard }: InitialPages<TLayer>,
-  initialIds: Iterable<string> = [],
+  initial: readonly Pick<AddNodeSpec<TData, TLayer, TPose>, 'id' | 'layer'>[],
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   requireValidPages(pages, 'createScene');
+  requireValidPageLayout(layout, 'createScene');
   const s = asAny(scene);
   const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
-  const taken = new Set<string>([...pages.map((p) => p.id), ...initialIds]);
-  return [...pageRunSpecs(mintRunId(s, taken), pages, layer ?? insertLayerOf(s)!, options, (page) => page.id as NodeId)] as never;
+  const { run, ids } = assignPageIds(s, pages, initial.flatMap(({ id }) => id === undefined ? [] : [id]));
+  const runLayer = layer ?? defaultRunLayer(s, initial.map((spec) => spec.layer));
+  return [...pageRunSpecs(s, run, pages, runLayer, options, ids)] as never;
 }
 
-/** Add `page` as a node at the end of `run`, at `pose` in the run's frame: under the page's id, or a fresh
- *  one when a node already holds it. */
-export function addPageNode(scene: AnyScene, run: NodeId, page: Page, pose: RectPose): void {
-  scene.add(pageNodeSpec(run, scene.get(run)!.layer, page, freePageId(scene, page), pose));
+/** Add `page` at the end of `run`, using a substitute node ID if its requested ID is occupied. */
+export function addPageNode(scene: AnyScene, run: NodeId, page: Page, pose: RectPose, reserved: Set<string>): void {
+  const requested = page.id as NodeId;
+  const id = scene.get(requested) === undefined ? requested : mintOutside(scene, reserved);
+  scene.add(pageNodeSpec(run, scene.get(run)!.layer, page, id, pose));
 }
-
-/** `page`'s id, or a fresh one when a node already holds it. */
-const freePageId = (scene: AnyScene, page: Page): NodeId =>
-  scene.get(page.id as NodeId) === undefined ? page.id as NodeId : scene.mintId();
 
 /** The node for `page` under `run`, as `id`, at `pose` in the run's frame. */
 function pageNodeSpec(run: NodeId, layer: string, page: Page, id: NodeId, pose: RectPose): AddNodeSpec<undefined, string, RectPose> {
@@ -336,8 +371,7 @@ export function replacePages<TData, TLayer extends string, TPose>(
   options: Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> = {},
 ): NodeId {
   requireValidPages(pages.pages, 'replacePages');
-  const layoutFault = pages.layout === undefined ? null : pageLayoutFault(pages.layout);
-  if (layoutFault !== null) throw new Error(`replacePages: the layout ${layoutFault}`);
+  requireValidPageLayout(pages.layout, 'replacePages');
   return scene.batch('Replace pages', () => {
     scene.unlocked(() => { if (scene.roots.length > 0) scene.removeMany([...scene.roots]); });
     return createPageRun(scene, pages.pages, { ...pages.layout, ...options });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { followerHome, followerLandings, keepOnPage, pageForBounds, pageForPoint } from './pagePlacement';
+import { followerHome, followerLandings, keepOnPage, rehomedFollowers, pageForBounds, pageForPoint } from './pagePlacement';
 import { ON_PAGE, PAGE_A, PAGE_B, pagedScene } from './pagedFixture';
 
 describe('pageForPoint', () => {
@@ -70,4 +70,15 @@ describe('followerLandings', () => {
     const loop = followerLandings(scene, new Map(), [{ id: 'x', dependsOn: ['y'] }, { id: 'y', dependsOn: ['x'] }]);
     expect([loop.get('x'), loop.get('y')]).toEqual([null, null]);
   });
+});
+
+it('plans a nested follower move when its dependency is itself rehomed', () => {
+  const { scene } = pagedScene();
+  const pose = { x: 0, y: 0, width: 10, height: 10 };
+  const group = scene.add({ kind: 'group', layer: 'ink', parent: PAGE_A, pose, data: {} });
+  const connector = scene.add({ kind: 'mark', layer: 'ink', parent: PAGE_A, pose, data: {}, dependsOn: [ON_PAGE] });
+  const label = scene.add({ kind: 'mark', layer: 'ink', parent: group, pose, data: {}, dependsOn: [connector] });
+  const homes = rehomedFollowers(scene, new Map([[group, PAGE_A], [ON_PAGE, PAGE_B]]));
+  expect(homes.get(connector)).toBe(PAGE_B);
+  expect(homes.get(label)).toBe(PAGE_B);
 });

@@ -1,5 +1,5 @@
 import { asNodeId, type NodeId, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/core';
-import { composeWorldPose, type PoseAdapter, sceneViewPoseAdapter, poseDescriptorForNode, pageIdOf, sceneKeyOf } from '@weasel-js/core/engine';
+import { composeWorldPose, type PoseAdapter, sceneViewPoseAdapter, visualBoundsViaDescriptor, poseDescriptorForNode, pageIdOf, sceneKeyOf } from '@weasel-js/core/engine';
 import type { Op } from '@weasel-js/core';
 import type { LayoutChild, LayoutContainer } from '@weasel-js/core/engine';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
@@ -108,7 +108,7 @@ function exitLandings(
     const page = pasteboard || into === null ? null : pageIdOf(scene, into);
     const placed = page === null ? null : placedPage(scene, page);
     const shift = placed === null ? { dx: 0, dy: 0 }
-      : keepOnPage(placed, session.descriptorOf(id).getBounds(draggedWorldPose(session, grabbed, id, delta)));
+      : keepOnPage(placed, visualBoundsViaDescriptor(draggedWorldPose(session, grabbed, id, delta), session.descriptorOf(id)));
     out.set(id, { into, shift });
   }
   return out;
