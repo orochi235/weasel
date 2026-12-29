@@ -8,6 +8,7 @@ import { createKitRoot } from '../kitIcons';
 import type { StoryGlobals } from '../protocol/messages';
 import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
+import { KeepStoryShown } from '../shell/storyShow';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
 import type { LoadedStory } from '../story/types';
@@ -62,7 +63,11 @@ function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: Tes
   };
   const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
   const timeline = story.timeline?.(storyConfig(config), null);
-  return <HeldClock spec={timeline ? clockSpecOf(timeline) : null} at={0}>{trial}</HeldClock>;
+  return (
+    <KeepStoryShown.Provider value>
+      <HeldClock spec={timeline ? clockSpecOf(timeline) : null} at={0}>{trial}</HeldClock>
+    </KeepStoryShown.Provider>
+  );
 }
 
 /** Options for `runStory`. */
