@@ -336,6 +336,8 @@ function loadCsfStory(
   };
 }
 
+const warnedProjectIsolation = new WeakSet<object>();
+
 /**
  * Normalizes a Component Story Format module. `title` is the index entry's, which wins over the meta's own: the
  * index reads the meta without running it and falls back to the auto title for one it cannot read, so taking the
@@ -347,7 +349,9 @@ export function loadCsfModule(
   projectParameters: Record<string, unknown> = {},
   metaId?: string,
 ): LoadedStory[] {
-  if ((projectParameters.forge as { isolate?: unknown } | undefined)?.isolate != null) {
+  if ((projectParameters.forge as { isolate?: unknown } | undefined)?.isolate != null &&
+      !warnedProjectIsolation.has(projectParameters)) {
+    warnedProjectIsolation.add(projectParameters);
     console.warn('Forge ignores project-wide CSF isolation. Set parameters.forge.isolate on the meta or story.');
   }
   const meta = (isPlainObject(mod.default) ? mod.default : {}) as Annotations;

@@ -288,6 +288,7 @@ describe('loadCsfModule', () => {
       const cleared = { parameters: { forge: { isolate: null } } };
       expect(loadCsfModule({ default: meta, A: {}, B: cleared }, AUTO_TITLE, project).map((s) => s.isolate))
         .toEqual(['meta reason', null]);
+      expect(warn).toHaveBeenCalledTimes(1);
     } finally {
       warn.mockRestore();
     }
