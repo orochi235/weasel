@@ -14,7 +14,7 @@ const TRANSFORMS = ['transform', 'translate', 'rotate', 'scale', 'perspective', 
 /** Whether a box is a run of its line, which takes no transform and holds no fixed box. */
 const isInline = (el: Element, style: CSSStyleDeclaration) => style.display === 'inline' && !REPLACED.has(el.localName);
 
-function holdsFixed(el: Element, style: CSSStyleDeclaration): boolean {
+export function holdsFixed(el: Element, style: CSSStyleDeclaration): boolean {
   if (style.display === 'contents' || isInline(el, style)) return false;
   const set = (name: string) => (style.getPropertyValue(name) || 'none') !== 'none';
   return (

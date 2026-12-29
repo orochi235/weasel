@@ -4,7 +4,7 @@ import { followingColor, heldStyle, localDisplacement, writeAll } from './captur
 import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
-import { keepScroll, keepStuck, type Shown } from './captureScroll';
+import { holdsFixed, keepScroll, keepStuck, type Shown } from './captureScroll';
 import { inTopLayer, topLayerOrder } from './captureTopLayer';
 
 /** What a copy is made with, and the rules it needs beside its inlined styles: each pseudo-element an element showed. */
@@ -12,6 +12,7 @@ interface Capture {
   rules: string[];
   next: number;
   baselines: Baselines;
+  host: HTMLElement;
   /** The document the copies are made in: one with no window, where a custom element's tag runs none of its code. */
   inert: Document;
   /** An element whose copy the caller lays out unscrolled, with all its content showing. */
@@ -39,17 +40,22 @@ export function copyCapture(
   baselines: Baselines,
   unscrolled: Element | null = null,
 ): { copy: HTMLElement; copies: ReadonlyMap<Element, Element>; rules: readonly string[] } {
-  const capture: Capture = { rules: [], next: 0, baselines, unscrolled, shownBy: new Map(), copies: new Map(), topLayer: [], inert: source.ownerDocument.implementation.createHTMLDocument('') };
+  const capture: Capture = { rules: [], next: 0, baselines, host: source, unscrolled, shownBy: new Map(), copies: new Map(), topLayer: [], inert: source.ownerDocument.implementation.createHTMLDocument('') };
   const copy = capture.inert.importNode(source, false);
   copyElement(source, copy, source.parentElement ?? source, capture);
   copyTopLayer(source, copy, capture);
   return { copy, copies: capture.copies, rules: capture.rules };
 }
 
-function copyElement(el: Element, out: Element, parent: Element, capture: Capture): void {
+function copyElement(el: Element, out: Element, parent: Element, capture: Capture, fixedByAncestor = false): void {
   const shadow = el.shadowRoot;
   capture.copies.set(el, out);
   restate(el, parent, out, capture);
+  const style = getComputedStyle(el);
+  if (el !== capture.host && !fixedByAncestor && style.position === 'fixed' && 'style' in out) {
+    writeAll(out as HTMLElement, { ...heldStyle(el, capture.host), position: 'fixed' });
+  }
+  const holds = fixedByAncestor || holdsFixed(el, style);
   const assigned = el instanceof HTMLSlotElement ? el.assignedNodes() : [];
   const children = assigned.length ? assigned : Array.from((shadow ?? el).childNodes);
   const pairs: [Element, Element][] = [];
@@ -76,16 +82,41 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
     const clone = capture.inert.importNode(element, false);
     out.append(clone);
     pairs.push([element, clone]);
-    copyElement(element, clone, el, capture);
+    copyElement(element, clone, el, capture, holds);
   }
   capture.shownBy.set(el, pairs);
   const pseudoHost = el === capture.unscrolled ? out : keepScroll(el, out, capture.shownBy);
   if (el === capture.unscrolled) keepStuck(el, capture.shownBy);
   if ('style' in out) {
     const rule = (selector: string, body: string) => void capture.rules.push(`${selector}{${body}}`);
-    restatePseudos(el, capture.baselines, rule, () => `[${MARK}="${markOf(pseudoHost, capture)}"]`);
+    const mark = () => `[${MARK}="${markOf(pseudoHost, capture)}"]`;
+    restatePseudos(el, capture.baselines, rule, mark);
+    if (!holds) keepViewportPseudos(el, capture.host, rule, mark);
   }
   keepLive(el, out);
+}
+
+function keepViewportPseudos(
+  el: Element,
+  host: HTMLElement,
+  rule: (selector: string, body: string) => void,
+  mark: () => string,
+): void {
+  for (const name of ['::before', '::after']) {
+    const style = getComputedStyle(el, name);
+    if (style.position !== 'fixed' || style.content === 'none' || style.content === 'normal') continue;
+    const rect = host.getBoundingClientRect();
+    const [x, y] = [rect.left + host.clientLeft, rect.top + host.clientTop];
+    const viewport = host.ownerDocument.documentElement;
+    const edge = (value: string, offset: number) => value === 'auto' ? 'auto' : `calc(${value} + ${offset}px)`;
+    const inset = [
+      edge(style.top, -y),
+      edge(style.right, x + host.clientWidth - viewport.clientWidth),
+      edge(style.bottom, y + host.clientHeight - viewport.clientHeight),
+      edge(style.left, -x),
+    ].join(' ');
+    rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `inset:${inset} !important`);
+  }
 }
 
 /**
