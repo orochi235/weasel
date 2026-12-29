@@ -126,7 +126,7 @@ describe('hostSceneRender', () => {
   it('reports a canvas it cannot open a context on as fatal, and is never ready', () => {
     const out: FromWorker[] = [];
     let listener: (e: MessageEvent) => void = () => {};
-    hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } });
+    stops.push(hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }));
     const canvas = Object.assign(new EventTarget(), { width: 0, height: 0, getContext: () => null }) as unknown as OffscreenCanvas;
     listener({ data: { type: 'init', canvas, width: 20, height: 20, dpr: 1 } } as MessageEvent);
     expect(out).toEqual([{ type: 'error', message: expect.any(String), fatal: true }]);
@@ -371,7 +371,7 @@ void main() { o = vec4(${alpha.toFixed(1)}); }` } });
     const canvas = Object.assign(new EventTarget(), { width: 0, height: 0, getContext: () => recorder.gl }) as unknown as OffscreenCanvas;
     let listener: (e: MessageEvent) => void = () => {};
     const out: FromWorker[] = [];
-    hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }, { drawOne });
+    stops.push(hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }, { drawOne }));
     const send = (msg: ToWorker) => listener({ data: msg } as MessageEvent);
     send({ type: 'init', canvas, width: 20, height: 20, dpr: 2 });
     const scene = createScene<object, 'main', RectPose>({
@@ -496,18 +496,26 @@ void main() { o = vec4(${alpha.toFixed(1)}); }` } });
     expect(out.filter((m) => m.type === 'drawn').at(-1)).toMatchObject({ painted: true });
   });
 
-  it('closes the bitmap of an image answer that comes after the stop, holding nothing of the host', () => {
+  it('closes an outstanding image reply after stop with or without listener removal', async () => {
     for (const removable of [true, false]) {
       const listeners: ((e: MessageEvent) => void)[] = [];
+      const requests: FromWorker[] = [];
       const port: RenderPort = {
-        postMessage: () => {},
+        postMessage: (msg) => { requests.push(msg as FromWorker); },
         addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); },
-        ...(removable ? { removeEventListener: (_type, fn) => { listeners.splice(listeners.indexOf(fn), 1); } } : {}),
+        ...(removable ? { removeEventListener: (type, fn) => { if (type === 'message') listeners.splice(listeners.indexOf(fn), 1); } } : {}),
       };
-      hostSceneRender(port)();
+      const stop = hostSceneRender(port);
+      stops.push(stop);
+      const pending = imageLoader()('late.svg').catch(() => null);
+      const request = requests[0];
+      if (request?.type !== 'image') throw new Error('expected image request');
+      stop();
       const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
-      for (const fn of [...listeners]) fn({ data: { type: 'image', id: 1, src: 'late.svg', bitmap } } as MessageEvent);
+      for (const fn of [...listeners]) fn({ data: { ...request, bitmap } } as MessageEvent);
       expect(bitmap.close).toHaveBeenCalledTimes(1);
+      expect(await pending).toBeNull();
+      expect(listeners).toHaveLength(removable ? 0 : 1);
     }
   });
 
