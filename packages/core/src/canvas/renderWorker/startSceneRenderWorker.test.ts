@@ -170,12 +170,14 @@ describe('startSceneRenderWorker, the worker animator', () => {
     now.mockRestore();
   });
 
-  it('folds the animator calls made while no frame went into what they come to', () => {
+  it('folds unsent animator calls made at the same time', () => {
     const { client, posted } = start();
-    for (let i = 0; i < 100; i++) {
-      client.animator.play('pulse').cancel();
-      client.animator.setTimeScale(i);
-    }
+    oneStamp(() => {
+      for (let i = 0; i < 100; i++) {
+        client.animator.play('pulse').cancel();
+        client.animator.setTimeScale(i);
+      }
+    });
     client.sync();
     expect(frames(posted).at(-1)!.animations).toEqual([{ n: 1, at: AT, op: { op: 'scaleAll', scale: 99 } }]);
   });
