@@ -9,7 +9,7 @@ function pixelsOf(source: HTMLImageElement | HTMLVideoElement, width: number, he
     const context = canvas.getContext('2d');
     if (!context) return;
     context.drawImage(source, 0, 0, width, height);
-    return canvas.toDataURL();
+    return canvasPixels(canvas);
   } catch {
     return;
   }
@@ -32,7 +32,8 @@ export function holdBox(el: HTMLElement, out: HTMLElement): void {
 function canvasPixels(el: HTMLCanvasElement): string | undefined {
   if (el.width === 0 || el.height === 0) return;
   try {
-    return el.toDataURL();
+    const source = el.toDataURL();
+    return source === 'data:,' ? undefined : source;
   } catch {
     return;
   }

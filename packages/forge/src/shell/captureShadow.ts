@@ -44,10 +44,14 @@ export function copyCapture(
   unscrolled: Element | null = null,
 ): { copy: HTMLElement; copies: ReadonlyMap<Element, Element>; rules: readonly string[] } {
   const capture: Capture = { rules: [], next: 0, baselines, host: source, unscrolled, shownBy: new Map(), copies: new Map(), topLayer: [], inert: source.ownerDocument.implementation.createHTMLDocument('') };
-  const copy = capture.inert.importNode(source, false);
+  const copy = copyVisual(source, capture.inert) as HTMLElement;
   copyElement(source, copy, source.parentElement ?? source, capture);
   copyTopLayer(source, copy, capture);
   return { copy, copies: capture.copies, rules: capture.rules };
+}
+
+function copyVisual(el: Element, inert: Document): Element {
+  return copyFileInput(el, inert) ?? copyMedia(el, inert) ?? inert.importNode(el, false);
 }
 
 function copyElement(el: Element, out: Element, parent: Element, capture: Capture, fixedByAncestor = false): void {
@@ -82,7 +86,7 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
       fillStandIn(element, box);
       continue;
     }
-    const clone = copyFileInput(element, capture.inert) ?? copyMedia(element, capture.inert) ?? capture.inert.importNode(element, false);
+    const clone = copyVisual(element, capture.inert);
     out.append(clone);
     pairs.push([element, clone]);
     copyElement(element, clone, el, capture, holds);
@@ -145,7 +149,7 @@ function copyTopLayer(host: Element, out: Element, capture: Capture): void {
   const copies = new Map<Element, HTMLElement>();
   // One inside another is met, and added, as the outer one is copied.
   for (const el of capture.topLayer) {
-    const copy = capture.inert.importNode(el, false) as HTMLElement;
+    const copy = copyVisual(el, capture.inert) as HTMLElement;
     copies.set(el, copy);
     copyElement(el, copy, host, capture);
   }
