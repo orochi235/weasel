@@ -213,11 +213,12 @@ function pathAccess(
     // A form's origins number the anchors of its edit path, not data.path's.
     const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
+    const companions = otherOps(sc, done.others, label, extensions);
     const ops = [
       ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
-      ...otherOps(sc, done.others, label, extensions),
+      ...companions.ops,
     ];
-    return { ops, removed: [...done.others.values()].flatMap((o) => (o.remove ? [o.id] : [])) };
+    return { ops, removed: [...companions.removed] };
   };
   const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
     frameOps(id, worldPath, label, origins)?.ops ?? [];

@@ -85,14 +85,19 @@ export function otherOps(
   others: ReadonlyMap<string, PathEditOther>,
   label: string,
   extensions: readonly PathEditExtension[],
-): Op[] {
-  return [...others.values()].flatMap((o) => {
+): { ops: Op[]; removed: readonly NodeId[] } {
+  const roots = [...others.values()].flatMap((o) => o.remove ? [o.id as NodeId] : []);
+  const removed = sc.removalClosure(roots);
+  const gone = new Set(removed);
+  const ops = [...others.values()].flatMap((o) => {
     const node = sc.get(o.id as NodeId);
     if (!node) return [];
     if (o.remove) return [createDeleteOp({ node, label })];
+    if (gone.has(node.id)) return [];
     if (o.path) return reshapeOps(sc, o.id, o.path, label, o.data ?? null, extensions);
     return o.data ? [createSetDataOp({ id: o.id, from: node.data, to: { ...(node.data as object), ...o.data }, label })] : [];
   });
+  return { ops, removed };
 }
 
 /** The ops that store `worldPath` where node `id` keeps its polygon, in its
@@ -181,7 +186,7 @@ export function transformOps(
   const after = extensions.some((e) => e.finishTransform) ? writtenBy(sc, ops) : null;
   if (!after || after.size === 0) return [...ops];
   const others = transformOthers(sc, extensions, after);
-  return others && [...ops, ...otherOps(sc, others, label, extensions)];
+  return others && [...ops, ...otherOps(sc, others, label, extensions).ops];
 }
 
 /**
@@ -206,8 +211,9 @@ export function createTransformPreview(
   }
   const others = transformOthers(sc, extensions, after);
   if (!others || others.size === 0) return [];
-  const written = writtenBy(sc, otherOps(sc, others, 'preview', extensions));
-  const removals = [...others.values()].flatMap((o): TransformPreviewRemoval[] => (o.remove ? [{ id: o.id, remove: true }] : []));
+  const batch = otherOps(sc, others, 'preview', extensions);
+  const written = writtenBy(sc, batch.ops);
+  const removals = batch.removed.map((id): TransformPreviewRemoval => ({ id, remove: true }));
   return [...[...(written ?? [])].flatMap(([id, w]): TransformPreviewNode[] => {
     const node = sc.get(id as NodeId);
     if (!node) return [];
