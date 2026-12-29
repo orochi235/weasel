@@ -1,4 +1,4 @@
-import { ActionDisabledReason, type Action, type ActionDeps, type GestureBinding } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, type DepSchema, type GestureBinding } from '@weasel-js/routing';
 import { placedPagesOf } from 'core/pages/pageNodes';
 import type { PlacedPage } from 'core/pages/pages';
 import type { Contribution } from 'tools/overlayBinding';
@@ -19,7 +19,7 @@ export const PRESENT_GO_ACTION_ID = 'present.go';
 /** What {@link createPresentationContribution} takes. */
 export interface PresentationOptions extends PresentationStepOptions {
   /** The pages, in order, where they sit in world space. Default the `scene` dep's page run (`placedPagesOf`). */
-  pages?: (deps: ActionDeps) => readonly PlacedPage[];
+  pages?: (deps: Partial<Pick<DepSchema, 'view' | 'scene'>>) => readonly PlacedPage[];
   /** Bind the keys: Right, Down and Page Down step on, Left, Up and Page Up step back, Home and End go to
    *  either end. Default `true`. `false` registers the actions alone, for a host whose own input steps the
    *  show: a presentation runtime with a keymap of its own, which can also step a canvas handle directly with

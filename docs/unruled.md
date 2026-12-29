@@ -11647,3 +11647,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   bundler output directory or file in the primary build environment. An output array can place
   different bundles in different directories, so the CLI requires the config to yield destination
   selection to `--out` (forge D104).
+
+## Presentation page provider dependencies
+
+- 2026-12-29 (the ruling's direction, scour fix 2481): a presentation page provider receives optional `view` and `scene` deps. Providers that need other dependencies close over them. The alternative was configurable action requirements (D34).
