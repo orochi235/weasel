@@ -34,8 +34,8 @@ export interface PageLayoutOptions {
 }
 
 export function pageMetadataFault({ name, meta }: { name?: unknown; meta?: unknown }): string | null {
-  if (name !== undefined && typeof name !== 'string') return 'has a name that is not a string';
-  if (meta !== undefined && !isPlainObject(meta)) return 'has a meta that is not an object';
+  if (name !== undefined && typeof name !== 'string') return 'a name that is not a string';
+  if (meta !== undefined && !isPlainObject(meta)) return 'a meta that is not an object';
   return null;
 }
 

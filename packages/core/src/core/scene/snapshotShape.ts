@@ -135,7 +135,8 @@ const CLIPS: readonly unknown[] = ['outline'] satisfies NodeClip[];
 function pageFault(page: unknown): string | null {
   if (!isPlainObject(page)) return 'is not an object';
   if (!isOptionalString(page.id)) return 'has an `id` that is not a string';
-  return pageMetadataFault(page);
+  const metadata = pageMetadataFault(page);
+  return metadata === null ? null : `has ${metadata}`;
 }
 
 /** Whether `v` is a `UnitEntry`: a finite factor, or a `{ factor, offset }` of finite numbers. */

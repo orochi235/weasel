@@ -66,7 +66,7 @@ function pagesFault(pages: readonly unknown[]): string | null {
     if (typeof p.id !== 'string') return `has page ${i} without a string id`;
     if (![p.width, p.height].every((n) => isFiniteNumber(n) && n >= 0)) return `has page "${p.id}" without a finite size`;
     const metadata = pageMetadataFault(p);
-    if (metadata !== null) return `has page "${p.id}" that ${metadata}`;
+    if (metadata !== null) return `has page "${p.id}" with ${metadata}`;
     if (seen.has(p.id)) return `has page id "${p.id}" twice`;
     seen.add(p.id);
   }
