@@ -35,9 +35,11 @@ describe.each(HOSTS)('a %s bar', (_, host) => {
   const draw = (cells: ReactNode) => host((orientation) => <Bar label="Tools" overflow="menu" {...(orientation ? { orientation } : {})}>{cells}</Bar>);
 
   it('takes a folded cell back once its content is short enough for the line', async () => {
-    const { rerender } = renderWithIcons(draw([box('a', 50), box('b', 50), box('c', 220)]));
+    const { container } = renderWithIcons(draw([box('a', 50), box('b', 50), box('c', 220)]));
     await expect.poll(onLine).toEqual(['a', 'b', 'More']);
-    rerender(draw([box('a', 50), box('b', 50), box('c', 50)]));
+    const cell = container.querySelector<HTMLElement>('[data-bar-lane] button')!;
+    cell.style.width = '50px';
+    cell.style.height = '50px';
     await expect.poll(onLine).toEqual(['a', 'b', 'c']);
   });
 

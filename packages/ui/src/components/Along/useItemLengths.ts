@@ -23,11 +23,14 @@ export interface Watch {
 
 /** Points `watch` at `items`: each one newly there observed, each one gone since unobserved. Each is watched by its
  *  border box, the box its measured width spans, so padding or a border changing alone still reads again. */
-export function rewatch(watch: Watch, items: Iterable<Element>): void {
+export function rewatch(watch: Watch, items: Iterable<Element>): boolean {
   const seen = new Set(items);
-  for (const child of watch.watched) if (!seen.has(child)) watch.observer.unobserve(child);
-  for (const child of seen) if (!watch.watched.has(child)) observeLaidOut(watch.observer, child, { box: 'border-box' });
+  const removed = [...watch.watched].filter((child) => !seen.has(child));
+  const added = [...seen].filter((child) => !watch.watched.has(child));
+  for (const child of removed) watch.observer.unobserve(child);
+  for (const child of added) observeLaidOut(watch.observer, child, { box: 'border-box' });
   watch.watched = seen;
+  return removed.length > 0 || added.length > 0;
 }
 
 /**
