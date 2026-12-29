@@ -58,7 +58,8 @@ function lines(pipeline: EffectPipeline): DrawableWire[][] {
 }
 
 /** The compact look: each stage one line, its title alone, and no ports
- *  drawn; the wires between two stages one line between them. For a
+ *  drawn. Wires between two stages share one line, with a separate line per
+ *  decision exit to each destination. For a
  *  pipeline too big to read as a node graph. */
 export const compact: EffectLook<CompactOptions> = (pipeline, options = {}) => {
   const theme = options.theme ?? LOOK_THEME;
