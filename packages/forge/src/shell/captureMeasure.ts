@@ -23,9 +23,14 @@ function angleInDegrees(value: string): number {
   return angle;
 }
 
+function scaleFactor(value: string): number {
+  const factor = parseFloat(value);
+  return value.endsWith('%') ? factor / 100 : factor;
+}
+
 function linearTransform(style: CSSStyleDeclaration): DOMMatrix {
   const matrix = new DOMMatrix();
-  const zoom = parseFloat(style.getPropertyValue('zoom')) || 1;
+  const zoom = scaleFactor(style.getPropertyValue('zoom')) || 1;
   matrix.scaleSelf(zoom, zoom, zoom);
   if (style.display === 'contents' || style.display === 'inline') return matrix;
   if (style.rotate && style.rotate !== 'none') {
@@ -35,7 +40,7 @@ function linearTransform(style: CSSStyleDeclaration): DOMMatrix {
     matrix.rotateAxisAngleSelf(x, y, z, angleInDegrees(fourth ?? second ?? first));
   }
   if (style.scale && style.scale !== 'none') {
-    const [x = 1, y = x, z = 1] = style.scale.split(' ').map(Number);
+    const [x = 1, y = x, z = 1] = style.scale.split(/\s+/).map(scaleFactor);
     matrix.scaleSelf(x, y, z);
   }
   if (style.transform && style.transform !== 'none') {
@@ -111,12 +116,17 @@ export function heldStyle(el: Element, anchor: Element): Record<string, string> 
   // An anchor broken over lines holds a box from the first of them.
   const from = anchor.getClientRects()[0] ?? anchor.getBoundingClientRect();
   const center = localDisplacement(anchor, box.x + box.width / 2 - from.x - from.width / 2, box.y + box.height / 2 - from.y - from.height / 2);
-  const held = el as HTMLElement;
   const frame = anchor as HTMLElement;
-  const left = center.x + (frame.offsetWidth - held.offsetWidth) / 2 - px(border.borderLeftWidth);
-  const top = center.y + (frame.offsetHeight - held.offsetHeight) / 2 - px(border.borderTopWidth);
+  const zoom = scaleFactor(style.getPropertyValue('zoom')) || 1;
   // A content box computes as what its scrollbars leave, and is asked for with them.
   const bars = el instanceof HTMLElement && style.boxSizing === 'content-box' ? scrollbarsOf(el, style) : { across: 0, down: 0 };
+  const width = px(style.width) + bars.across;
+  const height = px(style.height) + bars.down;
+  const borderBox = style.boxSizing === 'border-box';
+  const across = width + (borderBox ? 0 : px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth));
+  const down = height + (borderBox ? 0 : px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth));
+  const left = (center.x + (frame.offsetWidth - across * zoom) / 2 - px(border.borderLeftWidth)) / zoom;
+  const top = (center.y + (frame.offsetHeight - down * zoom) / 2 - px(border.borderTopWidth)) / zoom;
   return {
     position: 'absolute',
     inset: `${top}px auto auto ${left}px`,
@@ -127,7 +137,7 @@ export function heldStyle(el: Element, anchor: Element): Record<string, string> 
     'min-height': '0',
     'max-width': 'none',
     'max-height': 'none',
-    width: `${px(style.width) + bars.across}px`,
-    height: `${px(style.height) + bars.down}px`,
+    width: `${width}px`,
+    height: `${height}px`,
   };
 }
