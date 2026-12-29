@@ -3,6 +3,7 @@ import { multiplier, qty } from '@weasel-js/quantity';
 import { QuantityText } from '../QuantityText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { Slider, useDetents } from '../Slider';
+import { SliderDragState } from '../Slider/sliderDragState';
 import s from './Transport.module.css';
 
 // Fifteen significant digits preserve decimal rates without exposing floating-point noise.
@@ -15,8 +16,8 @@ function detentRates(offered: readonly number[], rate: number): readonly number[
   return offered.includes(rate) ? offered : [...offered, rate].sort((a, b) => a - b);
 }
 
-/** The rate slider and its readout. The rates its detents stand for are held from an edit's first move to its end,
- *  so a detent means the same rate throughout an edit that moves `rate` off a detent of its own. */
+/** The rate slider and its readout. The rates its detents stand for are held from a drag's press to its end.
+ *  An outside rate change is shown and spoken throughout the drag, and gains its own detent once the drag ends. */
 export function TransportRate({ rate, offered, formatRate, onRateChange }: {
   rate: number;
   offered: readonly number[];
@@ -28,27 +29,32 @@ export function TransportRate({ rate, offered, formatRate, onRateChange }: {
   const rateSpoken = formatRate ?? ((r: number) => qty(r, RATE, { locale }).spoken);
   const rateDrawn = (r: number) => (formatRate ? formatRate(r) : <QuantityText value={r} display={RATE} mute />);
   const [held, setHeld] = useState<readonly number[] | null>(null);
-  const rates = held?.includes(rate) ? held : detentRates(offered, rate);
+  const rates = held ?? detentRates(offered, rate);
+  const offList = !rates.includes(rate);
   const detents = useDetents({
     items: rates.map((r) => ({ value: r, ariaLabel: rateSpoken(r) })),
     value: rate,
-    onInput: (r) => {
-      setHeld((was) => was ?? rates);
-      onRateChange(r);
-    },
-    onChange: () => setHeld(null),
-    onCancel: () => setHeld(null),
+    onInput: onRateChange,
     formatLabel: rateText,
   });
 
   return (
     <div className={s.rate}>
       Rate
-      <Slider {...detents} aria-label="Rate" stopLabels="none" trackHeight={8} className={s.rateSlider} />
+      <SliderDragState.Provider value={(dragging) => setHeld((was) => dragging ? was ?? rates : null)}>
+        <Slider
+          {...detents}
+          thumbs={offList ? detents.thumbs.map((thumb) => ({ ...thumb, valueText: rateSpoken(rate) })) : detents.thumbs}
+          aria-label="Rate"
+          stopLabels="none"
+          trackHeight={8}
+          className={s.rateSlider}
+        />
+      </SliderDragState.Provider>
       <span className={s.rateReadout}>
         <span>{rateDrawn(rate)}</span>
         <span className={s.sizer} aria-hidden="true">
-          {rates.map((r) => <span key={r}>{rateDrawn(r)}</span>)}
+          {(offList ? [...rates, rate] : rates).map((r) => <span key={r}>{rateDrawn(r)}</span>)}
         </span>
       </span>
     </div>

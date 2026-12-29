@@ -153,7 +153,14 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
       // The pointer has not left the detent it chose, though the list under it changed.
       if (i === undefined || (previewed.current?.index === i && previewed.current.value !== items[i]!.value)) return;
       const was = (driven.current?.open ? resolve(items, driven.current.now()) : undefined) ?? index;
-      if (i === was) return;
+      if (i === was) {
+        const detent = items[i]!;
+        if (detent.value !== value) {
+          previewed.current = { value: detent.value, index: i };
+          slider.onInput(previewed.current);
+        }
+        return;
+      }
       // A pointer can skip detents between two moves; the caller still hears each one the thumb passes.
       for (let j = was + Math.sign(i - was); ; j += Math.sign(i - j)) {
         previewed.current = { value: items[j]!.value, index: j };
