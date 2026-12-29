@@ -218,3 +218,9 @@ it('finds the crossing of guides just above the rank cutoff', () => {
   expectVecClose(crossing!.at, [-0.1 / slope, 0], 7);
   expectVecClose(nearestOnFlat(tilted, crossing!.at), crossing!.at, 7);
 });
+
+it('projects onto the full length of nearly parallel bounded directions', () => {
+  const face = { at: [0, 0], dirs: [[1, 0], [1, 5e-7]] };
+  expectVecClose(nearestInSpan(face, [0, 0.5], [[-1e6, 0], [0, 1e6]]), [0, 0.5]);
+  expectVecClose(nearestInSpanOf(face, [0, 55e-6], [[-110, 0], [100, 110]])!, [0, 55e-6]);
+});
