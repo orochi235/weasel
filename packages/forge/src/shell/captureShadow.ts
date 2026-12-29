@@ -1,6 +1,6 @@
 import { type BareElement, type Baselines, bareOf, differing, SHAPE_COLORS, type StyleSample } from './captureBaseline';
 import { FLAT } from './captureFlat';
-import { followingColor, heldStyle, writeAll } from './captureMeasure';
+import { followingColor, heldStyle, localDisplacement, writeAll } from './captureMeasure';
 import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
@@ -114,15 +114,45 @@ function copyTopLayer(host: Element, out: Element, capture: Capture): void {
   }
 }
 
-/** A box as `el`'s `::backdrop` looks, over the part of the content the host shows, all of which the live one covers. */
+/** The visible part of the backdrop, at its live position in the window. */
 function backdropOf(el: Element, host: Element, { baselines, inert }: Capture): Element | undefined {
   const live = baselines.sample(el, '::backdrop');
   if (!live.size || live.get('display') === 'none') return undefined;
+  const clip = inert.createElement('fg-backdrop-clip');
   const box = inert.createElement('fg-top-backdrop');
+  clip.setAttribute(FLAT, '');
   box.setAttribute(FLAT, '');
-  writeAll(box, { position: 'absolute', inset: '0', margin: '0', width: 'auto', height: 'auto', ...ON_TOP });
+  writeAll(clip, { position: 'absolute', inset: '0', overflow: 'clip', ...ON_TOP });
+  writeAll(box, { ...backdropBounds(el, host), position: 'absolute', margin: '0', 'box-sizing': 'border-box' });
   restateAs(box, live, host, bareOf(box), baselines);
-  return box;
+  clip.append(box);
+  return clip;
+}
+
+function backdropBounds(el: Element, host: Element): Record<string, string> {
+  const style = getComputedStyle(el, '::backdrop');
+  const rect = host.getBoundingClientRect();
+  const px = (value: string) => parseFloat(value) || 0;
+  const borderBox = style.boxSizing === 'border-box';
+  const width = px(style.width) + (borderBox ? 0 : px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth));
+  const height = px(style.height) + (borderBox ? 0 : px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth));
+  const viewport = host.ownerDocument.documentElement;
+  const left = style.left === 'auto' ? viewport.clientWidth - px(style.right) - width - px(style.marginRight) : px(style.left) + px(style.marginLeft);
+  const top = style.top === 'auto' ? viewport.clientHeight - px(style.bottom) - height - px(style.marginBottom) : px(style.top) + px(style.marginTop);
+  if (left === 0 && top === 0 && width >= viewport.clientWidth && height >= viewport.clientHeight) {
+    return { inset: '0', width: 'auto', height: 'auto' };
+  }
+  const local = localDisplacement(host, left + width / 2 - rect.x - rect.width / 2, top + height / 2 - rect.y - rect.height / 2);
+  const across = localDisplacement(host, width, 0);
+  const down = localDisplacement(host, 0, height);
+  const frame = host as HTMLElement;
+  const w = Math.abs(across.x) + Math.abs(down.x);
+  const h = Math.abs(across.y) + Math.abs(down.y);
+  return {
+    inset: `${local.y + (frame.offsetHeight - h) / 2 - frame.clientTop}px auto auto ${local.x + (frame.offsetWidth - w) / 2 - frame.clientLeft}px`,
+    width: `${w}px`,
+    height: `${h}px`,
+  };
 }
 
 /** Writes onto `out`, a copy of `el` or a stand-in for it, what `el` computes and a bare element like `out` under `flatParent` would not. */

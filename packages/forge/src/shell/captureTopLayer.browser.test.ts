@@ -90,3 +90,18 @@ test('a popover opened over a modal is pictured over it, and one opened before i
   const picture = await pictureOf(host);
   expect(colors(picture, host, [[150, 80], [250, 80]])).toEqual(['255,0,0', '0,255,0']);
 });
+
+test('a backdrop keeps its authored bounds within the visible story', async () => {
+  const { host, scope } = lightAndShadow[0][1](
+    `${CSS}dialog::backdrop{inset:0 auto 0 0;width:50vw;background:blue}`,
+    '<dialog></dialog><div class="floor"></div>',
+  );
+  const midpoint = document.documentElement.clientWidth / 2;
+  host.style.marginLeft = `${midpoint - 200}px`;
+  const dialog = scope.querySelector('dialog')!;
+  dialog.style.cssText = at(host, 100, 60);
+  dialog.showModal();
+  const split = midpoint - host.getBoundingClientRect().left;
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[split - 10, 10], [split + 10, 10]])).toEqual(['0,0,255', '255,255,255']);
+});
