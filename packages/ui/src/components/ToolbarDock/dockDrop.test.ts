@@ -1,10 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { dropAt, keyTarget, measureDocks, type DockBox } from './dockDrop';
+import { tearStep } from './dockTear';
 import type { DockBar } from './layout';
 
 const top: DockBox = { id: 'top', edge: 'top', vertical: false, mirrored: false, along: [0, 1000], rows: [{ start: 0, end: 40, from: 0, to: 1000, bars: [{ id: 't1', at: 100, end: false }] }] };
 const left: DockBox = { id: 'left', edge: 'left', vertical: true, mirrored: false, along: [40, 800], rows: [{ start: 0, end: 40, from: 40, to: 800, bars: [{ id: 'l1', at: 100, end: false }] }] };
 const bar: DockBar = { id: 'b', label: 'B', docks: ['top', 'left'], vertical: true, render: () => null };
+
+it('gives a shared strip boundary to the strip beginning there', () => {
+  const step = tearStep({
+    scene: {
+      boxes: [],
+      empties: [
+        { id: 'top', left: 0, top: 0, right: 200, bottom: 24 },
+        { id: 'other', left: 0, top: 24, right: 200, bottom: 48 },
+      ],
+      row: null,
+      container: { w: 200, h: 200 },
+    },
+    hold: { from: { x: 0, y: 0, anchor: null, orientation: 'horizontal' }, size: { w: 100, h: 30 } },
+    floating: false,
+    bar: { ...bar, docks: ['top', 'other'] },
+    docks: [{ id: 'top', edge: 'top' }, { id: 'other', edge: 'top' }],
+    p: { clientX: 50, clientY: 24 },
+    travel: { x: 0, y: 0 },
+  }, { now: false });
+  expect(step.drop?.target).toMatchObject({ dock: 'other' });
+});
 
 describe('dropAt', () => {
   it('drops into a side dock at its top edge rather than a new row of the top dock above it', () => {
