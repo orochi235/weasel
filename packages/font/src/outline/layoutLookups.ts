@@ -175,7 +175,7 @@ export function layoutSubtables(
       let subType = type;
       // opentype.js reads no extension's header, so a font it accepts can point one past its end.
       if (type === extension) {
-        if (sub + 8 > v.byteLength) continue;
+        if (sub + 8 > v.byteLength || v.getUint16(sub) !== 1) continue;
         subType = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }

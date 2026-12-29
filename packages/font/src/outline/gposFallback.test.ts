@@ -97,6 +97,10 @@ describe('a kern lookup with a subtable that cannot be read', () => {
     expect(await kernsAV(build(length - at))).toBe(-50);
   });
 
+  it('skips an unsupported extension format', async () => {
+    expect(await kernsAV(lookupOf(9, [[...u16(2), ...u16(2), ...u32(8), ...pairOf(gidA, gidV, -50)]]))).toBe(-77);
+  });
+
   it.each([
     ['its header', (s: number[]) => s.slice(0, 8)],
     ['its PairSet offsets', (s: number[]) => [...s.slice(0, 8), ...u16(200), ...s.slice(10)]],
