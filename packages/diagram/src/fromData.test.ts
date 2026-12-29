@@ -175,7 +175,7 @@ describe('diagramScene', () => {
     const well = specs.find((s) => s.id === 'op/well')!;
     expect(well.parent).toBe('op');
     expect(well.pose).toMatchObject({ width: 30, height: 20 });
-    expect(well.data?.diagram).toEqual({ mark: { d: 'M0 0H1V1H0Z' } });
+    expect(well.data?.diagram).toEqual({ mark: { d: 'M0 0H1V1H0Z' }, ownStyle: [] });
     expect(well.data?.fill).toBeUndefined();
     expect(well.data?.stroke).toBeDefined();
   });

@@ -323,7 +323,12 @@ interface WriteContext {
  * connector's end markers and trim move to the theme's where its author set none and they are
  * still `from`'s. A node already as the theme draws it is left out.
  */
-export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme, context?: WriteContext): Map<string, unknown> {
+export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
+  return themeWritesGiven({}, scene, theme, ids, from);
+}
+
+/** {@link themeWrites}, given what its caller knows of the scene from before. */
+export function themeWritesGiven(context: WriteContext, scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
   const out = new Map<string, unknown>();
   const size = from && { to: theme.font.size, from: from.font.size };
   const labelSize = from && { to: themeLabelStyle(theme).fontSize, from: themeLabelStyle(from).fontSize };
@@ -340,7 +345,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const data = node.data as Data | null;
     if (data === null || typeof data !== 'object') continue;
     const trait = traitOf(data);
-    const previous = context?.deferred?.get(node.id);
+    const previous = context.deferred?.get(node.id);
     // A sequence draws its parts from its data and the theme, and `applyDiagramTheme` draws them again.
     if (trait !== null && ('seq' in trait || 'sequence' in trait)) continue;
     if (trait !== null && 'from' in trait && 'to' in trait) {
@@ -387,7 +392,7 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const family = ids !== undefined || restacking ? undefined : theme.font.family;
     const row = rowColor(data, ownerNode, ownerLook);
     const color = mark === 'text'
-      ? inheritedMarkColor(data, mark, context?.previousMarkText?.get(owner) ?? ownerTextColor(ownerNode, from ?? theme), row)
+      ? inheritedMarkColor(data, mark, context.previousMarkText?.get(owner) ?? ownerTextColor(ownerNode, from ?? theme), row)
       : row;
     write(node.id, paintText(data, color, family, sized, ownerLook.ownSize, ownerLook.textSize));
   }
