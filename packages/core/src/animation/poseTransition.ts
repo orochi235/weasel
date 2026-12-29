@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
+import { loadVersion } from '../core/scene/loadVersion';
 import type { PoseRemoval, PoseWrite, RemovedNode, ScenePoseReports } from '../core/scene/poseWrites';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
@@ -44,6 +45,7 @@ const exitsByDefault = (removal: PoseRemoval<unknown>): boolean => removal.origi
 /** The part of a scene a pose transition hears and reads. */
 export interface PoseTransitionScene<TPose, TNode = unknown> extends Pick<ScenePoseReports<TPose, TNode>, 'onPoseWrite'> {
   readonly overrides: Pick<PoseOverrides<TPose>, 'read'>;
+  subscribe?(listener: () => void): () => void;
 }
 
 /** End the glide of a removed node, and of each one it took along. */
@@ -64,7 +66,7 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   seat: () => PoseTransitionSeat<TPose> | null | undefined,
   departures?: Departures<TPose, TNode>,
 ): () => void {
-  return scene.onPoseWrite((writes, removed) => {
+  const unwrites = scene.onPoseWrite((writes, removed) => {
     // With no seat too: a node that is back is never shown beside its ghost.
     const back = new Map<string, TPose | undefined>();
     for (const w of writes) if (w.from === undefined) back.set(w.id as string, departures?.recall(w.id as string));
@@ -92,6 +94,17 @@ export function bindPoseTransition<TPose, TNode = unknown>(
       if (from !== undefined) t.settle(id, { from });
     }
   });
+  let loaded = loadVersion(scene);
+  const unchanges = departures && scene.subscribe?.(() => {
+    const next = loadVersion(scene);
+    if (loaded === next) return;
+    loaded = next;
+    departures.dispose();
+  });
+  return () => {
+    unwrites();
+    unchanges?.();
+  };
 }
 
 /** {@link bindPoseTransition} for a component's life, following the latest

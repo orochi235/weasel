@@ -105,6 +105,19 @@ describe('a pose transition', () => {
     expect(result.current.shown()).toHaveLength(1);
   });
 
+  it('drops departures when a snapshot replaces the document', () => {
+    const { scene, transition, where } = setup();
+    const saved = scene.toJSON();
+    const departures = createDepartures<RectPose, unknown>();
+    const unbind = bindPoseTransition(scene, () => ({ transition, exit }), departures);
+    act(() => { scene.remove(K); });
+    expect(departures.shown()).toHaveLength(1);
+    act(() => { scene.loadState(saved); });
+    expect(departures.shown()).toEqual([]);
+    expect(where(K)).toBe(0);
+    unbind();
+  });
+
   it('recalls the ghost of a node that comes back while a binding has no seat', () => {
     const { scene, transition } = setup();
     let seat: PoseTransitionSeat<RectPose> | null = { transition, exit };
