@@ -83,7 +83,7 @@ export function placedSequences(scene: AnyScene): PlacedSequence[] {
 function geometryWithPartKeys(root: SequenceRootTrait, nodes: () => ReadonlyMap<string, string>): SequenceGeometry {
   const { geometry, sequence } = root;
   if (geometry.marks === undefined || geometry.marks.length === 0) return geometry;
-  const renamed = new Map(sequence.participants.flatMap(({ id }) =>
+  const renamed = new Map<string, string>(sequence.participants.flatMap(({ id }) =>
     escapeSeqId(id) === id ? [] : [[`destroy:${id}`, seqPartId('destroy', id)] as const]));
   if (renamed.size === 0 || !geometry.marks.some(({ id }) => renamed.has(id))) return geometry;
   const legacy = geometry.marks.some(({ id }) => renamed.has(id) && !nodes().has(id));
