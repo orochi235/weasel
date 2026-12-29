@@ -197,6 +197,16 @@ describe('GradientEditor stops', () => {
     expect(stopsOf(onChange)[index].offset).toBe(stored);
   });
 
+  it('keeps an authored offset in the value text while announcing a bounded slider value', () => {
+    const onChange = vi.fn();
+    const stops = [{ ...THREE.stops[0], offset: -0.5 }, ...THREE.stops.slice(1)];
+    renderWithIcons(<GradientEditor value={{ ...THREE, stops }} onChange={onChange} />);
+    expect(handle(1)).toHaveAttribute('aria-valuenow', '0');
+    expect(handle(1)).toHaveAttribute('aria-valuetext', '-50%');
+    fireEvent.keyDown(handle(2), { key: 'ArrowRight' });
+    expect(stopsOf(onChange)[0].offset).toBe(-0.5);
+  });
+
   it('keeps the selection on a stop that is moved past its neighbor', () => {
     renderWithIcons(<Live initial={THREE} />);
     const position = screen.getByLabelText('Stop 1 position');
