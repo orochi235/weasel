@@ -417,8 +417,10 @@ describe('useArgs with values that cannot cross the port', () => {
     } });
     const { replace, port } = mount(story);
     replace({ ...port.config, label: 'B', extra: 7 });
-    act(() => first?.[1]({ label: 'B' }));
-    expect(scope!.pending.size).toBe(0);
+    act(() => {
+      first?.[1]({ label: 'B' });
+      expect(scope!.pending.size).toBe(0);
+    });
     const callback = () => 'B';
     act(() => first?.[1]({ label: callback }));
     expect(captured?.[0].label).toBe(callback);
