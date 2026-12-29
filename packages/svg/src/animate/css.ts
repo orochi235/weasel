@@ -11,7 +11,7 @@ import { cssTimingOf, exactPointsOf, numText } from './easing';
 import { lerpFor } from './lerpFor';
 import { frameAt, serializeAnimated, type ClipPlan, type Frame } from './plan';
 
-interface Rule { statics: string[]; animations: string[]; compositions: string[]; ends: string[]; adds: boolean }
+interface Rule { statics: string[]; animations: string[]; compositions: string[]; ends: string[]; animated: Set<string>; adds: boolean }
 
 /** What `serializeCssAnimatedSvg` adds to `serializeSvg`'s options. */
 export interface CssAnimatedOptions extends SerializeOptions {
@@ -107,13 +107,15 @@ function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate
   const rules = new Map<string, Rule>();
   const frames: string[] = [];
   const names = new Set<string>();
-  for (const { id: own, prop, still, frames: keys, composite } of tracks) {
+  for (const { id: own, prop, still, frames: moving, composite } of tracks) {
     const id = scope + own;
-    const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], compositions: [], ends: [], adds: false }).get(id)!;
-    if (still !== undefined) {
+    const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], compositions: [], ends: [], animated: new Set(), adds: false }).get(id)!;
+    if (still !== undefined && !rule.animated.has(prop)) {
       rule.statics.push(`${prop}: ${cssValue(prop, still.text)}`);
       continue;
     }
+    const keys = still ? [{ ...still, t: 0 }, { ...still, t: duration }] : moving;
+    rule.animated.add(prop);
     let name = `${cssIdent(id)}-${prop}`;
     for (let n = 2; names.has(name); n++) name = `${cssIdent(id)}-${prop}-${n}`;
     names.add(name);

@@ -255,6 +255,20 @@ describe('serializeCssAnimatedSvg', () => {
     expect(/<path id="takes"[^>]*>/.exec(out)?.[0]).not.toContain('stroke-linecap');
   });
 
+  it.each(['replace', 'add'] as const)('keeps a constant replacement above an earlier %s animation', (composite) => {
+    const out = serializeCssAnimatedSvg([path('a')], {
+      version: 1,
+      tracks: [
+        { kind: 'sampled', target: 'a.opacity', composite, keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] },
+        { kind: 'sampled', target: 'a.opacity', composite: 'replace', keys: [{ t: 0, value: 0.4 }] },
+      ],
+    }, { reducedMotion: 'end' });
+    expect(keyframes(out, 'a-opacity-2')).toContain('100% { opacity: 0.4 }');
+    expect(out).toContain('animation: a-opacity 1000ms linear 1 both, a-opacity-2 1000ms linear 1 both');
+    if (composite === 'add') expect(out).toContain('animation-composition: add, replace');
+    else expect(out).toContain('animation: none; opacity: 1; opacity: 0.4');
+  });
+
   it('writes a track that adds onto the one beneath it with animation-composition, and skips one whose kind does not add', () => {
     const warnings: string[] = [];
     const clip: Clip = { version: 1, tracks: [
