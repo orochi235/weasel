@@ -18,7 +18,8 @@
   "packages/core/src/canvas/SceneCanvas/coordTrace.ts",
   "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
   "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts",
-  "packages/core/src/canvas/SceneCanvas/describePresets.ts"
+  "packages/core/src/canvas/SceneCanvas/describePresets.ts",
+  "packages/core/src/canvas/SceneCanvas/devProps.ts"
  ],
  "occasions": [
   {
@@ -152,6 +153,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
    "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.19315120000000002,
+   "minutes": 0.30748333333333333,
+   "at": "2026-12-29T02:26:24.277Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7553004,
+   "minutes": 4.1743,
+   "at": "2026-12-29T02:30:49.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6893134999999999,
+   "minutes": 3.66015,
+   "at": "2026-12-29T02:35:11.523Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5876538,
+   "minutes": 3.0582333333333334,
+   "at": "2026-12-29T02:38:45.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6256189000000001,
+   "minutes": 4.366033333333333,
+   "at": "2026-12-29T02:43:33.287Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -426,6 +487,453 @@
      16
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Changing a dashed or dotted stroke's width leaves the dash lengths computed for the old width, so the Style control reads back as Custom",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:173",
+   "severity": "medium",
+   "scenario": "Choose Dashed at width 2, then double the width: the original dash lengths stay in place and the panel reads the pattern as Custom",
+   "cause": "dash lengths are computed from the width only when the style is written, and the Width field edits stroke.width independently",
+   "recurs": "D1",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/text-tools/src/node/properties.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D15",
+   "claim": "Moving an existing frame hook callback to a new phase on an idle canvas requests no redraw, so it waits for an unrelated one",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:74",
+   "severity": "medium",
+   "scenario": "After the canvas settles, a contribution's callback moves from beforePaint to afterPaint: the new phase subscription is installed but the callback does not run until an unrelated redraw",
+   "cause": "both phases are tracked in one set keyed only by function identity, so the callback counts as already seen",
+   "recurs": "D7",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Coordinate traces record the default content box and camera as the mapping used even when a clientToWorld override produced the world point",
+   "where": "packages/core/src/canvas/SceneCanvas/coordTrace.ts:34",
+   "severity": "low",
+   "scenario": "With a clientToWorld override supplied, an inspector shows the override's world point alongside a content box and camera that did not produce it, with no indication of the override",
+   "cause": "the dispatcher forwards the point without identifying the conversion path, and the trace measures the box and camera independently",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+    "packages/devtools/src/views/CoordTable.tsx"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D17",
+   "claim": "Pick HUD keeps the previous view's hits when the winning view changes at the same world point",
+   "where": "packages/core/src/canvas/SceneCanvas/DevHuds.tsx:90 (DevHuds)",
+   "severity": "low",
+   "scenario": "Enable the pick HUD and put two overlapping views at the same bounds and camera, with different layer gates. Change their stacking order under a stationary pointer. The HUD continues showing the previous view's hits until the pointer moves, even though a click now reaches the other view.",
+   "fix": [
+    "packages/core/src/canvas/useHudPointer.ts",
+    "packages/core/src/canvas/PickHud.tsx"
+   ],
+   "size": "function",
+   "cause": "pick invalidation tracks world coordinates and scene version but omits the resolved view id",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A public drawnNow prop changes the root view's chrome but is ignored in declared views",
+   "where": "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts:8 (canvasPassThrough)",
+   "severity": "medium",
+   "scenario": "Pass a typed drawnNow callback to SceneCanvas to suppress handles for a node in both the root and a declared CanvasView. The final spread overrides the root's computed drawnNow, but declared views still get the internal picking function through ViewInputs. Chrome such as plot handles can disappear in the root and remain visible for the same node in a declared view despite the callback supplying an answer for both.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/props.ts",
+    "packages/core/src/canvas/SceneCanvas.tsx"
+   ],
+   "size": "design",
+   "cause": "a synthesized prop remains public and passes through only one of two consumers",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Adding a second frame contribution with the same callback may request no redraw, leaving it waiting for an unrelated one",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:77 (useContributionFrameHooks)",
+   "severity": "medium",
+   "scenario": "On a settled, on-demand canvas, add a hook-only contribution with a new id and the same stable afterPaint callback as an existing contribution. The subscription stays installed and the callback set is unchanged, so the hook effect requests no frame. The new contribution gets no first invocation until an unrelated paint, although both entries would run on that paint.",
+   "size": "function",
+   "cause": "freshness keys count callback identities rather than contribution registrations",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Frame hook error tracking retains every failed contribution id for the canvas lifetime",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:51 (useContributionFrameHooks)",
+   "severity": "low",
+   "scenario": "Keep a canvas mounted while mounting and removing hook contributions for successive open documents or plugin registrations. Each unique id whose frame callback throws leaves a string in the error set after its contribution is removed. The retained set grows with the history of failed contributions rather than the live set.",
+   "size": "function",
+   "cause": "error deduplication never expires removed contribution ids",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Editing a fixed-pixel stroke's width changes it to a world-space stroke",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:210 (STROKE_LEAF)",
+   "severity": "medium",
+   "scenario": "Select a path whose stroke width is { px: 4 } and edit Width in the properties panel. The number field cannot display the stored object and writes a plain number. Entering 5 produces a 10-pixel stroke at 2× zoom instead of preserving the stroke's screen-space width mode.",
+   "fix": [
+    "packages/ui/src/components/Prefs/prefField.tsx"
+   ],
+   "size": "design",
+   "cause": "the width schema edits a ScreenLength as a world-space scalar",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Click observers pick with the root view's rules inside a declared view",
+   "where": "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx:168 (SceneCanvasInput)",
+   "severity": "medium",
+   "scenario": "Put a red node and a blue node at the same world bounds on different layers. In a declared CanvasView, hide the top red layer and click the visible blue node. The routed select action can select blue, but onClick and onDoubleClick use the root picker and can report red for the same click.",
+   "fix": [
+    "packages/core/src/canvas/useHitObserver.ts",
+    "packages/core/src/canvas/SceneCanvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "the observer receives a routed world point without its view identity",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The eyedropper samples the root scene when invoked within a declared view",
+   "where": "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx:160 (SceneCanvasInput)",
+   "severity": "medium",
+   "scenario": "Use the stock eyedropper inside a CanvasView that shows a blue layer and hides the root's red layer. The tool converts the press through the declared view's camera, but colorAt interprets that point against the root camera and root layer stack. It can report red or no color from a location visibly painted blue.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts",
+    "packages/core/src/canvas/useViewOwnDeps.ts"
+   ],
+   "size": "design",
+   "cause": "color sampling is installed only for the root while actions get view-local coordinates",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The page-side color sampler drops the canvas's image minification setting",
+   "where": "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx:56 (SceneCanvasInputOptions)",
+   "severity": "low",
+   "scenario": "Set imageMinification to 'linear' and use the eyedropper on a strongly downscaled photo in a page-painted SceneCanvas. The canvas uses single-tap linear filtering, but its color sampler uses 'auto' and can sample a mipmap, so the picked color can differ from the visible pixel.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts"
+   ],
+   "size": "line",
+   "cause": "the input wiring omits a renderer setting the color sampler supports",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Paste can use the press view after the pointer is released over another view",
+   "where": "packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx:34 (usePointerPublisher)",
+   "severity": "medium",
+   "scenario": "Drag from a declared view into another view on the same canvas, release there, and paste without moving the mouse again. The pointer arbiter republishes the release on document capture before the dispatcher's session ends its view pin. The publisher resolves with the pinned pointer ID, and clearing the dispatcher's pin leaves that stored world point and view ID in place. After release the pointer store should describe the view under the cursor.",
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts",
+    "packages/core/src/input/pointerArbiter.ts"
+   ],
+   "size": "function",
+   "cause": "release publication uses the in-flight view pin",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Trim exposes a pace setting that cannot affect either edge",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:230 (STROKE_LEAF)",
+   "severity": "low",
+   "scenario": "Select a path trimmed from { length: 10 } to { length: 40 }. Both fraction sliders are disabled, but the Pace toggle shows and writes a new value. The trim resolver uses pace exclusively for fraction edges, so neither edge moves. Pace should be unavailable when neither edge has an editable fraction.",
+   "size": "line",
+   "cause": "pace visibility tests presence instead of edge representation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Changing brush size repaints the entire past sweep at the new size",
+   "where": "packages/core/src/canvas/SceneCanvas/brushOverlay.ts:28 (brushOverlayCommands)",
+   "severity": "low",
+   "scenario": "Use the sand action with a live radius parameter, drag with a wide brush, then narrow it and continue the same drag. The action records radius per sample and keeps the anchors already gathered by the wide part. The overlay receives only the current radius and redraws the whole polyline at that width, so the early strip now understates what will be committed. The sweep should retain its earlier widths while the rim shows the current width.",
+   "fix": [
+    "packages/routing/src/interactions/actions/overlay.ts",
+    "packages/core/src/interactions/actions/resolveOverlays.ts",
+    "packages/core/src/canvas/SceneCanvas/useDispatcherOverlayLayer.ts",
+    "packages/path-tools/src/sand/sand.ts"
+   ],
+   "size": "design",
+   "cause": "swept geometry uses one current radius for all samples",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The shared shape schema offers stroke controls on text nodes that cannot affect glyphs",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:294 (shapeSchema)",
+   "severity": "low",
+   "scenario": "Select a stroked text node with textTools.text active and set an end marker or move the trim slider. TEXT_PROPERTIES uses shapePropertiesSchema, so it offers both controls and saves their values. Glyph stroke resolution removes trim and all three markers before rendering, so the controls promise changes the text cannot show.",
+   "fix": [
+    "packages/text-tools/src/node/properties.ts"
+   ],
+   "size": "design",
+   "cause": "shape stroke schema reused without glyph capability filtering",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Reordering contributed views leaves their overlap in the old paint and hit order",
+   "where": "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx:36 (SurfaceDeclarations)",
+   "severity": "medium",
+   "scenario": "A contribution declares two overlapping views without explicit order, then reverses its views array while keeping the two view objects. The stable keys keep the CanvasViews mounted, and both have the same default Infinity order. Their registrations retain the original insertion order, so the formerly top view still paints and takes presses first. Contribution views are documented as taking the same declarations as the views prop, whose array order controls precedence.",
+   "size": "function",
+   "cause": "contributed views leave order to registration time",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A child-consuming group is routed as an ordinary group",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts:50 (inferredNodeRouting)",
+   "severity": "low",
+   "scenario": "Add a node with kind 'group' and consumesChildren: true, the form exercised in selectAll.test.ts and pathSnapSource.test.ts. The boolean classifier accepts it, but the ordinary group classifier wins first. It gets the plain group property schema, so the Boolean operation control is absent even though consumers treat it as child-consuming. The default routing should give this form the same boolean kind as a child-consuming mark.",
+   "size": "line",
+   "cause": "broad group classifier shadows the consuming-group classifier",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A new frame callback can force a second synchronous paint after it already ran",
+   "where": "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:81 (useContributionFrameHooks)",
+   "severity": "low",
+   "scenario": "On a visible syncPaint canvas with an existing afterPaint subscription, replace its callback. The commit triggers a synchronous paint in Canvas's layout effect, which calls the new callback through entriesRef. The later passive effect compares callback identities with the previous render and requests a second synchronous paint. The initial redraw should be skipped once a paint has already run the new callback.",
+   "size": "function",
+   "cause": "first-run bookkeeping tracks committed callbacks without checking execution",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The shared stroke schema promises dash rescaling to kinds that cannot do it",
+   "where": "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:221 (STROKE_LEAF)",
+   "severity": "medium",
+   "scenario": "In a SelectionPanel using TEXT_PROPERTIES from text-tools, set a text node's 1-unit stroke to Dashed, then set its width to 4. The shared schema stores [3, 2] on the first edit and describes the second as rescaling the lengths. TEXT_PROPERTIES uses shapePropertiesSchema with a text-only settle function, so the dash stays [3, 2] and the Style control reads Custom. The same edit on a default path yields [12, 8] and still reads Dashed.",
+   "fix": [
+    "packages/text-tools/src/node/properties.ts"
+   ],
+   "size": "design",
+   "cause": "dash editing and its settle logic are exposed separately",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -654,7 +1162,8 @@
     "at": "2026-11-25T10:51:47.482Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3154
  },
  "lines": 1105,
  "spotFixes": [
@@ -667,6 +1176,24 @@
    "to": "faa90cf1a8e4e13cd6c36344cb47b8c03fbede5d"
   }
  ],
- "reviewAt": "faa90cf1a8e4e13cd6c36344cb47b8c03fbede5d",
- "firstArea": "core.canvas.SceneCanvas.part1_1"
+ "reviewAt": "a3aa115638ada87cbd7f55082fb7fc30d757863e",
+ "firstArea": "core.canvas.SceneCanvas.part1_1",
+ "fixMoves": [
+  {
+   "run": 442,
+   "after": 12,
+   "from": "faa90cf1a8e4e13cd6c36344cb47b8c03fbede5d",
+   "to": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "to": "a3aa115638ada87cbd7f55082fb7fc30d757863e",
+   "kept": 0.953,
+   "gained": 1
+  }
+ ]
 }

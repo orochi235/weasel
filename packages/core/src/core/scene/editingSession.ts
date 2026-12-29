@@ -244,6 +244,7 @@ export function createEditingSession<TData, TLayer extends string, TPose>(
   const acting = wrapped(doc, run, {
     ...sessionMembers(doc, state),
     history: { value: history },
+    doc: { value: wrapped(doc.doc, run) },
     document: { value: document },
   });
   const session = gated(acting, options.readOnly ?? (isEditingSession(scene) && scene.readOnly)) as EditingSession<TData, TLayer, TPose>;

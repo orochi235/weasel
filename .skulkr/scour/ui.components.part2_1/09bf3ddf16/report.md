@@ -1,11 +1,11 @@
 # ui.components.part2_1: saturation
 
-Repeated blind reviews of the area `ui.components.part2_1` (17 files, 1063 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.part2_1` (18 files, 1063 lines) at the frozen commit
 `09bf3ddf16`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
-Stopped: D54 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.97. `skulkr scour report ui.components.part2_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D80 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr ledger report ui.components.part2_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -41,6 +41,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  24 | claude |        6 |   4 |       51 |  27 |   7 |      100.9 |   49.9 |    24.9% | $1.93 |    $0.36 |     3.2 |
 |  25 | claude |        5 |   2 |       53 |  28 |   7 |      106.8 |   53.8 |    24.5% | $1.75 |    $0.38 |     3.0 |
 |  26 | claude |        6 |   1 |       54 |  27 |   8 |       97.8 |   43.8 |    22.2% | $2.08 |    $0.41 |     2.8 |
+|  27 | codex  |        5 |   5 |       59 |  32 |   8 |      120.6 |   61.6 |    25.3% | $0.46 |    $0.39 |     2.1 |
+|  28 | codex  |        7 |   4 |       63 |  33 |  11 |      110.7 |   47.7 |    24.6% | $0.46 |    $0.37 |     2.3 |
+|  29 | codex  |        7 |   3 |       66 |  35 |   9 |      131.7 |   65.7 |    24.9% | $0.58 |    $0.36 |     3.4 |
+|  30 | codex  |        5 |   1 |       67 |  33 |  12 |      110.9 |   43.9 |    22.5% | $0.54 |    $0.36 |     2.7 |
+|  31 | codex  |        8 |   3 |       70 |  35 |  12 |      119.4 |   49.4 |    22.7% | $0.43 |    $0.35 |     2.2 |
 
 ## Estimates
 
@@ -49,9 +54,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |         5 |       19 |       27.0 |    8.0 |    21.6% |       – |
-| all sources    | Chao2     |        26 |       54 |       26.0 |  704.0 |    92.9% |       – |
-| claude × codex | Chapman   |         – |       54 |      758.0 |  704.0 |        – |       0 |
+| codex          | Chao2     |         5 |       16 |       22.4 |    6.4 |    20.0% |       – |
+| all sources    | Chao2     |        31 |       70 |       31.0 | 1216.0 |    94.6% |       – |
+| claude × codex | Chapman   |         – |       70 |     1286.0 | 1216.0 |        – |       0 |
 
 ## Defects
 
@@ -128,3 +133,27 @@ Each source's column counts the occasions that found the defect.
 | D67 | ComboBox accepts both `options` and `children` and silently drops the children                                                                                   | packages/ui/src/components/ComboBox/ComboBox.tsx:62 (ComboBoxProps), :225 (`rows ?? children`)                     |    25 |      1 |     0 | low      |
 | D68 | CommandPalette's highlighted row is invisible under forced colors                                                                                                | packages/ui/src/components/CommandPalette/CommandPalette.module.css:56 (.rowActive)                                |    25 |      1 |     0 | low      |
 | D69 | A ComboBox option with a rich label and no `textValue` typechecks, but cannot be found by typing and blanks the input when chosen                                | packages/ui/src/components/ComboBox/ComboBox.tsx:119 (ComboBox, `rows`; ComboBoxItem)                              |    26 |      1 |     0 | low      |
+| D70 | Canceling an opacity drag passes onInput a percent-rounded alpha instead of the color the drag started from                                                      | packages/ui/src/components/ColorField/ColorField.tsx:126 (ColorField, OpacityRange onInput/onCancel)               |     – |      0 |     0 | low      |
+| D71 | With alpha={false}, the first pick drops the alpha of a held color                                                                                               | packages/ui/src/components/ColorField/ColorField.tsx:79 (compose / pickRgb)                                        |     – |      0 |     0 | low      |
+| D72 | A pending color pick can commit after the field becomes read-only                                                                                                | packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D73 | The color conversion comment incorrectly lists OKLCH as falling back to black                                                                                    | packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)                                                   |     – |      0 |     0 | low      |
+| D74 | Resolving a mixed color during live preview changes the picker commit.                                                                                           | packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)                                               |     – |      0 |     0 | medium   |
+| D75 | A picker preview can cancel a real mixed-to-black edit.                                                                                                          | packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D76 | Removing a color field during a picker preview leaves the preview active.                                                                                        | packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)                                              |     – |      0 |     0 | medium   |
+| D77 | A read-only color swatch still exposes an enabled native input.                                                                                                  | packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)                                               |     – |      0 |     0 | medium   |
+| D78 | Native picker listeners survive ref detachment under React 18                                                                                                    | packages/ui/src/components/ColorField/usePickerClose.ts:22 (usePickerClose)                                        |    27 |      0 |     4 | low      |
+| D79 | A new unreadable color leaves the previous color's pick draft visible                                                                                            | packages/ui/src/components/ColorField/ColorField.tsx:96 (ColorField)                                               |    27 |      0 |     2 | medium   |
+| D80 | Missing-row recovery rewrites an explicitly cleared controlled input                                                                                             | packages/ui/src/components/ComboBox/comboBoxFrame.tsx:67 (ComboBoxFrame)                                           |    27 |      0 |     5 | medium   |
+| D81 | Explicit rows can return keys outside the callback's declared type                                                                                               | packages/ui/src/components/ComboBox/ComboBox.tsx:192 (ComboBox)                                                    |    27 |      0 |     4 | medium   |
+| D82 | Long command shortcut text can push the command label out of its row                                                                                             | packages/ui/src/components/CommandPalette/CommandPalette.module.css:102 (ShortcutChips)                            |    27 |      0 |     2 | medium   |
+| D83 | An explicit empty-collection setting defeats the documented server-filter behavior                                                                               | packages/ui/src/components/ComboBox/ComboBox.tsx:178 (ComboBox)                                                    |    28 |      0 |     1 | low      |
+| D84 | Fit width collapses while the selected label is still in the input                                                                                               | packages/ui/src/components/ComboBox/ComboBox.tsx:213 (ComboBox)                                                    |    28 |      0 |     3 | medium   |
+| D85 | The ComboBox input ref is unavailable in React 18                                                                                                                | packages/ui/src/components/ComboBox/ComboBox.tsx:201 (ComboBox)                                                    |    28 |      0 |     2 | medium   |
+| D86 | A long matching tag can squeeze the command title out of the row                                                                                                 | packages/ui/src/components/CommandPalette/CommandPalette.module.css:86 (PaletteRow)                                |    28 |      0 |     1 | low      |
+| D87 | An unbroken disabled reason overflows the command palette row                                                                                                    | packages/ui/src/components/CommandPalette/CommandPalette.module.css:93 (.reason)                                   |    29 |      0 |     2 | low      |
+| D88 | A failed request reopens a ComboBox the user dismissed                                                                                                           | packages/ui/src/components/ComboBox/comboBoxFrame.tsx:77 (ComboBoxFrame)                                           |    29 |      0 |     1 | low      |
+| D89 | A highlighted selection can commit after disabledKeys disables it                                                                                                | packages/ui/src/components/ComboBox/comboBoxFrame.tsx:95 (ComboBoxFrame)                                           |    29 |      0 |     1 | medium   |
+| D90 | Canceling an opacity drag after the color becomes mixed previews black                                                                                           | packages/ui/src/components/ColorField/ColorField.tsx:218 (ColorField)                                              |    30 |      0 |     1 | medium   |
+| D91 | A standalone color field gives the swatch and opacity slider different accessible names                                                                          | packages/ui/src/components/ColorField/ColorField.tsx:215 (ColorField)                                              |    31 |      0 |     1 | low      |
+| D92 | Changing the width control can make both FitWidth story examples use fit sizing                                                                                  | packages/ui/src/components/ComboBox/ComboBox.stories.tsx:78 (FitWidth)                                             |    31 |      0 |     1 | low      |
+| D93 | Forced colors erase the command search input's focus cue                                                                                                         | packages/ui/src/components/CommandPalette/CommandPalette.module.css:28 (.input:focus)                              |    31 |      0 |     1 | low      |

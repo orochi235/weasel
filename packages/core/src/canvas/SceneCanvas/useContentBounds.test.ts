@@ -42,6 +42,23 @@ describe('useContentBounds', () => {
     expect(result.current()?.width).toBe(210);
   });
 
+  it('refreshes content bounds when the canvas excludes a layer', () => {
+    const scene = createScene<null, 'main' | 'ref', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'ref' }] });
+    const art = { x: 0, y: 0, width: 10, height: 10 };
+    scene.add({ kind: 'mark', layer: 'main', pose: art, data: null });
+    scene.add({ kind: 'mark', layer: 'ref', pose: { ...art, x: 90 }, data: null });
+    let showReference = true;
+    const { result } = renderHook(() => useContentBounds<RectPose>({
+      scene: scene as never, boundsOf: (id) => scene.get(id as never)!.pose, boundsOfPose: () => null,
+      layerIsPainted: (layer) => layer !== 'ref' || showReference,
+      adapter: { getPose: (id) => scene.get(id as never)!.pose },
+      gestureSource: undefined, previewPoseExtra: undefined,
+    }));
+    expect(result.current()?.width).toBe(100);
+    showReference = false;
+    expect(result.current()).toEqual(art);
+  });
+
   it('reaches the copies a group draws', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const g = scene.add({
@@ -136,6 +153,26 @@ describe('useContentBounds', () => {
     expect(result.current()).toEqual({ x: 0, y: 0, width: 10, height: 10 });
     view = { x: 100, y: 0, scale: { x: 2, y: 2 } };
     expect(result.current()).toEqual({ x: 50, y: 0, width: 20, height: 10 });
+  });
+
+  it('reads a custom painter again after a plain pan', () => {
+    const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const group = scene.add({ kind: 'group', layer: 'main', pose, data: null, clipFromPose: () => ({ kind: 'rect', ...pose }) });
+    scene.add({ kind: 'mark', layer: 'main', pose, data: null, parent: group, hidden: true });
+    const node = scene.get(group)!;
+    let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const getView = () => view;
+    const paintsOwn = paintsOwnIn({ drawOne: (_n, _p, v) => v.x === 0 ? [{ kind: 'group', children: [] }] : [] }, false, getView);
+    const { result } = renderHook(() => useContentBounds<RectPose>({
+      scene: scene as never, boundsOf: () => pose, boundsOfPose: () => null,
+      ownBoundsOf: (_id, _clips, paints) => paints?.(node, pose) ? pose : null,
+      adapter: { getPose: () => pose }, paintsOwn, getView,
+      gestureSource: undefined, previewPoseExtra: undefined,
+    }));
+    expect(result.current()).toEqual(pose);
+    view = { ...view, x: 100 };
+    expect(result.current()).toBeNull();
   });
 
   it('keeps the box across a pan with no parallax layer to move it', () => {

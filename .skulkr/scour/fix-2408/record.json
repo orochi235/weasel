@@ -1,0 +1,376 @@
+{
+ "run": 2408,
+ "areas": [
+  {
+   "area": "font.outline.sfnt",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "99ce4696d6cf78853f765cccf261b1fe53c402d0",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/tupleVariations.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/tupleVariations.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/tupleVariations.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/tupleVariations.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticFont.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticFont.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticFont.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/glyf.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/glyf.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/requiredSubstitution.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticLayout.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/variation/staticLayout.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/advances.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Composite glyph metric inheritance (scour) — fixed `a5bf3a730e`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Tuple payloads read into the next tuple (scour) — fixed `892e66a207`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Glyph variation records read into the next glyph (scour) — fixed `892e66a207`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Unknown cvar versions alter control values (scour) — fixed `b907f1279b`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Static export drops gasp threshold deltas (scour) — fixed `3d6593c5b6`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Contourless glyphs skew static font bounds and bearing extrema (scour) — fixed `eb607dbeee`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Budget exhaustion leaves layout partly settled (scour) — fixed `97c7f797a7`, with atomic handling of unreadable device references in `f1fa7b2f41`. The default-value fallback is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Mutually exclusive registration options typecheck together (scour) — fixed `c9edcc5da3`. The type decision is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Unregister callbacks retain retired fonts (scour) — fixed `888d7e8dc5`. Verified with a throwaway garbage-collection test.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Invalid interior loca offsets are clipped (scour) — fixed `e5bf7839fa`. Final-glyph clipping follows FreeType and is recorded in `docs/unruled.md`. [FreeType source](https://raw.githubusercontent.com/freetype/freetype/master/src/truetype/ttpload.c#L228)",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Header-only zero-contour glyphs lose phantom deltas (scour) — fixed `d72136bf32`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Required substitutions ignore script and language selection (scour) — fixed `823c31b0dc`. Default LangSys selection is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Required substitutions ignore lookup filters (scour) — fixed `823c31b0dc`. GDEF filtering is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Mixed GPOS columns lose ppem adjustments (scour) — fixed `3eab774a12`. The offset-overflow fallback is recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Shared PairSets are rewritten under only one ValueFormat (scour) — fixed `3eab774a12`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Unreadable metric maps suppress phantom advances (scour) — fixed `f93ec8999a`",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2408-font.outline.sfnt-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5028,
+       "total": 5028
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2220444,
+     "minutes": 14.850616666666667
+    },
+    {
+     "n": 2,
+     "on": "a3838012d7b916ad5b5290cf718b99f0d602f11e",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/cff2Outline.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/itemVariationStore.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/coordinates.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/featureVariations.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/glyphOutline.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/faceEmbedding.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/variation/fontInstance.ts",
+        "packages/font/src/outline/namedFace.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/woff.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Shared CFF2 private data (scour) | not a defect (no longer applies). The reader already caches shared Private DICTs and local subroutine indexes, and an existing test covers both cases.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] CFF2 variation store bounds (scour) | fixed a4eb5d0714",
+       "sha": "a4eb5d0714"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] avar v2 coordinate quantization (scour) | fixed 9ab4594166",
+       "sha": "9ab4594166"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Static feature swaps with parameters (scour) | fixed 3093f8dea3",
+       "sha": "3093f8dea3"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Scaled composite offsets (scour) | fixed 0b5e65db0a",
+       "sha": "0b5e65db0a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Variable COLR paints in static exports (scour) | fixed 2f2de8884c",
+       "sha": "2f2de8884c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Static instance names and style flags (scour) | fixed 848fae0526, 85a7f9472f",
+       "sha": "848fae0526"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Oversized WOFF stored lengths (scour) | fixed 837507a37e",
+       "sha": "837507a37e"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2408-font.outline.sfnt-b2",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5028,
+       "total": 5028
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7729569000000001,
+     "minutes": 9.120683333333334
+    }
+   ]
+  }
+ ],
+ "commit": "99ce4696d6cf78853f765cccf261b1fe53c402d0",
+ "on": "main",
+ "started": "2026-12-28T20:13:12.246Z"
+}

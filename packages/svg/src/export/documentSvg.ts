@@ -65,7 +65,8 @@ export async function exportDocumentSvg(scene: ExportScene, opts: ExportDocument
     const content = documentSvgNodes(doc, { ...(painters ? { painters } : {}), ...(roots ? { roots } : {}), onWarn: said(report) });
     const pages = roots ? [] : placedPagesOf(doc as never);
     const color = roots ? null : exportBackgroundOf(background, doc);
-    const meta = roots ? documentMeta : mergeMeta(pagesDocumentMeta(pages, pageRunSettings(doc)), documentMeta);
+    const declared = { ...SCENE_META_NAMESPACES, ...Object.fromEntries(besideSceneNamespaces(namespaces, 'written', said(report))) };
+    const meta = roots ? documentMeta : mergeMeta(pagesDocumentMeta(pages, pageRunSettings(doc)), documentMeta, declared);
     const finish = (): string => {
       const drawn = withBoxesMeasured(content);
       const box = pagesBounds(pages) ?? svgBoundsOf(withTrimsDrawn(withFramesWrapped(drawn)), layoutTextPose);
@@ -75,7 +76,7 @@ export async function exportDocumentSvg(scene: ExportScene, opts: ExportDocument
         viewBox: { x: box.x, y: box.y, width: box.width, height: box.height },
         width: box.width,
         height: box.height,
-        namespaces: { ...SCENE_META_NAMESPACES, ...Object.fromEntries(besideSceneNamespaces(namespaces, 'written', said(report))) },
+        namespaces: declared,
         ...(meta ? { documentMeta: meta } : {}),
         onWarn: said(report),
       });

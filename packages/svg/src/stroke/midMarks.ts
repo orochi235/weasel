@@ -26,14 +26,14 @@ export function midsNeedOwnPath(path: Path, stroke: SvgStroke | undefined): bool
  */
 export function midSitesPath(path: Path, stroke: SvgStroke): Path | null {
   const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
-  const kit: Stroke = { paint: INK, width, markerMid: stroke.markerMid };
+  const kit: Stroke = { paint: INK, width, markerMid: stroke.markerMid, trim: stroke.trim };
   const sites = markerPlacements(path, kit, width, undefined);
   if (sites.length === 0) return null;
   const o = path.kind === 'polygon' ? path.origin : undefined;
   const pts = sites.map(({ x, y, angle }) => ({
     x: x + (o?.x ?? 0), y: y + (o?.y ?? 0), ux: Math.cos(angle), uy: Math.sin(angle),
   }));
-  const b = new PathBuilder().setOrigin(0, 0);
+  const b = new PathBuilder();
   const first = pts[0]!;
   b.moveTo(first.x - first.ux, first.y - first.uy).lineTo(first.x, first.y);
   for (let k = 1; k < pts.length; k++) {

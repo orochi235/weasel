@@ -94,3 +94,21 @@ describe('prettyXml on markup the hooks may write', () => {
     expect(prettyXml(`<metadata>${inner}</metadata>`)).toContain(inner);
   });
 });
+
+it('preserves ordered metadata and its nested content', () => {
+  const namespaces = { m: 'urn:meta' };
+  const { documentMeta } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" xmlns:m="urn:meta">'
+    + '<m:list><m:a/><m:b><m:a/><m:b/><m:a/></m:b><m:a/></m:list></svg>', { namespaces });
+  expect(documentMeta?.m?.elements?.list[0].content).toHaveLength(3);
+  const read = (pretty: boolean) => parseSvg(serializeSvg([], { namespaces, documentMeta, pretty }), { namespaces }).documentMeta;
+  expect(read(true)).toEqual(read(false));
+});
+
+it('indents prefixed SVG containers while preserving foreign containers with the same local names', () => {
+  const foreign = '<s:g xmlns:s="urn:meta"><s:a/><s:b/></s:g>';
+  const svg = '<s:g><s:rect/></s:g>';
+  const root = '<svg xmlns:s="http://www.w3.org/2000/svg">';
+  expect(prettyXml(root + foreign + svg + '</svg>')).toBe([
+    root, '  ' + foreign, '  <s:g>', '    <s:rect/>', '  </s:g>', '</svg>',
+  ].join('\n'));
+});

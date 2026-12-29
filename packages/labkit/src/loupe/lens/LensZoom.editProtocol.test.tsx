@@ -3,10 +3,17 @@ import { sceneToAdapter } from '@weasel-js/core';
 import type { SliderProps } from '@weasel-js/ui/components/Slider';
 import { describeEditProtocol } from '@weasel-js/ui/testing/describeEditProtocol.fixtures';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, useState, useSyncExternalStore } from 'react';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { LensZoom } from './LensZoom';
-import { addLensOps, applyLensOps, createLensScene, setLensOps, settingsOf } from './lensScene';
+import {
+  addLensOps,
+  applyLensOps,
+  createLensScene,
+  setLensOps,
+  settingsOf,
+  shownSettingsOf,
+} from './lensScene';
 import type { LensScene } from './lensTypes';
 import { createZoomWrites } from './zoomWrites';
 
@@ -96,8 +103,9 @@ const steps = (scene: LensScene<string>) => scene.history.entries().undo.length;
 
 /** The zoom of a lens that draws its scene's factor, as its interior does. */
 function Zoom({ scene, onRelease }: { scene: LensScene<string>; onRelease?: () => void }) {
-  const [factor, setFactor] = useState(factorOf(scene) ?? 0);
-  useState(() => scene.subscribe(() => setFactor(factorOf(scene) ?? 0)));
+  useSyncExternalStore(scene.subscribe, scene.getVersion);
+  useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration);
+  const factor = shownSettingsOf(scene, 'a')?.factor ?? 0;
   return (
     <LensZoom
       scene={scene}
@@ -122,8 +130,8 @@ function Reported({ factor, told }: { factor: number; told: Told }): ReactElemen
     const made = sceneAt(factor);
     let was = factor;
     let before = steps(made);
-    made.subscribe(() => {
-      const now = factorOf(made);
+    made.overrides.subscribe(() => {
+      const now = shownSettingsOf(made, 'a')?.factor;
       if (now === undefined || now === was) return;
       was = now;
       told.onInput?.(now);
@@ -228,7 +236,8 @@ test('a canceled drag leaves an edit made during it, and its step', () => {
   fireEvent.keyDown(document.body, { key: 'Escape' });
   expect(factorOf(z.scene)).toBe(4);
   expect(settingsOf(z.scene, 'a')?.shape).toBe('square');
-  while (z.steps() > 0) act(() => z.scene.history.undo());
+  expect(z.steps()).toBe(1);
+  act(() => z.scene.history.undo());
   expect(factorOf(z.scene)).toBe(4);
   expect(settingsOf(z.scene, 'a')?.shape).not.toBe('square');
 });
@@ -261,10 +270,10 @@ test.each([false, true])(
   'cancel restores the first factor after another edit (more travel: %s)',
   (moreTravel) => {
     const scene = sceneAt(4);
-    const writes = createZoomWrites();
-    writes.write(scene, 'a', 16);
+    const writes = createZoomWrites(scene, 'a');
+    writes.write(16);
     applyLensOps(scene, setLensOps(scene, 'a', { shape: 'square' }));
-    if (moreTravel) writes.write(scene, 'a', 32);
+    if (moreTravel) writes.write(32);
 
     writes.cancel();
 
@@ -272,3 +281,27 @@ test.each([false, true])(
     expect(settingsOf(scene, 'a')?.shape).toBe('square');
   },
 );
+
+test('canceling a preview preserves redo', () => {
+  const scene = sceneAt(4);
+  applyLensOps(scene, setLensOps(scene, 'a', { factor: 8 }));
+  scene.history.undo();
+  const writes = createZoomWrites(scene, 'a');
+  writes.write(16);
+  expect(shownSettingsOf(scene, 'a')?.factor).toBe(16);
+  expect(factorOf(scene)).toBe(4);
+  writes.cancel();
+  scene.history.redo();
+  expect(factorOf(scene)).toBe(8);
+});
+
+test('canceling a preview reveals a factor committed during the drag', () => {
+  const scene = sceneAt(4);
+  const writes = createZoomWrites(scene, 'a');
+  writes.write(16);
+  applyLensOps(scene, setLensOps(scene, 'a', { factor: 8 }));
+  writes.cancel();
+  expect(factorOf(scene)).toBe(8);
+  scene.history.undo();
+  expect(factorOf(scene)).toBe(4);
+});

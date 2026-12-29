@@ -19,31 +19,40 @@ function viewportOverflow(doc: Document, axis: Axis): string {
   return view.getComputedStyle(from)[axis];
 }
 
-function canMove(
-  el: Element,
-  axis: Axis,
-  style: CSSStyleDeclaration,
-  at: number,
-  room: number,
-  delta: number,
-): boolean {
-  if (delta === 0 || room <= 0) return false;
+function ownsOverflow(el: Element): boolean {
   const doc = el.ownerDocument;
-  if (el === doc.scrollingElement) {
-    if (HOLDS.has(viewportOverflow(doc, axis))) return false;
-  } else if (!SCROLLS.has(style[axis])) return false;
-  // A body whose overflow went to the viewport is no scroll container itself.
-  else if (el === doc.body && bodyLendsOverflow(doc)) return false;
-  const from = endsAtOrigin(style, axis) ? at + room : at;
-  return delta > 0 ? from < room - 0.5 : from > 0.5;
+  return el !== doc.body || !bodyLendsOverflow(doc);
 }
 
-/** Whether `axis` scrolls from its far end, its offset running from -room to 0: an RTL box's sideways, a
- *  `row-reverse` flex box's sideways (both together cancel), and a `column-reverse` flex box's down. */
-function endsAtOrigin(style: CSSStyleDeclaration, axis: Axis): boolean {
-  const flex = style.display === 'flex' || style.display === 'inline-flex';
-  if (axis === 'overflowY') return flex && style.flexDirection === 'column-reverse';
-  return (style.direction === 'rtl') !== (flex && style.flexDirection === 'row-reverse');
+function canScroll(el: Element, axis: Axis, style: CSSStyleDeclaration): boolean {
+  const doc = el.ownerDocument;
+  return el === doc.scrollingElement
+    ? !HOLDS.has(viewportOverflow(doc, axis))
+    : ownsOverflow(el) && SCROLLS.has(style[axis]);
+}
+
+function snapsOn(style: CSSStyleDeclaration, axis: 'x' | 'y'): boolean {
+  const [snap] = (style.scrollSnapType || 'none').split(' ');
+  if (snap === axis || snap === 'both') return true;
+  const horizontalInline = style.writingMode === 'horizontal-tb';
+  const inline = axis === (horizontalInline ? 'x' : 'y');
+  return snap === (inline ? 'inline' : 'block');
+}
+
+function move(el: Element, style: CSSStyleDeclaration, dx: number, dy: number) {
+  const left =
+    dx !== 0 && el.scrollWidth > el.clientWidth && canScroll(el, 'overflowX', style) ? dx : 0;
+  const top =
+    dy !== 0 && el.scrollHeight > el.clientHeight && canScroll(el, 'overflowY', style) ? dy : 0;
+  if (left === 0 && top === 0) return { x: false, y: false };
+  const beforeX = el.scrollLeft;
+  const beforeY = el.scrollTop;
+  el.scrollBy({ left, top, behavior: 'instant' });
+  // A snap can return the offset to the same position even within its scroll range.
+  return {
+    x: left !== 0 && (el.scrollLeft !== beforeX || snapsOn(style, 'x')),
+    y: top !== 0 && (el.scrollTop !== beforeY || snapsOn(style, 'y')),
+  };
 }
 
 /** The next element out in the flat tree, through a slot, a shadow root's host and out of a same-origin frame, as a
@@ -61,12 +70,16 @@ function parentOf(el: Element): Element | null {
   }
 }
 
+function isScrollContainer(overflow: string): boolean {
+  return SCROLLS.has(overflow) || overflow === 'hidden';
+}
+
 /** Whether `el`, a scroll container that cannot move further on `axis`, ends the scroll chain there through its
  *  `overscroll-behavior`, whether or not its content overflows. The viewport's is the root's. */
 function holdsChain(el: Element, axis: Axis, style: CSSStyleDeclaration): boolean {
   const doc = el.ownerDocument;
   const viewport = el === doc.scrollingElement;
-  if (!viewport && !SCROLLS.has(style[axis])) return false;
+  if (!viewport && (!ownsOverflow(el) || !isScrollContainer(style[axis]))) return false;
   const own = viewport ? (doc.defaultView ?? window).getComputedStyle(doc.documentElement) : style;
   const behavior = axis === 'overflowX' ? own.overscrollBehaviorX : own.overscrollBehaviorY;
   return behavior === 'contain' || behavior === 'none';
@@ -83,8 +96,8 @@ function pixelsFor(wheel: WheelEvent, page: { x: number; y: number }): { x: numb
 /**
  * Scrolls, on each axis, the nearest element at or above `from` that a user could scroll in the wheel's direction, as
  * a browser does for a trusted wheel and does not for a dispatched one: an axis one scroller cannot take goes on to
- * its ancestors. Returns whether the wheel was spent: something moved, or a scroller's `overscroll-behavior` ended
- * the chain. A Ctrl+wheel, a pinch, scrolls nothing.
+ * its ancestors. Returns whether the wheel was spent: something moved, snap retained an axis, or a scroller's
+ * `overscroll-behavior` ended the chain. A Ctrl+wheel, a pinch, scrolls nothing.
  */
 export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   if (wheel.ctrlKey) return false;
@@ -96,11 +109,7 @@ export function scrollByWheel(from: Element, wheel: WheelEvent): boolean {
   for (let el: Element | null = from; el && (wantX || wantY); el = parentOf(el)) {
     const { x: dx, y: dy } = pixelsFor(wheel, { x: el.clientWidth, y: el.clientHeight });
     const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
-    const roomX = el.scrollWidth - el.clientWidth;
-    const roomY = el.scrollHeight - el.clientHeight;
-    const x = wantX && canMove(el, 'overflowX', style, el.scrollLeft, roomX, dx);
-    const y = wantY && canMove(el, 'overflowY', style, el.scrollTop, roomY, dy);
-    if (x || y) el.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 });
+    const { x, y } = move(el, style, wantX ? dx : 0, wantY ? dy : 0);
     const heldX = !x && wantX && holdsChain(el, 'overflowX', style);
     const heldY = !y && wantY && holdsChain(el, 'overflowY', style);
     spent ||= x || y || heldX || heldY;

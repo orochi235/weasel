@@ -45,25 +45,46 @@ export function itemVariationStore(
 /**
  * The store at `at` in `table` read for its regions alone, as a CFF2 charstring's `blend` reads them: for each
  * ItemVariationData, how much of each region it names applies at normalized `coords` (all zeros when `undefined`),
- * `null` past the last. Where the store's regions cannot be read for `coords`, as when they state another number of
- * axes, every scalar is 0, the default instance; `null` in place of the reader when the store itself cannot be read.
+ * `null` past the last. A different axis count uses zero scalars. A truncated store cannot be read.
  */
 export function dataRegionScalars(
   table: DataView, at: number, coords: readonly number[] | undefined,
 ): ((outer: number) => number[] | null) | null {
-  return inRange((): ((outer: number) => number[] | null) | null => {
+  const layout = readDataRegionLayout(table, at);
+  if (!layout) return null;
+  const { list, axisCount, dataOffsets } = layout;
+  const scalars = regionScalars(table, list, coords ?? new Array<number>(axisCount).fill(0)) ?? [];
+  return (outer) => {
+    const data = dataOffsets[outer];
+    if (data === undefined) return null;
+    return Array.from({ length: table.getUint16(data + 4) }, (_, c) => scalars[table.getUint16(data + 6 + c * 2)] ?? 0);
+  };
+}
+
+/** The regions and data arrays a CFF2 blend can read, bounded by its store. */
+export function readDataRegionLayout(table: DataView, at: number) {
+  return inRange(() => {
     if (table.getUint16(at) !== 1) return null;
     const list = at + table.getUint32(at + 2);
     const axisCount = table.getUint16(list);
-    const scalars = inRange(() => regionScalars(table, list, coords ?? new Array<number>(axisCount).fill(0))) ?? [];
+    const regionCount = table.getUint16(list + 2);
+    if (list + 4 + axisCount * regionCount * 6 > table.byteLength) return null;
     const dataCount = table.getUint16(at + 6);
-    if (at + 8 + dataCount * 4 > table.byteLength) return null;
-    return (outer) => {
-      if (outer < 0 || outer >= dataCount) return null;
+    const end = at + 8 + dataCount * 4;
+    if (end > table.byteLength || list < end) return null;
+    const dataOffsets: number[] = [];
+    for (let outer = 0; outer < dataCount; outer++) {
       const data = at + table.getUint32(at + 8 + outer * 4);
-      const count = table.getUint16(data + 4);
-      return Array.from({ length: count }, (_, c) => scalars[table.getUint16(data + 6 + c * 2)] ?? 0);
-    };
+      if (data < end || data + 6 > table.byteLength) return null;
+      const rows = table.getUint16(data);
+      const wordField = table.getUint16(data + 2);
+      const words = wordField & 0x7fff;
+      const columns = table.getUint16(data + 4);
+      const rowSize = (columns + words) * (wordField & 0x8000 ? 2 : 1);
+      if (words > columns || data + 6 + columns * 2 + rows * rowSize > table.byteLength) return null;
+      dataOffsets.push(data);
+    }
+    return { list, axisCount, dataOffsets };
   });
 }
 

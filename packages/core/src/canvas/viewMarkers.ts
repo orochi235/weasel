@@ -4,11 +4,11 @@
  */
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { AffordanceHit } from '@weasel-js/routing';
-import { aimSpace2d, type AimSpace } from 'domains/viewports/aim';
-import type { ResolvableView } from 'domains/viewports/viewResolver';
+import { aimSpace2d, type AimOutline, type AimSpace } from 'domains/viewports/aim';
+import type { ResolvableView, ViewRect } from 'domains/viewports/viewResolver';
 import type { View } from 'core/viewport/view';
 import {
-  createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
+  clipAimOutline, createViewMarkerLayer, frameOutline, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
 } from 'domains/viewports/viewMarker';
 import { viewMarkerAffordance } from 'domains/viewports/viewMarkerDrag';
 
@@ -52,6 +52,23 @@ export interface ViewMarkerRegistryDeps {
   changed(): void;
 }
 
+function ellipseOutline({ x, y, width, height }: ViewRect): AimOutline {
+  if (width <= 0 || height <= 0) return [];
+  return Array.from({ length: 64 }, (_, i) => {
+    const angle = i * Math.PI / 32;
+    return { x: x + width * (1 + Math.cos(angle)) / 2, y: y + height * (1 + Math.sin(angle)) / 2 };
+  });
+}
+
+function visibleFrame(view: ResolvableView, dims: Dims): AimOutline {
+  const { rect, clip, shape, within = [] } = view;
+  let visible = shape === 'round' ? ellipseOutline(rect) : frameOutline(rect);
+  visible = clipAimOutline(visible, frameOutline({ x: 0, y: 0, ...dims }));
+  if (clip) visible = clipAimOutline(visible, frameOutline(clip));
+  for (const r of within) visible = clipAimOutline(visible, ellipseOutline(r));
+  return visible.map(({ x, y }) => ({ x: x - rect.x, y: y - rect.y }));
+}
+
 /** @internal */
 export function createViewMarkerRegistry(
   markers: Set<RegisteredMarker>,
@@ -62,8 +79,9 @@ export function createViewMarkerRegistry(
     const surface = deps.surface();
     if (!surface) return null;
     if (target === null) return aimSpace2d(null, surface.view(), surface.dims());
-    const v = deps.resolve(target, surface.view(), surface.dims());
-    return v ? aimSpace2d(target, v.view, v.rect) : null;
+    const dims = surface.dims();
+    const v = deps.resolve(target, surface.view(), dims);
+    return v ? { ...aimSpace2d(target, v.view, v.rect), visible: visibleFrame(v, dims) } : null;
   };
   /** Markers already reported for a taken id, so a skipped one logs once. */
   const reported = new WeakSet<RegisteredMarker>();
@@ -73,16 +91,15 @@ export function createViewMarkerRegistry(
     console.error(`[weasel] registerMarker: marker "${id}" is already on this surface, so this one is skipped until that one goes away. Marker ids are unique per surface; rename one.`);
   };
   /** The markers drawn and hit, in mount order: the first to hold an id; later ones wait for it. */
-  const live = (): { props: ViewMarkerProps; layer: RenderLayer<unknown>; registered: string | null }[] => {
+  const live = () => {
     const held = new Set<string>();
-    const out: { props: ViewMarkerProps; layer: RenderLayer<unknown>; registered: string | null }[] = [];
+    const out: { props: ViewMarkerProps; registration: RegisteredMarker }[] = [];
     for (const marker of markers) {
-      const { layer, target } = marker;
       const props = marker.props();
       if (held.has(props.id)) { report(marker, props.id); continue; }
       held.add(props.id);
       reported.delete(marker);
-      out.push({ props, layer, registered: target });
+      out.push({ props, registration: marker });
     }
     return out;
   };
@@ -98,9 +115,9 @@ export function createViewMarkerRegistry(
     resubscribeMarker: (props) => {
       for (const marker of markers) if (marker.props === props) marker.layer.resubscribe();
     },
-    markerLayers: (target) => live().filter((m) => m.registered === target).map((m) => m.layer),
+    markerLayers: (target) => live().filter((m) => m.registration.target === target).map((m) => m.registration.layer),
     markerHit: (target, layer, world) => {
-      const marker = live().find((m) => m.layer === layer && m.registered === target);
+      const marker = live().find((m) => m.registration.layer === layer && m.registration.target === target);
       if (!marker) return undefined;
       if (!gate?.()) return null;
       const space = targetSpace(target);
@@ -109,7 +126,9 @@ export function createViewMarkerRegistry(
       const { props } = marker;
       // The drag asks after its marker on each move: unregistered, retargeted or given up its id, it writes nothing.
       const current = (): ViewMarkerProps | null =>
-        live().find((m) => m.props.id === props.id && m.registered === target)?.props ?? null;
+        live().find((m) =>
+          m.registration.props === marker.registration.props && m.props.id === props.id && m.registration.target === target,
+        )?.props ?? null;
       const grab = grabViewMarker(props, deps.host, space, at, current);
       return grab ? viewMarkerAffordance(grab) : null;
     },

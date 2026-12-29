@@ -59,3 +59,29 @@ describe('History.dropBranch', () => {
     expect(history.branches()).toMatchObject([{ label: 'a', length: 1 }, { label: 'd' }]);
   });
 });
+
+it('reports eviction when the final branch limit deferral is released', () => {
+  const onEvict = vi.fn();
+  const history = createHistory({ v: 0 }, { branching: true, historyLimit: 1, onEvict });
+  const release = history.deferBranchLimit!();
+  const nested = history.deferBranchLimit!();
+  history.applyOps([setOp(0, 1)], 'one');
+  history.undo();
+  history.applyOps([setOp(0, 2)], 'two');
+  history.undo();
+  history.applyOps([setOp(0, 3)], 'three');
+  history.undo();
+  const heard = vi.fn();
+  history.subscribe(heard);
+  expect(history.branches()).toHaveLength(3);
+  release();
+  release();
+  expect(heard).not.toHaveBeenCalled();
+  nested();
+  expect(history.branches()).toHaveLength(2);
+  expect(heard).toHaveBeenCalledTimes(1);
+  expect(onEvict).toHaveBeenCalledTimes(1);
+  nested();
+  history.deferBranchLimit!()();
+  expect(heard).toHaveBeenCalledTimes(1);
+});

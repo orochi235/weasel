@@ -12,6 +12,7 @@ import { hasOpenSubpath, worldCoords, type Rect } from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix } from '../types';
 import { readLength, type LengthAxis } from '../properties/lengths';
 import { geometryAttribute } from '../cssAnimation/cssGeometry';
+import { cornersOnBarePath } from '../meta/sceneMetaCorners';
 import { cutStamp } from '../stroke/cutStamp';
 import { isAnimated } from '../smil/smilShapes';
 import { weaselAttr } from './svgTag';
@@ -112,9 +113,19 @@ export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) =>
   if (tag === 'polyline' || tag === 'polygon') out.points = el.getAttribute('points') ?? '';
   if (tag === 'path') {
     const drawn = geometryAttribute(el, 'd');
+    const corners = weaselAttr(el, 'corners');
+    const anchors = weaselAttr(el, 'corner-anchors');
     out.d = authoredD(el, drawn) ?? drawn ?? '';
+    if (corners && anchors && matchesCutStamp(el, drawn)) {
+      out.corners = corners;
+      out.cornerAnchors = anchors;
+    }
   }
   return out;
+}
+
+export function matchesCutStamp(el: Element, drawn = geometryAttribute(el, 'd')): boolean {
+  return drawn != null && weaselAttr(el, 'cut') === cutStamp(drawn);
 }
 
 /** The path as authored that a shaft the serializer cut back carries, while `drawn`, the `d` the cascade draws, is
@@ -124,7 +135,7 @@ function authoredD(el: Element, drawn: string | null): string | null {
   const authored = weaselAttr(el, 'd');
   if (authored == null) return null;
   const stamp = weaselAttr(el, 'cut');
-  if (stamp != null) return drawn != null && stamp === cutStamp(drawn) ? authored : null;
+  if (stamp != null) return matchesCutStamp(el, drawn) ? authored : null;
   return drawn === el.getAttribute('d') ? authored : null;
 }
 
@@ -146,7 +157,12 @@ export function shapePath(tag: string, g: ShapeGeometry, m: Matrix, onWarn: (msg
       onWarn('<path> with empty d=');
       return null;
     }
-    const transformed = transformPath(pathFromD(d, onWarn), m);
+    const expanded = pathFromD(d, onWarn);
+    const authored = g.corners && g.cornerAnchors
+      ? cornersOnBarePath(pathFromD(String(g.cornerAnchors), onWarn), String(g.corners))
+      : null;
+    if (authored) return svgFilled(transformPath(authored, m));
+    const transformed = transformPath(expanded, m);
     // Reconstitute axis-aligned rectangles so a `{ kind: 'rect' }` source
     // node round-trips back into a `{ kind: 'rect' }` parsed node.
     if (transformed.kind === 'polygon') {

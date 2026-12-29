@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { commitOps, copyOps, composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type ActionDeps, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, sequenceRootOf, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row, type SequenceData } from '@weasel-js/diagram';
 import { plotRootOf } from '@weasel-js/plot';
 import { documentFromScene } from './fromScene';
@@ -240,6 +240,18 @@ describe('documentFromScene', () => {
     ]);
   });
 
+  it.each([
+    { source: 'k', page: 'p1', label: 'Box', lanes: undefined },
+    { source: 'p', page: 'p2', label: 'Pool', lanes: ['One', 'Two'] },
+  ])('exports the duplicated region $label and its titles', ({ source, page, label, lanes }) => {
+    const scene = docScene();
+    const { ops, copies: [id] } = copyOps(scene as never, [source], (_id, node) => ({ pose: node.pose }), 'Duplicate');
+    commitOps({ scene } as unknown as ActionDeps, ops, 'Duplicate');
+    const region = pageOf(scene, page).data.containers!.find((container) => container.id === id);
+    expect(region?.label).toBe(label);
+    expect(region?.lanes?.map((lane) => lane.label)).toEqual(lanes);
+  });
+
   it('reads a pool\'s axis, box, and lanes, each lane with its size and members', () => {
     const [pool] = pageOf(docScene(), 'p2').data.containers!;
     expect(pool).toMatchObject({ id: 'p', role: 'pool', label: 'Pool', axis: 'y', box: { x: 40, y: 300, width: 400, height: 240 } });
@@ -401,4 +413,17 @@ describe('documentFromScene leaving out a plot or sequence', () => {
     documentFromScene(pagedDocScene(documentSpecs(doc, { theme: THEME, measure: MEASURE }).specs), { warn: (m) => warnings.push(m) });
     expect(warnings).toEqual([]);
   });
+});
+
+it('reports standalone text omitted from a diagram document', () => {
+  const scene = pagedDocScene(diagramScene({
+    nodes: [{ id: 'a', at: { x: 100, y: 100 }, width: 80, height: 40, lines: ['Process'] }], edges: [],
+  }, { layout: 'none', measure: MEASURE }));
+  scene.add({
+    kind: 'mark', layer: 'main', pose: { x: 120, y: 60, width: 80, height: 20 },
+    data: { text: 'Heading' },
+  } as never);
+  const warnings: [string, string][] = [];
+  documentFromScene(scene, { warn: (message, page) => warnings.push([message, page]) });
+  expect(warnings).toEqual([[expect.stringContaining('"Heading"'), expect.any(String)]]);
 });

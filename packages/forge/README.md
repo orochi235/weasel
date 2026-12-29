@@ -43,6 +43,8 @@ export const Interactive = story({ isolate: 'asserts placement against the windo
 // CSF: parameters: { forge: { isolate: 'asserts placement against the window edge' } }
 ```
 
+For CSF, declare isolation with a string literal in the file's meta or on an individual story.
+
 It then renders in an iframe. Its component's index page, a custom one included,
 shows the reason and a link to the story rather than a specimen. The frame path
 gets no new features; `npm run check:forge-isolate`
@@ -131,6 +133,7 @@ building links: `storyHref('ui-button--primary', { label: 'Save', 'look.px': 8 }
 returns `#/ui-button--primary?label=Save&look.px=8`, and `parseRoute`,
 `paramsToKnobs` and `knobsToParams` read and write the same form against a
 story's schema.
+A string that could be read as JSON uses a `~` marker and a JSON string, so it retains its type in JSON and encoded knobs.
 
 ## Timelines
 

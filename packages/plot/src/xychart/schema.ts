@@ -3,7 +3,7 @@ import { choiceOf, numberOf, textOf, titleField } from '../editing/schemaKit';
 import type { PlotColumn, PlotField, PlotSchema } from '../editing/schemaTypes';
 import { setXyValue, xyRows } from './edit';
 import {
-  insertXyRow, insertXySeries, moveXyRow, moveXySeries, removeXyRow, removeXySeries, setXyAxisTitle, setXyCategory, setXyOrientation,
+  insertXyRow, xyRowInsertReason, insertXySeries, moveXyRow, moveXySeries, removeXyRow, removeXySeries, setXyAxisTitle, setXyCategory, setXyOrientation,
   setXyRangeBound, setXySeriesKind, setXySeriesName, setXyValueBound, setXyXKind,
 } from './structure';
 import type { XyChartData } from './types';
@@ -31,7 +31,6 @@ const axisTitle = (axis: 'x' | 'y', label: string): PlotField<XyChartData> => ({
 
 const categoryColumn: PlotColumn<XyChartData> = {
   key: 'category', label: 'Category', type: { kind: 'string' },
-  applies: (d) => !isRange(d),
   get: (d, _, r) => (d.x?.kind === 'band' ? d.x.categories[r] ?? String(r + 1) : isRange(d) ? undefined : String(r + 1)),
   set: (d, _, r, v) => { const t = textOf(v)?.trim(); return t && !isRange(d) ? setXyCategory(d, r, t) : d; },
 };
@@ -76,7 +75,8 @@ export const xySchema: PlotSchema<XyChartData> = {
     {
       key: 'rows', label: 'Data', item: 'row',
       count: xyRows,
-      columns: (d) => [categoryColumn, ...d.series.map((_, i) => valueColumn(d, i))],
+      columns: (d) => [...(isRange(d) ? [] : [categoryColumn]), ...d.series.map((_, i) => valueColumn(d, i))],
+      insertDisabledReason: xyRowInsertReason,
       insert: (d, _, at) => insertXyRow(d, at),
       remove: (d, _, r) => removeXyRow(d, r),
       move: (d, _, from, to) => moveXyRow(d, from, to),

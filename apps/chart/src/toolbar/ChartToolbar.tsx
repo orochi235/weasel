@@ -1,4 +1,4 @@
-import { zoomAt, type Tool, type ToolsApi, type View } from '@weasel-js/core';
+import { widenZoomClamp, zoomAt, type Tool, type ToolsApi, type View } from '@weasel-js/core';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
@@ -26,7 +26,7 @@ function useToolbarBinding({ view, setView, dims }: Pick<ChartToolbarProps, 'vie
     if (typeof value !== 'number' || !(value > 0)) return;
     if (path === SPACING_PATH) setSpacing(value);
     else if (path === ZOOM_PATH) {
-      setView(zoomAt(view, { x: dims.width / 2, y: dims.height / 2 }, value / Math.abs(view.scale.x)));
+      setView(zoomAt(view, { x: dims.width / 2, y: dims.height / 2 }, value / Math.abs(view.scale.x), widenZoomClamp(undefined, view)));
     }
   }, [view, setView, dims.width, dims.height, setSpacing]);
   return { values, onChange };

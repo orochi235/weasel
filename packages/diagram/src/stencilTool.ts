@@ -118,7 +118,7 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       if ('role' in stencil) {
         const boxStyle = containerStyle ?? style;
         return containerBuild(stencil, bounds, {
-          ...common, ...(boxStyle ? { style: boxStyle } : {}), ...(laneStyles ? { laneStyles } : {}),
+          ...common, fontFamily: font?.fontFamily ?? (theme ?? diagramThemeOf(scene)).font.family, ...(boxStyle ? { style: boxStyle } : {}), ...(laneStyles ? { laneStyles } : {}),
         });
       }
       return stencilInsertOps(stencil, bounds, {

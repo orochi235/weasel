@@ -115,3 +115,15 @@ describe('compact', () => {
     for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) expect(overlap(box(a), box(b)), `${a} ${b}`).toBe(false);
   });
 });
+
+it('keeps an unambiguous authored label on a merged connection', () => {
+  const pipeline: EffectPipeline = {
+    types: P.types,
+    stages: [{ id: 'a', title: 'A', outputs: [{ id: 'img', type: 'image' }, { id: 'n', type: 'number' }] },
+      { id: 'b', title: 'B', inputs: [{ id: 'img', type: 'image' }, { id: 'n', type: 'number' }] }],
+    wires: [w(['a', 'img'], ['b', 'img']), { ...w(['a', 'n'], ['b', 'n']), label: 'Wet amount' }],
+  };
+  expect(compact(pipeline).data.edges[0]!.label).toBe('Wet amount');
+  const other = { ...w(['a', 'n'], ['b', 'n']), label: 'Dry amount' };
+  expect(compact({ ...pipeline, wires: [...pipeline.wires, other] }).data.edges[0]!.label).toBeUndefined();
+});

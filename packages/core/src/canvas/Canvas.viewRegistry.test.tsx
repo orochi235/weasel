@@ -6,7 +6,9 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { act, createRef } from 'react';
 import { render } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
-import type { RenderLayer } from 'core/layers/render';
+import { paintedLayers, type RenderLayer } from 'core/layers/render';
+import { CanvasView } from './CanvasView';
+import { DEBUG_OVERLAY_ID } from '../debug/createDebugOverlayLayer';
 import { createViewportLayer } from 'domains/viewports/viewportLayer';
 
 import type { CanvasExtensionApi } from './canvasExtension';
@@ -28,7 +30,7 @@ const handle = (): SurfaceHandle => ({
   layers: () => [],
   requestRedraw: () => {},
   pressIn: () => null, pressAt: () => null,
-  claimsAbove: () => false, painted: (layers) => layers,
+  claimsAbove: () => false, painted: () => [],
   clientToWorld: (x, y) => [x, y],
   chromeState: () => ({
     selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,
@@ -84,6 +86,62 @@ describe('<Canvas> claimsAbove', () => {
     act(() => { ref.current!.registerLayer(claiming('hud')); });
     expect(registry.surface()!.claimsAbove(10, 10)).toBe(true);
   });
+});
+
+it('resolves root input and view lookup against the same stack that paint orders', () => {
+  let registry!: ViewRegistry;
+  const ref = createRef<CanvasExtensionApi>();
+  const overlay = claiming(DEBUG_OVERLAY_ID);
+  const slot = claiming('view');
+  const replacement = { ...claiming('view'), hitTest: undefined };
+  const order = ['view', DEBUG_OVERLAY_ID];
+  const bounds = { x: 0, y: 0, width: 100, height: 100 };
+  render(
+    <ViewRegistryProvider>
+      <Probe onRegistry={(r) => { registry = r; }} />
+      <Canvas ref={ref} width={100} height={100} layers={{ probe: { layer: slot } }} layerOrder={order} debug={{ fps: true }} />
+      <CanvasView id="view" bounds={bounds} defaultView={handle().view()} />
+      <CanvasView id="host" bounds={bounds} defaultView={handle().view()} paint={false} />
+    </ViewRegistryProvider>,
+  );
+  const surface = registry.surface()!;
+  const viewport = registry.get('view')!.layer;
+  const debug = surface.painted().find((layer) => layer.id === DEBUG_OVERLAY_ID)!;
+  expect(debug).toBeDefined();
+  expect(ref.current!.hitTestExtras(10, 10)).toBeNull();
+  act(() => {
+    ref.current!.registerLayer(overlay);
+    ref.current!.registerLayer(replacement);
+    expect(surface.painted()).toEqual(paintedLayers([slot, viewport, overlay, replacement, debug], {}, order));
+    expect(ref.current!.isLayerPainted(overlay)).toBe(false);
+    expect(ref.current!.hitTestExtras(10, 10)).toBeNull();
+    expect(surface.claimsAbove(10, 10)).toBe(false);
+    expect(registry.viewAt({ x: 10, y: 10 }, { except: 'host' }).id).toBeNull();
+  });
+});
+
+it('keeps a rebuilt child in place among its equally ordered siblings', () => {
+  let registry!: ViewRegistry;
+  const bounds = { x: 0, y: 0, width: 100, height: 100 };
+  const view = handle().view();
+  const ui = (label: string) => (
+    <ViewRegistryProvider>
+      <Probe onRegistry={(r) => { registry = r; }} />
+      <Canvas width={100} height={100} layers={{}} />
+      <CanvasView id="parent" bounds={bounds} defaultView={view} />
+      <CanvasView id="a" parent="parent" bounds={bounds} defaultView={view} label={label} />
+      <CanvasView id="b" parent="parent" bounds={bounds} defaultView={view} />
+      <CanvasView id="c" parent="parent" bounds={bounds} defaultView={view} />
+    </ViewRegistryProvider>
+  );
+  const { rerender } = render(ui('original'));
+  const first = registry.get('a');
+  rerender(ui('updated'));
+  expect(registry.get('a')).not.toBe(first);
+  expect(registry.list().map(({ id }) => id)).toEqual(['parent', 'a', 'b', 'c']);
+  expect(registry.surface()!.painted().filter(({ id }) => registry.get(id)).map(({ id }) => id))
+    .toEqual(['parent', 'a', 'b', 'c']);
+  expect(registry.viewAt({ x: 10, y: 10 }).id).toBe('c');
 });
 
 describe('view registration', () => {

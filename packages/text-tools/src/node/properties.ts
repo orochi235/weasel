@@ -1,7 +1,7 @@
 /** The properties a `text` node edits: its content, background, and typography beside the standard shape sections. */
 import type { PrefBooleanEncoding, PrefLeaf, PrefSection } from '@weasel-js/prefs-schema';
 import { decimal } from '@weasel-js/quantity';
-import { shapePropertiesSchema, type NodePropertiesEntry } from '@weasel-js/core';
+import { shapePropertiesEntry } from '@weasel-js/core';
 import { runsToPlainText, type StyledRun } from '@weasel-js/text';
 import { replaceRunRange, runStyleAt } from '@weasel-js/text-dom';
 import { icon } from '../icons.gen';
@@ -142,13 +142,9 @@ function settleText(next: { pose: unknown; data: unknown }): { pose: unknown; da
 }
 
 /** The `text` kind's properties, for a `SelectionPanel` given `textTools.text`. */
-export const TEXT_PROPERTIES: NodePropertiesEntry = {
-  name: 'text',
-  settle: settleText,
-  schema: shapePropertiesSchema({
-    // What the node *is* outranks how it is painted: a text node's copy is the first thing an editor reaches for.
-    lead: { content: CONTENT },
-    appearance: { 'data.background': BACKGROUND_LEAF },
-    trail: { text: TYPOGRAPHY },
-  }),
-};
+export const TEXT_PROPERTIES = shapePropertiesEntry('text', {
+  stroke: 'glyph',
+  lead: { content: CONTENT },
+  appearance: { 'data.background': BACKGROUND_LEAF },
+  trail: { text: TYPOGRAPHY },
+}, settleText);

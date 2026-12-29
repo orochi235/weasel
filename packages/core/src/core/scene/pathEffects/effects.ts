@@ -8,7 +8,7 @@ import {
   boundsOfPath, type Path, bendAlongPath, puckerBloatPath, repeatAlongPath, roughenPath, zigzagPath, type BendAlongPathOptions,
   type PuckerBloatPathOptions, type RepeatAlongPathOptions, type RoughenPathOptions, type ZigzagPathOptions,
 } from '@weasel-js/geom';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { DerivedPart } from '../derivedParts';
 import { tweenParts, type TweenEffect } from './tween';
 import type { EffectSource, PathEffectOptions } from './source';
@@ -46,21 +46,70 @@ export interface PuckerBloatEffect extends Omit<PuckerBloatPathOptions, 'center'
 export type PathEffect =
   | TweenEffect | BendAlongEffect | RepeatAlongEffect | TextAlongEffect | RoughenEffect | ZigzagEffect | PuckerBloatEffect;
 
-// Keyed by every kind, so a kind added to `PathEffect` fails to compile until it is listed here. The value is
-// whether the kind lays its first source out as items (`EffectSource.items`) rather than reading its whole path.
-const KINDS: Readonly<Record<PathEffect['kind'], boolean>> = {
-  textAlong: true, tween: false, bendAlong: false, repeatAlong: false, roughen: false, zigzag: false, puckerBloat: false,
+type OptionCheck = (value: unknown) => boolean;
+type OptionChecks<T> = { [Key in keyof T]-?: OptionCheck };
+type KindRules = {
+  [Kind in PathEffect['kind']]: {
+    laysItems?: true;
+    sources: readonly [min: number, max: number];
+    options: OptionChecks<Omit<Extract<PathEffect, { kind: Kind }>, 'kind' | keyof PathEffectOptions>>;
+  };
+};
+
+const optional = (check: OptionCheck): OptionCheck => (value) => value === undefined || check(value);
+const number = optional(isFiniteNumber);
+const boolean = optional((value) => typeof value === 'boolean');
+const oneOf = (...choices: string[]): OptionCheck => optional((value) => typeof value === 'string' && choices.includes(value));
+const align = oneOf('start', 'center', 'end');
+const COMMON_OPTIONS: OptionChecks<PathEffectOptions> = {
+  hideSources: boolean,
+  foundHidden: optional((value) => Array.isArray(value) && value.every(isFiniteNumber)),
+};
+
+const KINDS: KindRules = {
+  textAlong: {
+    laysItems: true, sources: [2, 2],
+    options: {
+      align, start: number, shift: number, anchor: oneOf('baseline', 'center'),
+      overflow: oneOf('clip', 'fit'), side: oneOf('auto', 'path', 'flipped'),
+    },
+  },
+  tween: {
+    sources: [2, 3],
+    options: {
+      steps: isFiniteNumber, autoAlign: boolean, startOffset: number, reverse: boolean,
+      spaceBy: oneOf('count', 'distance'), distance: number, rotate: boolean, orient: boolean,
+    },
+  },
+  bendAlong: { sources: [2, 2], options: { fit: oneOf('stretch', 'natural'), baseline: number, flip: boolean, tolerance: number } },
+  repeatAlong: { sources: [2, 2], options: { count: number, spacing: optional((value) => value === Infinity || isFiniteNumber(value)), align, offset: number, orient: boolean } },
+  roughen: { sources: [1, 1], options: { size: isFiniteNumber, detail: number, seed: number } },
+  zigzag: { sources: [1, 1], options: { size: isFiniteNumber, ridges: number, smooth: boolean } },
+  puckerBloat: { sources: [1, 1], options: { amount: isFiniteNumber } },
 };
 
 /** Whether an effect of `kind` lays its first source out as items, as `textAlong` lays text's glyphs, rather than
  *  deriving from that source's whole path. */
-export const effectLaysItems = (kind: PathEffect['kind']): boolean => getOwn(KINDS, kind) === true;
+export const effectLaysItems = (kind: PathEffect['kind']): boolean => getOwn(KINDS, kind)?.laysItems === true;
 
 /** Every path effect kind this build knows, in menu order. */
 export const PATH_EFFECT_KINDS = Object.keys(KINDS) as readonly PathEffect['kind'][];
 
 /** Whether `kind` is a path effect kind this build knows. */
 export const isPathEffectKind = (kind: string): kind is PathEffect['kind'] => Object.hasOwn(KINDS, kind);
+
+/** What is wrong with a saved effect and its source count, or `null` when core can read it. */
+export function pathEffectFault(value: unknown, sourceCount: number): string | null {
+  if (!isPlainObject(value) || typeof value.kind !== 'string') return 'has no kind';
+  const rules = getOwn(KINDS, value.kind);
+  if (!rules) return 'has an unknown kind';
+  const [min, max] = rules.sources;
+  if (!Number.isInteger(sourceCount) || sourceCount < min || sourceCount > max) return 'has the wrong number of sources';
+  for (const [key, check] of [...Object.entries(COMMON_OPTIONS), ...Object.entries(rules.options)]) {
+    if (!check(getOwn(value, key))) return `has a missing or invalid ${key}`;
+  }
+  return null;
+}
 
 /** The parts `effect` paints from `sources`, in its sources' order, or
  *  `null` when a source it needs is missing — a tween's spine among them,
@@ -71,6 +120,12 @@ export const isPathEffectKind = (kind: string): kind is PathEffect['kind'] => Ob
 export function effectParts(effect: PathEffect, sources: readonly (EffectSource | null)[]): DerivedPart[] | null {
   const [a, b] = sources;
   if (!a) return null;
+  if (effect.kind === 'textAlong') {
+    if (b?.world == null) return null;
+    const items = a.items?.() ?? (a.world === null ? null : [wholeItem({ ...a, world: a.world })]);
+    return items === null ? null : textAlongParts(effect, items, b.world);
+  }
+  if (a.world === null) return null;
   const pieces: readonly DerivedPart[] = a.parts ?? [{ path: a.world, fill: a.fill, stroke: a.stroke }];
   const frame = a.parts === undefined ? undefined : boundsOfPath(a.world);
   const each = (fn: (path: Path) => Path | Path[] | null): DerivedPart[] =>
@@ -88,21 +143,20 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return each((path) => puckerBloatPath(path, center ? { ...effect, center } : effect));
     }
   }
-  if (!b) return null;
+  if (!b || b.world === null) return null;
+  const path = b.world;
   switch (effect.kind) {
     case 'tween': {
-      if (sources.length < 3) return tweenParts(effect, a, b);
-      const spine = sources[2];
-      return spine ? tweenParts(effect, a, b, spine.world) : null;
+      const spine = sources[2]?.world;
+      if (sources.length >= 3 && spine == null) return null;
+      return tweenParts(effect, { ...a, world: a.world }, { ...b, world: path }, spine ?? undefined);
     }
     case 'bendAlong': {
-      const parts = each((path) => bendAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
+      const parts = each((part) => bendAlongPath(part, path, frame ? { ...effect, frame } : effect));
       return parts.length === 0 ? null : parts;
     }
     case 'repeatAlong':
-      return each((path) => repeatAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
-    case 'textAlong':
-      return textAlongParts(effect, a.items?.() ?? [wholeItem(a)], b.world);
+      return each((part) => repeatAlongPath(part, path, frame ? { ...effect, frame } : effect));
   }
   // A kind this build does not know, as a document saved before a rename holds.
   return null;

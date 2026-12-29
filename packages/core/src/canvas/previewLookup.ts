@@ -49,11 +49,14 @@ export interface PreviewLookup {
 }
 
 /** A {@link PreviewLookup} over `sources`, each source's ids read now. */
-export function previewLookup(sources: readonly GesturePreviewSource[]): PreviewLookup {
+export function previewLookup(
+  sources: readonly GesturePreviewSource[],
+  readData: (source: GesturePreviewSource, id: string) => unknown = dataOf,
+): PreviewLookup {
   const owners = sources.map((s) => [s, previewedBy(s)] as const);
   return {
     pose: (id) => firstOwned(owners, id, poseOf, posed, null),
-    data: (id) => firstOwned(owners, id, dataOf, given, undefined),
+    data: (id) => firstOwned(owners, id, readData, given, undefined),
   };
 }
 

@@ -89,5 +89,5 @@ describe('PdfObjects.rollback', () => {
     // Serializing throws for an allocated object never written, and holds no other.
     expect(new TextDecoder().decode(objects.serialize(refs[0]!).slice(-60))).toContain('%%EOF');
     expect(objects.mark()).toBe(refs.length);
-  });
+  }, 30_000); // So many streams take over 5 s on a GitHub runner.
 });

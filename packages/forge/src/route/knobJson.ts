@@ -1,7 +1,8 @@
 import { isPlainObject } from '@weasel-js/core';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 
 const TAGGED = '~';
+export const isArrayIndex = (key: string): boolean => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 0xffffffff;
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
 /** `value` as JSON, after a `~` where a part of it needed a tag, or always where `marked`. */
@@ -18,11 +19,21 @@ export function encodeJson(value: unknown, marked = false): string | undefined {
       throw new TypeError('Unsupported JSON knob value');
     }
     open.add(member);
-    const result = Array.isArray(member)
-      ? Array.from(member, visit)
-      : Object.fromEntries(Object.entries(member).map(([key, value]) => [key, visit(value)]));
-    open.delete(member);
-    return !Array.isArray(member) && Object.hasOwn(member, '$type') ? tag('object', result) : result;
+    const packFields = (entries: [string, unknown][]) =>
+      Object.fromEntries(entries.map(([key, value]) => [key, visit(value)]));
+    try {
+      if (Array.isArray(member)) {
+        const items = Array.from(member, visit);
+        const named = Object.entries(member).filter(([key]) => !isArrayIndex(key));
+        if (named.length === 0) return items;
+        tagged = true;
+        return tag('array', { items, fields: packFields(named) });
+      }
+      const fields = packFields(Object.entries(member));
+      return Object.hasOwn(member, '$type') ? tag('object', fields) : fields;
+    } finally {
+      open.delete(member);
+    }
   };
   try {
     const packed = visit(value);
@@ -47,6 +58,18 @@ function unpack(value: unknown): unknown {
     case 'number':
       if (member === 'NaN' || member === 'Infinity' || member === '-Infinity') return Number(member);
       break;
+    case 'array': {
+      if (!isPlainObject(member)) break;
+      const items = getOwn(member, 'items');
+      const fields = getOwn(member, 'fields');
+      if (!Array.isArray(items) || !isPlainObject(fields)) break;
+      const array = items.map(unpack);
+      for (const [key, value] of Object.entries(fields)) {
+        if (key === 'length' || isArrayIndex(key)) throw new TypeError('Invalid named array field');
+        setOwn(array as unknown as Record<string, unknown>, key, unpack(value));
+      }
+      return array;
+    }
     case 'object':
       if (isPlainObject(member)) return unpackObject(member);
       break;

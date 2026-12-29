@@ -11,7 +11,9 @@ import type { FontInstance } from './fontInstance';
 import { type Bounds, type Glyph, writeGlyph } from './glyf';
 import { glyfInstance } from './glyfInstance';
 import { boundsOf, outlineOf } from './glyphOutline';
+import { settleColor } from './staticColor';
 import { settleGdef, settleGpos } from './staticLayout';
+import { settleNames } from './staticNames';
 import { cvarDeltas } from './tupleVariations';
 
 /** The variation tables, the ones that describe the axes or cache the default instance's hinted widths, and the
@@ -47,12 +49,14 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const tables = copyTables(sfnt, [...REQUIRED.map(([tag]) => tag), 'glyf', 'loca']);
   for (const tag of DROPPED) tables.delete(tag);
 
-  const glyphs: { glyph: Glyph; bounds: Bounds }[] = [];
+  const glyphs: CutGlyph[] = [];
   for (let gid = 0; gid < glyf.count; gid++) {
     const glyph = work > MAX_WORK ? null : glyf.glyph(gid);
     const outline = glyph && outlineOf(glyf, gid, spend);
     if (outline) spend(outline.xs.length);
-    glyphs.push(glyph && outline ? { glyph, bounds: boundsOf(outline) } : { glyph: { kind: 'empty' }, bounds: NO_BOUNDS });
+    glyphs.push(glyph && outline
+      ? { glyph, bounds: boundsOf(outline), drawn: outline.ends.length > 0 }
+      : { glyph: { kind: 'empty' }, bounds: NO_BOUNDS, drawn: false });
   }
   setGlyphs(tables, glyphs);
 
@@ -61,10 +65,9 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const vertical = longMetrics(sfnt, 'vmtx', 'vhea');
   const vVariation = vertical && variationMetrics(sfnt, 'VVAR', instance.normalized);
   const hBearing = variationMetrics(sfnt, 'HVAR', instance.normalized)?.bearing;
-  glyphs.forEach(({ glyph, bounds }, gid) => {
+  glyphs.forEach(({ drawn, bounds }, gid) => {
     const was = glyf.defaultBounds(gid);
     const { left, top, bottom } = glyf.phantoms(gid);
-    const drawn = glyph.kind !== 'empty';
     const h = horizontal?.(gid) ?? { advance: 0, bearing: 0 };
     sides.horizontal.push({
       advance: instance.advanceOf(gid) ?? 0,
@@ -73,7 +76,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
     });
     const v = vertical?.(gid) ?? { advance: 0, bearing: 0 };
     sides.vertical.push({
-      advance: Math.max(0, Math.round(v.advance + (vVariation ? vVariation.advance(gid) : top - bottom))),
+      advance: Math.max(0, Math.round(v.advance + (vVariation?.advance?.(gid) ?? top - bottom))),
       bearing: vVariation?.bearing
         ? v.bearing + Math.round(vVariation.bearing(gid))
         : Math.round(was.yMax + v.bearing + top - bounds.yMax),
@@ -88,15 +91,20 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const controlDeltas = controls && cvarDeltas(sfnt, instance.normalized, controls.byteLength >> 1);
   controlDeltas?.forEach((delta, i) => addTo(viewOf(controls!), i * 2, Math.round(delta)));
   const gpos = tables.get('GPOS');
-  if (gpos && instance.valueDelta) settleGpos(gpos, instance.valueDelta);
+  if (gpos && instance.valueDelta) tables.set('GPOS', settleGpos(gpos, instance.valueDelta));
   for (const tag of ['GSUB', 'GPOS']) {
     const layout = tables.get(tag);
     if (layout) tables.set(tag, withFeaturesAt(layout, instance.normalized));
   }
   const gdef = tables.get('GDEF');
   if (gdef) settleGdef(gdef, instance.valueDelta);
-  const name = tables.get('name');
-  if (name) tables.set('name', renamed(name, instance.postScriptName));
+  const colr = tables.get('COLR');
+  if (colr) {
+    const settled = settleColor(colr, instance.normalized);
+    if (settled) tables.set('COLR', settled);
+    else tables.delete('COLR');
+  }
+  settleNames(tables, tableOf(sfnt, 'fvar'), instance);
   return writeSfnt(tables);
 }
 
@@ -106,8 +114,10 @@ const addTo = (v: DataView, at: number, delta: number): void =>
 
 type Tables = Map<string, Uint8Array>;
 
+interface CutGlyph { glyph: Glyph; bounds: Bounds; drawn: boolean }
+
 /** Writes `glyf` and a long `loca`, and the font's bounds and offset size in `head`. */
-function setGlyphs(tables: Tables, glyphs: readonly { glyph: Glyph; bounds: Bounds }[]): void {
+function setGlyphs(tables: Tables, glyphs: readonly CutGlyph[]): void {
   const records = glyphs.map(({ glyph, bounds }) => writeGlyph(glyph, bounds));
   const padded = (n: number) => (n + 3) & ~3;
   const glyf = new Uint8Array(records.reduce((n, r) => n + padded(r.byteLength), 0));
@@ -122,7 +132,7 @@ function setGlyphs(tables: Tables, glyphs: readonly { glyph: Glyph; bounds: Boun
   tables.set('glyf', glyf);
   tables.set('loca', loca);
   const head = viewOf(tables.get('head')!);
-  const drawn = glyphs.filter(({ glyph }) => glyph.kind !== 'empty').map(({ bounds }) => bounds);
+  const drawn = glyphs.filter(({ drawn }) => drawn).map(({ bounds }) => bounds);
   const over = (of: (b: Bounds) => number, pick: (a: number, b: number) => number) =>
     (drawn.length > 0 ? drawn.map(of).reduce((a, b) => pick(a, b)) : 0);
   head.setInt16(36, over((b) => b.xMin, Math.min));
@@ -163,7 +173,8 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
     const data = tables.get(table);
     if (!data || at + 2 > data.byteLength) continue;
     const v = viewOf(data);
-    if (table === 'OS/2' && (at === 74 || at === 76)) {
+    if (table === 'gasp' && ((at - 4) / 4 >= v.getUint16(2) || v.getUint16(at) === 0xffff)) continue;
+    if (table === 'gasp' || table === 'OS/2' && (at === 74 || at === 76)) {
       v.setUint16(at, Math.max(0, Math.min(65535, v.getUint16(at) + delta)));
     } else addTo(v, at, delta);
   }
@@ -193,31 +204,4 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
   if (post && post.byteLength >= 8 && coordinates.slnt !== undefined) {
     viewOf(post).setInt32(4, Math.round(Math.max(-90, Math.min(90, coordinates.slnt)) * 65536));
   }
-}
-
-const POSTSCRIPT_NAME = 6;
-
-/** A `name` table whose PostScript name records read `postScriptName`; as it was when that name cannot be written. */
-function renamed(table: Uint8Array, postScriptName: string): Uint8Array {
-  const v = viewOf(table);
-  if (table.byteLength < 6) return table;
-  const strings = v.getUint16(4);
-  const narrow = Uint8Array.from(postScriptName, (c) => c.charCodeAt(0));
-  const wide = Uint8Array.from([...narrow].flatMap((b) => [0, b]));
-  const narrowAt = table.byteLength - strings;
-  const wideAt = narrowAt + narrow.length;
-  if (/[^\x21-\x7e]/.test(postScriptName) || narrowAt < 0 || wideAt > 0xffff) return table;
-  const out = new Uint8Array(table.byteLength + narrow.length + wide.length);
-  out.set(table);
-  out.set(narrow, table.byteLength);
-  out.set(wide, table.byteLength + narrow.length);
-  const records = viewOf(out);
-  for (let i = 0; i < v.getUint16(2) && 6 + (i + 1) * 12 <= table.byteLength; i++) {
-    const at = 6 + i * 12;
-    if (v.getUint16(at + 6) !== POSTSCRIPT_NAME) continue;
-    const utf16 = v.getUint16(at) === 0 || v.getUint16(at) === 3;
-    records.setUint16(at + 8, utf16 ? wide.length : narrow.length);
-    records.setUint16(at + 10, utf16 ? wideAt : narrowAt);
-  }
-  return out;
 }

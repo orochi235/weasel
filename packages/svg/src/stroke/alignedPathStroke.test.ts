@@ -43,3 +43,36 @@ describe('a screen-width stroke aligned off its edge', () => {
     expect(warnings.some((w) => w.includes('scales with the SVG'))).toBe(true);
   });
 });
+
+it('uses only filled contours to cut screen-width strokes', () => {
+  const open = new PathBuilder().moveTo(0, 0).lineTo(40, 0).lineTo(40, 30).build();
+  const path = { ...open, openFill: 'none' } as SvgPathNode['path'];
+  const svg = (align: 'inner' | 'outer') => serializeSvg([{ ...square({ paint: ink, width: { px: 4 }, align }), path }]);
+  expect(svg('inner')).not.toContain('stroke-width="8"');
+  expect(svg('outer')).not.toContain('<mask ');
+  expect(svg('outer')).toContain('stroke-width="8"');
+});
+
+it('warns about the dash phase of a clipped screen-width stroke', () => {
+  const { svg, warnings } = written({ paint: ink, width: { px: 4 }, align: 'inner', dash: [5, 5] });
+  expect(svg).toContain('vector-effect="non-scaling-stroke"');
+  expect(warnings).toEqual([expect.stringContaining('dash phase is approximate')]);
+});
+
+it.each(['center', 'outer'] as const)('places a %s line stroke gradient in user space', (align) => {
+  const path = new PathBuilder().moveTo(0, 0).lineTo(40, 0).build();
+  const paint = {
+    kind: 'gradient', paint: {
+      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }],
+    },
+  } as const;
+  const svg = serializeSvg([{ ...square({ paint: { ...paint, paint: { ...paint.paint, stops: [...paint.paint.stops] } }, width: { px: 4 }, align }), path }]);
+  expect(svg).toMatch(/<linearGradient [^>]*gradientUnits="userSpaceOnUse"[^>]*x2="40"/);
+});
+
+it('pads an outer mask for the stroke reach when the path is scaled down', () => {
+  const { svg } = written({ paint: ink, width: { px: 4 }, align: 'outer' });
+  const mask = svg.match(/<mask [^>]+>/)?.[0];
+  expect(Number(mask?.match(/\bx="([^"]+)"/)?.[1])).toBeLessThanOrEqual(-40000);
+});

@@ -8,8 +8,6 @@ import type { ColorSpace } from './colorSpaces';
 import { mixColor } from './mix';
 import type { Paint, GradStop, GradientPaint, GradientKind } from './paint';
 
-type Rgba = readonly [number, number, number, number];
-
 /** Narrow a paint to the gradient members of `Paint`. */
 export function isGradientPaint(fill: Paint | null | undefined): fill is GradientPaint {
   if (fill == null) return false;
@@ -26,9 +24,10 @@ export function isGradientPaint(fill: Paint | null | undefined): fill is Gradien
  * keeps the color it would have opaque, so one blended again, as a mesh's edges are, still has its hue.
  */
 export function lerpPremultiplied(
-  from: readonly number[], to: readonly number[], t: number, space: ColorSpace = 'rgb',
+  from: readonly [number, number, number, number], to: readonly [number, number, number, number],
+  t: number, space: ColorSpace = 'rgb',
 ): [number, number, number, number] {
-  return mixColor(from as Rgba, to as Rgba, t, space);
+  return mixColor(from, to, t, space);
 }
 
 /**

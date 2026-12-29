@@ -11,7 +11,7 @@ import {
   branchChanges,
   changedFiles,
   checkTree,
-  checksSkipped,
+  checksWanted,
   fleetBranch,
   lockScope,
   selection,
@@ -439,15 +439,17 @@ describe('runsEverything', () => {
   });
 });
 
-describe('checksSkipped', () => {
-  const marked = (checks?: boolean) => put(MARKER, JSON.stringify({ commit: COMMIT, files: {}, ...(checks === undefined ? {} : { checks }) }));
+describe('checksWanted', () => {
+  const marked = (checks?: string[]) => put(MARKER, JSON.stringify({ commit: COMMIT, files: {}, ...(checks === undefined ? {} : { checks }) }));
 
-  it("is true only when this run's marker says the checks ran already", () => {
-    marked(false);
-    expect(checksSkipped(root, { [COMMIT_ENV]: COMMIT })).toBe(true);
-    expect(checksSkipped(root, { [COMMIT_ENV]: OTHER })).toBe(false);
-    expect(checksSkipped(root, {})).toBe(false);
+  it("limits the checks only when this run's marker lists them", () => {
+    marked(['typecheck']);
+    expect(checksWanted(root, { [COMMIT_ENV]: COMMIT })).toEqual(['typecheck']);
+    expect(checksWanted(root, { [COMMIT_ENV]: OTHER })).toBeUndefined();
+    expect(checksWanted(root, {})).toBeUndefined();
+    marked([]);
+    expect(checksWanted(root, { [COMMIT_ENV]: COMMIT })).toEqual([]);
     marked();
-    expect(checksSkipped(root, { [COMMIT_ENV]: COMMIT })).toBe(false);
+    expect(checksWanted(root, { [COMMIT_ENV]: COMMIT })).toBeUndefined();
   });
 });

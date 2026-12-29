@@ -64,7 +64,8 @@ schema's defaults, else `{}`.
 | `defaultConfig()` | Overrides the schema's defaults. |
 | `render(ctx)` | Required. The instrument's DOM, rendered in a component of its own inside the trial, so its hooks see the trial's providers. With `canvas` it is an overlay above the layers; return `null` for the canvas alone. |
 | `onConfigChange(config, prev, state)` | Returns the next state after a settings write. |
-| `migrateConfig(stored)` | Moves a stored config's values to where the current schema keeps them. Runs on every read, so it must return a current config unchanged. |
+| `migrateConfig(stored)` | Moves a stored config's values to where the current schema keeps them. Runs on every read, so it must return a current config unchanged. Pair it with `migrateAutoPath` when renaming or removing an Auto-capable setting. |
+| `migrateAutoPath(stored)` | Moves a stored dotted Auto path to its current path. Return the path unchanged if it is current, or `undefined` if the setting was removed. |
 | `serialize(state)`, `deserialize(data, config)` | For state that is not plain data. Clone copies state through them. |
 | `canvas`, `stage`, `orbit`, `layers`, `dragDrop`, `undo`, `tools`, `annotations`, `chrome`, `clock`, `job` | [Capabilities](#capabilities). |
 

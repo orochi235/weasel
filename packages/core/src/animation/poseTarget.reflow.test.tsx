@@ -14,6 +14,8 @@ import { effectivePose } from '../core/scene/effectivePose';
 import { asNodeId, type RectPose } from '../core/scene/types';
 import type { LayoutStrategy } from '../layout/types';
 import { createDepartures } from './departures';
+import { sceneToAdapter } from '../canvas/sceneAdapter';
+import { springPose, tweenPose } from './poseHelpers';
 import { scenePoseTarget } from './poseTarget';
 import { bindPoseTransition } from './poseTransition';
 import { createReflowTransition } from './reflow';
@@ -64,19 +66,47 @@ function setup() {
     for (const m of moves) transition.settle(m.id as string, transition.poseOf(m.id as string) === undefined ? { from: m.from } : undefined);
   });
   const shown = () => effectivePose(scene, scene.get(C)!).width;
-  return { animator: (): Animator => result.current, frame, scene, shown };
+  return { animator: (): Animator => result.current, frame, scene, shown, transition };
 }
 
 describe('a pose target on a container its layout reflows', () => {
-  it('keeps running when retargeted mid-run, though its own write publishes the children\'s glides', () => {
+  it('starts a spring at the position shown by a settling glide', () => {
+    const { animator, frame, scene, shown, transition } = setup();
+    const adapter = sceneToAdapter(scene);
+    act(() => { transition.settle(C, { from: at(100) }); });
+    frame(0);
+    frame(50);
+    expect(shown()).toBeCloseTo(55);
+    act(() => { springPose(animator(), adapter, { id: C, to: at(200) }); });
+    expect(shown()).toBeCloseTo(55);
+    frame(66);
+    expect(shown()).toBeGreaterThanOrEqual(55);
+  });
+
+  it('keeps position and velocity when a spring interrupts a tween', () => {
+    const { animator, frame, scene, shown } = setup();
+    const adapter = sceneToAdapter(scene);
+    act(() => { tweenPose(animator(), adapter, { id: C, to: at(110), ms: 100, easing: linear }); });
+    frame(0);
+    frame(40);
+    expect(shown()).toBeCloseTo(50);
+    act(() => { springPose(animator(), adapter, { id: C, to: at(50), stiffness: 100, damping: 10 }); });
+    expect(shown()).toBeCloseTo(50);
+    frame(56);
+    expect(shown()).toBeGreaterThan(50);
+  });
+
+  it.each([false, true])('keeps running when retargeted during reflow (recordOp: %s)', (recordOp) => {
     const { animator, frame, scene, shown } = setup();
     const target = scenePoseTarget(scene, C)!;
-    act(() => { animator().tween({ target, to: at(100), ms: 100, easing: linear }); });
+    const adapter = sceneToAdapter(scene);
+    const move = (width: number) => tweenPose(animator(), adapter, { id: C, to: at(width), ms: 100, easing: linear, recordOp });
+    act(() => { move(100); });
     frame(0);
     frame(20);
     expect(shown()).toBeCloseTo(28);
     const published = scene.overrides.getGeneration();
-    act(() => { animator().tween({ target, to: at(200), ms: 100, easing: linear }); });
+    act(() => { move(200); });
     // The premise: the retarget's write reached the children's reflow, which wrote overrides.
     expect(scene.overrides.getGeneration()).toBeGreaterThan(published);
     expect(scene.overrides.ids()).toEqual(expect.arrayContaining([C, 'a', 'b']));

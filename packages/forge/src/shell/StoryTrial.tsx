@@ -90,6 +90,7 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
         setup={setup}
         config={ctx.config}
         hostRef={host}
+        ready={!pending}
         {...(story.globals ? { storyGlobals: story.globals } : {})}
         {...(onRendered ? { onRendered } : {})}
       >

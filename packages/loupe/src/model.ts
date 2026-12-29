@@ -1,3 +1,4 @@
+import { createLatest } from '@weasel-js/registry';
 import { clamp as clampTo, normalizeZoom } from '@weasel-js/geom';
 import { type LoupePoint, type LoupeRect, loupeSourcePoint } from './geometry';
 import { createLoupeAim, type LoupeAim, type LoupeAimMode } from './aim';
@@ -118,14 +119,16 @@ export interface LoupeModel {
   readonly pin: LoupePoint | null;
   /** Pin the aim at content point `c`, one {@link pin} gave, wherever the camera has since moved it to on the
    *  surface. Ignored once the model is disposed. Takes the pin even where {@link pinAt} would refuse its point, so a
-   *  pin put back is never lost, but samples its color only once the lens is shown and does not cover it: on the next
-   *  landed frame, or, on a surface without `subscribeFrame`, on the next call into the model that finds it so. */
+   *  pin put back is never lost. Samples its color once the lens is shown and the pin is uncovered or the surface
+   *  `samplesUnder` it: on the next landed frame or, without `subscribeFrame`, on the next eligible call. */
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
    *  for a `p` the surface says is not {@link LoupeSurface.inLens},
    *  and where the point sampled stands under the lens, unless the surface `samplesUnder` it. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
+  /** Read the same color as `pick` without reporting a pick. */
+  colorAt?(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
    *  point the lens magnifies there where it does, and `null` where that point stands under the lens too, or where the
    *  lens covers `p` with something other than what it shows, such as its frame. An
@@ -167,7 +170,7 @@ function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, fact
 
 /** A loupe model's lifetime over `surface`: it ends on `dispose`, or once the surface reports the lens gone, and
  *  runs `onFrame` on each frame the surface lands until then. */
-function createLoupeLife(surface: LoupeSurface, onFrame: () => void, onDispose?: () => void) {
+function createLoupeLife(surface: LoupeSurface, onDispose?: () => void) {
   let disposed = false;
   let unsubscribe: (() => void) | undefined;
   const dispose = () => {
@@ -185,45 +188,65 @@ function createLoupeLife(surface: LoupeSurface, onFrame: () => void, onDispose?:
     dispose();
     return true;
   };
-  unsubscribe = surface.subscribeFrame?.(() => {
-    if (!ended()) onFrame();
-  });
-  // A surface may call back while subscribing, and that call can find the lens gone.
-  if (disposed) unsubscribe?.();
-  return { ended, dispose };
+  const start = (onFrame: () => void) => {
+    unsubscribe = surface.subscribeFrame?.(() => {
+      if (!ended()) onFrame();
+    });
+    if (disposed) unsubscribe?.();
+  };
+  return { ended, dispose, start };
 }
 
-/** The color under `aim`, and whether the aim is owed a sample: one it could not take yet, or, on a `framed` surface,
- *  one that waits for the frame showing it. Each member reports a change last of all, since the callback can aim
- *  again or dispose the model. */
 function createAimColor(
-  surface: LoupeSurface, aim: LoupeAim, framed: boolean, onChange?: (hex: string | null) => void,
+  surface: LoupeSurface, aim: LoupeAim, framed: boolean, ended: () => boolean, onChange?: (hex: string | null) => void,
 ) {
   let color: string | null = null;
-  let owed = false;
+  let sampledAt: LoupePoint | undefined;
+  let requested = aim.mode !== 'follow';
+  let sampling = false;
+  const latest = createLatest();
   const report = (hex: string | null) => {
     if (hex === color) return;
     color = hex;
     onChange?.(hex);
   };
-  /** Samples the aim, unless nothing can see it or the lens keeps its color. */
-  const sample = () => {
-    const at = aim.now();
+  const sample = (at = aim.now()) => {
     if (surface.hidden() || hides(surface, at)) return;
-    const hex = sampleNow(surface, at);
-    owed = false;
+    const mine = latest.take();
+    const wasSampling = sampling;
+    const wasRequested = requested;
+    requested = false;
+    sampling = true;
+    let hex: string | null;
+    try {
+      hex = sampleNow(surface, { x: at.x, y: at.y });
+    } catch (err) {
+      if (mine()) requested ||= wasRequested;
+      throw err;
+    } finally {
+      sampling = wasSampling;
+    }
+    if (!mine() || ended()) return;
+    sampledAt = at;
     report(hex);
   };
   return {
     get hex() { return color; },
-    report,
     sample,
-    /** Takes the sample the aim is owed, if the lens now lets it be seen. */
-    settle() { if (owed) sample(); },
-    /** Owes the aim a sample, taken now or on the frame that shows it. */
-    owe() {
-      owed = true;
+    settle() {
+      if (sampling || (!requested && !sampledAt)) return;
+      const at = aim.now();
+      if (requested || at.x !== sampledAt?.x || at.y !== sampledAt?.y) sample(at);
+    },
+    request() {
+      requested = true;
       if (!framed) sample();
+    },
+    forget() {
+      requested ||= sampledAt !== undefined || sampling;
+      sampledAt = undefined;
+      latest.drop();
+      report(null);
     },
   };
 }
@@ -232,7 +255,7 @@ function createAimColor(
  * Build the loupe's model over a surface. It holds the state a magnifier has —
  * aim, what it follows, factor, mode, color — and none of the drawing.
  */
-export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
+export function createLoupeModel(opts: LoupeModelOptions): LoupeModel & Required<Pick<LoupeModel, 'colorAt'>> {
   const { surface } = opts;
   let mode: LoupeMode = opts.mode ?? 'vector';
   const clamp = (n: number): number =>
@@ -241,14 +264,14 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
   let factor = clamp(opts.factor ?? 8);
   const aim = createLoupeAim(surface, opts.aimMode ?? 'follow');
   const framed = !!surface.subscribeFrame;
-  const color = createAimColor(surface, aim, framed, opts.onColorChange);
-  const life = createLoupeLife(surface, color.settle, opts.onDispose);
-  // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
-  if (aim.mode === 'pinned' && !life.ended()) color.owe();
+  const life = createLoupeLife(surface, opts.onDispose);
+  const color = createAimColor(surface, aim, framed, life.ended, opts.onColorChange);
+  life.start(color.settle);
+  if (!framed && aim.mode !== 'follow' && !life.ended()) color.settle();
 
   /** What the aim reads changed. */
   const aimed = () => {
-    color.owe();
+    color.request();
     if (!life.ended()) surface.changed();
   };
   /** Whether the model has ended. With no frames to say when the lens shows again, each call that finds it live
@@ -260,6 +283,15 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     return life.ended();
   };
   const refuses = (p: LoupePoint) => life.ended() || blind(surface, p);
+
+  const colorAt = (p?: LoupePoint): string | null => {
+    if (ended() || surface.hidden()) return null;
+    let at: LoupePoint | null = aim.now();
+    if (p) at = throughLens(surface, p, at, factor);
+    if (!at || hides(surface, at)) return null;
+    const hex = sampleNow(surface, at);
+    return life.ended() ? null : hex;
+  };
 
   return {
     get mode() { return mode; },
@@ -306,27 +338,23 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
       aimed();
     },
 
+    colorAt,
+
     pick(p) {
-      if (ended() || surface.hidden()) return null;
-      let at: LoupePoint | null = aim.now();
-      if (p) at = throughLens(surface, p, at, factor);
-      // The lens is part of the picture the surface presents: sampling under it
-      // reports the lens' own chrome as artwork.
-      if (!at || hides(surface, at)) return null;
-      const hex = sampleNow(surface, at);
+      const hex = colorAt(p);
       if (hex !== null) opts.onPick?.(hex);
       return hex;
     },
 
     sourceAt(p) {
-      if (life.ended() || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
+      if (ended() || surface.hidden() || !surface.covers(p)) return { x: p.x, y: p.y };
       const at = throughLens(surface, p, aim.now(), factor);
       return at && !surface.covers(at) ? at : null;
     },
 
     resample() {
       if (ended()) return;
-      if (surface.hidden()) color.report(null);
+      if (surface.hidden()) color.forget();
       else color.sample();
     },
 

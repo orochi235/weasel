@@ -184,11 +184,12 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         return report;
       }
       // Only the stacks are rebuilt: no op applies.
-      const report = env.restoring(() => engine.restore(snapshot, options));
-      if (!report.restored) return report;
-      // Read what the engine kept: a best-effort restore drops entries too malformed to walk.
-      restored.read();
-      notify();
+      const report = env.restoring(() => {
+        const result = engine.restore(snapshot, options);
+        if (result.restored) restored.read();
+        return result;
+      });
+      if (report.restored) notify();
       return report;
     },
   };
@@ -215,7 +216,16 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     prune: dropping<[number]>('history.prune', (t) => engine.prune(t)),
     switchBranch: dropping<[number]>('history.switchBranch', (id) => engine.switchBranch(id)),
     dropBranch: dropping<[number]>('history.dropBranch', (id) => engine.dropBranch?.(id)),
-    ...(engine.deferBranchLimit ? { deferBranchLimit: engine.deferBranchLimit } : {}),
+    ...(engine.deferBranchLimit ? {
+      deferBranchLimit: () => {
+        const release = engine.deferBranchLimit!();
+        return () => {
+          const before = engine.getVersion();
+          release();
+          if (engine.getVersion() !== before) notify();
+        };
+      },
+    } : {}),
     dropRedo: dropping('history.dropRedo', () => engine.dropRedo()),
     restore: methods.restoreHistory,
     // Reads forward to the engine, `version` included: it counts history
@@ -257,7 +267,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       };
     },
     resumeJournal: journals.resume,
-    activeJournal: () => env.activeJournal(),
+    activeJournal: journals.active,
     openJournals: journals.unclosed,
   };
   return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,

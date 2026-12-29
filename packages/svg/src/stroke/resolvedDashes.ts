@@ -1,7 +1,6 @@
 /** Every stroke's dash as `dashPattern` reads it, the rule the canvas and pdf follow. */
 import { dashPattern, type Stroke } from '@weasel-js/core';
-import { dashRunLength } from '@weasel-js/stroke';
-import { seatCutOf } from './seatCut';
+import { dashShaftLength } from '@weasel-js/stroke';
 import type { SvgInherits, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 
 /** `inherits` without `paint`: a leaf whose paint reads differently from its group's states its own. */
@@ -27,15 +26,15 @@ export function resolvedDash<T extends Pick<Stroke, 'dash' | 'width'> & { dashOf
   // Heads still draw, which a path's outline carries (`writesOutline`).
   if (pattern === 'non-finite') return headsDraw && hasHeads(stroke) ? stroke : null;
   if (pattern !== 'solid') return stroke;
-  const { dash: _dash, dashOffset: _offset, ...solid } = stroke;
+  const { dash: _dash, ...solid } = stroke;
   return solid as T;
 }
 
 function pathDashes(node: SvgPathNode): SvgPathNode {
   if (!node.stroke?.dash) return node;
-  // The canvas dashes the shaft its seated heads leave, not the line as authored.
-  const shaft = seatCutOf(node.path, node.stroke)?.path ?? node.path;
-  const stroke: SvgStroke | null = resolvedDash(node.stroke, dashRunLength(shaft), true);
+  const width = node.stroke.width;
+  const length = typeof width === 'number' ? dashShaftLength(node.path, node.stroke, width) : undefined;
+  const stroke: SvgStroke | null = resolvedDash(node.stroke, length, true);
   if (stroke === node.stroke) return node;
   const { stroke: _, inherits, ...rest } = node;
   const kept = withoutInherited(inherits, 'stroke');

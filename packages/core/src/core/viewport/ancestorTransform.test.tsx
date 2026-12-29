@@ -42,6 +42,15 @@ describe('a canvas under an ancestor scale of 0.5', () => {
     expect(result.current(140, 130)).toEqual([100, 100]);
   });
 
+  it('reports an override without measuring default conversion geometry', () => {
+    const element = document.createElement('canvas');
+    const ref = { current: element };
+    const { result } = renderHook(() => useClientToWorld(ref, () => [12, 34], { current: VIEW }));
+    const mapping: unknown[] = [];
+    expect(result.current(140, 130, (used) => mapping.push(used))).toEqual([12, 34]);
+    expect(mapping).toEqual([{ via: 'override', rect: null, view: null, fallback: false }]);
+  });
+
   it('places a node where the canvas draws it on screen', () => {
     const canvas = shownAt(document.createElement('canvas'), 0.5);
     const rect = sceneNodeClientRect({

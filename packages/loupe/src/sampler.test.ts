@@ -150,3 +150,13 @@ describe('canvasPixelSource', () => {
     expect(pixel).not.toHaveBeenCalled();
   });
 });
+
+it('reads every layer at the original point even when the caller moves it during a read', async () => {
+  const bottom = vi.fn(() => [0, 0, 255, 255]);
+  const sampler = createSampler([{ pixel: bottom }, { pixel: async () => [255, 0, 0, 128] }]);
+  const at = { x: 10, y: 20 };
+  const reading = sampler.rgba(at);
+  at.x = 30;
+  await reading;
+  expect(bottom).toHaveBeenCalledWith({ x: 10, y: 20 });
+});

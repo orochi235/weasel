@@ -10,7 +10,6 @@ import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type RectPose } from '@weas
 import { DEFAULT_CLUSTER_INSET } from './cluster';
 import { expandClusterEdges } from './clusterEdges';
 import { placeContainers, containerSpecs } from './dataContainerPlace';
-import { titleIdOf } from './containers/trait';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';
 import { clusterSpecs, resolveClusters, type ResolvedCluster } from './dataClusters';
 import { bodyLayoutOf } from './bodyRelayout';
@@ -262,9 +261,8 @@ function withThemeSizes(specs: DiagramSpec[], theme: DiagramSceneOptions['theme'
   if (theme === undefined && font !== undefined) return specs;
   const size = theme?.font.size ?? DEFAULT_FONT.fontSize;
   const labelBase = theme ? themeLabelStyle(theme).fontSize : labelStyleOf(DEFAULT_FONT).fontSize;
-  const titles = new Set(specs.filter((s) => s.data.diagram !== undefined && 'container' in s.data.diagram).map((s) => titleIdOf(String(s.id))));
   return specs.map((s) => {
-    if (s.data.text === undefined || titles.has(String(s.id)) || s.data.themeFontSize !== undefined) return s;
+    if (s.data.text === undefined || s.data.regionTitle === true || s.data.themeFontSize !== undefined) return s;
     const trait = s.data.diagram;
     return { ...s, data: { ...s.data, themeFontSize: trait !== undefined && 'label' in trait ? labelBase : size } };
   });

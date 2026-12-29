@@ -1,0 +1,2018 @@
+{
+ "area": "svg.stroke",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/stroke/alignedPathStroke.ts",
+  "packages/svg/src/stroke/cutStamp.ts",
+  "packages/svg/src/stroke/hugeStrokeBounds.bench.ts",
+  "packages/svg/src/stroke/midMarks.ts",
+  "packages/svg/src/stroke/openSubpathFill.ts",
+  "packages/svg/src/stroke/outlinedStroke.ts",
+  "packages/svg/src/stroke/resolvedDashes.ts",
+  "packages/svg/src/stroke/seatCut.ts",
+  "packages/svg/src/stroke/seatedHeads.ts",
+  "packages/svg/src/stroke/strokeOutlineSvg.ts",
+  "packages/svg/src/stroke/trimmedStroke.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5316948,
+   "minutes": 3.5838,
+   "at": "2026-12-26T23:06:55.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6008617,
+   "minutes": 4.292783333333333,
+   "at": "2026-12-26T23:11:52.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6480629,
+   "minutes": 4.6852833333333335,
+   "at": "2026-12-26T23:18:02.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5176674,
+   "minutes": 3.7207,
+   "at": "2026-12-26T23:23:04.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5409622999999999,
+   "minutes": 4.173483333333333,
+   "at": "2026-12-26T23:28:13.716Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Seating arrowheads shifts the coordinates of the shaft's bounds-relative paint.",
+   "where": "packages/svg/src/seatedHeads.ts:57 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "Serialize a path with a seated end marker and a stroke gradient with units=\"bounds\". The stroke is emitted on a shortened path with the same objectBoundingBox gradient, so the gradient ends at the shaft's cut instead of at its authored end. Trimmed strokes already resolve bounds-relative gradients against the uncut path for the same reason.",
+   "size": "function",
+   "cause": "shortened shaft reuses the original bounding-box paint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D54",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Dash density is decided before marker insets shorten the shaft.",
+   "where": "packages/svg/src/resolvedDashes.ts:34 (pathDashes)",
+   "severity": "low",
+   "scenario": "A 100-unit line with a 50-unit marker inset and dash array `[0.0008, 0.0008]` falls below the run limit along its 50-unit shaft. SVG tests against 100 units and emits a solid line while the canvas keeps the pattern.",
+   "size": "function",
+   "cause": "SVG measures the original path while canvas subtracts marker insets",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/resolvedDashes.ts",
+    "packages/svg/src/seatedHeads.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D159",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D23",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A seated head that consumes the whole shaft leaves the full stroke visible.",
+   "where": "packages/svg/src/seatedHeads.ts:44 (cutShaft)",
+   "severity": "medium",
+   "scenario": "A short line with an end arrow whose inset exceeds its length should draw the arrow and no shaft. trimPathEnds returns null and withSeatedHeads emits the original stroked line with the marker.",
+   "size": "function",
+   "cause": "a fully consumed shaft is treated as an uncut shaft",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/seatedHeads.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D160",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D24",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Seating markers moves a bounds-relative stroke gradient.",
+   "where": "packages/svg/src/seatedHeads.ts:58 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "An open diagonal path uses a bounds-relative gradient from its original start to end. Seating its end marker shortens the SVG geometry while leaving the gradient in object bounding box units, so the gradient's final color arrives at the cut point. The original path bounds should still place the gradient.",
+   "size": "function",
+   "cause": "bounds-relative paint is carried to the cut shaft without resolving its bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D161",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D25",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Fixed-angle seated markers shift along the head angle instead of the shaft tangent.",
+   "where": "packages/svg/src/seatedHeads.ts:57 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "On a horizontal shaft with a fixed 90-degree end marker and a positive inset, the canvas seats the anchor along the shaft and rotates the head about that anchor. SVG moves the reference point in the marker's rotated coordinates, offsetting the head vertically from the shortened endpoint.",
+   "fix": [
+    "packages/svg/src/markerDefs.ts",
+    "packages/svg/src/seatedHeads.ts"
+   ],
+   "size": "design",
+   "cause": "a seated marker's reference-point displacement assumes its angle follows the shaft",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D163",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D30",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Cutting a shaft for an end marker removes mid markers on the cut segment.",
+   "where": "packages/svg/src/seatedHeads.ts:58 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "A polyline goes from x=0 to a corner at x=90 and then to an endpoint 10 units away. An end head with an inset of 15 consumes the last segment and the corner. The kit still draws the mid marker at the authored corner, while SVG drops it because the shortened shaft no longer has that vertex.",
+   "size": "design",
+   "cause": "the same shortened geometry is used for shaft ink and mid-marker sites",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/seatedHeads.ts",
+    "packages/svg/src/serialize.ts",
+    "packages/svg/src/markerDefs.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D164",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D32",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Splitting a path assigns vertex widths to the wrong anchors.",
+   "where": "packages/svg/src/openSubpathFill.ts:94 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Export a path with two open two-anchor subpaths, an end marker, and vertex widths `[1, 2, 10, 20]`. The marker forces separate paths, each retaining the full width list. The second outline indexes its first anchor at zero and takes the first subpath's width instead of 10.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts"
+   ],
+   "size": "function",
+   "cause": "per-anchor stroke data copied without remapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D270",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D38",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D199",
+       "sightings": [],
+       "from": {
+        "area": "svg.paintServers",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D4",
+        "sightings": [
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Splitting a path changes the bounds used to position its object-bounding-box gradient.",
+   "where": "packages/svg/src/openSubpathFill.ts:78 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Serialize a path with a closed triangle at x=0–20 and an unfilled open subpath at x=80–100, with a horizontal bounds gradient. The fill moves to a path containing only the triangle, so SVG spreads the entire gradient across x=0–20 instead of using the original path's x=0–100 bounds.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "geometry split changes the paint frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D271",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D200",
+       "sightings": [],
+       "from": {
+        "area": "svg.paintServers",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D5",
+        "sightings": [
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A trimmed path loses its ID when SVG export wraps it in a group.",
+   "where": "packages/svg/src/openSubpathFill.ts:101 (drawsAsGroup)",
+   "severity": "medium",
+   "scenario": "Serialize a named filled path with a partially trimmed stroke. The trim prepass splits its fill and stroke into a group before serialization reads the node ID. The group omits that ID, leaving the entire exported result unnamed.",
+   "size": "line",
+   "cause": "replacement group copies presentation but omits ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D272",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D40",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D202",
+       "sightings": [],
+       "from": {
+        "area": "svg.paintServers",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D28",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Splitting a stroke can change which subpath paints on top.",
+   "where": "packages/svg/src/openSubpathFill.ts:113 (withFill)",
+   "severity": "low",
+   "scenario": "The first subpath is an open line crossing a later closed subpath, and only the closed subpath fills. With markers and a translucent stroke, the code moves the closed stroke ahead of the open one to put its fill underneath. The closed stroke now paints before the open stroke, reversing the overlap of the strokes and their markers. A separate fill under both would preserve stroke order.",
+   "size": "function",
+   "cause": "moving the fill host also moves its stroke",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D273",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D41",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D203",
+       "sightings": [],
+       "from": {
+        "area": "svg.paintServers",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D31",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An inherited fill can paint a path whose open geometry should remain unfilled.",
+   "where": "packages/svg/src/openSubpathFill.ts:89 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Export an open triangular path with open-subpath fill disabled and a fill inherited from its group. This function replaces the leaf paint with `none` but retains the fill-inheritance flag. The serializer removes the explicit `fill=\"none\"` because of the flag, so SVG implicitly closes the path and fills the triangle with the group's paint.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "rewritten fill keeps stale inheritance flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D274",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "svg.smil",
+       "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+       "id": "D204",
+       "sightings": [],
+       "from": {
+        "area": "svg.paintServers",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D36",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Splitting an outlined stroke erases zero-length subpaths reached by its trim",
+   "where": "packages/svg/src/openSubpathFill.ts:131 (trimOnPart)",
+   "severity": "medium",
+   "scenario": "Export a polygon path with a closed triangle followed by a zero-length open line, openFill set to none, a visible fill, and a round-cap variable-width stroke with trim: {}. The closed fill and open stroke are split. The renderer includes adjacent zero-length runs at a covered trim boundary, but the open part's length interval cannot satisfy hi > lo, so it gets NOTHING_DRAWN and loses the dot.",
+   "size": "function",
+   "cause": "positive-length intersection discards reached dots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D277",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D50",
+      "sightings": [
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Splitting a marked stroke paints overlapping shafts twice",
+   "where": "packages/svg/src/openSubpathFill.ts:109 (strokeParts)",
+   "severity": "medium",
+   "scenario": "Export one path made of two crossing open subpaths with a half-opacity stroke and an end arrow. Each subpath becomes a separate SVG path with its own stroke opacity, darkening the crossing. A single stroke paints its combined shaft region at the specified opacity.",
+   "fix": [
+    "packages/svg/src/serialize.ts",
+    "packages/svg/src/strokeOutlineSvg.ts"
+   ],
+   "size": "design",
+   "cause": "marker placement lowers the shaft to independently composited strokes",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D278",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D53",
+      "sightings": [
+       7,
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Splitting a path strips the explicit no-fill from its first stroke piece, so an inherited fill can paint it",
+   "where": "packages/svg/src/openSubpathFill.ts:192 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Serialize a child with inherits.fill=true under a group with a red fill. Give the child two open triangular subpaths, an open-subpath fill policy of none, and an end marker so the exporter splits the stroke. The synthetic group's first stroke path has fill=none, but the original leaf's inherited fill is still passed to fitLeafXml, which removes fill=none. The enclosing red fill then paints the first open triangle, which should be transparent.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "line",
+   "cause": "original leaf fill inheritance applied to a synthetic group's first child",
+   "confidence": "sure",
+   "recurs": "D42",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D279",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D58",
+      "sightings": [
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Splitting a path can lose the original bounding box used to position a gradient it inherits.",
+   "where": "packages/svg/src/openSubpathFill.ts:190 (pathAsSvgDraws)",
+   "severity": "medium",
+   "scenario": "Serialize a group with a bounds-relative gradient fill and a child inheriting it whose polygon combines a first open triangular subpath and a second closed one, with open-subpath fill disabled and an end marker. Export emits a closed fill-only path and separate stroke paths. framedOn sets the fill-only path to the gradient in the original whole-path box, but nodeXml passes the original fill inheritance flag to fitLeafXml for the generated group. The fit removes the first path's explicit gradient and restores the ancestor's box-relative gradient in the smaller closed path's box.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "line",
+   "cause": "original fill inheritance retained across grouped lowering",
+   "confidence": "sure",
+   "recurs": "D39",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D280",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D59",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Projecting a trim onto each part measures the entire path again every time.",
+   "where": "packages/svg/src/openSubpathFill.ts:131 (trimOnPart)",
+   "severity": "medium",
+   "scenario": "Export a marked, trimmed compound path containing many disconnected segments, such as a diagram imported as one path. Every emitted subpath recomputes the full trim resolution, splits the original path again and measures all subpaths again. Preparation grows quadratically even when each emitted part selects one simple segment.",
+   "size": "function",
+   "cause": "whole-path trim measurements rebuilt per piece",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D281",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D60",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An outline with private markers can lose the stroke on reimport",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:167 (withOutlinedStroke)",
+   "severity": "medium",
+   "scenario": "Round-trip a path carrying an outer-aligned stroke with `paint: { kind: 'none' }` and a registered marker that has its own solid paint. Export hides the marker in the private namespace. On import, readStroke sees no public marker and returns undefined for the none paint. The early return then drops the private marker and the entire stroke.",
+   "fix": [
+    "packages/svg/src/parse.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "size": "function",
+   "cause": "public stroke filtering precedes private marker restoration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D6",
+     "sightings": [
+      1,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A nonfinite dash becomes a solid shaft after an SVG round trip",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:76 (outlinedStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Export a visible stroke with `dash: [Infinity, 4]` and a registered arrowhead. The outline draws just the head as intended, but the original path carries the nonfinite dash in the SVG dash attribute. The property reader rejects that attribute when the SVG is reopened, leaving the restored positive-width stroke solid.",
+   "fix": [
+    "packages/svg/src/strokeAttrs.ts"
+   ],
+   "size": "function",
+   "cause": "special dash state stored only as an invalid SVG dash list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D7",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Outlined strokes repaint fixed-color marker heads in the shaft color",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:117 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Export a blue variable-width path whose arrowhead is registered with a red solid fill. The outline merges the shaft and the head into one path and paints all of it blue. The original path's marker reference is private, so the native SVG marker cannot supply the red fill. The exported shaft should stay blue and the head red.",
+   "fix": [
+    "packages/svg/src/serialize.ts",
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "shaft and marker geometry merged before applying distinct paints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An outlined non-scaling stroke scales with its SVG",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:117 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Export an inner-aligned stroke with width `{ px: 4 }` and display the SVG at twice the size specified by its viewBox. The filled outline doubles to eight screen pixels. The `non-scaling-stroke` attribute remains on the zero-width source path and cannot preserve the visible outline's screen-pixel width.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "screen-space stroke baked as user-space fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Outlined strokes lose their trim when the SVG is reopened",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:72 (outlinedStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Save a stroke with per-vertex widths and trim from 25% to 75%. The generated outline draws the trimmed span, but the original path remains whole and its private attributes omit the trim. Reopening discards the outline and restores a stroke along the full path.",
+   "size": "function",
+   "cause": "trim omitted from outline round-trip metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D20",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A missing per-vertex width shifts later widths onto earlier anchors",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:80 (outlinedStrokeAttrs)",
+   "severity": "medium",
+   "scenario": "Export a three-anchor path with vertexWidths [2, , 8] and a fallback width of 4. The renderer uses widths 2, 4, 8, but Array.map skips the hole, writing \"2  8\". The reader splits on runs of whitespace and restores [2, 8], giving reopened widths 2, 8, 4.",
+   "size": "line",
+   "cause": "sparse entries serialized without an unset token",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D24",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Outlined marker geometry is given a stroke whose paint has been stripped",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:97 (kitStroke)",
+   "severity": "low",
+   "scenario": "Register a marker whose path callback selects its geometry using `ctx.stroke.paint` and attach it to a painted path with vertex widths. The outline calls the callback with a geometry-only stroke. It can draw the wrong head or throw when accessing the paint that was present on the original stroke.",
+   "size": "function",
+   "cause": "paint omitted from marker callback context",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D26",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Converting a stroke to an outline shifts its bounds-relative gradient stops.",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:116 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Serialize a rect with a wide outer stroke and a gradient in bounds units. The generated outline has a larger bounding box than the rect, and the same gradient reference now resolves against that larger box. Painting the stroke should keep the gradient aligned to the authored path bounds.",
+   "fix": [
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "the replacement geometry changes the gradient's reference box",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D63",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Trimmed pixel-unit dashes take their phase from the unscaled path length",
+   "where": "packages/svg/src/trimmedStroke.ts:58 (strokeRuns)",
+   "severity": "medium",
+   "scenario": "Export a 100-unit horizontal path inside a scale(2) group with a pixel-width stroke, dash pattern [10, 10], and trim starting at 0.15. Its non-scaling dash pattern should advance by 30 units before the cut in the SVG viewport. The exporter supplies 15 as the phase, so the first visible dash starts at a different position.",
+   "fix": [
+    "packages/svg/src/serialize.ts",
+    "packages/svg/src/strokeAttrs.ts"
+   ],
+   "size": "design",
+   "cause": "trim phase measured in local coordinates and used with viewport-unit dashes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D18",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Marked outlined strokes restart a global trim in each subpath instead of trimming across the whole path",
+   "where": "packages/svg/src/trimmedStroke.ts:25 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Export a variable-width stroke with an end marker on two open line subpaths of the same length, using trim.start=0.5. The intended trim leaves the second line whole and drops the first. The outline bypass leaves the trim on the compound path, and pathAsSvgDraws then copies it onto both marker-bearing subpaths. Both lines are drawn from their halfway points.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "compound trim deferred past per-subpath splitting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D26",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Outlined trimmed strokes reopen on import with the entire stroke visible, losing the trim",
+   "where": "packages/svg/src/trimmedStroke.ts:25 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Export an open variable-width stroke on a single line with trim.start=0.5 and import the result. The visible outline shows half the line, but the original path is emitted whole with no trim metadata. The importer discards the drawn outline and restores the stroke from the whole path, so the hidden half reappears.",
+   "fix": [
+    "packages/svg/src/strokeOutlineSvg.ts"
+   ],
+   "size": "function",
+   "cause": "outline-only trim is absent from the editable SVG representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D27",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A trimmed stroke loses its ID when split from the fill.",
+   "where": "packages/svg/src/trimmedStroke.ts:39 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Serialize an identified filled path with a trimmed stroke and a decoration for its id. Lowering emits separate fill and stroke paths in a group. The group copies the metadata and opacity but omits the id, so it cannot be addressed or decorated.",
+   "fix": [
+    "packages/svg/src/openSubpathFill.ts",
+    "packages/svg/src/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "id omitted when replacing a path with a group",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D24",
+      "sightings": [
+       2,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An explicit full stroke trim makes a filled path fail animated path export",
+   "where": "packages/svg/src/trimmedStroke.ts:32 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Export a filled, solid-stroked closed path with a `d` animation and trim `{ start: 0, end: 1 }`. The full trim produces the same stroke geometry, but the helper splits fill and stroke into separate elements. The animation planner's one-path check then drops the geometry track, which exports with the trim omitted.",
+   "size": "function",
+   "cause": "full-span trim lowered as a geometry split",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D55",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Non-scaling dash phase is measured on the wrong rounded corner under an uneven scale",
+   "where": "packages/svg/src/trimmedStroke.ts:64 (phasedForRoot)",
+   "severity": "medium",
+   "scenario": "Serialize a polygon with a round corner, a dashed pixel-width stroke, and a trim starting inside the rounded corner, under a group with transform scale(2,1). The cut is taken from the locally resolved corner, which SVG stretches with the group. The phase is instead measured on a corner regenerated after the transform with a radius multiplied by the mean scale. The analogous curve position and its distance from the run start differ, so the trimmed dash pattern jumps relative to the same untrimmed stroke.",
+   "fix": [
+    "packages/svg/src/trimmedStroke.ts"
+   ],
+   "size": "function",
+   "cause": "corner specifications transformed before expansion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D60",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Trimmed rotated paths can inherit an ancestor's fill instead of their resolved fill",
+   "where": "packages/svg/src/trimmedStroke.ts:38 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Serialize a rotated filled path with a trimmed stroke and inherits.fill set. The one-child shortcut strips inheritance, but the grouped path passes the original node to drawsAsGroup, which marks the fill child as inheriting again. When the resolved fill is a box-relative gradient that differs from the enclosing group's serialized gradient frame, the child uses the group's gradient rather than stating its resolved fill.",
+   "size": "line",
+   "cause": "original inheritance reused when grouping",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_5",
+    "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+    "id": "D63",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Export loses the option that disables the varying-width bevel fallback",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:249 (withOutlinedStroke)",
+   "severity": "medium",
+   "scenario": "Round-trip a path with unequal vertex widths and `varyingWidthJoinThreshold: Infinity`, the setting exercised in packages/stroke/src/tessellate/stroke.test.ts. Export writes Infinity, but import discards it and restores the default threshold, so a join that stayed mitered can become beveled.",
+   "size": "line",
+   "cause": "finite-only read of a supported sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D71",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Unwrapping an outlined stroke also removes the wrapper's clip",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:205 (unwrapStrokeGroup)",
+   "severity": "medium",
+   "scenario": "Export a translucent variable-width path, then set `clip-path=\"url(#crop)\"` on its generated group in an SVG editor. The group renders the clipped fill and outline in SVG. Import resolves the clip into the group, then returns only the child and multiplied opacity, so the path renders outside the clip.",
+   "size": "function",
+   "cause": "group unwrapped despite remaining group semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D75",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An outlined marker callback sees a different opacity from the kit renderer",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:142 (kitStroke)",
+   "severity": "medium",
+   "scenario": "Register a marker whose path callback varies its geometry with `stroke.paint?.opacity`, using the same callback interface exercised in strokeOutlineSvg.roundTrip.test.ts. Export a variable-width path with opaque red paint and `stroke.opacity: 0.4`. The shaft uses 0.4 and kit lowering supplies 0.4 to the callback, but outline export passes the paint without the override, so its marker geometry differs.",
+   "size": "function",
+   "cause": "stroke opacity override omitted from marker input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D76",
+     "sightings": [
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An outlined stroke at zero width can still paint a solid marker",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:190 (ownPaintHeads)",
+   "severity": "medium",
+   "scenario": "Serialize a path with a nib, width 0, and a registered end marker with an explicit positive size and its own solid fill. strokeToPath and the renderer gate drawing on positive stroke width, but ownPaintHeads calls markerHeads with zero width and the explicit-size head still appears in the SVG.",
+   "size": "line",
+   "cause": "independent marker pass omits stroke visibility gate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D89",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An outlined marker with its own paint loses even-odd holes",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:171 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Register a marker whose polygon is a pair of concentric, same-winding closed contours with `fillRule: 'evenodd'` and whose fill is red. Export a nib stroke carrying that marker. The separate red head is serialized as a path without its fill rule, so the default nonzero rule fills the hole.",
+   "size": "line",
+   "cause": "outline element emission omits the geometry's fill rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D90",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Outlined marker gradients stay aligned to the document instead of turning with the marker",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:190 (ownPaintHeads)",
+   "severity": "medium",
+   "scenario": "Give an auto-oriented arrow its own left-to-right object-box gradient and use it on a vertical nib stroke. The exporter gives the positioned head's path a gradient resolved against its final axis-aligned box. Red to blue still runs horizontally. The renderer resolves the gradient against the unplaced head and then turns it with the arrow.",
+   "size": "function",
+   "cause": "own marker paint is serialized after flattening the marker placement into its geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D92",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A marker's own fill covers the inner half of its line-painted outline",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:175 (strokeOutlineXml)",
+   "severity": "medium",
+   "scenario": "Export a blue nib stroke with an arrow that has an opaque red fill and a blue outline whose paint is `'line'`. The blue outline is unioned into the shaft and emitted before the red fill, which covers the inner half of the ring. The renderer draws the red fill first and then the full blue ring.",
+   "size": "function",
+   "cause": "grouping marker parts by paint changes their draw order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D93",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A marker outline's gradient uses the ring's expanded box instead of the head's box",
+   "where": "packages/svg/src/strokeOutlineSvg.ts:193 (ownPaintHeads)",
+   "severity": "low",
+   "scenario": "Export a horizontal nib stroke with an arrow whose thick outline uses its own object-box gradient. The gradient is attached to the expanded ring path and its stops are distributed over the ring's larger box. The renderer resolves that same gradient against the head before its outline is expanded, so the colors reach different positions even without a rotation.",
+   "size": "function",
+   "cause": "outlining the marker changes the paint's reference geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D96",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The huge stroke bounds benchmark command points to a nonexistent file",
+   "where": "packages/svg/src/stroke/hugeStrokeBounds.bench.ts:6 (file header)",
+   "severity": "low",
+   "scenario": "Run the header's command from the repository root → tsx looks for packages/svg/src/hugeStrokeBounds.bench.ts and fails before measuring anything. The benchmark is under packages/svg/src/stroke/.",
+   "size": "line",
+   "cause": "stale benchmark path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stroke/hugeStrokeBounds.bench.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A screen-width aligned stroke treats unfilled open contours as filled",
+   "where": "packages/svg/src/stroke/alignedPathStroke.ts:34 (alignedPathCopyXml)",
+   "severity": "medium",
+   "scenario": "Export an open triangle with `openFill: 'none'` and a solid inner stroke of width `{ px: 4 }` → the clip implicitly closes the triangle and shows an inner ribbon. The kit clips against the path's filled region, which is empty. An outer stroke on the same path also loses the part inside that triangle.",
+   "size": "function",
+   "cause": "clip and mask ignore the path's open-fill rule",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stroke/alignedPathStroke.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Zooming out crops a non-scaling outer stroke at its mask boundary",
+   "where": "packages/svg/src/stroke/alignedPathStroke.ts:44 (alignedPathCopyXml)",
+   "severity": "medium",
+   "scenario": "Export a 10 × 10 rectangle with a 4px outer stroke under a group scaled to 0.1 → the mask's 28 local units of padding reach only 2.8 screen pixels beyond the path at a 1:1 root viewport. The outer 1.2 pixels of the stroke disappear at the mask edge.",
+   "size": "design",
+   "cause": "finite local-space mask padding for a screen-space stroke",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stroke/alignedPathStroke.ts",
+    "packages/svg/src/write/serialize.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Trimmed rounded corners can acquire two mid markers",
+   "where": "packages/svg/src/stroke/trimmedStroke.ts:49 (withTrimDrawn)",
+   "severity": "medium",
+   "scenario": "Export an open polyline with one rounded interior corner, an opaque mid marker and a trim that cuts the first straight segment but includes the whole corner → the cut path has a vertex at each end of the rounding and no corner metadata. The SVG writes a mid marker at both vertices, while the renderer draws one at the midpoint of the rounded corner.",
+   "fix": [
+    "packages/svg/src/stroke/midMarks.ts",
+    "packages/svg/src/write/pathForm.ts",
+    "packages/svg/src/stroke/trimmedStroke.ts",
+    "packages/svg/src/stroke/outlinedStroke.ts"
+   ],
+   "size": "design",
+   "cause": "geometric trim discards authored anchor provenance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Trim-split copies lose the source ID used for decoration",
+   "where": "packages/svg/src/stroke/openSubpathFill.ts:126 (drawsAsGroup)",
+   "severity": "medium",
+   "scenario": "Export a copied path carrying `id` and `copyOf`, with visible fill and a partially trimmed stroke, and a serializer decoration keyed by the source ID → trim creates a group before serialization and transfers only the copy's ID. The decoration lookup falls through without the source ID, so the copy misses the source's decoration.",
+   "size": "line",
+   "cause": "generated group drops copyOf",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stroke/openSubpathFill.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A seated arrow cuts the wrong length from a non-scaling shaft",
+   "where": "packages/svg/src/stroke/seatCut.ts:28 (seatCutOf)",
+   "severity": "medium",
+   "scenario": "Export an open line with width `{ px: 2 }` and the built-in unsized arrow at its end inside a group scaled 2× → the shaft loses six local units, or 12 screen pixels, while the kit places the arrow's back six screen pixels from the authored end. The cut already disagrees at the document's nominal viewport size.",
+   "fix": [
+    "packages/svg/src/write/pathForm.ts",
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/stroke/seatCut.ts",
+    "packages/svg/src/stroke/seatedHeads.ts"
+   ],
+   "size": "design",
+   "cause": "screen-width inset applied to local path geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A cut shaft can inherit the unseated marker definition",
+   "where": "packages/svg/src/stroke/seatedHeads.ts:47 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "Parse a group that supplies a solid stroke and the built-in arrow as its end marker, with an open unfilled child line inheriting that stroke, then export it → seating shortens the line but leaves `inherits.stroke` set when the paint is solid. The writer removes the child's seated marker reference and the group supplies the tip-anchored definition, placing the arrow's tip at the cut instead of putting its back there.",
+   "size": "function",
+   "cause": "changed marker placement keeps stroke inheritance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/stroke/seatedHeads.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Inside-aligned dashed rectangles measure dashes on a different perimeter",
+   "where": "packages/svg/src/stroke/alignedPathStroke.ts:34 (alignedPathCopyXml)",
+   "severity": "medium",
+   "scenario": "Export a 40 × 30 rectangle with a 6px inner stroke, miter joins, and dash pattern `[5, 5]`, at a 1:1 viewport → SVG follows the 40 × 30 perimeter and clips the ribbon. The renderer dashes a 34 × 24 centerline inset by 3px, so both the dash endpoints and the phase on successive sides differ.",
+   "size": "design",
+   "cause": "aligned copy only implements the clipping algorithm",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/stroke/alignedPathStroke.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Moving mid markers to a carrier reverses their paint order with the end marker",
+   "where": "packages/svg/src/stroke/seatedHeads.ts:43 (withSeatedHeads)",
+   "severity": "medium",
+   "scenario": "Put a red mid marker on the final bend of an open shaft and a blue seated end marker close enough to overlap it → the kit paints the blue end marker on top. SVG paints the end marker with the cut shaft, then paints the red marker over it on the following carrier.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/stroke/outlinedStroke.ts",
+    "packages/svg/src/stroke/strokeOutlineSvg.ts"
+   ],
+   "size": "design",
+   "cause": "mid carrier always follows the shaft and its end marker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Dash normalization measures a multi-subpath stroke before its heads shorten it",
+   "where": "packages/svg/src/stroke/resolvedDashes.ts:37 (pathDashes)",
+   "severity": "low",
+   "scenario": "Export a compound path of 1,010 open strokes of length 100 with width 2, an end arrow, and dash pattern `[1, 1]` → the export sees length 101,000 and normalizes the dash to solid because seatCutOf declines a compound path. The renderer shortens each by the arrow's six-unit inset, leaving total length 94,940, so its dash budget keeps the pattern.",
+   "size": "function",
+   "cause": "single-subpath seat calculation reused for whole-path dash budgeting",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stroke/resolvedDashes.ts",
+    "packages/svg/src/stroke/seatCut.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "A removed mid-marker registration can make a rounded path fully opaque",
+   "where": "packages/svg/src/stroke/midMarks.ts:19 (midsNeedOwnPath)",
+   "severity": "medium",
+   "scenario": "Export a rounded elbow with node opacity 0.4 after its custom mid marker has been deregistered → the presence of the marker key selects a separate carrier and defers opacity to a wrapper. Marker placement skips the unknown key, so no carrier or wrapper is written and the elbow draws at full opacity. Only the missing marker should disappear.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "opacity placement depends on a carrier that may be empty",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Rounded-corner mid markers multiply after an SVG round trip",
+   "where": "packages/svg/src/stroke/midMarks.ts:19 (midsNeedOwnPath)",
+   "severity": "medium",
+   "scenario": "Export an untrimmed path with one rounded interior corner and a mid arrow, import it, and export again → the first export draws one arrow on a separate carrier. Import discards that carrier and restores markerMid on the corner-expanded path. The second export no longer recognizes a cut corner and attaches arrows to both curve endpoints.",
+   "fix": [
+    "packages/svg/src/stroke/midMarks.ts",
+    "packages/svg/src/stroke/strokeOutlineSvg.ts",
+    "packages/svg/src/write/serialize.ts",
+    "packages/svg/src/read/parseLeaf.ts"
+   ],
+   "size": "design",
+   "cause": "the private marker reference survives but its authored placement information does not",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The mid-marker carrier can lose its tangent at translated coordinates",
+   "where": "packages/svg/src/stroke/midMarks.ts:36 (midSitesPath)",
+   "severity": "low",
+   "scenario": "Use PathBuilder to place a small rounded elbow around (100000000, 100000000), for example in a locally zoomed map, with a mid arrow at a roughly 45-degree turn → the original path's origin preserves local detail. The carrier forces a zero origin, so Float32 storage rounds the one-unit lead and tail into the same point as the marker site, losing the intended orientation and moving the site.",
+   "fix": [
+    "packages/svg/src/stroke/midMarks.ts"
+   ],
+   "size": "function",
+   "cause": "forced zero origin on a path built from world coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A rounded path can draw inherited mid markers both on its shaft and on its carrier",
+   "where": "packages/svg/src/stroke/strokeOutlineSvg.ts:259 (privateMidMarker)",
+   "severity": "medium",
+   "scenario": "A rounded path takes its stroke, including markerMid, from a parent SvgGroupNode → the shaft moves its own marker-mid into the private namespace, and its inheritance flag remains active. The parent's SVG marker-mid therefore applies to the shaft's expanded corner vertices while the carrier draws the intended marker separately.",
+   "fix": [
+    "packages/svg/src/stroke/strokeOutlineSvg.ts",
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "line",
+   "cause": "moving the attribute to the private namespace does not cancel inherited marker-mid",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An outer pixel-aligned stroke can disappear when its gradient has a zero-height bounding box",
+   "where": "packages/svg/src/stroke/alignedPathStroke.ts:35 (alignedPathCopyXml)",
+   "severity": "medium",
+   "scenario": "Export a horizontal line with a 4-pixel outer stroke and a bounds-relative linear gradient running left to right → the copy retains the objectBoundingBox paint server, which SVG ignores on the line's zero-height geometry. Weasel resolves that gradient along the line and paints the outer stroke across its full ribbon.",
+   "fix": [
+    "packages/svg/src/stroke/alignedPathStroke.ts",
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "the non-scaling copy bypasses paint conversion on degenerate bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Translucent mid markers darken the stroke at rounded corners",
+   "where": "packages/svg/src/stroke/outlinedStroke.ts:43 (strokedInParts)",
+   "severity": "medium",
+   "scenario": "Export a single rounded elbow with a mid arrow painted in the line's semitransparent RGBA color → the writer puts the shaft and marker carrier in separate SVG paths, so their overlapping ink composites twice. The renderer unions the line-painted arrow with the shaft before applying that color.",
+   "fix": [
+    "packages/svg/src/stroke/outlinedStroke.ts"
+   ],
+   "size": "function",
+   "cause": "the split-stroke test omits the separate mid-marker carrier",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A normalized solid dash loses the dash offset an animation can use",
+   "where": "packages/svg/src/stroke/resolvedDashes.ts:30 (resolvedDash)",
+   "severity": "low",
+   "scenario": "Serialize a stroke with `dash: []` and `dashOffset: 3` and decorate its id with an animation of `stroke-dasharray` → the animated pattern starts at offset 0. The equivalent solid stroke declared without `dash` retains offset 3, which the writer explicitly supports for dash animations.",
+   "size": "line",
+   "cause": "solid normalization removes the independent phase",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Mid markers on an auxiliary path lose the line's stroke opacity",
+   "where": "packages/svg/src/stroke/strokeOutlineSvg.ts:268 (strokeMarksXml)",
+   "severity": "medium",
+   "scenario": "Export a rounded elbow with black stroke paint, `stroke.opacity: 0.5`, and a default line-painted mid dot → the shaft is translucent, but the dot's marker definition paints with `context-stroke`, which resolves the black paint without the referencing element's separate stroke-opacity. The dot is opaque where the renderer uses the translucent line paint.",
+   "fix": [
+    "packages/svg/src/references/markerDefs.ts",
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "design",
+   "cause": "the marker carrier has no separate channel for line-paint opacity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Mid-marker carriers change the coordinate frame of box-relative stroke paint",
+   "where": "packages/svg/src/stroke/strokeOutlineSvg.ts:267 (strokeMarksXml)",
+   "severity": "medium",
+   "scenario": "Put a line-painted mid marker on the rounded elbow of a long path with a box-relative horizontal gradient. The writer supplies the same gradient reference to a short synthetic path around the elbow, so SVG's context-stroke samples the gradient in that carrier's bounds. The kit samples it in the original path's frame.",
+   "fix": [
+    "packages/svg/src/write/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "box-relative paint copied onto geometry with different bounds",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A translucent trim with no markers can unnecessarily bake a screen width",
+   "where": "packages/svg/src/stroke/outlinedStroke.ts:20 (strokeRunsOf)",
+   "severity": "medium",
+   "scenario": "Trim a compound path starting at its first closed subpath and ending midway through its following open subpath. Use a translucent 4px stroke with neither dashes nor markers. Both runs can share one native non-scaling stroke, but byClosed forces a split on their source closure alone. writesOutlineOn then bakes the width into an outline, which scales with the SVG.",
+   "fix": [
+    "packages/svg/src/stroke/outlinedStroke.ts"
+   ],
+   "size": "line",
+   "cause": "run splitting checks source closure without checking for end markers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "svg.smil",
+  "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+  "reviewAt": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008716799999999999,
+    "minutes": 0.14726666666666666,
+    "at": "2026-12-06T01:42:33.718Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.6600152,
+    "minutes": 4.743033333333334,
+    "at": "2026-12-06T01:47:19.539Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 34
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5376943999999999,
+    "minutes": 3.1711666666666662,
+    "at": "2026-12-06T01:50:30.162Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 25
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7962764,
+    "minutes": 4.9737,
+    "at": "2026-12-06T01:55:28.955Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.7666316,
+    "minutes": 4.433216666666667,
+    "at": "2026-12-06T01:59:55.290Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 38
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5667384,
+    "minutes": 2.98625,
+    "at": "2026-12-06T02:02:56.267Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 33
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7586520000000001,
+    "minutes": 2.262016666666667,
+    "at": "2026-12-24T00:22:17.641Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6918907999999999,
+    "minutes": 2.2483833333333334,
+    "at": "2026-12-24T00:24:39.943Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.8376519,
+    "minutes": 2.257,
+    "at": "2026-12-24T00:26:59.036Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 1.2620606,
+    "minutes": 4.9379333333333335,
+    "at": "2026-12-24T00:32:09.911Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 19
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.8676303000000001,
+    "minutes": 2.8580833333333335,
+    "at": "2026-12-24T00:35:07.774Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.9051098000000001,
+    "minutes": 3.2356166666666666,
+    "at": "2026-12-24T00:38:29.605Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   }
+  ],
+  "after": 12,
+  "lines": 5052
+ },
+ "reviewAt": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+   "kept": 1
+  }
+ ],
+ "lines": 986
+}

@@ -1,3 +1,4 @@
+import { normalizeCssColorText } from './cssColorText';
 import { getOwn } from '@weasel-js/registry';
 import { linearToSrgb, oklabToSrgbClipped, oklchToOklab } from './colorSpaces';
 import { hslToSrgb } from './hsl';
@@ -52,7 +53,7 @@ const CACHE = new Map<string, [number, number, number, number] | null>();
 const CACHE_MAX = 1024;
 
 function parseColorUncached(input: string): [number, number, number, number] | null {
-  const s = input.trim();
+  const s = normalizeCssColorText(input).trim();
   if (s.startsWith('#')) return parseHexOrNull(s);
 
   const lower = s.toLowerCase();

@@ -212,3 +212,16 @@ describe('the loupe copy', () => {
     expect(refused).toEqual([]);
   });
 });
+
+it('peeks until both physical keys bound to Shift have ended', () => {
+  const states: boolean[] = [];
+  const peek = createLoupeActions({ ...input, setPeeking: (value) => states.push(value) }, 'Shift')
+    .find((action) => action.id === LOUPE_PEEK_ID);
+  if (peek?.invoker?.timing !== 'ongoing') throw new Error('peek is not ongoing');
+  const left = peek.invoker.start({} as never, {});
+  const right = peek.invoker.start({} as never, {});
+  left?.onEnd?.({} as never, 'commit');
+  expect(states.at(-1)).toBe(true);
+  right?.onEnd?.({} as never, 'commit');
+  expect(states).toEqual([true, false]);
+});

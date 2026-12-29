@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type ReactNode,
   type SetStateAction,
+  useCallback,
   useContext,
   useLayoutEffect,
   useRef,
@@ -20,7 +21,6 @@ import {
   appliedLocal,
   coverOf,
   createLocalsHolder,
-  type LocalArg,
   type LocalArgs,
   type LocalsHolder,
   StoryRoleContext,
@@ -131,7 +131,7 @@ interface StoryLocals {
   story: string;
   local: LocalArgs;
   pending: Map<string, string[]>;
-  committed: ArgsScope['committed'];
+  reportArgsUse: ArgsScope['reportArgsUse'];
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
 
@@ -157,64 +157,186 @@ function Scoped({
   const [pending] = useState(() => new Map<string, string[]>());
   const owns = outer?.story !== id;
   const previous = useRef(config);
-  const shared = owns ? { story: id, local, pending, committed: previous, setLocal } : outer;
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
   const [render] = useState(() => ({}));
+  const reportArgsUse = useCallback(() => {
+    if (reports) holder.reportArgsUse(trialId, render);
+  }, [reports, holder, trialId, render]);
+  const shared = owns ? { story: id, local, pending, reportArgsUse, setLocal } : outer;
   useLayoutEffect(() => {
     if (reports) holder.report(trialId, render, local);
   }, [reports, trialId, render, local, holder]);
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
-  const { defaults } = scope;
   const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
-    const echoed = new Set<string>();
     for (const [key, writes] of pending) {
       const current = coverOf(getOwn(config, key));
       const at = writes.lastIndexOf(current);
-      if (at >= 0) echoed.add(key);
       if (at === writes.length - 1 || (at < 0 && current !== coverOf(getOwn(previous.current, key)))) {
         pending.delete(key);
       }
       else if (at >= 0) pending.set(key, writes.slice(at + 1));
     }
-    const before = previous.current;
-    const unsettled = new Set([...echoed, ...pending.keys()]);
     previous.current = config;
-    // The default, once the panel puts it back, stands for the story's own arg, not the object the story last wrote.
-    const restarts = (key: string, current: string): boolean =>
-      !unsettled.has(key) && Object.hasOwn(defaults, key) && current === coverOf(getOwn(defaults, key)) && current !== coverOf(getOwn(before, key));
     prune((prev) => {
       let changed = false;
       const next: LocalArgs = {};
       for (const [key, held] of Object.entries(prev)) {
         const current = coverOf(getOwn(config, key));
-        const { base, ...rest } = held;
-        const entry: LocalArg = base && restarts(key, current) ? rest : held;
-        if (entry !== held) changed = true;
-        if (!entry.base && !entry.overlay) continue;
-        const reset = entry.overlay?.resetTo === current && !pending.has(key);
-        const at = reset ? -1 : entry.overlay?.covers.lastIndexOf(current) ?? 0;
-        if (at === 0) setOwn(next, key, entry);
+        const { overlay } = held;
+        const reset = overlay?.resetTo === current && !pending.has(key);
+        const at = reset ? -1 : overlay?.covers.lastIndexOf(current) ?? -1;
+        if (at === 0) setOwn(next, key, held);
         else {
           changed = true;
-          if (entry.overlay && at > 0) {
-            setOwn(next, key, { ...entry, overlay: { ...entry.overlay, covers: entry.overlay.covers.slice(at) } });
-          } else if (entry.base) setOwn(next, key, { base: entry.base });
+          if (overlay && at > 0) setOwn(next, key, { overlay: { ...overlay, covers: overlay.covers.slice(at) } });
         }
       }
       return changed ? next : prev;
     });
-  }, [config, defaults, owns, pending, prune]);
+  }, [config, owns, pending, prune]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },
     createElement(ArgsContext.Provider, { value: scope }, createElement(Call, { fn: () => fn(context) })),
   );
 }
+
+function implicitControls(
+  inferred: Record<string, ArgType> | undefined, args: Args, explicit: Record<string, ArgType>,
+): Record<string, ArgType> {
+  return Object.fromEntries(Object.entries(inferred ?? {}).filter(([key]) => {
+    const own = getOwn(explicit, key);
+    return !Object.hasOwn(args, key) && own?.control === undefined && own?.options === undefined && own?.type === undefined;
+  }));
+}
+
+function orderedExports(mod: Record<string, unknown>): [string, unknown][] {
+  const entries = Object.entries(mod);
+  const order = getOwn(mod, '__namedExportsOrder');
+  if (!Array.isArray(order) || !Array.from(order).every((name) => typeof name === 'string')) return entries;
+  const rank = new Map(order.map((name: string, index) => [name, index]));
+  return entries.sort(([a], [b]) => (rank.get(a) ?? order.length) - (rank.get(b) ?? order.length));
+}
+
+function loadCsfStory(
+  meta: Annotations,
+  spec: Annotations,
+  exportName: string,
+  title: string,
+  projectParameters: Record<string, unknown>,
+  metaId: string | undefined,
+  propArgTypes: Record<string, ArgType> | undefined,
+): LoadedStory {
+  const id = storyId(metaId ?? title, exportName);
+  const name = spec.name || spec.storyName || storyNameFromExport(exportName);
+  const args = { ...meta.args, ...spec.args };
+  const parameters = combineParameters(projectParameters, meta.parameters, spec.parameters);
+  const matchers = (parameters.controls as { matchers?: ControlMatchers } | undefined)?.matchers;
+  const render = spec.render ?? meta.render;
+  const explicit = combineParameters(meta.argTypes, spec.argTypes) as Record<string, ArgType>;
+  const implicit = render && !takesArgs(render) ? implicitControls(propArgTypes, args, explicit) : undefined;
+  const argTypes = combineParameters(implicit ?? propArgTypes, explicit) as Record<string, ArgType>;
+  const holder = createLocalsHolder(implicit !== undefined && Object.keys(implicit).length > 0);
+  const storyGlobals = { ...meta.globals, ...spec.globals };
+  const globalAnswers = createGlobalAnswers(holder, storyGlobals);
+  const config = argsToSchema(
+    args, argTypes, isPlainObject(matchers) ? matchers : {},
+    (config, trialId) => appliedLocal(holder.current(trialId), config),
+    globalAnswers.read,
+    implicit && ((key) => Object.hasOwn(implicit, key)
+      ? (_config, asker) => holder.hasReadArgs(asker?.trialId ?? null)
+      : undefined),
+  );
+  const choices = argChoices(argTypes);
+  const defaults = config.defaults() as Args;
+  const component = meta.component;
+  const renderFn: CsfRender | undefined =
+    render ?? (component ? (a) => createElement(component, a) : undefined);
+
+  const withArgs = (config: Args): Args =>
+    Object.fromEntries(
+      Object.entries(withoutUndefined(config)).map(([key, held]) => [
+        key, restoreArg(held, getOwn(choices, key), getOwn(args, key)),
+      ]),
+    );
+  const csfContext = (config: unknown, globals: StoryGlobals, local: LocalArgs = {}): CsfContext => ({
+    args: withoutUndefined({ ...args, ...withArgs(config as Args), ...appliedLocal(local, config as Args) }),
+    globals: { ...globals, ...storyGlobals },
+    parameters,
+    title,
+    name,
+    id,
+    viewMode: 'story',
+  });
+  const scoped = (ctx: StoryContext, fn: (context: CsfContext) => ReactNode): ReactNode =>
+    createElement(Scoped, {
+      id,
+      config: ctx.config as Args,
+      holder,
+      build: ({ local, pending, reportArgsUse, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+        const context = csfContext(ctx.config, ctx.globals, local);
+        const scope: ArgsScope = {
+          args: context.args,
+          config: ctx.config as Args,
+          defaults,
+          original: args,
+          pending,
+          reportArgsUse,
+          encode: (key, value) => choiceLabel(getOwn(choices, key), value),
+          setConfig: ctx.setConfig,
+          setLocal,
+        };
+        return [scope, context];
+      },
+      fn,
+    });
+
+  const adapt =
+    (decorator: CsfDecorator): Decorator =>
+    (inner, ctx) =>
+      createElement(
+        InnerStory.Provider,
+        { value: inner },
+        scoped(ctx, (context) => decorator(Story, context)),
+      );
+
+  const layout = parameters.layout as StoryLayout | undefined;
+  const forgeParams = parameters.forge as { timeline?: unknown } | undefined;
+  const annotationForge = combineParameters(meta.parameters, spec.parameters).forge as { isolate?: unknown } | undefined;
+  const isolate = annotationForge?.isolate;
+  const play = spec.play ?? meta.play;
+
+  return {
+    id,
+    title,
+    name,
+    exportName,
+    config,
+    initialState: null,
+    render: (ctx) => {
+      if (!renderFn) return null;
+      return scoped(ctx, (context) => renderFn(context.args, context));
+    },
+    decorators: [...asArray(spec.decorators), ...asArray(meta.decorators)].map(adapt),
+    layout: layout && LAYOUTS.includes(layout) ? layout : DEFAULT_LAYOUT,
+    viewport: resolveViewport(parameters, storyGlobals),
+    globals: storyGlobals,
+    isolate: typeof isolate === 'string' ? isolate : null,
+    play: play
+      ? ({ canvasElement, config, globals, abortSignal }: PlayContext) =>
+          play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: stepUnder(abortSignal), abortSignal })
+      : null,
+    timeline: timelineOf(forgeParams?.timeline, (config, trialId) => csfContext(config, {}, holder.current(trialId)).args),
+    answers: globalAnswers,
+  };
+}
+
+const warnedProjectIsolation = new WeakSet<object>();
 
 /**
  * Normalizes a Component Story Format module. `title` is the index entry's, which wins over the meta's own: the
@@ -227,11 +349,16 @@ export function loadCsfModule(
   projectParameters: Record<string, unknown> = {},
   metaId?: string,
 ): LoadedStory[] {
+  if ((projectParameters.forge as { isolate?: unknown } | undefined)?.isolate != null &&
+      !warnedProjectIsolation.has(projectParameters)) {
+    warnedProjectIsolation.add(projectParameters);
+    console.warn('Forge ignores project-wide CSF isolation. Set parameters.forge.isolate on the meta or story.');
+  }
   const meta = (isPlainObject(mod.default) ? mod.default : {}) as Annotations;
   const stories: LoadedStory[] = [];
   const propArgTypes = isPlainObject(mod[PROP_ARG_TYPES_EXPORT]) ? (mod[PROP_ARG_TYPES_EXPORT] as Record<string, ArgType>) : undefined;
 
-  for (const [exportName, value] of Object.entries(mod)) {
+  for (const [exportName, value] of orderedExports(mod)) {
     if (RESERVED_CSF_EXPORTS.has(exportName)) continue;
     if (meta.includeStories && !matches(exportName, meta.includeStories)) continue;
     if (meta.excludeStories && matches(exportName, meta.excludeStories)) continue;
@@ -239,105 +366,7 @@ export function loadCsfModule(
 
     // A CSF 2 function export hoists its annotations onto itself.
     const spec: Annotations = typeof value === 'function' ? { ...value, render: value as CsfRender } : (value as Annotations);
-    const id = storyId(metaId ?? title, exportName);
-    const name = spec.name || spec.storyName || storyNameFromExport(exportName);
-    const args = { ...meta.args, ...spec.args };
-    const parameters = combineParameters(projectParameters, meta.parameters, spec.parameters);
-    const matchers = (parameters.controls as { matchers?: ControlMatchers } | undefined)?.matchers;
-    const render = spec.render ?? meta.render;
-    // A render that takes no args draws the same thing whatever a prop's control says.
-    const fromProps = render === undefined || takesArgs(render) ? propArgTypes : undefined;
-    const argTypes = combineParameters(fromProps, meta.argTypes, spec.argTypes) as Record<string, ArgType>;
-    const holder = createLocalsHolder();
-    const storyGlobals = { ...meta.globals, ...spec.globals };
-    const globalAnswers = createGlobalAnswers(holder, storyGlobals);
-    const config = argsToSchema(
-      args, argTypes, isPlainObject(matchers) ? matchers : {},
-      (config, trialId) => appliedLocal(holder.current(trialId), config),
-      globalAnswers.read,
-      (key, trialId) => getOwn(holder.current(trialId), key)?.base,
-    );
-    const choices = argChoices(argTypes);
-    const defaults = config.defaults() as Args;
-    const component = meta.component;
-    const renderFn: CsfRender | undefined =
-      render ?? (component ? (a) => createElement(component, a) : undefined);
-
-    const withArgs = (config: Args, local: LocalArgs): Args =>
-      Object.fromEntries(
-        Object.entries(withoutUndefined(config)).map(([key, held]) => [
-          key, restoreArg(held, getOwn(choices, key), getOwn(args, key), getOwn(local, key)?.base),
-        ]),
-      );
-    const csfContext = (config: unknown, globals: StoryGlobals, local: LocalArgs = {}): CsfContext => ({
-      args: withoutUndefined({ ...args, ...withArgs(config as Args, local), ...appliedLocal(local, config as Args) }),
-      globals: { ...globals, ...storyGlobals },
-      parameters,
-      title,
-      name,
-      id,
-      viewMode: 'story',
-    });
-    const scoped = (ctx: StoryContext, fn: (context: CsfContext) => ReactNode): ReactNode =>
-      createElement(Scoped, {
-        id,
-        config: ctx.config as Args,
-        holder,
-        build: ({ local, pending, committed, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
-          const context = csfContext(ctx.config, ctx.globals, local);
-          const scope: ArgsScope = {
-            args: context.args,
-            config: ctx.config as Args,
-            defaults,
-            original: args,
-            pending,
-            committed,
-            encode: (key, value) => choiceLabel(getOwn(choices, key), value),
-            setConfig: ctx.setConfig,
-            setLocal,
-          };
-          return [scope, context];
-        },
-        fn,
-      });
-
-    const adapt =
-      (decorator: CsfDecorator): Decorator =>
-      (inner, ctx) =>
-        createElement(
-          InnerStory.Provider,
-          { value: inner },
-          scoped(ctx, (context) => decorator(Story, context)),
-        );
-
-    const layout = parameters.layout as StoryLayout | undefined;
-    const forgeParams = parameters.forge as { isolate?: unknown; timeline?: unknown } | undefined;
-    const isolate = forgeParams?.isolate;
-    const play = spec.play ?? meta.play;
-
-    stories.push({
-      id,
-      title,
-      name,
-      exportName,
-      config,
-      initialState: null,
-      render: (ctx) => {
-        if (!renderFn) return null;
-        return scoped(ctx, (context) => renderFn(context.args, context));
-      },
-      decorators: [...asArray(spec.decorators), ...asArray(meta.decorators)].map(adapt),
-      layout: layout && LAYOUTS.includes(layout) ? layout : DEFAULT_LAYOUT,
-      viewport: resolveViewport(parameters, storyGlobals),
-      globals: storyGlobals,
-      isolate: typeof isolate === 'string' ? isolate : null,
-      play: play
-        ? ({ canvasElement, config, globals, abortSignal }: PlayContext) =>
-            play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: stepUnder(abortSignal), abortSignal })
-        : null,
-      timeline: timelineOf(forgeParams?.timeline, (config, trialId) => csfContext(config, {}, holder.current(trialId)).args),
-      answers: globalAnswers,
-    });
+    stories.push(loadCsfStory(meta, spec, exportName, title, projectParameters, metaId, propArgTypes));
   }
   return stories;
 }

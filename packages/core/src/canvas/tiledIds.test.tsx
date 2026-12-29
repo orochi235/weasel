@@ -63,3 +63,30 @@ it('reads the frame on the canvas: an edit since the last paint is painted befor
   ref.current!.readIdsSync({ x: 0, y: 0, width: 100, height: 80 });
   expect(paints.mock.calls.length).toBe(after);
 });
+
+it('discards the id frame at zero width and replaces it when the canvas grows', async () => {
+  const rec = createGLRecorder();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, kind: string) {
+    if (kind !== 'webgl2') return null;
+    return new Proxy(rec.gl, { get: (gl, prop) => (prop === 'canvas' ? this : Reflect.get(gl, prop)) });
+  } as HTMLCanvasElement['getContext']);
+  const buffer = { x: 0, y: 0, width: 1, height: 1, data: Uint32Array.of(1) };
+  vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockReturnValue(buffer);
+  const scene = createScene<object, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    initial: [{ id: asNodeId('a'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 30, height: 30 }, data: {} }],
+  });
+  const ref = createRef<SceneCanvasApi>();
+  const ui = (width: number) => <SceneCanvas ref={ref} scene={scene} width={width} height={80} dpr={1} />;
+  const { rerender } = render(ui(100));
+  const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  await nextFrame();
+  expect(ref.current!.readIdsSync(buffer)).toBe(buffer);
+  rerender(ui(0));
+  await nextFrame();
+  expect(ref.current!.readIdsSync(buffer)).toBeNull();
+  expect(await ref.current!.readIds(buffer)).toBeNull();
+  rerender(ui(100));
+  await nextFrame();
+  expect(ref.current!.readIdsSync(buffer)).toBe(buffer);
+});

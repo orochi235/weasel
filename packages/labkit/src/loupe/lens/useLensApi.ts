@@ -1,6 +1,6 @@
 import { useLatest } from '@weasel-js/react';
-import { useEffect, useRef, useState } from 'react';
-import { createLensApi, type LensApi, type LensApiRefs } from './lensApi';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createLensApiBinding, type LensApi, type LensApiRefs } from './lensApi';
 import type { LensScene } from './lensTypes';
 
 /**
@@ -9,12 +9,14 @@ import type { LensScene } from './lensTypes';
  */
 export function useLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): LensApi<C> {
   const latest = useLatest(refs);
-  const [api, setApi] = useState(() => createLensApi(scene, refs));
+  const [binding, setBinding] = useState(() => createLensApiBinding(scene, () => latest.current));
+  const { api, refreshRefs } = binding;
+  useLayoutEffect(() => refreshRefs());
   const disposed = useRef<LensApi<C> | null>(null);
   useEffect(() => {
     // StrictMode's remount, or a new scene, comes back to an api the cleanup disposed.
     if (disposed.current === api || api.scene !== scene) {
-      setApi(createLensApi(scene, latest.current));
+      setBinding(createLensApiBinding(scene, () => latest.current));
       return;
     }
     return () => {

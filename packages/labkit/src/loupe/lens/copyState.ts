@@ -1,3 +1,4 @@
+import type { ElementPair } from './copyTree';
 import { stillLoads } from './frameCopy';
 import type { TopLayerCopies } from './topLayerCopy';
 
@@ -10,20 +11,25 @@ export function matching(root: Element, selector: string): Element[] {
   return [...(root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)];
 }
 
-/** Paints each canvas in `copy` with what the canvas at the same place in `root` shows now. */
-export function copyCanvases(root: Element, copy: Element): void {
-  const from = matching(root, 'canvas');
-  const to = matching(copy, 'canvas');
-  from.forEach((source, i) => {
-    const target = to[i];
-    if (!target || source.width === 0 || source.height === 0) return;
-    if (target.width !== source.width) target.width = source.width;
-    if (target.height !== source.height) target.height = source.height;
-    const ctx = target.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, target.width, target.height);
-    ctx.drawImage(source, 0, 0);
-  });
+const isCanvas = (el: Element): el is HTMLCanvasElement => el.localName === 'canvas';
+
+export function canvasMirror(pairs: readonly ElementPair[]): (() => void) | null {
+  const canvases = pairs.filter(
+    (pair): pair is readonly [HTMLCanvasElement, HTMLCanvasElement] =>
+      isCanvas(pair[0]) && isCanvas(pair[1]),
+  );
+  if (!canvases.length) return null;
+  return () => {
+    for (const [source, target] of canvases) {
+      if (source.width === 0 || source.height === 0) continue;
+      if (target.width !== source.width) target.width = source.width;
+      if (target.height !== source.height) target.height = source.height;
+      const ctx = target.getContext('2d');
+      if (!ctx) continue;
+      ctx.clearRect(0, 0, target.width, target.height);
+      ctx.drawImage(source, 0, 0);
+    }
+  };
 }
 
 const isInput = (el: Element): el is HTMLInputElement => el.localName === 'input';
@@ -32,28 +38,22 @@ const isOption = (el: Element): el is HTMLOptionElement => el.localName === 'opt
 
 /** Gives each element in `copy` the scroll offsets of the element at the same place in `root`, and its place in the top
  *  layer: neither is in the markup a clone copies, and neither changes it. */
-export function mirrorState(root: Element, copy: Element, topLayer: TopLayerCopies): void {
-  const from = matching(root, '*');
-  const to = matching(copy, '*');
-  from.forEach((source, i) => {
-    const target = to[i];
-    if (!target) return;
+export function mirrorState(pairs: readonly ElementPair[], topLayer: TopLayerCopies): void {
+  for (const [source, target] of pairs) {
     if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
     if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
     topLayer.mirror(source, target);
-  });
+  }
+  topLayer.restack();
 }
 
 const CONTROLS = 'input, textarea, option';
 
-export function controlMirror(root: Element, copy: Element): (() => void) | null {
-  const sources = matching(root, CONTROLS);
-  if (!sources.length) return null;
-  const targets = matching(copy, CONTROLS);
+export function controlMirror(pairs: readonly ElementPair[]): (() => void) | null {
+  const controls = pairs.filter(([source]) => source.matches(CONTROLS));
+  if (!controls.length) return null;
   return () =>
-    sources.forEach((source, i) => {
-      const target = targets[i];
-      if (!target) return;
+    controls.forEach(([source, target]) => {
       if (isInput(source) && isInput(target)) {
         if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
           target.value = source.value;
@@ -73,6 +73,7 @@ export const STATE_EVENTS = [
   'scroll',
   'input',
   'change',
+  'beforetoggle',
   'toggle',
   // What opens into the top layer can still be on its way there when it says it has opened.
   'transitionend',

@@ -6,11 +6,11 @@ import { frameAttrs, frameOf, generatorAttrs, generatorOf, minSizeAttrs, minSize
 
 describe('path effect attributes', () => {
   it('keep a param JSON cannot write', () => {
-    const effect = { kind: 'zigzag', size: -0, ridges: Infinity } as never;
-    const back = effectOf(effectAttrs({ effect, dependsOn: ['a'] }));
+    const effect = { kind: 'repeatAlong', offset: -0, spacing: Infinity } as const;
+    const back = effectOf(effectAttrs({ effect, dependsOn: ['a', 'b'] }));
     expect(back?.effect).toEqual(effect);
-    expect(Object.is((back?.effect as unknown as { size: number }).size, -0)).toBe(true);
-    expect(back?.dependsOn).toEqual(['a']);
+    expect(Object.is(back?.effect.kind === 'repeatAlong' && back.effect.offset, -0)).toBe(true);
+    expect(back?.dependsOn).toEqual(['a', 'b']);
   });
 
   it('read a blend, the name a tween was saved under before, as the tween', () => {

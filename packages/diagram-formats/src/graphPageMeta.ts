@@ -1,5 +1,7 @@
 /** A graph page's notation, diagram type, layout, and direction, kept on its scene page so they survive the scene. */
 import type { Page } from '@weasel-js/core';
+import { DIAGRAM_TYPES, diagramTypeOf, diagramTypeOfNotation, type DiagramType } from '@weasel-js/diagram';
+import { getOwn } from '@weasel-js/registry';
 import type { DocumentPage, GraphPage } from './document';
 
 /** The key a scene page's `meta` holds a graph page's {@link GraphPageSettings} under. */
@@ -24,4 +26,13 @@ export function graphPageMeta(page: DocumentPage): Page['meta'] {
 /** The graph settings scene page `page` keeps; empty when it keeps none. */
 export function graphPageSettingsOf(page: Pick<Page, 'meta'>): GraphPageSettings {
   return (page.meta?.[GRAPH_PAGE_META_KEY] as GraphPageSettings | undefined) ?? {};
+}
+
+/** The type a page names, explicitly or through its notation, with the document type as fallback. */
+export function graphPageTypeOf(scene: Parameters<typeof diagramTypeOf>[0], page?: Pick<Page, 'meta'>): DiagramType {
+  if (page === undefined) return diagramTypeOf(scene);
+  const { type, notation } = graphPageSettingsOf(page);
+  return (type === undefined ? undefined : getOwn(DIAGRAM_TYPES, type))
+    ?? (notation === undefined ? null : diagramTypeOfNotation(notation))
+    ?? diagramTypeOf(scene);
 }

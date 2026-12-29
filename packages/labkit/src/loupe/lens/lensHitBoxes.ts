@@ -35,8 +35,8 @@ export function interiorOf(rect: LoupeRect, grown: boolean): LoupeRect {
 /** The strip SEAM_GRAB either side of a seam at `seamX`, as tall as the interior is there: a round lens's seam is
  *  clipped to the circle, so the strip stops where the lens does. */
 function seamBox(interior: LoupeRect, seamX: number, round: boolean): LoupeRect {
-  const x = seamX - SEAM_GRAB;
-  const width = 2 * SEAM_GRAB;
+  const x = Math.max(interior.x, seamX - SEAM_GRAB);
+  const width = Math.min(interior.x + interior.width, seamX + SEAM_GRAB) - x;
   if (!round) return { x, y: interior.y, width, height: interior.height };
   const rx = interior.width / 2;
   const ry = interior.height / 2;

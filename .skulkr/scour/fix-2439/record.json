@@ -1,0 +1,286 @@
+{
+ "run": 2439,
+ "areas": [
+  {
+   "area": "paint.color",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "baa035df831051cfd91fe63f9f63c7f50282f017",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/lerpPaint.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/lerpPaint.ts",
+        "packages/paint/src/lerpRamps.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/paint/src/lerpPaint.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/lerpPaint.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/lerpPaint.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/lerpPaint.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/lerpRamps.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/color.ts",
+        "packages/paint/src/cssColor.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/cssColor.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/cssColor.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/cssColor.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/cssColor.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/colorSpaces.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/colorSpaces.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/isPaint.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/isPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Unreadable sampled gradients, scour | fixed `f9938a4703`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Gradient transparency and stop weights, scour | fixed `82169dcb11`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Authored paint at tween endpoints, scour | fixed `e2cf6f67a7`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Marker paint opacity during stroke fades, scour | fixed `faef9c54eb`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Dash phase across stroke width units, scour | fixed `6aa18327c3`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Non-finite dash phase normalization, scour | fixed `6aa18327c3`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Gradient spans opening from hard stops, scour | fixed `078874eaaf`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] CSS comments between color channels, scour | fixed `00a18765d1`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Escaped CSS substitution names, scour | fixed `00a18765d1`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Punctuation inside CSS comments, scour | fixed `00a18765d1`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] System colors in fallback validation, scour | fixed `8d4d79fa7f`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Nested and relative color channel validation, scour | fixed `7b3d6d6edf`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Antipodal OKLCh hue direction, scour | fixed `a8116eac42`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Hue preservation in faint HSL tints, scour | fixed `8d55e6c859`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Stored pattern transform validation, scour | fixed `8560f6b4f5`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Stored paint opacity validation, scour | fixed `8560f6b4f5`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2439-paint.color-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6075,
+       "total": 6075
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7827808,
+     "minutes": 10.606783333333333
+    },
+    {
+     "n": 2,
+     "on": "23e9ffbf561a3f8b733921f7a3b6ba88696cdfe5",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/gradient.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] RGBA blending accepts RGB inputs (scour) — fixed `2f59d5ed89`. Both endpoints now require four-channel RGBA tuples. Reproduced the transparent result and verified the type fix with a temporary probe.",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2439-paint.color-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6075,
+       "total": 6075
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.5653911,
+     "minutes": 2.7050666666666667
+    }
+   ]
+  }
+ ],
+ "commit": "baa035df831051cfd91fe63f9f63c7f50282f017",
+ "on": "main",
+ "started": "2026-12-29T02:15:52.865Z"
+}

@@ -7,7 +7,7 @@ import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../propert
 import { withFramesWrapped, type FramedLeaf } from '../geometry/framedWrite';
 import { dimension } from '../properties/propertyLengths';
 import { strokesAsWritten } from '../write/pathForm';
-import { svgBoundsOf } from '../write/serializeBounds';
+import { fitSvgBounds } from '../write/serializeBounds';
 import { textInkBox, type TextLayoutOf } from '../text/textBounds';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 import { easingRange } from './easing';
@@ -243,6 +243,7 @@ function withStates(nodes: readonly SvgNode[], c: StateContext, above: Moves = S
  */
 export function framedOverPlan(
   nodes: readonly SvgNode[], { tracks }: ClipPlan, layoutOf: TextLayoutOf | undefined, warn: (message: string) => void = () => {},
+  viewport: { width?: number; height?: number } = {},
 ): Rect | undefined {
   const movesOf = new Map<string, Map<string, Value[]>>();
   for (const track of tracks) {
@@ -258,5 +259,5 @@ export function framedOverPlan(
   const origins: Origins = new WeakMap();
   const traced = layoutOf && ((node: SvgTextNode) => layoutOf(origins.get(node) ?? node));
   const leftOut: LeftOut = (prop, value) => warn(`${prop} "${value}" is in a unit the automatic viewBox cannot resolve; the frame leaves it out`);
-  return svgBoundsOf(strokesAsWritten(withStates(withFramesWrapped(nodes), { movesOf, layoutOf: traced, origins, leftOut })), traced);
+  return fitSvgBounds(strokesAsWritten(withStates(withFramesWrapped(nodes), { movesOf, layoutOf: traced, origins, leftOut })), traced, viewport);
 }

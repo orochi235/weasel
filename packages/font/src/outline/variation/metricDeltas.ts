@@ -1,11 +1,12 @@
-/** What an instance changes of the font-wide metrics: `MVAR`'s deltas to fields of `OS/2`, `hhea`, `vhea` and `post`. */
+/** What an instance changes of the font-wide metrics: `MVAR`'s deltas to fields of `OS/2`, `hhea`, `vhea`, `post`, and `gasp`. */
 
+import { getOwn } from '@weasel-js/registry';
 import { tableOf } from '../sfnt';
 import { tagAt } from '../tag';
 import { inRange } from './inRange';
 import { itemVariationStore } from './itemVariationStore';
 
-type MetricTable = 'OS/2' | 'hhea' | 'vhea' | 'post';
+type MetricTable = 'OS/2' | 'hhea' | 'vhea' | 'post' | 'gasp';
 
 /**
  * The field each `MVAR` tag varies: its table, its byte offset there, and the name opentype.js reads it under. The
@@ -26,6 +27,11 @@ const FIELDS: Readonly<Record<string, readonly [MetricTable, at: number, name: s
   undo: ['post', 8, 'underlinePosition'], unds: ['post', 10, 'underlineThickness'],
 };
 
+function gaspField(tag: string): readonly [MetricTable, number, string] | undefined {
+  if (!/^gsp[0-9]$/.test(tag)) return undefined;
+  return ['gasp', 4 + Number(tag[3]) * 4, tag];
+}
+
 /** A change to one 16-bit field, in whole font units. */
 export interface MetricDelta { table: MetricTable; at: number; name: string; delta: number }
 
@@ -40,10 +46,11 @@ export function metricDeltas(sfnt: ArrayBuffer, coords: readonly number[]): read
     for (let i = 0; i < mvar.getUint16(8); i++) {
       const at = 12 + i * size;
       const tag = tagAt(mvar, at);
-      if (!Object.hasOwn(FIELDS, tag)) continue;
-      const [table, field, name] = FIELDS[tag]!;
+      const field = getOwn(FIELDS, tag) ?? gaspField(tag);
+      if (!field) continue;
+      const [table, offset, name] = field;
       const delta = Math.round(deltaOf(mvar.getUint16(at + 4), mvar.getUint16(at + 6)));
-      if (delta !== 0) found.set(tag, { table, at: field, name, delta });
+      if (delta !== 0) found.set(tag, { table, at: offset, name, delta });
     }
     return [...found.values()];
   })) ?? [];

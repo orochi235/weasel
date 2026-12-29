@@ -36,8 +36,10 @@ export function useSurfaceInput(
   useLayoutEffect(() => {
     const element = elementRef.current;
     if (attached.current?.element === element) return;
-    attached.current?.detach();
+    const previous = attached.current;
+    previous?.detach();
     attached.current = element ? { element, detach: listen(element, live) } : null;
+    if (previous) live.current.onLeave();
   });
   useLayoutEffect(() => () => {
     attached.current?.detach();

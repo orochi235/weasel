@@ -1,7 +1,7 @@
 /** Counterexamples the page-edit property test shrank to, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene/scene';
-import { addPage, pagesOf } from './pageEdits';
+import { addPage, pagesOf, setPages } from './pageEdits';
 import { createPageRun, pageNodeOf } from './pageNodes';
 import type { NodeId, RectPose } from '../scene/types';
 
@@ -25,12 +25,17 @@ describe('page edits, shrunk counterexamples', () => {
     }
   });
 
-  it('gives a page whose id a node holds an id no later page has', () => {
+  it.each(['create', 'edit'] as const)('reserves requested page IDs before minting substitutes during %s', (mode) => {
     const ids = ['run', 'b', 'c'];
     const scene = createScene<unknown, 'l', RectPose>({ systemLayers: [{ id: 'l' }], generateId: () => ids.shift() as NodeId });
     scene.add({ id: 'a' as NodeId, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
-    createPageRun(scene, [{ id: 'a', width: 1, height: 1 }, { id: 'b', width: 1, height: 1 }]);
-    expect([pageNodeOf(scene, 'a'), pageNodeOf(scene, 'b')]).toEqual(['b', 'c']);
+    const pages = [{ id: 'a', width: 1, height: 1 }, { id: 'b', width: 1, height: 1 }];
+    if (mode === 'create') createPageRun(scene, pages);
+    else {
+      createPageRun(scene, []);
+      setPages(scene, { pages });
+    }
+    expect([pageNodeOf(scene, 'a'), pageNodeOf(scene, 'b')]).toEqual(['c', 'b']);
     expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['a', 'b']);
   });
 });

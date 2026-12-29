@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createScene, overlaysOf, type InvocationCtx, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, overlaysOf, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, type DiagramData, type DiagramSceneData } from './fromData';
 import { createItemDropAction, DIAGRAM_ITEM_CARRY, type ItemDrop } from './itemDrop';
@@ -34,10 +34,10 @@ const DATA: DiagramData = {
 function setup(opts: Partial<Parameters<typeof createItemDropAction>[0]> = {}) {
   const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
   for (const spec of diagramScene(DATA, { layout: 'none' })) scene.add(spec as never);
-  const report = vi.fn<(drop: ItemDrop, deps: unknown) => void>();
+  const report = vi.fn<(drop: ItemDrop, deps: unknown, mods: SnapMods) => void>();
   const action = createItemDropAction({ participants: sceneParticipants<RectPose>(scene as never), report, ...opts });
-  const ctxAt = (x: number, y: number) => ({
-    world: { x, y }, screen: { x, y }, modifiers: { alt: false, shift: false, meta: false, ctrl: false },
+  const ctxAt = (x: number, y: number, ctrl = false) => ({
+    world: { x, y }, screen: { x, y }, modifiers: { alt: false, shift: false, meta: false, ctrl },
     deps: { scene }, carry: { type: DIAGRAM_ITEM_CARRY, value: { kind: 'blur' } },
   }) as unknown as InvocationCtx;
   const invoker = action.invoker!;
@@ -73,14 +73,14 @@ describe('the item drop', () => {
     const bar = overlaysOf(handle).find((o) => o.kind === 'polyline' && o.role === 'insert');
     expect(bar).toBeDefined();
     handle.onEnd!(ctxAt(240, 160), 'commit');
-    expect(report).toHaveBeenCalledWith({ item: { kind: 'blur' }, target: 'row', container: 'row', index: 2, at: { x: 240, y: 160 } }, expect.anything());
+    expect(report).toHaveBeenCalledWith({ item: { kind: 'blur' }, target: 'row', container: 'row', index: 2, at: { x: 240, y: 160 } }, expect.anything(), { suspend: false, constrain: false });
   });
 
   it('reports a drop on a member as that node, in its container, at the place the pointer is', () => {
     const { report, carry, ctxAt } = setup();
     const handle = carry(170, 160);
     handle.onEnd!(ctxAt(170, 160), 'commit');
-    expect(report).toHaveBeenCalledWith({ item: { kind: 'blur' }, target: 'r2', container: 'row', index: 1, at: { x: 170, y: 160 } }, expect.anything());
+    expect(report).toHaveBeenCalledWith({ item: { kind: 'blur' }, target: 'r2', container: 'row', index: 1, at: { x: 170, y: 160 } }, expect.anything(), { suspend: false, constrain: false });
   });
 
   it('places a drop in a container that does not reorder by where it is, and one on bare canvas at none', () => {
@@ -150,6 +150,21 @@ describe('the item drop', () => {
     // The dispatcher hands onEnd an empty deps bag.
     invoker.start(start).onEnd!({ ...ctxAt(800, 600), deps: {} } as never, 'commit');
     expect(report.mock.calls[0]![1]).toBe(start.deps);
+  });
+
+  it.each([
+    [true, true, true],
+    [false, true, true],
+    [true, true, false],
+  ])('reads snapping modifiers on release (%s, %s, %s)', (press, move, release) => {
+    const { report, ctxAt } = setup();
+    const action = createItemDropAction({ participants: () => [], report });
+    const invoker = action.invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(0, 0, press));
+    handle.onMove!(ctxAt(700, 600, move));
+    handle.onEnd!(ctxAt(800, 600, release), 'commit');
+    expect(report.mock.calls[0]![2]).toEqual({ suspend: release, constrain: false });
   });
 
   it('reports nothing for a carry that leaves the canvas', () => {

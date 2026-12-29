@@ -9,7 +9,10 @@
   "packages/diagram/src/sequence/index.ts",
   "packages/diagram/src/sequence/layer.ts",
   "packages/diagram/src/sequence/layout.ts",
-  "packages/diagram/src/sequence/metrics.ts"
+  "packages/diagram/src/sequence/metrics.ts",
+  "packages/diagram/src/sequence/partId.ts",
+  "packages/diagram/src/sequence/parts.ts",
+  "packages/diagram/src/sequence/rebuild.ts"
  ],
  "occasions": [
   {
@@ -105,6 +108,66 @@
    "at": "2026-12-27T06:17:28.395Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5489897,
+   "minutes": 3.7082499999999996,
+   "at": "2026-12-28T07:15:43.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4982568,
+   "minutes": 3.44545,
+   "at": "2026-12-28T07:19:47.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4919914,
+   "minutes": 3.6493333333333338,
+   "at": "2026-12-28T07:24:24.405Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6133221,
+   "minutes": 4.0245999999999995,
+   "at": "2026-12-28T07:29:15.862Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6007522000000001,
+   "minutes": 3.7946666666666666,
+   "at": "2026-12-28T07:34:05.943Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -773,18 +836,21 @@
    "fix": [
     "packages/text-tools/src/editor/useSceneTextEdit.ts",
     "packages/diagram/src/sequence/textEdit.ts",
-    "apps/chart/src/ChartWorkspace.tsx"
+    "apps/chart/src/ChartWorkspace.tsx",
+    "packages/diagram/src/sequence/edit.ts"
    ],
    "size": "design",
    "cause": "inferring a history write from text divergence",
    "confidence": "sure",
    "firstOccasion": 8,
    "sightings": [
-    8
+    8,
+    12
    ],
    "sources": {
     "codex": [
-     8
+     8,
+     12
     ]
    }
   },
@@ -870,6 +936,472 @@
      8
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Renumbering a surviving activation bar deletes its child annotations or throws",
+   "where": "packages/diagram/src/sequence/rebuild.ts:111 (rebuildParts)",
+   "severity": "medium",
+   "scenario": "Add a scene child under the second of two activation bars, then remove the first bar as in rebuild.test.ts. The second bar shifts from act:1 to act:0. retarget visits dependsOn arrays only, so removing act:1 cascades through the child even though its bar survives. With the child locked, removeMany throws because the preflight checked only the closure of the deleted act:0. The surviving bar should retain its child, or the edit should leave the sequence intact if blocked by a lock.",
+   "size": "design",
+   "cause": "parent links omitted from part migration",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/rebuild.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Renumbering an activation leaves its own dependencies behind",
+   "where": "packages/diagram/src/sequence/rebuild.ts:103 (rebuildParts)",
+   "severity": "medium",
+   "scenario": "Set act:1 to depend on an external mark with Scene.setDependsOn, then remove an earlier bar so act:1 migrates to act:0. The rebuild captures only hidden and layer from act:1, so the newly built act:0 has no dependency on the mark. Deleting the mark no longer cascades to the bar as it did before the edit. The dependency should follow the surviving bar.",
+   "size": "function",
+   "cause": "migration copies incoming references and only two node fields",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A visible lost-message cross has no grip when its line is hidden",
+   "where": "packages/diagram/src/sequence/layer.ts:158 (rootRegions)",
+   "severity": "medium",
+   "scenario": "Draw an unlabeled lost message with autonumber off and hide its line node while leaving its /cross node shown. The cross is still visible, but messageReach gets no visible component and the layer supplies neither a step grip nor an end grip. The visible message part should remain selectable through the sequence layer.",
+   "size": "function",
+   "cause": "cross parts omitted from visibility and reach checks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/trait.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Saved destruction crosses with slashes in participant IDs lose their grip",
+   "where": "packages/diagram/src/sequence/layer.ts:149 (rootRegions)",
+   "severity": "medium",
+   "scenario": "Open a scene saved by the previous sequenceSpecs implementation with a destruction on participant api/v1. The persisted geometry contains destroy:api/v1, while partNodesOf maps the existing cross node under destroy:api%2Fv1. The raw geometry key finds no node, so clicking the visible cross cannot select it until a rebuild. The legacy geometry and node lookup should resolve the same cross on load.",
+   "fix": [
+    "packages/diagram/src/sequence/parts.ts"
+   ],
+   "size": "function",
+   "cause": "persisted grip keys bypass part ID migration",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Overlapping sequence grips follow root layers instead of the parts' paint order",
+   "where": "packages/diagram/src/sequence/layer.ts:178 (drawnRoots)",
+   "severity": "medium",
+   "scenario": "Overlap two notes from two sequences on main, then raise only the lower root's note body to over using Scene.setLayer. Its note is now painted on top, but the layer still sorts the roots by their unchanged rank and returns the upper root's note at that point. Clicking the visible top note should address its own sequence.",
+   "size": "function",
+   "cause": "hit priority computed from root layer",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/layer.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "Copied lost-message lines and crosses are confused after reordering",
+   "where": "packages/diagram/src/sequence/parts.ts:52 (partNodesOf)",
+   "severity": "medium",
+   "scenario": "Duplicate a sequence with a lost message using copyOps, then reorder the copied cross before its line using Scene.reorder. Both nodes have the same drawnBy key, so the first copied node is reported as the line. Hiding the physical line now leaves its full grip active through the visible cross, and a rebuild can apply a node's hidden state to the opposite part. A copied node's role should survive sibling reordering.",
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/trait.ts",
+    "packages/diagram/src/sequence/parts.ts"
+   ],
+   "size": "design",
+   "cause": "copied parts distinguished only by sibling order",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Moving an activation opener can strand its closing mark",
+   "where": "packages/diagram/src/sequence/edit.ts:150 (moveStep)",
+   "severity": "medium",
+   "scenario": "Insert a call that activates B, followed by a valid standalone deactivate on B. Drag the call below the deactivate. moveStep checks create marks only, so the deactivate now draws nothing and B's activation runs from the call to the foot. Authoring already refuses to insert the same deactivate where it would close nothing. The move should uphold the same rule for a previously valid closing mark.",
+   "fix": [
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "function",
+   "cause": "move preserves create validity only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A new sequence part can overwrite an unrelated scene node",
+   "where": "packages/diagram/src/sequence/rebuild.ts:117 (rebuildParts)",
+   "severity": "medium",
+   "scenario": "Create a sequence with ID seq and an unrelated scene node with explicit ID seq/msg:request. Then insert a message with ID request into the sequence and commit. The rebuild finds that global node ID and replaces its data and pose without reparenting it, corrupting the other node and leaving the sequence without the expected child. A part ID collision should be resolved or rejected before mutating the existing node.",
+   "size": "function",
+   "cause": "existing ID treated as proof of part ownership",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/rebuild.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Committing copied data discards standalone activation bar state",
+   "where": "packages/diagram/src/sequence/rebuild.ts:27 (activationOpeners)",
+   "severity": "medium",
+   "scenario": "Hide a bar opened by a standalone activate mark and attach a dependent annotation as in rebuild.test.ts. Read the sequence data, structuredClone it, change one participant's label, and commit the new data. The mark is unchanged in value and position, but partsKept compares its object identity. It deletes the previous bar and its dependent, then creates a visible replacement. A data-only label edit should preserve the bar and its scene state.",
+   "fix": [
+    "packages/diagram/src/sequence/types.ts",
+    "packages/diagram/src/sequence/rebuild.ts",
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "design",
+   "cause": "standalone mark identity depends on object references",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Sequence parts behind a locked diagram still take presses",
+   "where": "packages/diagram/src/sequence/layer.ts:208 (indexOf)",
+   "severity": "medium",
+   "scenario": "Stack two identical sequences at the same position and lock the front one. Press the visible front message or head. The layer drops the front root before hit testing and hands the press to the back sequence, so dragging the visible part edits the diagram underneath it. The front part should block that edit, as the authoring hit path in authorPlace.ts does when its top hit is locked.",
+   "fix": [
+    "packages/diagram/src/sequence/layer.ts"
+   ],
+   "size": "function",
+   "cause": "lock filtering precedes hit ordering",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Autonumber badges can be visible without a press target",
+   "where": "packages/diagram/src/sequence/layer.ts:158 (rootRegions)",
+   "severity": "low",
+   "scenario": "In a numbered sequence, hide a message's line, its label, and the badge ellipse through scene visibility while leaving the badge number text visible. Pressing the visible number finds no message region. The badge text is a separate sibling at /number/text, and visibility for the badge region checks only /number. A visible number should remain a way to grab the message.",
+   "fix": [
+    "packages/diagram/src/sequence/layer.ts"
+   ],
+   "size": "line",
+   "cause": "badge hit visibility omits its text node",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Deleting the first fragment section moves its label state to the next section",
+   "where": "packages/diagram/src/sequence/rebuild.ts:49 (partsKept)",
+   "severity": "medium",
+   "scenario": "Create an alt with labeled branches \"success\" and \"failure\". Hide the success label and attach a node to the failure label. Use removeSection with index 0 and commit the result. Failure becomes label:0, receives success's hidden state, and its follower is removed with label:1. The surviving branch's label should keep its state and follower when its index changes.",
+   "fix": [
+    "packages/diagram/src/sequence/rebuild.ts",
+    "packages/diagram/src/sequence/types.ts",
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "design",
+   "cause": "label identity follows the section index",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Moving a fragment can disable a previously effective participant creation",
+   "where": "packages/diagram/src/sequence/edit.ts:122 (keepingCreates)",
+   "severity": "low",
+   "scenario": "Import a sequence with an effective create of P at the top, followed by a message and a fragment containing a second create of P. Move the fragment before the first create through moveStep. The head moves to the fragment and the originally effective create now draws nothing. The move guard promises to refuse a move that makes an effective create idle, even if the imported sequence already has an idle create. Its count of idle creates stays at one in both orders, so it accepts the move.",
+   "fix": [
+    "packages/diagram/src/sequence/edit.ts",
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "function",
+   "cause": "idle counts discard which create drew the head",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Rebuild can throw while reordering a locked child outside the sequence's generated parts",
+   "where": "packages/diagram/src/sequence/rebuild.ts:129 (rebuildParts)",
+   "severity": "medium",
+   "scenario": "Draw participants A and B with no steps, insert an ordinary child just after B's lifeline, and lock that child. Move B before A. The lifeline prefix changes from [A, B, child] to [B, child, A]. The loop first brings B forward, then calls scene.reorder on the locked child. The scene refuses the call and the edit throws. Moving A after the child would achieve the intended order.",
+   "size": "function",
+   "cause": "reorder loop treats all children as writable",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A raised sequence part loses its affordance when the view excludes the root's layer",
+   "where": "packages/diagram/src/sequence/layer.ts:180 (drawnRoots)",
+   "severity": "medium",
+   "scenario": "Leave a sequence root on main, raise its note body and text to over with scene.setLayer, and show only over in a canvas view's layer filter. The note can paint on over. The root fails shown(placed.id) on main, so its note has no hit region and cannot be selected or dragged through the sequence layer.",
+   "size": "function",
+   "cause": "a part's hit eligibility requires the root's layer to paint",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Moving the only visible member can drop an imported participant box",
+   "where": "packages/diagram/src/sequence/edit.ts:169 (settleBoxMembership)",
+   "severity": "low",
+   "scenario": "Import participants A, B, and C with a box whose members are [A, missing]. The JSON format accepts unresolved box members and layout draws a singleton box around A. Move A after C. The stale id counts as another member, so A leaves the box and the box has no known members left to draw. It should follow A like a singleton box whose only stored member is A.",
+   "size": "function",
+   "cause": "singleton membership counts ids layout ignores",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A participant box can cover a column belonging to a different box",
+   "where": "packages/diagram/src/sequence/layout.ts:78 (sequenceLayout)",
+   "severity": "low",
+   "scenario": "Load a JSON sequence with participants A, B, C in that order, one labeled box listing A and C, and a second labeled box listing B. JSON preserves the memberships and participant order. The first box spans from A through C and completely encloses the second box, with both labels centered at the same position when the heads are equally wide. The two box labels should remain readable and the groups should be distinguishable.",
+   "fix": [
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "design",
+   "cause": "participant order and box membership can disagree",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A newly created head can cover nested activations on its left",
+   "where": "packages/diagram/src/sequence/columns.ts:114 (needsOf)",
+   "severity": "low",
+   "scenario": "Draw neighboring short-label participants A and B. Open 16 nested activations on A, then create B before closing them. The default heads are 80 units wide and their centers are 112 units apart. B's head extends left to 72 units from A's center, while the innermost bar extends right to 80. The bar spacing constraint asks for only 95 units between centers, so it does not prevent B's head from covering the nested bars at its creation row.",
+   "size": "function",
+   "cause": "the bar clearance constraint reserves the next lifeline's width but ignores its created head",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Locking an unrelated direct child makes the entire sequence uneditable",
+   "where": "packages/diagram/src/sequence/layer.ts:72 (sequenceLocked)",
+   "severity": "medium",
+   "scenario": "Attach a scene annotation directly under a sequence root and lock the annotation. Sequence grips vanish, and commitSequence ignores edits even to unrelated message text. Rebuild explicitly preserves ordinary children and the lock contract applies to the root and its sequence parts.",
+   "fix": [
+    "packages/diagram/src/sequence/layer.ts"
+   ],
+   "size": "line",
+   "cause": "all direct children are treated as sequence parts by the lock check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -893,7 +1425,7 @@
  },
  "lines": 833,
  "firstArea": "diagram.sequence_2",
- "reviewAt": "de7c72d76bb72d71cca7ac0385ec41f34fc4de92",
+ "reviewAt": "5f8dfd878e36c042471ab14f7375e9e7b176761c",
  "fixMoves": [
   {
    "run": 620,
@@ -915,6 +1447,13 @@
    "from": "c0685a2d4cc305160ac005b5a3c0c51039fdf946",
    "to": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
    "changed": true
+  },
+  {
+   "run": 2138,
+   "after": 8,
+   "from": "de7c72d76bb72d71cca7ac0385ec41f34fc4de92",
+   "to": "095bcc081428242388205b31dedbb678bc5654b3",
+   "changed": true
   }
  ],
  "drifts": [
@@ -929,6 +1468,33 @@
    "from": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
    "to": "de7c72d76bb72d71cca7ac0385ec41f34fc4de92",
    "kept": 0.928
+  },
+  {
+   "after": 8,
+   "from": "095bcc081428242388205b31dedbb678bc5654b3",
+   "to": "5f8dfd878e36c042471ab14f7375e9e7b176761c",
+   "kept": 0.922,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "095bcc081428242388205b31dedbb678bc5654b3",
+   "to": "095bcc081428242388205b31dedbb678bc5654b3",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "095bcc081428242388205b31dedbb678bc5654b3",
+   "to": "095bcc081428242388205b31dedbb678bc5654b3",
+   "changed": false
   }
  ]
 }

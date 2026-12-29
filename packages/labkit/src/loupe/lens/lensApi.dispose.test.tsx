@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { requireValue } from '../../testing/require';
+import { createCloneSource } from './cloneSource';
 import { createLensApi, type LensApiRefs } from './lensApi';
 import { createLensScene, lensesOf, setAimOps } from './lensScene';
 import { useLensApi } from './useLensApi';
@@ -76,4 +77,47 @@ describe('useLensApi', () => {
     unmount();
     expect(open()).toBe(0);
   });
+});
+
+it('reprojects a held lens through replacement refs and keeps the latch', () => {
+  const scene = createLensScene<null>();
+  const initial = refs();
+  const { result, rerender } = renderHook((inputs) => useLensApi(scene, inputs), {
+    initialProps: initial,
+  });
+  const api = result.current;
+  act(() => api.latchGlass(true));
+  const lensId = requireValue(api.latched());
+  act(() => api.follow({ x: 80, y: 40 }, lensId));
+
+  const frame = document.createElement('div');
+  vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 10, 100, 100));
+  let changed = () => {};
+  let scale = 2;
+  const detach = vi.fn();
+  const attachment = {
+    view: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }),
+    subscribe: (listener: () => void) => {
+      changed = listener;
+      return detach;
+    },
+  };
+  const center = () => {
+    const { pose } = requireValue(api.heldPose(lensId));
+    return { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 };
+  };
+  expect(api.sourceAvailable('live')).toBe('not provided');
+  const live = createCloneSource<null>({ onFrame: () => {} });
+  rerender({ ...initial, frame: { current: frame }, attachment, sources: { current: { live } } });
+  expect(api.sourceAvailable('live')).toBe(true);
+  expect(result.current).toBe(api);
+  expect(api.latched()).toBe(lensId);
+  expect(center()).toEqual({ x: 30, y: 15 });
+
+  scale = 4;
+  act(changed);
+  expect(center()).toEqual({ x: 15, y: 7.5 });
+  rerender(initial);
+  expect(detach).toHaveBeenCalledOnce();
+  expect(center()).toEqual({ x: 80, y: 40 });
 });

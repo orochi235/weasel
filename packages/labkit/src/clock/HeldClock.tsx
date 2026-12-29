@@ -33,8 +33,8 @@ import {
 
 /** Props for {@link HeldClock}. */
 export interface HeldClockProps {
-  /** The clock to open, as an instrument declares it. */
-  spec: ClockCapability;
+  /** The clock to open, or null to inherit the surrounding clocks while keeping the children mounted. */
+  spec: ClockCapability | null;
   /** ms into the run it stands at, paused. */
   at: number;
   children: ReactNode;
@@ -143,6 +143,9 @@ function createHeldKeeper() {
       if (held && held.source === source && reaches(held.clock.handle, at)) return held.clock;
       return heldFrames(openPlaced(source.spec, source.run, at, line));
     },
+    clear(): void {
+      held = null;
+    },
     /** Commits `clock` at `at`: moves it there if it is the one kept, unheard, and has its next sync report a frame. */
     keep(source: HeldSource, clock: HeldFrames, at: number, line: Line): void {
       const kept = held?.clock === clock;
@@ -162,17 +165,20 @@ function sameDeclaration(a: ClockCapability, b: ClockCapability): boolean {
 }
 
 /** `spec`, kept the same object while it declares the same clock, as one written inline is new each render. */
-function useDeclared(spec: ClockCapability): ClockCapability {
+function useDeclared(spec: ClockCapability | null): ClockCapability | null {
   const [kept, setKept] = useState(spec);
-  const current = kept === spec || sameDeclaration(kept, spec) ? kept : spec;
+  const current = kept && spec && sameDeclaration(kept, spec) ? kept : spec;
   if (current !== kept) setKept(current);
   return current;
 }
 
 /** `spec` as a source, kept while it declares the same clock. */
-function useSource(spec: ClockCapability): HeldSource {
+function useSource(spec: ClockCapability): HeldSource;
+function useSource(spec: ClockCapability | null): HeldSource | null;
+function useSource(spec: ClockCapability | null): HeldSource | null {
   const declared = useDeclared(spec);
   return useMemo(() => {
+    if (!declared) return null;
     const run = heldMixRun(declared);
     if (!run) return { spec: declared, run };
     const { mix: _read, ...bare } = declared;
@@ -197,7 +203,7 @@ export function HeldClock(props: HeldClockProps): ReactElement {
 }
 
 interface HeldAtProps extends Omit<HeldClockProps, 'spec'> {
-  source: HeldSource;
+  source: HeldSource | null;
   line: Line;
 }
 
@@ -206,20 +212,24 @@ function HeldAt({ source, at, line, children }: HeldAtProps): ReactElement {
   const [keeper] = useState(createHeldKeeper);
   // A new object for each `at`, though the handle is kept, so each held time syncs once.
   const held = useMemo(
-    () => ({ clock: keeper.take(source, at, line), at, line }),
+    () => source && { source, clock: keeper.take(source, at, line), at, line },
     [keeper, source, at, line],
   );
-  const { handle } = held.clock;
+  const handle = held?.clock.handle;
+  const parentHeld = useContext(HeldClockContext);
+  const parentTrial = useContext(TrialClockContext);
   // The committed tree listens to a kept clock and a render can be dropped, so it moves only once `at` commits.
-  useLayoutEffect(
-    () => keeper.keep(source, held.clock, held.at, held.line),
-    [keeper, source, held],
-  );
+  useLayoutEffect(() => {
+    if (held) keeper.keep(held.source, held.clock, held.at, held.line);
+    else keeper.clear();
+  }, [keeper, held]);
   // Children's effects run first, so their frame listeners hear this one sync.
-  useEffect(() => held.clock.handle.clock.sync(performance.now()), [held]);
+  useEffect(() => held?.clock.handle.clock.sync(performance.now()), [held]);
   return (
-    <HeldClockContext.Provider value={handle}>
-      <TrialClockContext.Provider value={handle}>{children}</TrialClockContext.Provider>
+    <HeldClockContext.Provider value={handle ?? parentHeld}>
+      <TrialClockContext.Provider value={handle ?? parentTrial}>
+        {children}
+      </TrialClockContext.Provider>
     </HeldClockContext.Provider>
   );
 }

@@ -201,6 +201,22 @@ describe('useSceneLayerList — annotation layers', () => {
     expect(ids(hook.result.current.items)).toEqual([[row, ['n2', 'n1']], 'box', 'c']);
   });
 
+  it('shows a note under a content parent only in its annotation layer', () => {
+    const { scene, selection } = annotated();
+    const parent = scene.add({ id: asNodeId('art'), kind: 'group', layer: 'main', pose: box, data: { name: 'Art' } });
+    scene.add({ id: asNodeId('nested'), kind: 'mark', layer: 'notes', parent, pose: box, data: { name: 'Nested' } });
+    const pick = vi.fn();
+    const hook = renderHook(({ show }) => useSceneLayerList({
+      scene, selection, itemFor: (n) => ({ label: n.data.name }),
+      annotations: show ? { picked: null, pick } : undefined,
+    }), { initialProps: { show: false } });
+    expect(ids(hook.result.current.items)).toEqual([['art', []], 'box']);
+    hook.rerender({ show: true });
+    const [notes] = hook.result.current.items;
+    expect(notes?.children?.find((item) => item.id === 'nested')).toMatchObject({ nonPrinting: true });
+    expect(hook.result.current.canMove({ ids: ['nested'], parentId: row, index: 0 })).toBe(false);
+  });
+
   it('moves a note only within its own layer\'s row, and never the row itself', () => {
     const { hook } = annotated({ picked: null, pick: vi.fn() });
     const { canMove } = hook.result.current;
@@ -413,6 +429,38 @@ describe('useSceneLayerList — layer order', () => {
     const hook = renderHook(() => useSceneLayerList({ scene, selection, itemFor: (n) => ({ label: n.data.name }) }));
     return { scene, hook };
   }
+
+  it('lists higher-layer siblings first at the root, in groups, and on pages', () => {
+    const { hook, scene } = layered();
+    createPageRun(scene, [{ id: 'p1', width: 50, height: 50 }], { pasteboard: true });
+    for (const parent of [undefined, asNodeId('gl'), asNodeId('p1')]) {
+      for (const layer of ['high', 'low'] as const) {
+        const id = asNodeId(`${parent ?? 'root'}-${layer}`);
+        scene.add({ id, kind: 'mark', layer, parent, pose: box, data: { name: id } });
+      }
+    }
+    hook.rerender();
+    const { items, canMove } = hook.result.current;
+    expect(items.map((row) => row.id).indexOf('root-high')).toBeLessThan(items.findIndex((row) => row.id === 'root-low'));
+    for (const parent of ['gl', 'p1']) {
+      expect(items.find((row) => row.id === parent)?.children?.map((row) => row.id)).toEqual([`${parent}-high`, `${parent}-low`]);
+      expect(canMove({ ids: [`${parent}-low`], parentId: parent, index: 0 })).toBe(false);
+    }
+  });
+
+  it('refuses moves of locked rows and moves into locked containers', () => {
+    const { hook, scene } = layered();
+    scene.setLayerLocked('high', true);
+    expect(hook.result.current.canMove({ ids: ['sh'], parentId: 'gl', index: 0 })).toBe(false);
+    expect(hook.result.current.canMove({ ids: ['sh', 'sl'], parentId: 'gl', index: 0 })).toBe(false);
+    scene.setLayerLocked('low', true);
+    scene.setLayerLocked('high', false);
+    expect(hook.result.current.canMove({ ids: ['sh'], parentId: 'gl', index: 0 })).toBe(false);
+    scene.setLayerLocked('low', false);
+    scene.add({ id: asNodeId('child'), kind: 'mark', layer: 'low', parent: asNodeId('gl'), pose: box, data: { name: 'Child' } });
+    scene.setLocked(asNodeId('gl'), true);
+    expect(hook.result.current.canMove({ ids: ['child'], parentId: null, index: 4 })).toBe(false);
+  });
 
   it('refuses a drop that would put a node under a parent on a higher layer, and takes the other direction', () => {
     const { hook, scene } = layered();

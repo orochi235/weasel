@@ -3,8 +3,7 @@
  * drawn through a renderer of its own, each worker run handed its layers and the frame's view.
  */
 import { frameTileHost } from '../tileHosts';
-import { onDemand } from '../onDemand';
-import { idReadHelpers, idReadLayers } from '../idReadFrame';
+import { lazyIdCommands } from '../idReadFrame';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import { drawLayers, isLayerVisible, type LayerCommandCache, type LayerDrawSpan, type LayerRetainPolicy, type RenderLayer } from '../../core/layers/render';
 import type { LayerGroup } from '../../core/layers/layerGroup';
@@ -119,17 +118,10 @@ export function paintPageRun(
   );
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
-  let built = !tiles;
-  memory.frames.set(index, {
-    renderer, view: frame.view, built: () => built,
-    commands: tiles
-      ? onDemand(() => {
-        built = true;
-        return drawLayers(
-          idReadLayers(layers), idReadHelpers(frame.helpers), frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups,
-        );
-      }) : () => commands,
-  });
+  const idsFrame = tiles
+    ? lazyIdCommands(layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, groups)
+    : { built: () => true, commands: () => commands };
+  memory.frames.set(index, { renderer, view: frame.view, ...idsFrame });
   return tiles?.owesFrame() ?? false;
 }
 

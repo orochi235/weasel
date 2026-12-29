@@ -9,6 +9,15 @@ const startWith = (affordance: unknown) => {
   return { handle: invoker.start(ctx as unknown as InvocationCtx, undefined), ctx: ctx as unknown as InvocationCtx };
 };
 
+it('finishes at the release position and ignores cancellation coordinates', () => {
+  const moveTo = vi.fn();
+  const { handle, ctx } = startWith(viewMarkerAffordance({ markerId: 'm', moveTo }));
+  handle.onEnd?.(ctx, 'cancel');
+  expect(moveTo).not.toHaveBeenCalled();
+  handle.onEnd?.(ctx, 'commit');
+  expect(moveTo).toHaveBeenCalledWith({ x: 5, y: 5 });
+});
+
 describe('the view marker drag', () => {
   it('moves the grabbed marker', () => {
     const moveTo = vi.fn();

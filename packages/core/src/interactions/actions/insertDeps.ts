@@ -172,7 +172,9 @@ export interface InsertDep {
     ends?: InsertEnds,
   ): InsertPeek | null;
   /** The scene layer `commit` puts a node pressed at `at` on (the camera's
-   *  world; in a paged scene the page under it decides). An insert on a layer
+   *  world). A covering dep's answer also guides delegated root inserts;
+   *  a landing inside a container or page follows its parent's layer rules.
+   *  A delegated root insert declines a missing or locked layer. An insert on a layer
    *  carrying `parallax` is dragged out in that plane's world, so `bounds`
    *  arrive there too. Omitted: the camera's world. */
   layer?(at?: { x: number; y: number }): string;

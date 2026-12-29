@@ -48,26 +48,59 @@ describe('writeStoreChanges', () => {
     expect([...orderOf.keys()]).toEqual(['a']);
   });
 
-  it('rewrites only the trials a reorder moved, leaving one it kept in place alone', () => {
+  it('rewrites only the order of the trials a reorder moved, over the state stored for each', () => {
     const [a, b, c] = [trial('a'), trial('b'), trial('c')];
     const orderOf = new Map([
       ['a', 0],
       ['b', 1],
       ['c', 2],
     ]);
+    const cache = records();
+    // Another tab's newer state, which this tab's copies do not hold.
+    for (const [id, order] of orderOf)
+      cache.set(trialRecord(id), { instrumentName: 'T', state: { newer: id }, order });
+    const keptInPlace = cache.get(trialRecord('c'));
     const written: string[] = [];
     writeStoreChanges(
-      records(),
+      cache,
       persisted({ trials: [b, a, c] }),
       persisted({ trials: [a, b, c] }),
       orderOf,
       (t) => written.push(t.id),
     );
-    expect(written).toEqual(['b', 'a']);
+    expect(written).toEqual([]);
+    expect(cache.get(trialRecord('a'))).toEqual({
+      instrumentName: 'T',
+      state: { newer: 'a' },
+      order: 1,
+    });
+    expect(cache.get(trialRecord('b'))).toEqual({
+      instrumentName: 'T',
+      state: { newer: 'b' },
+      order: 0,
+    });
+    expect(cache.get(trialRecord('c'))).toBe(keptInPlace);
     expect([...orderOf]).toEqual([
       ['a', 1],
       ['b', 0],
       ['c', 2],
     ]);
+  });
+
+  it('writes in full a trial that changed in the write that reordered it', () => {
+    const [a, b] = [trial('a'), trial('b')];
+    const changed = trial('b', { n: 1 });
+    const written: TrialRecord[] = [];
+    writeStoreChanges(
+      records(),
+      persisted({ trials: [changed, a] }),
+      persisted({ trials: [a, b] }),
+      new Map([
+        ['a', 0],
+        ['b', 1],
+      ]),
+      (t) => written.push(t),
+    );
+    expect(written).toEqual([changed]);
   });
 });

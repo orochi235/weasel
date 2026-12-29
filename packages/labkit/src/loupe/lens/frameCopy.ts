@@ -1,3 +1,4 @@
+import { copyPairs, importOpenShadow } from './copyTree';
 import { intoFrames, isFrame } from './intoFrames';
 import type { LoupePoint } from './lensTypes';
 
@@ -20,19 +21,20 @@ export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null
   return { root: doc.documentElement, hit: p.el, frame };
 }
 
-/** Takes out of a copy what would load or play a second time: a frame's, object's or embed's page, and autoplay. */
-export function stillLoads(copy: Element): void {
-  // The copy itself included: a root selector can match a frame.
-  const all = (selector: string) => [
-    ...(copy.matches(selector) ? [copy] : []),
-    ...copy.querySelectorAll(selector),
-  ];
-  for (const frame of all('iframe, frame, embed')) {
-    frame.removeAttribute('src');
-    frame.removeAttribute('srcdoc');
+function stillElement(el: Element): void {
+  if (el.matches('iframe, frame, embed')) {
+    el.removeAttribute('src');
+    el.removeAttribute('srcdoc');
   }
-  for (const object of all('object')) object.removeAttribute('data');
-  for (const media of all('[autoplay]')) media.removeAttribute('autoplay');
+  if (el.localName === 'object') el.removeAttribute('data');
+  if (el.hasAttribute('autoplay')) el.removeAttribute('autoplay');
+}
+
+/** Takes out what would load or play a second time. */
+export function stillLoads(copy: Element): void {
+  stillElement(copy);
+  for (const el of copy.querySelectorAll('iframe, frame, embed, object, [autoplay]'))
+    stillElement(el);
 }
 
 /** A script type no browser runs. */
@@ -64,10 +66,10 @@ export function copyFrameDocument(box: HTMLElement, root: HTMLElement): HTMLElem
     doc.close();
   }
   const copy = doc.importNode(root, true);
-  stillLoads(copy);
-  // The copy keeps the source's elements in the source's order, which the lens's scroll and control state mirroring
-  // pairs them by: a script is made inert where it stands, and a base it lacks goes after everything else.
-  for (const script of copy.querySelectorAll('script')) script.setAttribute('type', INERT_SCRIPT);
+  for (const [, el] of copyPairs([root, copy], importOpenShadow)) {
+    stillElement(el);
+    if (el.localName === 'script') el.setAttribute('type', INERT_SCRIPT);
+  }
   // The copy's own document has another URL, so a relative base would resolve against it: give it the source's base
   // resolved.
   const baseURI = root.ownerDocument.baseURI;

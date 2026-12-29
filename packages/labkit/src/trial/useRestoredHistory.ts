@@ -2,9 +2,8 @@ import { createHistory, type History, type Op } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
 import { useEffect } from 'react';
 import { useStore } from 'zustand/react';
-import { ownAt } from '../config/path';
 import { holdOwnUndo, restoringOwnUndo } from '../state/ownUndo';
-import { latestStamp, restorableTrialHistory } from '../state/savedUndo';
+import { latestStamp } from '../state/savedUndo';
 import type { LabStore } from '../state/store';
 import { editStamp, seedEditStamp } from '../undo/editStamp';
 import type { TrialHistorySource } from './trialHistory';
@@ -71,15 +70,13 @@ export function useRestoredHistory(args: {
     if (!enabled || !saved || !firstRestore(store, trialId, saved)) return;
     const record = store.getState().trials.find((t) => t.id === trialId);
     if (!record || record.history) return;
-    const serializer = ownAt(store.getState().instrumentHooks().serializers, record.instrumentName);
     const history = trialUndoHistory(maxDepth, rebuild);
-    const data = restoreOrWarn(trialId, () => {
-      const decoded = restorableTrialHistory(saved, serializer);
-      history.restore(decoded);
-      return decoded;
+    const restored = restoreOrWarn(trialId, () => {
+      history.restore(structuredClone(saved));
+      return true;
     });
-    if (!data) return;
-    seedEditStamp(latestStamp(data));
+    if (!restored) return;
+    seedEditStamp(latestStamp(saved));
     store.getState().setTrialHistory(trialId, history);
   }, [saved, store, trialId, enabled, maxDepth, rebuild]);
 }

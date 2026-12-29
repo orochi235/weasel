@@ -112,6 +112,7 @@ export function withTextMode(
       return out;
     }
     if (n.kind !== 'text') return n;
+    if (n.fit === 'shrink') warn('text that shrinks to fit is written at its fitted size and no longer refits');
     const set = settled(n);
     const out = mode === 'outline' ? outlined(set) : mode === 'embed' ? embedded(set) : set;
     if (out.kind !== 'text') lowered.add(out);

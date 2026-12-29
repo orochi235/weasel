@@ -146,7 +146,11 @@ export const sandAction = inPlane(defineAction({
           trail.forEach((sample, i) => gatherSpan(originSet, again, (trail[i - 1] ?? sample).at, sample, radius));
           commit(again, toleranceOf(p));
         },
-        overlay: () => ({ kind: 'brush', points: trail.map((s) => s.at), radiusPx: radiusPx() }),
+        overlay: () => ({
+          kind: 'brush',
+          points: trail.map(({ at, radiusPx, scale }) => ({ ...at, footprint: { radiusPx, scale: scale ?? { x: 1, y: 1 } } })),
+          radiusPx: radiusPx(),
+        }),
         previewIds: preview.previewIds,
         previewPose: preview.previewPose,
         previewData: preview.previewData,

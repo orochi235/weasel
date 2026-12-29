@@ -24,6 +24,7 @@ export const GROUP: NodeTables['group'] = {
   fill: { inert: 'what its children take, and each holds' },
   stroke: { inert: 'what its children take, and each holds' },
   inherits: INHERITS, animatedFrom: ANIMATED_FROM, boolean: READ_BACK, textFrame: READ_BACK, groupBox: READ_BACK,
+  boxFrame: { inert: 'places the scene box saved with it, and is already in its children' },
   id: { inert: 'names it for tracks, and one that moves a group is reported' },
   standsFor: NAMES_MOVED, shownBy: NAMES_MOVED,
   copyOf: { inert: 'names the node a copy repeats, for tracks, and one that moves a group is reported' },

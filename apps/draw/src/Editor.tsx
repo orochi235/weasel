@@ -156,7 +156,7 @@ export function Editor({ scene, selection, modality, holdSave }: EditorProps): R
               <StripDock className="wd-dock">
                 <div className="wd-dock-main">
                   <div ref={optionsRef}>
-                    <CharacterOptions value={textEdit.effectiveStyle} onChange={textEdit.applyStyleToSelection} />
+                    <CharacterOptions owner={textEdit.characterOwner} value={textEdit.effectiveStyle} onChange={textEdit.applyStyleToSelection} />
                     <ActiveToolOptionsBar tool={activeTool} values={toolOptions} />
                   </div>
                   <div className="wd-body">

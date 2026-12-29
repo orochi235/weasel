@@ -68,3 +68,42 @@ describe('a ColorField whose value is omitted', () => {
     expect(screen.getByRole('button', { name: 'Clear Fill' })).not.toHaveAttribute('aria-disabled');
   });
 });
+
+it('ends a pick when the owner replaces the unreadable color it began over', () => {
+  const onInput = vi.fn();
+  const onChange = vi.fn();
+  const onCancel = vi.fn();
+  const at = (value: string) => (
+    <ColorField alpha value={value} onInput={onInput} onChange={onChange} onCancel={onCancel} aria-label="Fill" />
+  );
+  const { rerender } = render(at('var(--first)'));
+  fireEvent.input(chip(), { target: { value: '#ff0000' } });
+  expect(chip()).toHaveValue('#ff0000');
+  rerender(at('var(--second)'));
+  expect(chip()).toHaveValue('#000000');
+  expect(screen.getByLabelText('Fill opacity')).toBeDisabled();
+  close(chip());
+  expect(onInput).toHaveBeenCalledTimes(1);
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('ends an opacity drag when the owner switches to mixed colors', () => {
+  const onInput = vi.fn();
+  const onChange = vi.fn();
+  const onCancel = vi.fn();
+  const at = (mixed: boolean) => (
+    <ColorField alpha mixed={mixed} value={mixed ? undefined : '#ff000080'}
+      onInput={onInput} onChange={onChange} onCancel={onCancel} aria-label="Fill" />
+  );
+  const { rerender } = render(at(false));
+  const slider = screen.getByLabelText('Fill opacity');
+  fireEvent.pointerDown(slider);
+  fireEvent.input(slider, { target: { value: '100' } });
+  expect(onInput).toHaveBeenCalledWith('#ff0000ff');
+  rerender(at(true));
+  fireEvent.pointerUp(slider);
+  expect(onInput).toHaveBeenCalledTimes(1);
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+});

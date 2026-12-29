@@ -327,7 +327,9 @@ describe('lerpPaint', () => {
       stops: ['#ff0000', '#00ff00', '#0000ff'].map((color, i) => ({ offset: offsets[i]!, color })),
     });
     const spread = at([0.8, Number.NaN, Number.NaN]), placed = at([0.8, 0.9, 1]), other = at([0, 0.5, 1]);
-    for (const t of [0, 0.25, 0.5, 1]) {
+    expect(lerpPaint(spread, other, 0)).toBe(spread);
+    expect(colorSampler(spread)(0.9)).toEqual(colorSampler(placed)(0.9));
+    for (const t of [0.25, 0.5, 1]) {
       const got = lerpPaint(spread, other, t) as GradientPaint, want = lerpPaint(placed, other, t) as GradientPaint;
       expect(got.stops.map((s) => s.color)).toEqual(want.stops.map((s) => s.color));
       got.stops.forEach((s, i) => expect(s.offset).toBeCloseTo(want.stops[i]!.offset, 12));
@@ -367,7 +369,8 @@ describe('lerpFill and lerpStroke', () => {
     };
     const quarter = {
       ...stroke, paint: { color: '#000000', opacity: 0.25 }, width: 2, vertexWidths: [1, { left: 0.5, right: 1 }],
-      markerMid: { key: 'dot', size: { px: 1 } }, markerEnd: { key: 'tip', size: 2.5, drawing },
+      markerStart: { key: 'arrow', opacity: 0.25 },
+      markerMid: { key: 'dot', size: { px: 1 }, opacity: 0.25 }, markerEnd: { key: 'tip', size: 2.5, opacity: 0.25, drawing },
     };
     expect(lerpStroke(null, stroke, 0.25)).toEqual(quarter);
     expect(lerpStroke(stroke, undefined, 0.75)).toEqual(quarter);

@@ -558,3 +558,68 @@ describe('loupe model: switching what the aim follows', () => {
     expect(onColorChange).toHaveBeenLastCalledWith('#222222');
   });
 });
+
+describe('loupe model: settling the current aim', () => {
+  const byX = (p: { x: number }) => p.x < 20 ? '#111111' : '#222222';
+
+  it('keeps the most recent sample when a sampler re-aims', () => {
+    const { surface } = stubSurface({ sample: (p) => {
+      if (p.x === 10) loupe.aimAt({ x: 20, y: 0 });
+      return byX(p);
+    } });
+    const loupe = createLoupeModel({ surface });
+    loupe.aimAt({ x: 10, y: 0 });
+    expect(loupe.color).toBe('#222222');
+  });
+
+  it.each(['glass', 'pinned'] as const)('samples the initial and moved %s aim on landed frames', (aimMode) => {
+    let x = 0;
+    let land = () => {};
+    const sample = vi.fn(byX);
+    const { surface } = stubSurface({
+      lens: () => ({ x, y: 0, width: 10, height: 10 }),
+      content: { worldAt: (p) => p, pointFor: (p) => ({ x: p.x + x, y: p.y }) },
+      sample,
+      subscribeFrame(fn) { land = fn; fn(); return () => {}; },
+    });
+    const loupe = createLoupeModel({ surface, aimMode });
+    expect(loupe.color).toBe('#111111');
+    x = 40;
+    land();
+    expect(loupe.color).toBe('#222222');
+    land();
+    expect(sample).toHaveBeenCalledTimes(2);
+  });
+
+  it('restores a color forgotten while hidden on the next visible frame', () => {
+    let hidden = false;
+    let land = () => {};
+    const { surface } = stubSurface({
+      hidden: () => hidden,
+      subscribeFrame(fn) { land = fn; return () => {}; },
+    });
+    const loupe = createLoupeModel({ surface });
+    loupe.aimAt({ x: 20, y: 0 });
+    land();
+    hidden = true;
+    loupe.resample();
+    expect(loupe.color).toBeNull();
+    hidden = false;
+    land();
+    expect(loupe.color).toBe('#112233');
+  });
+
+  it('settles a restored pin before mapping a source lookup', () => {
+    let hidden = true;
+    const { surface } = stubSurface({
+      hidden: () => hidden,
+      covers: (p) => p.x === 50,
+      sample: byX,
+    });
+    const loupe = createLoupeModel({ surface, onColorChange: () => loupe.holdPin({ x: 30, y: 0 }) });
+    loupe.holdPin({ x: 20, y: 0 });
+    hidden = false;
+    expect(loupe.sourceAt({ x: 50, y: 50 })).toEqual({ x: 30, y: 0 });
+    expect(loupe.color).toBe('#222222');
+  });
+});

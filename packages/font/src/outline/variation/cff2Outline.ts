@@ -4,7 +4,7 @@
  * reader takes the face's own normalized coordinates, the ones its advances, kerning and metrics use.
  */
 
-import { createReads, readDict, readFdSelect, readIndex } from '../cffCheck';
+import { createReads, readCff2VariationStore, readDict, readFdSelect, readIndex } from '../cffCheck';
 import { tableOf } from '../sfnt';
 import { type CubicSink, drawCharstring } from './cff2Charstring';
 import { dataRegionScalars } from './itemVariationStore';
@@ -48,10 +48,9 @@ export function cff2Outlines(cff: DataView, coords: readonly number[] | undefine
   const charStrings = readIndex(cff, offset(CHARSTRINGS)!, 'CharStrings INDEX', reads, 2).items;
   const fonts = readIndex(cff, offset(FDARRAY)!, 'FDArray INDEX', reads, 2).items
     .map(fontDictReader(cff, reads));
-  const fdOf = fdSelect(cff, offset(FDSELECT), charStrings.length);
-  // The vstore operand points at a VariationStore, whose first two bytes give its length before the item store.
+  const fdOf = fdSelect(cff, offset(FDSELECT), charStrings.length, fonts.length);
   const vstore = offset(VSTORE);
-  const regions = vstore === undefined ? null : dataRegionScalars(cff, vstore + 2, coords);
+  const regions = vstore === undefined ? null : dataRegionScalars(readCff2VariationStore(cff, vstore), 0, coords);
   if (vstore !== undefined && !regions) throw new Error('the font\'s CFF2 variation store cannot be read');
   return {
     draw(gid, scale, path) {
@@ -95,9 +94,9 @@ function fontDictReader(cff: DataView, reads: ReturnType<typeof createReads>): (
 }
 
 /** Which Font DICT each glyph uses: FDSelect format 0, 3 or 4, or the first for every glyph without one. */
-function fdSelect(cff: DataView, at: number | undefined, glyphs: number): (gid: number) => number {
+function fdSelect(cff: DataView, at: number | undefined, glyphs: number, fontDicts: number): (gid: number) => number {
   if (at === undefined) return () => 0;
-  const { format, count, first } = readFdSelect(cff, at, glyphs, 2);
+  const { format, count, first } = readFdSelect(cff, at, glyphs, fontDicts);
   if (format === 0) return (gid) => cff.getUint8(first + gid);
   const wide = format === 4;
   const size = wide ? 6 : 3;

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
+import { RIGID_POSE_COMPOSITION, composeWorldPose } from './composePose';
+import { requireDocumentPose, scenePoseAdapter } from './scenePoseAdapter';
 import { asNodeId } from './types';
 import { createOpRegistry, registerOpFactory } from 'core/ops/registry';
 import { POSE, makeScene, type Data, type Layer } from './testing/makeScene';
@@ -298,4 +300,53 @@ describe('a removed node restored from a persisted history', () => {
     expect(b.get(g)).toBeDefined();
     expect(b.layoutOf(g)).toBeNull();
   });
+});
+
+it.each(['subscribe', 'observe'] as const)('reserves restored IDs before history %s listeners edit', (listen) => {
+  let n = 0;
+  const make = () => createScene<Data, Layer>({
+    systemLayers: [{ id: 'structures' }, { id: 'plantings' }],
+    generateId: () => asNodeId(`n${n++}`),
+  });
+  const source = make();
+  const gone = source.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'gone' } });
+  source.remove(gone);
+  const target = make();
+  n = 0;
+  const off = target.history[listen]!(() => {
+    off();
+    target.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'fresh' } });
+  });
+  target.restoreHistory(source.serializeHistory());
+  expect(target.get(gone)).toBeUndefined();
+  target.undo();
+  target.undo();
+  expect(target.get(gone)?.data.label).toBe('gone');
+});
+
+it.each(['add', 'remove'] as const)('keeps children in their frame when restoring an unregistered envelope %s', (edit) => {
+  const make = () => createScene<Data, Layer>({
+    systemLayers: [{ id: 'structures' }, { id: 'plantings' }],
+    composition: RIGID_POSE_COMPOSITION,
+  });
+  const source = make();
+  const group = source.add({
+    kind: 'group', layer: 'structures', pose: { ...POSE, x: 100 }, data: { label: 'group' },
+    dependsOn: 'children', derivePose: () => null,
+  });
+  const child = source.add({ kind: 'mark', layer: 'structures', parent: group, pose: { ...POSE, x: 20 }, data: { label: 'child' } });
+  if (edit === 'add') {
+    source.undo();
+    source.undo();
+  } else source.remove(group);
+  const target = make();
+  target.restoreHistory(JSON.parse(JSON.stringify(source.serializeHistory())));
+  if (edit === 'add') {
+    target.redo();
+    target.redo();
+  } else target.undo();
+  expect(target.get(group)?.derivePose).toBeDefined();
+  const { getParent, definesFrame } = scenePoseAdapter(target);
+  const poses = { getParent, definesFrame, getPose: (id: string) => requireDocumentPose(target, id) };
+  expect(composeWorldPose(poses, child, target.composition.compose).x).toBe(20);
 });

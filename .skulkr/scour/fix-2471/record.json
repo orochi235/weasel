@@ -1,0 +1,235 @@
+{
+ "run": 2471,
+ "areas": [
+  {
+   "area": "core.canvas.SceneCanvas.hooks",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "508b4c7184a784d95743266cf6a10f9bd8d0de37",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useActionsPropResolver.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useEdgePan.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useEdgePan.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/toolRegistry.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useCanvasDispatcher.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useContentBounds.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseWrites.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx",
+        "packages/core/src/canvas/viewRegistry.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Removed action overrides retain cached descriptors (scour) | fixed `6bfe077d86`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Partial overrides keep a superseded outer action (scour) | fixed `0c95cb5c87`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Full overrides lose inherited settings after a mute (scour) | fixed `0c95cb5c87`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Rebuilding an earlier contribution changes dependency precedence (scour) | fixed `435c045d9b`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Reordering contributions leaves dependency precedence unchanged (scour) | fixed `435c045d9b`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Edge panning fails to resume during a held drag (scour) | fixed `6496005361`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A controlled edge pan misses the final pointer replay (scour) | fixed `dfd45f89c0`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] An unavailable insert hides a tool with other usable bindings (scour) | fixed `cbf7e40f16`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A scene swap carries over the old gesture preview (scour) | fixed `3378e0c27f`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Group chrome measures children in the wrong parallax plane (scour) | fixed `1ffb59e571`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Content bounds include layers excluded by the canvas (scour) | fixed `5cf69c9cfc`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Custom-painter content bounds stay stale after a pan (scour) | fixed `2d31292599`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A departing child loses its parent frame before the first draw (scour) | fixed `68e687fa45`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Preview ghosts show stale fields after an edit (scour) | fixed `067d6976bc`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A replacement view handle draws the previous view before commit (scour) | fixed `063f883a2a`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2471-core.canvas.SceneCanvas.hooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3352,
+       "total": 3352
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.7246185,
+     "minutes": 32.36035
+    }
+   ]
+  }
+ ],
+ "commit": "508b4c7184a784d95743266cf6a10f9bd8d0de37",
+ "on": "main",
+ "started": "2026-12-29T06:31:48.276Z"
+}

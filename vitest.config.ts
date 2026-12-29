@@ -24,7 +24,7 @@ import { browserDeps } from './scripts/vitest-browser-deps.ts';
 import { browserPrebundle } from './scripts/vitest-browser-prebundle.ts';
 import { uncacheWorkerModules } from './scripts/vitest-browser-cache.ts';
 import { keepErrorsHome } from './scripts/vitest-browser-overlay.ts';
-import { branchChanges, checksSkipped, selection } from './scripts/lib/fleet-tree.mjs';
+import { branchChanges, checksWanted, selection } from './scripts/lib/fleet-tree.mjs';
 import { SCOPED, TREE_READERS, TRIGGERS } from './scripts/lib/fleet-triggers.mjs';
 import { onTimeout, timeoutRetries } from './scripts/vitest-timeout-retries.ts';
 import { loadReruns } from './scripts/vitest-load-reruns.ts';
@@ -119,7 +119,7 @@ const related = selection(import.meta.dirname, process.env, {
   scoped: SCOPED,
 });
 const changes = branchChanges(import.meta.dirname, process.env, { triggers: TRIGGERS, scoped: SCOPED });
-const checksRan = checksSkipped(import.meta.dirname, process.env);
+const checks = checksWanted(import.meta.dirname, process.env);
 
 export default defineConfig({
   resolve: { alias: weaselAliases(import.meta.dirname) },
@@ -305,7 +305,7 @@ export default defineConfig({
           // past its timeout; cached, typecheck is the only heavy check left.
           maxConcurrency: 3,
           include: ['scripts/**/*.gate.ts'],
-          provide: { gateChanges: changes ?? null, gateChecksRan: checksRan },
+          provide: { gateChanges: changes ?? null, gateChecks: checks ?? null },
         },
       },
       // Tests that need a real browser — layout, real IndexedDB, CSS that jsdom

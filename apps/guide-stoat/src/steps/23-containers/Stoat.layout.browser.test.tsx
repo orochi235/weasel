@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
+import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
 const WIDTH_RECORD = 'stoat.prefs.panels.width';
@@ -78,17 +78,26 @@ it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fit
   const { width: w, height: h } = canvas.getBoundingClientRect();
   const scale = Math.min((w - 32) / 600, (h - 32) / 300);
   const at = (world: { x: number; y: number }) => ({ x: w / 2 + (world.x - 300) * scale, y: h / 2 + (world.y - 150) * scale });
-  const span = (points: readonly { x: number; y: number }[], axis: 'x' | 'y') => {
-    const paper = points.filter((p) => colorAt(canvas, p.x, p.y) === PAPER).map((p) => p[axis]);
-    return paper.length > 0 ? [Math.round(Math.min(...paper)), Math.round(Math.max(...paper))] : [];
+  const dpr = canvas.width / w;
+  /** The first and last of `length` pixels that are paper, `color` giving each one's. */
+  const span = (length: number, color: (i: number) => string) => {
+    const paper = Array.from({ length: Math.floor(length) }, (_, i) => i).filter((i) => color(i) === PAPER);
+    return paper.length > 0 ? [paper[0]!, paper.at(-1)!] : [];
   };
   const row = at({ x: 0, y: 165 }).y;
   const column = at({ x: 590, y: 0 }).x;
-  const spans = () => ({
-    // Stopped halfway across the 40-unit gap to the second page, which a narrow canvas shows beside the first.
-    across: span(Array.from({ length: Math.floor(Math.min(w, at({ x: 620, y: 0 }).x)) }, (_, x) => ({ x, y: row })), 'x'),
-    down: span(Array.from({ length: Math.floor(h) }, (_, y) => ({ x: column, y })), 'y'),
-  });
+  const spans = () => {
+    // Each line is read once: a read waits for the GPU, long where it is drawn in software.
+    const across = readCanvas(canvas, 0, Math.round(row * dpr), canvas.width, 1);
+    const down = readCanvas(canvas, Math.round(column * dpr), 0, 1, canvas.height);
+    const pixel = (line: Uint8Array, i: number) => line.subarray(i * 4, i * 4 + 4).join();
+    return {
+      // Stopped halfway across the 40-unit gap to the second page, which a narrow canvas shows beside the first.
+      across: span(Math.min(w, at({ x: 620, y: 0 }).x), (x) => pixel(across, Math.round(x * dpr))),
+      // The bottom row comes first.
+      down: span(h, (y) => pixel(down, canvas.height - 1 - Math.round(y * dpr))),
+    };
+  };
   const near = (a: number, b: number) => Math.abs(a - b) <= 2;
   await expect.poll(() => {
     const { across, down } = spans();

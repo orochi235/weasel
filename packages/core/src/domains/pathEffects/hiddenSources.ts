@@ -33,28 +33,40 @@ export function hiddenSourcesTakenWith<TData, TLayer extends string, TPose>(
   scene: Pick<Scene<TData, TLayer, TPose>, 'get' | 'removalClosure'>,
   ids: readonly NodeId[],
   keep: ReadonlySet<NodeId> = new Set(),
+  { replacing = false }: { replacing?: boolean } = {},
 ): NodeId[] {
-  const going = new Set<NodeId>(scene.removalClosure(ids));
-  const taken: NodeId[] = [];
-  const within = (node: NodeId, root: NodeId): boolean => {
-    for (let at: NodeId | null | undefined = node; at != null; at = scene.get(at)?.parent) if (at === root) return true;
-    return false;
-  };
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const id of [...going]) {
-      for (const source of sourcesHiddenBy(scene, id)) {
-        if (going.has(source) || keep.has(source) || scene.get(source)?.hidden !== true) continue;
-        const closure = scene.removalClosure([source]);
-        // Taken whole or not at all: a kept member keeps the source it is in.
-        if (closure.some((n) => keep.has(n))) continue;
-        if (!closure.every((n) => going.has(n) || within(n, source))) continue;
-        for (const n of closure) going.add(n);
-        taken.push(source);
-        grew = true;
+  // Replacement lifts children and retargets readers of its original nodes.
+  const going = new Set(replacing ? ids : scene.removalClosure(ids));
+  const removal = replacing ? { keep: ids } : undefined;
+  const candidates = new Map<NodeId, { closure: readonly NodeId[]; subtree: readonly NodeId[] }>();
+  const excluded = new Set<NodeId>();
+  const include = (source: NodeId): void => {
+    if (going.has(source) || excluded.has(source) || candidates.has(source) || scene.get(source)?.hidden !== true) return;
+    const closure = scene.removalClosure([source], removal);
+    if (closure.some((id) => keep.has(id))) return;
+    const subtree = closure.filter((id) => {
+      for (let at: NodeId | null | undefined = id; at != null; at = scene.get(at)?.parent) {
+        if (at === source) return true;
       }
-    }
+      return false;
+    });
+    candidates.set(source, { closure, subtree });
+    for (const id of subtree) for (const hidden of sourcesHiddenBy(scene, id)) include(hidden);
+  };
+  for (const id of going) for (const source of sourcesHiddenBy(scene, id)) include(source);
+  while (candidates.size > 0) {
+    const covered = new Set(going);
+    for (const { subtree } of candidates.values()) for (const id of subtree) covered.add(id);
+    const rejected = [...candidates].filter(([, { closure }]) => closure.some((id) => !covered.has(id)));
+    if (rejected.length === 0) break;
+    for (const [source] of rejected) excluded.add(source);
+    candidates.clear();
+    for (const id of going) for (const source of sourcesHiddenBy(scene, id)) include(source);
   }
-  return taken;
+  return [...candidates.keys()].filter((source) => {
+    for (let at = scene.get(source)?.parent; at != null; at = scene.get(at)?.parent) {
+      if (candidates.has(at)) return false;
+    }
+    return true;
+  });
 }

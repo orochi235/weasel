@@ -38,3 +38,17 @@ describe('a copied sequence', () => {
     expect([label('seq'), label(copy)]).toEqual(['Bob', 'Robert']);
   });
 });
+
+it('keeps the roles of a copied message line and cross after reordering', () => {
+  const { scene, copy } = copied();
+  const nodes = partNodesOf(scene, copy);
+  const line = nodes.get('msg:m5')!;
+  const cross = nodes.get('msg:m5/cross')!;
+  scene.reorder(cross as never, 0);
+  expect(partNodesOf(scene, copy).get('msg:m5')).toBe(line);
+  expect(partNodesOf(scene, copy).get('msg:m5/cross')).toBe(cross);
+  scene.setHidden(line as never, true);
+  commitSequence(scene, copy, { ...data, autonumber: 1 }, 'Show numbers');
+  expect(scene.isHidden(line as never)).toBe(true);
+  expect(scene.isHidden(cross as never)).toBe(false);
+});

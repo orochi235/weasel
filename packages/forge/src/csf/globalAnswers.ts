@@ -6,7 +6,7 @@ const empty: StoryGlobals = {};
 
 export function createGlobalAnswers(locals: LocalsHolder, overrides: StoryGlobals) {
   const held = new Map<string | null, { globals: StoryGlobals; key: string }>();
-  const versions = new Map<string | null, { local: unknown; global: unknown }>();
+  const versions = new Map<string | null, { local: unknown; global: unknown; readsArgs: boolean }>();
   const changed = createKeyedEmitter<string | null>();
   return {
     read(_config: unknown, key: string, trialId: string | null): unknown {
@@ -33,10 +33,14 @@ export function createGlobalAnswers(locals: LocalsHolder, overrides: StoryGlobal
     version(trialId: string | null): unknown {
       const local = locals.current(trialId);
       const global = held.get(trialId);
-      if (!global) return local;
+      const readsArgs = locals.hasReadArgs(trialId);
+      if (!global && !readsArgs) {
+        versions.delete(trialId);
+        return local;
+      }
       const previous = versions.get(trialId);
-      if (previous?.local === local && previous.global === global) return previous;
-      const next = { local, global };
+      if (previous?.local === local && previous.global === global && previous.readsArgs === readsArgs) return previous;
+      const next = { local, global, readsArgs };
       versions.set(trialId, next);
       return next;
     },

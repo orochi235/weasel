@@ -90,3 +90,9 @@ describe('a stroked path under a skew keeps it as its frame', () => {
     expect(box(drawnStroke(leaf.pose, back))).toEqual(box(drawn));
   });
 });
+
+it('omits the frame of a fully trimmed stroke', () => {
+  const [node] = parseSvg(SKEWED_SVG).nodes as SvgPathNode[];
+  const out = serializeSvg([{ ...node, id: 'trimmed', stroke: { ...node.stroke!, trim: { start: 0.5, end: 0.5 } } }]);
+  expect(out).not.toMatch(/<(?:g|path)\b/);
+});

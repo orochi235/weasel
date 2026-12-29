@@ -1,0 +1,344 @@
+{
+ "run": 2410,
+ "areas": [
+  {
+   "area": "svg.stroke",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ef1bcb0080fd0dd7602a12a88851f860139e35d1",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stroke/alignedPathStroke.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/stroke/alignedPathStroke.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/alignedPathStroke.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stroke/alignedPathStroke.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/midMarks.ts",
+        "packages/svg/src/stroke/strokeOutlineSvg.ts",
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/read/parseLeaf.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/midMarks.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/outlinedStroke.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stroke/hugeStrokeBounds.bench.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stroke/openSubpathFill.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Aligned pixel strokes honor open-contour fill rules (scour) — fixed 5b4111875b",
+       "sha": "5b4111875b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Export warns when aligned pixel dashes use approximate phase (scour) — fixed 707d1ffb42",
+       "sha": "707d1ffb42"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Straight-line stroke gradients use the path’s paint frame (scour) — fixed 310c74c004",
+       "sha": "310c74c004"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Mid-marker carriers share the original path’s gradient frame (scour) — fixed 310c74c004",
+       "sha": "310c74c004"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Outer stroke masks cover zoomed-out paths and text (scour) — fixed a3382a2270",
+       "sha": "a3382a2270"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A missing mid marker preserves path opacity (scour) — fixed 888a8b3d94",
+       "sha": "888a8b3d94"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Rounded mid markers retain their authored placement across SVG round trips (scour) — fixed 7a260d64cb",
+       "sha": "7a260d64cb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Translated mid markers retain their tangent (scour) — fixed 2c75485946",
+       "sha": "2c75485946"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Compatible translucent trim runs retain native pixel width (scour) — fixed edac145b94",
+       "sha": "edac145b94"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] The stroke bounds benchmark command points to its file (scour) — fixed c6fb9fee58",
+       "sha": "c6fb9fee58"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Trim-split copies retain source decoration (scour) — fixed 89f8c7a9b0",
+       "sha": "89f8c7a9b0"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2410-svg.stroke-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 868,
+       "total": 868
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9489579,
+     "minutes": 9.711466666666666
+    },
+    {
+     "n": 2,
+     "on": "019158f6dc022c0d60943e8eada81005d8d1631d",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/outlinedStroke.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/references/markerDefs.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/resolvedDashes.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stroke/resolvedDashes.ts",
+        "packages/svg/src/stroke/seatCut.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/write/pathForm.ts",
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/stroke/seatCut.ts",
+        "packages/svg/src/stroke/seatedHeads.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/stroke/outlinedStroke.ts",
+        "packages/svg/src/stroke/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/stroke/seatedHeads.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/strokeOutlineSvg.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stroke/midMarks.ts",
+        "packages/svg/src/write/pathForm.ts",
+        "packages/svg/src/stroke/trimmedStroke.ts",
+        "packages/svg/src/stroke/outlinedStroke.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Rounded mid markers double-blend translucent strokes (scour) — fixed `8a71dce5a4`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Separate mid markers lose stroke opacity (scour) — fixed `8a71dce5a4`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Solid dash normalization drops the animation offset (scour) — fixed `2c06df73e7`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Dash budgeting ignores shortened subpaths (scour) — fixed `337aaa669d`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Transformed pixel-width shafts seat at the wrong scale (scour) — fixed `21244e61a4`, with animation planning updated in `1378ba8ea3`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Separate mid markers paint over the end marker (scour) — fixed `38bfb3232e`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Cut shafts inherit unseated marker definitions (scour) — fixed `bdd60bf20f`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Rounded paths draw inherited mid markers twice (scour) — fixed `bdd60bf20f`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Trim-split rounded paths lose authored mid-marker sites (scour) — fixed `bcb53afa68`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2410-svg.stroke-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 868,
+       "total": 868
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.4840179999999998,
+     "minutes": 10.873833333333334
+    }
+   ]
+  }
+ ],
+ "commit": "ef1bcb0080fd0dd7602a12a88851f860139e35d1",
+ "on": "main",
+ "started": "2026-12-28T20:39:48.494Z",
+ "landing": "left out: scour2410-svg.stroke-b2-v is not in main; red: batch/2026-12-28-scour2410 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-28-scour2410; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-2410",
+ "finished": "2026-12-29T00:21:19.800Z",
+ "relanded": "2026-12-29T01:42:04.050Z"
+}

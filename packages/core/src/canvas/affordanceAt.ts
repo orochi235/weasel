@@ -12,8 +12,10 @@ import type { AffordanceHit, WorldPoint } from '@weasel-js/routing';
 import type { Affordance, CommonAffordanceScratch, LayerHit } from 'affordances/types';
 import { hitAffordanceRegions, type AffordanceRegionHit } from 'affordances/hitAffordanceRegions';
 import type { SelectionChrome } from './selectionChrome';
-import { createPathAnchorAffordances, type AnchorState } from 'affordances/pathAnchors';
+import { createPathAnchorAffordances, PATH_ANCHOR_CHROME_ID, type AnchorState } from 'affordances/pathAnchors';
 import { targetSizesPx } from 'core/device/targets';
+import type { ChromeLayerSlot } from './viewRegistry';
+import type { RenderLayer } from 'core/layers/render';
 
 export type { AnchorState };
 
@@ -60,6 +62,7 @@ export interface BuildAffordanceAtOptions extends ChromeAffordanceOptions {
    *  `'selection.resize-handles'`, rotation by `'selection.rotation-handle'`,
    *  anchors by `'path-edit.anchors'`). Omitting defaults to always-visible. */
   getIsVisible?: () => (id: string) => boolean;
+  paintsChrome?: (slot: ChromeLayerSlot, stack?: readonly RenderLayer<unknown>[]) => boolean;
 }
 
 /**
@@ -124,18 +127,22 @@ export function anchorStateFrom(
  */
 export function buildAffordanceAt(
   opts: BuildAffordanceAtOptions,
-): (worldPoint: WorldPoint) => AffordanceHit | null {
+): (worldPoint: WorldPoint, stack?: readonly RenderLayer<unknown>[]) => AffordanceHit | null {
   const { getChromeState, getView, getIsVisible } = opts;
   const affordances = opts.affordances ?? chromeAffordances(opts);
 
-  return function affordanceAt({ x: wx, y: wy }) {
+  return function affordanceAt({ x: wx, y: wy }, stack) {
+    const { paintsChrome } = opts;
+    const visible = getIsVisible?.();
+    const selection = paintsChrome?.('selectionOverlay', stack) ?? true;
+    const anchors = paintsChrome?.('pathEditingOverlay', stack) ?? true;
     const hit = hitAffordanceRegions(
       affordances,
       wx,
       wy,
       getChromeState(),
       getView(),
-      getIsVisible?.(),
+      (id) => (id === PATH_ANCHOR_CHROME_ID ? anchors : selection) && (visible?.(id) ?? true),
     );
     return hit ? toAffordanceHit(hit) : null;
   };

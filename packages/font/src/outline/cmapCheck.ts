@@ -78,7 +78,7 @@ const PLATFORM_3 = [0, 1, 10];
 /** Where the subtable opentype.js 2 reads starts: the last encoding record, by its order, of a Unicode or Macintosh
  *  Roman encoding, past any whose offset is 0. */
 function pickedSubtable(cmap: DataView): number | null {
-  if (cmap.byteLength < 4) return null;
+  if (cmap.byteLength < 4) throw bad('its header is cut off');
   const count = cmap.getUint16(2);
   if (4 + count * 8 > cmap.byteLength) throw bad('its encoding records run past the table');
   for (let i = count - 1; i >= 0; i--) {

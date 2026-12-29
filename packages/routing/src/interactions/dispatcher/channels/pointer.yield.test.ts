@@ -9,28 +9,34 @@ import { pointerInput } from './pointer';
 afterEach(() => { document.body.replaceChildren(); });
 
 /** A surface with an item in it, its pointer channel pressed by a mouse that the item's own session then takes on a move. */
-function pressInput(onClick?: () => void, onDispatch?: (ev: InputEvent) => void) {
+function pressInput(
+  onClick?: (world: { x: number; y: number }, viewId: string | null) => void,
+  onDispatch?: (ev: InputEvent) => void,
+  onDoubleClick?: typeof onClick,
+) {
   const surface = document.body.appendChild(document.createElement('div'));
   surface.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   const item = surface.appendChild(document.createElement('div'));
   const routeRelease = vi.fn();
+  let viewId: string | null = null;
+  const setViewId = (id: string | null) => { viewId = id; };
   const core = {
     canvas: surface,
     routeAt: () => {}, routeDown: () => {}, routeRelease, routedView: () => null, setRoutedView: () => {},
     toWorld: (x: number, y: number) => ({ x, y }), toViewLocal: (x: number, y: number) => ({ x, y }),
-    toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: null }),
+    toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: viewId }),
     dispatch: (ev: InputEvent) => { onDispatch?.(ev); return 'unhandled'; }, dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
     ctxNow: () => ({}), disposed: () => false, keymaps: () => undefined,
   } as unknown as PointerDispatchCore;
   const released = vi.fn();
   const input = pointerInput(core, {
     longPress: () => undefined, kitSettings: () => ({ get: () => undefined }) as unknown as KitSettingsStore,
-    onClick: () => onClick, onDoubleClick: () => undefined, clicks: { last: null },
+    onClick: () => onClick, onDoubleClick: () => onDoubleClick, clicks: { last: null },
     hover: { moved: () => {}, released, canceled: () => {}, onLeave: () => {} },
     controls: () => 'leave', presses: () => 'all', secondaryDrags: false,
   });
   const down = new PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true });
-  return { input, released, surface, item, down, routeRelease };
+  return { input, released, surface, item, down, routeRelease, setViewId };
 }
 
 function yieldedPress() {
@@ -72,6 +78,23 @@ it('forgets a yielded pointer released outside the surface', () => {
   } finally {
     document.removeEventListener('pointerup', input.onHoverUp, true);
   }
+});
+
+it('tells both click observers which view supplied the point even if dispatch changes the target', () => {
+  const click = vi.fn();
+  const doubleClick = vi.fn();
+  const { input, surface, setViewId } = pressInput(click, (ev) => {
+    if (ev.kind === 'click') setViewId('other');
+  }, doubleClick);
+  surface.addEventListener('pointerdown', input.onPointerDown);
+  for (let i = 0; i < 2; i++) {
+    setViewId('inset');
+    surface.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, button: 0, buttons: 1, pointerType: 'mouse', bubbles: true }));
+    surface.dispatchEvent(ended('pointerup'));
+  }
+  expect(click.mock.calls.map(([, id]) => id)).toEqual(['inset', 'inset']);
+  expect(doubleClick).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0 }, 'inset');
+  input.dispose();
 });
 
 it('releases hover and the view pin when a click observer throws', () => {

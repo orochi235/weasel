@@ -40,7 +40,7 @@ describe('svg export seats an inset head on the cut shaft', () => {
     const svg = serializeSvg([arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' })]);
     const [shaft, marks] = elements(svg);
     expect(attr(marks, 'marker-mid')).toBe('url(#arrow--tip)');
-    expect(attr(shaft, 'marker-end')).toBe('url(#arrow)');
+    expect(attr(shaft, 'wzl:marker-end')).toBe('url(#arrow)');
     const tip = marker(svg, 'arrow--tip')!;
     expect(attr(tip, 'refX')).toBe('0');
     expect(attr(tip, 'wzl:key')).toBe('arrow');
@@ -212,4 +212,210 @@ describe('svg export of mid markers on cut corners', () => {
     expect(nodes).toHaveLength(1);
     expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerMid: 'dot' });
   });
+});
+
+const roundedElbow = {
+  ...(pathFromD('M0 0L100 0L100 100') as PolygonPath),
+  corners: [null, { shape: 'round', radius: 20 }, null],
+} as PolygonPath;
+
+it('overrides the group mid marker on a shaft whose carrier draws it separately', () => {
+  const stroke = { paint: INK, width: 2, markerMid: 'dot' } as const;
+  const svg = serializeSvg([{ kind: 'group', stroke, children: [
+    { ...arc(stroke), path: roundedElbow, inherits: { stroke: true } },
+  ] }]);
+  const [line, marks] = elements(svg);
+  expect(attr(line, 'marker-mid')).toBe('none');
+  expect(attr(marks, 'marker-mid')).toBe('url(#dot)');
+});
+
+it('keeps shaft opacity when a rounded path has no usable mid marker', () => {
+  const svg = serializeSvg([{
+    ...arc({ paint: INK, width: 2, markerMid: 'missing-mid-head' }),
+    path: roundedElbow, opacity: 0.5,
+  }]);
+  expect(attr(elements(svg)[0], 'opacity')).toBe('0.5');
+});
+
+it('suppresses sized native markers on a zero-width stroke', () => {
+  const svg = serializeSvg([arc({ paint: INK, width: 0, markerEnd: { key: 'sized', size: 12, drawing: { d: 'M0 0L-2 1L-2 -1Z', fill: { color: '#000' } } } })]);
+  expect(attr(elements(svg)[0], 'marker-end')).toBeUndefined();
+  expect((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.markerEnd).toMatchObject({ key: 'sized', size: 12 });
+});
+
+it('uses the authored line gradient for a rounded mid-marker carrier', () => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const paint = {
+    kind: 'gradient' as const, paint: {
+      kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }],
+    },
+  };
+  const svg = serializeSvg([{ kind: 'path', path, fill: { kind: 'none' }, stroke: { paint, width: 2, markerMid: 'dot' } }]);
+  expect(svg).toMatch(/<linearGradient [^>]*gradientUnits="userSpaceOnUse"[^>]*x2="100"/);
+  const [line, carrier] = elements(svg);
+  expect(attr(carrier, 'stroke')).toBe(attr(line, 'stroke'));
+});
+
+it('keeps node opacity when a rounded mid marker is missing', () => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const svg = serializeSvg([{
+    kind: 'path', path, fill: { kind: 'none' }, opacity: 0.4,
+    stroke: { paint: INK, width: 2, markerMid: 'missing' },
+  }]);
+  expect(attr(elements(svg)[0], 'opacity')).toBe('0.4');
+});
+
+it('keeps the mid-marker tangent at large translated coordinates', () => {
+  const path = {
+    ...pathFromD('M100000000 100000000L100000100 100000000L100000100 100000100'),
+    corners: [null, { shape: 'round', radius: 20 }, null],
+  } as PolygonPath;
+  const svg = serializeSvg([{ kind: 'path', path, fill: { kind: 'none' }, stroke: { paint: INK, width: 2, markerMid: 'dot' } }]);
+  const d = pathFromD(attr(elements(svg)[1], 'd')!);
+  expect(Math.atan2(d.coords[3] - d.coords[1], d.coords[2] - d.coords[0])).toBeCloseTo(Math.PI / 4, 4);
+});
+
+it.each(['plain', 'rotated', 'scaled', 'seated', 'trimmed', 'edited'] as const)('restores only matching rounded marker geometry (%s)', (mode) => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const node: SvgPathNode = {
+    kind: 'path', path, fill: { kind: 'none' }, ...(mode === 'rotated' ? { rotation: 0.7 } : {}),
+    stroke: { paint: INK, width: 2, markerMid: 'dot', ...(mode === 'seated' ? { markerEnd: 'arrow' } : {}),
+      ...(mode === 'trimmed' ? { trim: { start: 0.1, end: 0.9 } } : {}),
+    },
+  };
+  const svg = serializeSvg(mode === 'scaled' ? [{ kind: 'group', transform: [2, 0, 0, 2, 0, 0], children: [node] }] : [node]);
+  const [written] = elements(svg);
+  const edited = mode === 'edited' ? svg.replace(written, written.replace(/d="[^"]+"/, 'd="M0 0 L20 0 L20 20"')) : svg;
+  const { nodes } = parseSvg(edited);
+  const leaf = nodes[0]?.kind === 'group' ? nodes[0].children[0] : nodes[0];
+  expect(leaf?.kind).toBe('path');
+  const restored = leaf as SvgPathNode;
+  const corners = (restored.path as PolygonPath).corners;
+  if (mode === 'edited') {
+    expect(corners).toBeUndefined();
+  } else {
+    expect(corners).toEqual([null, { shape: 'round', radius: mode === 'scaled' ? 40 : 20 }]);
+    const rewritten = serializeSvg(nodes);
+    expect(rewritten).toContain('wzl:role="stroke-marks"');
+    if (mode === 'trimmed') expect(attr(elements(rewritten)[0], 'd')).toBe(attr(written, 'd'));
+  }
+  if (mode === 'trimmed') expect(restored.stroke?.trim).toEqual({ start: 0.1, end: 0.9 });
+});
+
+
+it('reports the loss of live rounded corners when a trim splits the fill and stroke', () => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const warnings: string[] = [];
+  serializeSvg([{
+    kind: 'path', path, fill: { kind: 'solid', color: '#fff' },
+    stroke: { paint: INK, width: 2, markerMid: 'dot', trim: { end: 0.9 } },
+  }], { onWarn: (warning) => warnings.push(warning) });
+  expect(warnings).toContainEqual(expect.stringContaining('editable corners and trim cannot be restored'));
+});
+
+const elbow = (stroke: NonNullable<SvgPathNode['stroke']>, rounded = true): SvgPathNode => ({
+  kind: 'path',
+  path: {
+    ...pathFromD('M0 0L100 0L100 100'),
+    ...(rounded ? { corners: [null, { shape: 'round', radius: 20 }, null] } : {}),
+  } as PolygonPath,
+  fill: { kind: 'none' },
+  stroke,
+});
+
+it.each([
+  { paint: INK, opacity: 0.4 },
+  { paint: { kind: 'solid' as const, color: 'rgba(0, 0, 0, 0.4)' } },
+])('draws a translucent shaft and its mid marks as one outline (%j)', (paint) => {
+  for (const rounded of [true, false]) {
+    const stroke = { width: 2, markerMid: 'dot', ...(rounded ? {} : { markerEnd: 'arrow' }), ...paint };
+    const svg = serializeSvg([elbow(stroke, rounded)]);
+    expect(elements(svg).filter((tag) => attr(tag, 'wzl:role') === 'stroke-outline')).toHaveLength(1);
+    expect(svg).not.toContain('wzl:role="stroke-marks"');
+  }
+});
+
+it.each(['markerEnd', 'markerMid'] as const)('states the leaf stroke when it changes inherited %s', (field) => {
+  const ref = field === 'markerEnd' ? 'arrow' : 'dot';
+  const stroke = { paint: INK, width: 2, [field]: ref };
+  const svg = serializeSvg([{
+    kind: 'group', stroke, children: [{ ...elbow(stroke), inherits: { stroke: true } }],
+  }]);
+  const [shaft] = elements(svg);
+  if (field === 'markerEnd') expect(attr(shaft, 'marker-end')).toBe('url(#arrow)');
+  else expect(attr(shaft, 'marker-mid')).toBe('none');
+  const [group] = parseSvg(svg).nodes;
+  expect(group.kind === 'group' && (group.children[0] as SvgPathNode).stroke?.[field]).toBe(ref);
+});
+
+it.each([true, false])('draws the end head after the mid heads (rounded: %s)', (rounded) => {
+  const stroke = { paint: INK, width: 2, markerMid: 'dot', markerEnd: rounded ? 'dot' : 'arrow' };
+  const svg = serializeSvg([{
+    kind: 'group', stroke,
+    children: [{ ...elbow(stroke, rounded), id: 'hidden-elbow', hidden: true, inherits: { stroke: true } }],
+  }]);
+  const [shaft, mid, end] = elements(svg);
+  const ref = `url(#${stroke.markerEnd})`;
+  expect(attr(shaft, 'wzl:marker-end')).toBe(ref);
+  expect(attr(shaft, 'marker-end')).toBe('none');
+  expect(attr(mid, 'marker-mid')).toBe('url(#dot)');
+  expect(attr(mid, 'marker-end')).toBe('none');
+  expect(attr(end, 'd')).toBe(attr(shaft, 'd'));
+  expect(attr(end, 'marker-end')).toBe(ref);
+  expect(attr(end, 'marker-mid')).toBe('none');
+  const [group] = parseSvg(svg, { keepHidden: true }).nodes;
+  expect(group.kind === 'group' && group.children).toMatchObject([
+    { id: 'hidden-elbow', hidden: true, stroke: { markerMid: 'dot', markerEnd: stroke.markerEnd } },
+  ]);
+});
+
+it.each([
+  { transform: [2, 0, 0, 2, 0, 0] as const, rotation: 0, end: 97 },
+  { transform: [2, 0, 0, 3, 0, 0] as const, rotation: Math.PI / 2, end: 98 },
+])('cuts a pixel-width shaft in the root frame (%j)', ({ transform, rotation, end }) => {
+  const svg = serializeSvg([{
+    kind: 'group', transform, children: [arc({ paint: INK, width: { px: 2 }, markerEnd: 'arrow' }, {
+      rotation, path: pathFromD('M0 0L100 0'),
+    })],
+  }]);
+  expect(attr(elements(svg)[0], 'd')).toBe(`M0 0L${end} 0`);
+});
+
+it('outlines a shaft only its root-scale heads eat', () => {
+  const svg = serializeSvg([{
+    kind: 'group', transform: [0.5, 0, 0, 1, 0, 0], children: [
+      arc({ paint: INK, width: { px: 2 }, markerEnd: 'arrow' }, { path: pathFromD('M0 0L10 0') }),
+    ],
+  }]);
+  expect(elements(svg).some((tag) => attr(tag, 'wzl:role') === 'stroke-outline')).toBe(true);
+});
+
+it.each([
+  { start: 0.1, fill: false, endHead: false, mids: 1 },
+  { start: 0.5, fill: false, endHead: false, mids: 0 },
+  { start: 0.1, fill: true, endHead: true, mids: 1 },
+  { start: 0.1, fill: true, endHead: false, mids: 1 },
+])('keeps authored mid sites on a trimmed elbow (%j)', ({ start, fill, endHead, mids }) => {
+  const node = elbow({ paint: INK, width: 2, markerMid: 'dot', trim: { start }, ...(endHead ? { markerEnd: 'arrow' } : {}) });
+  const tags = elements(serializeSvg([{ ...node, ...(fill ? { fill: INK } : {}) }]));
+  const native = tags.filter((tag) => attr(tag, 'marker-mid') === 'url(#dot)');
+  expect(native).toHaveLength(mids);
+  for (const mark of native) {
+    expect(attr(mark, 'wzl:role')).toBe('stroke-marks');
+    expect((pathFromD(attr(mark, 'd')!) as PolygonPath).commands).toHaveLength(3);
+  }
+});
+
+it('writes each authored mid site once when a trim spans several rounded subpaths', () => {
+  const path = {
+    ...pathFromD('M0 0L100 0L100 100 M200 0L300 0L300 100'),
+    corners: [null, { shape: 'round', radius: 20 }, null, null, { shape: 'round', radius: 20 }, null],
+  } as PolygonPath;
+  const node = elbow({ paint: INK, width: 2, markerMid: 'dot', dash: [2, 2], trim: { start: 0.1 } });
+  const tags = elements(serializeSvg([{ ...node, path }]));
+  expect(tags.map((tag) => attr(tag, 'wzl:role'))).toEqual([undefined, 'stroke-marks', undefined, 'stroke-marks']);
+  for (const tag of [tags[1], tags[3]]) {
+    expect((pathFromD(attr(tag, 'd')!) as PolygonPath).commands).toHaveLength(3);
+  }
 });

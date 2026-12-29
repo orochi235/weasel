@@ -1,5 +1,6 @@
 /* Provisional look: theme tokens only, until the maintainer settles it. */
 .rulers {
+  direction: ltr;
   position: absolute;
   inset: 0;
   overflow: hidden;

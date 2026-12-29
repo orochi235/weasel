@@ -34,6 +34,13 @@ describe('a story capture of live control state', () => {
     expect(markup).not.toContain('was-text');
   });
 
+  it('preserves authored border edges on a scrolled input', async () => {
+    const host = hostOf('<input style="appearance:auto;border:2px inset;border-bottom:4px solid red">');
+    host.querySelector('input')!.scrollLeft = 20;
+    const copy = parse((await captureHost(host)).markup).getElementsByTagName('fg-control')[0];
+    expect(copy?.getAttribute('style')).toContain('border-bottom: 4px solid');
+  });
+
   it('keeps a single select with nothing picked blank, which markup alone would show at its first option', async () => {
     const host = hostOf('<select><option>a</option><option>b</option></select><select><option>c</option></select>');
     host.querySelector('select')!.selectedIndex = -1;
@@ -78,4 +85,26 @@ describe('a story capture of live control state', () => {
     expect(loading?.getAttribute('src')).toBe(new URL('/later.png', location.href).href);
     expect(photo!.getAttribute('src')).toBe('/photo.png');
   });
+});
+
+it('keeps radio selections independent when separate shadow roots are flattened', async () => {
+  const host = hostOf('<div></div><div></div>');
+  for (const child of host.children) {
+    child.attachShadow({ mode: 'open' }).innerHTML = '<input type="radio" name="choice" checked><input type="radio" name="choice">';
+  }
+  const copy = parse((await captureHost(host)).markup);
+  const reparsed = document.createElement('div');
+  reparsed.innerHTML = Array.from(copy.querySelectorAll('input'), (radio) => radio.outerHTML).join('');
+  expect(Array.from(reparsed.querySelectorAll('input'), (radio) => [radio.name, radio.checked])).toEqual([
+    ['', true], ['', false], ['', true], ['', false],
+  ]);
+});
+
+it('preserves a mixed checkbox’s content-box padding and border', async () => {
+  const host = hostOf('<input type="checkbox" style="appearance:auto;box-sizing:content-box;width:20px;height:20px;padding:4px;border:2px solid">');
+  host.querySelector('input')!.indeterminate = true;
+  const copy = parse((await captureHost(host)).markup).querySelector('input')!;
+  const style = document.createElement('input').style;
+  style.cssText = copy.getAttribute('style') ?? '';
+  expect([style.boxSizing, style.paddingTop, style.borderTopWidth]).toEqual(['content-box', '4px', '2px']);
 });

@@ -67,7 +67,8 @@ function readAvar(avar: DataView, axisCount: number, coords: readonly number[]):
         at += 4;
         return pair;
       });
-      return bent(map, coord);
+      const value = bent(map, coord);
+      return version === 0x00020000 ? Math.round(value * 16384) / 16384 : value;
     });
     if (version === 0x00010000) return mapped;
     const map = avar.getUint32(at);
@@ -82,7 +83,7 @@ function readAvar(avar: DataView, axisCount: number, coords: readonly number[]):
     if (!delta) return null;
     return mapped.map((coord, axis) => {
       const [outer, inner] = indexes[axis]!;
-      return Math.max(-1, Math.min(1, coord + delta(outer, inner) / 16384));
+      return Math.max(-1, Math.min(1, coord + Math.round(delta(outer, inner)) / 16384));
     });
   });
 }

@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { prefUnit, type PrefBoundAt, type PrefBooleanEncoding, type PrefEnum, type PrefEnumEncoding, type PrefLeaf, type PrefNumberUnit, type PrefSection } from '@weasel-js/prefs-schema';
+import { prefUnit, type PrefBoundAt, type PrefBooleanEncoding, type PrefEnum, type PrefEnumEncoding, type PrefLeaf, type PrefObject, type PrefNumberUnit, type PrefSection } from '@weasel-js/prefs-schema';
 import { inferredNodeRouting } from './defaultNodeRouting';
 import { NODE_SHAPE_KINDS } from 'core/shapeKinds';
 import { listMarkers, markerGeneration } from '@weasel-js/stroke';
@@ -194,7 +194,7 @@ function trimEdgeLeaf(edge: 'start' | 'end', name: string, description: string, 
 }
 
 /** A whole `Stroke`: paint and line geometry, one value. */
-const STROKE_LEAF: PrefLeaf = {
+const STROKE_LEAF: PrefObject = {
   kind: 'object',
   name: 'Stroke',
   description: 'Stroke paint and line geometry.',
@@ -207,7 +207,15 @@ const STROKE_LEAF: PrefLeaf = {
     // glyph instead.
     // Unpaired: the paint field is a whole paint editor — a kind bar
     // over a per-kind body — and cannot share a row with a slider.
-    width: { kind: 'number', name: 'Width', description: 'Stroke width, world units.', absentIsDefault: true, default: 1, min: 0, max: 20, step: 0.5, control: 'slider', icon: icon('strokeWidth'), block: true },
+    width: { kind: 'number', name: 'Width', description: 'Stroke width.',
+      encoding: {
+        read: (_stored, stroke) => {
+          const width = strokeWidthOf(stroke);
+          return typeof width === 'object' ? width.px : width ?? 1;
+        },
+        write: (value, stroke) => typeof strokeWidthOf(stroke) === 'object' ? { px: value } : value,
+      },
+      absentIsDefault: true, default: 1, min: 0, max: 20, step: 0.5, control: 'slider', icon: icon('strokeWidth'), block: true },
     paint: { kind: 'paint', name: 'Paint', description: 'Stroke paint.', default: { kind: 'solid', color: '#000000ff' }, alpha: true, block: true },
     // Three options each: a segmented control shows every one at
     // once where a select shows the current one and hides the rest
@@ -227,7 +235,7 @@ const STROKE_LEAF: PrefLeaf = {
     markerEnd: markerLeaf('markerEnd', { name: 'End', description: 'Marker at the last vertex of each open subpath.', block: true }),
     'trim.start': trimEdgeLeaf('start', 'Start', 'Where the drawn part of the stroke begins, as a fraction of the path in pen order.', 0, { with: 'data.stroke.trim.end', label: 'Trim' }),
     'trim.end': trimEdgeLeaf('end', 'End', 'Where the drawn part of the stroke ends, as a fraction of the path in pen order.', 1),
-    'trim.pace': { kind: 'enum', name: 'Pace', description: 'What a trim fraction counts: distance along the path, or anchors, each segment an equal share.', absentIsDefault: true, default: 'length', control: 'toggle', showIf: { any: [{ path: 'data.stroke.trim.start', isNot: null }, { path: 'data.stroke.trim.end', isNot: null }] }, options: [{ value: 'length', label: 'Length' }, { value: 'anchor', label: 'Anchor' }] },
+    'trim.pace': { kind: 'enum', name: 'Pace', description: 'What a trim fraction counts: distance along the path, or anchors, each segment an equal share.', absentIsDefault: true, default: 'length', control: 'toggle', showIf: { any: [{ path: 'data.stroke.trim.start', atLeast: 0 }, { path: 'data.stroke.trim.end', atLeast: 0 }] }, options: [{ value: 'length', label: 'Length' }, { value: 'anchor', label: 'Anchor' }] },
   },
 };
 
@@ -255,8 +263,10 @@ const LAYOUT: PrefSection = {
   },
 };
 
-/** What {@link shapePropertiesSchema} adds to the standard sections, for a kind with fields of its own. */
+/** What {@link shapePropertiesEntry} adds to the standard sections, for a kind with fields of its own. */
 export interface ShapePropertiesExtras {
+  /** Omit open-path controls when this kind paints glyph outlines. */
+  readonly stroke?: 'path' | 'glyph';
   /** Sections ahead of Appearance: what the node *is* outranks how it is painted, as a text node's copy does. */
   readonly lead?: Readonly<Record<string, PrefSection>>;
   /** Paints between the fill and the stroke, as a text node's background. */
@@ -265,15 +275,15 @@ export interface ShapePropertiesExtras {
   readonly trail?: Readonly<Record<string, PrefSection>>;
 }
 
-/** Build the standard shape schema — Layout (pose box + rotation) +
- *  Appearance (fill / stroke), and whatever a kind's `extras` add. Matches the
- *  kit's builtin-shape data template (`{ path, fill, stroke? }`), as
- *  editing's shape tools insert it. */
-export function shapePropertiesSchema(extras: ShapePropertiesExtras = {}): PrefSection {
-  return shapeSchema({ ...extras });
-}
+const GLYPH_STROKE_LEAF: PrefObject = {
+  ...STROKE_LEAF,
+  children: Object.fromEntries(Object.entries(STROKE_LEAF.children).filter(([key]) =>
+    !key.startsWith('trim.') && !key.startsWith('marker'))),
+};
 
-function shapeSchema(opts: ShapePropertiesExtras & { generators?: readonly string[]; boolean?: boolean } = {}): PrefSection {
+type ShapeSchemaOptions = ShapePropertiesExtras & { generators?: readonly string[]; boolean?: boolean };
+
+function shapeSchema(opts: ShapeSchemaOptions = {}): PrefSection {
   return {
     name: 'Properties',
     members: {
@@ -292,7 +302,7 @@ function shapeSchema(opts: ShapePropertiesExtras & { generators?: readonly strin
           // An object leaf: `data.stroke` is a whole `Stroke`, and its fields
           // belong to one value. Sibling leaves addressing into it would each
           // write one field of a value they can only half see.
-          'data.stroke': STROKE_LEAF,
+          'data.stroke': opts.stroke === 'glyph' ? GLYPH_STROKE_LEAF : STROKE_LEAF,
         },
       },
       ...opts.trail,
@@ -307,13 +317,26 @@ const GENERATED_KINDS: Record<string, readonly string[] | undefined> = {
   path: ['polygon', 'star'],
 };
 
-function shapeEntry(name: string): NodePropertiesEntry {
+/** Standard shape fields and the settlement their stroke edits require. */
+export function shapePropertiesEntry(
+  name: string,
+  extras: ShapePropertiesExtras = {},
+  settle?: NodePropertiesEntry['settle'],
+): NodePropertiesEntry {
   const generators = getOwn(GENERATED_KINDS, name);
+  const schema = shapeSchema({ ...extras, boolean: name === 'boolean', ...(generators ? { generators } : {}) });
   return {
     name,
-    schema: shapeSchema({ boolean: name === 'boolean', ...(generators ? { generators } : {}) }),
-    settle: generators ? (next, prev) => settleStrokeDash(settleShapeGenerator(next, prev), prev) : settleStrokeDash,
+    schema,
+    settle: (next, prev) => {
+      const generated = generators ? settleShapeGenerator(next, prev) : next;
+      return settleStrokeDash(settle ? settle(generated, prev) : generated, prev);
+    },
   };
+}
+
+function shapeEntry(name: string): NodePropertiesEntry {
+  return shapePropertiesEntry(name);
 }
 
 /**

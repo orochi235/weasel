@@ -13,6 +13,7 @@ import { heldIn, heldStrokeIn, needsBox, paintThroughMatrix, strokeThroughMatrix
 import { framedContentOf, withFrame } from './framedPath';
 import { isIdentity, multiply } from './transform';
 import { corePaint, coreStroke } from '../paint/readPaint';
+import { sceneMetaOf } from '../meta/sceneMeta';
 import { getOwn } from '@weasel-js/registry';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgImageNode, type SvgPaint, type SvgPathNode, type SvgStroke, type SvgTextNode } from '../types';
 
@@ -37,6 +38,7 @@ function bake(n: SvgNode, m: Matrix, around: InForce): SvgNode {
 function throughGroup({ fill, stroke, clip, ...rest }: SvgGroupNode, m: Matrix): SvgGroupNode {
   return {
     ...rest,
+    ...(sceneMetaOf(rest)?.box !== undefined ? { boxFrame: rest.boxFrame ? multiply(m, rest.boxFrame) : m } : {}),
     ...(clip ? { clip: transformPath(clip, m, { expandCorners: true }) } : {}),
     ...(fill && !boxBound(fill, m) ? { fill: paintThroughMatrix(fill, m) } : {}),
     ...(stroke && !boxBound(stroke.paint, m) ? { stroke: strokeThroughMatrix(stroke, m) } : {}),

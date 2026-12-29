@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { useContext, useState, type ReactNode } from 'react';
+import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ComboBoxStateContext } from 'react-aria-components';
 import { ComboBox } from './ComboBox';
+import { picksOption } from './comboBoxFrame';
 
 const OPTIONS = [
   { value: 'r' as const, label: 'Red' },
@@ -62,4 +64,31 @@ describe('Tab in a ComboBox', () => {
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(onCommit).toHaveBeenCalledWith({ source: 'option', key: 'g' });
   });
+});
+
+it.each(['Enter', 'Tab'])('refuses %s on a selected row that became disabled', async (key) => {
+  const user = userEvent.setup();
+  const onCommit = vi.fn();
+  const at = (disabledKeys: string[]) => (
+    <><ComboBox label="Color" options={OPTIONS} defaultSelectedKey="g" onCommit={onCommit} disabledKeys={disabledKeys} />
+      <button type="button">next</button></>
+  );
+  const { rerender } = render(at([]));
+  await user.click(screen.getByRole('button', { name: /Show options/ }));
+  const row = await screen.findByRole('option', { name: 'Green' });
+  expect(screen.getByRole('combobox')).toHaveAttribute('aria-activedescendant', row.id);
+  rerender(at(['g']));
+  await user.keyboard(`{${key}}`);
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(screen.getByRole('combobox')).toHaveValue('Green');
+});
+
+it('refuses a press on a row whose key the collection disables', () => {
+  function Wrapper({ children }: { children: ReactNode }) {
+    return <ComboBox label={children} options={OPTIONS} disabledKeys={['g']} />;
+  }
+  const { result } = renderHook(() => useContext(ComboBoxStateContext), { wrapper: Wrapper });
+  expect(result.current?.disabledKeys.has('g')).toBe(true);
+  expect(picksOption(result.current, false, 'g')).toBe(false);
+  expect(picksOption(result.current, false, 'b')).toBe(true);
 });

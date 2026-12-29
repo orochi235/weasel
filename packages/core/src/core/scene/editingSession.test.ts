@@ -311,3 +311,37 @@ describe('readingWith', () => {
     expect(documentScene(readingWith(createEditingSession(scene), overrides))).toBe(scene);
   });
 });
+
+it.each([false, true])('attributes document value edits to the editing session (batch: %s)', (batch) => {
+  const { scene, add } = makeScene();
+  const a = add();
+  const b = add(10);
+  const session = createEditingSession(scene);
+  scene.setSelection([a]);
+  session.setSelection([b]);
+  const edit = () => session.doc.set('app:theme', 'dark');
+  if (batch) session.batch('theme', edit);
+  else edit();
+  session.setSelection([]);
+  session.history.undo();
+  expect(session.getSelection()).toEqual([b]);
+  expect(scene.doc.get('app:theme')).toBeUndefined();
+});
+
+it('delivers journal lifecycle edits outside the session that opened the journal', () => {
+  const { scene, add } = makeScene();
+  const a = add();
+  const b = add(10);
+  const session = createEditingSession(scene);
+  scene.setSelection([a]);
+  session.setSelection([b]);
+  const heard = vi.fn(() => scene.setPose(a, box(20, 0)));
+  const off = scene.history.observeJournal!(heard);
+  const journal = session.history.beginJournal({ label: 'edit' });
+  off();
+  session.setSelection([]);
+  session.history.undo();
+  expect(session.getSelection()).toEqual([a]);
+  journal.cancel();
+  expect(heard).toHaveBeenCalledTimes(1);
+});

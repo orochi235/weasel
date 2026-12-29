@@ -1,4 +1,4 @@
-import { ActionDisabledReason, type Action, type ActionDeps, type GestureBinding } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, type DepSchema, type GestureBinding } from '@weasel-js/routing';
 import { placedPagesOf } from 'core/pages/pageNodes';
 import type { PlacedPage } from 'core/pages/pages';
 import type { Contribution } from 'tools/overlayBinding';
@@ -13,13 +13,13 @@ import { PRESENTATION_GROUP } from '../../interactions/actions/actionGroups';
 export const PRESENTATION_ID = 'weasel-presentation';
 /** Steps through the page order: params `{ by }` or `{ end: 'first' | 'last' }`, one variant each. */
 export const PRESENT_STEP_ACTION_ID = 'present.step';
-/** Shows one page: params `{ to }`, its id or its index; `'first'` and `'last'` are ends only where no page has that id. */
+/** Shows one page: `{ to }` names its id or index and `{ end }` names the first or last page regardless of id. */
 export const PRESENT_GO_ACTION_ID = 'present.go';
 
 /** What {@link createPresentationContribution} takes. */
 export interface PresentationOptions extends PresentationStepOptions {
   /** The pages, in order, where they sit in world space. Default the `scene` dep's page run (`placedPagesOf`). */
-  pages?: (deps: ActionDeps) => readonly PlacedPage[];
+  pages?: (deps: Partial<Pick<DepSchema, 'view' | 'scene'>>) => readonly PlacedPage[];
   /** Bind the keys: Right, Down and Page Down step on, Left, Up and Page Up step back, Home and End go to
    *  either end. Default `true`. `false` registers the actions alone, for a host whose own input steps the
    *  show: a presentation runtime with a keymap of its own, which can also step a canvas handle directly with
@@ -71,14 +71,14 @@ function presentationAction(id: string, label: string, go: boolean, opts: Presen
     // extent), leaves the keys to whatever else binds them.
     enabled: (deps, _at, _carried, params) => {
       const request = requestOf(params, go);
-      return deps?.view && request !== null && stepTarget(viewCamera(deps.view), pagesOf(deps), request, opts.wrap, opts.fit) !== null
+      return deps?.view && deps.view.canSet?.() !== false && request !== null && stepTarget(viewCamera(deps.view), pagesOf(deps), request, opts.wrap, opts.fit) !== null
         ? true : ActionDisabledReason.NotApplicable;
     },
     invoker: {
       timing: 'immediate',
       run(deps, params) {
         const request = requestOf(params, go);
-        if (!deps.view || request === null) return;
+        if (!deps.view || deps.view.canSet?.() === false || request === null) return;
         const page = stepPresentation(viewCamera(deps.view), pagesOf(deps), request, opts);
         if (page !== null) opts.onPage?.(page);
       },

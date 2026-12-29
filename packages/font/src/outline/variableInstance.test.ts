@@ -9,9 +9,11 @@ import { describe, expect, it } from 'vitest';
 import { tablesOf, withTable } from '../pbt.fixture';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
-import { postScriptNameOf } from './sfnt';
+import { decodeName, nameRecords } from './nameTable';
+import { postScriptNameOf, tableOf } from './sfnt';
 import { longMetrics } from './variation/advances';
 import { openInstance } from './variation/fontInstance';
+import { staticFont } from './variation/staticFont';
 
 const fixture = (name: string): ArrayBuffer => {
   const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', name));
@@ -125,9 +127,10 @@ describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
   it('holds the cut font\'s metrics, control values and line fields, and no variation table', async () => {
     const { sfnt } = await embedded();
     const ours = tableHex(sfnt);
-    const theirs = tableHex(fixture(`instance-${style}.ttf`));
+    const expected = fixture(`instance-${style}.ttf`);
+    const theirs = tableHex(expected);
     for (const [tag, header] of [['hmtx', 'hhea'], ['vmtx', 'vhea']] as const) {
-      const [metricOf, cutMetricOf] = [sfnt, fixture(`instance-${style}.ttf`)].map((b) => longMetrics(b, tag, header)!);
+      const [metricOf, cutMetricOf] = [sfnt, expected].map((b) => longMetrics(b, tag, header)!);
       for (let gid = 0; gid < 11; gid++) {
         const [metric, cut] = [metricOf!(gid)!, cutMetricOf!(gid)!];
         expect(metric.advance).toBe(cut.advance);
@@ -135,7 +138,10 @@ describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
         expect(Math.abs(metric.bearing - cut.bearing)).toBeLessThanOrEqual(gid < FIRST_COMPOSITE ? 0 : 1);
       }
     }
-    for (const tag of ['cmap', 'cvt ', 'post', 'OS/2', 'maxp']) expect([tag, ours[tag]]).toEqual([tag, theirs[tag]]);
+    for (const tag of ['cmap', 'cvt ', 'post', 'maxp']) expect([tag, ours[tag]]).toEqual([tag, theirs[tag]]);
+    const os2Fields = (hex: string) => hex.slice(0, 124) + hex.slice(128);
+    expect(os2Fields(ours['OS/2']!)).toBe(os2Fields(theirs['OS/2']!));
+    expect(field(sfnt, 'OS/2', 62) & ~0x61).toBe(field(expected, 'OS/2', 62) & ~0x61);
     expect(Object.keys(ours).sort()).toEqual(Object.keys(theirs).filter((tag) => tag !== 'STAT').sort());
   });
 
@@ -288,6 +294,11 @@ describe('an instance whose variation tables are damaged', () => {
     expect(advancesOf(face)).toEqual(advancesOf(await named('Bold')));
   });
 
+  it('spaces by gvar when the HVAR advance map is truncated', async () => {
+    const face = await bold(damaged('HVAR', (t) => t.setUint32(8, t.byteLength - 1)));
+    expect(advancesOf(face)).toEqual(advancesOf(await named('Bold')));
+  });
+
   it('loads, its axes unbent, when avar counts the wrong number of them', async () => {
     const face = await bold(damaged('avar', (t) => t.setUint16(6, 9)));
     expect(advancesOf(face).A).toBeGreaterThan(advancesOf(await named('Regular')).A!);
@@ -324,4 +335,51 @@ describe('the stored default instance\'s required substitutions', () => {
     const face = await createOpenTypeParser()(fixture('variable.ttf'));
     expect(face.glyphD(code('.'))).not.toBe(face.glyphD(code('\u00b4')));
   });
+});
+
+it('settles shared variable color paints when exporting an instance', () => {
+  const color = new Uint8Array(98);
+  const v = new DataView(color.buffer);
+  v.setUint16(0, 1);
+  v.setUint32(14, 34);
+  v.setUint32(30, 60);
+  v.setUint32(34, 2);
+  v.setUint16(38, 2);
+  v.setUint32(40, 16);
+  v.setUint16(44, 3);
+  v.setUint32(46, 16);
+  v.setUint8(50, 3);
+  v.setInt16(53, 8192);
+  v.setUint16(60, 1);
+  v.setUint32(62, 12);
+  v.setUint16(66, 1);
+  v.setUint32(68, 28);
+  v.setUint16(72, 2);
+  v.setUint16(74, 1);
+  v.setInt16(78, 16384);
+  v.setInt16(80, 16384);
+  v.setUint16(88, 1);
+  v.setUint16(90, 1);
+  v.setUint16(92, 1);
+  v.setInt16(96, 500);
+  const variable = withTable(fixture('variable.ttf'), 'COLR', color);
+  const instance = openInstance(variable, { wght: 900, wdth: 100 }, 'WeaselFixture-Black');
+  const colr = tableOf(staticFont(variable, instance), 'COLR')!;
+  expect(colr.getUint32(30)).toBe(0);
+  expect(colr.getUint8(50)).toBe(2);
+  expect(colr.getInt16(53)).toBe(8692);
+});
+
+it('identifies the exported Bold instance as a distinct bold face', async () => {
+  const variable = tableOf(fixture('variable.ttf'), 'name')!;
+  const cut = (await named('Bold')).embedding!().sfnt;
+  const name = tableOf(cut, 'name')!;
+  const records = nameRecords(name);
+  const names = (id: number) => new Set(records.filter((record) => record.id === id).map((record) => decodeName(name, record)));
+  expect(names(2)).toEqual(new Set(['Bold']));
+  expect(names(4)).toEqual(new Set(['Weasel Fixture Bold']));
+  expect(names(3)).not.toEqual(new Set(nameRecords(variable).filter((record) => record.id === 3)
+    .map((record) => decodeName(variable, record))));
+  expect(field(cut, 'head', 44) & 3).toBe(1);
+  expect(field(cut, 'OS/2', 62) & 0x61).toBe(0x20);
 });

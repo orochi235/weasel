@@ -88,6 +88,66 @@
    "at": "2026-12-23T00:54:54.258Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4643959,
+   "minutes": 3.3274166666666667,
+   "at": "2026-12-29T02:24:45.047Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5387043,
+   "minutes": 3.0238333333333336,
+   "at": "2026-12-29T02:28:04.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6665412000000001,
+   "minutes": 4.235616666666667,
+   "at": "2026-12-29T02:32:38.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5728025999999999,
+   "minutes": 3.7507,
+   "at": "2026-12-29T02:36:56.632Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5928564,
+   "minutes": 3.419433333333333,
+   "at": "2026-12-29T02:40:56.134Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -758,6 +818,580 @@
      7
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "Disabling or replacing a pose transition leaves its in-flight glides alive",
+   "where": "packages/core/src/animation/poseTransition.ts:110 (usePoseTransition)",
+   "severity": "medium",
+   "scenario": "Start a settling glide with a transition owned by the caller, then disable the seat or replace it with a different transition. Cleanup only unbinds the write listener and disposes departures. The old transition keeps its override and can continue showing an obsolete trajectory over subsequent writes. After replacement, the new transition also skips the node while the old override is present.",
+   "size": "design",
+   "cause": "no ownership or cleanup of seat-started settling glides",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/animation/reflow.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A pose write retargets a lower glide while a drag owns the visible pose",
+   "where": "packages/core/src/animation/poseTransition.ts:86 (bindPoseTransition)",
+   "severity": "medium",
+   "scenario": "With one transition supplied for both reflow and pose writes, let it hold a displaced node, put a drag pose override above its glide, and issue a direct pose write. The transition detects its own glide first and retargets it despite the drag's override. If the drag releases the preview before the glide finishes, the node shows the lower glide's trajectory. The binder promises to leave nodes with another pose owner to that owner.",
+   "fix": [
+    "packages/core/src/animation/reflow.ts",
+    "packages/core/src/layout/types.ts"
+   ],
+   "size": "design",
+   "cause": "ownership check only runs when the transition has no claim",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A descriptor change is ignored when the glide destination stays the same",
+   "where": "packages/core/src/animation/reflow.ts:215 (makeGlides)",
+   "severity": "low",
+   "scenario": "Use useAnimatedReflow with a geometry descriptor, start a glide, then supply a different descriptor and ask the transition to glide to the same slot. The shortcut returns before reading the descriptor, so the glide stays on the old path. The geometry option promises a fresh glide from the shown pose when asked under a different descriptor. The settle shortcut and the active same-slot reuse inside run also skip this check.",
+   "size": "function",
+   "cause": "same-slot checks omit descriptor identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Canceling all animations can leave reflow showing a stale cached pose",
+   "where": "packages/core/src/animation/reflowGlide.ts:115 (createGlideFeed)",
+   "severity": "medium",
+   "scenario": "Start a reflow glide and read the node through scene.overrides.read so its folded pose is cached. Call animator.cancelAll mid-glide between frames. The animator halts the frame loop and shows the target's final value synchronously. That show only marks the feed dirty. The base transition has no watch subscription, so the folded override can keep returning the previous pose and the feed remains subscribed even though no animation can drive its cleanup.",
+   "fix": [
+    "packages/core/src/animation/reflow.ts"
+   ],
+   "size": "function",
+   "cause": "final publication and unsubscribe depend on a future animator tick",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Reflow retains deleted nodes indefinitely when used without a pose transition",
+   "where": "packages/core/src/animation/reflow.ts:115 (createClaims)",
+   "severity": "medium",
+   "scenario": "Use createReflowTransition directly, glide each of a series of newly added nodes to a preview slot, and remove each node after its glide ends. With no pose-transition binding, nothing sends stop on removal. The transition retains every claim and pose, even after the scene discards its overrides. Calling poseOf on a deleted id also returns the stale claim because of explicitly keeps it when scene.get is undefined.",
+   "size": "design",
+   "cause": "no removal cleanup for non-settling claims",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A pose target keeps stale axis names when the new pose has the same axis count",
+   "where": "packages/core/src/animation/poseTarget.ts:236 (scenePoseTarget)",
+   "severity": "medium",
+   "scenario": "Use the documented flat numeric pose fallback with a pose union of { x, y } and { u, v }. Make a target for the first shape, set the node to the second shape, and fetch its target again. The cached target survives because both shapes have two axes. liveAxes switches the conversion functions to u and v while keeping the original x and y names and paths. A named animation can still resolve x to index zero and move u, and u cannot be resolved by name.",
+   "size": "design",
+   "cause": "cache compatibility checks only axis count while axis metadata stays fixed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A spring pose under an existing override starts from the target's own pose",
+   "where": "packages/core/src/animation/poseHelpers.ts:187 (springPose)",
+   "severity": "medium",
+   "scenario": "Call springPose without from on a scene-backed node currently shown at a different pose by a reflow override. The spring's target has its own committed pose and animation voices, so target.read returns that result without the reflow override. When the spring takes over, it starts from the document pose instead of the position already on screen.",
+   "size": "function",
+   "cause": "target read bypasses the scene's effective pose",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A same-pose rewind cannot distinguish undo from redo when the axes omit the changed field",
+   "where": "packages/core/src/animation/rewind.ts:65 (rewindingTween)",
+   "severity": "low",
+   "scenario": "Tween a custom rect pose that includes a discrete facing flag outside its geometry axes. Supply an explicit visual from with x = 0 and a committed start and destination both at x = 100, with different facing flags. Undo partway through the travel. The document holds the original flag but holds reports that it matches both endpoints, and the first comparison keeps the leg going forward. On the scene target, overwrite detection then drops the glide, so the node snaps home instead of retracing the explicit entrance. The spring check has the same endpoint ambiguity.",
+   "size": "function",
+   "cause": "direction selection compares just animation axes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Undo during a fallback (per-frame) pose animation is overwritten by the animation's next frame",
+   "where": "packages/core/src/animation/poseHelpers.ts:161 (tweenPose), packages/core/src/animation/poseHelpers.ts:217 (springPose)",
+   "severity": "medium",
+   "scenario": "Use the scene-backed Nested pose and lerp from poseHelpers.untracked.test.ts with default history recording. Undo the move from x=0 to x=100 after it has started but before it finishes. Undo restores x=0, but the still-running animation writes more untracked frames and ends at x=100. The document now shows the undone destination even though history has moved back.",
+   "size": "design",
+   "cause": "fallback frames write directly without checking for an intervening edit",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A separately configured layout glide can mask an undo until it finishes",
+   "where": "packages/core/src/animation/poseTransition.ts:90 (bindPoseTransition)",
+   "severity": "medium",
+   "scenario": "Give SceneCanvas separate transitions for layout reflow and pose writes. Move a child so the layout moves a sibling and starts its reflow glide. Undo before that sibling arrives. Layout does not report reflow on undo, and the pose seat skips the sibling because the layout glide owns its override. That glide continues toward the undone slot, then the override clears and the sibling snaps back to its restored slot.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+    "packages/core/src/layout/types.ts"
+   ],
+   "size": "design",
+   "cause": "pose writes cannot distinguish a layout settle from a live preview",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Reloading a scene can show a live node alongside its departure ghost",
+   "where": "packages/core/src/animation/poseTransition.ts:69 (bindPoseTransition)",
+   "severity": "medium",
+   "scenario": "Save a scene, remove a node under a seat with exit animation, then load the saved scene before the ghost finishes. loadState restores the live node without emitting onPoseWrite. The recall loop never sees the restored node and its ghost remains drawn over the live scene until it finishes.",
+   "fix": [
+    "packages/core/src/animation/departures.ts",
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "ghost recall depends entirely on pose-write reports",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A refused pose move can still change the document and add a history entry",
+   "where": "packages/core/src/animation/poseHelpers.ts:144 (tweenPose), packages/core/src/animation/poseHelpers.ts:196 (springPose)",
+   "severity": "medium",
+   "scenario": "Start a recorded move in one animator using a scene adapter. While it is moving, call tweenPose with a second animator and the same adapter and node. Both get the cached target. The precheck accepts the options and records the new destination, then the animator rejects the target because the first animator owns it. The caller receives an error after the requested destination has been applied and recorded. The spring takes the same precheck and write path.",
+   "fix": [
+    "packages/animator/src/engine/checks.ts",
+    "packages/animator/src/engine/offsets.ts"
+   ],
+   "size": "design",
+   "cause": "preflight omits target ownership",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A recorded retarget can cut off a container's in-flight move before the new move starts",
+   "where": "packages/core/src/animation/poseHelpers.ts:94 (recordMove), packages/core/src/animation/poseTarget.ts:148 (build)",
+   "severity": "medium",
+   "scenario": "Use the laid-out container and onReflow wiring in poseTarget.reflow.test.tsx, but invoke tweenPose with default op recording for both width changes. With the first width tween in flight, the second move's history op writes the new width and reflows the children. Their override publication makes the first target see an external write and stop before the second tween joins it. The second tween starts from the first committed destination instead of combining with the remaining first move, so the shown width jumps.",
+   "size": "design",
+   "cause": "helper history writes bypass the target's own-write guard",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/animation/poseTarget.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "A settling glide's completion can stop the glide started by its own end listener",
+   "where": "packages/core/src/animation/reflow.ts:192 (makeGlides)",
+   "severity": "medium",
+   "scenario": "Watch a settling glide's end in animator.watch. In the callback, stop that glide and call settle on the same node with a new explicit from pose. The end event precedes the old onDone. The old Glide still says settling and its target is inactive, so the old closure calls stop(id) and removes the replacement glide and its override.",
+   "size": "line",
+   "cause": "completion stops by id without checking claim ownership",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A rewinding tween starts its return leg backward under a reversed animator clock",
+   "where": "packages/core/src/animation/rewind.ts:77 (rewindingTween)",
+   "severity": "low",
+   "scenario": "Move x=0 to x=100 with rewind, advance to the middle, reverse the animator globally with setTimeScale(-1), then undo before the tween reaches its start. The undo starts a return leg at its local time zero and sets a positive handle rate. The globally reversed clock plays the new leg toward its own start, where it already is, so the leg ends without traveling back and may commit that starting offset against the undone pose.",
+   "size": "function",
+   "cause": "replacement leg ignores the global playback direction",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A reflow preview can drop the newly added tail of an array pose",
+   "where": "packages/core/src/animation/reflowGlide.ts:27 (mapsTo), packages/core/src/animation/reflowGlide.ts:81 (wayTo)",
+   "severity": "low",
+   "scenario": "Use an array of numeric axes, which poseTarget documents as a supported pose, and glide a preview from [0, 0] to [10, 20, 30]. The inferred two-axis mapping reads only the first two entries of the destination, so mapsTo incorrectly accepts it. The live mapping retains its original count when the three-element destination is committed, and the held preview reconstructs [10, 20] instead of landing on the full three-element slot as it does for incompatible path shapes.",
+   "fix": [
+    "packages/animator/src/engine/axes.ts"
+   ],
+   "size": "function",
+   "cause": "fixed-length projection hides extra destination axes from shape validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Frame-written (fallback) pose moves publish their destination pose before the first animation frame",
+   "where": "packages/core/src/animation/poseHelpers.ts:164 (tweenPose), packages/core/src/animation/poseHelpers.ts:220 (springPose)",
+   "severity": "medium",
+   "scenario": "Start an axes-free move from x=0 to x=100 with the scene adapter and default recording from poseHelpers.untracked.test.ts. The set-pose op immediately exposes x=100 to scene readers and subscribers. The first animation tick writes an intermediate pose near x=0, so the published move jumps to the destination and back before traveling there.",
+   "size": "function",
+   "cause": "the recorded operation and animation frames both write the visible pose",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A second tween aimed back at the start pose is mistaken for an undo and falsely rewinds the first tween",
+   "where": "packages/core/src/animation/rewind.ts:65 (rewindingTween)",
+   "severity": "medium",
+   "scenario": "Start a rewinding tween from x=0 to x=100. Halfway through, call `tweenPose` back to x=0 on the same node without invoking undo. The second tween commits x=0, which the first mistakes for an undo. The first cancels its forward leg, travels backward and never calls its forward completion callback. The helpers promise that these two tweens add without canceling each other.",
+   "fix": [
+    "packages/core/src/animation/poseHelpers.ts",
+    "packages/core/src/animation/poseTarget.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint equality is used as a proxy for history replay",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Undo resumes a rewinding move that was individually paused",
+   "where": "packages/core/src/animation/rewind.ts:85 (rewindingTween), packages/core/src/animation/rewind.ts:117 (rewindingSpring)",
+   "severity": "medium",
+   "scenario": "Pause a rewinding pose move halfway with its returned handle, then undo it while the animator is still ticking another animation. A paused animation with an onTick still receives ticks at its frozen clock. The rewind replaces that leg and copies its time scale, but the new leg is unpaused. The returned handle now reports it is running and the node moves without a resume.",
+   "size": "function",
+   "cause": "leg replacement drops the pause state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The per-frame fallback interpolates poses as rectangles even when the adapter has the right geometry descriptor",
+   "where": "packages/core/src/animation/poseHelpers.ts:148 (tweenPose), packages/core/src/animation/poseHelpers.ts:200 (springPose)",
+   "severity": "medium",
+   "scenario": "Configure `sceneToAdapter` with the axes-free nested descriptor from poseHelpers.untracked.test.ts as its `poseDescriptor`, then call either helper without repeating `geometry`. The adapter correctly declines a numeric target. The helper then interpolates undefined rectangle fields into NaNs while leaving the nested position at its start. The descriptor configured for the scene already knows how to interpolate the two positions.",
+   "fix": [
+    "packages/core/src/canvas/sceneAdapter.ts"
+   ],
+   "size": "design",
+   "cause": "the adapter descriptor is only consulted during target lookup",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Starting a recorded pose move can skip interpolation of a path's corners",
+   "where": "packages/core/src/animation/poseHelpers.ts:139 (tweenPose)",
+   "severity": "medium",
+   "scenario": "Supply `pathPoseDescriptor` as geometry for a polygon tween with matching commands but different corner radii. The descriptor's lerp interpolates corners, but the target compositor projects its result onto point coordinates and reconstructs each visible pose using the already committed destination's corners. The corners snap even though the caller selected a lerp that animates them.",
+   "fix": [
+    "packages/core/src/core/geometry/pathPoseDescriptor.ts",
+    "packages/animator/src/engine/tweenPath.ts",
+    "packages/core/src/animation/poseTarget.ts",
+    "packages/core/src/animation/reflowGlide.ts"
+   ],
+   "size": "design",
+   "cause": "custom interpolation is projected onto axes that omit corner geometry",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Action insertions skip the configured enter animation",
+   "where": "packages/core/src/animation/poseTransition.ts:81 (bindPoseTransition)",
+   "severity": "medium",
+   "scenario": "Install a seat with `enter` and insert a mark through the editor's insert action, which commits an op. The added mark appears immediately because the default write predicate rejects ops before the enter callback is reached. A direct scene insertion uses the callback, and the seat documents enter for added nodes generally.",
+   "size": "function",
+   "cause": "ordinary pose-write filtering also gates entry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Clearing a preview override makes an unchanged glide request leave the node at home",
+   "where": "packages/core/src/animation/reflow.ts:215 (glide)",
+   "severity": "medium",
+   "scenario": "Glide a node from its document pose to a preview slot, then call `scene.overrides.clear(id)` and request that slot again. The cached glide still matches the slot and is on course, so the request returns without installing its override. The node stays at the document pose even after the glide finishes. A request for the preview slot should show it there.",
+   "size": "line",
+   "cause": "glide deduplication ignores whether the override is installed",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Stopping a new reflow glide from its own start notification leaves the glide running",
+   "where": "packages/core/src/animation/reflow.ts:198 (makeGlides)",
+   "severity": "medium",
+   "scenario": "An animator.watch listener calls transition.stop(id) on the first start event for that node's glide, for example when a controller disables the transition at start. The animator emits start synchronously, before the transition adds the glide to its map, so stop does nothing. The original call then installs the override and keeps animating. Calling dispose at the same point has the same effect on the newly starting glide.",
+   "size": "function",
+   "cause": "glide ownership registered after synchronous start callbacks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Canceling the final glide can leave the glide feed's animator tick subscription attached",
+   "where": "packages/core/src/animation/reflowGlide.ts:118 (createGlideFeed)",
+   "severity": "low",
+   "scenario": "Start a reflow preview as the animator's only work, then call animator.cancelAll. The animator shows resting targets and halts without emitting a tick. The reflow holds its stopped preview as designed, but its feed stays subscribed until unrelated animator work ticks or the transition is disposed, even though no glide is moving.",
+   "fix": [
+    "packages/core/src/animation/reflow.ts"
+   ],
+   "size": "function",
+   "cause": "feed unsubscribe depends on a tick after cancellation",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1011,7 +1645,7 @@
  },
  "lines": 1093,
  "firstArea": "core.animation_2",
- "reviewAt": "6de25ff59892378e62d8e809b889a0eb1180454b",
+ "reviewAt": "baa035df831051cfd91fe63f9f63c7f50282f017",
  "fixMoves": [
   {
    "run": 563,
@@ -1027,6 +1661,23 @@
    "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
    "to": "6de25ff59892378e62d8e809b889a0eb1180454b",
    "kept": 0.992
+  },
+  {
+   "after": 7,
+   "from": "333317b583c26578d9efccebf4cf32c7063f0bb4",
+   "to": "baa035df831051cfd91fe63f9f63c7f50282f017",
+   "kept": 0.986
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "6de25ff59892378e62d8e809b889a0eb1180454b",
+   "to": "333317b583c26578d9efccebf4cf32c7063f0bb4",
+   "changed": true
   }
  ]
 }

@@ -76,13 +76,13 @@ export const NODE_FN_FIELDS: readonly NodeFnFieldSpec[] = [
 const STANDS_FOR = Symbol('weasel.derivePoseStandsFor');
 
 /**
- * A `derivePose` standing in for the one registered under `key`, for a node that derives its pose from its children
- * (`dependsOn: 'children'`) when the registry lacks that key. Leaving the field out would make the container define a
+ * A `derivePose` standing in for an unavailable function on a node that derives its pose from its children
+ * (`dependsOn: 'children'`). Leaving the field out would make the container define a
  * frame, and its children, stored in the frame above it, would move under it. The stand-in derives nothing, so the
  * container stays an envelope and draws at its stored pose, its children where they were, and a save writes `key`
  * back, so a build that registers the function gets the envelope again.
  */
-export function derivePoseStandIn(key: string): NodeFn {
+export function derivePoseStandIn(key?: string): NodeFn {
   const standIn = (): null => null;
   Object.defineProperty(standIn, STANDS_FOR, { value: key });
   return standIn;
@@ -140,7 +140,7 @@ export type RecordedFn = string | null;
 
 /**
  * Attach the function `key` names to `node`. Warns and leaves the field
- * unset when this scene's registry lacks the key, or the recording scene's
+ * unset (except for an envelope stand-in) when this scene's registry lacks the key, or the recording scene's
  * lacked the function — a snapshot outliving the code that registered its
  * functions must still load.
  */
@@ -151,23 +151,24 @@ export function restoreFn(
   site: string,
   warn: (channel: string, message: string) => void,
 ): void {
-  if (key === null) {
-    warn('scene', `${site}: node "${node.id}" restored without its ${field.spec.lost}, which was not in the registry when the edit was recorded.`);
+  const fn = key === null ? undefined : field.fnOf(key);
+  if (fn !== undefined) {
+    field.write(node, fn);
     return;
   }
-  const fn = field.fnOf(key);
-  if (fn === undefined) {
+  if (key === null) {
+    warn('scene', `${site}: node "${node.id}" restored without its ${field.spec.lost}, which was not in the registry when the edit was recorded.`);
+  } else {
     warn(
       'scene',
       `${site}: ${field.spec.opKey} "${key}" not in this scene's registry — node "${node.id}" ` +
         `restored without its ${field.spec.lost}. Register a function with this key in the ` +
         `registry option to restore it.`,
     );
-    // A container that derives from its children stays an envelope, so they do not move.
-    if (takesDerivePoseStandIn(field.spec.field, node as { dependsOn?: unknown })) field.write(node, derivePoseStandIn(key));
-    return;
   }
-  field.write(node, fn);
+  if (takesDerivePoseStandIn(field.spec.field, node as { dependsOn?: unknown })) {
+    field.write(node, derivePoseStandIn(key ?? undefined));
+  }
 }
 
 /** The functions node `id` carries, as an insert or delete op's args record them: the key each is registered under, by

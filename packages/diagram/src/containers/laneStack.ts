@@ -20,7 +20,7 @@ import {
   sameValue,
 } from '@weasel-js/core';
 import { titlePose } from './titlePose';
-import { bodyBox, diagramContainerOf, headedBy, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
+import { bodyBox, diagramContainerOf, headedBy, layoutHeaderOf, findRegionTitle, type ContainerHeader } from './trait';
 
 /** Options for {@link laneStackLayout}. */
 export interface LaneStackOptions {
@@ -103,12 +103,17 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
   // A child handed with no node is taken for a lane, as nothing says otherwise.
   const isLane = (c: Lane) => c.node === undefined || diagramContainerOf(c.node)?.role === 'lane';
   const along = (p: { width: number; height: number }) => (axis === 'y' ? p.height : p.width);
-  const lanesOf = (container: LayoutContainer, children: readonly Lane[]) =>
-    children.filter((c) => c.id !== titleIdOf(container.id) && isLane(c)).sort((a, b) => laneMiddle(axis, a.pose) - laneMiddle(axis, b.pose));
+  const titleOf = (container: LayoutContainer, children: readonly Lane[]) =>
+    findRegionTitle(container.id, children, (c) => c.id, (c) => c.node?.data);
+  const lanesOf = (container: LayoutContainer, children: readonly Lane[]) => {
+    const title = titleOf(container, children);
+    return children.filter((c) => c !== title && isLane(c)).sort((a, b) => laneMiddle(axis, a.pose) - laneMiddle(axis, b.pose));
+  };
   const sizeOf = (pose: RectPose) => Math.max(MIN_LANE_SIZE, along(pose));
   const sized = (lanes: readonly Lane[]) => lanes.map((l) => ({ id: l.id, size: sizeOf(l.pose) }));
   const withTitle = (container: LayoutContainer, children: readonly Lane[], poses: Map<string, RectPose>, bounds = container.bounds) => {
-    if (children.some((c) => c.id === titleIdOf(container.id))) poses.set(titleIdOf(container.id), titlePose(bounds, headerOf(container)));
+    const title = titleOf(container, children);
+    if (title !== undefined) poses.set(title.id, titlePose(bounds, headerOf(container)));
     return poses;
   };
   /** The pool sized to hold `lanes`, and where they sit in it. A pool left with no lane keeps its size; one that

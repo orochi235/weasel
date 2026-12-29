@@ -51,8 +51,8 @@ export interface EffectBand {
 
 /** A source shape. */
 export interface EffectSource {
-  /** Its outline where it is drawn. */
-  world: Path;
+  /** Its outline where it is drawn, or null for an item-only source. */
+  world: Path | null;
   /**
    * The same outline before its pose turns it, with the turn: what lets a
    * tween interpolate rotation as a rotation rather than squash a turned
@@ -76,5 +76,5 @@ export interface EffectSource {
   items?: () => readonly EffectItem[];
 }
 
-/** Reads one dependency as a source; `null` when it has no outline. */
+/** Reads one dependency as a source; `null` when it has neither an outline nor an item provider. */
 export type EffectSourceReader = (dep: DerivedDep<unknown>) => EffectSource | null;

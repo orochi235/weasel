@@ -1,3 +1,4 @@
+import { markLoaded } from './loadVersion';
 import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
@@ -120,7 +121,9 @@ export function createScene<TData, TLayer extends string, TPose = import('./comp
 export function createScene(options: unknown): Scene<unknown, string, unknown> {
   const full = (isTrivialOptions(options) ? trivialSceneOptions(options) : options) as UseSceneOptions<unknown, string, unknown>;
   const { pages, initial } = full;
-  const nodes = pages === undefined ? () => initial : (_: unknown, scene: Scene<unknown, string, unknown>) => [...initialPageSpecs(scene, pages, (initial ?? []).flatMap((spec) => (spec.id === undefined ? [] : [spec.id]))), ...(initial ?? [])];
+  const nodes: InitialNodes<unknown, string, unknown> = pages === undefined
+    ? () => initial
+    : (_, scene) => [...initialPageSpecs(scene, pages, initial ?? []), ...(initial ?? [])];
   return buildScene(full, (full.systemLayers ?? []).map(systemLayerRecord), nodes, full.doc);
 }
 
@@ -298,6 +301,7 @@ function buildScene<TData, TLayer extends string, TPose>(
       // clearing once the loaded document is built, too: what it does then is done to that document.
       notifier.deferred(() => {
         // Session state, and every id is a new node after this.
+        markLoaded(scene);
         sessions.clearShown();
         journal.reset();
         doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);

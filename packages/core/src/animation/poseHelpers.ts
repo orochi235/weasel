@@ -1,19 +1,29 @@
+import { deepEqual } from '@weasel-js/registry';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Op } from 'core/ops/types';
+import type { PoseAnimationHistory } from 'core/adapters/types';
 import type {
   AnimationHandle, Animator, KeyEasing, SpringPresetName,
 } from '@weasel-js/animator';
 import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/animator';
 import { lerp as lerpNumber } from '@weasel-js/geom';
-import { holds, rewindingSpring, rewindingTween, type RewindingSpring, type RewindingTween } from './rewind';
+import { shownPose, writePoseTarget } from './poseTarget';
+import { rewindingSpring, rewindingTween, type RewindingSpring, type RewindingTween } from './rewind';
 
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
 export interface PoseAnimationAdapter<TPose> {
+  /** The pose shown on screen, including any override. */
   getPose(id: string): TPose;
   setPose(id: string, pose: TPose): void;
+  /** The stored pose, without display overrides, or undefined if the node is absent. */
+  getDocumentPose?(id: string): TPose | undefined;
+  /** The adapter’s default geometry for pose animation. */
+  poseDescriptor?: PoseDescriptor<TPose>;
   applyOps?(ops: Op[], label: string): void;
+  /** Lets a rewinding move follow its own history entry. */
+  poseHistory?: PoseAnimationHistory;
   /** See `MoveAdapter.untracked`. */
   untracked?<T>(fn: () => T): T;
   /** See `MoveAdapter.poseTarget`. */
@@ -77,28 +87,81 @@ function recordTransformOp<TPose>(
   adapter: PoseAnimationAdapter<TPose>,
   opts: { id: string; to: TPose; recordOp?: boolean; opLabel?: string; rewind?: boolean },
   from: TPose,
-): void {
-  if (!(opts.recordOp ?? true) || !adapter.applyOps) return;
+): boolean {
+  if (!(opts.recordOp ?? true) || !adapter.applyOps) return false;
   const { id, to, opLabel: label = 'animate' } = opts;
   // A rewinding move follows its own undo, so its entry never merges with another move's.
   const coalesceKey = opts.rewind ? `transform:${id}:rewind:${++rewinds}` : undefined;
   adapter.applyOps([createSetPoseOp<TPose>({ id, from, to, label, coalesceKey })], label);
+  return true;
 }
 
 /** Where a move whose op is recorded goes: the pose the op left stored, which the scene may have rounded,
  *  for the move's own commit to leave alone. `opts.to` where the op moved nothing. */
 function recordMove<TPose>(
-  adapter: PoseAnimationAdapter<TPose>, target: Target<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1],
-): TPose {
+  animator: Animator, adapter: PoseAnimationAdapter<TPose>, target: Target<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1],
+): { to: TPose; applied?: () => boolean } {
+  if (!animator.canMove(target)) throw new Error('animator: this target is being moved by another animator');
   const before = target.committed();
-  recordTransformOp(adapter, opts, before);
-  return holds(target, before) ? opts.to : target.committed();
+  const history = opts.rewind && opts.recordOp !== false ? adapter.poseHistory : undefined;
+  const previous = history?.lastApplied();
+  if (opts.recordOp !== false && adapter.applyOps) {
+    writePoseTarget(target, () => { recordTransformOp(adapter, opts, before); });
+  }
+  const id = history?.lastApplied();
+  const after = target.committed();
+  return {
+    to: deepEqual(before, after) ? opts.to : after,
+    applied: history && id !== undefined && id !== previous ? () => history.isApplied(id) : undefined,
+  };
 }
 
-/** Writes a frame's pose on an adapter with no target for it: on the way, not an edit of its own. */
-function writeFrame<TPose>(adapter: PoseAnimationAdapter<TPose>, id: string, pose: TPose): void {
-  if (adapter.untracked) adapter.untracked(() => adapter.setPose(id, pose));
-  else adapter.setPose(id, pose);
+function frameLerp<TPose>(
+  adapter: PoseAnimationAdapter<TPose>, geometry: PoseDescriptor<TPose> | undefined, name: string,
+): NonNullable<PoseDescriptor<TPose>['lerp']> {
+  const by = geometry ?? adapter.poseDescriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
+  if (!by.lerp) throw new Error(`${name}: geometry has no lerp; supply geometry: { ..., lerp }`);
+  return by.lerp;
+}
+
+function frameWriter<TPose>(
+  adapter: PoseAnimationAdapter<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1] & { from?: TPose },
+) {
+  const { id } = opts;
+  const read = () => adapter.getDocumentPose ? adapter.getDocumentPose(id) : adapter.getPose(id);
+  const document = read();
+  const before = document === undefined ? adapter.getPose(id) : document;
+  const start = opts.from ?? adapter.getPose(id);
+  let stored: TPose | undefined = before;
+  const write = (pose: TPose): void => {
+    if (adapter.untracked) adapter.untracked(() => adapter.setPose(id, pose));
+    else adapter.setPose(id, pose);
+    stored = read();
+  };
+  let handle: AnimationHandle;
+  const history = adapter.poseHistory;
+  let recordedId: string | undefined;
+  let recordedIndex = 0;
+  return {
+    start,
+    record(animation: AnimationHandle): AnimationHandle {
+      handle = animation;
+      if (recordTransformOp(adapter, opts, before)) {
+        const destination = read();
+        if (history && !deepEqual(destination, before)) {
+          recordedId = history.lastApplied();
+          recordedIndex = history.index();
+        }
+        if (!deepEqual(destination, start)) write(start);
+      }
+      return handle;
+    },
+    tick(pose: TPose): void {
+      const applied = recordedId === undefined || !history || history.index() >= recordedIndex || history.isApplied(recordedId);
+      if (applied && deepEqual(read(), stored)) write(pose);
+      else handle.cancel({ commit: false });
+    },
+  };
 }
 
 /**
@@ -142,27 +205,22 @@ export function tweenPose<TPose>(
     // The op goes ahead of the move, whose commit it must not find in place, so a move the
     // animator would refuse is refused before anything is written.
     checkTargetTween(target, move);
-    move.to = recordMove(adapter, target, opts);
-    return opts.rewind ? rewindingTween(animator, move, committed) : animator.tween<TPose>(move);
+    const recorded = recordMove(animator, adapter, target, opts);
+    move.to = recorded.to;
+    return opts.rewind ? rewindingTween(animator, move, committed, recorded.applied) : animator.tween<TPose>(move);
   }
-  const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
-  if (!geometry.lerp) {
-    throw new Error('tweenPose: geometry has no lerp; supply geometry: { ..., lerp }');
-  }
-  const lerp = geometry.lerp;
-  const from = adapter.getPose(opts.id);
-  const handle = animator.tween<TPose>({
-    from: opts.from ?? from,
+  const lerp = frameLerp(adapter, opts.geometry, 'tweenPose');
+  const writer = frameWriter(adapter, opts);
+  return writer.record(animator.tween<TPose>({
+    from: writer.start,
     to: opts.to,
     ms: opts.ms,
     easing: opts.easing,
     cancelKey,
     interpolate: (a, b, t) => lerp(a, b, t),
-    onTick: (value) => writeFrame(adapter, opts.id, value),
+    onTick: writer.tick,
     onDone: opts.onDone,
-  });
-  recordTransformOp(adapter, opts, from);
-  return handle;
+  }));
 }
 
 /**
@@ -183,8 +241,9 @@ export function springPose<TPose>(
     const move: RewindingSpring<TPose> = {
       target,
       // Read ahead of the op: the spring starts from the pose on screen, wherever that commit
-      // and the interrupted moves leave the committed one.
-      from: opts.from ?? target.read(),
+      // and the interrupted moves leave the committed one. A scene's own answer comes first: a
+      // gesture's adapter reads the document.
+      from: opts.from ?? shownPose(target, () => adapter.getPose(opts.id)),
       to: opts.to,
       preset: opts.preset,
       stiffness: opts.stiffness,
@@ -194,18 +253,14 @@ export function springPose<TPose>(
       onDone: opts.onDone,
     };
     checkTargetSpring(target, move);
-    move.to = recordMove(adapter, target, opts);
-    return opts.rewind ? rewindingSpring(animator, move, committed) : animator.spring<TPose>(move);
+    const recorded = recordMove(animator, adapter, target, opts);
+    move.to = recorded.to;
+    return opts.rewind ? rewindingSpring(animator, move, committed, recorded.applied) : animator.spring<TPose>(move);
   }
-  const geometry = (opts.geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>));
-  if (!geometry.lerp) {
-    throw new Error('springPose: geometry has no lerp; supply geometry: { ..., lerp }');
-  }
-  const lerp = geometry.lerp;
-  const from = adapter.getPose(opts.id);
-  const start = opts.from ?? from;
+  const lerp = frameLerp(adapter, opts.geometry, 'springPose');
+  const writer = frameWriter(adapter, opts);
   // The spring integrates progress from 0 to 1, and lerp makes the pose from it.
-  const handle = animator.spring<number>({
+  return writer.record(animator.spring<number>({
     from: 0,
     to: 1,
     preset: opts.preset,
@@ -214,9 +269,7 @@ export function springPose<TPose>(
     mass: opts.mass,
     cancelKey,
     interpolate: lerpNumber,
-    onTick: (progress) => writeFrame(adapter, opts.id, lerp(start, opts.to, progress)),
+    onTick: (progress) => writer.tick(lerp(writer.start, opts.to, progress)),
     onDone: opts.onDone,
-  });
-  recordTransformOp(adapter, opts, from);
-  return handle;
+  }));
 }

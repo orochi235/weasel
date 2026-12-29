@@ -337,6 +337,66 @@
    "at": "2026-12-27T13:23:22.447Z",
    "matcher": "claude-opus-5-6",
    "findings": 13
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.643833,
+   "minutes": 5.319266666666667,
+   "at": "2026-12-28T06:58:40.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.6070701000000001,
+   "minutes": 3.726516666666667,
+   "at": "2026-12-28T07:03:31.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.5808613,
+   "minutes": 3.2585333333333333,
+   "at": "2026-12-28T07:07:39.680Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.5937882999999999,
+   "minutes": 3.4435000000000002,
+   "at": "2026-12-28T07:11:40.233Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.6091124000000001,
+   "minutes": 3.4189166666666666,
+   "at": "2026-12-28T07:15:45.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1339,6 +1399,425 @@
      29
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "Stencil insertion can choose a container whose body is clipped away",
+   "where": "packages/diagram/src/containers/canDropInto.ts:92 (diagramDropParentAt)",
+   "severity": "medium",
+   "scenario": "Put a diagram container inside a group with `clip: 'outline'` and scroll the group until part of the inner body is outside the clip. Click that invisible part with a shape stencil. The body test and child verdict both pass, so the new shape becomes a child of the invisible container and is clipped immediately. The hit should fall through to a visible eligible region or the top level.",
+   "size": "function",
+   "cause": "missing ancestor clip test",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/stencilTool.ts",
+    "packages/core/src/canvas/contentLevels.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Clipped lane boundaries still intercept pointer gestures",
+   "where": "packages/diagram/src/containers/laneBoundaryLayer.ts:199 (createLaneAffordance)",
+   "severity": "medium",
+   "scenario": "Place a pool in a group with `clip: 'outline'` and scroll the group until a lane boundary is outside the clip. The layer still publishes an exclusive outline hit for the entire boundary, so a drag in the clipped-away area resizes an invisible lane. The hit region should be confined to the visible boundary.",
+   "size": "function",
+   "cause": "affordances ignore ancestor clips",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/contentLevels.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "Resizing a lane in a turned translation-only pool previews the wrong stack",
+   "where": "packages/diagram/src/containers/containerActions.ts:95 (laneResizeFrame)",
+   "severity": "medium",
+   "scenario": "Use `RECT_POSE_COMPOSITION` with a row pool and rotate the pool 90 degrees. That composition adds translation only, so the layout still stacks lanes vertically and the lane boundary drag measures vertical motion. The resize frame treats the pool rotation as a child-frame rotation and shifts later lanes horizontally for a vertical drag. The layout then restacks them on commit, producing a jump from the preview.",
+   "fix": [
+    "packages/diagram/src/containers/containerStencils.ts"
+   ],
+   "size": "design",
+   "cause": "hard-coded rigid frame for a translation-only layout",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Releasing a container moves the contents of a derived group",
+   "where": "packages/diagram/src/containers/containerStencils.ts:281 (releasePlan)",
+   "severity": "medium",
+   "scenario": "In a default rigid scene, put a group using `dependsOn: 'children'` and `derivePose: unionOfChildren` inside a container at x=200. Put a shape at stored x=50 under the group. The group is an envelope, so the shape is stored in the outer container's frame and draws at x=250. Release the outer container to the root. The plan rebases only the group, whose drawn pose is derived anyway. Its shape now draws at x=50. The shape should stay at x=250.",
+   "size": "function",
+   "cause": "reparenting rebases immediate members but skips descendants stored through envelopes",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Releasing a lane leaves the remaining lanes in their old theme slots",
+   "where": "packages/diagram/src/containers/containerStencils.ts:308 (releaseMembers)",
+   "severity": "low",
+   "scenario": "In a themed pool with three rows and distinct alternating lane strokes, release the first row. The departing lane is removed and the others restack, but their stored strokes and title colors keep their former theme slots. The same pool built with those two rows, or recolored through the theme writer, assigns the first theme slot to the new first row. Add lane already reapplies slot styles to lanes whose indices change.",
+   "size": "function",
+   "cause": "departure does not update position-dependent styles",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Container stencil titles ignore the configured typeface",
+   "where": "packages/diagram/src/containers/containerStencils.ts:94 (containerBuild)",
+   "severity": "low",
+   "scenario": "Set a diagram stencil editor's font family to a registered custom face and insert a container or pool from its palette. Shape stencil text receives the configured font and data-built region titles can receive that family through `regionSpecs`, but the container builder passes no family for either the region or its initial lanes, so each title is created in the default face.",
+   "fix": [
+    "packages/diagram/src/containers/regionSpecs.ts",
+    "packages/diagram/src/stencilTool.ts"
+   ],
+   "size": "design",
+   "cause": "container build options drop the title typeface",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Duplicating a region breaks its title association",
+   "where": "packages/diagram/src/containers/trait.ts:93 (titleIdOf)",
+   "severity": "medium",
+   "scenario": "Duplicate a titled container with the standard Duplicate action. Its subtree is copied, and `copySubtree` assigns fresh IDs to both the container and the title. The new title is no longer named `<new container id>/title`. Resizing the duplicate leaves the title at its old width, and Release members moves the title into the parent as ordinary content instead of removing it with the box.",
+   "fix": [
+    "packages/diagram/src/containers/regionSpecs.ts",
+    "packages/diagram/src/containers/containerLayout.ts",
+    "packages/diagram/src/containers/laneStack.ts",
+    "packages/diagram/src/containers/containerStencils.ts",
+    "packages/diagram/src/containers/containerActions.ts",
+    "packages/diagram/src/containers/containerTitle.ts"
+   ],
+   "size": "design",
+   "cause": "title ownership is encoded in node IDs that subtree copy remints independently",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The title edit action claims a double-click even when the title lookup declines, so nothing else can handle it",
+   "where": "packages/diagram/src/containers/containerTitle.ts:59 (createEditContainerTitleAction)",
+   "severity": "low",
+   "scenario": "A caller binds the exported action with a gate point in the header and a resolved press point in the body, or a hit becomes unavailable between the dispatcher's gate and invocation. The second lookup returns null and the action returns undefined. The immediate dispatcher treats that as handled, preventing the next eligible double-click binding from running.",
+   "size": "line",
+   "cause": "missing immediate-action pass result",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Adding a lane reports success for a pool whose stack layout never runs, so the lane is never laid out",
+   "where": "packages/diagram/src/containers/containerStencils.ts:214 (addLane)",
+   "severity": "medium",
+   "scenario": "Build a scene with a mark carrying the public pool trait and no layout, add an existing lane, then call addLane at the end. canAddLane accepts the pool. addLane inserts a lane centered on the bottom edge, but never grows the pool or moves the new lane below the existing one. Those writes are delegated to a layout the pool lacks. The same pool is offered an Add lane button.",
+   "fix": [
+    "packages/diagram/src/containers/laneBoundaryLayer.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility accepts pools without the required stacking layout",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A lane resize reapplies the size captured at press after a concurrent resize, overwriting the other change",
+   "where": "packages/diagram/src/containers/containerActions.ts:182 (createLaneResizeAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a 120-unit lane. During the drag another editor resizes it to 180 on the shared scene. Move the pointer 20 units and release. The action revalidates the current lane but requests 140 using its press-time dimensions, shrinking the newly grown lane. When the lane's size changes externally, the drag should rebase or cancel.",
+   "size": "function",
+   "cause": "preview and commit use a stale resize baseline",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A captured add-lane button still edits a pool that became hidden after the press",
+   "where": "packages/diagram/src/containers/containerActions.ts:242 (createAddLaneAction)",
+   "severity": "low",
+   "scenario": "Press the add-lane button, hide its pool before pointer-up through `scene.setHidden` or a layer visibility toggle, and release without moving. The click recognizer carries the pointer-down affordance. The draw path hides the button, but the action rechecks only `canAddLane`, which still admits the now-hidden pool, so it adds a lane or calls the custom commit from a control no longer available.",
+   "size": "line",
+   "cause": "click revalidation omits the affordance visibility rule",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Restack lock checks can block edits in a pool that has no stack layout, where nothing would be restacked",
+   "where": "packages/diagram/src/containers/containerStencils.ts:151 (restackLocked)",
+   "severity": "low",
+   "scenario": "In the layout-free pool supported by the lanesOf fixture in containers.scene.test.ts, lock a lane that is offset from the standard stack and append a lane with addLane. The existing lane would stay at its authored position since the pool has no layout, but the stack prediction flags it as moved and addLane returns null.",
+   "size": "function",
+   "cause": "lock check predicts a stack independent of the active layout",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A locked pool title blocks removing the only lane even when the title stays put",
+   "where": "packages/diagram/src/containers/containerStencils.ts:142 (restackLocked)",
+   "severity": "low",
+   "scenario": "Make a titled pool with one lane and lock only the pool title. Release the lane. The pool stays at the same size because laneStackLayout.depart returns no new bounds for an empty stack, and its title already has the correct pose. Release members is nevertheless unavailable because the lock check treats the title as a write in every case. Adding the first lane to a sufficiently large empty pool has the same problem.",
+   "fix": [
+    "packages/diagram/src/containers/laneStack.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional lock check for an unchanged title",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Resizing a lane in a rotated pool can separate later lanes from their members in a world-pose scene",
+   "where": "packages/diagram/src/containers/containerActions.ts:134 (laneResizeFrame)",
+   "severity": "medium",
+   "scenario": "Use IDENTITY_POSE_COMPOSITION as in the container scene tests, rotate a two-row pool a quarter turn, and resize the first row with a shape in the second. grownFrom moves the pool's stored x and y to preserve its drawn start, and moveLane applies that extra offset to the second lane through nextBox. carriedDescendants applies only the stack-axis delta to the shape. The preview and pose writes change the shape's offset from its lane despite the resize promising to carry it.",
+   "size": "function",
+   "cause": "descendant displacement omits the pool origin adjustment",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Adding a lane at an explicit index can insert it before the wrong lane in a restored pool",
+   "where": "packages/diagram/src/containers/containerStencils.ts:206 (addLane)",
+   "severity": "low",
+   "scenario": "Restore a pool with two overlapping rows, as can happen with stored poses that precede the current stack layout. Give the first row y=0 and height=120 and the second y=55 and height=120. Their centers are 60 and 115. addLane(scene, poolId, 1) gives the new lane a center of 55 by using the second row's start as its sorting key. The layout sorts it ahead of both rows, even though index 1 calls for it between them. The theme write also uses index 1 to decide which existing lanes changed places.",
+   "size": "function",
+   "cause": "insertion boundary is used as a midpoint sort key",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Adding a lane can restack a locked lane whose saved transform differs from the stack",
+   "where": "packages/diagram/src/containers/containerStencils.ts:155 (restackLocked)",
+   "severity": "medium",
+   "scenario": "Restore a pool as in the existing lock tests for off-stack saved poses, but give the first lane a small rotation while leaving its stored x, y, width and height at the expected values. Lock that lane and add one at the end. The preflight sees all four box fields match and allows the add. The stack produces an upright pose for the locked lane, which is a pose write the preflight should refuse.",
+   "size": "function",
+   "cause": "lock check ignores rotation and affine transform",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Scrolling a region moves its title away from the editable header",
+   "where": "packages/diagram/src/containers/regionSpecs.ts:87 (regionSpecs)",
+   "severity": "medium",
+   "scenario": "Scroll a titled top-header container vertically using scene.scroll.set, as the container tests do for scrolled content. The title is a regular child, so its drawn position moves with the content. The regionHeaderAt hit strip remains on the stationary region box. The title should remain in the header that a double-click edits.",
+   "fix": [
+    "packages/diagram/src/containers/containerTitle.ts",
+    "packages/diagram/src/containers/containerLayout.ts",
+    "packages/diagram/src/containers/laneStack.ts",
+    "packages/diagram/src/containers/containerActions.ts"
+   ],
+   "size": "design",
+   "cause": "header title uses the scrolling content frame",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Releasing members can be enabled even when the destination layout refuses the edit",
+   "where": "packages/diagram/src/containers/containerStencils.ts:275 (releasePlan)",
+   "severity": "medium",
+   "scenario": "Put a container with two members in a diagram container whose custom layout admits just one child through its arrive hook. With the default diagram drop verdict, canReleaseMembers accepts both members as ordinary shapes. Running the enabled command replaces the inner container with two children, the outer layout refuses, and the scene throws SceneArrivalRefused while rolling back. The release eligibility should reflect the layout's refusal.",
+   "fix": [
+    "packages/diagram/src/containers/containerActions.ts"
+   ],
+   "size": "design",
+   "cause": "release eligibility checks the drop verdict without the destination layout",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Add-lane callbacks lose the pointer location in client coordinates",
+   "where": "packages/diagram/src/containers/containerActions.ts:243 (createAddLaneAction)",
+   "severity": "low",
+   "scenario": "Supply a commitAddLane callback that opens a DOM editor by the clicked add button using ctx.screen. A real pointer click has clientX and clientY in the immediate action params, but the callback is handed a context with only its world point, modifiers, and deps. The editor falls back to a different location. The callback should receive the click's client coordinates when supplied.",
+   "size": "line",
+   "cause": "incomplete immediate invocation context",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
   }
  ],
  "lines": 1447,
@@ -1369,15 +1848,58 @@
    "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
    "to": "3c66ee9041718103bd019e2ac187e140e0a49860",
    "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "to": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "changed": false
+  },
+  {
+   "id": "D28",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "to": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "to": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "changed": false
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 34,
+   "from": "74a5ca48b7e1be43d3360420da1cfcf896a8fdea",
+   "to": "c323692bce5d3019c470238f8e5b649b635c00c3",
+   "changed": true
   }
  ],
- "reviewAt": "7809ae3bea58aad305abc5df55b5b8610ac80045",
+ "reviewAt": "c323692bce5d3019c470238f8e5b649b635c00c3",
  "fixMoves": [
   {
    "run": 607,
    "after": 24,
    "from": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
    "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  },
+  {
+   "run": 2296,
+   "after": 29,
+   "from": "7809ae3bea58aad305abc5df55b5b8610ac80045",
+   "to": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
    "changed": true
   }
  ],
@@ -1387,6 +1909,12 @@
    "from": "3c66ee9041718103bd019e2ac187e140e0a49860",
    "to": "7809ae3bea58aad305abc5df55b5b8610ac80045",
    "kept": 0.969
+  },
+  {
+   "after": 29,
+   "from": "c5e972817e6ed2a18c76536bbb56c3ecbe728220",
+   "to": "74a5ca48b7e1be43d3360420da1cfcf896a8fdea",
+   "kept": 1
   }
  ]
 }

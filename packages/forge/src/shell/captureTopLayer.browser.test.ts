@@ -90,3 +90,62 @@ test('a popover opened over a modal is pictured over it, and one opened before i
   const picture = await pictureOf(host);
   expect(colors(picture, host, [[150, 80], [250, 80]])).toEqual(['255,0,0', '0,255,0']);
 });
+
+test('a backdrop keeps its authored bounds within the visible story', async () => {
+  const { host, scope } = lightAndShadow[0][1](
+    `${CSS}dialog::backdrop{inset:0 auto 0 0;width:50vw;background:blue}`,
+    '<dialog></dialog><div class="floor"></div>',
+  );
+  const midpoint = document.documentElement.clientWidth / 2;
+  host.style.marginLeft = `${midpoint - 200}px`;
+  const dialog = scope.querySelector('dialog')!;
+  dialog.style.cssText = at(host, 100, 60);
+  dialog.showModal();
+  const split = midpoint - host.getBoundingClientRect().left;
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[split - 10, 10], [split + 10, 10]])).toEqual(['0,0,255', '255,255,255']);
+});
+
+test.each([false, true])('overlapping popovers keep their opening order across a shadow boundary (%s)', async (mixed) => {
+  cleanups.push(trackTopLayer(window));
+  const host = storyHost(`<style>${CSS}</style><x-popovers></x-popovers>${mixed ? '<div popover="manual"></div>' : ''}`);
+  cleanups.push(() => host.remove());
+  const root = host.querySelector('x-popovers')!.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${CSS}</style><div popover="manual"></div>${mixed ? '' : '<div popover="manual"></div>'}`;
+  const last = root.querySelector<HTMLElement>('[popover]')!;
+  const first = (mixed ? host : root).querySelectorAll<HTMLElement>('[popover]')[mixed ? 0 : 1]!;
+  first.style.cssText = at(host, 100, 60);
+  last.style.cssText = `${at(host, 100, 60)};background:lime`;
+  first.showPopover();
+  last.showPopover();
+  expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
+});
+
+test.each(['rotate(90deg)', 'scaleX(-1)'])('a modal uses the story’s layout axes under %s', async (transform) => {
+  const { host, scope } = lightAndShadow[0][1](`${CSS}dialog::backdrop{background:none}`, '<dialog></dialog><div class="floor"></div>');
+  host.style.transform = transform;
+  const { right, top } = host.getBoundingClientRect();
+  const [x, y] = transform.startsWith('rotate') ? [right - 70, top + 120] : [right - 120, top + 70];
+  const dialog = scope.querySelector('dialog')!;
+  dialog.style.cssText = `left:${x - 40}px;top:${y - 20}px`;
+  dialog.showModal();
+  expect(colors(await pictureOf(host), host, [[120, 70], [50, 70]])).toEqual(['255,0,0', '255,255,255']);
+});
+
+test('a disjoint popover does not hide the order of a pair that overlaps', async () => {
+  cleanups.push(trackTopLayer(window));
+  const host = storyHost(`<style>${CSS}</style><x-popovers></x-popovers><div popover="manual"></div><div popover="manual"></div>`);
+  host.style.cssText += ';position:fixed;top:0;left:0';
+  cleanups.push(() => host.remove());
+  const shadow = host.querySelector('x-popovers')!.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `<style>${CSS}</style><div popover="manual" style="background:lime"></div>`;
+  const last = shadow.querySelector<HTMLElement>('[popover]')!;
+  const [disjoint, underneath] = [...host.querySelectorAll<HTMLElement>('[popover]')];
+  disjoint!.style.cssText = at(host, 220, 60);
+  underneath!.style.cssText = at(host, 100, 60);
+  last.style.cssText += `;${at(host, 100, 60)}`;
+  disjoint!.showPopover();
+  underneath!.showPopover();
+  last.showPopover();
+  expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
+});

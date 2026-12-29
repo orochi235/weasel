@@ -9,6 +9,25 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2481 (2026-12-29): View marker drags
+
+- 2026-12-29 (the fixer's call, scour fix 2481): an active view marker drag ends when a move finds the marker missing
+  or its id, source, or target changed. A by-value source made anew is the same source while its aim has the same view
+  id, kind and, for a rect, size and flip, so a re-render with a literal keeps the drag. The next press starts a fresh grab (`core.domains.viewports~b2` D20).
+
+## Audit scour fix 2409 (2026-12-28): SVG metadata
+
+- 2026-12-28 (the ruling's direction, scour fix 2409): an SVG metadata element that inherits `xml:space="preserve"`
+  from outside its metadata tree writes that attribute on the element itself when saved (`svg.meta~b1` D30).
+- 2026-12-28 (the ruling's direction, scour fix 2409): SVG metadata attributes with the same namespace URI and local
+  name collapse to one. The prefix the reader uses wins when present, and conflicting values warn (`svg.meta~b1` D35).
+- 2026-12-28 (the ruling's direction, scour fix 2409): an SVG outline rounded more coarsely by another editor opens
+  with the corners as drawn when its coordinates no longer match the editable corner metadata within writing
+  precision (`svg.meta~b1` D29).
+- 2026-12-28 (the ruling's direction, scour fix 2409): a transform on an SVG group or its ancestors carries that
+  group's saved box. Changes to the children's geometry beyond that transform still adjust the box
+  (`svg.meta~b1` D39).
+
 ## Audit scour fix 2364 (2026-12-27): forge's CSS Vars panel
 
 - 2026-12-27 (the ruling's direction, scour fix 2364): the CSS Vars panel saves into win9x, platinum, mac-classic, and
@@ -745,7 +764,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `dropRedo`, `switchBranch`, `dropBranch` and `restore`, and a scene journal's `dropRedo`. A throwing batch reverts
   its edits and could not put such a change back (`core.core.scene.recording` D44).
 - 2026-12-26 (the ruling's direction, scour fix 1917): a scene adopts the journal its active-journal accessor answers
-  when it was not opened on `scene.history`, and tracks it until it closes: `openJournals()` keeps it while it is
+  when it was not opened on `scene.history`, hands out a scene journal for it, and tracks it until it closes: `openJournals()` keeps it while it is
   suspended (so `loadState` refuses), journals opened inside it close with it, and the scene's subscribers hear when
   any tracked journal's lifecycle moves by a step that is not the scene's own. `@weasel-js/history` says closed from
   suspended through the internal `_journalUnclosedInternal` (`core.core.scene.recording` D41, D46).
@@ -774,7 +793,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
   `rvrn`, at its instance's coordinates (all zeros for the stored font) wherever a code point becomes a glyph, so the
   outline, the advance, kerning and the embedding use one glyph. Only `rvrn`'s single substitutions (type 1, and type 1
-  behind an Extension) apply, in LookupList order, with no lookup flags read; optional and contextual features stay
+  behind an Extension) apply, in LookupList order and subject to lookup flags; optional and contextual features stay
   with the shaper (`font.outline.parser` D41).
 - 2026-12-25 (the ruling's direction, scour fix 1866): machine-font outlines put a family's plain Heavy at 800 beside a
   plain Black at 900 of the same slant when nothing else holds 800 there; otherwise Black keeps 900 over Heavy in any
@@ -5014,6 +5033,8 @@ Calls the lanes made without a ruling:
   nothing: a `deactivate` with no activation open there, or a second `create` of a participant, wherever it stands.
   Storing the invisible mark was the alternative. A `deactivate` placed ahead of the one that ends the same activation
   is taken, and the later one then ends nothing (`diagram.sequence.authoring~b2` D34, D40).
+- Moving a sequence step or reconnecting a message refuses to strand an effective creation or deactivation mark.
+  Letting the mark go idle was the alternative (`diagram.sequence.layout` D40, D46).
 - 2026-12-27 (the fixer's call, scour fix 2225): a note dragged across sequence lifelines names every one between its
   ends but those whose head is created further down, since naming one would undo its creation. Refusing such a note was
   the alternative (`diagram.sequence.authoring~b2` D17).
@@ -8074,9 +8095,9 @@ Calls the lanes made without a ruling:
   nothing, as `Slider` does. It used to set the stop the thumb was drawn on.
 - 2026-12-16 (the builder's call): a pin dropped where its last move put it is pinned there again, so it lands under the
   pointer even where the camera moved during the drag. Windows and the zoom place a release only where the pointer moved.
-- 2026-12-16 (the builder's call): a canceled drag of labkit's lens zoom takes back its own undo entry rather than running in a
-  history journal, which would also take back whatever else was recorded on the lenses during it. An entry undone before the drag can no
-  longer be redone, as before.
+- 2026-12-28 (the ruling's direction, scour fix 2406): a drag of labkit's lens zoom previews its factor and patch in
+  scene overrides. It records the final factor once when committed. Canceling drops the preview and preserves undo,
+  redo, and changes recorded during the drag (D64, D68, D74).
 - 2026-12-16 (the builder's call): labkit's lens zoom hears its press end through `openPointerSession`, since a press that
   moved nothing still has to hand the keys back and the slider tells nothing of one. Focus now goes back as soon as the drag's
   undo entry is made, not after every other listener of that release.
@@ -10364,6 +10385,12 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 1827 (2026-12-25): ComboBox and ColorField
 
+- 2026-12-29 (the ruling's direction, scour fix 2466): `ComboBox` and `Select` infer keys from
+  `options`. Explicit JSX rows allow string or number keys because JSX erases the row props. A typed item
+  factory would add a second way to write rows, so the existing children form exposes both key types.
+- 2026-12-29 (the ruling's direction, scour fix 2466): `ComboBox` with `filter="none"` defaults
+  `allowsEmptyCollection` to true. An explicit false closes on empty results and hides `emptyLabel`.
+  A load error still keeps the empty collection available to show its error.
 - 2026-12-25 (the ruling's direction, scour fix 1827): `ComboBox` takes none of React Aria's `items`, `defaultItems`,
   `value`, `defaultValue`, `onChange` or `selectionMode`, in its type or at run time, rather than supporting them:
   `options` or `children` and `selectedKey`/`onSelectionChange` are the kit's names for those jobs, and `children` is
@@ -11039,6 +11066,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2200): a font whose default LangSys tables name a `kern` feature that
   lists no lookups, as a feature variation can make it, kerns nothing. Reading its legacy `kern` table, as for a font
   with no `kern` feature, was the alternative (`font.outline.tables~b1` D22, D29).
+- 2026-12-28 (the ruling's direction, scour fix 2437): a default LangSys with an empty kern feature disables
+  kerning for its script even when other scripts have live lookups. The first non-Common, non-Inherited character
+  identifies the pair's script. An empty DFLT feature applies the same rule to scripts absent from the ScriptList.
+  Two shared characters retain the lookup order and fall-through (D35).
+
 - 2026-12-27 (the ruling's direction, scour fix 2200): a GPOS pair subtable whose header sizes a PairSet list or class
   matrix past the end of the table is passed over whole, the pairs that could be read included, and a font with no other
   is kerned by its legacy `kern` table (`font.outline.tables~b1` D24).
@@ -11047,6 +11079,20 @@ Calls the lanes made without a ruling:
   length. A font that understates that length, which other readers may open, is refused too; none of the 884 `cmap` tables
   in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
 - 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): a PairPos subtable with a cut Coverage or ClassDef array, or
+  with no readable PairSet in format 1, is passed over. An empty PairSet is readable, and complete records before a
+  cut PairSet record still apply (D36, D42, D44).
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): the outline parser refuses a CFF2 table whose FDSelect
+  fails to cover every glyph in order or names a Font DICT outside its FDArray (D40).
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): CFF2 variation store headers, regions, and data records
+  must fit inside the store's declared length. Bytes after the store cannot complete a cut record (D37).
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): an embedding states the OS/2 cap height when present and
+  nonzero. Otherwise it measures the top of capital H at the face's coordinates, or uses ascent if that outline
+  is missing, unreadable, or empty. Optional face metrics continue to report the stated cap height (D38).
 
 ## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
 
@@ -11143,6 +11189,9 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2244): `defineShellConfig` throws on a global whose options are all disabled
   and that does not follow the app. A disabled default beside an enabled option is still accepted, and falls back to
   the nearest enabled one. Publishing the disabled default to stories was the alternative (`forge.shell.frames~b1` D49).
+- 2026-12-29 (the ruling's direction, scour fix 2462): a story capture shows the chosen file's name, or the count
+  when several files are chosen, beside the native file selector button. The label fits the available room with an
+  ellipsis, and an empty file input keeps its native label (`forge.shell.frames~b2` D99).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a video's current frame, or its poster
   until it first plays or seeks, as a canvas's pixels are, and leaves out the controls the video shows live: a copy
   with no source draws them disabled, over a black panel that hides the frame (`forge.shell.frames~b1` D41).
@@ -11156,20 +11205,24 @@ Calls the lanes made without a ruling:
   one of the story's own knobs changes, so it runs twice for a trial that opens on a throw
   (`forge.shell.frames~b2` D29).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a scrolled panel's sticky, fixed, and
-  outside-held absolute boxes where the screen shows them. In the picture a stuck box is a relative one, and a fixed or
-  absolute box carried inside a row of the panel is an absolute one of its laid-out size. A sticky `::before` or
-  `::after` moves with the content (`forge.shell.frames~b2` D22, D30, D40, D45).
+  outside-held absolute boxes where the screen shows them. A stuck element or generated box is positioned relative
+  to its place in the flow. A generated box that cannot be measured keeps its computed style
+  (`forge.shell.frames~b2` D22, D30, D40, D45; scour fix 2462 D87).
+- 2026-12-29 (the fixer's call, scour fix 2462): a scrolled panel's capture draws scrollbar tracks and thumbs
+  in the room they take live, with each thumb placed and sized from the scroll offset and range. Bars lying
+  over the content are omitted. This applies to panels and leaves the text field and textarea rule above in place (D88).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
   story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
   left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside
-  a shadow root is taken as opened before every one heard, unless it is the modal a press reaches. Covering all of the content was the
-  alternative (`forge.shell.frames~b2` D52).
+  a shadow root is ordered by hit testing where it overlaps another top-layer element and both can be reached.
+  When hit testing cannot compare them, the order falls back to opening events and the topmost modal.
+  Covering all of the content was the alternative (`forge.shell.frames~b2` D52).
 
 ## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
 
 - 2026-12-27 (scour fix 2244): an action that throws in an isolated story leaves the story auditable, since it is still
-  on screen, though the fault shows over it. A render fault fails every audit until new input clears it. Failing audits
-  on both was the alternative (`forge.shell.frames~b3` D32).
+  on screen. The action fault appears in a dismissible notice while the story remains usable. A render fault fails every
+  audit until new input clears it, even if an earlier action rejects afterward (`forge.shell.frames~b3` D32, scour fix 2462 D76 and D91).
 - 2026-12-27 (scour fix 2244): a frame that never says hello drops the action presses held for it, as one that faults on
   import does. Holding them for the next frame was the alternative (`forge.shell.frames~b3` D33).
 - 2026-12-27 (the ruling's direction, scour fix 2244): forge's frame protocol is version 2: config, state, and globals
@@ -11442,6 +11495,23 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+
+## Audit scour fix 2408 (2026-12-28): glyph record boundaries
+
+- 2026-12-28 (the ruling's direction): a glyph's loca range must fit in glyf. The final glyph alone may end beyond
+  glyf and is clipped to the table, as FreeType does, so the outline reader and static export can still draw it (D27).
+
+- 2026-12-28 (the ruling's direction): outline registration options admit a custom parser or a pre-parsed font.
+  Passing both is rejected by the type, and by the entry point for JavaScript callers (D38).
+
+- 2026-12-28 (the ruling's direction): budget exhaustion keeps every GPOS value or GDEF caret in that table at
+  the default instance, and static export removes the variation store. A subtable that cannot be read is left intact (D34).
+- 2026-12-28 (the ruling's direction): required substitutions use the same script selection and GDEF lookup flags
+  as pair positioning. A glyph takes the first default LangSys that substitutes it, with Latin and then DFLT
+  preferred. Required feature indexes count, and language-specific lookups apply only in the shaper (D23, D24).
+- 2026-12-28 (the ruling's direction): static positioning preserves both design-unit variation deltas and ppem
+  Device adjustments. Rebuilt subtables have private records and extension wrappers. If the required offsets cannot
+  be represented, GPOS keeps its default values throughout (D25, D35).
 ## Audit scour fix 2403 (2026-12-28): 3D snaps and camera
 
 - 2026-12-28 (the ruling's direction): a drag on a 3D aim in another kernel3d view grabs its far rectangle and pans on the level plane through the grab. The ground remains the reference for 2D aims.
@@ -11526,3 +11596,131 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer’s call): A preference action receives both value accessors on a surface with a source and neither on a standalone
   button. Config action adapters require a source when invoked by a preference surface. No-op writes were the alternative.
+## Audit scour fix 2408 (2026-12-28): static font instances
+
+- 2026-12-28 (the ruling's direction, scour fix 2408): scaled TrueType composite offsets use the magnitudes of the
+  matrix rows, as FreeType does. The full matrix transforms the component's points (font.outline.sfnt~b2 D45).
+- 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports settle COLR paints and clip boxes at
+  the selected instance. If variable COLR data cannot be settled, the export uses the glyph outlines
+  (font.outline.sfnt~b2 D22).
+- 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports derive family, style, and full names
+  from the selected instance's localized names. Regular, Bold, Italic, and Bold Italic share the legacy family name.
+  Other styles use a distinct legacy family and preserve the typographic family. The legacy style drives the bold
+  and regular flags, with the italic axis taking precedence for slant (font.outline.sfnt~b2 D30).
+## Audit scour fix 2406 (2026-12-28): lens wheel scrolling
+
+- 2026-12-28 (the ruling's direction): A wheel forwarded through a lens keeps an axis at a user-scrollable snap
+  container with overflow on that axis, even when the browser snaps back to its current offset. This also holds at
+  the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
+  (labkit.loupe.lens.api~b2 D69).
+
+## Audit scour fix 2410 (2026-12-28)
+
+- 2026-12-28 (the ruling's direction, scour fix 2410): pixel-width outer stroke masks cover the stroke down to a
+  hundredth of a screen pixel across the path or text box, with a minimum coverage down to 1/1000 scale
+  (`svg.stroke~b1` D42).
+- 2026-12-28 (the ruling's direction, scour fix 2410): a path with rounded mid markers keeps its bare anchors and
+  corner specs in SVG. They apply only while the visible path data matches the writer's stamp. A trim drawn as one
+  path keeps its trim, and a trim drawn in several paths reports the loss of editable geometry
+  (`svg.stroke~b1` D51).
+
+- 2026-12-28 (scour fix 2410): SVG export outlines a see-through stroke whose mid markers would
+  otherwise draw on a separate path. Line-painted heads and the shaft share one application of the stroke paint
+  (svg.stroke~b2 D55, D57).
+
+- 2026-12-28 (scour fix 2410): SVG export seats pixel-width strokes in the root's user space at the
+  document's viewBox size. SVG cannot move the cut when the document is viewed at another zoom
+  (svg.stroke~b2 D45).
+- 2026-12-28 (the ruling's direction): visiting a page in Chart keeps it fitted until the view moves. Deleting a fitted
+  page fits the page that takes its place, or the last page, and undo restores the fit to the original page
+  (apps.chart.src~b1 D38, D48).
+- 2026-12-28 (the ruling's direction): Chart takes new connectors' defaults from their source page and chooses auto
+  layout separately for each page. A page's explicit type takes precedence over its notation, and the document's type
+  supplies the fallback and applies off the pages (apps.chart.src~b1 D42, D43).
+## Labkit Auto path migrations
+
+- 2026-12-28 (the ruling's direction): an instrument that moves or removes an Auto-capable setting declares
+  `migrateAutoPath` beside the value migration. It returns the current dotted path or `undefined` for a removed
+  path. Labkit uses it on trial settings, Reset seeds, snapshots, and saved trial undo during hydration and
+  instrument replacement. The instrument supplies the path mapping because a value migration can compute on
+  its inputs and does not expose which paths moved.
+
+
+## Audit scour fix 2457 (2026-12-28): loupe color sampling
+
+- 2026-12-28 (the ruling's direction, scour fix 2457): a restored pin under a visible lens takes its color if the
+  surface can sample the artwork there through `samplesUnder`. Waiting for the lens to move was the alternative
+  and would leave the readout empty where a pick already succeeds (`loupe~b1` D41).
+- 2026-12-28 (the ruling's direction, scour fix 2457): an eyedropper over a lens reads covered artwork through
+  the loupe's `colorAt` without reporting a loupe pick. Widening `sourceAt` was the alternative and could send the
+  eyedropper's sampler to the lens chrome (`loupe~b1` D38).
+## Sequence parts and imported boxes (2026-12-28)
+
+- A surviving sequence part keeps its scene ID when its generated key changes. Renaming the node and migrating its
+  scene relationships was the alternative (`diagram.sequence.layout` D34, D35, D39, D41).
+
+- Imported sequence boxes gather their known participants at the first member's column. A participant listed in two
+  boxes belongs to the first. Refusing the document or drawing a box in several runs were the alternatives
+  (`diagram.sequence.layout` D50).
+
+## Lane resize during another edit
+
+- 2026-12-28 (the fixer's call): a lane resize drag discards its preview and cancels if its lane's current size or
+  stack axis changes mid-drag. Rebasing the drag was the alternative.
+
+## Forge build output overrides
+
+- 2026-12-29 (the fixer's call, scour fix 2467): `weaselforge build --out` rejects an explicit
+  bundler output directory or file in the primary build environment. An output array can place
+  different bundles in different directories, so the CLI requires the config to yield destination
+  selection to `--out` (forge D104).
+
+## Rect envelope pose fields
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): The built-in envelope keeps extra fields from the
+  container's rect pose. Its bounds are axis-aligned, so the derived pose omits rotation and transform (D40).
+
+## Delegated insert layers
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): A delegated root insert uses the layer named by the
+  covering insert dep and declines a missing or locked layer. Inserts into pages and containers follow the
+  parent's layer rules (D38).
+
+## Dependency reads in singular frames
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): A derivation in a singular frame reads dependencies in
+  that frame as stored. Dependencies from other frames are read in world coordinates (D45).
+## Page run origins
+
+- 2026-12-29 (the ruling's direction): the run's pose determines where its pages start. Scene writes refuse
+  an origin in page run metadata. A saved origin in that field is dropped on load with a warning
+  (core.core.pages~b1 D32).
+- 2026-12-29 (the ruling's direction): a run frames the union of its pages even when a negative gap places
+  later pages before the first. Layout edits retain the layout origin, which is recovered from the run's
+  bounds and the page offsets (core.core.pages~b1 D24).
+## Overlapping timeline exports
+
+- 2026-12-29 (scour fix 2477): Concurrent frame exports of the same timeline sample from the first export's
+  playback state. The last export to finish restores that state and resumes playback if it was playing.
+
+## View layer order and markers
+
+- 2026-12-29 (scour fix 2477): A view's explicit layer order includes its marker layers by ID. An unlisted marker
+  neither draws nor takes input in that view.
+## Pose entrances (2026-12-29)
+
+- 2026-12-29 (the fixer's call): `enters` decides which additions use `enter`, including action insertions by default.
+  Untracked additions appear in place. A node returning from a departure starts at its ghost's pose.
+
+## Turning off a pose transition seat
+
+- 2026-12-29 (the fixer's call): Removing a pose transition seat or replacing its transition releases its
+  in-flight settles to their document poses. Letting them finish would keep showing a trajectory after the seat
+  that follows document writes is gone. A live preview or a settle started by layout still belongs to its writer.
+## Presentation page provider dependencies
+
+- 2026-12-29 (the ruling's direction, scour fix 2481): a presentation page provider receives optional `view` and `scene` deps. Providers that need other dependencies close over them. The alternative was configurable action requirements (D34).
+
+## Presentation pages with the same fit
+
+- 2026-12-29 (the ruling's direction, scour fix 2481): the last page reached breaks ties between pages with the same fit or the same best overlap. The live view or its glide target still determines the candidates, and removing a page removes it from consideration (D28).

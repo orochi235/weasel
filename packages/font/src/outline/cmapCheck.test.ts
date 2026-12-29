@@ -28,6 +28,11 @@ const format0 = (glyphs: number): number[] => [...u16(0), ...u16(6 + glyphs), ..
 const poke = (bytes: number[], at: number, value: number): number[] => [...bytes.slice(0, at), ...u16(value), ...bytes.slice(at + 2)];
 
 describe('checkCmap', () => {
+  it('refuses a header that ends before its encoding count', () => {
+    const bytes = new Uint8Array(8);
+    expect(() => checkCmap(new DataView(bytes.buffer, 0, 2))).toThrow(/header is cut off/);
+  });
+
   // Zeros, so a count reaching into it names no extra code points and only the bounds can refuse it.
   const neighbor = Array<number>(400).fill(0);
 

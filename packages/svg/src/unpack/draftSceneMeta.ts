@@ -5,7 +5,7 @@
  */
 import type { SvgKitLeafData } from '../export/fromKit';
 import type { MinSize } from '@weasel-js/core';
-import { hasSceneRole, sceneMetaOf, type SceneMetaAttrs } from '../meta/sceneMeta';
+import { sceneMetaOf, type SceneMetaAttrs } from '../meta/sceneMeta';
 import { pathWithCorners } from '../meta/sceneMetaCorners';
 import { effectOf } from '../meta/sceneMetaEffect';
 import { frameOf, minSizeOf, generatorOf, nodeMarksOf } from '../meta/sceneMetaNode';
@@ -35,11 +35,6 @@ export function sceneGroupFields(n: SvgGroupNode): { label?: string; locked?: tr
   if (!attrs) return {};
   const link = effectOf(attrs);
   return { ...nodeMarksOf(attrs), ...minSizeOf(attrs), ...(link ? { effect: { effect: link.effect, sources: link.dependsOn } } : {}) };
-}
-
-/** The page id a page's group names, or `undefined` for any other group. */
-export function scenePageOf(n: SvgGroupNode): string | undefined {
-  return hasSceneRole(n, 'page') ? sceneMetaOf(n)!['page-id'] : undefined;
 }
 
 /** Whether `n` has an effect, so it is kept with nothing under it: an effect that shows nothing. */

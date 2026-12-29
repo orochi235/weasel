@@ -27,7 +27,7 @@ import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX, weaselAttr } from '../read/svgTag';
 import { setsOwn } from '../cascade/cascade';
 import { corePaint } from '../paint/readPaint';
-import { headParts, withoutHeadsApart, type HeadPart } from '@weasel-js/stroke';
+import { headParts, withoutHeadsApart, type HeadPart, type StrokeToPathOptions } from '@weasel-js/stroke';
 import { formatMatrix, trimNumber } from '../geometry/transform';
 import { instanceParentOf } from '../cascade/useInstances';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from '../types';
@@ -120,12 +120,14 @@ export function varyingAttrs(stroke: Pick<Stroke, 'vertexWidths' | 'varyingWidth
   if (stroke.varyingWidthJoinThreshold !== undefined) {
     out.push(`${WEASEL_NS_PREFIX}:${JOIN_THRESHOLD}="${String(stroke.varyingWidthJoinThreshold)}"`);
   }
-  if (stroke.trim) out.push(`${WEASEL_NS_PREFIX}:${TRIM}="${trimText(stroke.trim)}"`);
+  if (stroke.trim) out.push(strokeTrimAttr(stroke.trim));
   return out;
 }
 
 type Trim = NonNullable<SvgStroke['trim']>;
 type TrimAt = NonNullable<Trim['start']>;
+
+export const strokeTrimAttr = (trim: Trim): string => `${WEASEL_NS_PREFIX}:${TRIM}="${trimText(trim)}"`;
 
 /** A trim as its edges' tokens and its pace where that is anchors: a bare fraction, or `l`, `a`, or `s` before a
  *  length, an anchor, or a subpath. */
@@ -179,6 +181,7 @@ export function kitStroke(stroke: SvgStroke): Stroke {
 export function strokeOutlineXml(
   path: Path, stroke: SvgStroke, fillAttrs: readonly string[], transform: string | null,
   paintAttrs: (paint: SvgPaint, name: 'fill' | 'stroke') => string[],
+  options: StrokeToPathOptions = {},
 ): string {
   const kit = kitStroke(stroke);
   const xml = (drawn: Path, paints: readonly string[], placed: string | null): string => {
@@ -196,7 +199,7 @@ export function strokeOutlineXml(
       : ['fill="none"', ...paintAttrs(paint, 'stroke'), `stroke-width="${trimNumber(p.ring)}"`, 'stroke-linecap="round"', 'stroke-linejoin="round"'];
     return xml(p.path, paints, under(transform, p.map));
   };
-  return inLine(strokeToPath(path, withoutHeadsApart(kit))) + headParts(path, kit).map(part).join('');
+  return inLine(strokeToPath(path, withoutHeadsApart(kit), options)) + headParts(path, kit, options).map(part).join('');
 }
 
 /** `transform`, a path's own attribute, with `map` applied first. */
@@ -254,13 +257,18 @@ export function isStrokeOutline(el: Element): boolean {
   return role === OUTLINE || role === MARKS;
 }
 
-/** `strokeAttrs` with their `marker-mid` kept in the private namespace, where no viewer draws it: the
- *  attributes of a shaft whose mid markers a {@link strokeMarksXml} path draws. */
-export function privateMidMarker(strokeAttrs: readonly string[]): string[] {
-  return strokeAttrs.map((a) => (a.startsWith('marker-mid=') ? `${WEASEL_NS_PREFIX}:${a}` : a));
+/** Preserve marker references on a shaft whose width leaves them invisible. */
+export function privateMarkerAttrs(strokeAttrs: readonly string[]): string[] {
+  return strokeAttrs.map((a) => MARKER_ATTR.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a);
 }
 
-/** A path along `path` that draws a stroke's mid markers alone, after the shaft {@link privateMidMarker} cut:
+/** `strokeAttrs` with their mid and end markers kept in the private namespace, where no viewer draws it: the
+ *  attributes of a shaft whose mid and end markers a {@link strokeMarksXml} path draws. */
+export function privateCarrierMarkers(strokeAttrs: readonly string[]): string[] {
+  return strokeAttrs.map((a) => (/^(?:marker-mid|marker-end)=/.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a));
+}
+
+/** A path along `path` that draws a stroke's separated markers, after the shaft {@link privateCarrierMarkers} cut:
  *  `strokeAttrs`' paint and width, which the markers are drawn in, an invisible line, and the role the parser
  *  drops it by. */
 export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], transform: string | null): string {
@@ -274,7 +282,7 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 
 /** `stroke` as read off `el`, with the width, per-vertex widths, join threshold, nib,
  *  alignment, trim, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
-export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
+export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined, restoreTrim = true): SvgStroke | undefined {
   const width = parseFloat(weaselAttr(el, WIDTH) ?? '');
   if (!stroke) return stroke;
   const out: SvgStroke = { ...withNonFiniteDash(el, stroke) };
@@ -285,8 +293,12 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
   const threshold = parseFloat(weaselAttr(el, JOIN_THRESHOLD) ?? '');
   if (!Number.isNaN(threshold)) out.varyingWidthJoinThreshold = threshold;
-  const trim = trimOfText(weaselAttr(el, TRIM) ?? '');
-  if (trim) out.trim = trim;
+  const trim = restoreTrim ? trimOfText(weaselAttr(el, TRIM) ?? '') : undefined;
+  if (trim) {
+    out.trim = trim;
+    const dashOffset = parseFloat(weaselAttr(el, 'trim-dash-offset') ?? '');
+    if (Number.isFinite(dashOffset)) out.dashOffset = dashOffset;
+  }
   if (!Number.isFinite(width)) return withPrivateMarkers(el, out);
   out.width = typeof stroke.width === 'number' ? width : { px: width };
   const align = weaselAttr(el, ALIGN);

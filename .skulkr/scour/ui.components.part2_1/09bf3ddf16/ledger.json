@@ -16,6 +16,7 @@
   "packages/ui/src/components/ComboBox/ComboBox.stories.module.css",
   "packages/ui/src/components/ComboBox/ComboBox.stories.tsx",
   "packages/ui/src/components/ComboBox/ComboBox.tsx",
+  "packages/ui/src/components/ComboBox/comboBoxFrame.tsx",
   "packages/ui/src/components/ComboBox/index.ts",
   "packages/ui/src/components/CommandPalette/CommandPalette.module.css",
   "packages/ui/src/components/CommandPalette/CommandPalette.stories.tsx"
@@ -311,6 +312,66 @@
    "at": "2026-12-25T19:06:29.513Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.457829,
+   "minutes": 2.0753,
+   "at": "2026-12-28T04:45:43.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.46082249999999997,
+   "minutes": 2.2723833333333334,
+   "at": "2026-12-28T04:48:07.957Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.5807852,
+   "minutes": 3.3966333333333334,
+   "at": "2026-12-28T04:51:51.930Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.5405768,
+   "minutes": 2.74895,
+   "at": "2026-12-28T04:55:28.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.42924419999999996,
+   "minutes": 2.2232000000000003,
+   "at": "2026-12-28T04:58:11.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1409,6 +1470,10 @@
       10
      ]
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D46"
    }
   },
   {
@@ -1435,6 +1500,10 @@
       15
      ]
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D47"
    }
   },
   {
@@ -1478,6 +1547,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D48"
    }
   },
   {
@@ -1518,6 +1591,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D49"
    }
   },
   {
@@ -1562,6 +1639,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D50"
    }
   },
   {
@@ -1603,6 +1684,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D51"
    }
   },
   {
@@ -1647,6 +1732,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D52"
    }
   },
   {
@@ -1686,6 +1775,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part1_2",
+    "id": "D53"
    }
   },
   {
@@ -2123,6 +2216,758 @@
      26
     ]
    }
+  },
+  {
+   "id": "D70",
+   "claim": "Canceling an opacity drag passes onInput a percent-rounded alpha instead of the color the drag started from",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:126 (ColorField, OpacityRange onInput/onCancel)",
+   "severity": "low",
+   "scenario": "`value=\"#ff000001\"` with `alpha`, live-preview consumer. User drags the opacity slider, presses Escape. InlineRange's cancel sends the start value back through `onValueInput` (InlineRange.edit.test \"Escape cancels a drag: the start value goes back to onValueInput\"), but OpacityRange works in whole percents (`Math.round(value * 100)` → 0), so ColorField calls `onInput('#ff000000')` and then `onCancel`. `onCancel`'s doc promises \"after `onInput` got its starting color back\"; the consumer's preview is left at alpha 00 instead of 01 (any byte that doesn't survive byte→percent→byte, e.g. 0x01, 0x03, 0xFE, is altered). The restore should send the exact starting color (`compose(visibleRgb, alpha01)`), e.g. by ColorField sending the start itself on cancel rather than echoing the rounded value.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorField.tsx",
+    "packages/ui/src/components/OpacityRange/OpacityRange.tsx"
+   ],
+   "size": "function",
+   "cause": "cancel restore passes through 1% quantization",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D11",
+       "sightings": [
+        10
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "With alpha={false}, the first pick drops the alpha of a held color",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:79 (compose / pickRgb)",
+   "severity": "low",
+   "scenario": "`<ColorField value=\"#ff000080\" onChange={…} />` with no `alpha`. The chip shows `#ff0000`. Picking green emits `#00ff00`, so the color silently goes from 50% to fully opaque. `value` documents `#rrggbbaa` as accepted input, and `alphaDisabled` exists for consumers that drop alpha, so a consumer without the slider still expects the alpha it already holds to survive a hue change. Composing with `alpha01` whenever `alpha01 < 1` would keep it.",
+   "size": "line",
+   "cause": "compose ignores held alpha when the slider is hidden",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D13",
+       "sightings": [
+        15
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A pending color pick can commit after the field becomes read-only",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:113 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start a pick and move from red to green, then let an asynchronous update set readOnly before closing the picker. The chip refuses further input, but its native change or blur still flushes the held green draft through the field's onChange. A held field should drop the pending write.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker commit bypasses the input hold guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D45",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D36",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part1_2",
+        "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+        "id": "D11",
+        "sightings": [],
+        "from": {
+         "area": "ui.components.part2_1",
+         "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+         "id": "D15",
+         "sightings": [
+          17,
+          19,
+          21
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "The color conversion comment incorrectly lists OKLCH as falling back to black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:49 (hex8Of)",
+   "severity": "low",
+   "scenario": "Pass oklch(70% 0.15 30) as the field value. The comment says OKLCH cannot be read and falls back to black, but parseColor converts OKLCH to sRGB and the field displays that converted color.",
+   "size": "line",
+   "cause": "stale parser example",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D37",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part1_2",
+        "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+        "id": "D12",
+        "sightings": [],
+        "from": {
+         "area": "ui.components.part2_1",
+         "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+         "id": "D16",
+         "sightings": [
+          17,
+          18,
+          20
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Resolving a mixed color during live preview changes the picker commit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:87 (ColorField)",
+   "severity": "medium",
+   "scenario": "A mixed selection contains two fills with different opacities. The first blue picker tick sends six-digit RGB, and the consumer previews that RGB while preserving each fill's opacity and clears mixed because their RGB now agrees. Closing the same pick now sends eight-digit RGBA using the displayed alpha, so a consumer that preserves opacity only for six-digit edits overwrites both opacities. The gesture should retain its original RGB-only intent.",
+   "size": "function",
+   "cause": "live props determine the scope of an in-progress edit",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D38",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part1_2",
+        "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+        "id": "D13",
+        "sightings": [],
+        "from": {
+         "area": "ui.components.part2_1",
+         "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+         "id": "D24",
+         "sightings": [
+          18,
+          19,
+          20,
+          21
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A picker preview can cancel a real mixed-to-black edit.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:105 (ColorField)",
+   "severity": "medium",
+   "scenario": "An initially mixed field draws the black placeholder. The user previews red and then black, and the consumer clears mixed when previewing a common color. Closing the picker invokes onCancel because ColorChip sees placeholder=false and an RGB equal to its starting placeholder. The edit should commit black to the mixed selection.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "placeholder status is read at close instead of captured at gesture start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D39",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part1_2",
+        "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+        "id": "D14",
+        "sightings": [],
+        "from": {
+         "area": "ui.components.part2_1",
+         "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+         "id": "D25",
+         "sightings": [
+          18
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Removing a color field during a picker preview leaves the preview active.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:109 (ColorField)",
+   "severity": "medium",
+   "scenario": "A fill editor sends live writes through onInput. After a picker tick, the containing inspector unmounts the field while the native picker is still active. The picker listener is removed, with neither a commit nor a restore or cancellation, so the caller can retain a live write or open preview transaction. An interrupted edit should settle the preview as the opacity slider does on unmount.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "picker lifecycle has no unmount cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D40",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part1_2",
+        "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+        "id": "D15",
+        "sightings": [],
+        "from": {
+         "area": "ui.components.part2_1",
+         "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+         "id": "D26",
+         "sightings": [
+          18,
+          19,
+          20,
+          21
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A read-only color swatch still exposes an enabled native input.",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:92 (ColorField)",
+   "severity": "medium",
+   "scenario": "A screen reader user tabs to a color field with readOnly set and no reason. The native input is still focusable and has no disabled or read-only state exposed, but activating it does nothing because ColorChip prevents the click. The accessibility state should communicate that the control cannot be edited.",
+   "size": "line",
+   "cause": "read-only state is dropped for the native swatch role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part1_2",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part2_1",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part1_2",
+      "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part2_1",
+       "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+       "id": "D41",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part1_2",
+        "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+        "id": "D16",
+        "sightings": [],
+        "from": {
+         "area": "ui.components.part2_1",
+         "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+         "id": "D28",
+         "sightings": [
+          18,
+          21
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Native picker listeners survive ref detachment under React 18",
+   "where": "packages/ui/src/components/ColorField/usePickerClose.ts:22 (usePickerClose)",
+   "severity": "low",
+   "scenario": "Mount a color input under React 18, which the UI package declares supported, then detach or replace its ref. React 18 calls the callback with null and ignores the cleanup returned on attachment. The null branch leaves both the native change listener and the WeakMap registration attached to the old input. Ref detachment should unregister both so an old input retained by a caller can no longer invoke the callback.",
+   "fix": [
+    "packages/ui/src/components/ColorField/ColorChip.tsx"
+   ],
+   "size": "function",
+   "cause": "cleanup relies on React 19 callback ref returns",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A new unreadable color leaves the previous color's pick draft visible",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:96 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start a native pick over `var(--first)` and preview red without writing it back. While the picker is open, the owner replaces the value with `var(--second)`. Both values normalize to the same black placeholder, so the previous red pick stays visible and the opacity slider stays enabled. Closing the picker can then commit that old draft over the replacement. The owner's replacement should invalidate the draft and restore the placeholder presentation.",
+   "size": "function",
+   "cause": "draft ownership compares fallback RGB and a placeholder bit",
+   "confidence": "sure",
+   "recurs": "D62",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    30
+   ],
+   "sources": {
+    "codex": [
+     27,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Missing-row recovery rewrites an explicitly cleared controlled input",
+   "where": "packages/ui/src/components/ComboBox/comboBoxFrame.tsx:67 (ComboBoxFrame)",
+   "severity": "medium",
+   "scenario": "A remote part picker controls both `selectedKey` and `inputValue`. Select a part, then let a new result set omit it. While the input is unfocused, clear the search text in the owner while keeping the part selected. The layout effect calls `onInputChange` with the cached label, restoring it and potentially restarting the previous search. An explicit controlled empty string should remain empty.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/ComboBox.tsx"
+   ],
+   "size": "function",
+   "cause": "fallback treats every empty input as a React Aria reset",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Explicit rows can return keys outside the callback's declared type",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:192 (ComboBox)",
+   "severity": "medium",
+   "scenario": "Use the documented explicit children form with a numeric part ID, such as `<ComboBoxItem id={3001}>Brick</ComboBoxItem>`, and a plain `ComboBox` whose selection handler calls `key?.trim()`. This typechecks because the parent defaults to string and its children are untyped React nodes. Picking the part sends the numeric key to the handler and throws. The children form should declare callbacks that accept the keys its rows can supply.",
+   "size": "design",
+   "cause": "explicit children do not constrain the asserted key type",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Long command shortcut text can push the command label out of its row",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.module.css:102 (ShortcutChips)",
+   "severity": "medium",
+   "scenario": "Open the palette on a narrow phone with a command whose declared shortcut is a full sequence such as “Ctrl+K Ctrl+Shift+P Ctrl+Enter”. The nonshrinking shortcut group can take the row's available width, collapsing the command label and overflowing the visible list. The command and its shortcut should remain readable within the palette.",
+   "size": "function",
+   "cause": "the shortcut group has no responsive width or wrapping rule for its contents",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "An explicit empty-collection setting defeats the documented server-filter behavior",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:178 (ComboBox)",
+   "severity": "low",
+   "scenario": "Give a server-ranked ComboBox filter=\"none\", allowsEmptyCollection={false}, and emptyLabel=\"No parts\". When a query returns an empty array, the expression gives React Aria false, so the popup closes or cannot open and the empty label is unreachable. The filter prop promises it keeps the popup open on empty server results.",
+   "size": "line",
+   "cause": "the empty-collection override takes priority over the filter guarantee",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Fit width collapses while the selected label is still in the input",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:213 (ComboBox)",
+   "severity": "medium",
+   "scenario": "Use width=\"fit\" with the server-filter setup whose selected row disappears when the label becomes the new query, as in the selected-label retention test. The frame keeps the selected label in the input, but its sizer only measures the now-empty options and any placeholder. With no placeholder, the first track can shrink to padding and leave the retained selection unreadable.",
+   "fix": [
+    "packages/ui/src/components/ComboBox/comboBoxFrame.tsx"
+   ],
+   "size": "function",
+   "cause": "the fit sizer measures current rows but omits the retained selected text",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     28,
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "The ComboBox input ref is unavailable in React 18",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.tsx:201 (ComboBox)",
+   "severity": "medium",
+   "scenario": "On React 18, which the UI peer dependency accepts, mount a ComboBox with the documented ref and use it to focus the input. React reserves ref and does not place it in the props of this function component, so the object ref never receives the input.",
+   "size": "function",
+   "cause": "the public ref relies on React 19 ref-as-prop behavior",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A long matching tag can squeeze the command title out of the row",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.module.css:86 (PaletteRow)",
+   "severity": "low",
+   "scenario": "On a 320 px viewport, find a command by a tag such as \"internationalization\" on a row that also has shortcut chips. The fixed gaps, nonshrinking tag and nonshrinking shortcuts can use the entire row. The command title shrinks to zero because it alone can give up its width, and the row can overflow horizontally. The matching tag should fit while the command remains identifiable.",
+   "size": "function",
+   "cause": "secondary row content has no width budget",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "An unbroken disabled reason overflows the command palette row",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.module.css:93 (.reason)",
+   "severity": "low",
+   "scenario": "On a narrow viewport, supply a custom disabled reason such as “Select customer_account_verification_configuration before running this command.” The reason's box is capped at half the row but its identifier has no wrap opportunity, so it protrudes into the shortcut area or past the edge of the list. The reason should wrap within its assigned width.",
+   "size": "line",
+   "cause": "bounded flex item lacks long-word wrapping",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A failed request reopens a ComboBox the user dismissed",
+   "where": "packages/ui/src/components/ComboBox/comboBoxFrame.tsx:77 (ComboBoxFrame)",
+   "severity": "low",
+   "scenario": "Type into a server-backed ComboBox with stale results still visible, then press Escape while the request is pending. Escape closes the list and leaves focus in the input. When the request fails, the effect opens the list again without further input. A dismissed list should stay closed until the user reopens it or starts another query.",
+   "size": "function",
+   "cause": "delayed error opening ignores explicit dismissal",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A highlighted selection can commit after disabledKeys disables it",
+   "where": "packages/ui/src/components/ComboBox/comboBoxFrame.tsx:95 (ComboBoxFrame)",
+   "severity": "medium",
+   "scenario": "Open a ComboBox with a selected option highlighted, then add its key to disabledKeys while it remains highlighted, before pressing Enter. The capture handler checks item props only and arms a repick. React Aria's already-selected commit path also bypasses its selection eligibility check, so either its callback or the kit's fallback emits onCommit for the disabled key.",
+   "size": "function",
+   "cause": "commit guard ignores collection-level disabled keys",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Canceling an opacity drag after the color becomes mixed previews black",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:218 (ColorField)",
+   "severity": "medium",
+   "scenario": "Start an opacity drag on a red field with live preview, then let the owner re-render the same field with `mixed` and no `value`, as when the edited selection changes. The new placeholder disables the slider and triggers its rollback. The live rollback handler combines the original opacity with the new placeholder RGB and sends a black color through `onInput`. The rollback should never set a color from the placeholder.",
+   "size": "function",
+   "cause": "opacity rollback uses current placeholder RGB",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A standalone color field gives the swatch and opacity slider different accessible names",
+   "where": "packages/ui/src/components/ColorField/ColorField.tsx:215 (ColorField)",
+   "severity": "low",
+   "scenario": "Render a ColorField with alpha and no surrounding label or aria-label. The swatch is named \"Color\", but the slider is named just \"Opacity\", even though the field promises to name its slider after the swatch. Two unlabeled color fields compound the inconsistency.",
+   "size": "line",
+   "cause": "missing fallback when passing the field name to OpacityRange",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Changing the width control can make both FitWidth story examples use fit sizing",
+   "where": "packages/ui/src/components/ComboBox/ComboBox.stories.tsx:78 (FitWidth)",
+   "severity": "low",
+   "scenario": "Set the story's width arg to fit. Both rows inherit that setting, although the second is still named \"Fills the row\" and the story is meant to compare the two sizing modes. The first row pins its width after the spread, while the second should pin fill the same way.",
+   "size": "line",
+   "cause": "story args override the comparison row's implicit width",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Forced colors erase the command search input's focus cue",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.module.css:28 (.input:focus)",
+   "severity": "low",
+   "scenario": "Use Windows High Contrast and tab into the command search. Its default outline is suppressed and its only focused-state change is the bottom border color, which the browser maps to the same system color as the unfocused border. The search should visibly indicate keyboard focus.",
+   "size": "line",
+   "cause": "focus indicated only by an author-defined color change",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -2164,9 +3009,27 @@
    "from": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
    "to": "38dc3be689b84af0c6e1c41b2ff165d3e0b33185",
    "changed": false
+  },
+  {
+   "id": "D54",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D55",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
   }
  ],
- "reviewAt": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
+ "reviewAt": "fe4c2f615e75533553f1fc4c5bbd661417f98ccb",
  "fixMoves": [
   {
    "run": 414,
@@ -2190,6 +3053,19 @@
    "to": "830315f6fe565b4af73a30cc94f0df9f980f8f66",
    "kept": 0.923,
    "gained": 2
+  },
+  {
+   "after": 26,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "b43b3eb003e0ec2fd11b4da1bc26b74cab3c0fe7",
+   "kept": 0.976,
+   "gained": 1
+  },
+  {
+   "after": 26,
+   "from": "b43b3eb003e0ec2fd11b4da1bc26b74cab3c0fe7",
+   "to": "fe4c2f615e75533553f1fc4c5bbd661417f98ccb",
+   "kept": 1
   }
  ]
 }

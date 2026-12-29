@@ -1,5 +1,5 @@
 import { plotSchemaOf, type PlotData, type PlotValue } from '@weasel-js/plot';
-import { useState, type ReactElement } from 'react';
+import { useCallback, useInsertionEffect, useRef, useState, type ReactElement } from 'react';
 import { PropertyField, PropertyList, PropertyPanel, PropertySpan, RowScope, Subpanel } from '@weasel-js/ui/components/Properties';
 import type { PlotEditAt, PlotEditError } from './editAt';
 import { PlotTableView } from './PlotTableView';
@@ -7,14 +7,21 @@ import { valueControl } from './valueControl';
 
 /** Props for {@link PlotDataPanel}. */
 export interface PlotDataPanelProps {
-  /** The chart, any kind. */
+  /** The chart, any kind. Key the panel by chart identity when switching between charts of the same kind. */
   data: PlotData;
   /** The chart as an edit leaves it, and a name for the edit, for an undo entry. The panel holds no copy: show the
-   *  change by passing it back as `data`. */
+   *  change by passing it back as `data`. A draft can settle on unmount, so check that its target still exists. */
   onChange: (next: PlotData, label: string) => void;
   /** Default `'Data'`. */
   title?: string;
   className?: string;
+}
+
+function PlotDataCommit({ data, commit }: { data: PlotData; commit: (data: PlotData) => void }): null {
+  useInsertionEffect(() => {
+    commit(data);
+  }, [commit, data]);
+  return null;
 }
 
 /**
@@ -32,7 +39,10 @@ export function PlotDataPanel({ data, onChange, title = 'Data', className }: Plo
   }
   const error = shown === data ? failed : null;
   const schema = plotSchemaOf(data);
+  const committed = useRef(data);
+  const commit = useCallback((next: PlotData) => { committed.current = next; }, []);
   const edit = (change: (d: PlotData) => PlotData, label: string, at: PlotEditAt) => {
+    if (committed.current !== data) return;
     let next: PlotData;
     try {
       next = change(data);
@@ -45,25 +55,29 @@ export function PlotDataPanel({ data, onChange, title = 'Data', className }: Plo
   };
   const fields = schema.fields.filter((f) => f.applies?.(data) !== false);
   return (
-    <PropertyPanel title={title} className={className}>
-      <PropertyList>
-        {fields.map((field) => {
-          const set = (value: PlotValue) => edit((d) => field.set(d, value), `Edit ${field.label.toLowerCase()}`, { kind: 'field', key: field.key });
-          const control = valueControl({ ...field, value: field.get(data) }, field.label, set);
-          return (
-            <RowScope key={field.key} error={error?.at.kind === 'field' && error.at.key === field.key ? error.message : undefined}>
-              <PropertyField label={field.label} {...control} />
-            </RowScope>
-          );
-        })}
-      </PropertyList>
-      {schema.tables.map((table) => (
-        <Subpanel key={table.key} title={table.label}>
-          <PropertySpan>
-            <PlotTableView data={data} table={table} scope={[]} edit={edit} error={error} />
-          </PropertySpan>
-        </Subpanel>
-      ))}
-    </PropertyPanel>
+    <>
+      {/* Commit before the panel's subtree can settle a removed field. */}
+      <PlotDataCommit data={data} commit={commit} />
+      <PropertyPanel title={title} className={className}>
+        <PropertyList>
+          {fields.map((field) => {
+            const set = (value: PlotValue) => edit((d) => field.set(d, value), `Edit ${field.label.toLowerCase()}`, { kind: 'field', key: field.key });
+            const control = valueControl({ ...field, value: field.get(data) }, field.label, set);
+            return (
+              <RowScope key={`${data.kind}:${field.key}`} error={error?.at.kind === 'field' && error.at.key === field.key ? error.message : undefined}>
+                <PropertyField label={field.label} {...control} />
+              </RowScope>
+            );
+          })}
+        </PropertyList>
+        {schema.tables.map((table) => (
+          <Subpanel key={`${data.kind}:${table.key}`} title={table.label}>
+            <PropertySpan>
+              <PlotTableView data={data} table={table} scope={[]} edit={edit} error={error} />
+            </PropertySpan>
+          </Subpanel>
+        ))}
+      </PropertyPanel>
+    </>
   );
 }

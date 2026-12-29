@@ -1,4 +1,4 @@
-import { useContext, type ReactNode, type Ref } from 'react';
+import { forwardRef, useContext, type ReactNode } from 'react';
 import {
   Button as RACButton,
   ButtonContext,
@@ -26,13 +26,13 @@ function namesOf(row: { props?: { 'aria-label'?: unknown; 'aria-labelledby'?: un
  * other elements, those stand in the value's place. A reference inside the value would not do: an accessible name
  * follows references only one deep.
  */
-export function ValueButton(props: ButtonProps & { ref?: Ref<HTMLButtonElement> }) {
+export const ValueButton = forwardRef<HTMLButtonElement, ButtonProps>(function ValueButton(props, ref) {
   const { labelledBy } = namesOf(useContext(SelectStateContext)?.selectedItems[0]);
   const names = useSlottedContext(ButtonContext)?.['aria-labelledby'];
   const valueId = useSlottedContext(SelectValueContext)?.id;
   const named = labelledBy === undefined ? undefined : names?.split(' ').map((id) => (id === valueId ? labelledBy : id)).join(' ');
-  return <RACButton {...props} aria-labelledby={named} />;
-}
+  return <RACButton {...props} ref={ref} aria-labelledby={named} />;
+});
 
 /** The trigger's text: the selected row's label, or the placeholder. A row named apart from what it draws is read by
  *  that name here too, the drawn copy hidden from screen readers. */

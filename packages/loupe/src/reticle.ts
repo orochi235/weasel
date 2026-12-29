@@ -29,8 +29,8 @@ export function patchAt(lens: LoupeRect, factor: number, at: LoupePoint): LoupeR
 
 /** How far from its center `o`'s rim lies along the unit direction `(ux, uy)`. */
 export function rimReach(o: LoupeOutline, ux: number, uy: number): number {
-  const a = Math.abs(ux) / (o.box.width / 2);
-  const b = Math.abs(uy) / (o.box.height / 2);
+  const a = ratio(Math.abs(ux), o.box.width / 2);
+  const b = ratio(Math.abs(uy), o.box.height / 2);
   return 1 / (o.shape === 'square' ? Math.max(a, b) : Math.hypot(a, b));
 }
 

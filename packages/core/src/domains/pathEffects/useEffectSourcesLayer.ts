@@ -33,7 +33,7 @@ export function useEffectSourcesLayer<TData, TLayer extends string, TPose>(
       const lines: DrawCommand[] = [];
       for (const id of selected) {
         for (const source of sourcesHiddenBy(sc, id as NodeId)) {
-          if (!sc.isHidden(source)) continue;
+          if (sc.get(source)?.hidden !== true) continue;
           const dep = depOf(source);
           const path = dep === undefined ? null : readEffectSource(dep as never)?.world ?? null;
           if (path !== null) lines.push({ kind: 'path', path, stroke: { paint: stroke, width: { px: 1 } } });

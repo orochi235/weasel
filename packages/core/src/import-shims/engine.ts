@@ -16,7 +16,7 @@ export { pressTarget } from '../canvas/pressTarget';
 export type { PressTargetTree } from '../canvas/pressTarget';
 export { rangeAmong } from '../canvas/selectRange';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
-export type { AreaSelectAdapter, ClipboardSnapshot, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, SnapTarget } from '../core/adapters/types';
+export type { AreaSelectAdapter, ClipboardSnapshot, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, PoseAnimationHistory, SnapTarget } from '../core/adapters/types';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
 export type { BooleanShapeOp } from '../core/geometry/booleanOfPaths';
@@ -82,8 +82,8 @@ export { IDENTITY_POSE_COMPOSITION, childFrameAt, composeChildFrame, composeWorl
 export type { PoseAdapter, PoseClosure, PoseComposition, ScrollOffset } from '../core/scene/composeFrame';
 export { RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, composeRectPose, composeRigidPose, decomposeRectPose, decomposeRigidPose, scrollRectPose, scrollRigidPose, translateRectPose, worldPoseLookup } from '../core/scene/composePose';
 export type { SceneDeclaredFieldSetters } from '../core/scene/declaredFieldSetters';
-export { departedPoses } from '../core/scene/departedPoses';
-export type { DepartedPoses, DepartureEdit, Leaving } from '../core/scene/departedPoses';
+export { departedPoses, previewLayoutEdit } from '../core/scene/departedPoses';
+export type { DepartedPoses, DepartureEdit, LayoutPreviewEdit, Leaving } from '../core/scene/departedPoses';
 export { sourcesOf } from '../core/scene/dependents';
 export { derivedPartsOf, pathFromParts, resolvePartPaint } from '../core/scene/derivedParts';
 export type { DerivedPart } from '../core/scene/derivedParts';
@@ -121,7 +121,7 @@ export type { AddNodeSpec, GroupNode, MarkNode, Node as SceneNode, NodeBase as S
 export { OUTPUT_GRID_KEY, outputGridOf, quantizeSize, quantizedNodePose, quantizedPreview, quantizedShape } from '../core/scene/outputGrid';
 export { PATH_EFFECT, createPathEffectDerivations, pathEffectNode, pathEffectOf, pathEffectParts, registeredPathEffects } from '../core/scene/pathEffects/derive';
 export type { PathEffectDerivations } from '../core/scene/pathEffects/derive';
-export { PATH_EFFECT_KINDS, isPathEffectKind } from '../core/scene/pathEffects/effects';
+export { PATH_EFFECT_KINDS, isPathEffectKind, pathEffectFault } from '../core/scene/pathEffects/effects';
 export type { BendAlongEffect, PathEffect, PuckerBloatEffect, RepeatAlongEffect, RoughenEffect, ZigzagEffect } from '../core/scene/pathEffects/effects';
 export type { EffectBand, EffectItem, EffectSource, EffectSourceReader, PathEffectOptions } from '../core/scene/pathEffects/source';
 export { textAlongParts } from '../core/scene/pathEffects/textAlong';

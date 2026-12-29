@@ -14,6 +14,7 @@
  *   npm run test:fleet -- --no-ledger  # run what the pass ledger already covers too
  *   npm run test:fleet -- --dry        # print the selection, run nothing
  *   npm run test:fleet -- --since <ref>   # select from what the branch changes past <ref>, not main
+ *   npm run test:fleet -- HEAD --tests <name>…   # these alone: test files, and checks by npm script name
  *   npm run test:fleet -- --no-checks  # skip ci-checks.gate.ts's checks, which ran on this commit already
  *
  * The browser project runs as a job of its own on a node whose GPU is idle and that nobody is using,
@@ -34,6 +35,7 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openCommitTree } from './lib/commit-tree.mjs';
+import { namedTests } from './lib/named-tests.mjs';
 import { killOnSignal, runSuite, shouldPlaceAgain } from './lib/fleet-parts.mjs';
 import { passCollector } from './lib/fleet-passes.mjs';
 import { planRun, recordRun } from './lib/fleet-plan.mjs';
@@ -47,20 +49,26 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const { values, positionals, rest } = cli(import.meta.url, {
   summary: 'Runs the suite on the fleet against a commit (HEAD by default), checked out into a throwaway worktree, never the working tree.',
-  positionals: '[<commit>]',
+  positionals: '[<commit>] [<name>…]',
   options: {
     since: { type: 'string', placeholder: '<ref>', description: 'select from what the branch changes past <ref>, not main' },
     full: { type: 'boolean', description: 'run every test, on a branch too, ignoring the pass ledger' },
     'no-ledger': { type: 'boolean', description: 'run the files the pass ledger already covers too' },
     dry: { type: 'boolean', description: 'print the selection and the files it would send, and run nothing' },
+    tests: { type: 'boolean', description: 'run only the test files, and ci-checks.gate.ts checks, named after the commit' },
     'no-checks': { type: 'boolean', description: "skip ci-checks.gate.ts's checks, which ran on this commit already" },
   },
   passthrough: true,
   notes: 'Any other flag goes to `onto test`, e.g. `--node studio`.',
 });
-const { since, full = false, dry = false, 'no-ledger': noLedger = false, 'no-checks': noChecks = false } = values;
+const { since, full = false, dry = false, 'no-ledger': noLedger = false, 'no-checks': noChecks = false, tests: byName = false } = values;
 const ontoArgs = rest;
 const say = (line) => console.log(`fleet-test: ${line}`);
+const names = positionals.slice(1);
+if (byName !== names.length > 0) {
+  console.error(byName ? 'fleet-test: --tests needs a commit and then the names' : `fleet-test: unexpected argument '${names[0]}'; name tests with --tests`);
+  process.exit(2);
+}
 const { commit, branch, tree, drop, git } = openCommitTree(ROOT, positionals[0] ?? 'HEAD', 'fleet-');
 const jobs = [];
 killOnSignal(jobs);
@@ -114,7 +122,7 @@ const recordLoadFailures = () => {
 /** Arms the tree, runs the suite, and records what failed and what passed. */
 const runPlanned = async ({ base, newer, files, select, reshaped, locked }, first, plan) => {
   const { tests } = plan;
-  armTree(tree, { commit, branch: branch || undefined, files, select, reshaped, ...(tests && { tests }), ...(locked !== undefined && { lockScope: locked }), ...(first.length > 0 && { first }), ...(noChecks && { checks: false }) }, { plan: true });
+  armTree(tree, { commit, branch: branch || undefined, files, select, reshaped, ...(tests && { tests }), ...(locked !== undefined && { lockScope: locked }), ...(first.length > 0 && { first }), ...(checks && { checks }) }, { plan: true });
   if (noChecks) say('--no-checks, so the gate skips the checks ci.yml runs as steps');
   if (first.length > 0) say(`running first the ${first.length} file(s) this branch's last run failed in, stopping if one fails again`);
   say(`tree check armed for ${commit.slice(0, 9)}, ${Object.keys(files).length} changed path(s)`);
@@ -142,11 +150,16 @@ const runPlanned = async ({ base, newer, files, select, reshaped, locked }, firs
 };
 
 let status = 1;
+// The checks the gate runs, or undefined for all of them.
+let checks;
 try {
   say(`${git('log', '-1', '--format=%h %s', commit)}${branch ? ` (${branch})` : ''}`);
   const changes = changesOf();
   const first = firstFor(ROOT, branch);
-  const plan = planRun({ tree, commit, changed: changes.select, lockScope: changes.locked, skip: !full && !noLedger, first, say });
+  const named = byName ? namedTests(tree, names) : undefined;
+  checks = noChecks ? [] : named?.checks;
+  if (named) say(`running only the ${named.files.length} test file(s) and ${checks.length} check(s) named`);
+  const plan = planRun({ tree, commit, changed: changes.select, lockScope: changes.locked, skip: !full && !noLedger && !named, first, named: named?.files, say });
   if (dry) {
     for (const test of plan.tests ?? []) console.log(`  ${test}`);
     status = 0;

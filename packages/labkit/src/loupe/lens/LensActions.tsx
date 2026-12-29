@@ -17,8 +17,9 @@ import {
   useGestureDispatcher,
 } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/react';
-import { type RefObject, useMemo } from 'react';
+import { type RefObject, useEffect, useMemo } from 'react';
 import { useLabAmbient } from '../../lab/labAmbient';
+import { watchLabPointers } from './labPointers';
 import {
   createLensActions,
   createLoupeKeymap,
@@ -68,6 +69,15 @@ function FollowDispatch({
     channels: CHANNELS,
     keyboard: false,
   });
+  const boundBody = bodyRef.current;
+  useEffect(() => {
+    const body = boundBody ?? bodyRef.current;
+    if (!body) return;
+    // Moves inside a frame cannot reach the outer hover dispatcher.
+    return watchLabPointers(body, ({ x, y }, insideFrame) => {
+      if (insideFrame) registry.trigger(LENS_ACTION_IDS.followMove, { clientX: x, clientY: y });
+    });
+  }, [bodyRef, registry, boundBody]);
   return null;
 }
 

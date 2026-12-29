@@ -103,9 +103,9 @@ export function useTrialSnapshot({
   const rebuild = useCallback<RebuildTrialOp>(
     (name, args) => {
       const edit = name === TRIAL_EDIT_OP ? readSavedTrialEdit(args) : null;
-      return edit ? recorded(trialEditOp(edit, store, trialId, instrument)) : null;
+      return edit ? recorded(trialEditOp(edit, store, trialId)) : null;
     },
-    [recorded, store, trialId, instrument],
+    [recorded, store, trialId],
   );
 
   useRestoredHistory({ store, trialId, enabled: undoCap !== undefined, maxDepth, rebuild });
@@ -118,9 +118,7 @@ export function useTrialSnapshot({
       if (!current) return false;
       const own = ownHistory();
       if (own && !op && !isConfigEvent(event)) return false;
-      const entry = recorded(
-        op ?? trialEditOf(current, own ? 'settings' : 'edit', store, instrument),
-      );
+      const entry = recorded(op ?? trialEditOf(current, own ? 'settings' : 'edit', store));
       if (own) {
         own.record(entry, event);
         return true;
@@ -144,7 +142,6 @@ export function useTrialSnapshot({
       setTrialHistory,
       recorded,
       rebuild,
-      instrument,
     ],
   );
 

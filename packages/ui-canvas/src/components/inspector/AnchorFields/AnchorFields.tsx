@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { getOwn } from '@weasel-js/registry';
 import type { AnchorField } from '@weasel-js/geom';
 import { type AnchorFieldsApi, useAnchorFields } from '@weasel-js/core';
 import type { UnitTable } from '@weasel-js/quantity';
@@ -35,7 +36,8 @@ const COORD_OPTIONS = [
 
 const SIDE_LABEL = { in: 'In', out: 'Out' } as const;
 
-const HANDLE_FIELDS: readonly AnchorField[] = ['inX', 'inY', 'inAngle', 'inLength', 'outX', 'outY', 'outAngle', 'outLength'];
+const POINT_FIELDS = ['inX', 'inY', 'outX', 'outY'] as const;
+const POLAR_FIELDS = ['inAngle', 'inLength', 'outAngle', 'outLength'] as const;
 
 /**
  * The anchors selected in path edit, as numbers to read and type: their X and
@@ -55,21 +57,23 @@ export function AnchorFields({
   className,
 }: AnchorFieldsProps) {
   const own = useAnchorFields();
-  const { values, write } = given ?? own;
+  const { values, write, targetKey } = given ?? own;
   const [ownCoords, setOwnCoords] = useState<HandleCoords>(defaultHandleCoords);
-  const coords = handleCoords ?? ownCoords;
+  const hasPoint = POINT_FIELDS.some((key) => getOwn(values, key) !== undefined);
+  const hasPolar = POLAR_FIELDS.some((key) => getOwn(values, key) !== undefined);
+  const coords = hasPoint && hasPolar ? (handleCoords ?? ownCoords) : hasPolar ? 'polar' : 'xy';
   const setCoords = (next: HandleCoords) => {
     setOwnCoords(next);
     onHandleCoordsChange?.(next);
   };
-  if (values.x === undefined) return <>{emptyState}</>;
+  if (values.x === undefined && values.y === undefined && !hasPoint && !hasPolar) return <>{emptyState}</>;
 
   const field = (key: AnchorField, label: string, isLength = true) => {
-    const value = values[key];
+    const value = getOwn(values, key);
     if (value === undefined) return null;
     return (
       <PropertyField
-        key={key}
+        key={JSON.stringify([targetKey, key])}
         kind="number"
         label={label}
         value={value ?? undefined}
@@ -81,13 +85,11 @@ export function AnchorFields({
       />
     );
   };
-  // A host's own fields may give a handle in either form, or only part of one.
-  const hasHandle = HANDLE_FIELDS.some((key) => values[key] !== undefined);
   return (
     <PropertyList className={className}>
       {field('x', 'X')}
       {field('y', 'Y')}
-      {hasHandle && (
+      {hasPoint && hasPolar && (
         <PropertyField kind="enum" control="toggle" label="Handles" value={coords} options={COORD_OPTIONS} onChange={setCoords} />
       )}
       {(['in', 'out'] as const).flatMap((side) => (coords === 'xy'

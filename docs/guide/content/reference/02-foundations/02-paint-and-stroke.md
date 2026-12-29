@@ -131,7 +131,7 @@ placement and its tile.
 |---|---|
 | `isGradientPaint(paint)` | Narrows to `GradientPaint`. |
 | `colorSampler(paint)` | A reader of the gradient's color along its stops, `hue` and every `ease` included: see [Color](#color). |
-| `lerpPremultiplied(from, to, t, space = 'rgb')` | Two RGBA colors blended as CSS blends gradient stops: a transparent end lends opacity and no color. |
+| `lerpPremultiplied(from, to, t, space = 'rgb')` | Two four-channel RGBA tuples blended as CSS blends gradient stops: a transparent end lends opacity and no color. |
 | `gradientGeometry(paint)` | `{ center, radius, angle }` for any kind. A linear gradient's center is its midpoint, its radius half its length, and its angle its direction. |
 | `withGradientKind(paint, kind)` | The gradient retargeted, keeping stops, `units`, `interpolate`, `hue`, and `opacity`. |
 | `gradientForBounds(kind, bounds, stops, units?)` | A starting gradient for a box: left edge to right edge through the vertical center, or filling it. |

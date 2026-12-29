@@ -4,8 +4,8 @@ Repeated blind reviews of the area `diagram.containers` (12 files, 1447 lines) a
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D22 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr ledger report diagram.containers` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.22. `skulkr ledger report diagram.containers` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -44,6 +44,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  27 | codex  |       16 |  10 |       41 |  25 |   7 |       84.0 |   43.0 |    33.5% | $0.51 |    $0.65 |     2.9 |
 |  28 | codex  |       10 |   0 |       41 |  21 |   8 |       67.6 |   26.6 |    24.6% | $0.49 |    $0.66 |     2.6 |
 |  29 | codex  |       13 |   1 |       42 |  21 |   5 |       84.6 |   42.6 |    21.5% | $0.44 |    $0.66 |     2.1 |
+|  30 | codex  |        7 |   7 |       49 |  28 |   5 |      124.8 |   75.8 |    26.9% | $0.64 |    $0.58 |     5.3 |
+|  31 | codex  |        6 |   3 |       52 |  28 |   8 |       99.4 |   47.4 |    25.2% | $0.61 |    $0.56 |     3.7 |
+|  32 | codex  |        4 |   1 |       53 |  27 |   9 |       92.2 |   39.2 |    23.4% | $0.58 |    $0.56 |     3.3 |
+|  33 | codex  |        6 |   5 |       58 |  32 |   9 |      113.2 |   55.2 |    26.4% | $0.59 |    $0.52 |     3.4 |
+|  34 | codex  |        6 |   3 |       61 |  33 |  11 |      109.0 |   48.0 |    25.9% | $0.61 |    $0.50 |     3.4 |
 
 ## Estimates
 
@@ -52,9 +57,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       21 |       25.8 |    4.8 |     8.3% |       – |
-| all sources    | Chao2     |        29 |       42 |       29.0 |  207.0 |    83.1% |       – |
-| codex × claude | Chapman   |         – |       42 |      249.0 |  207.0 |        – |       1 |
+| all sources    | Chao2     |        34 |       61 |       34.0 |  378.0 |    86.1% |       – |
+| codex × claude | Chapman   |         – |       61 |      439.0 |  378.0 |        – |       1 |
 
 ## Defects
 
@@ -104,3 +108,22 @@ Each source's column counts the occasions that found the defect.
 | D40 | Drop picking ignores a container's derived pose                                                                                                                       | packages/diagram/src/containers/canDropInto.ts:99 (diagramDropParentAt)                                                                        |    27 |     1 |      0 | medium   |
 | D41 | Lane drop commits omit size-only corrections shown by reflow                                                                                                          | packages/diagram/src/containers/laneStack.ts:173 (laneStackLayout.commitDrop)                                                                  |    27 |     1 |      0 | low      |
 | D42 | The add button inserts a lane into a singular pool that cannot lay it out                                                                                             | packages/diagram/src/containers/containerStencils.ts:173 (addLane)                                                                             |    29 |     1 |      0 | medium   |
+| D43 | Stencil insertion can choose a container whose body is clipped away                                                                                                   | packages/diagram/src/containers/canDropInto.ts:92 (diagramDropParentAt)                                                                        |    30 |     5 |      0 | medium   |
+| D44 | Clipped lane boundaries still intercept pointer gestures                                                                                                              | packages/diagram/src/containers/laneBoundaryLayer.ts:199 (createLaneAffordance)                                                                |    30 |     2 |      0 | medium   |
+| D45 | Resizing a lane in a turned translation-only pool previews the wrong stack                                                                                            | packages/diagram/src/containers/containerActions.ts:95 (laneResizeFrame)                                                                       |    30 |     2 |      0 | medium   |
+| D46 | Releasing a container moves the contents of a derived group                                                                                                           | packages/diagram/src/containers/containerStencils.ts:281 (releasePlan)                                                                         |    30 |     1 |      0 | medium   |
+| D47 | Releasing a lane leaves the remaining lanes in their old theme slots                                                                                                  | packages/diagram/src/containers/containerStencils.ts:308 (releaseMembers)                                                                      |    30 |     1 |      0 | low      |
+| D48 | Container stencil titles ignore the configured typeface                                                                                                               | packages/diagram/src/containers/containerStencils.ts:94 (containerBuild)                                                                       |    30 |     2 |      0 | low      |
+| D49 | Duplicating a region breaks its title association                                                                                                                     | packages/diagram/src/containers/trait.ts:93 (titleIdOf)                                                                                        |    30 |     1 |      0 | medium   |
+| D50 | The title edit action claims a double-click even when the title lookup declines, so nothing else can handle it                                                        | packages/diagram/src/containers/containerTitle.ts:59 (createEditContainerTitleAction)                                                          |    31 |     1 |      0 | low      |
+| D51 | Adding a lane reports success for a pool whose stack layout never runs, so the lane is never laid out                                                                 | packages/diagram/src/containers/containerStencils.ts:214 (addLane)                                                                             |    31 |     2 |      0 | medium   |
+| D52 | A lane resize reapplies the size captured at press after a concurrent resize, overwriting the other change                                                            | packages/diagram/src/containers/containerActions.ts:182 (createLaneResizeAction)                                                               |    31 |     1 |      0 | medium   |
+| D53 | A captured add-lane button still edits a pool that became hidden after the press                                                                                      | packages/diagram/src/containers/containerActions.ts:242 (createAddLaneAction)                                                                  |    32 |     1 |      0 | low      |
+| D54 | Restack lock checks can block edits in a pool that has no stack layout, where nothing would be restacked                                                              | packages/diagram/src/containers/containerStencils.ts:151 (restackLocked)                                                                       |    33 |     1 |      0 | low      |
+| D55 | A locked pool title blocks removing the only lane even when the title stays put                                                                                       | packages/diagram/src/containers/containerStencils.ts:142 (restackLocked)                                                                       |    33 |     1 |      0 | low      |
+| D56 | Resizing a lane in a rotated pool can separate later lanes from their members in a world-pose scene                                                                   | packages/diagram/src/containers/containerActions.ts:134 (laneResizeFrame)                                                                      |    33 |     2 |      0 | medium   |
+| D57 | Adding a lane at an explicit index can insert it before the wrong lane in a restored pool                                                                             | packages/diagram/src/containers/containerStencils.ts:206 (addLane)                                                                             |    33 |     1 |      0 | low      |
+| D58 | Adding a lane can restack a locked lane whose saved transform differs from the stack                                                                                  | packages/diagram/src/containers/containerStencils.ts:155 (restackLocked)                                                                       |    33 |     2 |      0 | medium   |
+| D59 | Scrolling a region moves its title away from the editable header                                                                                                      | packages/diagram/src/containers/regionSpecs.ts:87 (regionSpecs)                                                                                |    34 |     1 |      0 | medium   |
+| D60 | Releasing members can be enabled even when the destination layout refuses the edit                                                                                    | packages/diagram/src/containers/containerStencils.ts:275 (releasePlan)                                                                         |    34 |     1 |      0 | medium   |
+| D61 | Add-lane callbacks lose the pointer location in client coordinates                                                                                                    | packages/diagram/src/containers/containerActions.ts:243 (createAddLaneAction)                                                                  |    34 |     1 |      0 | low      |

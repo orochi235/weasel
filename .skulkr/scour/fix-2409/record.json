@@ -1,0 +1,348 @@
+{
+ "run": 2409,
+ "areas": [
+  {
+   "area": "svg.meta",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "99ce4696d6cf78853f765cccf261b1fe53c402d0",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/export/fromKit.ts",
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/unpack/draftLeaf.ts",
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaCorners.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/export/kitLeaf.ts",
+        "packages/svg/src/meta/sceneMetaCorners.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaFields.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/export/sceneSvgWalk.ts",
+        "packages/svg/src/meta/sceneMetaFields.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/export/documentSvgNodes.ts",
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/parse.ts",
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/metaXml.ts",
+        "packages/svg/src/export/documentSvg.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/meta/metaXml.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/metaXml.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/meta/readMeta.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/readMeta.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/metaXml.ts",
+        "packages/svg/src/meta/readMeta.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/readMeta.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "[D21] scour · Empty boolean result loses its ID and scene fields | not a defect (no longer applies). The writer stamps the wrapper, and the importer carries its ID and metadata into the draft.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] scour · Corner metadata overwrites small path edits | fixed 78aa47fbf1",
+       "sha": "78aa47fbf1"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] scour · Mirrored paths lose editable corners | fixed 78aa47fbf1",
+       "sha": "78aa47fbf1"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] scour · Empty registry keys are dropped on import | fixed 9dade0b58e (verified with a throwaway check)",
+       "sha": "9dade0b58e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour · Excluded children resize the saved group box | fixed 0f8d7d8007",
+       "sha": "0f8d7d8007"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] scour · Overflow in a painted child group resizes the parent box | fixed 0f8d7d8007",
+       "sha": "0f8d7d8007"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] scour · Empty clipped groups disappear on reopen | fixed 0f8d7d8007",
+       "sha": "0f8d7d8007"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] scour · Detached copies resize the original group box | fixed 0f8d7d8007",
+       "sha": "0f8d7d8007"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour · Saved group boxes ignore SVG transforms | fixed cab12d9f00",
+       "sha": "cab12d9f00"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour · Metadata merging changes namespace order | fixed e9a026c0fc",
+       "sha": "e9a026c0fc"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scour · Shared metadata objects lose sibling occurrences | fixed e9a026c0fc",
+       "sha": "e9a026c0fc"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] scour · Namespace aliases produce duplicate XML attributes | fixed 69994112c3",
+       "sha": "69994112c3"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour · Metadata drops nonbreaking spaces | fixed f42d7c7640",
+       "sha": "f42d7c7640"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour · Dropped children take preserved whitespace with them | fixed f42d7c7640",
+       "sha": "f42d7c7640"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] scour · Inherited `xml:space` is lost on repeated saves | fixed 0eab20aa1d",
+       "sha": "0eab20aa1d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] scour · The metadata depth limit drops following text | fixed f50dcda81d",
+       "sha": "f50dcda81d"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2409-svg.meta-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 583,
+       "total": 583
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5448035,
+     "minutes": 13.6789
+    },
+    {
+     "n": 2,
+     "on": "82d1f78c3e099289a4ed0715aaefb311ea00165c",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaPages.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaPages.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaPages.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaEffect.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/sceneMetaPages.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Page keys collide with SVG element IDs (scour) — fixed 9beab9a2a3",
+       "sha": "9beab9a2a3"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Hidden backgrounds restore a document color (scour) — fixed 0c2a4e0899",
+       "sha": "0c2a4e0899"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Page-group backgrounds lose their color on import (scour) — fixed 0c2a4e0899",
+       "sha": "0c2a4e0899"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Incomplete effect metadata replaces fallback paths (scour) — fixed 6488a2117c",
+       "sha": "6488a2117c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A collapsed page invalidates the page list (scour) — fixed a9b0ad3b44",
+       "sha": "a9b0ad3b44"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2409-svg.meta-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 583,
+       "total": 583
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.4417497,
+     "minutes": 8.822433333333333
+    }
+   ]
+  }
+ ],
+ "commit": "99ce4696d6cf78853f765cccf261b1fe53c402d0",
+ "on": "main",
+ "started": "2026-12-28T20:19:40.123Z"
+}

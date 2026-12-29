@@ -830,12 +830,6 @@ these entries are what is left of them.
   fix is TypeStrong/typedoc#3151, open with no maintainer review on 2026-12-18. Closes when a typedoc release takes
   minimatch 11.0.8 or later, leaving `npm audit` at 0.
 
-- **(P2) [waiting] GitHub CI's `test:browser` step and its Visual Regression run are red on every push to `main`**
-  (since 2026-11-29). At `19363feaca` (2026-12-18) Visual Regression passed and CI failed 1 browser test of 3,641:
-  Stoat's step 15 polled a canvas's pixels for the default second on a loaded runner, and now waits longer. No push has
-  run that yet. Not gating, but a red CI hides a real failure and skips every post-build check after it. Closes when a
-  push to `main` passes both.
-
 - **(P3) [human] What does the icons plugin's `virtual:weasel-icons/all` promise?** (2026-12-02) Dev takes every table
   `reachableTables` finds (`packages/icons-plugin/src/tables.ts`), since pre-bundling skips the plugin; a build takes
   only those of the modules it transformed (`catalog.ts`, `settle`). So `/all`, or `/<namespace>` for a package the

@@ -44,6 +44,8 @@ export interface TrialHostProps {
   hostRef?: RefObject<HTMLElement | null>;
   /** Called once the children's first commit has painted. */
   onRendered?: () => void;
+  /** Whether the story has finished opening and its first paint can be announced. */
+  ready?: boolean;
   /**
    * Makes this host a second copy of the trial's story: it takes `id` as its host id and `globals` in place of the
    * computed ones, carries `data-fg-copy`, and stays out of the frame registry, the a11y highlighter and `onRendered`.
@@ -88,7 +90,7 @@ function useScanSoon(vars: RefObject<CssVarsWatch | null>): () => void {
  * itself, keeps its CSS variable overrides on itself, contains fixed-position descendants and portals, reports its
  * vars and audits to the trial's frame registry, and unmounts its content while out of view unless something holds it shown.
  */
-export function TrialHost({ layout, setup, config, children, hostRef, onRendered, copy, storyGlobals }: TrialHostProps) {
+export function TrialHost({ layout, setup, config, children, hostRef, onRendered, ready = true, copy, storyGlobals }: TrialHostProps) {
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
   const globals = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], storyGlobals, copy?.globals);
@@ -161,13 +163,13 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.
   const announced = useRef(false);
   useEffect(() => {
-    if (!host || !live || announced.current) return;
+    if (!host || !live || !ready || announced.current) return;
     return afterPaint(host, () => {
       announced.current = true;
       setPending(false);
       latest.current.onRendered?.();
     });
-  }, [host, live, latest]);
+  }, [host, live, ready, latest]);
 
   return (
     <div

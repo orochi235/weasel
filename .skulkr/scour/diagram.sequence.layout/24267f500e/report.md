@@ -1,11 +1,11 @@
 # diagram.sequence.layout: saturation
 
-Repeated blind reviews of the area `diagram.sequence.layout` (8 files, 833 lines) at the frozen commit
+Repeated blind reviews of the area `diagram.sequence.layout` (11 files, 833 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D14 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr ledger report diagram.sequence.layout` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr ledger report diagram.sequence.layout` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        9 |   3 |       26 |  12 |  10 |       32.0 |    6.0 |    20.5% | $0.41 |    $0.10 |     2.4 |
 |   7 | codex  |        8 |   2 |       28 |  13 |   8 |       37.1 |    9.1 |    20.7% | $0.44 |    $0.11 |     2.9 |
 |   8 | codex  |       12 |   5 |       33 |  17 |   8 |       48.8 |   15.8 |    23.4% | $0.64 |    $0.11 |     4.5 |
+|   9 | codex  |        9 |   9 |       42 |  26 |   8 |       79.6 |   37.6 |    33.1% | $0.55 |    $0.10 |     3.7 |
+|  10 | codex  |        8 |   4 |       46 |  26 |  12 |       71.4 |   25.4 |    29.1% | $0.50 |    $0.10 |     3.4 |
+|  11 | codex  |        9 |   3 |       49 |  26 |  12 |       74.6 |   25.6 |    26.4% | $0.49 |    $0.10 |     3.6 |
+|  12 | codex  |        9 |   2 |       51 |  23 |  17 |       65.3 |   14.3 |    20.5% | $0.61 |    $0.11 |     4.0 |
+|  13 | codex  |       10 |   1 |       52 |  23 |  13 |       70.8 |   18.8 |    19.3% | $0.60 |    $0.12 |     3.8 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       21 |       45.2 |   24.2 |    21.9% |       – |
-| all sources | Chao2     |         9 |       33 |        8.0 |   16.1 |    23.8% |       – |
+| codex       | Chao2     |         5 |       20 |       26.4 |    6.4 |    14.2% |       – |
+| all sources | Chao2     |        14 |       52 |       13.0 |   18.9 |    19.4% |       – |
 
 ## Defects
 
@@ -68,8 +73,27 @@ Each source's column counts the occasions that found the defect.
 | D26 | Reconnecting a message can silently cancel a participant's creation                                                    | packages/diagram/src/sequence/edit.ts:166 (reconnectMessage)     |     6 |     1 | medium   |
 | D27 | A side note can cover its own participant's active bar                                                                 | packages/diagram/src/sequence/columns.ts:46 (noteNeeds)          |     7 |     1 | medium   |
 | D28 | Editing a sequence can delete another scene node that depends on a retained part                                       | packages/diagram/src/sequence/commit.ts:93 (rebuild)             |     7 |     2 | medium   |
-| D29 | Text folding can undo an unrelated scene edit                                                                          | packages/diagram/src/sequence/commit.ts:172 (foldSequenceText)   |     8 |     1 | medium   |
+| D29 | Text folding can undo an unrelated scene edit                                                                          | packages/diagram/src/sequence/commit.ts:172 (foldSequenceText)   |     8 |     2 | medium   |
 | D30 | A rebuild attempts to remove locked dependents that the lock preflight misses                                          | packages/diagram/src/sequence/layer.ts:59 (sequenceLocked)       |     8 |     1 | medium   |
 | D31 | Message spacing can put a label across an active lifeline                                                              | packages/diagram/src/sequence/columns.ts:65 (needsOf)            |     8 |     1 | medium   |
 | D32 | Nested frames can consume the entire left diagram margin                                                               | packages/diagram/src/sequence/layout.ts:98 (sequenceLayout)      |     8 |     1 | low      |
 | D33 | A view can hit sequences on a scene layer it does not paint                                                            | packages/diagram/src/sequence/layer.ts:113 (regionsOf)           |     8 |     1 | medium   |
+| D34 | Renumbering a surviving activation bar deletes its child annotations or throws                                         | packages/diagram/src/sequence/rebuild.ts:111 (rebuildParts)      |     9 |     3 | medium   |
+| D35 | Renumbering an activation leaves its own dependencies behind                                                           | packages/diagram/src/sequence/rebuild.ts:103 (rebuildParts)      |     9 |     2 | medium   |
+| D36 | A visible lost-message cross has no grip when its line is hidden                                                       | packages/diagram/src/sequence/layer.ts:158 (rootRegions)         |     9 |     3 | medium   |
+| D37 | Saved destruction crosses with slashes in participant IDs lose their grip                                              | packages/diagram/src/sequence/layer.ts:149 (rootRegions)         |     9 |     3 | medium   |
+| D38 | Overlapping sequence grips follow root layers instead of the parts' paint order                                        | packages/diagram/src/sequence/layer.ts:178 (drawnRoots)          |     9 |     5 | medium   |
+| D39 | Copied lost-message lines and crosses are confused after reordering                                                    | packages/diagram/src/sequence/parts.ts:52 (partNodesOf)          |     9 |     5 | medium   |
+| D40 | Moving an activation opener can strand its closing mark                                                                | packages/diagram/src/sequence/edit.ts:150 (moveStep)             |     9 |     1 | medium   |
+| D41 | A new sequence part can overwrite an unrelated scene node                                                              | packages/diagram/src/sequence/rebuild.ts:117 (rebuildParts)      |     9 |     3 | medium   |
+| D42 | Committing copied data discards standalone activation bar state                                                        | packages/diagram/src/sequence/rebuild.ts:27 (activationOpeners)  |     9 |     4 | medium   |
+| D43 | Sequence parts behind a locked diagram still take presses                                                              | packages/diagram/src/sequence/layer.ts:208 (indexOf)             |    10 |     2 | medium   |
+| D44 | Autonumber badges can be visible without a press target                                                                | packages/diagram/src/sequence/layer.ts:158 (rootRegions)         |    10 |     1 | low      |
+| D45 | Deleting the first fragment section moves its label state to the next section                                          | packages/diagram/src/sequence/rebuild.ts:49 (partsKept)          |    10 |     2 | medium   |
+| D46 | Moving a fragment can disable a previously effective participant creation                                              | packages/diagram/src/sequence/edit.ts:122 (keepingCreates)       |    10 |     3 | low      |
+| D47 | Rebuild can throw while reordering a locked child outside the sequence's generated parts                               | packages/diagram/src/sequence/rebuild.ts:129 (rebuildParts)      |    11 |     2 | medium   |
+| D48 | A raised sequence part loses its affordance when the view excludes the root's layer                                    | packages/diagram/src/sequence/layer.ts:180 (drawnRoots)          |    11 |     1 | medium   |
+| D49 | Moving the only visible member can drop an imported participant box                                                    | packages/diagram/src/sequence/edit.ts:169 (settleBoxMembership)  |    11 |     1 | low      |
+| D50 | A participant box can cover a column belonging to a different box                                                      | packages/diagram/src/sequence/layout.ts:78 (sequenceLayout)      |    12 |     1 | low      |
+| D51 | A newly created head can cover nested activations on its left                                                          | packages/diagram/src/sequence/columns.ts:114 (needsOf)           |    12 |     1 | low      |
+| D52 | Locking an unrelated direct child makes the entire sequence uneditable                                                 | packages/diagram/src/sequence/layer.ts:72 (sequenceLocked)       |    13 |     1 | medium   |

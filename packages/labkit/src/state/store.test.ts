@@ -229,7 +229,7 @@ describe('save/load/delete snapshots', () => {
       savedAt: 1,
     };
     const s = makeStore({
-      initial: { version: 1, trials: [], saves: [snap], mode: 'auto' } as never,
+      initial: { ...emptyDocument('auto'), saves: [snap] },
     });
     s.getState().addTrial({
       id: 'w1',

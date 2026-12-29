@@ -19,11 +19,12 @@ export function useChromeColors(
   ref: RefObject<Element | null>, given: ChromeColors | undefined, requestRedraw: () => void,
 ): CanvasChromeColors {
   const givenRef = useLatest(given);
-  const read = useRef(new Map<string, string>());
+  const read = useRef(new Map<string, Map<string, string>>());
   const style = useRef<CSSStyleDeclaration | null>(null);
   const refresh = useCallback(() => { read.current.clear(); style.current = null; }, []);
   const color = useCallback<ChromeColorReader>((role) => {
-    const known = read.current.get(role.token);
+    const byFallback = read.current.get(role.token);
+    const known = byFallback?.get(role.fallback);
     if (known !== undefined) return known;
     const el = ref.current;
     const computed = style.current ?? (el && typeof getComputedStyle === 'function' ? getComputedStyle(el) : null);
@@ -31,7 +32,11 @@ export function useChromeColors(
     const cascade = computed ? (token: string) => computed.getPropertyValue(token).trim() : undefined;
     const answer = resolveChromeColor(role, givenRef.current, cascade);
     // Not kept before the canvas mounts: what its theme says is not known yet.
-    if (cascade) read.current.set(role.token, answer);
+    if (cascade) {
+      const colors = byFallback ?? new Map<string, string>();
+      colors.set(role.fallback, answer);
+      if (!byFallback) read.current.set(role.token, colors);
+    }
     return answer;
   }, [ref, givenRef]);
   useEffect(() => watchThemeOf(() => ref.current, () => { refresh(); requestRedraw(); }), [ref, refresh, requestRedraw]);

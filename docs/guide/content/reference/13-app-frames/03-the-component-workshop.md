@@ -240,13 +240,16 @@ JSON for a list or object. A param that does not parse, or names no knob, is ign
 | `parseRoute(hash)` | `ForgeRoute`: `{ story, params }`; `story` is `null` for anything not in the `#/<id>` form. Takes the hash with or without `#`. |
 | `formatRoute(route)` | The hash, with `#`; the inverse of `parseRoute`. A colon stays readable. |
 | `storyHref(story, knobs?, params?)` | A link for a host with no schema: each knob a dotted path and a value encoded by its own type; `params` adds workshop params such as `t`. |
-| `knobsToParams(schema, config)` | One param per leaf whose value differs from its default, in schema order; a cleared leaf is an empty param. |
+| `knobsToParams(schema, config)` | One param per leaf whose value differs from its default, in schema order; a clear uses an empty param unless an enum offers the empty string as a choice. |
 | `paramsToKnobs(schema, params)` | The values `params` sets, by dotted path, coerced; what fails to parse is left out. |
 | `encodeKnob(value)`, `decodeKnob(raw, leaf)` | One value as a param (`undefined` for one no param carries); one param read as a `KnobLeaf`, `{ value }` or `undefined`. |
 | `knobPaths(schema)` | Every `KnobPath` (`path`, `leaf`) a URL can address, branches flattened. |
 | `knobParams(params)`, `reservedParams(params)` | The params that are knobs, and those that are not. |
 
 `storyHref('ui-button--primary', { label: 'Save', 'look.px': 8 })` returns `'#/ui-button--primary?label=Save&look.px=8'`.
+Strings that parse as JSON, start like a JSON object, array, string, or marker, or are empty use `~` followed by
+a JSON string. For example, the string `'5'` uses the parameter value `~"5"`. JSON and encoded knobs also read
+bare strings such as `italic` as literal values.
 
 ## Timelines
 

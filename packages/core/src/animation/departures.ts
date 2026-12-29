@@ -74,7 +74,7 @@ interface Ghost<TPose, TNode> {
 
 /** An empty set of ghosts, for `bindPoseTransition` to fill and a layer to
  *  draw; `usePoseTransition` makes one per canvas. */
-export function createDepartures<TPose, TNode>(): Departures<TPose, TNode> {
+export function createDepartures<TPose, TNode>(isLive?: (id: NodeId) => boolean): Departures<TPose, TNode> {
   const ghosts = new Map<string, Ghost<TPose, TNode>>();
   const overrides = createPoseOverrides<Faded<TPose>>(() => undefined);
   const scene: ReflowScene<Faded<TPose>> = {
@@ -141,10 +141,13 @@ export function createDepartures<TPose, TNode>(): Departures<TPose, TNode> {
       return shown.pose;
     },
     shown() {
-      return [...ghosts.values()].map((g) => {
+      const shown: ShownDeparture<TPose, TNode>[] = [];
+      for (const g of ghosts.values()) {
+        if (isLive?.(g.removal.id)) continue;
         const v = overrides.read(g.removal.id)?.pose ?? g.home;
-        return { removal: g.removal, pose: v.pose, alpha: v.alpha };
-      });
+        shown.push({ removal: g.removal, pose: v.pose, alpha: v.alpha });
+      }
+      return shown;
     },
     subscribe: overrides.subscribe,
     dispose() {

@@ -16,7 +16,9 @@ import { warmSvg } from '../write/warm';
 
 /** Options for {@link exportRegionSvg}. */
 export interface ExportRegionSvgOptions
-  extends Pick<SerializeOptions, 'title' | 'pretty' | 'text'>, Pick<RegionSvgNodesOptions, 'painters'>, Pick<ExportOptions, 'onDiagnostic' | 'strict'> {
+  extends Pick<SerializeOptions, 'pretty' | 'text'>, Pick<RegionSvgNodesOptions, 'painters'>, Pick<ExportOptions, 'onDiagnostic' | 'strict'> {
+  /** A title or a reader of the region in the revision drawn. Default: the region name. */
+  title?: string | ((region: ExportRegion, doc: ExportScene) => string | undefined);
   /** The color painted under the region, or a function reading it from the document drawn. Default none: the
    *  region is transparent. */
   background?: ExportBackground;
@@ -55,8 +57,8 @@ export async function exportRegionSvg(
     appendAll(nodes, regionSvgNodes(doc, r, { ...(painters ? { painters } : {}), onWarn: said(report) }));
     return nodes;
   };
-  const serializeOf = (r: ExportRegion, report: RenderDiagnosticSink): SerializeOptions => {
-    const title = given ?? r.name;
+  const serializeOf = (doc: ExportScene, r: ExportRegion, report: RenderDiagnosticSink): SerializeOptions => {
+    const title = (typeof given === 'function' ? given(r, doc) : given) ?? r.name;
     return {
       ...rest,
       ...(title !== undefined ? { title } : {}),
@@ -69,8 +71,8 @@ export async function exportRegionSvg(
   };
   const svg = await captureExport(scene, regionsOfOne(region), {
     // What these nodes cannot hold is said when `read` writes them.
-    warm: (doc, [r], report) => warmSvg(nodesOf(doc, r!, () => {}), serializeOf(r!, report), report),
-    read: (doc, [r], report) => serializeSvg(nodesOf(doc, r!, report), serializeOf(r!, report)),
+    warm: (doc, [r], report) => warmSvg(nodesOf(doc, r!, () => {}), serializeOf(doc, r!, report), report),
+    read: (doc, [r], report) => serializeSvg(nodesOf(doc, r!, report), serializeOf(doc, r!, report)),
   }, reporter.report);
   reporter.settle();
   return svg;

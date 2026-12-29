@@ -1,0 +1,212 @@
+{
+ "run": 2457,
+ "areas": [
+  {
+   "area": "loupe",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "271ad7fa1889f1faf584ede97618f39dee0c811c",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/eyedropper.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/eyedropper.ts",
+        "packages/loupe/src/model.test.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/canvasSource.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/loupe/src/reticle.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/sampler.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Reentrant sample overwrites newer color (scour) | fixed 79e567288c",
+       "sha": "79e567288c"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Glass and pinned readouts go stale when the aim moves (scour) | fixed 79e567288c",
+       "sha": "79e567288c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A synchronous first frame misses the initial pin (scour) | fixed 79e567288c",
+       "sha": "79e567288c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Glass starts without sampling its aim (scour) | fixed 79e567288c",
+       "sha": "79e567288c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Source lookups skip pending pin samples (scour) | fixed 79e567288c",
+       "sha": "79e567288c"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A readout cleared while hidden stays empty (scour) | fixed 79e567288c",
+       "sha": "79e567288c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Restored-pin documentation omits `samplesUnder`, now recorded in `docs/unruled.md` (scour) | fixed 4c0b473683",
+       "sha": "4c0b473683"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] An eyedropper lookup can start a read after disposal (scour) | fixed e89c743ae9",
+       "sha": "e89c743ae9"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] The eyedropper drops artwork colors beneath the lens, with the sampling rule recorded in `docs/unruled.md` (scour) | fixed 3d73291c6d",
+       "sha": "3d73291c6d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Releasing one Shift key ends peek while the other is held (scour) | fixed a779185f89",
+       "sha": "a779185f89"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Canvas source documentation implies automatic retention (scour) | fixed 6c79861a8d",
+       "sha": "6c79861a8d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] A collapsed lens can produce NaN leader endpoints (scour) | fixed b27bed63e6",
+       "sha": "b27bed63e6"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] An asynchronous sample can mix pixels from different points (scour) | fixed f7c2ea3b39",
+       "sha": "f7c2ea3b39"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2457-loupe-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/annotations/AnnotationOptions.stories.tsx"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4867286000000002,
+     "minutes": 32.36131666666667
+    }
+   ]
+  }
+ ],
+ "commit": "271ad7fa1889f1faf584ede97618f39dee0c811c",
+ "on": "main",
+ "started": "2026-12-29T04:04:31.033Z"
+}

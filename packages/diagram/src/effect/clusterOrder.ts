@@ -94,5 +94,5 @@ export function clusterSlotsAt(source: ReorderSource, at: Vec2): ReorderSlots | 
     const carries = [...inside.clusters, ...inside.stages, ...[...inside.clusters].map(clusterLabelIdOf)];
     return { id, bounds, grip: clusterGripOf(doc, id, boxOf) ?? null, carries };
   });
-  return items.length < 2 ? null : slotsAlong(order.axis, items);
+  return items.length < 2 ? null : { ...slotsAlong(order.axis, items), picked: held };
 }

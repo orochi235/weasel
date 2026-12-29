@@ -91,6 +91,7 @@ describe('a parsed font handed bytes that are not its own', () => {
 
   it('takes no parser beside it', () => {
     const bytes = bytesOf(INTER_TTF);
+    // @ts-expect-error A registration accepts at most one parser source.
     expect(() => registerFontOutlines('Both', {}, bytes, { parsed: parse(bytes), parser: openTypeParser }))
       .toThrow(/a parser or a parsed font, not both/);
   });

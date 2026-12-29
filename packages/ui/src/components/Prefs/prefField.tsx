@@ -106,10 +106,12 @@ function fieldRefProps(leaf: PrefField, state: PrefFieldState): PropertyControlP
  *  stored unit, and what is set converts back. A `scale` spaces the shown values. */
 function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyControlProps {
   const { value, mixed = false, unset = false, setValue } = state;
+  const coded = leaf.encoding ? throughEncoding(leaf.encoding, state) : undefined;
+  const decoded = coded ? coded.value : value;
   const unit = leaf.unit && resolvePrefUnit(leaf.unit);
   // ±Infinity is a value only where an end of the leaf stands for it.
   const held =
-    typeof value === 'number' && (Number.isFinite(value) || endlessAllows(leaf.endless, value)) ? value : undefined;
+    typeof decoded === 'number' && (Number.isFinite(decoded) || endlessAllows(leaf.endless, decoded)) ? decoded : undefined;
   const { bounds, toDisplay, fromDisplay } = prefNumberDisplay(leaf, unit);
   const clamp = (n: number) => clampToBounds(n, bounds);
   const stored = (n: number) => {
@@ -117,20 +119,25 @@ function numberFieldProps(leaf: PrefNumber, state: PrefFieldState): PropertyCont
     // The default as the schema wrote it, which converting what it shows can miss by a rounding: 105° of `7 * Math.PI / 12`.
     return typeof leaf.default === 'number' && toDisplay(leaf.default) === at ? leaf.default : fromDisplay(at);
   };
-  const store = (n: number) => setValue(stored(n));
+  const store = (n: number) => (coded?.write ?? setValue)(stored(n));
   const shown = leaf.display ?? unit?.display;
   // Each node moves from its own value; one holding none is left as it is.
   const { update } = state;
   const offset = update
-    ? (delta: number) =>
-        update((prev) => (typeof prev === 'number' ? stored(toDisplay(prev) + delta) : prev))
+    ? (delta: number) => update((prev, siblings) => {
+      const encoding = leaf.encoding;
+      const base = encoding ? encoding.read(prev, siblings) : prev;
+      if (typeof base !== 'number') return prev;
+      const next = stored(toDisplay(base) + delta);
+      return encoding ? encoding.write(next, siblings) : next;
+    })
     : undefined;
   return {
     kind: 'number',
     control: leaf.control,
     value: held === undefined ? undefined : toDisplay(held),
-    mixed,
-    unset,
+    mixed: coded ? coded.mixed : mixed,
+    unset: coded ? unset && coded.value === undefined : unset,
     min: bounds.min,
     max: bounds.max,
     step: bounds.step,

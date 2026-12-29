@@ -8,7 +8,7 @@
  */
 import { dropOpsFor, type DropTarget, type LayoutDrop, type LayoutStrategy, type RectPose } from '@weasel-js/core';
 import { titlePose } from './titlePose';
-import { bodyBox, headedBy, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
+import { bodyBox, headedBy, layoutHeaderOf, findRegionTitle, type ContainerHeader } from './trait';
 import type { Rect } from '@weasel-js/geom';
 
 /** Options for {@link diagramContainerLayout}. */
@@ -22,11 +22,11 @@ const center = (p: RectPose) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 }
 /** The title's pose when it is not already there; nothing else is placed. */
 export function titlePoses(
   container: { id: string; bounds: Rect },
-  children: readonly { id: string; pose: RectPose }[],
+  children: readonly { id: string; pose: RectPose; node?: { data: unknown } }[],
   header: ContainerHeader | undefined,
 ): Map<string, RectPose> {
   const out = new Map<string, RectPose>();
-  const title = children.find((c) => c.id === titleIdOf(container.id));
+  const title = findRegionTitle(container.id, children, (c) => c.id, (c) => c.node?.data);
   if (title !== undefined) out.set(title.id, titlePose(container.bounds, header));
   return out;
 }

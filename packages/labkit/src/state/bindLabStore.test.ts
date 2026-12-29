@@ -188,6 +188,17 @@ describe('bindLabStore — what binding writes', () => {
     await records.close();
   });
 
+  it('advances an older meta version while keeping the mode heard before binding', async () => {
+    const { records, store, rewrite, orders } = unbound();
+    const value = { version: CURRENT_DOCUMENT_VERSION - 1, mode: 'dark' };
+    records.seed([[META_RECORD, value]]);
+    const heard: RecordChange[] = [{ name: META_RECORD, value, origin: 'remote' }];
+    bindLabStore(store, records, { orders, rewrite, heard })();
+    expect(store.getState().mode).toBe('dark');
+    expect(records.get(META_RECORD)).toEqual({ version: CURRENT_DOCUMENT_VERSION, mode: 'dark' });
+    await records.close();
+  });
+
   it("sends none of the rewrite when a newer labkit's meta was heard before binding", async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const backing = new Map<string, unknown>();
@@ -378,4 +389,37 @@ describe("bindLabStore — another tab's trial with no instrument history", () =
       await opened.close();
     },
   );
+});
+
+it('keeps incoming instrument undo when a subscriber renames the replaced trial', async () => {
+  const backing = new Map<string, unknown>();
+  const opened = await openLabStore({ storageKey: 'test', storage: createMemoryAdapter(backing) });
+  const { store } = opened;
+  store.getState().addTrial(trial('t'));
+  const release = holdOwnUndo(store, 't', {
+    canUndo: () => true,
+    canRedo: () => false,
+    undo: () => {},
+    redo: () => {},
+    subscribe: () => () => {},
+    record: () => {},
+    serialize: () => ({ step: 'old' }),
+  });
+  await opened.records.flush();
+  const off = store.subscribe((state) => {
+    if (state.trials[0]?.title === 'remote') state.setTrialTitle('t', 'renamed');
+  });
+  await createMemoryAdapter(backing).set(P + trialRecord('t'), {
+    ...trial('t'),
+    title: 'remote',
+    undo: { own: { step: 'incoming' } },
+  });
+  await wait(0);
+  expect(opened.records.get(trialRecord('t'))).toMatchObject({
+    title: 'renamed',
+    undo: { own: { step: 'incoming' } },
+  });
+  off();
+  release();
+  await opened.close();
 });

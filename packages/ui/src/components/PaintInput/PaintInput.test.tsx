@@ -404,11 +404,11 @@ describe('PaintInput — opacity of a paint with no single color', () => {
   }
 
   it('reports a canceled opacity drag on a solid, and on a gradient body, through onCancel', () => {
-    for (const value of [SOLID, LINEAR]) {
+    for (const [value, name] of [[SOLID, 'Color opacity'], [LINEAR, 'Opacity']] as const) {
       const onCancel = vi.fn();
       const onChange = vi.fn();
       const { unmount } = renderWithIcons(<PaintInput value={value} onInput={() => {}} onChange={onChange} onCancel={onCancel} />);
-      const slider = screen.getByRole('slider', { name: /^opacity$/i });
+      const slider = screen.getByRole('slider', { name });
       fireEvent.pointerDown(slider);
       fireEvent.input(slider, { target: { value: '40' } });
       fireEvent.keyDown(slider, { key: 'Escape' });

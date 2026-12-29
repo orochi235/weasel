@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cloneTrialState } from './cloneTrialState';
 import { loadedFrom, snapshotOf } from './snapshots';
 import type { InstrumentHooks, InstrumentSerializers, TrialRecord } from './types';
 
@@ -78,4 +79,15 @@ describe('a snapshot and the clock', () => {
     const later: TrialRecord = { ...trial, clock: { elapsed: 500, rate: 1 } };
     expect(loadedFrom(later, snap, hooks).clock).toEqual({ elapsed: 200, rate: 0 });
   });
+});
+
+it('copies a trial state even when its codec returns the input on both sides', () => {
+  const original = { rows: [[1]] };
+  const copy = cloneTrialState(
+    { serialize: (state) => state, deserialize: (data) => data },
+    original,
+    {},
+  );
+  (copy as Nested).rows[0]?.push(2);
+  expect(original.rows).toEqual([[1]]);
 });

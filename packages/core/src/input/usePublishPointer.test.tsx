@@ -68,6 +68,24 @@ function composedAt(type: string, el: EventTarget, clientX: number, clientY: num
 }
 
 describe('usePublishPointer', () => {
+  it('lets the locator distinguish release from a move during a press', () => {
+    function View() {
+      const ref = useRef<HTMLDivElement>(null);
+      usePublishPointer(ref, (_id, x, y, released) => ({
+        world: { x, y }, viewId: released ? 'under-pointer' : 'pressed',
+      }));
+      return <div ref={ref} data-testid="surface" />;
+    }
+    const store = createPointerStore();
+    const { getByTestId } = render(<PointerContextProvider store={store}><View /></PointerContextProvider>);
+    const surface = getByTestId('surface');
+    pointerAt('pointerDown', surface, 10, 20, 1);
+    moveAt(surface, 30, 40, 1);
+    expect(store.get()?.viewId).toBe('pressed');
+    pointerAt('pointerUp', surface, 30, 40);
+    expect(store.get()).toMatchObject({ world: { x: 30, y: 40 }, viewId: 'under-pointer' });
+  });
+
   it('publishes the innermost view when nested surfaces share a pointer store', () => {
     const store = createPointerStore();
     const r = render(

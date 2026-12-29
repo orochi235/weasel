@@ -1,0 +1,385 @@
+{
+ "run": 2435,
+ "areas": [
+  {
+   "area": "labkit.state.records",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c9b9025b4ce0c433130bd1b0ae69c572ec503f8",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/labRecordWrites.ts",
+        "packages/labkit/src/state/bindLabStore.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/bindLabStore.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/bindLabStore.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/bindLabStore.ts",
+        "packages/labkit/src/state/labRecordReads.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/openLabStore.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/bindLabStore.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/undock.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/openLabStore.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/bindLabStore.ts",
+        "packages/labkit/src/state/labRecordWrites.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/bindLabStore.ts",
+        "packages/labkit/src/state/sharedRecords.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/openLabStore.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/openLabStore.ts",
+        "packages/labkit/src/state/labRecords.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/openLabStore.ts",
+        "packages/labkit/src/state/bindLabStore.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/SingletonExperiment.tsx",
+        "packages/labkit/src/state/useRead.ts",
+        "packages/labkit/src/state/Persistence.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/useRead.ts",
+        "packages/labkit/src/state/sharedRecords.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/useRead.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Moving a stale trial first · scour | fixed 8e0e0d1e6e",
+       "sha": "8e0e0d1e6e"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Order backfill overwrites a sibling’s edit · scour | fixed 8e0e0d1e6e",
+       "sha": "8e0e0d1e6e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Moving a stale trial later saves the wrong order · scour | fixed 8e0e0d1e6e",
+       "sha": "8e0e0d1e6e"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A newer-version batch leaks trial changes · scour | fixed 03759c6d21",
+       "sha": "03759c6d21"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] An early remote edit overwrites a subscriber’s response to the late read · scour | fixed 69ff223743",
+       "sha": "69ff223743"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] An early mode change leaves migrated records stamped with the old version · scour | fixed 0e0b070505",
+       "sha": "0e0b070505"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] A repaired trial loses its undocked panels · scour | fixed ba7e1ae1f3",
+       "sha": "ba7e1ae1f3"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A late read erases an unreadable trial’s saved panels · scour | fixed ba7e1ae1f3",
+       "sha": "ba7e1ae1f3"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] A record subscriber’s newer mode is overwritten · scour | fixed 5098decada",
+       "sha": "5098decada"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] One late binding failure disables writes for other holders · scour | fixed 0c13fd438d",
+       "sha": "0c13fd438d"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Closing a bound lab still saves same-turn edits · scour | fixed 891ac885ef",
+       "sha": "891ac885ef"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Snapshots are out of order after a late read · scour | fixed a27989870b",
+       "sha": "a27989870b"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A late replacement inherits a stale codec mark · scour | fixed a27989870b",
+       "sha": "a27989870b"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Reopened Persistence shows children before the new read · scour | fixed 0ef05b52ff",
+       "sha": "0ef05b52ff"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] A read-only transition remounts Persistence children · scour | fixed 0ef05b52ff",
+       "sha": "0ef05b52ff"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A reopened singleton exposes its seed before the stored trial loads · scour | fixed 0ef05b52ff",
+       "sha": "0ef05b52ff"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour2435-labkit.state.records-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/forge/src/shell/captureReplaced.browser.test.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.6764017,
+     "minutes": 16.266933333333334
+    },
+    {
+     "n": 2,
+     "on": "dc9db8dd2e19a72843b60774e02e555077a2626b",
+     "defects": [
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/ownUndo.ts",
+        "packages/labkit/src/trial/useRestoredHistory.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/savedUndo.ts",
+        "packages/labkit/src/state/types.ts",
+        "packages/labkit/src/instrument/types.ts",
+        "packages/labkit/src/instrument/serializers.ts",
+        "packages/labkit/src/state/instrumentHooks.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/savedUndo.ts",
+        "packages/labkit/src/state/helpers.ts",
+        "packages/labkit/src/state/store.ts",
+        "packages/labkit/src/trial/useRestoredHistory.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialOps.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/trialRecordActions.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/labStorage.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/readLab.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Incoming undo overwritten during retitle (scour) | fixed `802116ddca`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Auto selection lost on config rename (scour, API ruling recorded in `docs/unruled.md`) | fixed `28944c5ca1`",
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Undo uses the previous instrument’s state shape (scour) | fixed `db34d5aab7`",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Cloned trials share mutable state (scour) | fixed `8beb039823`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Discard deletes a valid replacement trial (scour) | fixed `44c58e7578`",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Reopen attaches to a closing cache (scour) | fixed `a7368a33cb`",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Late legacy read loses the stored theme (scour) | fixed `8e2e8624ad`",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2435-labkit.state.records-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/forge/src/shell/captureReplaced.browser.test.ts"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.4095768,
+     "minutes": 20.360416666666666
+    }
+   ]
+  }
+ ],
+ "commit": "0c9b9025b4ce0c433130bd1b0ae69c572ec503f8",
+ "on": "main",
+ "started": "2026-12-29T01:31:37.797Z"
+}

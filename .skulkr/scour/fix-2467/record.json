@@ -1,0 +1,371 @@
+{
+ "run": 2467,
+ "areas": [
+  {
+   "area": "forge",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0a9e3f0fda0ea2a9b04a50c96f78b0b7287e7367",
+     "defects": [
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/knobCodec.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts",
+        "packages/forge/src/route/knobCodec.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/knobCodec.ts",
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts",
+        "packages/forge/README.md"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/knobCodec.ts",
+        "packages/forge/README.md"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useOpeningState.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/test/runStory.tsx",
+        "packages/forge/src/shell/globals.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/readyKey.ts",
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/messages.ts",
+        "packages/forge/src/shell/readyKey.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/cli/cli.ts",
+        "packages/forge/src/cli/policy.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/cli/policy.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] scour — Encoded settings in isolated control conditions — fixed d314c1b228",
+       "sha": "d314c1b228"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] scour — Enable predicates under hidden controls — fixed 60e913a926",
+       "sha": "60e913a926"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] scour — Number bounds in the public knob type — fixed 2cd47afc10",
+       "sha": "2cd47afc10"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] scour — Scalar storage in object knob links — fixed a8b9df9ea0",
+       "sha": "a8b9df9ea0"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] scour — Empty enum choices and clears — fixed b0486b51e7",
+       "sha": "b0486b51e7"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] scour — Literal strings in JSON knob links — fixed 229e703f55",
+       "sha": "229e703f55"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] scour — Stored strings in encoded boolean links — fixed 229e703f55",
+       "sha": "229e703f55"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] scour — Initial Auto settings in story tests — fixed b91cc0a6d5",
+       "sha": "b91cc0a6d5"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] scour — Null-returning story initializers — fixed b91cc0a6d5",
+       "sha": "b91cc0a6d5"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] scour — Story remounts when a test timeline starts — fixed 33e090754e",
+       "sha": "33e090754e"
+      },
+      {
+       "id": "D93",
+       "verdict": "not a defect",
+       "line": "[D93] scour — Play and render globals — not a defect (no longer applies). CSF merges declared globals into both render and play, and native stories use the supplied globals.",
+       "sha": null
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] scour — Buffer capacity in config keys — fixed 858d3bf066",
+       "sha": "858d3bf066"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] scour — Backing data and view placement in ready keys — fixed 858d3bf066",
+       "sha": "858d3bf066"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] scour — Explicit undefined fields in ready keys — fixed 858d3bf066",
+       "sha": "858d3bf066"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] scour — `--out` conflicts with explicit bundler destinations — fixed 76995d0c0f. The CLI rejects the conflict, as recorded in `docs/unruled.md`.",
+       "sha": "76995d0c0f"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] scour — Cleanup of a symlinked Vite root — fixed 55419c8ccc",
+       "sha": "55419c8ccc"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2467-forge-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 506,
+       "total": 506
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.9433717,
+     "minutes": 17.037933333333335
+    },
+    {
+     "n": 2,
+     "on": "1054adb87e716b11d9c010cc73ce4556aba950dd",
+     "defects": [
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx",
+        "packages/forge/src/shell/TrialHost.tsx"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/TrialHost.tsx"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/watchContent.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/watchContent.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/storySession.tsx"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/forgeTest.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/testing/stalledCommand.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Offscreen stories can wait indefinitely — scour — fixed `6eae7f2d8b`",
+       "sha": null
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Offscreen stories can lose their canvas during play — scour — fixed `6eae7f2d8b`",
+       "sha": null
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] CSS transforms can change scroll reach without notifying the watcher — scour — fixed `6f1230d9a0`",
+       "sha": null
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Removed shadow descendants can remain observed — scour — fixed `081ac5e835`",
+       "sha": null
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Isolated actions receive escaped transport paths — scour — fixed `a7cddc5f0a`",
+       "sha": null
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Timed-out story tests leave trials mounted — scour — fixed `66caab5cfd`",
+       "sha": null
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] The stalled command exits immediately without an inherited `PATH` — scour — fixed `25ea54f6fe`",
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2467-forge-b2",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 506,
+       "total": 506
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0642722000000002,
+     "minutes": 10.956616666666667
+    }
+   ]
+  }
+ ],
+ "commit": "0a9e3f0fda0ea2a9b04a50c96f78b0b7287e7367",
+ "on": "main",
+ "started": "2026-12-29T06:02:02.898Z"
+}

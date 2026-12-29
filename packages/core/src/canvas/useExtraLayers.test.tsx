@@ -6,7 +6,7 @@ import { useExtraLayers, type LayerGate } from './useExtraLayers';
 const layer = (id: string): RenderLayer<unknown> => ({ id, label: id, space: 'screen', draw: () => [], hitTest: () => ({}) });
 
 function mount(gate: LayerGate = {}, slots: RenderLayer<unknown>[] = []) {
-  return renderHook(() => useExtraLayers({ current: gate }, { current: slots })).result;
+  return renderHook(() => useExtraLayers({ current: gate }, { current: slots }, (extras) => [...slots, ...extras])).result;
 }
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };

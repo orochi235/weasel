@@ -88,6 +88,14 @@ describe('pathPoseDescriptor polygon axes', () => {
     expect(axes.add!(pentagon, new Array(axes.count).fill(1))).toBe(pentagon);
   });
 
+  it('maps sharp and rounded poses on the same axes', () => {
+    const rounded: PolygonPath = { ...square, corners: [{ shape: 'bevel', radius: 6 }] };
+    const axes = pathPoseDescriptor.axes!(rounded)!;
+    const delta = axes.to(square).map((start, i) => (start - axes.to(rounded)[i]!) / 2);
+    expect((axes.add!(rounded, delta) as PolygonPath).corners).toEqual([{ shape: 'bevel', radius: 3 }]);
+    expect(axes.from(axes.to(square))).toEqual(square);
+  });
+
   it('keeps the added pose\'s own commands and fields', () => {
     const axes = pathPoseDescriptor.axes!(square)!;
     const evenOdd = { ...square, fillRule: 'evenodd' as const };
@@ -110,9 +118,9 @@ describe('pathPoseDescriptor on a polygon that draws before its first move', () 
 
   it('carries the start through its axes', () => {
     const axes = pathPoseDescriptor.axes!(line)!;
-    expect(axes.count).toBe(4);
+    expect(axes.count).toBe(5);
     expect(axes.from(axes.to(moved))).toEqual(moved);
-    expect(axes.add!(line, [0, 2.5, 0, 2.5])).toEqual(quarter);
+    expect(axes.add!(line, [0, 2.5, 0, 2.5, 0])).toEqual(quarter);
     const out = new Float64Array(axes.count);
     axes.write!(moved, out, 0);
     expect(Array.from(out)).toEqual(axes.to(moved));

@@ -4,16 +4,16 @@ import {
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
+  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, clusterLabelIdOf, diagramMarkOf, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, offPageTagOf, sequencePartOf, sequenceRootOf, regionTitleId, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PageEmbed, PlotPage } from './document';
 import { embedOf } from './embeds';
-import { plotRootOf } from '@weasel-js/plot';
-import { graphPageSettingsOf } from './graphPageMeta';
+import { plotMarkOf, plotRootOf } from '@weasel-js/plot';
+import { graphPageSettingsOf, graphPageTypeOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
-import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes } from './sceneReaders';
-import type { ReadNode, ReadScene } from './sceneNodes';
+import { kindOf, readCluster, readEdge, readRegion, readShape, traitOf, type EndLabelNodes } from './sceneReaders';
+import { dataOf, type ReadNode, type ReadScene } from './sceneNodes';
 import { exportPageOf } from './exportPage';
 import { pageRootsOf } from './pageRoots';
 
@@ -21,7 +21,7 @@ import { pageRootsOf } from './pageRoots';
 export interface DocumentFromSceneOptions {
   /** The theme colors are read against when the scene's `diagram:theme` names none. Default the night theme. */
   theme?: DiagramTheme;
-  /** Hears, one sentence each, of a plot or sequence the document leaves out. */
+  /** Hears about authored content the document leaves out, with its page ID. */
   warn?: (message: string, pageId: string) => void;
 }
 
@@ -113,6 +113,7 @@ export function documentFromScene<TData, TLayer extends string>(
     opts.warn?.(`The ${kind} "${node.id}" ${where} was left out: its page exports another plot or sequence.`, page.id);
   };
 
+  const omissions = omittedContent(s, pageOf, opts.warn);
   const labels = new Map<string, ReadNode>();
   const endLabels = new Map<string, EndLabelNodes>();
   const edges: ReadNode[] = [];
@@ -123,7 +124,10 @@ export function documentFromScene<TData, TLayer extends string>(
     else if (sequenceRootOf(node) !== null) embedOrWarn(node, 'sequence');
     if (kind === null) {
       const deps = node.dependsOn;
-      if (diagramLabelOf(node) === null || !Array.isArray(deps) || deps.length !== 1) continue;
+      if (diagramLabelOf(node) === null || !Array.isArray(deps) || deps.length !== 1) {
+        omissions.add(node);
+        continue;
+      }
       const edge = deps[0]!;
       const end = node.id === endLabelIdOf(edge, 'from') ? 'from' : node.id === endLabelIdOf(edge, 'to') ? 'to' : null;
       if (end === null) labels.set(edge, node);
@@ -145,6 +149,8 @@ export function documentFromScene<TData, TLayer extends string>(
     else if (kind === 'cluster') bucket.clusters.push(readCluster(s, node, theme));
     else if (isContainerOrPool(node)) bucket.containers.push(readRegion(s, node, page, theme));
   }
+
+  omissions.report();
 
   const crossPageEdges: DataEdge[] = [];
   const holdsGraph = (page: PlacedPage) => !roots.has(page.id);
@@ -169,16 +175,16 @@ export function documentFromScene<TData, TLayer extends string>(
       const { nodes, edges: pageEdges, clusters, containers, embeds, sequence } = buckets.get(p.id)!;
       const base = { id: p.id, ...(p.name !== undefined ? { name: p.name } : {}), width: p.width, height: p.height };
       if (sequence !== undefined) return { kind: 'sequence', ...base, data: sequence };
-      const { notation: own, type: ownType, ...settings } = graphPageSettingsOf(p);
+      const { notation: own, type: _ownType, ...settings } = graphPageSettingsOf(p);
       const notation = own ?? diagramNotationOf(s);
-      const type = ownType ?? (own !== undefined ? undefined : diagramTypeOf(s).id);
+      const type = graphPageTypeOf(s, p).id;
       return {
         kind: 'graph',
         ...base,
         ...settings,
         // A page's own notation is information even when it is a flowchart: unset, the page follows the scene's type.
         ...(own !== undefined || notation !== FLOWCHART_NOTATION ? { notation } : {}),
-        ...(type !== undefined && type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
+        ...(type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
         data: { nodes, edges: pageEdges, ...(clusters.length > 0 ? { clusters } : {}), ...(containers.length > 0 ? { containers } : {}) },
         ...(embeds.length > 0 ? { embeds } : {}),
       } satisfies GraphPage;
@@ -186,6 +192,45 @@ export function documentFromScene<TData, TLayer extends string>(
     ...(crossPageEdges.length > 0 ? { crossPageEdges } : {}),
     ...(recorded !== undefined ? { theme: recorded } : {}),
   };
+}
+
+function omittedContent(
+  scene: ReadScene, pageOf: (node: ReadNode) => PlacedPage, warn: DocumentFromSceneOptions['warn'],
+) {
+  const pages = new Map<PlacedPage, { first: string; count: number }>();
+  return {
+    add(node: ReadNode): void {
+      if (warn === undefined || !isUnsupportedContent(scene, node)) return;
+      const page = pageOf(node);
+      const omitted = pages.get(page);
+      if (omitted !== undefined) omitted.count++;
+      else {
+        const text = dataOf(node).text;
+        pages.set(page, { first: typeof text === 'string' && text.trim() ? text : node.id, count: 1 });
+      }
+    },
+    report(): void {
+      for (const [page, { first, count }] of pages) {
+        const others = count === 1 ? '' : ` and ${count - 1} other item${count === 2 ? '' : 's'}`;
+        warn?.(`The diagram left out "${first}"${others} on page "${page.name ?? page.id}".`, page.id);
+      }
+    },
+  };
+}
+
+function isUnsupportedContent(scene: ReadScene, node: ReadNode): boolean {
+  if (node.kind === 'group' || traitOf(node) !== null || plotRootOf(node) !== null || plotMarkOf(node) !== null
+    || sequencePartOf(node) !== null || offPageTagOf(node) !== null || diagramMarkOf(node) !== null) return false;
+  const parent = node.parent === null ? undefined : scene.get(node.parent as never);
+  if (parent !== undefined) {
+    const data = dataOf(node);
+    if (kindOf(parent) === 'shape' && (typeof data.bodyRow === 'number' || typeof data.bodyPort === 'string')) return false;
+    if (kindOf(parent) === 'region' && node.id === regionTitleId(scene, parent.id)) return false;
+  }
+  const [owner] = Array.isArray(node.dependsOn) ? node.dependsOn : [];
+  const cluster = owner === undefined ? undefined : scene.get(owner as never);
+  return cluster === undefined || kindOf(cluster) !== 'cluster'
+    || (node.id !== clusterLabelIdOf(cluster.id) && !node.id.startsWith(`${cluster.id}/row:`));
 }
 
 /** The theme a document records: the one its colors were read against, `theme`, by id when it ships. That is the

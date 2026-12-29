@@ -1,0 +1,353 @@
+{
+ "run": 2411,
+ "areas": [
+  {
+   "area": "svg.write",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ef1bcb0080fd0dd7602a12a88851f860139e35d1",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/text/textModes.ts",
+        "packages/svg/src/text/serializeText.ts",
+        "packages/svg/src/write/serializeOptions.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/write/serializeBounds.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/write/serializeOptions.ts",
+        "packages/svg/src/read/svgTag.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/paint/groupPaintXml.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/write/serializeOptions.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/midMarks.ts",
+        "packages/svg/src/write/pathForm.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serializeBounds.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serializeBounds.ts",
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/write/pathForm.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serializeBounds.ts",
+        "packages/svg/src/write/pathForm.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/write/serializeBounds.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serializeBounds.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/serialize.ts",
+        "packages/svg/src/stroke/strokeOutlineSvg.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/warm.ts",
+        "packages/svg/src/write/serializeBounds.ts",
+        "packages/svg/src/write/serializeOptions.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/decorateXml.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/write/decorateXml.ts",
+        "packages/svg/src/write/prettyXml.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Shrink-to-fit export loss · scour · fixed cdb495798c, 89eabe1417",
+       "sha": "cdb495798c"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Non-scaling strokes clipped in resized exports · scour · fixed 7867d5d114, feb1376412",
+       "sha": "7867d5d114"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Custom namespace displaces the private SVG prefix · scour · fixed beb81ffb1d, 89eabe1417",
+       "sha": "beb81ffb1d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Inherited mid markers draw twice · scour · fixed fd32323bf4",
+       "sha": "fd32323bf4"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Copied group animation overrides child paint · scour · fixed d9d0516f45",
+       "sha": "d9d0516f45"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Missing mid-marker carrier drops shaft opacity · scour · fixed 3fc6ea52f1",
+       "sha": "3fc6ea52f1"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Clip bounding boxes include hidden artwork · scour · fixed 5d629cac54, c27606f5bf",
+       "sha": "5d629cac54"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Unpainted open subpaths expand the viewBox · scour · fixed bd72519b54",
+       "sha": "bd72519b54"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Scaled baked outlines are clipped · scour · fixed bd72519b54",
+       "sha": "bd72519b54"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Rotated paths are framed by their rotated bounding rectangles · scour · fixed dfdd337cb9, f8be16d559",
+       "sha": "dfdd337cb9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Nonuniform transforms remeasure rounded corners · scour · fixed dfdd337cb9",
+       "sha": "dfdd337cb9"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Zero-width strokes draw sized markers · scour · fixed a6e06a677d, 04dbc928f5",
+       "sha": "a6e06a677d"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Warming skips independent outlined marker paints · scour · fixed a9d0407d09, f8be16d559",
+       "sha": "a9d0407d09"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Warming skips run fonts used by the automatic viewBox · scour · fixed dd9949899a, 04dbc928f5",
+       "sha": "dd9949899a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Decoration duplicates metadata attributes containing periods · scour · fixed 918b37f070",
+       "sha": "918b37f070"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Tags inside comments misplace decoration · scour · fixed 918b37f070",
+       "sha": "918b37f070"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2411-svg.write-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 924,
+       "total": 924
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5581923999999998,
+     "minutes": 14.76625
+    },
+    {
+     "n": 2,
+     "on": "7eb5c16133df8b4317f11a0f1d281d3f7e3f188f",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/openSubpathFill.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/readMeta.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/meta/metaXml.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stroke/trimmedStroke.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/write/strokeAttrs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] Copied paths lose source decorations after trim splitting, scour — fixed `13c56769e5`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] Pretty printing changes ordered metadata, scour — fixed `e4971ec642`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] Generated SVG IDs collide with authored XML IDs, scour — fixed `f75585dff5`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] Fully trimmed paths leave empty frame wrappers, scour — fixed `735361b86f`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Outlined strokes suppress missing-marker warnings, scour — fixed `e933d4cd07`",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2411-svg.write-b2",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 924,
+       "total": 924
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6130406,
+     "minutes": 6.099
+    }
+   ]
+  }
+ ],
+ "commit": "ef1bcb0080fd0dd7602a12a88851f860139e35d1",
+ "on": "main",
+ "started": "2026-12-28T20:43:40.178Z"
+}

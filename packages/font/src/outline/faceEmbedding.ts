@@ -25,6 +25,7 @@ interface EmbeddedFace {
   glyphIndexOf(cp: number): number | null;
   /** In font units. */
   advanceOfGlyph(gid: number): number;
+  glyphHeight(gid: number): number | null;
 }
 
 const RESTRICTED = 0x0002;
@@ -63,10 +64,15 @@ export function embeddingOf(face: EmbeddedFace, sfnt: ArrayBuffer): FaceEmbeddin
     advanceOfGlyph: face.advanceOfGlyph,
     ascent: face.ascent * upem,
     descent: -face.descent * upem,
-    capHeight: t.os2?.sCapHeight || face.ascent * upem,
+    capHeight: t.os2?.sCapHeight || (measuredCapHeight(face) ?? face.ascent * upem),
     italicAngle: t.post?.italicAngle ?? 0,
     bbox: [t.head?.xMin ?? 0, t.head?.yMin ?? 0, t.head?.xMax ?? 0, t.head?.yMax ?? 0],
   };
+}
+
+function measuredCapHeight(face: EmbeddedFace): number | null {
+  const capitalH = face.glyphIndexOf(0x48);
+  return capitalH === null ? null : face.glyphHeight(capitalH);
 }
 
 /** The embedding of `face`, which is `instance` of the variable font `sfnt`: the font cut to it, which it must be

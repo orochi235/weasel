@@ -23,6 +23,7 @@ import { infoItem } from './info/infoItem';
 import { issuesSection } from './issues/issuesSection';
 import { StoryInfoDialog } from './info/StoryInfoDialog';
 import { trackTopLayer } from './captureTopLayer';
+import { trackVideoPosters } from './captureReplaced';
 import { createFramePool, type FramePool, FramePoolContext } from './framePool';
 import { ForgeLoupe } from './loupe/ForgeLoupe';
 import type { Revision } from './loupe/captureContext';
@@ -155,6 +156,7 @@ export function Workshop(props: WorkshopProps) {
   const title = config?.title ?? DEFAULT_TITLE;
   useDocumentTitle(title);
   useEffect(() => trackTopLayer(window), []);
+  useEffect(() => trackVideoPosters(window), []);
   const [cssVars] = useState(createCssVarsState);
   const [frames] = useState(createTrialFrames);
   const [routeSync] = useState(createRouteSync);

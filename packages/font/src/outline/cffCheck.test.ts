@@ -62,6 +62,14 @@ describe('checkCff on a CFF2 table', () => {
     expect(() => checkCff(cff2([139, 139, 18]))).not.toThrow();
   });
 
+  it('refuses a region list outside the variation store even when the bytes fit in CFF2', () => {
+    const top = [28, 0, 22, 17, 28, 0, 30, 12, 36, 28, 0, 40, 24];
+    const itemStore = [0, 1, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0];
+    const table = (length: number) => cff2([139, 139, 18], { top, after: [0, length, ...itemStore] });
+    expect(() => checkCff(table(itemStore.length))).not.toThrow();
+    expect(() => checkCff(table(8))).toThrow(/variation store/);
+  });
+
   it('refuses a Top DICT CharStrings holding two operands, which opentype.js would add to a number as a string', () => {
     expect(() => checkCff(cff2([139, 139, 18], { top: [28, 0, 18, 139, 17, 28, 0, 26, 12, 36] })))
       .toThrow(/Top DICT operator 17 holds 18 0/);
@@ -109,6 +117,25 @@ function cff2Selecting(glyphs: number, payload: number[]): DataView {
   const top = [28, 0, charsAt, 17, 28, 0, fdArrayAt, 12, 36, 28, 0, fdArrayAt + fdArray.length, 12, 37];
   return new DataView(new Uint8Array([2, 0, 5, 0, top.length, ...top, 0, 0, 0, 0, ...charStrings, ...fdArray, ...payload]).buffer);
 }
+
+describe('CFF2 FDSelect coverage', () => {
+  it.each([
+    ['a short sentinel', [3, 0, 1, 0, 0, 0, 0, 2]],
+    ['a first range after glyph zero', [3, 0, 1, 0, 1, 0, 0, 3]],
+    ['repeated range starts', [3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 3]],
+    ['no ranges', [3, 0, 0, 0, 3]],
+  ])('refuses %s', (_what, selector) => {
+    expect(() => checkCff(cff2Selecting(3, selector))).toThrow(/FDSelect ranges/);
+  });
+
+  it.each([
+    [0, 0, 1, 0],
+    [3, 0, 1, 0, 0, 1, 0, 3],
+    [4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3],
+  ].map((selector) => [selector]))('refuses a missing Font DICT in %j', (selector) => {
+    expect(() => checkCff(cff2Selecting(3, selector))).toThrow(/FDSelect names a missing Font DICT/);
+  });
+});
 
 describe('checkCff on what a Top DICT offset points at', () => {
   const [CHARSET, ENCODING, FDSELECT] = [[15], [16], [12, 37]];

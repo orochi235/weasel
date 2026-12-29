@@ -222,8 +222,10 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     deferBranchLimit: () => {
       const release = forks.deferBranchLimit();
       return () => {
-        release();
-        forks.takeEvictions()();
+        const dropped = release();
+        const notify = forks.takeEvictions();
+        if (dropped.length > 0) clock.bump(stepOf('drop', dropped), false, notify);
+        else clock.later(notify);
       };
     },
     apply(op, label) {

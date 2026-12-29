@@ -1,4 +1,4 @@
-import { lstatSync, realpathSync } from 'node:fs';
+import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 export type OutDirPolicy = { ok: false; reason: string } | { ok: true; outDir: string; emptyOutDir: boolean };
@@ -21,6 +21,16 @@ function physicalPath(path: string): string {
   }
 }
 
+function containsPathEntry(destination: string, path: string): boolean {
+  const parent = dirname(path);
+  if (parent === path) return false;
+  const entry = resolve(physicalPath(parent), basename(path));
+  if (entry === destination || isStrictlyInside(entry, destination)) return true;
+  if (lstatSync(entry, { throwIfNoEntry: false })?.isSymbolicLink() &&
+      containsPathEntry(destination, resolve(dirname(entry), readlinkSync(entry)))) return true;
+  return containsPathEntry(destination, parent);
+}
+
 /**
  * Decide whether `--out` may be built into, and whether vite may empty it first: as the config's own
  * `build.emptyOutDir` says where it says, else only when it sits strictly inside the root. Refused when it is, or holds,
@@ -29,13 +39,12 @@ function physicalPath(path: string): string {
 export function outDirPolicy(out: string, cwd: string, root: string, configured?: boolean): OutDirPolicy {
   const outDir = resolve(cwd, out);
   const destination = physicalPath(outDir);
-  const cwdDir = physicalPath(resolve(cwd));
-  if (destination === cwdDir || isStrictlyInside(cwdDir, destination)) {
+  if (containsPathEntry(destination, resolve(cwd))) {
     return { ok: false, reason: `refusing to build into ${outDir}: it contains the current directory` };
   }
   const rootDir = resolve(cwd, root);
   const project = physicalPath(rootDir);
-  if (destination === project || isStrictlyInside(project, destination)) {
+  if (containsPathEntry(destination, rootDir)) {
     return { ok: false, reason: `refusing to build into ${outDir}: it contains the vite root ${rootDir}` };
   }
   const emptyOutDir = configured ?? isStrictlyInside(destination, project);

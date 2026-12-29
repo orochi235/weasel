@@ -29,6 +29,18 @@ function camera(start: View = HOME) {
 
 const fitted = (index: number) => fitViewToPage(PAGES[index]!, DIMS, HOME)!;
 
+it('preserves the pending zoom constraint when stepping during a glide', () => {
+  const pages = layoutPages([
+    { id: 'large', width: 3200, height: 2400 },
+    { id: 'small', width: 400, height: 300 },
+  ]);
+  const fit = { zoom: 'out', padding: 0 } as const;
+  const { cam, shown } = camera();
+  cam.target = () => fitViewToPage(pages[0]!, DIMS, HOME, fit);
+  expect(stepPresentation(cam, pages, { by: 1 }, { fit })?.id).toBe('small');
+  expect(shown[0]?.to.scale).toEqual({ x: 0.25, y: 0.25 });
+});
+
 describe('requestedPage', () => {
   it('steps along the order from the current page, and names pages by id, index and end', () => {
     expect(requestedPage(PAGES, PAGES[0]!, { by: 1 })?.id).toBe('b');
@@ -83,6 +95,29 @@ describe('stepPresentation', () => {
 });
 
 describe('createCanvasCamera', () => {
+  it('steps through identical fits across fresh cameras and follows the live view after a pan', () => {
+    const [a, b, c] = PAGES;
+    const pages = [a!, { ...b!, x: a!.x, y: a!.y }, c!];
+    const fit = { zoom: 'keep' } as const;
+    const opts = { fit, animate: false } as const;
+    let view = fitViewToPage(a!, DIMS, HOME, fit)!;
+    const canvas = {
+      getView: () => view, getSurfaceRect: () => DIMS,
+      setView: (next: View) => { view = next; },
+      animateView: vi.fn(), viewAnimationTarget: () => null,
+    };
+    const step = (by: number) => stepPresentation(createCanvasCamera(canvas), pages, { by }, opts)?.id;
+    expect(step(1)).toBe('b');
+    expect(stepTarget(createCanvasCamera(canvas), pages, { by: 1 }, false, fit)?.id).toBe('c');
+    expect(step(1)).toBe('c');
+    expect(step(-1)).toBe('b');
+    expect(step(-1)).toBe('a');
+    expect(step(1)).toBe('b');
+    expect(stepTarget(createCanvasCamera(canvas), [a!, c!], { by: 1 }, false, fit)?.id).toBe('c');
+    view = fitViewToPage(c!, DIMS, HOME, fit)!;
+    expect(step(1)).toBeUndefined();
+  });
+
   it("drives a canvas handle, stepping on from the canvas's glide target while it animates", () => {
     let view = fitted(0);
     let target: View | null = null;

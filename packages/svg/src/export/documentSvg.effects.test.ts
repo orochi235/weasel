@@ -92,6 +92,15 @@ describe('a path effect\'s sources on reopen', () => {
     expect(back.childrenOf(group.id)).toHaveLength(1);
   });
 
+  it('keeps the drawn paths when a required effect parameter is missing', async () => {
+    const scene = pagedScene(PAGES, [box('a', 0, '#ff0000'), effect('fx', { kind: 'zigzag', size: 2 }, ['a'])]);
+    const svg = await saved(scene);
+    const back = reopened(svg.replace(/wzs:effect="[^"]*"/, 'wzs:effect="{&quot;kind&quot;:&quot;zigzag&quot;}"'));
+    expect(effectsIn(back)).toEqual([]);
+    const group = contentOf(back).find((node) => node!.kind === 'group')!;
+    expect(back.childrenOf(group.id)).toHaveLength(1);
+  });
+
   it('reopens live over another live effect', async () => {
     const scene = pagedScene(PAGES, [
       box('a', 0, '#ff0000'), effect('fx', roughen, ['a']), effect('fx2', { kind: 'zigzag', size: 2 }, ['fx']),

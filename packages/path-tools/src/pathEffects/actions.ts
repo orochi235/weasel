@@ -88,7 +88,7 @@ function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[][]
   const groups = spec.each ? ordered.map((n) => [n]) : [ordered.slice(0, spec.third ? 3 : 2)];
   const scene = deps!.scene as AnyScene;
   const readable = groups.filter((group) => group.every((n, at) => (
-    at === spec.pathSlot ? measuresAsPath(scene, n.id) : readsAsSource(scene, n.id)
+    at === spec.pathSlot ? measuresAsPath(scene, n.id) : readsAsSource(scene, n.id, spec.kind === 'textAlong' && at === 0)
   )));
   return readable.length > 0 ? readable : null;
 }

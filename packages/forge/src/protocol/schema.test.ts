@@ -1,4 +1,4 @@
-import { f, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
+import { f, isRowEnabled, isRowVisible, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { createAnswerBook } from '../shell/answers';
 import { readyKey } from '../shell/readyKey';
 import { pref, prefLeafAt } from '@weasel-js/prefs-schema';
@@ -291,4 +291,39 @@ it('runs a validator on an object-valued config leaf', () => {
     },
   });
   expect(answerSchema(schema, schema.defaults()).errors).toEqual({ range: ['Start must precede end'] });
+});
+
+it('does not ask enable predicates on hidden rows or their descendants', () => {
+  const enabled = vi.fn(() => { throw new Error('missing settings'); });
+  const schema = f.schema({
+    settings: f.group({ size: f.number(1).enableIf(enabled) }).showIf(() => false).enableIf(enabled),
+    size: f.number(1).showIf(() => false).enableIf(enabled),
+  });
+  expect(answerSchema(schema, {}).hidden).toEqual(['settings', 'size']);
+  expect(enabled).not.toHaveBeenCalled();
+});
+
+it('asks the frame about data conditions that read encoded controls', () => {
+  const slant = pref.boolean('Italic', false, {
+    encoding: { read: (stored: unknown) => stored === 'italic', write: (on) => on ? 'italic' : 'normal' },
+  });
+  const schema = f.schema({
+    text: f.group({
+      slant: f.prefs(pref.section('Text', { slant })).nodes.slant,
+      size: f.number(12).showIf({ from: 'group', path: 'slant', is: true }),
+      weight: f.number(400).enableIf({ path: 'text.slant', is: true }),
+    }),
+  });
+  const description = describeSchema(schema);
+  for (const value of ['normal', 'italic']) {
+    const config = { text: { slant: value } };
+    const answer = answerSchema(schema, config);
+    const rebuilt = schemaFromDescription(description, {
+      hidden: (path) => answer.hidden.includes(path),
+      disabled: (path) => answer.disabled.includes(path),
+      errors: () => [],
+    });
+    expect(isRowVisible(resolveConfigSchema(rebuilt), 'text.size', config)).toBe(value === 'italic');
+    expect(isRowEnabled(resolveConfigSchema(rebuilt), 'text.weight', config)).toBe(value === 'italic');
+  }
 });

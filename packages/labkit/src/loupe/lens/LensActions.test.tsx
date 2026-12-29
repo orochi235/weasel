@@ -197,3 +197,27 @@ describe('<LensActions>', () => {
     expect(lensesOf(api.scene)).toHaveLength(2);
   });
 });
+
+it.each(['follow', 'glass'] as const)(
+  'keeps a %s lens following into and out of a story frame',
+  async (aim) => {
+    const body = await mount();
+    const lens = requireValue(api.add());
+    if (aim === 'follow') registry.trigger(LENS_ACTION_IDS.follow);
+    else {
+      registry.trigger(LENS_ACTION_IDS.glass);
+      api.latched = () => lens;
+    }
+    const frame = body.appendChild(document.createElement('iframe'));
+    vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 30, 300, 200));
+    const doc = requireValue(frame.contentDocument);
+    const heldCenter = () => centerOf(requireValue(api.heldPose?.(lens)).pose);
+    fireEvent.pointerMove(body, { clientX: 15, clientY: 30 });
+    expect(heldCenter()).toEqual({ x: 15, y: 30 });
+    await act(async () => {});
+    fireEvent.pointerMove(doc.body, { clientX: 30, clientY: 40 });
+    expect(heldCenter()).toEqual({ x: 50 + frame.clientLeft, y: 70 + frame.clientTop });
+    fireEvent.pointerMove(body, { clientX: 10, clientY: 20 });
+    expect(heldCenter()).toEqual({ x: 10, y: 20 });
+  },
+);

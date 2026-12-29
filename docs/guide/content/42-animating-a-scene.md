@@ -91,8 +91,9 @@ arrive and leave. It writes nothing. It hears each write's **origin**:
 | `'layout'` | A layout pass | No: that is `reflowTransition`'s |
 | `'untracked'` | Inside `scene.untracked`, such as a pose target's commit | No |
 
-`glides(write)` changes the rule, `enter(pose)` says where an added node is first shown, and `exit(pose)` where a
-removed node's **ghost** goes: a copy drawn fading on a layer of its own, which picking, selection, and history
+`glides(write)` changes the rule for existing nodes. Additions, including action insertions, enter by default except
+when untracked. Set `enters(write)` to skip entrances on drawing drag release. `enter(pose)` says where an added node
+is first shown, and `exit(pose)` says where a removed node's **ghost** goes: a copy drawn fading on a layer of its own, which picking, selection, and history
 never see. The example's seat glides undos and redos, and sees a removed box off to the right, the way an added one
 arrives:
 

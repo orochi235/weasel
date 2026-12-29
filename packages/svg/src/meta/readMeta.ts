@@ -45,11 +45,15 @@ function pushChild(record: Record<string, NamespacedElement[]>, key: string, el:
   return { child: key, index: list.length - 1 };
 }
 
+function isBlank(text: string, preserveSpace: boolean): boolean {
+  return preserveSpace ? text === '' : /^[ \t\r\n]*$/.test(text);
+}
+
 /** `pieces`, where grouping them as `text` and children keyed by name would lose their order: text between
  *  elements, or elements of one name with another between them. */
 function orderedContent<P extends NamespacedContent>(pieces: readonly P[], preserveSpace = false): P[] | undefined {
   const refs = pieces.flatMap((p) => ('child' in p ? [p.child] : []));
-  const mixed = refs.length > 0 && pieces.some((p) => 'text' in p && (preserveSpace ? p.text !== '' : p.text.trim() !== ''));
+  const mixed = refs.length > 0 && pieces.some((p) => 'text' in p && !isBlank(p.text, preserveSpace));
   const seen = new Set<string>();
   const apart = refs.some((name, i) => {
     const back = i > 0 && refs[i - 1] !== name && seen.has(name);
@@ -161,6 +165,8 @@ function collectNamespacedElement(
     setOwn(result.attrs, prefix ? `${prefix}:${a.localName}` : a.localName, a.value);
   }
 
+  if (depth === 1 && space === null && preserveSpace) setOwn(result.attrs, 'xml:space', 'preserve');
+
   let hasChildElements = false;
   let hadElement = false;
   const pieces: NamespacedContent[] = [];
@@ -174,11 +180,11 @@ function collectNamespacedElement(
     const c = node as Element;
     const prefix = c.namespaceURI ? uriToPrefix.get(c.namespaceURI) : undefined;
     if (!prefix) continue;  // child in undeclared NS: drop, its text with it
-    hasChildElements = true;
     if (depth >= NESTING_LIMIT) {
       onWarn(`metadata nests more than ${NESTING_LIMIT} deep; what is deeper is dropped`);
-      break;
+      continue;
     }
+    hasChildElements = true;
     // A child in another namespace than its parent's keeps its prefix, so it is written back in its own.
     const key = c.namespaceURI === el.namespaceURI ? c.localName : `${prefix}:${c.localName}`;
     pieces.push(pushChild((result.children ??= {}), key, collectNamespacedElement(c, uriToPrefix, onWarn, depth + 1, preserveSpace)));
@@ -187,7 +193,7 @@ function collectNamespacedElement(
   if (!hasChildElements) {
     const text = pieces.map((p) => ('text' in p ? p.text : '')).join('');
     // Whitespace alone is the element's text, unless it only laid out children that were dropped.
-    if (hadElement ? text.trim() !== '' : text !== '') result.text = text;
+    if (!isBlank(text, preserveSpace || !hadElement)) result.text = text;
   }
   const content = orderedContent(pieces, preserveSpace);
   if (content) result.content = content;

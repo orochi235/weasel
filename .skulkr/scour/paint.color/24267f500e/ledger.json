@@ -9,6 +9,9 @@
   "packages/paint/src/commandPaint.ts",
   "packages/paint/src/contrast.ts",
   "packages/paint/src/cssColor.ts",
+  "packages/paint/src/ease.ts",
+  "packages/paint/src/frozenRamps.fixture.ts",
+  "packages/paint/src/gamut.ts",
   "packages/paint/src/gradient.ts",
   "packages/paint/src/hex.ts",
   "packages/paint/src/hexAlpha.ts",
@@ -17,6 +20,7 @@
   "packages/paint/src/index.ts",
   "packages/paint/src/isPaint.ts",
   "packages/paint/src/lerpPaint.ts",
+  "packages/paint/src/lerpRamps.ts",
   "packages/paint/src/markerRef.ts"
  ],
  "occasions": [
@@ -86,6 +90,66 @@
    "at": "2026-12-24T00:00:03.532Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5418089,
+   "minutes": 3.2522666666666664,
+   "at": "2026-12-28T07:37:06.581Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5443211,
+   "minutes": 3.9164666666666665,
+   "at": "2026-12-28T07:41:53.960Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5235038,
+   "minutes": 2.493616666666667,
+   "at": "2026-12-28T07:44:48.817Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4711455,
+   "minutes": 2.2470833333333333,
+   "at": "2026-12-28T07:47:16.012Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.49308129999999994,
+   "minutes": 2.4521166666666665,
+   "at": "2026-12-28T07:50:06.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -514,6 +578,412 @@
      6
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "HSL interpolation discards the hue of low-saturation colors",
+   "where": "packages/paint/src/colorSpaces.ts:214 (lerpPolar)",
+   "severity": "low",
+   "scenario": "Interpolate from a low-saturation tint such as `hsl(120 0.005% 50%)` to a saturated red with the longer option. The tint's nonzero saturation falls below the shared cutoff, so the blend substitutes red's hue and stays red throughout the ramp. The input has an explicit green hue and a longer blend should travel around the wheel. OKLCh needs a conversion-noise threshold for grays, while exact HSL grays already have zero saturation.",
+   "fix": [
+    "packages/paint/src/colorSpaces.ts"
+   ],
+   "size": "function",
+   "cause": "shared achromatic threshold for differently scaled channels",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Equivalent encodings of gradient transparency produce different tweens",
+   "where": "packages/paint/src/lerpPaint.ts:113 (lerpGradient)",
+   "severity": "medium",
+   "scenario": "Tween a constant opaque blue gradient to a constant red gradient with paint opacity zero. At halfway the stop blend still includes fully weighted red, then overall opacity halves the mixed color. Encoding the same transparent red endpoint as red stops with alpha zero gives blue at half opacity. Moving alpha between paint opacity and stop alpha should preserve the appearance of the tween, as it already does for solids.",
+   "fix": [
+    "packages/paint/src/lerpPaint.ts",
+    "packages/paint/src/lerpRamps.ts"
+   ],
+   "size": "design",
+   "cause": "paint opacity omitted from premultiplied stop weights",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Paint tween endpoints can lose the authored color and alpha",
+   "where": "packages/paint/src/lerpPaint.ts:113 (lerpGradient), packages/paint/src/lerpPaint.ts:42 (fadedPaint)",
+   "severity": "medium",
+   "scenario": "Tween a gradient with a stop `rgb(255 0 0 / 0.5)` to one whose corresponding stop is blue. At t=0 the stop is formatted as `#ff000080`, so sampling the first frame returns alpha 128/255 instead of the original 0.5. Fading in a solid with a fractional RGB channel also rounds that channel at full opacity. Exact endpoints should preserve the authored paint.",
+   "fix": [
+    "packages/paint/src/lerpPaint.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint stops go through the intermediate hex formatter",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "RGBA blending accepts RGB inputs and returns invalid channels",
+   "where": "packages/paint/src/gradient.ts:28 (lerpPremultiplied)",
+   "severity": "low",
+   "scenario": "A caller passes two RGB triples, for example `lerpPremultiplied([1, 0, 0], [0, 0, 1], 0.5)`. It typechecks through the public barrel. The implementation reads absent alpha channels and computes NaN color components. The public signature should require the four channels the helper documents and consumes.",
+   "fix": [
+    "packages/paint/src/gradient.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked array-to-tuple assertion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Gradient morphs can invent colors inside the expanded side of a hard stop",
+   "where": "packages/paint/src/lerpRamps.ts:174 (readWay)",
+   "severity": "medium",
+   "scenario": "The source has a red-to-blue hard stop with both offsets at 0.5. The destination separates the corresponding offsets to 0.25 and 0.75 and uses a different interpolation space. The resampler treats the source's zero-width pair as a full 0-to-1 red-to-blue ramp before mixing the two. Colors that the source never painted at its hard stop contribute throughout the newly opened interval.",
+   "fix": [
+    "packages/paint/src/lerpRamps.ts"
+   ],
+   "size": "design",
+   "cause": "zero-width spans normalized into ordinary ramps",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Supported color functions reject CSS comments between channel tokens",
+   "where": "packages/paint/src/color.ts:174 (splitChannels)",
+   "severity": "low",
+   "scenario": "Paste `rgb(255 /* red */ 0 0)` as a paint color. A browser recognizes the CSS color, while tryParseColor returns null because the parser treats the comment's slash as an alpha separator. Color sampling and mixing then reject a literal that the browser accepts.",
+   "fix": [
+    "packages/paint/src/color.ts",
+    "packages/paint/src/cssColor.ts"
+   ],
+   "size": "function",
+   "cause": "raw separator splitting without CSS comment handling",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Browser color detection rejects valid comments containing punctuation",
+   "where": "packages/paint/src/cssColor.ts:44 (couldBeColor)",
+   "severity": "low",
+   "scenario": "A user pastes `rgb(255 /* red; green and blue follow */ 0 0)`. Even with CSS.supports available, the detector rejects the semicolon inside the CSS comment before asking the browser.",
+   "fix": [
+    "packages/paint/src/cssColor.ts"
+   ],
+   "size": "function",
+   "cause": "shape filter examines CSS comment contents",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Fading out a stroke leaves its marker's own paint fully opaque",
+   "where": "packages/paint/src/lerpPaint.ts:184 (scaledMarker)",
+   "severity": "medium",
+   "scenario": "Fade a stroke with an inline SVG marker drawing whose fill is an opaque solid. At halfway the marker is shrunk and the line is half transparent, but the marker's explicit fill remains opaque. MarkerRef already supports scaling the opacity of a marker's own paint independently of the line paint. The documented whole-stroke fade should use it as well.",
+   "fix": [
+    "packages/paint/src/lerpPaint.ts"
+   ],
+   "size": "function",
+   "cause": "marker size is scaled without its own paint opacity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "OKLCh interpolation can choose opposite arcs for the same antipodal hue pair",
+   "where": "packages/paint/src/colorSpaces.ts:84 (lerpOklch), packages/paint/src/colorSpaces.ts:214 (lerpPolar)",
+   "severity": "low",
+   "scenario": "Compare the two OKLCh interpolation paths for hues -90° and 90°. The radians helper accepts the signed angles returned by oklabToOklch and takes the positive half turn through 0°. The degree-based path normalizes them to 270° and 90° and takes the negative half turn through 180°. The same shortest-hue blend can pass through opposite colors depending on which conversion path the application uses.",
+   "fix": [
+    "packages/paint/src/colorSpaces.ts"
+   ],
+   "size": "function",
+   "cause": "half-turn tie resolved in two different angle ranges",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Server-side color validation accepts malformed nested and relative colors",
+   "where": "packages/paint/src/cssColor.ts:74 (isColorFunction)",
+   "severity": "medium",
+   "scenario": "`parsesAsColor('rgb(calc(50%))', null)` and `parsesAsColor('rgb(from red)', null)` both return true despite missing channels. The browser path rejects them, so invalid declarations can pass validation before hydration.",
+   "size": "function",
+   "cause": "nesting or a relative prefix bypasses channel validation",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Escaped CSS substitution function names bypass browser-path color validation",
+   "where": "packages/paint/src/cssColor.ts:24 (parsesAsColor)",
+   "severity": "low",
+   "scenario": "Pass the CSS declaration value `v\\61r(--accent)` in a browser with CSS.supports. CSS decodes the escaped identifier as var and accepts the substitution in the color property without establishing that it is a color. The raw-text filter misses it and returns true, although the same substitution spelled var is rejected.",
+   "size": "function",
+   "cause": "substitution filtering compares raw text before CSS identifier unescaping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A mixed-unit stroke tween treats world dash offsets as screen pixels",
+   "where": "packages/paint/src/lerpPaint.ts:219 (lerpStroke)",
+   "severity": "medium",
+   "scenario": "Tween a world-width stroke with dash offset 10 into a screen-width stroke with dash offset 0 while zoomed to 4×. Just before the unit switch, the offset of about 5 world units reads as about 20 screen pixels. Just after, the same numeric offset reads as about 5 screen pixels. The code interpolates incompatible quantities to produce an extra dash-phase jump, even if the endpoints use dash and width values that look identical at that zoom.",
+   "size": "function",
+   "cause": "dash offset interpolation ignores the width unit switch",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Shared unresolved stop colors bypass the fallback for gradients that cannot mix",
+   "where": "packages/paint/src/lerpPaint.ts:112 (lerpGradient)",
+   "severity": "medium",
+   "scenario": "Tween two matching gradients from `var(--brand)` to white, with linear easing on one and `{ steps: 2 }` on the other. The mixed-ramp sampler cannot read the variable and returns null, but the stopwise fallback succeeds because both variable strings are equal. The tween switches abruptly from a smooth ramp to steps at halfway while continuing to interpolate the geometry. The documented fallback for an unmixable gradient pair holds the first paint whole until halfway and then switches to the second.",
+   "size": "function",
+   "cause": "an unmixable sampled ramp is treated as a request for stopwise blending",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The fallback color validator rejects system colors in valid shadow values",
+   "where": "packages/paint/src/cssColor.ts:5 (KEYWORDS)",
+   "severity": "low",
+   "scenario": "A theme author uses `0 1px 2px CanvasText` for a shadow that follows the system palette. The token panel's shadow fallback calls `parsesAsColor(part, null)` for `CanvasText`. The fallback rejects it even though the same token is a valid color in a browser.",
+   "size": "line",
+   "cause": "system color keywords missing from fallback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Paint validation accepts invalid stored opacity",
+   "where": "packages/paint/src/isPaint.ts:36 (isPaint)",
+   "severity": "medium",
+   "scenario": "A paint preference is loaded from JSON as `{\"color\":\"red\",\"opacity\":\"50%\"}`. The paint preference validator uses `isPaint` and retains it. A downstream tween multiplies the string by the parsed color alpha and emits a paint with `NaN` opacity. The malformed preference should fail validation before becoming an active paint.",
+   "size": "line",
+   "cause": "built-in shape predicates skip shared opacity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Longer hue interpolation takes the shorter arc for complementary hues",
+   "where": "packages/paint/src/hue.ts:18 (lerpHueDeg)",
+   "severity": "medium",
+   "scenario": "An HSL ramp from red (0°) to cyan (180°) with `longer` passes through 90° at its midpoint, exactly like `shorter`. The corresponding CSS ramp emitted by `colorRampCss` takes the other semicircle through 270°.",
+   "size": "line",
+   "cause": "longer arc condition excludes exact half turns",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A documented non-finite dash offset on one endpoint of a stroke tween erases the other endpoint's dash phase",
+   "where": "packages/paint/src/lerpPaint.ts:219 (lerpStroke)",
+   "severity": "low",
+   "scenario": "A dashed stroke with `dashOffset: NaN`, as used in packages/stroke/src/tessellate/stroke.dashOffset.test.ts, draws with zero phase by the Stroke contract. Interpolating it to a stroke with offset 8 feeds NaN into scalar lerp, producing a non-finite offset the stroke reader still reads as zero, instead of producing offset 4 at the midpoint.",
+   "size": "line",
+   "cause": "interpolation skips the dash reader's non-finite normalization",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The paint guard accepts a built-in pattern paint whose transform is incomplete",
+   "where": "packages/paint/src/isPaint.ts:20 (BUILTIN_SHAPES)",
+   "severity": "medium",
+   "scenario": "Load a stored paint preference containing `{\"kind\":\"hatch\",\"color\":\"red\",\"transform\":[1,0,0]}`. The paint preference check accepts it through isPaint. Pattern placement passes the incomplete transform to the renderer, which reads the missing fourth matrix component and cannot calculate valid tile coordinates. The storage guard should reject that malformed built-in paint.",
+   "size": "function",
+   "cause": "pattern shape check skips the optional placement fields",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -536,7 +1006,7 @@
   "lines": 3169
  },
  "firstArea": "paint_1",
- "reviewAt": "8b8d0467676a438292799c9f820ae900aa2e79fc",
+ "reviewAt": "9b7d11cb605e281b7dae6da5cba889bd7f10b3a3",
  "fixMoves": [
   {
    "run": 766,
@@ -553,7 +1023,43 @@
    "to": "8b8d0467676a438292799c9f820ae900aa2e79fc",
    "kept": 0.968,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "to": "9b7d11cb605e281b7dae6da5cba889bd7f10b3a3",
+   "kept": 0.665,
+   "gained": 4
   }
  ],
- "lines": 1654
+ "lines": 1654,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "8b8d0467676a438292799c9f820ae900aa2e79fc",
+   "to": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "to": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "to": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "changed": false
+  }
+ ]
 }

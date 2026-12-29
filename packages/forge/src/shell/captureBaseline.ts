@@ -21,6 +21,21 @@ const ORIGIN_OF = new Map([
 /** Colors a shape can take from `color`, which one drawn by a `<use>` takes from there rather than from where it is defined. */
 export const SHAPE_COLORS = new Set(['fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color']);
 
+/**
+ * A computed size as one to write that lays out the same. Layout holds a size in 64ths of a pixel, rounding down, and a
+ * style prints six digits, so `30.5781px`, read from 30.578125, would lay out a 64th short: the next printable size up
+ * does not.
+ */
+export function laidOutPx(value: string): string {
+  const whole = /^(\d+)\.\d+px$/.exec(value)?.[1];
+  if (whole === undefined) return value;
+  const px = parseFloat(value);
+  const held = Math.round(px * 64) / 64;
+  const digits = 6 - (whole === '0' ? 0 : whole.length);
+  const unit = 10 ** -digits;
+  return held > px && held - px <= 0.51 * unit ? `${(px + unit).toFixed(digits)}px` : value;
+}
+
 /** A computed style copied out of the live document: each property it lists, by name. */
 export type StyleSample = ReadonlyMap<string, string>;
 
@@ -202,7 +217,7 @@ export function differing(live: StyleSample, bare: StyleSample, localName: strin
     if (name.startsWith('--') || MOTION.test(name) || UNDRAWN.has(name) || FLOW_RELATIVE.test(name)) continue;
     const under = ORIGIN_OF.get(name);
     if (under?.every((property) => (live.get(property) || 'none') === 'none')) continue;
-    if (value !== bare.get(name) || byPlace?.has(name)) out.push([name, value]);
+    if (value !== bare.get(name) || byPlace?.has(name)) out.push([name, name === 'width' || name === 'height' ? laidOutPx(value) : value]);
   }
   return out;
 }

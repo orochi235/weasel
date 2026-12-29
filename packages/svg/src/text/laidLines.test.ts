@@ -215,8 +215,8 @@ describe('serializeSvg with a text layout', () => {
 
   it('lists every face a laid-out text is set in among what to load', () => {
     const n = node('AB', { runs: [{ text: 'A' }, { text: 'B', bold: true }] });
-    // Without a layout, the writer reads the node's own face for its first baseline.
-    expect(svgNeeds([n]).fonts).toEqual([{ family: 'inter', weight: 400, style: 'normal' }]);
+    // An explicit frame leaves only the base face for baseline placement.
+    expect(svgNeeds([n], { viewBox: { x: 0, y: 0, width: 100, height: 100 } }).fonts).toEqual([{ family: 'inter', weight: 400, style: 'normal' }]);
     expect(svgNeeds([n], { textLayout: layoutTextPose }).fonts).toEqual([
       { family: 'inter', weight: 400, style: 'normal' },
       { family: 'inter', weight: 700, style: 'normal' },

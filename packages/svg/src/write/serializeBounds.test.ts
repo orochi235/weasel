@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder } from '@weasel-js/geom';
+import { ellipsePath, PathBuilder, transformPath, withCorner } from '@weasel-js/geom';
 import { writesOutlineOn } from '../stroke/outlinedStroke';
 import { svgBoundsOf } from './serializeBounds';
 import { serializeSvg } from './serialize';
@@ -197,4 +197,64 @@ describe('svgBoundsOf with a pixel-width text outline under a scaled group', () 
     const b = svgBoundsOf([{ kind: 'group', transform: [0.25, 0, 0, 0.25, 0, 0], children: [node] }], () => null);
     expect(b).toEqual({ x: -6, y: -6, width: 24.5, height: 17 });
   });
+});
+
+it('frames the closed fill without the unused open subpath', () => {
+  const path = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close()
+    .moveTo(100, 100).lineTo(120, 100).setOpenFill('none').build();
+  expect(serializeSvg([{ kind: 'path', path, fill: INK }])).toContain('viewBox="0 0 10 10"');
+});
+
+it('frames a rotated circle by its drawn geometry', () => {
+  const path = ellipsePath({ x: 0, y: 0, width: 100, height: 100 });
+  const bounds = svgBoundsOf([{ kind: 'path', path, fill: INK, rotation: Math.PI / 4 }]);
+  expect(bounds.width).toBeCloseTo(100);
+  expect(bounds.height).toBeCloseTo(100);
+});
+
+it('fits non-scaling ink in a smaller output viewport', () => {
+  const rect = { kind: 'rect', x: 0, y: 0, width: 100, height: 40 } as const;
+  const svg = serializeSvg([
+    { kind: 'path', path: rect, fill: INK },
+    pathNode(LINE, { paint: INK, width: { px: 10 }, cap: 'butt' }),
+  ], { width: 50, height: 22.5 });
+  const [, y, w, h] = viewBoxOf(svg);
+  expect(-y! * Math.min(50 / w!, 22.5 / h!)).toBeCloseTo(5);
+});
+
+it('excludes artwork in the empty corner of a triangular clip', () => {
+  const clip = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(0, 100).close().build();
+  const square = { kind: 'rect', x: 85, y: 85, width: 10, height: 10 } as const;
+  expect(svgBoundsOf([
+    { kind: 'path', path: RECT, fill: INK },
+    { kind: 'group', clip, children: [{ kind: 'path', path: square, fill: INK }] },
+  ])).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+});
+
+it('frames a baked pixel-width nib at the group scale', () => {
+  const stroke = { paint: INK, width: { px: 4 }, nib: { angle: 0, ratio: 1 } } as const;
+  const svg = serializeSvg([{ kind: 'group', transform: [3, 0, 0, 3, 0, 0], children: [pathNode(LINE, stroke)] }]);
+  const [, , , height] = viewBoxOf(svg);
+  expect(height).toBeCloseTo(12);
+});
+
+it('frames rounded corners after stretching their drawn geometry', () => {
+  const diamond = new PathBuilder().moveTo(0, 50).lineTo(50, 0).lineTo(100, 50).lineTo(50, 100).close().build();
+  const rounded = withCorner(withCorner(diamond, 0, { shape: 'round', radius: 18 }), 2, { shape: 'round', radius: 18 });
+  const transform = [4, 0, 0, 1, 0, 0] as const;
+  const stroke = { paint: INK, width: { px: 2 } } as const;
+  const expected = svgBoundsOf([{ ...pathNode(transformPath(rounded, transform, { expandCorners: true }), stroke), fill: INK }]);
+  const actual = svgBoundsOf([{ kind: 'group', transform, children: [{ ...pathNode(rounded, stroke), fill: INK }] }]);
+  expect(actual.x).toBeCloseTo(expected.x);
+  expect(actual.width).toBeCloseTo(expected.width);
+});
+
+it('intersects nested clips after a group rotation', () => {
+  const outer = { kind: 'rect', x: -5, y: -5, width: 100, height: 100 } as const;
+  const clip = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(0, 100).close().build();
+  const square = { kind: 'rect', x: 54, y: 54, width: 2, height: 2 } as const;
+  const c = Math.SQRT1_2;
+  expect(svgBoundsOf([{ kind: 'group', clip: outer, children: [{
+    kind: 'group', transform: [c, c, -c, c, 0, 0], clip, children: [{ kind: 'path', path: square, fill: INK }],
+  }] }])).toEqual({ x: 0, y: 0, width: 0, height: 0 });
 });

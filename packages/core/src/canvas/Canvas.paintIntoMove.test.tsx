@@ -5,7 +5,11 @@
  * it landed in.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { createRef } from 'react';
+import { CanvasView } from './CanvasView';
+import { ViewRegistryProvider } from './viewRegistry';
+import type { CanvasExtensionApi, CanvasViewCamera } from './canvasExtension';
+import { act, render, cleanup } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { RenderLayer } from '../core/layers/render';
 import { createGLRecorder, type GLRecorder } from '@weasel-js/renderer/testing/glRecorder';
@@ -53,6 +57,23 @@ function live(rec: GLRecorder, kind: (typeof KINDS)[number]): unknown[] {
 }
 
 describe('<Canvas paintInto> moved to another element', () => {
+  it('reclamps a view whose frame widens after an imperative surface zoom', async () => {
+    const surface = createRef<CanvasExtensionApi>();
+    const camera = createRef<CanvasViewCamera>();
+    render(<ViewRegistryProvider>
+      <Canvas ref={surface} width={300} height={200} layers={{}} />
+      <CanvasView id="panel" cameraRef={camera}
+        bounds={(outer) => ({ x: 0, y: 0, width: 100 + 40 * (outer.scale.x - 1), height: 100 })}
+        viewBounds={{ x: 0, y: 0, width: 150, height: 100 }} />
+    </ViewRegistryProvider>);
+    act(() => { camera.current!.setView({ x: 50, y: 0, scale: { x: 1, y: 1 } }); });
+    await settle();
+    expect(camera.current!.getView().x).toBe(50);
+    act(() => { surface.current!.setView({ x: 0, y: 0, scale: { x: 2, y: 2 } }); });
+    await settle();
+    expect(camera.current!.getView().x).toBe(10);
+  });
+
   it('paints later frames into the new element and frees the old one\'s renderer', async () => {
     const a = document.createElement('canvas');
     const b = document.createElement('canvas');

@@ -124,3 +124,29 @@ describe('edits around a creation', () => {
     expect(reconnectMessage(late, 'm1', 'to', 'b')).not.toBe(late);
   });
 });
+
+it('refuses to move or reconnect an opener that would strand its closing mark', () => {
+  const call: SeqStep = { kind: 'message', id: 'm', from: 'a', to: 'b', line: 'solid', head: 'arrow', activate: 'to' };
+  const close = { kind: 'deactivate', participant: 'b' } as const;
+  const seq = { ...data, steps: [call, close] };
+  expect(moveStep(seq, 'm', { parent: null, index: 2 })).toBe(seq);
+  expect(reconnectMessage(seq, 'm', 'to', 'c')).toBe(seq);
+  const nested: SequenceData = { ...seq, steps: [{ kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [call] }] }, close] };
+  expect(moveStep(nested, 'f', { parent: null, index: 2 })).toBe(nested);
+});
+
+it.each([false, true])('preserves the effective creation when its mark object is shared: %s', (shared) => {
+  const create = { kind: 'create', participant: 'b' } as const;
+  const seq: SequenceData = {
+    ...data, steps: [
+      create,
+      { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [shared ? create : { ...create }] }] },
+    ],
+  };
+  expect(moveStep(seq, 'f', { parent: null, index: 0 })).toBe(seq);
+});
+
+it('moves an imported box with its only known member', () => {
+  const seq = { ...data, boxes: [{ id: 'box', members: ['a', 'missing'] }] };
+  expect(moveParticipant(seq, 'a', 3).boxes).toEqual(seq.boxes);
+});

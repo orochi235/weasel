@@ -117,3 +117,4 @@ export {
   insertRadarAxis, insertRadarCurve, moveRadarAxis, moveRadarCurve, removeRadarAxis, removeRadarCurve, setRadarAxisId, setRadarCurveId,
   setRadarOption,
 } from './radar/structure';
+export { plotResizable } from './resizable';

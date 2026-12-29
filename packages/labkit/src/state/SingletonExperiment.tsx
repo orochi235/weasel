@@ -60,7 +60,7 @@ export function SingletonExperimentProvider<TS, TC>({
     seed(lab.store);
     return lab;
   });
-  const read = useRead(opened, opened?.readAtOpen ?? false);
+  const read = useRead(opened);
   if (!opened || !read) return <>{fallback}</>;
   return (
     <LabStoreProvider store={opened.store}>

@@ -1,4 +1,4 @@
-import { MOVE_NODES_REQUIRES, moveNodes, type ActionDeps, type AnyScene, type Contribution, type RectPose } from '@weasel-js/core';
+import { MOVE_NODES_REQUIRES, moveNodes, type ActionDeps, type AnyScene, type Contribution, type RectPose, type SnapMods } from '@weasel-js/core';
 import {
   createItemDropContribution, stencilDropParentAt, stencilKind, type ContainerStencil, type DiagramStencil, type ItemDrop, type ParticipantSource,
 } from '@weasel-js/diagram';
@@ -8,11 +8,11 @@ type Point = { x: number; y: number };
 const DROP_REQUIRES = ['insert', 'snap', 'canDropInto', ...MOVE_NODES_REQUIRES] as const;
 
 /** How far a move of `id` pressed at `press` snaps it before it has moved. */
-function landingDelta(deps: ActionDeps, id: string, press: Point): { dx: number; dy: number } {
+function landingDelta(deps: ActionDeps, id: string, press: Point, mods: SnapMods): { dx: number; dy: number } {
   if (!deps.snap) return { dx: 0, dy: 0 };
   const session = deps.snap.begin({ gesture: 'move', press, ids: [id] });
   try {
-    const landed = session.at(press, { suspend: false, constrain: false }).point;
+    const landed = session.at(press, mods).point;
     return { dx: landed.x - press.x, dy: landed.y - press.y };
   } finally {
     session.end();
@@ -21,14 +21,14 @@ function landingDelta(deps: ActionDeps, id: string, press: Point): { dx: number;
 
 /** Inserts the stencil `drop` carries centered on the drop point, through the `insert` dep, then moves it as far
  *  as a move of it from there would snap it: one undo step. */
-function dropStencil(drop: ItemDrop, deps: ActionDeps): void {
+function dropStencil(drop: ItemDrop, deps: ActionDeps, mods: SnapMods): void {
   const { insert, scene } = deps;
   if (typeof drop.item !== 'string' || !insert || !scene) return;
   const kind = stencilKind(drop.item);
   const { at } = drop;
   scene.batch('Drop', () => {
     const id = insert.commit({ x: at.x, y: at.y, width: 0, height: 0 }, { kind });
-    if (id !== null) moveNodes(deps, [id], landingDelta(deps, id, at), 'Drop');
+    if (id !== null) moveNodes(deps, [id], landingDelta(deps, id, at, mods), 'Drop');
   });
 }
 

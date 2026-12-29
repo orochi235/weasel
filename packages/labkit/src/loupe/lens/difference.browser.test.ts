@@ -8,14 +8,14 @@ import type { LensCapture } from '../sources/lensSource';
 // readable in a browser, which has real bitmaps and a real 2D context.
 
 /** A 2×2 capture of opaque gray, its bottom-right pixel `last`, aimed at its center. */
-async function capture(last: readonly [number, number, number]): Promise<LensCapture> {
+async function capture(last: readonly [number, number, number], pixel = 3): Promise<LensCapture> {
   const c = document.createElement('canvas');
   c.width = 2;
   c.height = 2;
   const ctx = requireValue(c.getContext('2d'));
   const data = new Uint8ClampedArray(16);
   for (let i = 0; i < 4; i += 1) data.set([100, 100, 100, 255], i * 4);
-  data.set([...last, 255], 12);
+  data.set([...last, 255], pixel * 4);
   ctx.putImageData(new ImageData(data, 2, 2), 0, 0);
   return {
     bitmap: await createImageBitmap(c),
@@ -48,4 +48,42 @@ test('lights the pixel that differs and dims the rest, enlarged about the reticl
   expect(dimmed[3]).toBe(64);
   // Outside the capture, nothing is drawn.
   expect(at(2, 2)[3]).toBe(0);
+});
+
+test.each([1, 3])('compares a change at pixel %s on a denser vertical grid', async (pixel) => {
+  const base = await capture([100, 100, 100]);
+  const compared = await capture([200, 100, 100], pixel);
+  try {
+    const canvas = document.createElement('canvas');
+    const box = { width: 2, height: 1 };
+    const at = { x: 1, y: 0.5 };
+    expect(
+      paintDifference(
+        canvas,
+        { ...base, box, at },
+        { ...compared, box, at },
+        {
+          size: { width: 40, height: 40 },
+          factor: 10,
+        },
+      ),
+    ).toBe(1);
+  } finally {
+    base.bitmap.close();
+    compared.bitmap.close();
+  }
+});
+
+test('draws the base capture at its fractional reticle offset', async () => {
+  const base = await capture([100, 100, 100]);
+  try {
+    const canvas = document.createElement('canvas');
+    const shot = { ...base, at: { x: 1.25, y: 1.25 } };
+    paintDifference(canvas, shot, shot, { size: { width: 40, height: 40 }, factor: 8, density: 1 });
+    const ctx = requireValue(canvas.getContext('2d'));
+    expect(ctx.getImageData(9, 9, 1, 1).data[3]).toBe(0);
+    expect(ctx.getImageData(10, 10, 1, 1).data[3]).toBe(64);
+  } finally {
+    base.bitmap.close();
+  }
 });

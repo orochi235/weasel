@@ -12,6 +12,7 @@ import { type Coordinates, type FvarInstance, readInstances } from './variation/
 export interface NamedFace {
   bytes: ArrayBuffer;
   coordinates: Coordinates | null;
+  subfamilyNameID?: number;
 }
 
 /** The names a variable font's instance answers to, the most authoritative first; `null` where it has none of a kind. */
@@ -162,7 +163,9 @@ export function faceNamed(file: ArrayBuffer, postScriptName?: string): NamedFace
   const candidates = candidatesOf(file, members);
   for (const kind of [0, 1, 2] as const) {
     const found = candidates.find(({ names }) => names[kind] === postScriptName);
-    if (found) return { bytes: found.member.bytes(), coordinates: found.instance.coordinates };
+    if (found) return {
+      bytes: found.member.bytes(), coordinates: found.instance.coordinates, subfamilyNameID: found.instance.subfamilyNameID,
+    };
   }
   throw noFaceNamed(postScriptName!, single, members, candidates);
 }

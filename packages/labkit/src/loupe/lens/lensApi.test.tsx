@@ -31,7 +31,7 @@ function setup() {
     focus: result.current.focus,
     sources: { current: {} },
   });
-  return { scene, api, onFocusLens: result.current.onFocusLens };
+  return { scene, api, body, onFocusLens: result.current.onFocusLens };
 }
 
 describe('a host’s lens API', () => {
@@ -509,4 +509,37 @@ describe('a lens API whose scene is in a host container’s px', () => {
     act(() => api.unfollow(lensId));
     expect(listeners.size).toBe(0);
   });
+});
+
+it('releasing Glass exposes a resize updated beneath the hold', () => {
+  const { scene, api } = setup();
+  api.latchGlass(true);
+  const lensId = requireValue(api.latched());
+  const id = asNodeId(`${lensId}:body`);
+  const body = requireValue(scene.get(id));
+  const drag = scene.overrides.hold();
+  drag.set([[id, { ...body.pose, width: 200 }]]);
+  api.follow({ x: 40, y: 40 }, lensId);
+  const wider = { ...body.pose, width: 300 };
+  drag.set([[id, wider]]);
+  api.unfollow(lensId);
+  expect(effectivePose(scene, body)).toEqual(wider);
+  drag.drop();
+  expect(scene.overrides.has(id)).toBe(false);
+});
+
+it('keeps a latched Glass lens aligned with a still pointer as the frame scrolls', () => {
+  const { api, scene, body } = setup();
+  let top = 0;
+  vi.spyOn(body, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top, 600, 500));
+  api.latchGlass(true);
+  const lensId = requireValue(api.latched());
+  try {
+    api.follow({ x: 100, y: 150 }, lensId);
+    top = -50;
+    window.dispatchEvent(new Event('scroll'));
+    expect(lensClient(scene, lensId, body)?.reticle).toEqual({ x: 100, y: 150 });
+  } finally {
+    api.dispose();
+  }
 });

@@ -9,10 +9,10 @@ import { sceneSvgNodes, type SceneNode, type SceneSvgWalk } from './sceneSvgWalk
 import { SCENE_ROLES, withSceneMeta } from '../meta/sceneMeta';
 import { frameAttrs, minSizeAttrs, generatorAttrs, nodeMarksAttrs } from '../meta/sceneMetaNode';
 import { cornerAttrs } from '../meta/sceneMetaCorners';
-import { fieldAttrs, groupBoxAttrs, NODE_LOSSES, sayNodeLosses, sayPageLosses } from '../meta/sceneMetaFields';
+import { fieldAttrs, NODE_LOSSES, sayNodeLosses, sayPageLosses } from '../meta/sceneMetaFields';
 import { effectAttrs } from '../meta/sceneMetaEffect';
 import type { SvgKitLeafData } from './fromKit';
-import { paintsGroupBox } from './kitLeaf';
+import { measureGroupBoxes } from './measureGroupBoxes';
 import type { SvgNode } from '../types';
 
 /** Options for {@link documentSvgNodes}. */
@@ -90,6 +90,7 @@ export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOption
     }
     return nodeAttrs(node, registry);
   };
+  const groupBox = measureGroupBoxes();
   const walk: SceneSvgWalk = {
     ...(opts.painters ? { painters: opts.painters } : {}),
     ...(opts.onWarn ? { onWarn: opts.onWarn } : {}),
@@ -102,11 +103,8 @@ export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOption
           sayPageLosses(node, node.parent ? nodeOf(node.parent) : undefined, warn);
           return withSceneMeta(g, { role: SCENE_ROLES.page, 'page-id': (node.page as { id?: string }).id ?? id });
         }
-        const data = node?.data as SvgKitLeafData | undefined;
-        const box = node ? groupBoxAttrs(
-          worldPoseOf(node), scene.childrenOf(node.id).map((c) => worldPoseOf(nodeOf(c)!)), paintsGroupBox(data) || (node.clip !== undefined && !node.clipFromPose),
-        ) : {};
-        return { ...withSceneMeta(g, { ...attrsOf(id), ...box }), id };
+        const written = { ...withSceneMeta(g, attrsOf(id)), id };
+        return node ? groupBox(written, worldPoseOf(node)) : written;
       },
       mark: (_id, g) => withSceneMeta(g, { role: SCENE_ROLES.mark }),
       effect: (node, g) => withSceneMeta(g, effectAttrs({

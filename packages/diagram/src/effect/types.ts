@@ -61,8 +61,8 @@ export interface EffectInputPort extends EffectPort {
 
 /** A connection from one stage's output to another stage's input. */
 export interface EffectWire {
-  /** Carried to the drawn edge unless it conflicts with another id, starts with `~` or `edge:`, or, as `EffectStage.id` can't,
-   *  is another's id followed by `/`. */
+  /** Carried to the drawn edge unless reserved or in conflict. A generated edge ID is used for IDs under any
+   *  declared ID, and IDs whose own slash namespace contains a stage or cluster ID. */
   id?: string;
   from: { stage: string; port: string };
   to: { stage: string; port: string };

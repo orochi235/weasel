@@ -4,28 +4,26 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The fix drain is running, and the landing redesign waits on Mike's answer (2026-12-28, msb account), start here
+## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account), start here
 
-Mike, word for word, 2026-12-28: "yes, resume the drain"; then, to pushing `main`, deleting four branches, and landing `landing-harness`, "yes to all";
-then "fix the gap. can we turn on the bigger redesign?" and "what do you mean by reverting bad commits on main? how would that work?".
+Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
+word for word, 2026-12-28: "yes to all". Later that day he approved a second push and one real
+`onto promote`, both done. **Not approved, so ask first:** step 5, and any further push. The design and plans are named in skulkr's
+`docs/HANDOFF.md`, "Landing rethink".
 
-Done: hand batches 41 (`todo-knockoff`) and 42 (`landing-harness`) are on `main`, each after a green gate and full batch run. The drain resumed at 10:14,
-with automatic landings. The gap was skulkr reading the failures of a run weasel's harness had given up on as the branch's: fixed on skulkr's `main`
-(`96053be4`, its whole suite passed), and switched on by `gate.voided` and `gate.passedAlone` in `.skulkr/config.mjs`.
-
-**The question put to Mike, not answered yet:** go ahead with steps 1, 2, and 4 below, and stop before 3? He has NOT approved step 3, which lets
-`onto promote` add reverts to `main` by itself; don't take his question for a yes. The design and plans are named in skulkr's `docs/HANDOFF.md`, "Landing rethink".
-
-1. Every node's onto up to date: an older queue host ignores `--min-free`. Read 2026-12-28 14:30: all five agents are on build `1226.1355`, and
-   teitou's `onto queue -h` has no `--min-free`; this machine's binary is `a35d6f6`, which has it. `onto push --all` updates them; its dry run is clean.
-2. weasel's `.onto/promote` (with `no-verdict: 70`), `stable` at the last commit a full run passed (`8d4a3fc70b`, batch 42's), and one watched
-   `onto promote ~/src/weasel`. A manual run can revert on `main` too, so begin with `--dry`, and ask before the first real one.
-3. `onto promote --enable ~/src/weasel`. Weigh onto's `docs/TODO.md` entry on reverting an innocent commit first.
-4. skulkr's plan 3, the lander that lands each branch alone. Not started.
+1. **Done:** all five nodes run onto `a35d6f6`, which has `--min-free`.
+2. **Done:** `.onto/promote` is on `main`, and the first real promotion passed on 2026-12-28, run once by hand on Mike's yes: `stable` moved from
+   `b80d561a7d` to `1ec77f70f8` (local only), with no failures, reverts or load failures, in about 23 min, part of it waiting for a node with 8 free
+   cores. Outcome: `~/.local/state/weasel-promote/2026-12-28-first.log`. Because it was green, finding a guilty commit and reverting it have still
+   never run on weasel.
+3. **Done:** hourly promotion is on, and its first scheduled run passed (`stable` at `c7398f359d`, 22:39). On since 2026-12-28 21:49 (Mike: "fix the revert gap in onto, then enable it"). The gap is closed on onto's `main`
+   (`0e2b3292a`, not pushed): a revert that changes a test which cannot be retested with the failing one holds instead. `onto promote --list` shows
+   it, `onto jobs --internal` its runs, `onto promote --disable ~/src/weasel` stops it. It can put a revert, or load-failure entries in
+   `docs/TODO.md`, on local `main`, and either makes skulkr hold its pushes. This Mac's `~/.local/bin/onto` is `a35d6f6` plus only that fix
+   (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is `~/.local/state/weasel-promote/onto-a35d6f6`.
+4. **Done:** skulkr's lander that lands each branch alone is on skulkr's `main` (`07a7d5ed`), not pushed and off until a config turns it on. Its
+   `docs/HANDOFF.md` lists what weasel's config needs first.
 5. weasel's config to `land: { mode: 'single' }`, and `pages.yml` to `stable`.
-
-**Also waiting on Mike:** whether to push `main` (`git log --oneline origin/main..main`). While it holds commits skulkr didn't make, skulkr's landings
-hold their own pushes, and say so in their logs.
 
 The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
 `prefs-lineage` is still being built; `docs/HANDOFF.md` holds the only note of how it merges over `reset-at-default`: keep it.
@@ -38,40 +36,18 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
-## GitHub CI is red on Linux: three causes fixed, 9 tests left (2026-12-27 evening, msb account)
+## GitHub CI on Linux is green (2026-12-29, msb account)
 
-Mike, word for word, ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual
-Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --branch main`. At `ae1260297d` it was 12
-browser tests in 8 files, and 1 visual spec in both visual jobs. In run 52335051315 (2026-12-28 11:17) it is 9 tests in 5 files, and Visual
-Regression passes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
+CI (`52446653149`) and Visual Regression (`52446652981`) both passed at `fb3a850a9b`, every step after `test:browser` included; the TODO entry
+is retired. **Lesson:** a change to the browser project's flags needs the whole project run on Linux, not only the tests it was made for.
 
-**Branch `ci-linux` is on `main` and pushed**, and its three causes no longer fail there. Its commits:
-- `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
-- `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
-- `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
-  too. The new test in `runText.styles.browser.test.tsx` fails on the old code. The committed formula passed on the fleet and on CI.
+**Reproducing on Linux:** on studio, `W=5 ~/weasel-ci-linux/tryw.sh <name> [test files…]` applies `patches/<name>.diff` (a diff from `99ce4696d6`, the container's
+`main`) in the container `wl` and runs the browser project; one at a time, as each resets the checkout. `wl` and the `weasel-linux` volume can go now that CI passes.
 
-**Left, and what is known of each. None has a tested fix; all need Linux:**
-- `packages/ui/src/components/Slider/paintGradientCurve.browser.test.tsx` (4 tests): at a corner, a translucent band is laid
-  twice along the bisector. Likely cause, not tested: each leg's mask is cut with a `clipPath` polygon, and software raster
-  does not antialias that edge, so pixels centered on it count on both sides. An idea: cut with antialiased polygons drawn in
-  the mask, one nested mask per corner. If right, it is a product bug for anyone without a GPU.
-- `packages/theme/src/codeFace.browser.test.ts` (2 tests): some glyphs of the code face are not 50 px wide at 100 px, and which
-  ones changes with weight. Suspected, not tested: font hinting in headless Chromium on Linux (`--font-render-hinting=none`).
-- `apps/theme-editor/src/PaletteLab.narrow.browser.test.tsx` and `packages/ui/src/components/Menu/MenuColorValue.browser.test.tsx`:
-  a ResizeObserver loop. Neither loads the bundled fonts. KeyBank's loop on 2026-12-24 also needed DejaVu Sans and was a product
-  bug, so find the loop before loading fonts to quiet it. PaletteLab's page goes from 591 to 563 px tall as it loops.
-- `packages/forge/src/shell/captureShadow.browser.test.ts`: a copied button is 1/64 px narrower than the live one.
-- `packages/forge/src/shell/captureReplaced.browser.test.ts` passed in run 52335051315; it had drawn a paused video white after a seek.
-  Both forge tests came in with scour 2244 on 2026-12-27.
+## `blits-three` is done and waits on a blits release (2026-12-29, msb account)
 
-**An `onto do` log goes outside the tree:** one written inside it changes during the upload, and the node refuses it with a hash mismatch.
-
-**Reproducing on Linux:** `~/.local/state/weasel-ci-linux/` holds `run.sh`, `dejavu.sh`, and `fonts.conf`, for the
-`mcr.microsoft.com/playwright:v1.65.1-noble` image with a `weasel-linux` volume at `/work`, the repository at `/src`, and the
-scripts and `fonts.conf` at the root. That image and volume are on this Mac, whose load average was over 300, so it was not
-run here. Studio has Docker Desktop installed with its daemon off; teitou has none. **Waiting on Mike:** start Docker on
-studio, or let GitHub CI run it.
+Its `docs/HANDOFF.md` says what is next. The release is Mike's, and must hold blits `018f797e0`, on blits' local `main`. The branch is checked out in
+`~/src/weasel-blits-test`; `.worktrees/blits-three` was deleted on 2026-12-28 about midnight, by what is not known. It retires three TODO entries when it lands.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 

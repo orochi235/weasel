@@ -9,14 +9,14 @@ const words = (...ws: number[]): Uint8Array => {
 };
 
 /** A face whose glyph 1 is `record`, glyph 0 empty, with long `loca` offsets. */
-function faceOf(record: Uint8Array): ArrayBuffer {
+function faceOf(record: Uint8Array, end = record.byteLength, glyphCount = 2): ArrayBuffer {
   const head = new Uint8Array(54);
   new DataView(head.buffer).setInt16(50, 1);
-  const maxp = words(1, 0, 2);
+  const maxp = words(1, 0, glyphCount);
   const glyf = new Uint8Array((record.byteLength + 3) & ~3);
   glyf.set(record);
-  const loca = new Uint8Array(12);
-  new DataView(loca.buffer).setUint32(8, record.byteLength);
+  const loca = new Uint8Array((glyphCount + 1) * 4);
+  new DataView(loca.buffer).setUint32(8, end);
   return writeSfnt(new Map([['glyf', glyf], ['head', head], ['loca', loca], ['maxp', maxp]]));
 }
 
@@ -37,4 +37,12 @@ describe('readGlyphs', () => {
     expect(readGlyphs(faceOf(words(0xffff, ...HEADER, 0x0120, 0, 0, 0, 0, 0)))!.read(1)).toBeNull();
     expect(readGlyphs(faceOf(words(0xffff, ...HEADER, 0x0120, 0, 0, 0, 0, 0, 0)))!.read(1)).toMatchObject({ kind: 'composite' });
   });
+});
+
+it('clips only the final loca end offset to glyf', () => {
+  const glyph = words(1, 2, 0, 2, 0, 0, 0, 0x0701, 0x0100);
+  const interior = readGlyphs(faceOf(glyph, 100, 3))!;
+  expect(interior.read(1)).toBeNull();
+  expect(interior.boundsOf(1).xMin).toBe(0);
+  expect(readGlyphs(faceOf(glyph, 100))!.read(1)).toMatchObject({ kind: 'simple' });
 });

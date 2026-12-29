@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { normalizeZoom } from '@weasel-js/geom';
-import { createLoupeModel, type LoupeMode, type LoupeSurface } from './model';
+import { createLoupeModel, type LoupeAimMode, type LoupeMode, type LoupeSurface } from './model';
 import { loupeSourcePoint, type LoupePoint, type LoupeRect } from './geometry';
 import { coord, factor, lensRect, point, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -22,6 +22,7 @@ interface World {
   /** The lens covers points with `x` in this range. */
   covered: [number, number] | null;
   palette: number;
+  pan: number;
   lens: Lens;
 }
 
@@ -39,6 +40,8 @@ const coversAt = (w: World, p: LoupePoint) => w.covered !== null && p.x >= w.cov
 
 type Op =
   | { op: 'aim'; p: LoupePoint }
+  | { op: 'aimMode'; mode: LoupeAimMode }
+  | { op: 'pan'; x: number }
   | { op: 'pick'; p?: LoupePoint }
   | { op: 'factor'; f: number }
   | { op: 'mode'; mode: LoupeMode }
@@ -51,10 +54,13 @@ type Op =
   | { op: 'gone' }
   | { op: 'dispose' };
 
+const aimMode = fc.constantFrom<LoupeAimMode>('follow', 'pinned', 'glass');
 const near = fc.record({ x: coord(400), y: coord(400) });
 const opArb: fc.Arbitrary<Op> = fc.oneof(
+  { weight: 10, arbitrary: aimMode.map((mode) => ({ op: 'aimMode' as const, mode })) },
+  { weight: 10, arbitrary: coord(400).map((x) => ({ op: 'pan' as const, x })) },
   { weight: 30, arbitrary: near.map((p) => ({ op: 'aim' as const, p })) },
-  { weight: 15, arbitrary: fc.option(fc.oneof(near, point), { nil: undefined }).map((p) => ({ op: 'pick' as const, ...(p ? { p } : {}) })) },
+  { weight: 15, arbitrary: fc.option(fc.oneof(near, point), { nil: undefined, freq: 2 }).map((p) => ({ op: 'pick' as const, ...(p ? { p } : {}) })) },
   { weight: 10, arbitrary: fc.oneof(factor, fc.constantFrom(0, -1, Infinity, NaN, 8)).map((f) => ({ op: 'factor' as const, f })) },
   { weight: 5, arbitrary: fc.constantFrom<LoupeMode>('vector', 'pixel').map((mode) => ({ op: 'mode' as const, mode })) },
   { weight: 10, arbitrary: fc.constant({ op: 'resample' as const }) },
@@ -75,9 +81,9 @@ const bounds = fc.option(fc.tuple(fc.double({ min: 0.5, max: 8, noNaN: true }), 
 describe('createLoupeModel', () => {
   it('holds what a model of it holds through any run of aims, picks, writes, and surface changes', async () => {
     const seen = tally();
-    await fc.assert(fc.property(fc.boolean(), fc.option(factor, { nil: undefined }), bounds, fc.array(opArb, { minLength: 15, maxLength: 40 }),
-      (framed, initial, range, ops) => {
-        const world: World = { hidden: false, gone: false, covered: null, palette: 0, lens: { x: 0, y: 0, width: 100, height: 100 } };
+    await fc.assert(fc.property(fc.boolean(), aimMode, fc.option(factor, { nil: undefined }), bounds, fc.array(opArb, { minLength: 15, maxLength: 40 }),
+      (framed, initialAimMode, initial, range, ops) => {
+        const world: World = { hidden: false, gone: false, covered: null, palette: 0, pan: 0, lens: { x: 0, y: 0, width: 100, height: 100 } };
         const frameFns = new Set<() => void>();
         const bad: LoupePoint[] = [];
         let redraws = 0;
@@ -86,6 +92,10 @@ describe('createLoupeModel', () => {
           inLens: (p) => world.lens !== null && inBox(world.lens, p),
           covers: (p) => coversAt(world, p),
           sample: (p) => { if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) bad.push(p); return colorAt(world, p); },
+          content: {
+            worldAt: (p) => ({ x: p.x - world.pan, y: p.y }),
+            pointFor: (p) => ({ x: p.x + world.pan, y: p.y }),
+          },
           hidden: () => world.hidden,
           gone: () => world.gone,
           changed: () => { redraws++; },
@@ -95,18 +105,30 @@ describe('createLoupeModel', () => {
         const picks: string[] = [];
         let disposals = 0;
         const loupe = createLoupeModel({
-          surface, ...(initial !== undefined ? { factor: initial } : {}), ...range,
+          surface, aimMode: initialAimMode, ...(initial !== undefined ? { factor: initial } : {}), ...range,
           onColorChange: (hex) => colors.push(hex), onPick: (hex) => picks.push(hex), onDispose: () => { disposals++; },
         });
 
         const clamp = (n: number) => normalizeZoom(Math.min(range?.maxFactor ?? Infinity, Math.max(range?.minFactor ?? -Infinity, normalizeZoom(n))));
         const m = {
           aim: { x: 0, y: 0 } as LoupePoint, factor: clamp(initial ?? 8), mode: 'vector' as LoupeMode,
-          color: null as string | null, disposed: false, unsampled: false, colors: [] as (string | null)[], picks: [] as string[],
+          color: null as string | null, disposed: false, unsampled: initialAimMode !== 'follow', colors: [] as (string | null)[], picks: [] as string[],
           redraws: 0, disposals: 0,
         };
+        let currentAimMode = initialAimMode;
+        let pinX = 0;
+        let sampled: LoupePoint | undefined;
+        const locateAim = () => {
+          if (currentAimMode === 'pinned') m.aim = { x: pinX + world.pan, y: m.aim.y };
+          if (currentAimMode === 'glass' && world.lens) {
+            const { x, y, width, height } = world.lens;
+            m.aim = { x: x + width / 2, y: y + height / 2 };
+          }
+        };
+        const due = () => m.unsampled || (sampled !== undefined && (m.aim.x !== sampled.x || m.aim.y !== sampled.y));
         const sampleAim = () => {
           if (world.hidden || coversAt(world, m.aim)) { seen.count('aim blind'); return false; }
+          sampled = m.aim;
           const hex = colorAt(world, m.aim);
           if (hex === m.color) return true;
           m.color = hex;
@@ -120,10 +142,12 @@ describe('createLoupeModel', () => {
           if (framed) expect(frameFns.size).toBe(0);
         };
 
+        locateAim();
+        if (!framed && m.unsampled && sampleAim()) m.unsampled = false;
         for (const o of ops) {
           seen.count(o.op);
-          if (!framed && !m.disposed && !world.gone && m.unsampled &&
-            (o.op === 'aim' || o.op === 'pick' || o.op === 'factor' || o.op === 'mode' || o.op === 'resample')) {
+          if (!framed && !m.disposed && !world.gone && due() &&
+            (o.op === 'aim' || o.op === 'pick' || o.op === 'factor' || o.op === 'mode' || o.op === 'aimMode' || o.op === 'resample')) {
             if (sampleAim()) m.unsampled = false;
           }
           switch (o.op) {
@@ -131,11 +155,22 @@ describe('createLoupeModel', () => {
               loupe.aimAt(o.p);
               if (m.disposed) break;
               if (world.gone) { teardown(); break; }
-              if (world.hidden || coversAt(world, o.p)) { seen.count('aim ignored'); break; }
+              if (currentAimMode !== 'follow' || world.hidden || coversAt(world, o.p)) { seen.count('aim ignored'); break; }
               m.aim = o.p;
               m.unsampled = framed || !sampleAim();
               m.redraws++;
               break;
+            case 'aimMode':
+              loupe.setAimMode(o.mode);
+              if (!m.disposed && world.gone) teardown();
+              if (m.disposed || currentAimMode === o.mode) break;
+              currentAimMode = o.mode;
+              if (o.mode === 'pinned') pinX = m.aim.x - world.pan;
+              locateAim();
+              m.unsampled = framed || !sampleAim();
+              m.redraws++;
+              break;
+            case 'pan': world.pan = o.x; break;
             case 'pick': {
               const got = loupe.pick(o.p);
               let want: string | null;
@@ -173,13 +208,18 @@ describe('createLoupeModel', () => {
               if (!m.disposed && world.gone) teardown();
               if (m.disposed) break;
               // Hidden, the lens reads nothing, so the color it had is forgotten.
-              if (world.hidden) { if (m.color !== null) { m.color = null; m.colors.push(null); } break; }
+              if (world.hidden) {
+                m.unsampled ||= sampled !== undefined;
+                sampled = undefined;
+                if (m.color !== null) { m.color = null; m.colors.push(null); }
+                break;
+              }
               if (sampleAim()) m.unsampled = false;
               break;
             case 'frame':
               for (const fn of [...frameFns]) fn();
               if (framed && !m.disposed && world.gone) teardown();
-              if (framed && !m.disposed && m.unsampled && sampleAim()) { m.unsampled = false; seen.count('landed'); }
+              if (framed && !m.disposed && due() && sampleAim()) { m.unsampled = false; seen.count('landed'); }
               break;
             case 'hide': world.hidden = o.hidden; break;
             case 'cover': world.covered = o.covered; break;
@@ -188,7 +228,9 @@ describe('createLoupeModel', () => {
             case 'gone': world.gone = true; break;
             case 'dispose': loupe.dispose(); teardown(); break;
           }
+          locateAim();
           expect(loupe.aim).toEqual(m.aim);
+          expect(loupe.aimMode).toBe(currentAimMode);
           expect(loupe.factor).toBe(m.factor);
           expect(Number.isFinite(loupe.factor) && loupe.factor > 0).toBe(true);
           expect(loupe.mode).toBe(m.mode);
