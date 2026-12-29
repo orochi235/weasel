@@ -11052,6 +11052,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2200): a font whose default LangSys tables name a `kern` feature that
   lists no lookups, as a feature variation can make it, kerns nothing. Reading its legacy `kern` table, as for a font
   with no `kern` feature, was the alternative (`font.outline.tables~b1` D22, D29).
+- 2026-12-28 (the ruling's direction, scour fix 2437): a default LangSys with an empty kern feature disables
+  kerning for its script even when other scripts have live lookups. The first non-Common, non-Inherited character
+  identifies the pair's script. An empty DFLT feature applies the same rule to scripts absent from the ScriptList.
+  Two shared characters retain the lookup order and fall-through (D35).
+
 - 2026-12-27 (the ruling's direction, scour fix 2200): a GPOS pair subtable whose header sizes a PairSet list or class
   matrix past the end of the table is passed over whole, the pairs that could be read included, and a font with no other
   is kerned by its legacy `kern` table (`font.outline.tables~b1` D24).
@@ -11060,6 +11065,20 @@ Calls the lanes made without a ruling:
   length. A font that understates that length, which other readers may open, is refused too; none of the 884 `cmap` tables
   in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
 - 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): a PairPos subtable with a cut Coverage or ClassDef array, or
+  with no readable PairSet in format 1, is passed over. An empty PairSet is readable, and complete records before a
+  cut PairSet record still apply (D36, D42, D44).
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): the outline parser refuses a CFF2 table whose FDSelect
+  fails to cover every glyph in order or names a Font DICT outside its FDArray (D40).
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): CFF2 variation store headers, regions, and data records
+  must fit inside the store's declared length. Bytes after the store cannot complete a cut record (D37).
+
+- 2026-12-28 (the ruling's direction, scour fix 2437): an embedding states the OS/2 cap height when present and
+  nonzero. Otherwise it measures the top of capital H at the face's coordinates, or uses ascent if that outline
+  is missing, unreadable, or empty. Optional face metrics continue to report the stated cap height (D38).
 
 ## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
 

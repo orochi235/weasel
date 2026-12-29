@@ -178,7 +178,15 @@ export function kernTable(pairs: readonly [number, number, number][]): Uint8Arra
   v.setUint16(4 + 2, 14 + pairs.length * 6);
   v.setUint16(4 + 4, 0x0001);
   v.setUint16(4 + 6, pairs.length);
-  pairs.forEach(([l, r, value], i) => {
+  if (pairs.length > 0) {
+    const entrySelector = Math.floor(Math.log2(pairs.length));
+    const searchRange = 6 * 2 ** entrySelector;
+    v.setUint16(12, searchRange);
+    v.setUint16(14, entrySelector);
+    v.setUint16(16, pairs.length * 6 - searchRange);
+  }
+  const sorted = [...pairs].sort(([l, r], [otherL, otherR]) => l - otherL || r - otherR);
+  sorted.forEach(([l, r, value], i) => {
     v.setUint16(18 + i * 6, l);
     v.setUint16(18 + i * 6 + 2, r);
     v.setInt16(18 + i * 6 + 4, value);

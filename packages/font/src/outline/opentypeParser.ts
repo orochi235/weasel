@@ -134,9 +134,17 @@ function createOutlineFace(
   const stored = longMetrics(sfnt, 'hmtx', 'hhea');
   const advanceOf = (index: number): number | null => (instance ? instance.advanceOf(index)
     : stored ? stored(index)?.advance ?? null : advanceWidthOf(font, index));
+  const glyphPath = (index: number): PathData => {
+    const path = instance?.glyf ? glyfPath(instance.glyf, index, upem, Path)
+      : cff2 ? cff2Path(cff2, index, upem, Path) : emPath(font.glyphs.get(index));
+    // A damaged CFF charstring can leave coordinates missing from its operand stack.
+    if (!path.commands.every(finiteCommand)) throw new Error('its outline holds a coordinate that is not a finite number');
+    return path;
+  };
   const embedded = {
     unitsPerEm: upem, tables: font.tables as unknown, ascent: ascender, descent: descender, glyphIndexOf,
     advanceOfGlyph: (gid: number) => advanceOf(gid) ?? 0,
+    glyphHeight: (gid: number) => glyphHeight(glyphPath, gid, upem),
   };
   const embedding = !isSfnt(sfnt) ? null
     : !instance ? () => embeddingOf(embedded, sfnt)
@@ -155,22 +163,28 @@ function createOutlineFace(
     kernOf(left: number, right: number): number {
       const l = glyphIndexOf(left);
       const r = glyphIndexOf(right);
-      return l && r ? kern(l, r) / upem : 0;
+      return l && r ? kern(l, r, left, right) / upem : 0;
     },
     glyphD(cp: number): string | null {
       const index = glyphIndexOf(cp);
       if (!index) return null;
       // Unoptimized: opentype.js's optimizer drops a contour's last line when it ends within one *unit* of the
       // start, and at one unit per em that is every last line; a CFF contour, which closes implicitly, loses a vertex.
-      const path = instance?.glyf ? glyfPath(instance.glyf, index, upem, Path)
-        : cff2 ? cff2Path(cff2, index, upem, Path) : emPath(font.glyphs.get(index));
-      // A damaged CFF charstring reads past its operand stack, and opentype.js writes the coordinates it lacks as NaN.
-      if (!path.commands.every(finiteCommand)) throw new Error('its outline holds a coordinate that is not a finite number');
-      const d = path.toPathData({ decimalPlaces: OUTLINE_PRECISION, optimize: false, flipY: false });
+      const d = glyphPath(index).toPathData({ decimalPlaces: OUTLINE_PRECISION, optimize: false, flipY: false });
       // A glyph with no contours (a space) serializes to the empty string.
       return d.length > 0 ? d : null;
     },
   };
+}
+
+function glyphHeight(pathOf: (gid: number) => PathData, gid: number, upem: number): number | null {
+  try {
+    const path = pathOf(gid);
+    if (!path.commands.some(({ type }) => type === 'L' || type === 'Q' || type === 'C')) return null;
+    return -path.getBoundingBox().y1 * upem;
+  } catch {
+    return null;
+  }
 }
 
 /** A glyph's advance in font units as opentype.js states it, for a font with no `hmtx` to read it from; `null` when
@@ -187,6 +201,7 @@ function advanceWidthOf(font: OpenTypeFont, index: number): number | null {
 /** opentype.js 2's `toPathData`, which the 1.x typings declare as taking only a precision. */
 interface PathData {
   commands: readonly Record<string, unknown>[];
+  getBoundingBox(): { y1: number };
   toPathData(options: { decimalPlaces: number; optimize: boolean; flipY: boolean }): string;
 }
 

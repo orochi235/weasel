@@ -74,7 +74,7 @@ function exactMetrics(data: Baked, file: string): void {
   const kernings: { first: number; second: number; amount: number }[] = [];
   for (const a of glyphs) {
     for (const b of glyphs) {
-      const amount = kern(a.g.index, b.g.index);
+      const amount = kern(a.g.index, b.g.index, a.c.id, b.c.id);
       if (amount !== 0) kernings.push({ first: a.c.id, second: b.c.id, amount: round(amount * scale) });
     }
   }

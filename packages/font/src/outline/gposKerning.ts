@@ -1,5 +1,6 @@
 import { isPairPos, pairValue } from './gposPairValue.ts';
 import { featureLookupSets, layoutSubtables, tag, type LayoutLookup } from './layoutLookups.ts';
+import { scriptDisablesKerning } from './kerningScripts.ts';
 import { inRange } from './variation/inRange.ts';
 
 /**
@@ -23,7 +24,7 @@ import { inRange } from './variation/inRange.ts';
 const PAIR_MEMO_LIMIT = 4096;
 
 /** Kerning between two glyph ids, in font units; negative pulls them together. */
-export type PairKerning = (left: number, right: number) => number;
+export type PairKerning = (left: number, right: number, leftCodePoint?: number, rightCodePoint?: number) => number;
 
 /**
  * Kerning from the legacy `kern` table alone, for a font {@link gposPairKerning} answers `null` for. opentype.js's own
@@ -66,8 +67,9 @@ function readPairKerning(
   if (!v || v.byteLength < 10) return null;
   const lookupList = v.getUint16(8);
   const spend = workBudget(sfnt.byteLength);
-  const indexSets = featureLookupSets(v, 'kern', coords, spend);
-  if (indexSets === undefined) return null;
+  const features = featureLookupSets(v, 'kern', coords, spend);
+  if (!features) return null;
+  const { sets: indexSets, disabledScripts, scripts } = features;
   if (indexSets === null) return () => 0;
 
   const gdef = tableView(sfnt, 'GDEF');
@@ -87,7 +89,9 @@ function readPairKerning(
   if (lookupSets.length === 0) return null;
 
   const memo = new Map<number, number>();
-  return (left, right) => {
+  const disabled = disabledScripts.size === 0 ? null : scriptDisablesKerning(disabledScripts, scripts);
+  return (left, right, leftCodePoint, rightCodePoint) => {
+    if (disabled?.(leftCodePoint, rightCodePoint)) return 0;
     const key = left * 0x10000 + right;
     const hit = memo.get(key);
     if (hit !== undefined) return hit;

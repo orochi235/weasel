@@ -49,7 +49,7 @@ function readRequired(
 ): ((gid: number) => number) | null {
   if (v.getUint16(0) !== 1) return null;
   const lookupList = v.getUint16(8);
-  const sets = featureLookupSets(v, 'rvrn', coords, spend);
+  const sets = featureLookupSets(v, 'rvrn', coords, spend)?.sets;
   if (!sets?.length) return null;
   const byIndex = new Map<number, LayoutLookup>();
   const byOffset = new Map<number, LayoutLookup>();

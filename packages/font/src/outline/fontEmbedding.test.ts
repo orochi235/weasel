@@ -86,6 +86,14 @@ function tableOffset(bytes: ArrayBuffer, tag: string): number {
 afterEach(() => _resetFontOutlinesForTests());
 
 describe('fontEmbedding', () => {
+  it('measures the capital H when OS/2 has no cap height', async () => {
+    const bytes = interBytes();
+    new DataView(bytes).setUint16(tableOffset(bytes, 'OS/2'), 1);
+    const face = await createOpenTypeParser()(bytes);
+    expect(face.faceMetrics?.capHeight).toBeUndefined();
+    expect(face.embedding!().capHeight).toBe(1490);
+  });
+
   it('answers the registered TrueType face with its glyph map', async () => {
     registerFontOutlines('emb-inter', {}, interBytes());
     const e = (await fontEmbedding('emb-inter', 400, 'normal'))!;

@@ -2,9 +2,15 @@ import { classOf, coverageIndex } from './gposPairValue.ts';
 import { substitutionAt } from './variation/featureSubstitution.ts';
 import { inRange } from './variation/inRange.ts';
 
+interface FeatureLookups {
+  sets: number[][] | null;
+  disabledScripts: ReadonlySet<string>;
+  scripts: readonly ScriptEntry[];
+}
+
 export function featureLookupSets(
   v: DataView, featureTag: string, coords: readonly number[] | undefined, spend: (steps: number) => void,
-): number[][] | null | undefined {
+): FeatureLookups | undefined {
   const featureList = v.getUint16(6);
   const swaps = inRange(() => {
     const variations = v.getUint32(0) === 0x00010001 ? v.getUint32(10) : 0;
@@ -44,8 +50,10 @@ export function featureLookupSets(
  */
 function lookupIndexSets(
   v: DataView, features: Map<number, number[]>, spend: (steps: number) => void,
-): number[][] | null {
+): FeatureLookups {
   const scripts = scriptsOf(v, spend);
+  const disabledScripts = new Set<string>();
+  const result = (sets: number[][] | null): FeatureLookups => ({ sets, disabledScripts, scripts });
   const featuresAt = (at: number): number[] => inRange(() => {
     const indexes: number[] = [];
     const required = v.getUint16(at + 2);
@@ -59,11 +67,15 @@ function lookupIndexSets(
 
   const sets: number[][] = [];
   const seen = new Set<string>();
-  const langSysSeen = new Set<number>();
+  const langSysSeen = new Map<number, boolean>();
   let named = false;
-  for (const { defaultAt } of scripts) {
-    if (defaultAt === null || langSysSeen.has(defaultAt)) continue;
-    langSysSeen.add(defaultAt);
+  for (const { defaultAt, tags } of scripts) {
+    if (defaultAt === null) continue;
+    const disabled = langSysSeen.get(defaultAt);
+    if (disabled !== undefined) {
+      if (disabled) for (const name of tags) disabledScripts.add(name);
+      continue;
+    }
     const lookups = new Set<number>();
     const selected = featuresAt(defaultAt).filter((f) => features.has(f));
     if (selected.length > 0) named = true;
@@ -71,6 +83,9 @@ function lookupIndexSets(
       spend(indexes.length);
       for (const l of indexes) lookups.add(l);
     }
+    const isDisabled = selected.length > 0 && lookups.size === 0;
+    langSysSeen.set(defaultAt, isDisabled);
+    if (isDisabled) for (const name of tags) disabledScripts.add(name);
     if (lookups.size === 0) continue;
     const set = [...lookups].sort((a, b) => a - b);
     const key = set.join(',');
@@ -78,22 +93,23 @@ function lookupIndexSets(
     seen.add(key);
     sets.push(set);
   }
-  if (sets.length > 0) return sets;
-  if (named) return null;
+  if (sets.length > 0) return result(sets);
+  if (named) return result(null);
   for (const { languagesAt } of scripts) {
     for (const at of languagesAt) {
       if (langSysSeen.has(at)) continue;
-      langSysSeen.add(at);
-      if (featuresAt(at).some((f) => features.has(f))) return [];
+      langSysSeen.set(at, false);
+      if (featuresAt(at).some((f) => features.has(f))) return result([]);
     }
   }
   const all = new Set<number>();
   for (const indexes of new Set(features.values())) for (const l of indexes) all.add(l);
-  return all.size > 0 ? [[...all].sort((a, b) => a - b)] : null;
+  return result(all.size > 0 ? [[...all].sort((a, b) => a - b)] : null);
 }
 
 interface ScriptEntry {
   rank: number;
+  tags: Set<string>;
   /** The LangSys text in no particular language takes, or `null` when the script has none. */
   defaultAt: number | null;
   languagesAt: number[];
@@ -114,9 +130,11 @@ function scriptsOf(v: DataView, spend: (steps: number) => void): ScriptEntry[] {
       inRange(() => {
         const rec = scriptList + 2 + i * 6;
         const script = scriptList + v.getUint16(rec + 4);
-        const rank = rankOf(tag(v, rec));
+        const name = tag(v, rec);
+        const rank = rankOf(name);
         const known = scripts.get(script);
         if (known) {
+          known.tags.add(name);
           known.rank = Math.min(known.rank, rank);
           return;
         }
@@ -132,7 +150,7 @@ function scriptsOf(v: DataView, spend: (steps: number) => void): ScriptEntry[] {
           if (defaultAt === null && tag(v, langSysRec) === 'dflt') defaultAt = at;
           else languagesAt.push(at);
         }
-        scripts.set(script, { rank, defaultAt, languagesAt });
+        scripts.set(script, { rank, tags: new Set([name]), defaultAt, languagesAt });
       });
     }
   });
@@ -151,7 +169,7 @@ export interface LayoutLookup {
  */
 export function layoutSubtables(
   v: DataView, lookupList: number, index: number, walked: Map<number, LayoutLookup>, spend: (steps: number) => void,
-  gdef: DataView | null, wanted: number, extension: number, readable: (v: DataView, sub: number) => boolean,
+  gdef: DataView | null, wanted: number, extension: number, readable: (v: DataView, sub: number, spend: (steps: number) => void) => boolean,
 ): LayoutLookup {
   let subtables: LayoutLookup = { offsets: [] };
   inRange(() => {
@@ -175,11 +193,11 @@ export function layoutSubtables(
       let subType = type;
       // opentype.js reads no extension's header, so a font it accepts can point one past its end.
       if (type === extension) {
-        if (sub + 8 > v.byteLength) continue;
+        if (sub + 8 > v.byteLength || v.getUint16(sub) !== 1) continue;
         subType = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }
-      if (subType === wanted && readable(v, sub)) subtables.offsets.push(sub);
+      if (subType === wanted && readable(v, sub, spend)) subtables.offsets.push(sub);
     }
   });
   return subtables;
