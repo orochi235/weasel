@@ -80,7 +80,7 @@ within reach at the combined `δ` — and ranks the combinations by these keys, 
 2. **Codimension within `H`.** A point beats a line, and a line beats nothing. Two lines through
    different probes combine, which is how x aligns to one shape while y aligns to another.
 3. **Screen displacement**, smaller first: the largest distance any member's probe moves from
-   where `δ₀`, held to `H`, put it. Distances within `1e-9` px count as equal.
+   where `δ₀`, held to `H`, put it. Distances within `1e-9` px of the least displacement count as equal.
 4. **Order.** Candidates are numbered in source order, then in the order each source yields them,
    and the combination whose lowest numbers come first wins.
 

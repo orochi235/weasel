@@ -55,3 +55,15 @@ describe('resolveSnap ranking past codimension', () => {
     expect(resolveSnap(problem([...lines(24), far])).codim).toBe(1);
   });
 });
+
+it('measures an order tie from the nearest displacement in every traversal order', () => {
+  const probes = [origin, ...['p', 'q'].map((id) => ({ ...origin, id }))];
+  const choices = probes.map(({ id }, i) => cand(point(3 + i * 0.8e-9, 0), 2 - i, { probe: id }));
+  for (const a of choices) {
+    for (const b of choices.filter((c) => c !== a)) {
+      const permuted = [a, b, choices.find((c) => c !== a && c !== b)!];
+      expect(resolveSnap(problem(permuted, { probes })).members[0]).toBe(choices[1]);
+      expect(resolveSnap(problem(permuted.map((c) => ({ ...c, probe: 'o' })), { poolSize: 1 })).members[0]?.order).toBe(1);
+    }
+  }
+});

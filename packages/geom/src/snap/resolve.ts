@@ -209,9 +209,17 @@ export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   }
   const out: Live<M>[] = [];
   for (const list of byProbe.values()) {
-    list.sort((a, b) => (Math.abs(a.px - b.px) > SAME_PX ? a.px - b.px : a.c.order - b.c.order));
-    const taken = { target: 0, fallback: 0 };
-    for (const l of list) if (l.c.required || taken[l.c.tier]++ < size) out.push(l);
+    out.push(...list.filter((l) => l.c.required));
+    for (const tier of ['target', 'fallback'] as const) {
+      const ordinary = list.filter(({ c }) => !c.required && c.tier === tier).sort((a, b) => a.px - b.px);
+      for (let first = 0; first < Math.min(size, ordinary.length);) {
+        let end = first + 1;
+        while (end < ordinary.length && ordinary[end]!.px <= ordinary[first]!.px + SAME_PX) end++;
+        const tied = ordinary.slice(first, end).sort((a, b) => a.c.order - b.c.order);
+        out.push(...tied.slice(0, size - first));
+        first = end;
+      }
+    }
   }
   return out;
 }
@@ -223,12 +231,29 @@ function compareOrders<M>(a: Live<M>[], b: Live<M>[]): number {
   return oa.length - ob.length;
 }
 
-/** Negative when `a` ranks ahead of `b`. */
-function compareCombos<M>(a: Combo<M>, b: Combo<M>): number {
-  if (a.targetCodim !== b.targetCodim) return b.targetCodim - a.targetCodim;
-  if (a.codim !== b.codim) return b.codim - a.codim;
-  if (Math.abs(a.px - b.px) > SAME_PX) return a.px - b.px;
-  return compareOrders(a.members, b.members);
+/** The closest combinations of the best codimension, tied relative to the least displacement. */
+function comboRanking<M>(initial: Combo<M>[] = []) {
+  let tied = initial;
+  let least = initial[0]?.px ?? Infinity;
+  return {
+    add(c: Combo<M>) {
+      const held = tied[0];
+      const rank = held ? c.targetCodim - held.targetCodim || c.codim - held.codim : 1;
+      if (rank < 0) return;
+      if (rank > 0) {
+        tied = [c];
+        least = c.px;
+      } else if (c.px <= least + SAME_PX) {
+        if (c.px < least) {
+          least = c.px;
+          tied = tied.filter((a) => a.px <= least + SAME_PX);
+        }
+        tied.push(c);
+      }
+    },
+    best: () => tied.reduce<Combo<M> | null>((best, c) =>
+      !best || compareOrders(c.members, best.members) < 0 ? c : best, null),
+  };
 }
 
 const hasRequired = <M>(members: readonly Live<M>[]): boolean => members.some((l) => l.c.required);
@@ -307,24 +332,22 @@ function prune<M>(
 /** The best combination; when any can include a required candidate, the best of those. */
 function search<M>(candidates: Live<M>[], root: Combo<M>, m: Measure): Combo<M> {
   const anyRequired = hasRequired(candidates);
-  const best: { any: Combo<M>; required: Combo<M> | null } = { any: root, required: null };
-  const consider = (c: Combo<M>) => {
-    if (compareCombos(c, best.any) < 0) best.any = c;
-    if (hasRequired(c.members) && (!best.required || compareCombos(c, best.required) < 0)) {
-      best.required = c;
-    }
-  };
+  const any = comboRanking([root]);
+  const required = comboRanking<M>();
   const visit = (start: number, parent: Combo<M>) => {
     for (let i = start; i < candidates.length; i++) {
       const next = extend(parent, candidates[i], root.flat, m);
       if (!next) continue;
-      if (next.held) consider(next);
+      if (next.held) {
+        any.add(next);
+        if (anyRequired && hasRequired(next.members)) required.add(next);
+      }
       // One already a point can still take in a required candidate that point meets.
       if (next.dim > 0 || (anyRequired && !hasRequired(next.members))) visit(i + 1, next);
     }
   };
   visit(0, root);
-  return best.required ?? best.any;
+  return required.best() ?? any.best()!;
 }
 
 /** Every candidate the result meets and has in reach. A target's reach is measured where the winning targets and it
