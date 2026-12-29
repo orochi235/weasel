@@ -3,7 +3,7 @@
  * Pathfinder's `booleansAdapter` here, and path-tools' Create Outlines adapter
  * over the same reads.
  */
-import { renderOrderCompare as compareZ, contentKeysOf, sceneInheritedPaintOf, sceneNodeOutline, storesEdits, pathPaintOf, type PathPaint, drawnPose, leafPath, pieceData, storePiece } from '@weasel-js/core';
+import { renderOrderCompare as compareZ, contentKeysOf, sceneInheritedPaintOf, INHERIT, sceneNodeOutline, storesEdits, pathPaintOf, type PathPaint, drawnPose, leafPath, pieceData, storePiece } from '@weasel-js/core';
 import { pathInPoseBox, pathInWorld, poseFrameOf, type Path } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR, poseDescriptorForNode, type PoseDescriptor, sceneMutators, asNodeId, type Scene, withoutPageStructure, scenePoseFrame } from '@weasel-js/core/engine';
 import type { OperandsDep } from '@weasel-js/core/engine';
@@ -24,8 +24,8 @@ export interface SceneLeafReads {
 export interface ScenePieceOptions {
   /** The paint the piece wears in place of its source's. Absent, it keeps the source's. */
   paint?: PathPaint;
-  /** The parent it goes under. Default the source's. The piece is stored in the source's frame either way, so a
-   *  parent other than the source's must give its children no frame of its own, as a minted envelope group does. */
+  /** The parent it goes under. Default the source's. An uninserted parent is treated as an envelope in the
+   *  source's frame. */
   parent?: string | null;
   /** Whether it keeps the rest of its source's data, less what described the source's geometry or content
    *  (`pieceData`). Default true; false leaves it its path and paint only. */
@@ -41,7 +41,7 @@ function sourceOf(reads: SceneLeafReads, id: string) {
   const frame = scenePoseFrame(sc);
   const g = poseDescriptorForNode(reads.poseDescriptor() ?? AUTO_POSE_DESCRIPTOR, node);
   const drawn = drawnPose(g, frame.world(node.id));
-  return drawn ? { node, path: leafPath(sc, node), drawn, frame } : null;
+  return drawn ? { scene: sc, node, path: leafPath(sc, node), drawn, frame } : null;
 }
 
 function leafOf(reads: SceneLeafReads, id: string) {
@@ -52,25 +52,37 @@ function leafOf(reads: SceneLeafReads, id: string) {
 /**
  * A node holding world-space `path` in place of leaf `sourceId`: the source's layer, kind of pose and frame, and
  * the data `options` says. Not yet in the scene; the caller inserts it. Throws when no leaf stands behind
- * `sourceId`.
+ * `sourceId` or the destination frame cannot store the piece.
  */
 export function createScenePiece(reads: SceneLeafReads, path: Path, sourceId: string, options: ScenePieceOptions = {}) {
   const source = sourceOf(reads, sourceId);
   if (!source) throw new Error(`[sceneLeaves] no leaf behind source ${sourceId}`);
-  const { paint, carry = true } = options;
+  const { scene, node, frame } = source;
+  const { paint, carry = true, parent = node.parent ?? null } = options;
+  const parentId = parent === null ? null : asNodeId(parent);
+  const knownParent = parentId === null || scene.get(parentId) !== undefined;
+  const reparented = knownParent && parentId !== (node.parent ?? null);
   const stored = storePiece(source.drawn, path);
-  const sourceData = (source.node.data ?? {}) as Record<string, unknown>;
+  const pose = reparented ? frame.localUnder(parentId, stored.pose) : frame.local(node.id, stored.pose);
+  if (pose === null) throw new Error(`[sceneLeaves] cannot store piece from ${sourceId} in a singular frame`);
+  const sourceData = (node.data ?? {}) as Record<string, unknown>;
   const { fill, stroke, ...rest } = sourceData;
-  const kept = paint ?? { ...(fill !== undefined ? { fill } : {}), ...(stroke !== undefined ? { stroke } : {}) };
+  const inheritedOf = sceneInheritedPaintOf(scene);
+  const inherited = paint === undefined && reparented ? inheritedOf(node) : undefined;
+  const destination = inherited === undefined ? undefined : inheritedOf({ ...node, parent: parentId });
+  const kept = paint ?? {
+    ...(fill !== undefined ? { fill: fill === INHERIT && inherited?.fill !== destination?.fill ? inherited?.fill : fill } : {}),
+    ...(stroke !== undefined ? { stroke: stroke === INHERIT && inherited?.stroke !== destination?.stroke ? inherited?.stroke : stroke } : {}),
+  };
   const data = carry
-    ? pieceData({ ...rest, ...kept, path: stored.path }, contentKeysOf(reads.scene(), sourceId))
+    ? pieceData({ ...rest, ...kept, path: stored.path }, contentKeysOf(scene, sourceId))
     : { ...kept, path: stored.path };
   return {
-    id: reads.scene().mintId(),
+    id: scene.mintId(),
     kind: 'mark' as const,
-    layer: source.node.layer,
-    parent: options.parent !== undefined ? options.parent : source.node.parent ?? null,
-    pose: source.frame.local(asNodeId(sourceId), stored.pose),
+    layer: node.layer,
+    parent,
+    pose,
     data,
   };
 }
