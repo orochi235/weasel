@@ -5,7 +5,7 @@
  */
 import type { Ladder, Rung } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
-import { diagramContainerOf, titleIdOf } from './containers/trait';
+import { diagramContainerOf, findRegionTitle } from './containers/trait';
 import type { DiagramNode } from './types';
 
 /** The device pixels of its longest side each of a diagram container's rungs is drawn from; below `box`, nothing is. */
@@ -37,8 +37,11 @@ export function containerLadder<TPose>(reads: {
       { id: 'box', fromPx: CONTAINER_LADDER_PX.box, children: 'skip' },
       {
         id: 'header', fromPx: CONTAINER_LADDER_PX.header, children: 'skip', paint: reads.header, bounds: reads.headerBounds,
-        // A region can hold thousands, so its title is asked for by name.
-        keeps: (node, children, { get }) => (isRegion(node) ? [titleIdOf(node.id)] : children.filter((id) => isHeaderText(get(id)))),
+        keeps: (node, children, { get }) => {
+          if (!isRegion(node)) return children.filter((id) => isHeaderText(get(id)));
+          const title = findRegionTitle(node.id, children, (id) => id, (id) => get(id)?.data);
+          return title === undefined ? [] : [title];
+        },
       },
       { id: 'full', fromPx: CONTAINER_LADDER_PX.full },
     ],

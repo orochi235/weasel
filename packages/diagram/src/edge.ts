@@ -14,6 +14,7 @@
  * Arrowheads are not here. They are stroke markers, the same
  * `markerStart` / `markerEnd` any other stroke carries.
  */
+import { upgradeRegionTitle } from './containers/trait';
 import {
   PathBuilder,
   polylineFromPoints,
@@ -276,6 +277,6 @@ export function withDiagramRegistry<TPose, TData = unknown, TLayer extends strin
       ...(CONTAINER_LAYOUTS as unknown as NonNullable<SceneRegistry<TPose, TData, TLayer>['layout']>),
       ...registry.layout,
     },
-    upgrades: { [DIAGRAM_CLUSTER_UPGRADE]: upgradeClusterNames, ...registry.upgrades },
+    upgrades: { [DIAGRAM_CLUSTER_UPGRADE]: upgradeClusterNames, 'diagram:regionTitle': upgradeRegionTitle, ...registry.upgrades },
   };
 }

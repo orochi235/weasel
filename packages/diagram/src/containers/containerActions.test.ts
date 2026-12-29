@@ -1,26 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   commitOps, createActionDeps, createDispatcher, createScene, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent, scenePoseFrame, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle,
-  type OngoingInvoker, type RectPose, boundsOfPath, IDENTITY_POSE_COMPOSITION, rotatedRectCorners, type PoseComposition,
+  type OngoingInvoker, type RectPose, boundsOfPath, hitAffordanceRegions, previewLayoutEdit, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, IDENTITY_POSE_COMPOSITION, rotatedRectCorners, type PoseComposition,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
+import { polygonFromPoints } from '@weasel-js/geom';
 import { withDiagramRegistry } from '../edge';
+import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, createReleaseMembersAction, createDiagramContainersContribution } from './containerActions';
-import { diagramCanDropInto } from './canDropInto';
-import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
+import { laneResizeFrame } from './laneResizeFrame';
+import { diagramDropParentAt, diagramCanDropInto } from './canDropInto';
+import { createLaneAffordance, poolLanesOf, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
 
 /** A view at scale 1, for an affordance asked directly. */
 const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
-function pool(opts: { composition?: PoseComposition<RectPose>; at?: Vec2 } = {}) {
+function pool(opts: { fontFamily?: string; composition?: PoseComposition<RectPose>; at?: Vec2 } = {}) {
   const scene = createScene<Record<string, unknown>, 'main', RectPose>({
     systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), ...(opts.composition ? { composition: opts.composition } : {}),
   });
   let n = 0;
   const { x, y } = opts.at ?? { x: 0, y: 0 };
   const built = containerBuild(CONTAINER_STENCILS[1]!, { x, y, width: 480, height: 240 }, {
-    layer: 'main', newId: () => `n${n++}`, ...(opts.composition ? { composition: opts.composition } : {}),
+    layer: 'main', newId: () => `n${n++}`, ...(opts.fontFamily === undefined ? {} : { fontFamily: opts.fontFamily }),
+    ...(opts.composition ? { composition: opts.composition } : {}),
   });
   commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
   const [first, second] = lanesOf(scene as never, built.id) as unknown as [string, string];
@@ -330,6 +334,135 @@ describe('the lane resize action', () => {
     expect(pose(h.scene, h.first)).toMatchObject({ height: 40 });
     expect(pose(h.scene, h.second)).toMatchObject({ y: 40 });
   });
+});
+
+it('preserves an external lane resize during a boundary drag', () => {
+  const h = pool();
+  const world = { x: 200, y: 120 };
+  const payload = { targetId: h.poolId, poolId: h.poolId, laneId: h.first };
+  const ctx = { world, deps: { scene: h.scene }, drag: { start: world, affordance: { payload } } } as unknown as InvocationCtx;
+  const action = createLaneResizeAction({ scene: h.scene as never });
+  const handle = (action.invoker as OngoingInvoker).start(ctx, undefined) as OngoingHandle;
+  commitLaneResizeToScene({ poolId: h.poolId, laneId: h.first, size: 180 }, ctx);
+  const moved = { ...ctx, world: { x: 200, y: 140 } };
+  handle.onMove!(moved);
+  expect(handle.previewIds!()).toBeNull();
+  handle.onEnd!(moved, 'commit');
+  expect(pose(h.scene, h.first).height).toBe(180);
+});
+
+function clickAdd(h: ReturnType<typeof pool>, commitAddLane: (id: string, ctx: InvocationCtx) => void) {
+  const action = createAddLaneAction({ scene: h.scene as never, commitAddLane });
+  const affordance = { payload: { targetId: h.poolId, poolId: h.poolId } };
+  return (action.invoker as ImmediateInvoker).run({ scene: h.scene } as never, {
+    world: { x: 0, y: 0 }, clientX: 0, clientY: 45, affordance,
+  } as never);
+}
+
+it('passes a captured add-lane click when the pool becomes hidden', () => {
+  for (const hide of [(h: ReturnType<typeof pool>) => h.scene.setHidden(h.poolId as NodeId, true),
+    (h: ReturnType<typeof pool>) => h.scene.setLayerVisible('main', false)]) {
+    const h = pool();
+    hide(h);
+    const commit = vi.fn();
+    expect(clickAdd(h, commit)).toBe('pass');
+    expect(commit).not.toHaveBeenCalled();
+  }
+});
+
+it('forwards the add-lane click client coordinates', () => {
+  const h = pool();
+  const commit = vi.fn();
+  clickAdd(h, commit);
+  expect(commit).toHaveBeenCalledWith(h.poolId, expect.objectContaining({ screen: { x: 0, y: 45 } }));
+});
+
+it.each([undefined, 'blueprint'])('keeps the stencil title font in a scene with theme %s', (theme) => {
+  const h = pool({ fontFamily: 'Custom Face' });
+  if (theme !== undefined) h.scene.doc.set(DIAGRAM_THEME_KEY, theme);
+  const added = addLane(h.scene as never, h.poolId, 0);
+  for (const id of [h.poolId, h.first, h.second, added]) {
+    expect(h.scene.get(`${id}/title` as NodeId)?.data).toMatchObject({ style: { fontFamily: 'Custom Face', fontSize: 13 } });
+  }
+});
+
+it('keeps later lane members at their offset under a turned world-pose pool', () => {
+  const h = pool({ composition: IDENTITY_POSE_COMPOSITION });
+  h.scene.setPose(h.poolId as NodeId, { ...pose(h.scene, h.poolId), rotation: Math.PI / 2 });
+  const offset = () => pose(h.scene, 'm').x - pose(h.scene, h.second).x;
+  const before = offset();
+  commitLaneResizeToScene({ poolId: h.poolId, laneId: h.first, size: 150 }, { deps: { scene: h.scene } } as unknown as InvocationCtx);
+  expect(offset()).toBeCloseTo(before);
+});
+
+it.each([
+  ['translation-only', RECT_POSE_COMPOSITION, { x: 0, y: 30 }],
+  ['rigid', RIGID_POSE_COMPOSITION, { x: -30, y: 0 }],
+  ['world-pose', IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose>, { x: 0, y: 30 }],
+] as const)('previews and commits a turned pool under %s composition', (_name, composition, delta) => {
+  const h = pool({ composition });
+  h.scene.setPose(h.poolId as NodeId, { ...pose(h.scene, h.poolId), rotation: Math.PI / 2 });
+  const before = worldOf(h.scene, h.second);
+  const frame = laneResizeFrame(h.scene as never, poolLanesOf(h.scene as never, h.poolId)!, 0, 150);
+  commitLaneResizeToScene({ poolId: h.poolId, laneId: h.first, size: 150 }, { deps: { scene: h.scene } } as unknown as InvocationCtx);
+  const after = worldOf(h.scene, h.second);
+  expect(after.x).toBeCloseTo(before.x + delta.x);
+  expect(after.y).toBeCloseTo(before.y + delta.y);
+  for (const [id, preview] of frame) {
+    const committed = pose(h.scene, id);
+    expect(committed.x).toBeCloseTo(preview.x);
+    expect(committed.y).toBeCloseTo(preview.y);
+    expect(committed.width).toBeCloseTo(preview.width);
+    expect(committed.height).toBeCloseTo(preview.height);
+  }
+  const settled = previewLayoutEdit(h.scene as never, { poses: new Map([[h.poolId as NodeId, pose(h.scene, h.poolId)]]) });
+  expect(settled?.size).toBe(0);
+});
+
+function clippedPool() {
+  const h = pool();
+  const clip = 'clip' as NodeId;
+  h.scene.add({ id: clip, kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 300, height: 160 }, clip: 'outline', data: {} });
+  h.scene.move(h.poolId as NodeId, clip);
+  h.scene.scroll.set(clip, { x: 20, y: 20 });
+  return h;
+}
+
+it('passes over a stencil body clipped by a scrolled ancestor', () => {
+  const h = clippedPool();
+  expect(diagramDropParentAt(h.scene, { x: 350, y: 80 }, null)).toBeNull();
+  expect(diagramDropParentAt(h.scene, { x: 220, y: 80 }, null)).toBe(h.first);
+});
+
+it('cuts lane boundaries and omits the add button under a scrolled clip', () => {
+  const h = clippedPool();
+  const affordance = createLaneAffordance(h.scene as never);
+  const regions = affordance.regions({} as never, AT_ONE);
+  expect(regions.map((r) => r.id)).toEqual([`${h.first}:boundary`]);
+  const shape = regions[0]!.shape as unknown as { path: never };
+  expect(boundsOfPath(shape.path)).toMatchObject({ x: 12, width: 288 });
+  expect(hitAffordanceRegions([affordance], 299, 100, {} as never, AT_ONE)?.regionId).toBe(`${h.first}:boundary`);
+  expect(hitAffordanceRegions([affordance], 301, 100, {} as never, AT_ONE)).toBeNull();
+});
+
+it('intersects a scrolled outline clip with a turned factory clip', () => {
+  const h = clippedPool();
+  const outer = 'outer' as NodeId;
+  h.scene.add({
+    id: outer, kind: 'group', layer: 'main',
+    pose: { x: 0, y: 0, width: 240, height: 240, rotation: Math.PI / 4 },
+    clipFromPose: (pose) => polygonFromPoints(rotatedRectCorners({ ...pose, rotation: pose.rotation ?? 0 })),
+    data: {},
+  });
+  h.scene.move('clip' as NodeId, outer);
+  const affordance = createLaneAffordance(h.scene as never);
+  const regions = affordance.regions({} as never, AT_ONE);
+  const path = (regions.find((r) => r.id === `${h.first}:boundary`)?.shape as unknown as { path: never }).path;
+  const b = boundsOfPath(path);
+  expect(b.width).toBeGreaterThan(0);
+  expect(b.width).toBeLessThan(240);
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  expect(hitAffordanceRegions([affordance], x, y, {} as never, AT_ONE)?.regionId).toBe(`${h.first}:boundary`);
 });
 
 describe('commitLaneResizeToScene', () => {

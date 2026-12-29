@@ -24,7 +24,7 @@ declare module '@weasel-js/routing' {
     'diagram.selectLabelEdge': PressWithMods;
     'diagram.editEdgeLabel': PressAt;
     'diagram.removeWaypoint': PressAt;
-    'diagram.addLane': PressAt;
+    'diagram.addLane': PressAt & Pick<ImmediateParams, 'clientX' | 'clientY'>;
     'diagram.editContainerTitle': ClickAt;
     'diagram.followOffPage': ClickAt;
     'diagram.renameCluster': ClickAt;

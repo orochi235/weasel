@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { commitOps, copyOps, composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type ActionDeps, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, sequenceRootOf, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row, type SequenceData } from '@weasel-js/diagram';
 import { plotRootOf } from '@weasel-js/plot';
 import { documentFromScene } from './fromScene';
@@ -238,6 +238,18 @@ describe('documentFromScene', () => {
     expect(pageOf(scene, 'p1').data.containers).toEqual([
       { id: 'k', role: 'container', label: 'Box', members: ['m'], box: { x: 300, y: 40, width: 220, height: 140 } },
     ]);
+  });
+
+  it.each([
+    { source: 'k', page: 'p1', label: 'Box', lanes: undefined },
+    { source: 'p', page: 'p2', label: 'Pool', lanes: ['One', 'Two'] },
+  ])('exports the duplicated region $label and its titles', ({ source, page, label, lanes }) => {
+    const scene = docScene();
+    const { ops, copies: [id] } = copyOps(scene as never, [source], (_id, node) => ({ pose: node.pose }), 'Duplicate');
+    commitOps({ scene } as unknown as ActionDeps, ops, 'Duplicate');
+    const region = pageOf(scene, page).data.containers!.find((container) => container.id === id);
+    expect(region?.label).toBe(label);
+    expect(region?.lanes?.map((lane) => lane.label)).toEqual(lanes);
   });
 
   it('reads a pool\'s axis, box, and lanes, each lane with its size and members', () => {

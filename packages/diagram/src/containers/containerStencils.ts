@@ -4,22 +4,23 @@
  * members.
  */
 import {
-  RIGID_POSE_COMPOSITION, composesFrames, frameInverts, localizeInScene, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type RectPose,
+  RIGID_POSE_COMPOSITION, frameInverts, heldInFrame, localizeInScene, sameValue, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type PoseComposition, type RectPose,
   type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramLabelOf } from '../labelTrait';
 import type { IconSpec } from '@weasel-js/icons';
-import type { NodeStyle } from '../dataTypes';
+import type { DiagramSceneData, NodeStyle } from '../dataTypes';
 import { diagramThemeOf } from '../theme/resolve';
-import { themeWrites, type ThemedScene } from '../theme/themeWrites';
+import { themeWrites, type ThemedNode, type ThemedScene } from '../theme/themeWrites';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
-import { laneMiddle, MIN_LANE_SIZE, poolHeader, regionAxisOf, stackedLanes } from './laneStack';
+import { laneMiddle, MIN_LANE_SIZE, poolHeader, regionAxisOf } from './laneStack';
 import { firstLaneTitles, firstLanes, poolHolding, regionSpecs, type ContainerBuildOptions } from './regionSpecs';
-import { bodyBox, diagramContainerOf, regionHeaderOf, titleIdOf, type DiagramContainer } from './trait';
-import { EPS } from '@weasel-js/geom';
+import { bodyBox, diagramContainerOf, regionHeaderOf, regionTitleId, type DiagramContainer } from './trait';
 import * as ops from '@weasel-js/core/ops';
 import { buildTurned, clickedPose } from '../uprightBuild';
+import { regionLayoutView } from './regionLayoutView';
+import { layoutEditBlocked } from './layoutLocks';
 
 export type { ContainerBuildOptions };
 
@@ -92,7 +93,7 @@ export function containerBuild<TLayer extends string>(
   const style = regionStyleOf(stencil, opts);
   const build = (pose: RectPose) => [
     ...regionSpecs(stencil.role, axis, pose, title, {
-      id, layer: opts.layer, parent: opts.parent ?? null, ...(style ? { style } : {}),
+      id, layer: opts.layer, parent: opts.parent ?? null, fontFamily: opts.fontFamily, ...(style ? { style } : {}),
     }),
     ...(stencil.role === 'pool' ? firstLanes(id, axis, pose, opts, lanes) : []),
   ];
@@ -120,52 +121,25 @@ export function lanesOf(scene: AnyScene, poolId: string): NodeId[] {
     .sort((a, b) => mid(a) - mid(b));
 }
 
-/** Pool `pool`'s own box, where its layout lays its lanes out: the box in world, the box at the origin, and where a
- *  node sits in it. As the document holds them, unscrolled, which is what the layout reads and an add writes. Upright
- *  where poses do not compose. */
-function poolBox(scene: AnyScene, pool: { id: NodeId; pose: unknown }) {
-  const frame = poseFrame(scenePoseAdapter(scene), scene.composition);
-  const world = frame.world(pool.id) as RectPose;
-  const box = composesFrames(scene.composition) ? world : { x: world.x, y: world.y, width: world.width, height: world.height };
-  const { width, height } = pool.pose as RectPose;
-  const local: RectPose = { x: 0, y: 0, width, height };
-  const inBox = (id: NodeId) => RIGID_POSE_COMPOSITION.decompose(box, frame.world(id) as RectPose);
-  return { box, local, inBox };
-}
+const appendEligibility = new WeakMap<AnyScene, { version: number; pools: Map<string, boolean> }>();
 
-/** Whether restacking pool `poolId` would write a locked node: the pool, its title, a lane of `kept` (which lead the
- *  stack) not already where the stack puts it, or a lane of `moved` or anything one of those holds. */
-export function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly NodeId[], moved: readonly NodeId[]): boolean {
-  const pool = scene.get(poolId);
-  const trait = pool === undefined ? null : diagramContainerOf(pool);
-  if (pool === undefined || trait === null) return false;
-  if ([poolId, titleIdOf(poolId)].some((id) => scene.isLocked(id as NodeId))) return true;
-  const axis = poolAxisOf(pool);
-  const { box, local, inBox } = poolBox(scene, pool);
-  const at = kept.map(inBox);
-  // A lane's place in the pool is read back through its world pose, so it carries rounding as large as the pool's.
-  const scale = Math.max(1, Math.abs(box.x) + box.width, Math.abs(box.y) + box.height);
-  const near = (a: number, b: number) => Math.abs(a - b) <= EPS * scale;
-  // Sized as the pool's layout writes them, at least MIN_LANE_SIZE.
-  const sizes = kept.map((id, k) => ({ id: id as string, size: Math.max(MIN_LANE_SIZE, (axis === 'y' ? at[k]?.height : at[k]?.width) ?? 0) }));
-  const stacked = stackedLanes(axis, local, regionHeaderOf(pool) ?? poolHeader(axis), sizes);
-  const shifted = kept.filter((id, k) => {
-    const p = at[k];
-    const to = stacked.get(id)!;
-    return p == null || !near(p.x, to.x) || !near(p.y, to.y) || !near(p.width, to.width) || !near(p.height, to.height);
-  });
-  return reachesLocked(scene as never, [...shifted, ...moved]);
-}
-
-/** Whether {@link addLane} at `index` would add one: `poolId` is a pool, its frame is not singular, so a lane can be
- *  placed in it, and the add would write no locked node. */
+/** Whether the pool has a layout and an invertible frame, and can arrange the new lane without touching a lock. */
 export function canAddLane(scene: AnyScene, poolId: string, index?: number): boolean {
-  const pool = scene.get(poolId as NodeId);
-  if (pool === undefined || diagramContainerOf(pool)?.role !== 'pool') return false;
-  if (!frameInverts(scenePoseAdapter(scene), poolId, scene.composition)) return false;
-  const lanes = lanesOf(scene, poolId);
-  const at = index === undefined ? lanes.length : Math.min(index, lanes.length);
-  return !restackLocked(scene, pool.id, lanes.slice(0, at), lanes.slice(at));
+  if (index !== undefined) return addLaneAllowed(scene, poolId, index);
+  const version = scene.getVersion();
+  let cached = appendEligibility.get(scene);
+  if (cached?.version !== version) appendEligibility.set(scene, cached = { version, pools: new Map() });
+  const known = cached.pools.get(poolId);
+  if (known !== undefined) return known;
+  const allowed = addLaneAllowed(scene, poolId);
+  cached.pools.set(poolId, allowed);
+  return allowed;
+}
+
+function addLaneAllowed(scene: AnyScene, poolId: string, index?: number): boolean {
+  let id = `${poolId}/new-lane`;
+  while (scene.get(id as NodeId) !== undefined || scene.get(`${id}/title` as NodeId) !== undefined) id += '_';
+  return laneAddition(scene, poolId, id, index) !== null;
 }
 
 /** The size along its stack that the first lane of `pool` takes: the room past any header there, at least
@@ -182,7 +156,7 @@ export function firstLaneSize(pool: { pose: unknown; data: unknown; layout?: unk
  * stack when `index` is absent or past the last lane, as one history entry.
  * The pool grows to hold it; one with no lanes keeps its size, the lane filling it, unless it is shorter than the least
  * a lane can be. Returns the new lane's id, or null, changing
- * nothing, when `poolId` is not a pool, its frame is singular, so no lane could be placed in it, or the add would
+ * nothing, when the pool has no layout, its frame is singular, the layout refuses the lane, or the add would
  * move or restyle a locked node. Throws a `RangeError` for a negative or fractional `index`.
  */
 export function addLane(scene: AnyScene, poolId: string, index?: number, style?: NodeStyle): string | null {
@@ -191,42 +165,88 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
   if (index !== undefined && !(Number.isInteger(index) && index >= 0)) {
     throw new RangeError(`addLane: index ${index} is not a lane's place; pass a whole number from 0, or none for the end`);
   }
-  if (!canAddLane(scene, poolId, index)) return null;
-  const axis = poolAxisOf(pool);
-  const lanes = lanesOf(scene, poolId);
-  // Laid out in the pool's own box, where a layout sees it.
-  const { box, local: b, inBox } = poolBox(scene, pool);
-  const at = index === undefined || index >= lanes.length ? null : inBox(lanes[index]!);
-  const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
-  const body = bodyBox(b, regionHeaderOf(pool) ?? poolHeader(axis));
-  const first = lanes.length === 0;
-  const size = first ? firstLaneSize(pool) : NEW_LANE_SIZE;
-  // A first lane fills the body; another is centered on the boundary it goes in at, as the stack orders lanes by
-  // where they sit.
-  const start = first ? body[axis] : boundary - size / 2;
-  const pose: RectPose = axis === 'y'
-    ? { x: body.x, y: start, width: body.width, height: size }
-    : { x: start, y: body.y, width: size, height: body.height };
+  if (scene.layoutOf(pool.id) === null || scene.isLocked(pool.id) || !frameInverts(scenePoseAdapter(scene), poolId, scene.composition)) return null;
   const id = scene.mintId() as string;
-  const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
-    id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}),
-  }).map((spec) => ({ ...spec, pose: RIGID_POSE_COMPOSITION.compose(box, spec.pose) })));
+  const plan = laneAddition(scene, poolId, id, index, style);
+  if (plan === null) return null;
   scene.batch('Add lane', () => {
-    for (const spec of specs) scene.add(spec as never);
-    // A themed scene colors the lanes as a theme change would, by their places in the stack: those after the new
-    // one, which it moved along one, and the new one unless it was given a style.
-    if (scene.doc.get(DIAGRAM_THEME_KEY) !== undefined) {
-      const moved = index === undefined ? [] : lanes.slice(index);
-      const writes = themeWrites(scene as unknown as ThemedScene, diagramThemeOf(scene), new Set(style === undefined ? [id, ...moved] : moved));
-      for (const [at, data] of writes) scene.update(at as never, { data } as never);
-    }
+    for (const spec of plan.specs) scene.add(spec as never);
+    writeLaneStyles(scene, plan.styles);
   });
   return id;
 }
 
+function laneAddition(scene: AnyScene, poolId: string, id: string, index?: number, style?: NodeStyle) {
+  const pool = scene.get(poolId as NodeId);
+  if (pool === undefined || diagramContainerOf(pool)?.role !== 'pool' || scene.layoutOf(pool.id) == null || scene.isLocked(pool.id)) return null;
+  if (index !== undefined && (!Number.isInteger(index) || index < 0)) return null;
+  if (!frameInverts(scenePoseAdapter(scene), poolId, scene.composition)) return null;
+  const axis = poolAxisOf(pool);
+  const lanes = lanesOf(scene, poolId);
+  // Laid out in the pool's own box, where a layout sees it.
+  const frame = poseFrame(scenePoseAdapter(scene), scene.composition);
+  const view = regionLayoutView(frame.world(pool.id) as RectPose, scene.composition as PoseComposition<RectPose>);
+  if (view === null) return null;
+  const inBox = (id: NodeId) => view.toStrategy(frame.world(id) as RectPose);
+  const at = Math.min(index ?? lanes.length, lanes.length);
+  const next = lanes[at];
+  const previous = lanes[at - 1];
+  const body = bodyBox(view.bounds, regionHeaderOf(pool) ?? poolHeader(axis));
+  const first = lanes.length === 0;
+  const size = first ? firstLaneSize(pool) : NEW_LANE_SIZE;
+  const previousPose = previous === undefined ? undefined : inBox(previous);
+  const nextPose = next === undefined ? undefined : inBox(next);
+  const before = previousPose === undefined ? undefined : laneMiddle(axis, previousPose);
+  const after = nextPose === undefined ? undefined : laneMiddle(axis, nextPose);
+  const stackStart = axis === 'x' ? view.bounds.x : view.bounds.y;
+  const middle = before === undefined ? (after ?? stackStart) - size / 2
+    : after === undefined ? before + size / 2 : before / 2 + after / 2;
+  const start = first ? body[axis] : middle - size / 2;
+  const pose: RectPose = axis === 'y'
+    ? { x: body.x, y: start, width: body.width, height: size }
+    : { x: start, y: body.y, width: size, height: body.height };
+  const titleId = regionTitleId(scene, poolId);
+  const title = titleId === undefined ? undefined : scene.get(titleId)?.data as DiagramSceneData | undefined;
+  const fontFamily = title?.style?.fontFamily ?? diagramThemeOf(scene).font.family;
+  const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
+    id, layer: pool.layer, parent: poolId, fontFamily, ...(style ? { style } : {}),
+  }).map((spec) => ({ ...spec, pose: view.toWorld(spec.pose) })));
+  const childIndex = next === undefined ? undefined : scene.childrenOf(pool.id).indexOf(next);
+  const inserts = specs.map((spec) => spec.id === id && childIndex !== undefined ? { ...spec, index: childIndex } : spec);
+  if (layoutEditBlocked(scene, { inserts: inserts as never })) return null;
+  const shifted = lanes.slice(at);
+  const order = [...lanes];
+  order.splice(at, 0, id as NodeId);
+  const added = inserts.map((spec) => ({ ...spec, parent: spec.parent ?? null }));
+  const styles = laneSlotWrites(scene, pool.id, order, style === undefined ? [id, ...shifted] : shifted, added);
+  return styles === null ? null : { specs: inserts, styles };
+}
+
+function laneSlotWrites(
+  scene: AnyScene, pool: NodeId, order: readonly NodeId[], changed: readonly string[], added: readonly ThemedNode[] = [],
+): ReadonlyMap<string, unknown> | null {
+  if (changed.length === 0 || scene.doc.get(DIAGRAM_THEME_KEY) === undefined) return new Map();
+  const newNodes = new Map(added.map((node) => [node.id, node]));
+  const projected: ThemedScene = {
+    get: (id) => newNodes.get(id) ?? scene.get(id),
+    childrenOf: (id) => scene.childrenOf(id),
+    laneOrderOf: (id) => id === pool ? order : undefined,
+    renderOrderNodes: () => [...scene.renderOrderNodes(), ...added],
+  };
+  const writes = themeWrites(projected, diagramThemeOf(scene), new Set(changed));
+  return [...writes.keys()].some((id) => !newNodes.has(id) && scene.isLocked(id as NodeId)) ? null : writes;
+}
+
+function writeLaneStyles(scene: AnyScene, writes: ReadonlyMap<string, unknown>): void {
+  for (const [id, data] of writes) scene.update(id as NodeId, { data });
+}
+
 /** `Lane n` for the first `n` past the pool's lane count that none of `lanes` is titled. */
 function newLaneTitle(scene: AnyScene, lanes: readonly NodeId[]): string {
-  const taken = new Set(lanes.map((id) => (scene.get(titleIdOf(id) as NodeId)?.data as { text?: unknown } | undefined)?.text));
+  const taken = new Set(lanes.map((id) => {
+    const title = regionTitleId(scene, id);
+    return title === undefined ? undefined : (scene.get(title)?.data as { text?: unknown } | undefined)?.text;
+  }));
   let n = lanes.length + 1;
   while (taken.has(`Lane ${n}`)) n++;
   return `Lane ${n}`;
@@ -253,34 +273,51 @@ function landsIn(
   return moving.length === 0 || canDropInto(parent as string, moving, leaving) === true;
 }
 
-/** What releasing container `id` writes: each member, moved to `parent` at `index` on, stored at its `locals`.
+/** What releasing container `id` writes: each member, moved to `parent` at `index` on, with the poses of nodes stored in the frame that leaves rebased.
  *  Null when there is nothing to release: `id` is no container, the release would write a locked node, a
  *  member would land in a singular frame and could not keep its place, or `canDropInto` refuses the members
  *  where they would land. */
 function releasePlan(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep) {
   const node = scene.get(id as NodeId);
   const trait = node === undefined ? null : diagramContainerOf(node);
-  if (node === undefined || trait === null || reachesLocked(scene as never, [node.id])) return null;
-  const membersOf = (c: NodeId) => scene.childrenOf(c).filter((m) => m !== titleIdOf(c as string));
+  if (node === undefined || trait === null) return null;
+  const membersOf = (c: NodeId) => {
+    const title = regionTitleId(scene, c);
+    return scene.childrenOf(c).filter((m) => m !== title);
+  };
   const isLane = (m: NodeId) => diagramContainerOf(scene.get(m)!)?.role === 'lane';
   const members = trait.role === 'pool' ? membersOf(node.id).flatMap((m) => (isLane(m) ? membersOf(m) : [m])) : membersOf(node.id);
   const beside = releasedFrom(scene, node.id);
-  // A lane's pool restacks the lanes left: it, its title, and each lane it moves are written too.
+  let styles: ReadonlyMap<string, unknown> | null = new Map();
   if (beside !== node.id) {
     const lanes = lanesOf(scene, beside);
     const at = lanes.indexOf(node.id);
-    if (restackLocked(scene, beside, lanes.slice(0, at), lanes.slice(at + 1))) return null;
+    styles = laneSlotWrites(scene, beside, lanes.filter((id) => id !== node.id), lanes.slice(at + 1));
+    if (styles === null) return null;
   }
   const parent = scene.get(beside)!.parent;
+  if (parent !== null && members.length > 0 && scene.isLocked(parent)) return null;
   // A lane's pool stays, so only a region released beside itself leaves its parent.
   if (!landsIn(scene, parent, members, canDropInto, beside === node.id ? [node.id] : undefined)) return null;
   // A lane's members go just past the pool, which stays and would draw over them; a container's take its place.
   const index = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(beside) + (beside === node.id ? 0 : 1);
   // Read where each draws before the first move: it is stored in a frame that is about to go.
   const frame = scenePoseFrame(scene);
-  const locals = members.map((m) => frame.localUnder(parent, frame.world(m)));
-  if (locals.some((p) => p === null)) return null;
-  return { id: node.id, members, parent, index, locals };
+  const adapter = scenePoseAdapter(scene);
+  const rebased = new Map<NodeId, unknown>();
+  for (const member of members) {
+    const held = adapter.definesFrame?.(member) === false ? heldInFrame(scene, member) : [];
+    for (const id of [member, ...held]) {
+      const local = frame.localUnder(parent, frame.world(id));
+      if (local === null) return null;
+      rebased.set(id, local);
+    }
+  }
+  const removes = scene.removalClosure([node.id], { keep: members });
+  if (removes.some((id) => scene.isLocked(id)) || reachesLocked(scene, members)) return null;
+  const moves = members.map((m, offset) => ({ id: m, parent, index: index + offset }));
+  if (layoutEditBlocked(scene, { removes, moves, poses: rebased })) return null;
+  return { id: node.id, members, parent, index, rebased, styles };
 }
 
 /** Whether {@link releaseMembers} would change anything for `id`. */
@@ -294,17 +331,18 @@ export function canReleaseMembers(scene: AnyScene, id: string, canDropInto?: Can
  * anything else it holds, and a lane's go past its pool. Connectors on what is removed go with it.
  * Nothing changes when that parent's frame is singular, where the members
  * could not keep their places, when the release would write a locked node, or
- * when `canDropInto` (the scene's `canDropInto` dep) refuses the members that parent.
+ * when the destination layout or `canDropInto` (the scene's `canDropInto` dep) refuses the members.
  */
 export function releaseMembers(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep): void {
   const plan = releasePlan(scene, id, canDropInto);
   if (plan === null) return;
-  const { members, parent, index, locals } = plan;
+  const { members, parent, index, rebased } = plan;
   scene.batch('Release members', () => {
-    members.forEach((m, k) => {
-      scene.move(m, parent, index + k);
-      scene.setPose(m, locals[k]);
-    });
+    members.forEach((m, k) => scene.move(m, parent, index + k));
+    for (const [id, pose] of rebased) {
+      if (!sameValue(scene.get(id)!.pose, pose)) scene.setPose(id, pose);
+    }
     scene.remove(plan.id);
+    writeLaneStyles(scene, plan.styles);
   });
 }

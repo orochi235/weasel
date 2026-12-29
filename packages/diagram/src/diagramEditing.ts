@@ -6,7 +6,7 @@
 import { createDragPanContribution, useLatest, type Action, type ActionsProp, type Contribution, type FeaturePreset, type RectPose, type SurfaceContribution, type AnyScene } from '@weasel-js/core';
 import { useMemo } from 'react';
 import { isBodyEnd } from './connectTargets';
-import { diagramContainerOf, titleIdOf } from './containers/trait';
+import { diagramContainerOf, regionTitleId } from './containers/trait';
 import { createDiagramLabelsContribution, createDiagramPortsContribution, createDiagramWaypointsContribution } from './contribution';
 import { createEditEdgeLabelAction, editEdgeLabelBinding, labelEndOf } from './edgeLabel';
 import { diagramEdgeOf } from './edgeTrait';
@@ -38,9 +38,10 @@ function regionAndMembers(scene: AnyScene, id: string, out: Set<string>): void {
 
 /** Every node and region under `id`, into `out`, through any plain group between them. */
 function membersIn(scene: AnyScene, id: string, out: Set<string>): void {
+  const title = regionTitleId(scene, id);
   for (const child of scene.childrenOf(id as never)) {
     const node = scene.get(child);
-    if (node === undefined || child === titleIdOf(id)) continue;
+    if (node === undefined || child === title) continue;
     if (diagramContainerOf(node) !== null) regionAndMembers(scene, child, out);
     else if (dataKeyReader(node) !== null) out.add(child);
     else if (node.kind === 'group') membersIn(scene, child, out);

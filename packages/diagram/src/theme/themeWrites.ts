@@ -26,6 +26,7 @@ export interface ThemedScene {
   get(id: never): ThemedNode | undefined;
   renderOrderNodes(): readonly ThemedNode[];
   childrenOf(id: never): readonly string[];
+  laneOrderOf?(pool: string): readonly string[] | undefined;
 }
 
 type Trait = Record<string, unknown> & {
@@ -59,6 +60,8 @@ function containerRole(trait: Trait): string | null {
 /** A lane's place in its pool's stack: by its middle along the pool's axis, as `laneStackLayout` orders them. */
 function laneIndex(scene: ThemedScene, node: ThemedNode): number {
   if (node.parent === null) return 0;
+  const order = scene.laneOrderOf?.(node.parent);
+  if (order !== undefined) return Math.max(0, order.indexOf(node.id));
   const pool = scene.get(node.parent as never);
   const axis = (pool === undefined ? undefined : regionAxisOf(pool)) ?? 'y';
   const mid = (id: string) => laneMiddle(axis, (scene.get(id as never)?.pose ?? {}) as Parameters<typeof laneMiddle>[1]);
@@ -302,7 +305,11 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     if (ownerLook === null || typeof data.text !== 'string' || (ids !== undefined && !ids.has(owner!))) continue;
     // A region's header has a fixed depth, so its title is built at one size in every theme.
     const sized = ownerLook.kind === 'region' || ownerLook.kind === 'lane' ? undefined : size;
-    write(node.id, paintText(data, rowColor(data, scene.get(owner as never)!, ownerLook), theme.font.family, sized, ownerLook.ownSize));
+    const ownerNode = scene.get(owner as never)!;
+    const pool = ownerLook.kind === 'lane' ? ownerNode.parent : null;
+    const restacking = pool !== null && scene.laneOrderOf?.(pool) !== undefined;
+    const family = restacking && typeof data.style?.fontFamily === 'string' ? data.style.fontFamily : theme.font.family;
+    write(node.id, paintText(data, rowColor(data, ownerNode, ownerLook), family, sized, ownerLook.ownSize));
   }
   return out;
 }

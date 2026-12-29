@@ -11595,3 +11595,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): Chart takes new connectors' defaults from their source page and chooses auto
   layout separately for each page. A page's explicit type takes precedence over its notation, and the document's type
   supplies the fallback and applies off the pages (apps.chart.src~b1 D42, D43).
+
+## Lane resize during another edit
+
+- 2026-12-28 (the fixer's call): a lane resize drag discards its preview and cancels if its lane's current size or
+  stack axis changes mid-drag. Rebasing the drag was the alternative.

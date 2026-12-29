@@ -4,7 +4,7 @@ import {
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, clusterLabelIdOf, diagramMarkOf, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, offPageTagOf, sequencePartOf, sequenceRootOf, titleIdOf, type DataContainer,
+  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, clusterLabelIdOf, diagramMarkOf, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, offPageTagOf, sequencePartOf, sequenceRootOf, regionTitleId, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PageEmbed, PlotPage } from './document';
@@ -225,7 +225,7 @@ function isUnsupportedContent(scene: ReadScene, node: ReadNode): boolean {
   if (parent !== undefined) {
     const data = dataOf(node);
     if (kindOf(parent) === 'shape' && (typeof data.bodyRow === 'number' || typeof data.bodyPort === 'string')) return false;
-    if (kindOf(parent) === 'region' && node.id === titleIdOf(parent.id)) return false;
+    if (kindOf(parent) === 'region' && node.id === regionTitleId(scene, parent.id)) return false;
   }
   const [owner] = Array.isArray(node.dependsOn) ? node.dependsOn : [];
   const cluster = owner === undefined ? undefined : scene.get(owner as never);
