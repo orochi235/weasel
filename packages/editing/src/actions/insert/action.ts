@@ -2,7 +2,7 @@ import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
 import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
-import { SNAP_ROLE_MODS, SNAP_ROLES } from '@weasel-js/core/engine';
+import { SNAP_ROLE_MODS, SNAP_ROLES, type CommitSelection } from '@weasel-js/core/engine';
 import { cancelQuietly } from '../../cancelQuietly';
 import { releaseFrameAt } from '../endRun';
 import { closeInsert, commitInsert } from './commit';
@@ -65,6 +65,7 @@ export const insertAction: Action = inPlane(defineAction({
       let trail: readonly DragSample[] | null = null;
       // The container the commit landed in, which a replay lands in again rather than picking one live.
       let landed: NodeId | null | undefined;
+      let committedSelection: CommitSelection | undefined;
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
       const scene = ctx.deps.scene;
@@ -143,7 +144,10 @@ export const insertAction: Action = inPlane(defineAction({
               if (last) step(last);
               trail = endCtx.drag?.points ?? frame.points;
               const parent = scene ? session.place.parent() : undefined;
-              committed = commitInsert(session, frame, trail, gesture.userRotation, { told: () => { told = true; } });
+              committed = commitInsert(session, frame, trail, gesture.userRotation, {
+                told: () => { told = true; },
+                recordSelection: (selection) => { committedSelection = selection; },
+              });
               if (committed) landed = parent;
             } else {
               told = true;
@@ -162,7 +166,10 @@ export const insertAction: Action = inPlane(defineAction({
           replay(params) {
             // A dep that declines the new params committed nothing, so the keeper brings the original back.
             const again = { ...session, opts: { ...session.opts, params } };
-            return commitInsert(again, frame, trail, gesture.userRotation, landed === undefined ? {} : { parent: landed }) ? undefined : false;
+            return commitInsert(again, frame, trail, gesture.userRotation, {
+              ...(landed === undefined ? {} : { parent: landed }),
+              replay: { selection: committedSelection },
+            }) ? undefined : false;
           },
         } : {}),
       };
