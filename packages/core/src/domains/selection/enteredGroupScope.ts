@@ -11,7 +11,7 @@ import type { Scene } from 'core/scene/types';
  */
 export function createEnteredGroupScope(opts: {
   entered: EnteredGroupApi;
-  scene: Pick<Scene<unknown, string, unknown>, 'ancestorsOf' | 'get'>;
+  scene: Pick<Scene<unknown, string, unknown>, 'ancestorsOf' | 'get' | 'getVersion' | 'subscribe'>;
   /** Alpha for a node outside the entered group. Default `OUT_OF_SCOPE_ALPHA`. */
   dimAlpha?: number;
 }): NodeScope {
@@ -19,13 +19,15 @@ export function createEnteredGroupScope(opts: {
   const dim = opts.dimAlpha ?? OUT_OF_SCOPE_ALPHA;
   const listeners = createEmitter();
   let version = 0;
-  // The entered group the version last counted, so a change made while nobody
-  // listened still bumps it when it is next read.
   let seen = entered.get();
+  let sceneVersion = scene.getVersion();
   let stop: (() => void) | null = null;
   const versionNow = (): number => {
-    const now = entered.get();
-    if (now !== seen) { seen = now; version++; }
+    const group = entered.get();
+    const nextSceneVersion = scene.getVersion();
+    if (group !== seen || (group !== null && sceneVersion !== nextSceneVersion)) version++;
+    seen = group;
+    sceneVersion = nextSceneVersion;
     return version;
   };
 
@@ -37,7 +39,18 @@ export function createEnteredGroupScope(opts: {
     isPointerInteractive: (id) => reachableInGroup(scene, entered.get(), id),
     getVersion: versionNow,
     subscribe(fn) {
-      if (stop === null) stop = entered.subscribe(() => { seen = entered.get(); version++; listeners.emit(); });
+      if (stop === null) {
+        let announced = versionNow();
+        const changed = () => {
+          const next = versionNow();
+          if (next === announced) return;
+          announced = next;
+          listeners.emit();
+        };
+        const offEntered = entered.subscribe(changed);
+        const offScene = scene.subscribe(changed);
+        stop = () => { offEntered(); offScene(); };
+      }
       const off = listeners.subscribe(fn);
       return () => {
         off();

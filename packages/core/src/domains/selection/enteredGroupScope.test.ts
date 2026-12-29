@@ -18,6 +18,25 @@ function build() {
   return { scene, entered, scope, outer, sibling, inner, deep, free };
 }
 
+it('invalidates scope on reparent, including changes made without a listener', () => {
+  const { scene, entered, scope, outer, sibling } = build();
+  const changed = vi.fn();
+  const off = scope.subscribe(changed);
+  scene.move(sibling, null);
+  expect(changed).not.toHaveBeenCalled();
+  entered.enter(outer);
+  const before = scope.getVersion();
+  scene.move(sibling, outer);
+  expect(scope.isPointerInteractive(sibling)).toBe(true);
+  expect(scope.getVersion()).toBeGreaterThan(before);
+  expect(changed).toHaveBeenCalledTimes(2);
+  off();
+  const inside = scope.getVersion();
+  scene.move(sibling, null);
+  expect(scope.isPointerInteractive(sibling)).toBe(false);
+  expect(scope.getVersion()).toBeGreaterThan(inside);
+});
+
 describe('createEnteredGroupScope', () => {
   it('leaves every node lit and live with nothing entered', () => {
     const { scope, outer, deep, free } = build();
