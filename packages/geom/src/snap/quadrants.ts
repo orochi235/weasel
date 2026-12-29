@@ -27,29 +27,20 @@ function curveBox(sub: readonly PathSegment[]): { x0: number; y0: number; x1: nu
   return { x0, y0, x1, y1 };
 }
 
-/** A set of points that takes a point only when none it holds is within `tol`, in time independent of its size. */
-function createPointSet(tol: number): (p: Point) => boolean {
-  const exact = !(tol > 0 && tol < Infinity);
-  const cells = new Map<number, Map<number, Point[]>>();
-  const cellOf = (v: number) => (exact ? v : Math.floor(v / tol));
-  const span = exact ? [0] : [-1, 0, 1];
-  return (p) => {
-    const cx = cellOf(p.x), cy = cellOf(p.y);
-    for (const dx of span) {
-      const row = cells.get(cx + dx);
-      if (!row) continue;
-      for (const dy of span) {
-        const near = row.get(cy + dy);
-        if (near?.some((q) => (exact ? q.x === p.x && q.y === p.y : Math.hypot(q.x - p.x, q.y - p.y) < tol))) return false;
-      }
-    }
-    const row = cells.get(cx);
-    if (!row) cells.set(cx, new Map([[cy, [p]]]));
-    else {
-      const list = row.get(cy);
-      if (list) list.push(p);
-      else row.set(cy, [p]);
-    }
+/** Points offered along one centerline share one coordinate. */
+function createCrossingSet(tol: number): (v: number) => boolean {
+  const cells = new Map<number, number>();
+  if (!(tol > 0 && tol < Infinity)) return (v) => {
+    if (cells.has(v)) return false;
+    cells.set(v, v);
+    return true;
+  };
+  return (v) => {
+    const cell = Math.floor(v / tol);
+    if (cells.has(cell)) return false;
+    const left = cells.get(cell - 1), right = cells.get(cell + 1);
+    if ((left !== undefined && v - left < tol) || (right !== undefined && right - v < tol)) return false;
+    cells.set(cell, v);
     return true;
   };
 }
@@ -102,10 +93,19 @@ export function quadrantPoints(segs: readonly PathSegment[]): Point[] {
   for (const sub of subs.values()) {
     const { x0, y0, x1, y1 } = curveBox(sub);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const newPoint = createPointSet(POINT_ULPS * Number.EPSILON * Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)));
-    const offer = (p: Point) => { if (newPoint(p)) out.push(p); };
-    centerlinePoints(sub, [{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], 'y', offer);
-    centerlinePoints(sub, [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }], 'x', offer);
+    const tol = POINT_ULPS * Number.EPSILON * Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1));
+    const horizontal = createCrossingSet(tol);
+    const vertical = createCrossingSet(tol);
+    const center: number[] = [];
+    centerlinePoints(sub, [{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], 'y', ({ x }) => {
+      if (!horizontal(x)) return;
+      out.push({ x, y: cy });
+      if (Math.abs(x - cx) <= tol) center.push(x - cx);
+    });
+    centerlinePoints(sub, [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }], 'x', ({ y }) => {
+      if (center.some((dx) => Math.hypot(dx, y - cy) <= tol) || !vertical(y)) return;
+      out.push({ x: cx, y });
+    });
   }
   return out;
 }

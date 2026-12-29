@@ -121,7 +121,7 @@ export function createPathSnapIndex(paths: readonly Path[], extra: readonly Path
     }
     segments.forEach((segs, path) => {
       if (kind === 'quadrant') {
-        for (const p of quadrantPoints(segs)) out.push({ kind: 'quadrant', ...p, paths: [path] });
+        for (const { x, y } of quadrantPoints(segs)) out.push({ kind: 'quadrant', x, y, paths: [path] });
         return;
       }
       for (const s of segs) {
