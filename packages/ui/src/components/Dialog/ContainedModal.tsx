@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria';
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
 import { inertOutside } from '@weasel-js/react';
-import { useOpenState } from './useOpenState';
+import { ModalStateContext, useOpenState } from './useOpenState';
 import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link ContainedModal}. */
@@ -86,7 +86,9 @@ export function ContainedModal(props: ContainedModalProps) {
     >
       <FocusScope restoreFocus autoFocus>
         <CyclingBox ref={modal} className={modalClassName} {...props.modalProps} {...overlayProps}>
-          <OverlayTriggerStateContext.Provider value={state}>{props.children}</OverlayTriggerStateContext.Provider>
+          <OverlayTriggerStateContext.Provider value={state}>
+            <ModalStateContext.Provider value={state}>{props.children}</ModalStateContext.Provider>
+          </OverlayTriggerStateContext.Provider>
         </CyclingBox>
       </FocusScope>
     </div>,

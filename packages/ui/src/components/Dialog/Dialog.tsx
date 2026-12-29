@@ -1,8 +1,9 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useContext, useEffect, useId, type ReactNode } from 'react';
 import {
   DEFAULT_SLOT,
   Modal as RACModal,
   ModalOverlay,
+  OverlayTriggerStateContext,
   Dialog as RACDialog,
   Heading,
   HeadingContext,
@@ -12,6 +13,7 @@ import {
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import { CONTAINED_UNHELD_OVERLAY_PROPS, useContainedRoot, useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { shows } from '../Field/fieldSemantics';
+import { ModalStateContext, useDialogTriggerState } from './useOpenState';
 import { ContainedModal } from './ContainedModal';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { type AppearanceAttrs, type AppearanceProps, useAppearance } from '../appearance';
@@ -68,6 +70,7 @@ export type DialogProps = Omit<
  * a destructive confirm is `grade="danger"`.
  */
 export function Dialog(props: DialogProps) {
+  const trigger = useDialogTriggerState();
   const overlayMark = useOverlayMark();
   const {
     title,
@@ -144,7 +147,7 @@ export function Dialog(props: DialogProps) {
         isExiting={rest.isExiting}
       >
         <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
-          {({ close }) => box(close)}
+          {({ close }) => <ModalContent>{box(close)}</ModalContent>}
         </RACDialog>
       </ContainedModal>
     );
@@ -154,24 +157,31 @@ export function Dialog(props: DialogProps) {
     <>
       {anchor}
       {ready && provide(
-        <ModalOverlay
-          {...rest}
-          isOpen={open}
-          isDismissable={dismissable}
-          isKeyboardDismissDisabled={keyboardDismissDisabled}
-          onOpenChange={onOpenChange}
-          className={s.overlay}
-          {...overlayMark}
-        >
-          <RACModal className={[s.modal, className].filter(Boolean).join(' ')} {...appearance}>
-            <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
-              {({ close }) => box(close)}
-            </RACDialog>
-          </RACModal>
-        </ModalOverlay>
+        <OverlayTriggerStateContext.Provider value={trigger}>
+          <ModalOverlay
+            {...rest}
+            isOpen={open}
+            isDismissable={dismissable}
+            isKeyboardDismissDisabled={keyboardDismissDisabled}
+            onOpenChange={onOpenChange}
+            className={s.overlay}
+            {...overlayMark}
+          >
+            <RACModal className={[s.modal, className].filter(Boolean).join(' ')} {...appearance}>
+              <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
+                {({ close }) => <ModalContent>{box(close)}</ModalContent>}
+              </RACDialog>
+            </RACModal>
+          </ModalOverlay>
+        </OverlayTriggerStateContext.Provider>
       )}
     </>
   );
+}
+
+function ModalContent({ children }: { children: ReactNode }) {
+  const state = useContext(OverlayTriggerStateContext);
+  return <ModalStateContext.Provider value={state}>{children}</ModalStateContext.Provider>;
 }
 
 /** A dialog's box drawn in the page's flow. A plain element with the dialog's role rather than React Aria's dialog,
