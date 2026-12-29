@@ -180,15 +180,28 @@ export function keptRules(host: HTMLElement, copies: ReadonlyMap<Element, Elemen
   return { css: css.join('\n'), vars };
 }
 
+function firstCompound(selector: string): number {
+  let inside = 0;
+  for (const token of cssTokens(selector)) {
+    if (token.start < inside) continue;
+    if (closerOf(token)) inside = closeOf(selector, token.start) ?? selector.length;
+    if (token.kind === 'space' || isDelim(token, '>') || isDelim(token, '+') || isDelim(token, '~')) return token.start;
+  }
+  return selector.length;
+}
+
 function shadowMatches(root: ShadowRoot, selector: string): Element[] {
   if (!/^:host(?:[(\s>]|$)/.test(selector)) return [...root.querySelectorAll(selector)];
-  const end = selector.startsWith(':host(') ? closeOf(selector, 5) : undefined;
-  if (selector.startsWith(':host(') && end === undefined) return [];
-  if (end !== undefined && !root.host.matches(selector.slice(6, end))) return [];
-  const rest = selector.slice(end === undefined ? 5 : end + 1).trim();
+  const functional = selector.startsWith(':host(');
+  const end = functional ? closeOf(selector, 5) : 5;
+  if (end === null || (functional && !root.host.matches(selector.slice(6, end - 1)))) return [];
+  const rest = selector.slice(end).trim();
   if (!rest) return [root.host];
   if (!rest.startsWith('>')) return [...root.querySelectorAll(rest)];
-  return [...root.querySelectorAll(rest.slice(1))].filter((el) => el.parentNode === root);
+  const relative = rest.slice(1).trim();
+  const cut = firstCompound(relative);
+  const children = [...root.children].filter((el) => el.matches(relative.slice(0, cut)));
+  return cut === relative.length ? children : children.flatMap((el) => [...el.querySelectorAll(`:scope${relative.slice(cut)}`)]);
 }
 
 function markCopies(

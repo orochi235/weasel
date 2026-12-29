@@ -67,11 +67,11 @@ test('a shape drawn by a use element takes the color it is used in', async () =>
 test('shadow sheets style only their own scrollbar and slider parts in a capture', async () => {
   const controls = '<div class="scroll" style="width:100px;height:40px;overflow:scroll;background:white"><div style="height:80px"></div></div>' +
     '<input type="range" value="0" style="appearance:none;display:block;margin:0;width:100px;height:30px;background:white">';
-  const host = trial('', `<x-parts></x-parts>${controls}`);
+  const host = trial('', `<x-parts class="painted"></x-parts>${controls}`);
   const shadow = host.querySelector('x-parts')!.attachShadow({ mode: 'open' });
-  shadow.innerHTML = controls;
+  shadow.innerHTML = `<div class="wrap">${controls}</div>`;
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(`:host .scroll::-webkit-scrollbar{width:20px;height:0;background:lime}
+  sheet.replaceSync(`:host(.painted) > .wrap .scroll::-webkit-scrollbar{width:20px;height:0;background:lime}
     :host input${THUMB}{appearance:none;width:20px;height:30px;background:lime}`);
   shadow.adoptedStyleSheets = [sheet];
   const picture = await pictureOf(host);
