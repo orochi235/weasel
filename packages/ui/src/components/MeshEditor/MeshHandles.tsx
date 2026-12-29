@@ -37,6 +37,8 @@ export interface MeshHandlesProps extends HoldProps {
   onInput?: (next: Paint) => void;
   onChange: (next: Paint) => void;
   onCancel?: () => void;
+  /** Draw the supplied value during a drag when the host owns its preview. */
+  controlledPreview?: boolean;
   /** Overlay size in CSS pixels. */
   width: number;
   height: number;
@@ -57,11 +59,12 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
   const { onInput, onChange, onCancel } = hold.callbacks(props);
-  const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
+  const { shown, edits } = useControlEdits<MeshGradientPaint>(props.value, {
     onInput: onInput && ((next) => onInput(asPaint(next))),
     onChange: (next) => onChange(asPaint(next)),
     onCancel,
   }, { refuses: hold.refuses });
+  const value = props.controlledPreview ? props.value : shown;
   const drags = useOverlayDrags();
   const { edges, arms } = meshGuides(value);
   // Which points are one handle is settled when a drag starts, so a point carried onto another keeps its own

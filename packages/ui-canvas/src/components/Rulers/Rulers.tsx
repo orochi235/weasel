@@ -11,6 +11,7 @@ export interface RulersProps {
 }
 
 const MINOR = 0.35;
+const LABEL_OFFSET = 3;
 const crisp = (n: number): number => Math.round(n) + 0.5;
 
 /** One ruler's tick marks as path data: each tick crosses the strip from its
@@ -44,16 +45,16 @@ export function Rulers({ rulers, className }: RulersProps): ReactElement | null 
     <div className={[s.rulers, className].filter(Boolean).join(' ')} aria-hidden="true" data-unit={top.unit} data-left-unit={left.unit}>
       <svg className={s.strip} width={width} height={size}>
         <path className={s.ticks} d={tickPath(top, size, 'y')} />
-        {top.ticks.map((t) => t.label === undefined ? null : (
-          <text key={t.at} className={s.label} x={t.at + 3} y={mid * 0.8}>{t.label}</text>
+        {top.ticks.map((t) => t.label === undefined || t.at + LABEL_OFFSET < size ? null : (
+          <text key={t.at} className={s.label} x={t.at + LABEL_OFFSET} y={mid * 0.8}>{t.label}</text>
         ))}
         {pointer && <line className={s.pointer} x1={crisp(pointer.x)} x2={crisp(pointer.x)} y1={0} y2={size} />}
         <line className={s.edge} x1={0} x2={width} y1={size - 0.5} y2={size - 0.5} />
       </svg>
       <svg className={s.strip} width={size} height={height}>
         <path className={s.ticks} d={tickPath(left, size, 'x')} />
-        {left.ticks.map((t) => t.label === undefined ? null : (
-          <text key={t.at} className={s.label} x={mid * 0.8} y={t.at + 3} textAnchor="end" transform={`rotate(-90 ${mid * 0.8} ${t.at + 3})`}>{t.label}</text>
+        {left.ticks.map((t) => t.label === undefined || t.at + LABEL_OFFSET < size ? null : (
+          <text key={t.at} className={s.label} x={mid * 0.8} y={t.at + LABEL_OFFSET} textAnchor="end" transform={`rotate(-90 ${mid * 0.8} ${t.at + LABEL_OFFSET})`}>{t.label}</text>
         ))}
         {pointer && <line className={s.pointer} x1={0} x2={size} y1={crisp(pointer.y)} y2={crisp(pointer.y)} />}
         <line className={s.edge} x1={size - 0.5} x2={size - 0.5} y1={0} y2={height} />

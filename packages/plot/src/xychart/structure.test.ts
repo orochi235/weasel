@@ -13,6 +13,11 @@ const compiles = (d: XyChartData) => expect(compilePlot(d, { width: 600, height:
 const EMPTY: XyChartData = { kind: 'xychart', series: [] };
 
 describe('xychart structure', () => {
+  it('stores category rows without a series and refuses range rows without a series', () => {
+    expect(insertXyRow(EMPTY, 0).x).toEqual({ kind: 'band', categories: ['Category 1'] });
+    expect(() => insertXyRow({ ...EMPTY, x: { kind: 'range', min: 0, max: 10 } }, 0)).toThrow('Add a series first');
+  });
+
   it('builds a chart from nothing: series, then rows that hold a value of each', () => {
     let d = insertXySeries(EMPTY, 0);
     d = insertXyRow(d, 0);

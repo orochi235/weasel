@@ -14,6 +14,18 @@ function Host({ initial, onChange }: { initial: PlotData; onChange?: (next: Plot
 const PIE: PieData = { kind: 'pie', slices: [{ label: 'Dogs', value: 3 }, { label: 'Cats', value: 2 }] };
 
 describe('PlotDataPanel', () => {
+  it('discards pending fields when the chart kind changes', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<PlotDataPanel data={{ ...PIE, title: 'Pie' }} onChange={onChange} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'Pending' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Value of Dogs' }), { target: { value: '10' } });
+    rerender(<PlotDataPanel data={{ kind: 'gantt', title: 'Schedule', sections: [] }} onChange={onChange} />);
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    expect(title).toHaveValue('Schedule');
+    fireEvent.blur(title);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('authors a pie from nothing: adds slices and names them', () => {
     const onChange = vi.fn();
     render(<Host initial={{ kind: 'pie', slices: [] }} onChange={onChange} />);
@@ -95,6 +107,44 @@ describe('PlotDataPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove A' }));
     const toggles = screen.getAllByRole('button', { name: /details$/ }).map((b) => b.getAttribute('aria-label'));
     expect(toggles).toEqual(['Show details', 'Hide details']);
+  });
+
+  it('keeps surviving Sankey controls in place when removing a node removes its neighbor too', () => {
+    render(<Host initial={{ kind: 'sankey', links: [
+      { source: 'A', target: 'B', value: 1 }, { source: 'C', target: 'D', value: 1 },
+    ] }} />);
+    const c = screen.getByRole('textbox', { name: 'Node of C' });
+    const d = screen.getByRole('textbox', { name: 'Node of D' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove A' }));
+    expect(screen.queryByRole('textbox', { name: 'Node of B' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Node of C' })).toBe(c);
+    expect(screen.getByRole('textbox', { name: 'Node of D' })).toBe(d);
+  });
+
+  it('settles a plot draft on its item after the host undoes a reorder', () => {
+    const onChange = vi.fn();
+    const reversed: PieData = { ...PIE, slices: [...PIE.slices].reverse() };
+    const { rerender } = render(<PlotDataPanel data={reversed} onChange={onChange} />);
+    const cats = screen.getByRole('textbox', { name: 'Label of Cats' });
+    fireEvent.change(cats, { target: { value: 'Fish' } });
+    rerender(<PlotDataPanel data={PIE} onChange={onChange} />);
+    expect(screen.getByRole('textbox', { name: 'Label of Cats' })).toBe(cats);
+    fireEvent.blur(cats);
+    expect(onChange).toHaveBeenLastCalledWith({ ...PIE, slices: [PIE.slices[0], { label: 'Fish', value: 2 }] }, 'Edit label');
+  });
+
+  it('omits the Category column on range charts and holds insertion until there is a series', () => {
+    const onChange = vi.fn();
+    render(<Host initial={{ kind: 'xychart', x: { kind: 'range', min: 0, max: 10 }, series: [] }} onChange={onChange} />);
+    expect(screen.queryByRole('columnheader', { name: 'Category' })).toBeNull();
+    const add = screen.getByRole('button', { name: 'Add row' });
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toHaveAccessibleDescription('Add a series first');
+    fireEvent.click(add);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add series' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add row' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ series: [expect.objectContaining({ values: [0] })] }), 'Add row');
   });
 
   it('marks the edited XY bound invalid when it equals the other bound', () => {

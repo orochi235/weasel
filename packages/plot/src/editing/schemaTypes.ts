@@ -63,9 +63,13 @@ export interface PlotTable<D extends PlotData = PlotData> {
   columns(data: D, scope: PlotScope): readonly PlotColumn<D>[];
   /** `data` with a new row before row `at`; `at` equal to the count appends. */
   insert?(data: D, scope: PlotScope, at: number): D;
+  /** Why a row cannot be inserted into the current data, if insertion is unavailable. */
+  insertDisabledReason?(data: D, scope: PlotScope): string | undefined;
   remove?(data: D, scope: PlotScope, row: number): D;
   /** `data` with row `from` moved to index `to`, counted once it is taken out. */
   move?(data: D, scope: PlotScope, from: number, to: number): D;
+  /** Stable identity for a derived row, when the data provides one. */
+  rowKey?(data: D, scope: PlotScope, row: number): string | undefined;
   /** What row `row` is called, for a heading over its nested tables. */
   rowLabel?(data: D, scope: PlotScope, row: number): string;
   /** Tables held under each row of this one; their scope is this one's with the row appended. */

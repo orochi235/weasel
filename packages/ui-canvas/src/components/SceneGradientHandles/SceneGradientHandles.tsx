@@ -1,18 +1,20 @@
-import { useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
+import { useState, type ReactElement, type RefObject } from 'react';
 import { paintToLocalUnits, paintToBoundsUnits } from '@weasel-js/renderer';
 import {
   isGradientPaint, resolveFill, resolveStroke, type Paint, type PaintUnits, type GradientPaint, type Stroke, type Fill, type Inherit,
 } from '@weasel-js/paint';
-import { useActionsRegistry, useOngoingAction } from '@weasel-js/routing/react';
-import { viewScreenToWorld, viewWorldToScreen, type View } from '@weasel-js/geom';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import { type View } from '@weasel-js/geom';
 import { isMeshGradientPaint, type MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import {
+  asNodeId,
   useNodeOverlayFrame,
   type NodeOverlayFrame,
   type OverlayPoint,
   type RectPose,
   type Scene,
 } from '@weasel-js/core';
+import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { MeshHandles } from '@weasel-js/ui/components/MeshEditor';
 import { GradientHandles } from '@weasel-js/ui/components/GradientEditor';
 import type { PaintSlot } from '@weasel-js/paint';
@@ -84,49 +86,48 @@ function TargetGradientHandles<
 >(props: SceneGradientHandlesProps<TData, TLayer, TPose>): ReactElement | null {
   const { scene, containerRef, nodeId, slot, view, className } = props;
   const frame = useNodeOverlayFrame(scene, containerRef, nodeId, { view });
-  const edit = useOngoingAction(slot === 'fill' ? 'setFill' : 'setStroke');
-  // An edit is open here only while a handle is held, so one still open at unmount is a drag cut short, and
-  // that is a cancel. `useOngoingAction` would commit it in its own cleanup, which this layout cleanup runs
-  // ahead of; the handle's unmount cancel comes after both and must not open a second edit to cancel.
-  const gone = useRef(false);
-  useLayoutEffect(() => {
-    gone.current = false;
-    return () => {
-      gone.current = true;
-      edit.cancel();
-    };
-  }, [edit]);
+  if (!frame || nodeId == null) return null;
+  const target = asNodeId(nodeId);
+  const paint = !scene.isHidden(target) ? paintOf(scene, target, slot) : null;
+  if (!paint) return null;
+  return <PaintHandles paint={paint} frame={frame} target={target} slot={slot}
+    className={className} locked={scene.isLocked(target)} />;
+}
 
-  const paint = frame ? paintOf(scene, nodeId, slot) : null;
-  if (!frame || !paint) return null;
-  const space = paintSpace(paint, frame, view);
-
-  const dispatch = (next: Paint, phase: 'input' | 'commit'): void => {
-    if (gone.current) return;
-    const params = { paint: space.write(next), ids: [nodeId!] };
-    if (phase === 'commit') edit.commit(params);
-    else edit.input(params);
-  };
+function PaintHandles({ paint, frame, target, slot, className, locked }: {
+  paint: Paint;
+  frame: NodeOverlayFrame;
+  target: ReturnType<typeof asNodeId>;
+  slot: PaintSlot;
+  className?: string;
+  locked: boolean;
+}): ReactElement | null {
+  const space = paintSpace(paint, frame);
+  const edit = useActionEdit(slot === 'fill' ? 'setFill' : 'setStroke', (next: Paint) => {
+    const written = space.write(next);
+    return written ? { paint: written, ids: [target] } : null;
+  }, space.read(paint));
+  const { shown, ...callbacks } = edit;
   const common = {
     toScreen: space.toScreen,
     toLocal: space.toLocal,
     width: frame.width,
     height: frame.height,
     className,
-    onInput: (next: Paint) => dispatch(next, 'input'),
-    onChange: (next: Paint) => dispatch(next, 'commit'),
-    onCancel: () => edit.cancel(),
+    disabled: locked || space.held === true,
+    controlledPreview: true,
+    ...callbacks,
   };
 
   if (isGradientPaint(paint)) {
-    return <GradientHandles value={space.read(paint) as GradientPaint} {...common} />;
+    return <GradientHandles value={shown as GradientPaint} {...common} />;
   }
   if (isMeshGradientPaint(paint)) {
-    const resolved = space.read(paint) as unknown as MeshGradientPaint;
+    const mesh = shown as unknown as MeshGradientPaint;
     // Still in the bounds frame means the mesh kind has not loaded, and
     // handles drawn now would sit in fractions of the box.
-    if (resolved.units === 'bounds') return null;
-    return <MeshHandles value={resolved} {...common} />;
+    if (mesh.units === 'bounds') return null;
+    return <MeshHandles value={mesh} {...common} />;
   }
   return null;
 }
@@ -134,20 +135,24 @@ function TargetGradientHandles<
 /** How the handles see a paint stored in `units`: what they are handed (`read`), what an edit writes back in the
  *  stored units (`write`), and the projection between that geometry and overlay pixels. */
 interface PaintSpace {
+  held?: boolean;
   read: (paint: Paint) => Paint;
-  write: (next: Paint) => Paint;
+  write: (next: Paint) => Paint | null;
   toScreen: (p: OverlayPoint) => OverlayPoint;
   toLocal: (p: OverlayPoint) => OverlayPoint;
 }
 
-function paintSpace(stored: Paint, frame: NodeOverlayFrame, view: View | (() => View) | undefined): PaintSpace {
+function paintSpace(stored: Paint, frame: NodeOverlayFrame): PaintSpace {
   const raw = unitsOf(stored);
   // Absent `units` is `'screen'`, as the renderer reads it.
   const units: PaintUnits = raw ?? 'screen';
   if (units === 'bounds') {
+    const { width, height } = frame.box;
+    const flat = width === 0 || height === 0;
     return {
+      held: flat && (!isGradientPaint(stored) || (width === 0 && height === 0)),
       read: (paint) => paintToLocalUnits(paint, frame.box),
-      write: (next) => paintToBoundsUnits(next, frame.box),
+      write: (next) => writeBounds(stored, next, frame.box),
       toScreen: frame.toScreen,
       toLocal: frame.toLocal,
     };
@@ -156,14 +161,34 @@ function paintSpace(stored: Paint, frame: NodeOverlayFrame, view: View | (() => 
   // The renderer draws a node in its unrotated box's frame, wrapped in the pose's turn: the frame's own projection.
   if (units === 'local') return { ...keep, toScreen: frame.toScreen, toLocal: frame.toLocal };
   if (units === 'world') {
-    const now = (): View => (typeof view === 'function' ? view() : view) ?? IDENTITY_VIEW;
-    return { ...keep, toScreen: (p) => viewWorldToScreen(now(), p), toLocal: (p) => viewScreenToWorld(now(), p) };
+    return { ...keep, toScreen: frame.worldToScreen, toLocal: frame.screenToWorld };
   }
   // The overlay is the canvas's own box, so its pixels are the surface's.
   return { ...keep, toScreen: (p) => p, toLocal: (p) => p };
 }
 
-const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+function writeBounds(stored: Paint, next: Paint, box: NodeOverlayFrame['box']): Paint | null {
+  const { x, y, width, height } = box;
+  if (width !== 0 && height !== 0) {
+    const bounds = paintToBoundsUnits(next, box);
+    return unitsOf(bounds) === 'bounds' ? bounds : null;
+  }
+  if ((width === 0 && height === 0) || !isGradientPaint(stored) || !isGradientPaint(next)) return null;
+  const coordinate = (previous: OverlayPoint, point: OverlayPoint): OverlayPoint => ({
+    x: width === 0 ? previous.x : (point.x - x) / width,
+    y: height === 0 ? previous.y : (point.y - y) / height,
+  });
+  if (stored.kind === 'linear-gradient' && next.kind === stored.kind) {
+    return { ...next, from: coordinate(stored.from, next.from), to: coordinate(stored.to, next.to), units: 'bounds' };
+  }
+  if (stored.kind === 'radial-gradient' && next.kind === stored.kind) {
+    return { ...next, center: coordinate(stored.center, next.center), radius: next.radius * Math.SQRT2 / Math.hypot(width, height), units: 'bounds' };
+  }
+  if (stored.kind === 'conic-gradient' && next.kind === stored.kind) {
+    return { ...next, center: coordinate(stored.center, next.center), units: 'bounds' };
+  }
+  return null;
+}
 
 /** The `units` a paint states, if any. */
 function unitsOf(paint: Paint): PaintUnits | undefined {

@@ -45,6 +45,7 @@ export const sankeySchema: PlotSchema<SankeyData> = {
         },
       }],
       remove: (d, _, r) => { const name = sankeyNodes(d)[r]; return name === undefined ? d : removeSankeyNode(d, name); },
+      rowKey: (d, _, r) => sankeyNodes(d)[r],
       rowLabel: (d, _, r) => sankeyNodes(d)[r] ?? '',
     },
   ],

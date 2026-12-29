@@ -6,7 +6,7 @@ import * as textTools from '@weasel-js/text-tools/presets';
 import type { Fill, RectPose } from '@weasel-js/core';
 import { gridSnapSource } from '@weasel-js/guides';
 import type { StyledRun, TextStyle, TextVerticalAlign } from '@weasel-js/text';
-import { CharacterOptions, isCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
+import { CharacterOptions, useCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
 import { DemoStage } from './DemoStage';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -115,12 +115,13 @@ export function TextDemo() {
     initial: NODES,
   });
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
-  const edit = useSceneTextEdit(scene, frame, { isEditorChrome: isCharacterChrome });
+  const { owner, isEditorChrome } = useCharacterChrome();
+  const edit = useSceneTextEdit(scene, frame, { isEditorChrome });
 
   return (
     <div className="ckd-demo">
       <div className="ckd-strip-slot">
-        <CharacterOptions className="ckd-strip" value={edit.effectiveStyle} onChange={edit.applyStyleToSelection} />
+        <CharacterOptions owner={owner} className="ckd-strip" value={edit.effectiveStyle} onChange={edit.applyStyleToSelection} />
       </div>
       <div className="ckd-canvas-frame" ref={setFrame}>
         <DemoStage width={W} height={H}>
