@@ -16,7 +16,7 @@ import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext } from './dispatcherApi';
 import type { WalkStep } from './dispatchRecord';
 import { createFirstSeen } from './firstSeen';
-import { carriedBy, gatePointOf, isBroadcast } from './inputFacts';
+import { carriedBy, gatePointOf, isBroadcast, pressIdOf } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred } from './matcher';
@@ -280,7 +280,11 @@ export function walk(
       continue;
     }
     const enabled = action.enabled && judged.ran.length === 0
-      ? gateEnabled(action, () => [deps, gatePointOf(event), carriedBy(event), params, ctx.viewId])
+      ? gateEnabled(action, () => {
+        const args = [deps, gatePointOf(event), carriedBy(event), params, ctx.viewId] as const;
+        const pressId = pressIdOf(event);
+        return pressId === undefined ? [...args] : [...args, pressId];
+      })
       : true;
     if (enabled !== true) { judged.settled = push({ kind: 'declined', reason: String(enabled) }); continue; }
     const fit = invokerFit(event, action);

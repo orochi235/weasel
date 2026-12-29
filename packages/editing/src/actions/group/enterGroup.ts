@@ -9,7 +9,7 @@ import { pressRecords } from '../../tools/select/pressRecords';
 /** What `group.enter` reads: the node under a point and the tree above it. */
 export interface EnterGroupOptions {
   /** The node under the point, before any group above it is considered, as the
-   *  view `viewId` names sees it: `null` or absent for the surface. Asked only where no select press at the
+   *  view `viewId` names sees it: `null` or absent for the surface. Asked only where no select press for the
    *  double-click's press was recorded (another tool is active, or a host tool that records nothing): a recorded
    *  press answers with the hit it took, null included. */
   pickHit: (world: WorldPoint, viewId?: string | null) => string | null;
@@ -54,11 +54,11 @@ export function leaveGroupsOutside(
  * falls through to text editing, path editing and the mode triggers.
  */
 export function createEnterGroupAction(opts: EnterGroupOptions): Action {
-  const targetAt = (deps: ActionDeps | undefined, p: WorldPoint | undefined, viewId: string | null | undefined): string | null => {
+  const targetAt = (deps: ActionDeps | undefined, p: WorldPoint | undefined, viewId: string | null | undefined, pressId?: number): string | null => {
     const entered = deps?.enteredGroup;
     if (!entered || !p) return null;
     // The press already picked, over the selection as it was; picking again now reads the selection it changed.
-    const recorded = pressRecords.at(deps?.selection, p, viewId);
+    const recorded = pressRecords.at(deps?.selection, pressId);
     const hit = recorded !== undefined ? recorded : viewId == null ? opts.pickHit(p) : opts.pickHit(p, viewId);
     if (hit === null) return null;
     const target = pressTarget(opts.tree, hit, entered.get());
@@ -70,13 +70,13 @@ export function createEnterGroupAction(opts: EnterGroupOptions): Action {
     eligible: { capability: 'node.select' },
     requires: ['enteredGroup', 'selection'],
     // A double-click's gate is asked at its press, as the dispatcher hands it, and its run looks there too.
-    enabled: (deps, at, _carried, _params, viewId) =>
-      (targetAt(deps, at, viewId) !== null ? true : ActionDisabledReason.NotApplicable),
+    enabled: (deps, at, _carried, _params, viewId, pressId) =>
+      (targetAt(deps, at, viewId, pressId) !== null ? true : ActionDisabledReason.NotApplicable),
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
         const at = p?.press ?? p?.world;
-        const target = at ? targetAt(deps, at, p?.viewId) : null;
+        const target = at ? targetAt(deps, at, p?.viewId, p?.pressId) : null;
         if (target !== null) deps.enteredGroup?.enter(target as NodeId);
       },
     },

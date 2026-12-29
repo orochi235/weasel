@@ -116,6 +116,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     const onOmitted = vi.fn();
     const c = ctx({ clipboard: { adapter, onOmitted } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
+    expect(c.applyOps).toHaveBeenCalledBefore(onOmitted);
     expect(onOmitted).toHaveBeenCalledWith([{ id: 'b', reason: 'dependency-not-copied', missing: ['z'] }]);
   });
 
@@ -207,7 +208,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     const adapter = stubAdapter();
     const c = ctx({ clipboard: { adapter }, point: { x: 300, y: 200 } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
-    expect(adapter.commitPaste.mock.calls[0][2]).toEqual({ dropPoint: { x: 300, y: 200 } });
+    expect(adapter.commitPaste.mock.calls[0][2]?.dropPoint).toEqual({ x: 300, y: 200 });
   });
 
   it('commits the paste through ctx.clipboard.adapter and applies insert + selection ops', async () => {
@@ -216,10 +217,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
 
     expect(adapter.commitPaste).toHaveBeenCalledTimes(1);
-    // ctx.point is null for paste — no dropPoint ctx is threaded (the shared
-    // materializePaste always passes the ctx slot, undefined when absent).
-    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 12, dy: 12 }, undefined);
-    expect(adapter.commitPaste.mock.calls[0][2]).toBeUndefined();
+    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 12, dy: 12 }, { onOmit: expect.any(Function) });
 
     expect(c.applyOps).toHaveBeenCalledTimes(1);
     const [ops, label] = c.applyOps.mock.calls[0];
@@ -240,7 +238,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     (adapter as { getPasteOffset?: unknown }).getPasteOffset = undefined;
     const c = ctx({ clipboard: { adapter } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
-    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 0, dy: 0 }, undefined);
+    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 0, dy: 0 }, { onOmit: expect.any(Function) });
   });
 
   it('threads ctx.clipboard.reviver into the payload parse', async () => {

@@ -1329,8 +1329,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
-- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
-  double-click's press recorded (`pressRecords`, keyed on the canvas's selection) and falls back to the canvas's
+- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit recorded by the press that
+  completed the double-click (`pressRecords`, matched by press ID within the canvas's selection) and falls back to the canvas's
   ordinary hit, never `selectTool.pickBest` again. Re-picking with the tool's picker over the changed selection was
   the alternative, and could enter a third group.
 ## Audit scour fix 1727 (2026-12-24): pages
@@ -9295,6 +9295,10 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+- 2026-12-29 (the ruling's direction, scour fix 2495): The active paint store listens for external paint edits
+  while its none toggle holds a saved paint. An external paint in that slot discards the saved one, even when
+  nobody subscribes to the active paints.
+
 
 ## Audit scour fix 1339 (2026-12-23): quantity's kinds
 
@@ -11748,3 +11752,20 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction): only an exclusive affordance claim can declare a gesture restriction.
   Supplying claimedKinds requires explicit exclusive strength (core.affordances D21).
+
+## Audit scour fix 2495 (2026-12-29) — bounds-relative Merge fills
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): Merge unites operands with equal bounds-relative fills only
+  when the fills share a bounds box and transform. This keeps a gradient or pattern from stretching across
+  previously separate boxes.
+
+## Audit scour fix 2495 (2026-12-29) — refused batches
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): A Boolean or outline batch refused by the adapter returns
+  `{ kind: 'noop', reason: 'refused' }`. A refused paste leaves the cascade where it was and never reports new IDs.
+
+## Audit scour fix 2495 (2026-12-29) — range selection by view
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): A range click uses the camera, visible layers, and painted alpha
+  of the view that received the press, for select, deep select, and diagram labels. Without a view ID it uses the
+  surface.

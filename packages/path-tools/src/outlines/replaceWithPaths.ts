@@ -64,7 +64,7 @@ function bareReplaceOps(adapter: CreateOutlinesAdapter, converted: readonly Conv
 /** What a conversion through {@link convertToPaths} answers, `R` naming one with nothing to convert. */
 type Conversion<R extends string> =
   | { kind: 'applied'; resultIds: string[] }
-  | { kind: 'noop'; reason: R | 'held' }
+  | { kind: 'noop'; reason: R | 'held' | 'refused' }
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
 
 /**
@@ -94,7 +94,9 @@ export function convertToPaths<R extends string>(
   const free = converted.filter((c) => plan.going.has(c.id));
   if (free.length === 0) return { kind: 'noop', reason: 'held' };
   const replaced = replaceWithPaths(adapter, sel, free, plan, label);
-  return { kind: 'applied', resultIds: free.flatMap((c) => replaced.get(c.id)!) };
+  return replaced
+    ? { kind: 'applied', resultIds: free.flatMap((c) => replaced.get(c.id)!) }
+    : { kind: 'noop', reason: 'refused' };
 }
 
 /**
@@ -109,7 +111,7 @@ function replaceWithPaths(
   converted: readonly Converted[],
   plan: ReplacePlan,
   label: string,
-): Map<NodeId, string[]> {
+): Map<NodeId, string[]> | null {
   const made = new Map(converted.map((c) => [c.id, madeFor(adapter, c, adapter.getParent(c.id))]));
   const replaced = new Map([...made].map(([id, { nodes }]) => [id, nodes.map((n) => n.id as string)]));
   const scene = adapter.getScene?.();
@@ -118,8 +120,7 @@ function replaceWithPaths(
     from: [...sel],
     to: sel.flatMap((id) => (replaced.get(id) ?? [id]) as NodeId[]),
   }));
-  dispatchApplyBatch(adapter, ops, label);
-  return replaced;
+  return dispatchApplyBatch(adapter, ops, label) ? replaced : null;
 }
 
 function specOf(p: ConvertedPath, parent: string | null): OutlinePathSpec {

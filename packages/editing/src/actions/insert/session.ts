@@ -42,6 +42,7 @@ export interface InsertSession {
   readonly selection: OperandsDep | undefined;
   /** How the camera's world maps into the one the drag is measured in (`InsertEnds.plane`), read now. */
   readonly plane: () => PlaneMap | null;
+  readonly planeOf: LayerPlaneOf | null;
   /** What measures the node where it lands (`insertLanding`). */
   readonly descriptor: PoseDescriptor<unknown>;
 }
@@ -75,6 +76,11 @@ export function clearedSelection(session: Pick<InsertSession, 'priorSelection' |
  *  committing, unless something was selected since. */
 export function restoreSelection(session: Pick<InsertSession, 'priorSelection' | 'selection'>): void {
   if (session.priorSelection.length > 0 && clearStillHolds(session)) session.selection?.set([...session.priorSelection]);
+}
+
+export function insertBehaviorFrame(ctx: InsertGestureContext<unknown>): InsertFrame['behavior'] {
+  const { scratch: _scratch, ...published } = ctx;
+  return published;
 }
 
 /** What a frame was shaped with beside the pointer and the keys (`frameInputs`). */
@@ -114,11 +120,16 @@ export interface InsertFrame {
   readonly origin: InsertPoint;
   /** The start as pressed and carried, unsnapped. */
   readonly rawStart: InsertPoint;
+  readonly startLanding: unknown;
   /** The keys the start last snapped under. */
   readonly startMods: SnapMods;
   /** How far carries have moved the shape in all, which an explicit `center` param moves by too. */
   readonly carried: InsertPoint;
   readonly inputs: InsertFrameInputs;
+  readonly behavior: Omit<InsertGestureContext<unknown>, 'scratch'>;
+  /** The resize's final snap query. A press or carry only queried its start. */
+  readonly endQuery?: { point: InsertPoint; mods: SnapMods; about?: InsertPoint };
+  readonly carryModifiers?: InvocationCtx['modifiers'];
 }
 
 /** What a frame was shaped with beside the pointer and the keys: the container it lands in, the user's turn, and
@@ -158,36 +169,44 @@ export function beginInsert(
   // committed to "I'm making a new thing" by engaging a creation tool.
   const selection = ctx.deps.operands;
   const priorSelection = selection ? [...selection.get()] : [];
-  if (selection && priorSelection.length > 0) {
-    selection.set([]);
-  }
-
-  let start: ReturnType<typeof pressStart>;
+  let started: ReturnType<typeof pressStart> | undefined;
   try {
-    start = pressStart(ctx, opts, selection);
+    if (priorSelection.length > 0) selection?.set([]);
+    const start = pressStart(ctx, opts, selection);
+    started = start;
+    const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift, planeOf } = start;
+    const session: InsertSession = {
+      dep,
+      snap,
+      opts,
+      priorSelection,
+      behaviors,
+      gestureCtx,
+      scene: ctx.deps.scene,
+      startShift,
+      place,
+      applyOps: ctx.deps.applyOps,
+      selection,
+      plane: readers.plane,
+      planeOf,
+      descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
+    };
+    return { session, readers, frame: initialFrame(session, ctx, startPoint) };
   } catch (err) {
-    restoreSelection({ priorSelection, selection });
+    if (started) {
+      const { snap, behaviors, gestureCtx } = started;
+      abandonStart({ end: () => snap.close() }, { behaviors, ctx: gestureCtx, hold: undefined });
+    }
+    try {
+      restoreSelection({ priorSelection, selection });
+    } catch { /* Preserve the startup error. */ }
     throw err;
   }
-  const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift } = start;
+}
 
-  const session: InsertSession = {
-    dep,
-    snap,
-    opts,
-    priorSelection,
-    behaviors,
-    gestureCtx,
-    scene: ctx.deps.scene,
-    startShift,
-    place,
-    applyOps: ctx.deps.applyOps,
-    selection,
-    plane: readers.plane,
-    descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
-  };
-  const startLanding = snap.landingAt(startPoint);
-  const frame: InsertFrame = {
+function initialFrame(session: InsertSession, ctx: InvocationCtx, startPoint: InsertPoint): InsertFrame {
+  const startLanding = session.snap.landingAt(startPoint);
+  return {
     pointer: { x: ctx.world.x, y: ctx.world.y },
     points: ctx.drag?.points ?? null,
     altHeld: ctx.modifiers.alt,
@@ -195,14 +214,15 @@ export function beginInsert(
     aim: startPoint,
     offset: { x: 0, y: 0 },
     landings: startLanding !== undefined ? { start: startLanding } : {},
-    site: { ...place.site },
+    site: { ...session.place.site },
     origin: startPoint,
     rawStart: { x: ctx.world.x, y: ctx.world.y },
     startMods: snapMods(ctx),
+    startLanding,
     carried: { x: 0, y: 0 },
     inputs: frameInputs(session, 0),
+    behavior: insertBehaviorFrame(session.gestureCtx),
   };
-  return { session, readers, frame };
 }
 
 /** Snap the insert's start in the container it lands in, and run each behavior's
@@ -252,7 +272,7 @@ function pressStart(
     const startPoint: InsertPoint = gestureCtx.start;
     snap.anchor(startPoint);
     const startShift = { x: startPoint.x - origin.x, y: startPoint.y - origin.y };
-    return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift };
+    return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift, planeOf };
   } catch (err) {
     // Once the behaviors have started, nothing else will cancel or settle them: no handle exists yet.
     if (started) abandonStart({ end: () => snap.close() }, { behaviors, ctx: started, hold: undefined });

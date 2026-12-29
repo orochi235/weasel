@@ -15,7 +15,7 @@ function draw() {
     deps: { insert, operands },
   } as unknown as InvocationCtx);
   if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
-  const h = insertAction.invoker.start(ctx(0, 0), { params: { kind: 'rect' } });
+  const h = insertAction.invoker.start(ctx(0, 0), { params: { kind: 'polygon' } });
   h.onMove?.(ctx(20, 20));
   return { h, ctx, operands, handed, sel: () => sel };
 }
@@ -31,6 +31,24 @@ describe('insert: a selection made during the draw', () => {
     const untouched = draw();
     untouched.h.onEnd?.(untouched.ctx(20, 20), 'cancel');
     expect(untouched.sel()).toEqual(['a']);
+  });
+
+  it('replays the selection change from the original commit', () => {
+    const cleared = draw();
+    cleared.h.onEnd?.(cleared.ctx(20, 20), 'commit');
+    cleared.operands.set(['a']);
+    cleared.h.replay?.({ kind: 'polygon', sides: 7 });
+    expect(cleared.handed).toEqual([
+      { from: ['a'], selectNode: false },
+      { from: ['a'], selectNode: false },
+    ]);
+
+    const kept = draw();
+    kept.operands.set(['b']);
+    kept.h.onEnd?.(kept.ctx(20, 20), 'commit');
+    kept.operands.clear();
+    kept.h.replay?.({ kind: 'polygon', sides: 7 });
+    expect(kept.handed).toEqual([undefined, undefined]);
   });
 
   it('is not claimed by the commit, which hands its dep no clear to record', () => {

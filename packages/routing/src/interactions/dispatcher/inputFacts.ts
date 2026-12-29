@@ -61,6 +61,11 @@ export function gatePointOf(event: InputEvent): { x: number; y: number } | undef
   return worldPointOf(event);
 }
 
+/** The recognizer press that produced the event, when the event has one. */
+export function pressIdOf(event: InputEvent): number | undefined {
+  return event.kind === 'pointerdown' || event.kind === 'click' || event.kind === 'doubleclick' ? event.pressId : undefined;
+}
+
 /** What a drop, a paste or a carry brings, for `Action.enabled`'s `carried`
  *  argument. Undefined for every other event. */
 export function carriedBy(event: InputEvent): Carried | undefined {
@@ -88,6 +93,7 @@ export type ImmediateParams = {
    *  click pins here, so the drift between press and release can't move a
    *  snapped point. */
   press?: WorldPoint;
+  pressId?: number;
   clientX?: number;
   clientY?: number;
   deltaX?: number;
@@ -173,7 +179,9 @@ type Landed = Extract<InputEvent, { kind: 'click' | 'doubleclick' | 'contextmenu
 
 /** Where a pointer event landed and what it landed on. */
 function landed(event: Landed): ImmediateParams {
+  const pressId = pressIdOf(event);
   return {
+    ...(pressId !== undefined ? { pressId } : {}),
     ...at(event),
     clientX: event.clientX, clientY: event.clientY,
     ...under(event),

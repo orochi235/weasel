@@ -71,8 +71,8 @@ export function ingestFromEvent(
     ...(ingestion.worldPerPx ? { worldPerPx: () => ingestion.worldPerPx!() } : {}),
     insert,
     applyOps: (ops, label) => {
-      if (applyOps) applyOps(ops, label ?? 'Ingest');
-      else scene.applyBatch(ops, label ?? 'Ingest', defaultCommitAdapter(scene, operandMethods(operands)));
+      if (applyOps) return applyOps(ops, label ?? 'Ingest');
+      return scene.applyBatch(ops, label ?? 'Ingest', defaultCommitAdapter(scene, operandMethods(operands)));
     },
     scene,
     operands,

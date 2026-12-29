@@ -23,7 +23,7 @@ export type OutlineStrokeResult =
   | { kind: 'applied'; resultIds: string[] }
   /** Nothing selected is a path or outline with a stroke that has width, or
    *  every node that is one is `held`: see `CreateOutlinesReads.getScene`. */
-  | { kind: 'noop'; reason: 'no-stroke' | 'held' }
+  | { kind: 'noop'; reason: 'no-stroke' | 'held' | 'refused' }
   /** Some selected stroked outline could not be built; nothing was changed. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
 

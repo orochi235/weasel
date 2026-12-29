@@ -9,7 +9,7 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createModeRegistry, DEFAULT_MODES } from '@weasel-js/modes';
 import type { Fill } from '@weasel-js/paint';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
-import { createModeTriggersContribution, SceneCanvas } from '@weasel-js/core';
+import { createModeTriggersContribution, SceneCanvas, type ToolsApi } from '@weasel-js/core';
 import { createScene, asNodeId, createEnteredGroup, useEnteredGroup, type EnteredGroupApi } from '@weasel-js/core/engine';
 import type { SelectionApi, BindingOverrides } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
@@ -29,7 +29,7 @@ type P = { x: number; y: number; width: number; height: number };
 const box = (x: number, w = 30): P => ({ x, y: 0, width: w, height: 30 });
 const triangle = () => pathFromD('M 0 0 L 30 0 L 30 30 Z') as PolygonPath;
 
-function setup(opts: { entered?: (scene: never) => EnteredGroupApi; overrides?: BindingOverrides } = {}) {
+function setup(opts: { entered?: (scene: never) => EnteredGroupApi; overrides?: BindingOverrides; overlap?: boolean } = {}) {
   const registry = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
   const enter = vi.fn();
   const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
@@ -37,6 +37,11 @@ function setup(opts: { entered?: (scene: never) => EnteredGroupApi; overrides?: 
   scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(0), data: { path: triangle(), fill: FILL } } as never);
   scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'main', parent: asNodeId('g'), pose: box(40), data: { path: triangle(), fill: FILL } } as never);
   scene.add({ id: asNodeId('f'), kind: 'mark', layer: 'main', pose: box(150), data: { path: triangle(), fill: FILL } } as never);
+  if (opts.overlap) {
+    scene.add({ id: asNodeId('top'), kind: 'group', layer: 'main', pose: box(0, 100), data: {} });
+    scene.add({ id: asNodeId('topChild'), kind: 'mark', layer: 'main', parent: asNodeId('top'), pose: box(0), data: { path: triangle(), fill: FILL } });
+  }
+  let tools!: ToolsApi;
   const entered = opts.entered?.(scene as never);
   let sel!: SelectionApi;
   function Canvas() {
@@ -44,6 +49,8 @@ function setup(opts: { entered?: (scene: never) => EnteredGroupApi; overrides?: 
     return (
       <SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={300} height={40} selection={sel}
         ambient={[createModeTriggersContribution(registry, { enter })]} modes={registry}
+        onToolsCreated={(api) => { tools = api; }}
+        {...(opts.overlap ? { selectTool: { pickBest: () => 'a' } } : {})}
         {...(entered ? { enteredGroup: entered } : {})}
         {...(opts.overrides ? { bindingOverrides: opts.overrides } : {})} />
     );
@@ -59,7 +66,7 @@ function setup(opts: { entered?: (scene: never) => EnteredGroupApi; overrides?: 
   const escape = () => act(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
-  return { scene, enter, press, doubleClick, escape, entered, selection: () => [...sel.current] };
+  return { scene, enter, lasso: () => act(() => tools.setActive('lasso')), press, doubleClick, escape, entered, selection: () => [...sel.current] };
 }
 
 describe('entering a group on a canvas', () => {
@@ -144,4 +151,19 @@ describe('entering a group on a canvas', () => {
     t.press(165, mods);
     expect(t.entered!.get()).toBeNull();
   });
+});
+
+it('enters the group resolved by its own select press', () => {
+  const t = setup({ overlap: true, entered: createEnteredGroup });
+  t.doubleClick(15);
+  expect(t.entered?.get()).toBe('g');
+});
+
+it('uses the upper hit after switching away from the select tool at the same point', () => {
+  const t = setup({ overlap: true, entered: createEnteredGroup });
+  t.press(15);
+  expect(t.selection()).toEqual(['g']);
+  t.lasso();
+  t.doubleClick(15);
+  expect(t.entered?.get()).toBe('top');
 });

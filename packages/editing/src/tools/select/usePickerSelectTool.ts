@@ -99,7 +99,7 @@ export interface UseSelectToolOptions<TPose> {
    * `useSelectTool` defaults it to every node whose center lies in the box the two span;
    * without it a range walks the selection's own order.
    */
-  between?: (from: string, to: string) => readonly string[];
+  between?: (from: string, to: string, viewId?: string | null) => readonly string[];
 }
 
 /** Intersection of the move + area-select adapter interfaces.
@@ -232,13 +232,13 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   const extendLocked = () => options().extendClickLocked?.() === true;
   const settled = (selection: SelectionApi) => { deferrals.hold(selection, null); };
   // A range among what a press inside `level` selects.
-  const rangeIn = (level: string | null) => {
+  const rangeIn = (level: string | null, viewId?: string | null) => {
     const between = options().between;
     if (!between) return undefined;
-    return rangeAmong(between, adapter(), level);
+    return rangeAmong((from, to) => between(from, to, viewId), adapter(), level);
   };
   const deepAction = createSelectDeepAction({
-    pickHit, extendLocked, settled, rangeAt: (hit) => rangeIn(adapter().getParent(hit)),
+    pickHit, extendLocked, settled, rangeAt: (hit, viewId) => rangeIn(adapter().getParent(hit), viewId),
   });
   const pickAction = createSelectPickAction({
     pickHit, extendLocked, rangeIn,

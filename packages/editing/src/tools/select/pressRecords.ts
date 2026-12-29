@@ -1,11 +1,10 @@
-import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
+import type { SelectionApi } from '@weasel-js/routing';
 
-/** What a select press decided: the node it hit before any group above it was considered, null for none, and where
- *  it landed. */
+/** What a select press decided: the node it hit before any group above it was considered, null for none, and the
+ *  identity of that press. */
 export interface PressRecord {
   hit: string | null;
-  world: WorldPoint;
-  viewId: string | null;
+  pressId: number;
 }
 
 /**
@@ -21,11 +20,9 @@ export const pressRecords = {
   record(selection: SelectionApi, rec: PressRecord): void {
     records.set(selection, rec);
   },
-  /** The recorded hit of a press at `world` in `viewId`'s view: the id or null, or undefined when no press there was
-   *  recorded for `selection`. */
-  at(selection: SelectionApi | undefined, world: WorldPoint, viewId: string | null | undefined): string | null | undefined {
-    const rec = selection ? records.get(selection) : undefined;
-    if (!rec || rec.world.x !== world.x || rec.world.y !== world.y || rec.viewId !== (viewId ?? null)) return undefined;
-    return rec.hit;
+  /** The recorded hit for this press, if the select tool handled it. */
+  at(selection: SelectionApi | undefined, pressId: number | undefined): string | null | undefined {
+    const rec = selection && pressId !== undefined ? records.get(selection) : undefined;
+    return rec?.pressId === pressId ? rec?.hit : undefined;
   },
 };
