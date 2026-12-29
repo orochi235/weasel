@@ -11713,3 +11713,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction): between paints, debug hitboxes and handles retain the latest sample per ID,
   kind, and optional region name (core.debug D25).
+
+## Path-edit segment reach
+
+- 2026-12-29 (the ruling's direction): segment affordances and path-edit actions use the segment reach in screen
+  pixels without device target scaling (core.affordances D15).

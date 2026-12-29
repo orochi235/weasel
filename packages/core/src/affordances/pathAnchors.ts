@@ -7,6 +7,7 @@ import type { PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
+import { SEGMENT_HIT_PX } from 'interactions/actions/defaults/segmentUnder';
 
 /**
  * Live anchor-editing state. The thunk that returns it is called on every
@@ -46,6 +47,8 @@ export interface AnchorStateBase {
 export interface PathAnchorAffordanceOptions {
   /** Hit radius (screen-px) for anchor and control points. Default 8. */
   hitRadius?: number;
+  /** Segment hit radius in screen pixels. Default 8. */
+  segmentHitRadius?: number;
   /** Cursor while hovering a part a path-edit extension adds. Defaults to
    *  `'pointer'`. Anchors and controls carry none: the action a drag on one
    *  would start shows its own, `editAnchors`' pointer or a path-edit tool's. */
@@ -88,7 +91,7 @@ export function createPathAnchorAffordances(
   getAnchorState: () => AnchorState | null,
   opts: PathAnchorAffordanceOptions = {},
 ): Affordance[] {
-  const { hitRadius = ANCHOR_HIT_BASE_PX, cursor = 'pointer' } = opts;
+  const { hitRadius = ANCHOR_HIT_BASE_PX, segmentHitRadius = SEGMENT_HIT_PX, cursor = 'pointer' } = opts;
 
   /** Selected polygon paths, and the one being edited, paired with their node id. */
   const editablePaths = (state: ChromeState): Array<{ id: string; path: PolygonPath }> => {
@@ -194,7 +197,7 @@ export function createPathAnchorAffordances(
       return [{
         id: `${editingId}:segment`,
         targetId: null,
-        shape: { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: hitRadius },
+        shape: { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: segmentHitRadius },
         hitKind: 'segment',
         bind: (): AffordanceBinding => ({ initialScratch: { targetId: editingId } }),
       }];

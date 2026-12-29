@@ -30,6 +30,8 @@ export interface ChromeAffordanceOptions {
   handleHitRadius?: number;
   /** Anchor / control hit radius in screen px. Overrides the device-scaled default. */
   anchorHitRadius?: number;
+  /** Segment hit radius in screen pixels, independent of the device target scale. */
+  segmentHitRadius?: number;
   /** Minimum rotate-band thickness outside the selection AABB, in screen px.
    *  Overrides the device-scaled default. */
   rotateBandPx?: number;
@@ -74,6 +76,7 @@ export function chromeAffordances(opts: ChromeAffordanceOptions = {}): Affordanc
   const {
     handleHitRadius = sizes.handle,
     anchorHitRadius = sizes.anchor,
+    segmentHitRadius,
     rotateBandPx = sizes.rotationDistance,
     getAnchorState,
     rotationBadge,
@@ -83,7 +86,7 @@ export function chromeAffordances(opts: ChromeAffordanceOptions = {}): Affordanc
   return [
     ...(selectionChrome?.affordances({ handleHitRadius, rotateBandPx, rotationBadge: rotationBadge ?? null, edgeHandles }) ?? []),
     ...(getAnchorState
-      ? createPathAnchorAffordances(getAnchorState, { hitRadius: anchorHitRadius })
+      ? createPathAnchorAffordances(getAnchorState, { hitRadius: anchorHitRadius, segmentHitRadius })
       : []),
   ];
 }
