@@ -135,3 +135,50 @@ describe('two guides whose nearest shared move takes one probe out of reach', ()
     expectVecClose(r.delta, [1.2, 0, 1], 2);
   });
 });
+
+const full3 = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+const perspective = (focal: number) => ([x, y, z]: Vec): Vec =>
+  z >= 0.1 ? [focal * x / z, focal * y / z] : [NaN, NaN];
+
+it('finds the part of a perspective guide that comes into reach toward the horizon', () => {
+  for (const depth of [1e3, 1e5, 1e7, 1e9]) {
+    const guide = cand({ at: [8 * depth / 500, 0, 1], dirs: [[0, 0, 1]] }, { reachPx: 8 });
+    const result = resolveSnap(problem3([guide], {
+      input: full3, probes: [{ id: 'o', at: [0, 0, 1], role: 'origin' }], toScreen: perspective(500),
+    }));
+    expect(result.members).toEqual(depth < 1e8 ? [guide] : []);
+  }
+});
+
+it('finds a visible part of a guide when both initial solves are clipped', () => {
+  const guide = cand({ at: [1, 0, 0], dirs: [[1, 0, 1]] }, { reachPx: 8 });
+  const result = resolveSnap(problem3([guide], {
+    input: full3, probes: [{ id: 'o', at: [0, 0, 1], role: 'origin' }], toScreen: perspective(5),
+  }));
+  expect(result.members).toEqual([guide]);
+});
+
+it('combines a visible target with an invisible required probe', () => {
+  const required = cand({ at: [0, -2, 0], dirs: [[1, 0, 0], [0, 0, 1]] }, { required: true });
+  const target = cand({ at: [20, 0, 0], dirs: [[1, 0, 0], [0, 1, 0]] }, { probe: 'p', reachPx: 8 });
+  for (const candidates of [[required, target], [target, required]]) {
+    const result = resolveSnap(problem3(candidates, {
+      input: full3, probes: [{ id: 'o', at: [0, -3, 0], role: 'origin' }, { id: 'p', at: [20, 0, 0], role: 'origin' }],
+      toScreen: ([x, y, z]) => y > -1 ? [x / (1 + y), z / (1 + y)] : [NaN, NaN],
+    }));
+    expectVecClose(result.delta, [20, 1, 0], 5);
+    expect(result.members).toHaveLength(2);
+    expect(result.satisfied).toEqual(candidates);
+  }
+});
+
+it.each([{ y: 0, a: 0, b: 101 }, { y: 1, a: 50, b: 100 }, { y: 1, a: 0, b: 100 }])(
+  'respects perspective reach limits including zero ($a px, y = $y)', ({ y, a, b }) => {
+    const depth = cand({ at: [0, 0, 2], dirs: [[1, 0, 0], [0, 1, 0]] }, { reachPx: a });
+    const level = cand({ at: [6, 2 * y + y, 2], dirs: [[1, 0, 0], [0, 0, 1]] }, { probe: 'p', reachPx: b });
+    const result = resolveSnap(problem3([depth, level], {
+      input: full3, probes: [{ id: 'o', at: [0, 0, 1], role: 'origin' }, { id: 'p', at: [6, 2 * y, 2], role: 'origin' }], toScreen: perspective(100),
+    }));
+    expect(result.members).toHaveLength(y === 1 && a === 0 ? 1 : 2);
+  },
+);

@@ -55,3 +55,28 @@ describe('resolveSnap ranking past codimension', () => {
     expect(resolveSnap(problem([...lines(24), far])).codim).toBe(1);
   });
 });
+
+it('measures an order tie from the nearest displacement in every traversal order', () => {
+  const probes = [origin, ...['p', 'q'].map((id) => ({ ...origin, id }))];
+  const choices = probes.map(({ id }, i) => cand(point(3 + i * 0.8e-9, 0), 2 - i, { probe: id }));
+  for (const a of choices) {
+    for (const b of choices.filter((c) => c !== a)) {
+      const permuted = [a, b, choices.find((c) => c !== a && c !== b)!];
+      expect(resolveSnap(problem(permuted, { probes })).members[0]).toBe(choices[1]);
+      expect(resolveSnap(problem(permuted.map((c) => ({ ...c, probe: 'o' })), { poolSize: 1 })).members[0]?.order).toBe(1);
+    }
+  }
+});
+
+it('marks a bounded target only when its bounded part is in reach', () => {
+  for (const x of [7, 12]) {
+    const segment = cand({ at: [x, 0], dirs: [[1, 0]] }, 0, { span: [[0, 8]] });
+    const fallback = cand(point(12, 0), 1, { tier: 'fallback', reachPx: Infinity });
+    const guide = cand({ at: [0, 0], dirs: [[1, 0]] }, 2);
+    for (const candidates of [[segment, fallback], [guide, segment, fallback]]) {
+      const result = resolveSnap(problem(candidates));
+      expect(result.delta).toEqual([12, 0]);
+      expect(result.satisfied.includes(segment)).toBe(x === 7);
+    }
+  }
+});

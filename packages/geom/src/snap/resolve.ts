@@ -5,6 +5,7 @@ import { nearestOnFlat, flatDim, intersectFlats, isFiniteVec, type Flat, type Ve
 import { nearestInSpan } from './boundedSpan';
 import { distance } from '../points';
 import { screenMetric, type ScreenMetric } from './screenMetric';
+import { SAME_PX } from './reachFit';
 
 /** A `fallback` candidate holds only the axes no `target` claims. */
 export type SnapTier = 'target' | 'fallback';
@@ -95,9 +96,6 @@ interface Combo<M> {
 
 const DEFAULT_POOL = 24;
 const DEFAULT_EPS = 1e-6;
-/** Screen displacements closer than this rank as equal, so order decides. */
-const SAME_PX = 1e-9;
-
 const plus = (a: Vec, b: Vec): Vec => a.map((v, i) => v + b[i]);
 const minus = (a: Vec, b: Vec): Vec => a.map((v, i) => v - b[i]);
 
@@ -110,7 +108,7 @@ interface Measure {
    *  Where that takes one of `limited` past its reach, a point that keeps them all in reach when the flat has one. */
   near<M>(f: Flat, moving: readonly { probe: Vec }[], limited?: readonly { c: SnapCandidate<M>; probe: Vec }[]): Vec;
   /** A spanned candidate's own nearest δ: in `within`, on the bounded part of its locus. Null when no δ is both. */
-  nearInSpan<M>(c: SnapCandidate<M>, probe: Vec, within: Flat): Vec | null;
+  nearInSpan<M>(c: SnapCandidate<M>, probe: Vec, within: Flat, moving?: readonly Vec[]): Vec | null;
   eps: number;
 }
 
@@ -126,15 +124,15 @@ function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, metric: ScreenMetric
       for (const { c, probe } of limited) {
         if (c.required || !(c.reachPx < Infinity)) continue;
         reach.set(probe, Math.min(c.reachPx, reach.get(probe) ?? Infinity));
-        past ||= !(measure.move(c.probe, probe, least) <= c.reachPx);
+        past ||= !(measure.move(c.probe, probe, least) <= c.reachPx + SAME_PX);
       }
       if (!past) return least;
       const probes = [...new Set([...reach.keys(), ...moving.map((l) => l.probe)])];
       return metric.nearInReach(f, least, base, probes, [...reach.values()]);
     },
-    nearInSpan: (c, probe, within) => (c.span
-      ? metric.nearInSpan({ at: minus(c.locus.at, probe), dirs: c.locus.dirs }, c.span, within, base, [probe], eps)
-      : metric.near(within, base, [probe])),
+    nearInSpan: (c, probe, within, moving = [probe]) => (c.span
+      ? metric.nearInSpan({ at: minus(c.locus.at, probe), dirs: c.locus.dirs }, c.span, within, base, moving, eps)
+      : metric.near(within, base, moving)),
     move(probeId, probe, delta) {
       let h = home.get(probeId);
       if (!h) {
@@ -160,7 +158,7 @@ function meets<M>({ c, own }: { c: SnapCandidate<M>; own: Flat }, delta: Vec, ep
 function reached<M>(m: Measure, c: SnapCandidate<M>, probe: Vec, delta: Vec, reachAt: Vec = delta): number | null {
   const measured = m.move(c.probe, probe, c.tier === 'target' ? reachAt : delta);
   if (!c.required) {
-    if (!(measured <= c.reachPx)) return null;
+    if (!(measured <= c.reachPx + SAME_PX)) return null;
     if (c.tier === 'target' && reachAt !== delta && Number.isNaN(m.move(c.probe, probe, delta))) return null;
   }
   return Number.isNaN(measured) ? Infinity : measured;
@@ -209,9 +207,17 @@ export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   }
   const out: Live<M>[] = [];
   for (const list of byProbe.values()) {
-    list.sort((a, b) => (Math.abs(a.px - b.px) > SAME_PX ? a.px - b.px : a.c.order - b.c.order));
-    const taken = { target: 0, fallback: 0 };
-    for (const l of list) if (l.c.required || taken[l.c.tier]++ < size) out.push(l);
+    out.push(...list.filter((l) => l.c.required));
+    for (const tier of ['target', 'fallback'] as const) {
+      const ordinary = list.filter(({ c }) => !c.required && c.tier === tier).sort((a, b) => a.px - b.px);
+      for (let first = 0; first < Math.min(size, ordinary.length);) {
+        let end = first + 1;
+        while (end < ordinary.length && ordinary[end]!.px <= ordinary[first]!.px + SAME_PX) end++;
+        const tied = ordinary.slice(first, end).sort((a, b) => a.c.order - b.c.order);
+        out.push(...tied.slice(0, size - first));
+        first = end;
+      }
+    }
   }
   return out;
 }
@@ -223,12 +229,29 @@ function compareOrders<M>(a: Live<M>[], b: Live<M>[]): number {
   return oa.length - ob.length;
 }
 
-/** Negative when `a` ranks ahead of `b`. */
-function compareCombos<M>(a: Combo<M>, b: Combo<M>): number {
-  if (a.targetCodim !== b.targetCodim) return b.targetCodim - a.targetCodim;
-  if (a.codim !== b.codim) return b.codim - a.codim;
-  if (Math.abs(a.px - b.px) > SAME_PX) return a.px - b.px;
-  return compareOrders(a.members, b.members);
+/** The closest combinations of the best codimension, tied relative to the least displacement. */
+function comboRanking<M>(initial: Combo<M>[] = []) {
+  let tied = initial;
+  let least = initial[0]?.px ?? Infinity;
+  return {
+    add(c: Combo<M>) {
+      const held = tied[0];
+      const rank = held ? c.targetCodim - held.targetCodim || c.codim - held.codim : 1;
+      if (rank < 0) return;
+      if (rank > 0) {
+        tied = [c];
+        least = c.px;
+      } else if (c.px <= least + SAME_PX) {
+        if (c.px < least) {
+          least = c.px;
+          tied = tied.filter((a) => a.px <= least + SAME_PX);
+        }
+        tied.push(c);
+      }
+    },
+    best: () => tied.reduce<Combo<M> | null>((best, c) =>
+      !best || compareOrders(c.members, best.members) < 0 ? c : best, null),
+  };
 }
 
 const hasRequired = <M>(members: readonly Live<M>[]): boolean => members.some((l) => l.c.required);
@@ -307,36 +330,41 @@ function prune<M>(
 /** The best combination; when any can include a required candidate, the best of those. */
 function search<M>(candidates: Live<M>[], root: Combo<M>, m: Measure): Combo<M> {
   const anyRequired = hasRequired(candidates);
-  const best: { any: Combo<M>; required: Combo<M> | null } = { any: root, required: null };
-  const consider = (c: Combo<M>) => {
-    if (compareCombos(c, best.any) < 0) best.any = c;
-    if (hasRequired(c.members) && (!best.required || compareCombos(c, best.required) < 0)) {
-      best.required = c;
-    }
-  };
+  const any = comboRanking([root]);
+  const required = comboRanking<M>();
   const visit = (start: number, parent: Combo<M>) => {
     for (let i = start; i < candidates.length; i++) {
       const next = extend(parent, candidates[i], root.flat, m);
       if (!next) continue;
-      if (next.held) consider(next);
+      if (next.held) {
+        any.add(next);
+        if (anyRequired && hasRequired(next.members)) required.add(next);
+      }
       // One already a point can still take in a required candidate that point meets.
       if (next.dim > 0 || (anyRequired && !hasRequired(next.members))) visit(i + 1, next);
     }
   };
   visit(0, root);
-  return best.required ?? best.any;
+  return required.best() ?? any.best()!;
 }
 
 /** Every candidate the result meets and has in reach. A target's reach is measured where the winning targets and it
- *  alone put the probe, on its own locus, as a member's is. */
+ *  alone put the probe, on the bounded part of its locus. */
 function satisfiedBy<M>(problem: SnapProblem<M>, at: readonly Placed[], win: Combo<M>, m: Measure): SnapCandidate<M>[] {
   const targets = win.members.filter((l) => l.c.tier === 'target');
+  const members = new Set(win.members.map((l) => l.c));
   return problem.candidates.filter((c, i) => {
+    if (members.has(c)) return true;
     const p = at[i];
-    if (!p) return false;
-    if (!meets({ c, own: p.own }, win.delta, m.eps)) return false;
-    const shared = c.tier === 'target' ? intersectFlats(win.targetFlat, p.within, m.eps) : null;
-    return reached(m, c, p.probe, win.delta, shared ? m.near(shared, [...targets, p], [...targets, { c, probe: p.probe }]) : win.delta) !== null;
+    if (!p || !meets({ c, own: p.own }, win.delta, m.eps)) return false;
+    if (c.tier !== 'target') return reached(m, c, p.probe, win.delta) !== null;
+    const shared = intersectFlats(win.targetFlat, p.within, m.eps);
+    if (!shared) return false;
+    const moving = [...targets, p];
+    const reachAt = c.span
+      ? m.nearInSpan(c, p.probe, shared, [...new Set(moving.map((l) => l.probe))])
+      : m.near(shared, moving, [...targets, { c, probe: p.probe }]);
+    return reachAt !== null && reached(m, c, p.probe, win.delta, reachAt) !== null;
   });
 }
 

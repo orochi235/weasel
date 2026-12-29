@@ -57,8 +57,7 @@ describe('flats, property', () => {
       fc.pre(x.every(Number.isFinite));
       const got = rhs.map((_, i) => cs.reduce((s, c, j) => s + x[j]! * c[i]!, 0));
       const want = nearestOnFlat({ at: rhs.map(() => 0), dirs: cs }, rhs);
-      // The normal equations square the columns' conditioning: a column keeping only a fraction `r` of its
-      // length outside the ones before it costs up to an ulp over r² of the answer.
+      // A column retaining only fraction `r` of its length after orthogonalization amplifies rounding by `1/r`.
       let r = 1;
       const kept: Vec[] = [];
       for (const col of cs) {
@@ -68,7 +67,7 @@ describe('flats, property', () => {
         const left = dist(nearestOnFlat({ at: unit.map(() => 0), dirs: kept }, unit), unit);
         if (left > 1e-6) { r = Math.min(r, left); kept.push(unit); }
       }
-      expect(dist(got, want)).toBeLessThan((1e-6 + 1e-14 / (r * r)) * (Math.hypot(...rhs) + 1));
+      expect(dist(got, want)).toBeLessThan((1e-6 + 1e-14 / r) * (Math.hypot(...rhs) + 1));
     }), RUNS);
   }, TIMEOUT);
 
