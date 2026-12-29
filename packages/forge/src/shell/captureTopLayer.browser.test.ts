@@ -131,3 +131,20 @@ test.each(['rotate(90deg)', 'scaleX(-1)'])('a modal uses the story’s layout ax
   dialog.showModal();
   expect(colors(await pictureOf(host), host, [[120, 70], [50, 70]])).toEqual(['255,0,0', '255,255,255']);
 });
+
+test('a disjoint popover does not hide the order of a pair that overlaps', async () => {
+  cleanups.push(trackTopLayer(window));
+  const host = storyHost(`<style>${CSS}</style><x-popovers></x-popovers><div popover="manual"></div><div popover="manual"></div>`);
+  cleanups.push(() => host.remove());
+  const shadow = host.querySelector('x-popovers')!.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `<style>${CSS}</style><div popover="manual" style="background:lime"></div>`;
+  const last = shadow.querySelector<HTMLElement>('[popover]')!;
+  const [disjoint, underneath] = [...host.querySelectorAll<HTMLElement>('[popover]')];
+  disjoint!.style.cssText = at(host, 220, 60);
+  underneath!.style.cssText = at(host, 100, 60);
+  last.style.cssText += `;${at(host, 100, 60)}`;
+  disjoint!.showPopover();
+  underneath!.showPopover();
+  last.showPopover();
+  expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
+});

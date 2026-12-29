@@ -58,8 +58,27 @@ function overlapOrder(a: Element, b: Element): number {
 export function topLayerOrder(elements: readonly Element[]): Element[] {
   const rank = (el: Element) => openedAt.get(el) ?? (isModal(el) && isReached(el) ? Number.MAX_SAFE_INTEGER : 0);
   const at = new Map(elements.map((el) => [el, rank(el)]));
-  return [...elements].sort((a, b) => {
-    const fallback = at.get(a)! - at.get(b)!;
-    return openedAt.has(a) && openedAt.has(b) ? fallback : overlapOrder(a, b) || fallback;
-  });
+  const pending = [...elements].sort((a, b) => at.get(a)! - at.get(b)!);
+  const after = new Map<Element, Element[]>();
+  const before = new Map(elements.map((el) => [el, 0]));
+  for (const [i, a] of pending.entries()) {
+    for (const b of pending.slice(i + 1)) {
+      const order = openedAt.has(a) && openedAt.has(b) ? -1 : overlapOrder(a, b);
+      if (order === 0) continue;
+      const [lower, higher] = order < 0 ? [a, b] : [b, a];
+      const above = after.get(lower) ?? [];
+      above.push(higher);
+      after.set(lower, above);
+      before.set(higher, before.get(higher)! + 1);
+    }
+  }
+  const ordered: Element[] = [];
+  while (pending.length) {
+    const index = Math.max(0, pending.findIndex((el) => before.get(el) === 0));
+    const [el] = pending.splice(index, 1);
+    if (!el) break;
+    ordered.push(el);
+    for (const higher of after.get(el) ?? []) before.set(higher, before.get(higher)! - 1);
+  }
+  return ordered;
 }
