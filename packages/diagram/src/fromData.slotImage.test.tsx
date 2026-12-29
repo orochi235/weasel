@@ -149,3 +149,17 @@ describe('useReleasedImages', () => {
     expect([...imagesNeeded([{ data: { image: { src: 'x', previous: 'p' } } }])]).toEqual(['x', 'p']);
   });
 });
+
+it.each(['unmount', 'swap'])('keeps a picture another diagram holds after a view %s', async (change) => {
+  const first = renderHook(({ specs }) => useReleasedImages(specs), {
+    initialProps: { specs: [{ data: { image: { src: 'shared' } } }] },
+  });
+  const second = renderHook(() => useReleasedImages([{ data: { image: { src: 'pending', previous: 'shared' } } }]));
+  if (change === 'unmount') first.unmount();
+  else first.rerender({ specs: [{ data: { image: { src: 'different' } } }] });
+  await act(async () => {});
+  expect(released).not.toContain('shared');
+  second.unmount();
+  await act(async () => {});
+  expect(released.filter((src) => src === 'shared')).toHaveLength(1);
+});

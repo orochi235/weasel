@@ -58,8 +58,25 @@ export function useHeldImages<T extends WithImage>(specs: readonly T[]): T[] {
   return out;
 }
 
+const holds = new Map<string, number>();
+
+function takeHold(src: string): void {
+  holds.set(src, (holds.get(src) ?? 0) + 1);
+}
+
+function dropHold(src: string): void {
+  const count = holds.get(src);
+  if (count === undefined) return;
+  if (count > 1) {
+    holds.set(src, count - 1);
+    return;
+  }
+  holds.delete(src);
+  releaseHeldImage(src);
+}
+
 /**
- * Let go of `src` for one view. A loaded source is forgotten (`releaseImage`), and one still drawn
+ * Let go of `src` once no diagram needs it. A loaded source is forgotten (`releaseImage`), and one still drawn
  * elsewhere loads again on its next draw. A `bitmapSrc` name is its maker's, and a retired name never
  * loads again, so for one of those only the texture is freed: the next draw uploads it again.
  */
@@ -83,11 +100,12 @@ export function useReleasedImages(specs: readonly WithImage[]): void {
   useEffect(() => {
     const settle = () => {
       const now = imagesNeeded(specs);
-      for (const src of held.current) if (!now.has(src)) releaseHeldImage(src);
+      for (const src of now) if (!held.current.has(src)) takeHold(src);
+      for (const src of held.current) if (!now.has(src)) dropHold(src);
       held.current = now;
     };
     settle();
     return subscribeImageReady(settle);
   }, [specs]);
-  useReleaseOnUnmount(held, releaseHeldImage);
+  useReleaseOnUnmount(held, dropHold);
 }
