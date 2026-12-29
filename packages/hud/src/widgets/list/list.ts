@@ -8,8 +8,8 @@ import type {
 import { hudItemList, type HudListRow } from './drawList';
 import { createListNav, type ListNav } from './listNav';
 import { createListCuts, type ListCutOptions, type ListCuts } from './listCuts';
-import { createListView } from './listView';
-import { createListReveal } from './listReveal';
+import { createListView, type ListView } from './listView';
+import { createListReveal, type ListReveal } from './listReveal';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import type { ClaimableGesture } from '@weasel-js/core';
 
@@ -137,13 +137,47 @@ function routeKey(
   return nav.key(evt);
 }
 
+function createListPointer(view: ListView, cuts: ListCuts, nav: ListNav, reveal: ListReveal, changed: () => void) {
+  let hoverPoint: Extract<HudPointerEvent, { type: 'hovermove' }> | null = null;
+  const hearPointer = (evt: HudPointerEvent) => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt));
+  const refreshHover = () => {
+    if (hoverPoint && !cuts.dragLive) hearPointer(hoverPoint);
+  };
+  return {
+    refreshHover,
+    cancel() {
+      hearPointer({ type: 'cancel', native: null });
+      hoverPoint = null;
+      hearPointer({ type: 'hoverleave', native: null });
+    },
+    onPointer(evt: HudPointerEvent) {
+      if (evt.type === 'wheel') {
+        hoverPoint = { type: 'hovermove', x: evt.x, y: evt.y, native: evt.native };
+        if (!view.scrollBy(evt.deltaY)) return;
+        reveal.relayout(() => undefined);
+        refreshHover();
+        changed();
+        return;
+      }
+      if (evt.type === 'hovermove') hoverPoint = evt;
+      if (evt.type === 'hoverleave') hoverPoint = null;
+      if (evt.type === 'down') nav.pointerFocus();
+      // A cut's preview, or a drag ended by a cancel, changes the layout.
+      const r = reveal.relayout(() => hearPointer(evt));
+      // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
+      // is then placed again from its point, which the scroll moved over other rows.
+      const scrolled = evt.type === 'move' && reveal.revealDragged();
+      if (r.changed || scrolled) changed();
+    },
+  };
+}
+
 export function createList(opts: ListOptions): ListWidget {
   const rev = createRevision(opts.onChange);
   let subs = createEmitter();
   const mode = listMode(modeInput(opts));
   let disposed = false;
   let hidden = false;
-  let hoverPoint: Extract<HudPointerEvent, { type: 'hovermove' }> | null = null;
   let rows: readonly HudListRow[] = [];
   const nav = createListNav(() => rows, mode, (i) => opts.onActivate?.(rows[i]!.id, i));
   const cuts = createListCuts(
@@ -155,13 +189,11 @@ export function createList(opts: ListOptions): ListWidget {
     () => ({ rows, empty: opts.empty, ...cuts.face() }), opts.fontFamily,
   );
 
-  const hearPointer = (evt: HudPointerEvent) => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt));
-  const refreshHover = () => {
-    if (hoverPoint && cuts.dragging === null) hearPointer(hoverPoint);
-  };
   const changed = () => { rev.changed(); subs.emit(); };
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
-  const { relayout, reveal, settle, revealDragged } = createListReveal(view, cuts, nav, (i) => rows[i]?.id);
+  const layout = createListReveal(view, cuts, nav, (i) => rows[i]?.id);
+  const { relayout, reveal, settle } = layout;
+  const pointer = createListPointer(view, cuts, nav, layout, changed);
   const setRowsInner = (next: readonly HudListRow[]) => relayout(() => {
     const prev = rows;
     rows = next;
@@ -193,7 +225,7 @@ export function createList(opts: ListOptions): ListWidget {
     setCuts(next) {
       assertLive();
       relayout(() => cuts.set(next));
-      refreshHover();
+      pointer.refreshHover();
       changed();
     },
     setBounds(b) { assertLive(); relayout(() => view.setBounds(b)); changed(); },
@@ -201,11 +233,7 @@ export function createList(opts: ListOptions): ListWidget {
       assertLive();
       relayout(() => {
         hidden = h;
-        if (h) {
-          hearPointer({ type: 'cancel', native: null });
-          hoverPoint = null;
-          hearPointer({ type: 'hoverleave', native: null });
-        }
+        if (h) pointer.cancel();
       });
       changed();
     },
@@ -224,31 +252,13 @@ export function createList(opts: ListOptions): ListWidget {
       return !hidden && rectContainsPointHalfOpen(view.bounds, x, y);
     },
     cursorAt(x, y) { return cuts.movableAt(view.local(x, y), view.measure()) ? 'row-resize' : 'default'; },
-    onPointer(evt: HudPointerEvent) {
-      if (evt.type === 'wheel') {
-        hoverPoint = { type: 'hovermove', x: evt.x, y: evt.y, native: evt.native };
-        if (!view.scrollBy(evt.deltaY)) return;
-        relayout(() => undefined);
-        refreshHover();
-        changed();
-        return;
-      }
-      if (evt.type === 'hovermove') hoverPoint = evt;
-      if (evt.type === 'hoverleave') hoverPoint = null;
-      if (evt.type === 'down') nav.pointerFocus();
-      // A cut's preview, or a drag ended by a cancel, changes the layout.
-      const r = relayout(() => hearPointer(evt));
-      // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
-      // is then placed again from its point, which the scroll moved over other rows.
-      if (evt.type === 'move') revealDragged();
-      if (r.changed) changed();
-    },
+    onPointer: pointer.onPointer,
     onKey(evt: HudKeyEvent): boolean {
       const before = view.scrollTop;
       const r = relayout(() => routeKey(evt, rows, cuts, nav));
       if (r.reveal) reveal();
       const scrolled = view.scrollTop !== before;
-      if (scrolled) refreshHover();
+      if (scrolled) pointer.refreshHover();
       if (r.changed || scrolled) changed();
       return r.handled;
     },

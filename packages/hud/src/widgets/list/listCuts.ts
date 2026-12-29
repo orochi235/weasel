@@ -44,6 +44,7 @@ export interface ListCuts {
   readonly focused: number | null;
   /** The slot of the cut being dragged, once the pointer has moved. */
   readonly dragging: number | null;
+  readonly dragLive: boolean;
   readonly hover: number | null;
   /** The cuts and heads as `measureRowList` reads them. */
   face(): { cuts?: RowListCutsFace; head?(group: CutGroup): RowListHeadFace };
@@ -212,6 +213,7 @@ export function createListCuts(
     get shown() { return shown(); },
     get focused() { return holds.slot('focused'); },
     get dragging() { return drag.dragging; },
+    get dragLive() { return drag.live; },
     get hover() { return holds.slot('hover'); },
     face: () => cutsFace(opts, shown(), rules.minGroup, editable),
     set(cuts) {
