@@ -191,3 +191,20 @@ it.each(['hover', 'pick'] as const)('does not start a %s read after the loupe lo
   drop[operation](at(50, 50));
   expect(sample).not.toHaveBeenCalled();
 });
+
+it('reads through a stationary lens using its own sampler for covered artwork', () => {
+  const onLoupePick = vi.fn();
+  const onPick = vi.fn();
+  const loupe = createLoupeModel({
+    surface: { ...surface(red), covers: () => true, samplesUnder: () => true },
+    onPick: onLoupePick,
+  });
+  const sample = vi.fn(() => '#112233');
+  const drop = createEyedropperModel({ loupe, sample, onPick });
+  drop.hover(at(50, 50));
+  expect(drop.color).toBe('#ff0000');
+  expect(drop.pick(at(50, 50))).toBe('#ff0000');
+  expect(onPick).toHaveBeenCalledWith('#ff0000');
+  expect(onLoupePick).not.toHaveBeenCalled();
+  expect(sample).not.toHaveBeenCalled();
+});

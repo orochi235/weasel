@@ -127,6 +127,8 @@ export interface LoupeModel {
    *  for a `p` the surface says is not {@link LoupeSurface.inLens},
    *  and where the point sampled stands under the lens, unless the surface `samplesUnder` it. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
+  /** Read the same color as `pick` without reporting a pick. */
+  colorAt?(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
    *  point the lens magnifies there where it does, and `null` where that point stands under the lens too, or where the
    *  lens covers `p` with something other than what it shows, such as its frame. An
@@ -253,7 +255,7 @@ function createAimColor(
  * Build the loupe's model over a surface. It holds the state a magnifier has —
  * aim, what it follows, factor, mode, color — and none of the drawing.
  */
-export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
+export function createLoupeModel(opts: LoupeModelOptions): LoupeModel & Required<Pick<LoupeModel, 'colorAt'>> {
   const { surface } = opts;
   let mode: LoupeMode = opts.mode ?? 'vector';
   const clamp = (n: number): number =>
@@ -281,6 +283,15 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     return life.ended();
   };
   const refuses = (p: LoupePoint) => life.ended() || blind(surface, p);
+
+  const colorAt = (p?: LoupePoint): string | null => {
+    if (ended() || surface.hidden()) return null;
+    let at: LoupePoint | null = aim.now();
+    if (p) at = throughLens(surface, p, at, factor);
+    if (!at || hides(surface, at)) return null;
+    const hex = sampleNow(surface, at);
+    return life.ended() ? null : hex;
+  };
 
   return {
     get mode() { return mode; },
@@ -327,14 +338,10 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
       aimed();
     },
 
+    colorAt,
+
     pick(p) {
-      if (ended() || surface.hidden()) return null;
-      let at: LoupePoint | null = aim.now();
-      if (p) at = throughLens(surface, p, at, factor);
-      // The lens is part of the picture the surface presents: sampling under it
-      // reports the lens' own chrome as artwork.
-      if (!at || hides(surface, at)) return null;
-      const hex = sampleNow(surface, at);
+      const hex = colorAt(p);
       if (hex !== null) opts.onPick?.(hex);
       return hex;
     },

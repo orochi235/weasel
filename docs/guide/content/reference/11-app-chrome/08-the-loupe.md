@@ -61,6 +61,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | `pinAt(p)` | Pin the content under `p`. Ignored where `aimAt` would ignore `p`, the aim mode aside. |
 | `holdPin(c)` | Pin content point `c`, one `pin` gave. Ignored only once the model has ended: it takes the pin even where `pinAt` would refuse the point, and samples its color once the lens is shown and the pin is uncovered or the surface `samplesUnder` it. |
 | `pick(p?)` | Sample what the lens shows at `p`, a point inside it, and report it to `onPick`. Omitted, it picks at the aim. Answers the hex or `null`. Leaves the aim alone. |
+| `colorAt(p?)` | Read the same color as `pick(p?)` without calling `onPick`. |
 | `sourceAt(p)` | The surface point whose color the surface presents at `p`: `p` where the lens does not cover it, the point the lens magnifies there where it does, `null` where that point is under the lens too, or where the lens covers `p` with its own frame. |
 | `resample()` | Sample the aim again because the pixels under it changed. While the lens is hidden it reports `null` once and forgets the color. |
 | `dispose()` | Tear down: unsubscribe from frames and call `onDispose`. One-way. |
@@ -262,7 +263,7 @@ nothing: the consumer feeds it points and shows `color` as it likes.
 | Option | Meaning |
 |---|---|
 | `sample` | `(p: LoupePoint) => MaybePromise<string | null>`: a sampler's `sample`, or anything answering the same. Required. |
-| `loupe?` | A `LoupeModel` on the same surface. `hover` aims it, and the eyedropper samples `loupe.sourceAt(p)`, so over a stationary lens it reads what the lens magnifies there, and nothing where that lies under the lens. |
+| `loupe?` | A `LoupeModel` on the same surface. `hover` aims it, and the eyedropper samples `loupe.sourceAt(p)`, so over a stationary lens it reads what the lens magnifies there, using the loupe's own `colorAt(p)` when the magnified artwork lies under the lens and the surface can read it. |
 | `onColorChange?` | The color under the pointer changed; `null` over nothing, after `leave`, or when a read failed. |
 | `onPick?` | A pick landed on a color. |
 
