@@ -24,6 +24,16 @@ function following(current: () => AnimationHandle): AnimationHandle {
   };
 }
 
+function carryPlayback(animator: Animator, leg: AnimationHandle): (next: AnimationHandle) => void {
+  const paused = leg.isPaused();
+  const direction = animator.playbackDirection?.() ?? (animator.timeScale() < 0 ? -1 : 1);
+  const rate = Math.abs(leg.timeScale()) * direction;
+  return (next) => {
+    if (rate !== 1) next.setTimeScale(rate);
+    if (paused) next.pause();
+  };
+}
+
 function shouldTurn<TPose>(
   target: Target<TPose>, forward: boolean, start: TPose, end: TPose, applied?: () => boolean,
 ): boolean {
@@ -75,8 +85,6 @@ export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<T
   const turn = (leg: AnimationHandle, at: number, forward: boolean): void => {
     const span = forward ? ms - at : at;
     const dest = forward ? end : start;
-    // The document says which way it goes now, so only the pace carries over.
-    const pace = Math.abs(leg.timeScale());
     if (span < 1) {
       // Committed, so the target's other moves see the pose the document holds as their own.
       target.commit(dest);
@@ -84,13 +92,14 @@ export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<T
       if (forward) move.onDone?.();
       return;
     }
+    const restore = carryPlayback(animator, leg);
     leg.cancel({ commit: false });
     const p = at / ms;
     const along = (u: number): TPose => path(ease(lerp(p, forward ? 1 : 0, u)));
     play(at, forward, {
       ...move, from: along(0), to: dest, ms: span, easing: linear, interpolate: (_from, _to, u) => along(u),
     });
-    if (pace !== 1) current.setTimeScale(pace);
+    restore(current);
   };
 
   play(0, true, move);
@@ -116,9 +125,9 @@ export function rewindingSpring<TPose>(animator: Animator, move: RewindingSpring
       onTick(value) {
         last = value;
         if (!shouldTurn(target, forward, start, end, applied)) return;
-        const pace = Math.abs(mine.timeScale());
+        const restore = carryPlayback(animator, mine);
         play(!forward, { ...move, from: value, to: forward ? start : end });
-        if (pace !== 1) current.setTimeScale(pace);
+        restore(current);
       },
     });
   };
