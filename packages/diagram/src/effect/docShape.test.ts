@@ -71,3 +71,12 @@ it('refuses a repeated page ID at the second page', () => {
   expect(() => readEffectDoc({ ...current, pages: [page, { ...page, name: 'Copy' }] }))
     .toThrow(expect.objectContaining({ path: 'doc.pages[1].id' }));
 });
+
+it('refuses nonfinite geometry in a saved document', () => {
+  for (const x of [NaN, Infinity, -Infinity]) {
+    expect(() => readEffectDoc({ ...current, places: { a: { x, y: 80 } } }))
+      .toThrow(expect.objectContaining({ path: 'doc.places.a.x' }));
+    expect(() => readEffectDoc({ ...current, labels: { w: { at: 'mid', draggedFrom: { at: x } } } }))
+      .toThrow(expect.objectContaining({ path: 'doc.labels.w.draggedFrom.at' }));
+  }
+});

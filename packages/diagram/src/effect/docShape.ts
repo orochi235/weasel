@@ -25,9 +25,13 @@ function fail(path: string, problem: string): never {
 const object = (v: unknown, path: string): Raw => (isRaw(v) ? v : fail(path, 'is not an object'));
 const string: Check = (v, path) => { if (typeof v !== 'string') fail(path, 'is not a string'); };
 const number: Check = (v, path) => { if (typeof v !== 'number') fail(path, 'is not a number'); };
-const size: Check = (v, path) => {
+const finite: Check = (v, path) => {
   number(v, path);
-  if (!Number.isFinite(v) || (v as number) < 0) fail(path, 'is not a finite size of 0 or more');
+  if (!Number.isFinite(v)) fail(path, 'is not finite');
+};
+const size: Check = (v, path) => {
+  finite(v, path);
+  if ((v as number) < 0) fail(path, 'is not a size of 0 or more');
 };
 const boolean: Check = (v, path) => { if (typeof v !== 'boolean') fail(path, 'is not true or false'); };
 
@@ -44,8 +48,8 @@ const fields = (shape: Readonly<Record<string, Check>>): Check => (v, path) => {
   for (const [key, check] of Object.entries(shape)) check(getOwn(raw, key), `${path}.${key}`);
 };
 
-const vec2 = fields({ x: number, y: number });
-const box = fields({ x: number, y: number, width: size, height: size });
+const vec2 = fields({ x: finite, y: finite });
+const box = fields({ x: finite, y: finite, width: size, height: size });
 const endpoint = fields({ stage: string, port: string });
 const port = fields({ id: string, label: optional(string), type: string });
 /** `many` is read on inputs only. An output carrying it, as a document saved before the type refused it may, still
@@ -89,16 +93,17 @@ const pipeline = fields({
 });
 
 const labelAt: Check = (v, path) => {
-  if (v === 'start' || v === 'mid' || v === 'end' || typeof v === 'number') return;
+  if (v === 'start' || v === 'mid' || v === 'end') return;
+  if (typeof v === 'number') return finite(v, path);
   fields({ near: vec2, laidOut: optional((m, at) => { if (m !== true) fail(at, 'is not true'); }) })(v, path);
 };
 
 /** A `DiagramLabel`'s fields but `draggedFrom`, which holds these. */
 const LABEL_FIELDS: Readonly<Record<string, Check>> = {
   at: labelAt,
-  offset: optional(number),
-  inset: optional(number),
-  placed: optional(fields({ at: number, offset: number })),
+  offset: optional(finite),
+  inset: optional(finite),
+  placed: optional(fields({ at: finite, offset: finite })),
   dodge: optional((v, path) => { if (v !== false) fail(path, 'is not false'); }),
 };
 
