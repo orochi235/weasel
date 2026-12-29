@@ -4,6 +4,37 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Hand batch 43, and the prefs form's looks (2026-12-29, msb account)
+
+Mike, word for word, 2026-12-29: 15:21 "push and resume. anything to land?"; about 16:30, to "sign PW back in or switch skulkr to msb, then I'll get the five runs
+repaired and landed", "mock up the prefs visuals on the wall?", and "did you mean to delete the `prefs-lineage` worktree?": "1. pw is back; 2. yes; 3. as long as
+the work is done it's fine". On 2026-12-28 he said of the landing flow: "the other session will handle the new flow".
+
+**Batch 43: scour fix runs 2490 to 2496.** Branch `batch/2026-12-29-hand43`, worktree `.worktrees/hand43`. Each run had failed its verify, and no repair could run
+because skulkr's Claude jobs run as PW (`"account"` in `~/.config/skulkr/agents.json`) and that login had expired; it works again.
+- 2494 fixed the same Bar, Select, and Slider defects as 2490, so its six commits for them are reverted on `hand43-transport`, which is what was merged.
+- `~/.local/state/weasel-hand43/run2.sh` runs the typecheck and the dock's tests, then `test:batch` only if they pass. Verdicts are in `verdict.log` there, each job's log beside it.
+- **Next:** green, merge `main` in if it moved, fast-forward `main`, and run `skulkr fix record`; then remove the worktree and `hand43-transport`. Red, fix the named file and rerun. Before landing,
+  check that the drain has not started the same areas again (`skulkr fix ls`). The push of 15:21 was made; **ask before another**.
+- 2413 and 2414 (prefs kernel) are someone else's: `retest/scour2413` and `retest/scour2414` were being tested on 2026-12-29.
+
+**Prefs form (`prefs-lineage`).** Tasks 1 to 9 of the plan are done and committed; Mike said the stories need "some work on the visuals". The mockup is posted and
+waits for his yes: `~/.local/state/weasel-prefs-mock/` holds the pictures and `make.py`, which draws it. It proposes a dot and bold for a value set here, muted inherited values and no
+dashed line, notes beside the control in one wording ("from weasel", "25 in weasel", "not used: 3 in Project"), a path that opens an indented tree in place of the place bar, one left edge
+for controls, reset in one spot, and a list's or object's note on its name's line. The worktree was deleted on 2026-12-27 with the git-ignored ledger, and Mike is fine with that:
+make a new one from the branch, and never `git clean` in it. Nothing of this branch merges or is pushed without his OK.
+
+Left before it merges, from the lost ledger:
+- Apply an app's lock or unlock to the list the file holds when it lands (`lateLocks.ts` may then go), and reopen a watcher that raised `error` (`prefsFileWatch.ts`).
+- Task 10: benchmarks, changesets, README, and guide. Then a whole-branch review, which also judges the `resetScope` ruling.
+- `check:proto-index` (`foldLayers.ts`, `scopeQueries.ts`), `check:listener-sets` (`layeredSource.ts`, `setLayer.ts`), and `check:undescribed`.
+- The reset fault, property-test seed 863167862, path 3570: a reset of one option must not give another a schema value. 99 unchanged is right, 19 acceptable.
+- `Held.before` holds rows by path (a rare Tab case); the form's cost is quadratic (76 to 79 ms for 300 split leaves); `layerHeld.ts` throws for a wrapped store;
+  `store.cascadeAlong.pbt` drops `defaultScope` in one layer; a stale comment in `store.lineage.pbt.test.ts`.
+- On merging: settle kouhai t-1470 and t-1514, delete the plan, and update the TODO.
+
+**Offered to Mike, not answered:** showing a Codex delve's findings as it goes. `~/src/skulkr/src/codexProgress.mjs` prints only a file count for a reviewer.
+
 ## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account), start here
 
 Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
