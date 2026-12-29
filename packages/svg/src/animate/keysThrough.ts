@@ -1,7 +1,7 @@
 /** A track's keys taken through a map its easings cannot follow. */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
-import { easingRange, lottieTangentsOf } from './easing';
+import { easingRange, easingTurns, lottieTangentsOf } from './easing';
 
 /** The samples a span takes where its easing cannot carry the mapped value exactly. */
 export const SAMPLES = 24;
@@ -30,11 +30,6 @@ export function piecesInto(from: ClipKey, to: ClipKey, valueAt: (v: number) => C
     const before = all[n - 1] ?? from;
     return k.t !== before.t || k.value !== before.value;
   });
-}
-
-/** Where in 0..1 `value` passes any of `breaks`, `value` being sampled at the ends of each of `count` even steps. */
-export function passesOf(value: (u: number) => number, breaks: readonly number[], count: number): number[] {
-  return passesAt(value, breaks, Array.from({ length: count + 1 }, (_, n) => n / count));
 }
 
 /** Where in 0..1 `value` passes any of `breaks`, `value` being sampled at each of `probes`, in order, and bisected
@@ -74,8 +69,10 @@ function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, bre
   const tangents = lottieTangentsOf(to.easing);
   if ('hold' in tangents) return [whole];
   const straight = 'o' in tangents && tangents.o.x === tangents.o.y && tangents.i.x === tangents.i.y;
-  const between = straight ? [] : Array.from({ length: SAMPLES - 1 }, (_, k) => (k + 1) / SAMPLES);
-  const at = [...between, ...passesOf(value, inside, straight ? 1 : SAMPLES)].sort((x, y) => x - y);
+  const samples = straight ? [] : Array.from({ length: SAMPLES - 1 }, (_, k) => (k + 1) / SAMPLES);
+  const turns = easingTurns(to.easing).map((p) => p.t).filter((t) => t > 0 && t < 1);
+  const between = [...new Set([...samples, ...turns])].sort((x, y) => x - y);
+  const at = [...between, ...passesAt(value, inside, [0, ...between, 1])].sort((x, y) => x - y);
   return [...at.map((u) => keyAt(lerp(from.t, to.t, u), map(value(u)))), keyAt(to.t, map(b))];
 }
 

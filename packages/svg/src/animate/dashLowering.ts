@@ -5,8 +5,8 @@
  */
 import { deepEqual } from '@weasel-js/registry';
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
-import { cubicAxisExtremaTs, cubicEvalAt, lerp } from '@weasel-js/geom';
-import { easingRange, lottieTangentsOf } from './easing';
+import { lerp } from '@weasel-js/geom';
+import { easingRange, easingTurns, lottieTangentsOf } from './easing';
 import { passesAt, piecesInto, SAMPLES } from './keysThrough';
 
 /** The keys of each edge, undefined for one that rests. */
@@ -59,11 +59,7 @@ function turnsOf(keys: readonly ClipKey[] | undefined, from: number, to: number)
   const i = firstFrom(keys, to);
   if (i === 0 || i === keys.length) return [];
   const [t0, t1] = [keys[i - 1].t, keys[i].t];
-  const form = lottieTangentsOf(keys[i].easing);
-  if ('hold' in form) return [];
-  const us = 'expand' in form ? form.expand.map((p) => p.t)
-    : cubicAxisExtremaTs(0, form.o.y, form.i.y, 1).map((s) => cubicEvalAt(0, 0, form.o.x, form.o.y, form.i.x, form.i.y, 1, 1, s)[0]);
-  return us.map((u) => lerp(t0, t1, u)).filter((t) => t > from && t < to);
+  return easingTurns(keys[i].easing).map(({ t }) => lerp(t0, t1, t)).filter((t) => t > from && t < to);
 }
 
 /**

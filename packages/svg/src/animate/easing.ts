@@ -234,13 +234,27 @@ export function lottieTangentsOf(named: KeyEasing | undefined):
   return { expand: expandedOf(easing) };
 }
 
+type Tangents = ReturnType<typeof lottieTangentsOf>;
+type Curve = Extract<Tangents, { o: unknown }>;
+
+function curveTurns({ o, i }: Curve): Point[] {
+  return cubicAxisExtremaTs(0, o.y, i.y, 1).map((u) => {
+    const [t, v] = cubicEvalAt(0, 0, o.x, o.y, i.x, i.y, 1, 1, u);
+    return { t, v };
+  });
+}
+
+/** Where an easing turns or breaks, in elapsed time. */
+export function easingTurns(easing: KeyEasing | undefined): readonly Point[] {
+  const form = lottieTangentsOf(easing);
+  if ('hold' in form) return [];
+  return 'expand' in form ? form.expand : curveTurns(form);
+}
+
 /** The least and most an easing reaches on its way from 0 to 1, as every writer writes it. */
 export function easingRange(easing: KeyEasing | undefined): [min: number, max: number] {
   // Every step holds a value from 0 to 1, read without writing the steps out.
   if (stepsOf(dataOf(easing))) return [0, 1];
-  const form = lottieTangentsOf(easing);
-  if ('hold' in form) return [0, 1];
-  const values = 'expand' in form ? form.expand.map((p) => p.v)
-    : cubicAxisExtremaTs(0, form.o.y, form.i.y, 1).map((t) => cubicEvalAt(0, 0, 0, form.o.y, 0, form.i.y, 0, 1, t)[1]);
+  const values = easingTurns(easing).map((p) => p.v);
   return [Math.min(0, minOf(values, (v) => v)), Math.max(1, maxOf(values, (v) => v))];
 }
