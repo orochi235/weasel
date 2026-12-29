@@ -2,7 +2,10 @@
  * Pages as scene nodes: a page run, the root that lays the document's pages
  * out, and one page node under it per page, framing what is on that page.
  */
-import { composeWorldPose } from '../scene/composePose';
+import { composesFrames, composeWorldPose } from '../scene/composePose';
+import { carriedDescendants, sceneCarrySource } from '../scene/carryDescendants';
+import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
+import { poseDescriptorForNode, translatePoseViaDescriptor } from '../geometry/poseDescriptor';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
@@ -173,11 +176,14 @@ export function runPose(pages: readonly Page[], layout: PageLayoutOptions = {}):
   return { ...bounds, x: x + bounds.x, y: y + bounds.y };
 }
 
-/** Each page's pose in the run's frame, written even before its layout pass. */
-export function pagePoses(pages: readonly Page[], layout: PageLayoutOptions = {}): Map<string, RectPose> {
+/** Each page's stored pose, written even before the layout pass. */
+export function pagePoses(scene: AnyScene, pages: readonly Page[], layout: PageLayoutOptions = {}): Map<string, RectPose> {
   const { placed, bounds } = pageRunGeometry(pages, layout);
+  const offset = composesFrames(scene.composition)
+    ? { x: -bounds.x, y: -bounds.y }
+    : layout.origin ?? { x: 0, y: 0 };
   return new Map(placed.map((p) => [
-    p.id, { x: p.x - bounds.x, y: p.y - bounds.y, width: p.width, height: p.height },
+    p.id, { x: p.x + offset.x, y: p.y + offset.y, width: p.width, height: p.height },
   ]));
 }
 
@@ -185,16 +191,26 @@ export function pagePoses(pages: readonly Page[], layout: PageLayoutOptions = {}
  *  pages are in place while the edit is still open. A page with no node under `run` is skipped; writes only what
  *  differs. */
 export function writeRunPlaces(scene: AnyScene, run: NodeId, pages: readonly Page[], layout: PageLayoutOptions = {}): void {
-  const poses = pagePoses(pages, layout);
+  const poses = pagePoses(scene, pages, layout);
   for (const page of pages) {
     const id = pageNodeOf(scene, page.id);
     if (id === null) continue;
     const pose = scene.get(id)!.pose as RectPose;
     const to = { ...pose, ...poses.get(page.id)! };
-    if (!sameValue(pose, to)) scene.setPose(id, to);
+    if (!sameValue(pose, to)) writePagePose(scene, id, pose, to);
   }
   const pose = runPose(pages, layout);
   if (!sameValue(scene.get(run)!.pose, pose)) scene.setPose(run, pose);
+}
+
+function writePagePose(scene: AnyScene, id: NodeId, from: RectPose, to: RectPose): void {
+  scene.setPose(id, to);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (composesFrames(scene.composition) || (dx === 0 && dy === 0)) return;
+  const carried = carriedDescendants(sceneCarrySource(scene), id, (pose, child) =>
+    translatePoseViaDescriptor(pose, dx, dy, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(child)!)));
+  for (const [child, pose] of carried) scene.setPose(child, pose);
 }
 
 /** The `pageRun` field for `layout` and `pasteboard`: every stated setting but `origin`. */
@@ -262,7 +278,7 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   const s = asAny(scene);
   const { run, ids } = assignPageIds(s, pages);
   return s.batch('Add pages', () => {
-    for (const spec of pageRunSpecs(run, pages, options.layer ?? defaultRunLayer(s), options, ids)) s.add(spec);
+    for (const spec of pageRunSpecs(s, run, pages, options.layer ?? defaultRunLayer(s), options, ids)) s.add(spec);
     return run;
   });
 }
@@ -300,10 +316,10 @@ function assignPageIds(scene: AnyScene, pages: readonly Page[], initialIds: Iter
 }
 
 function* pageRunSpecs(
-  run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, ids: ReadonlyMap<string, NodeId>,
+  scene: AnyScene, run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, ids: ReadonlyMap<string, NodeId>,
 ): Generator<AddNodeSpec<undefined, string, RectPose>> {
   const { pasteboard, layer: _layer, ...layout } = options;
-  const poses = pagePoses(pages, layout);
+  const poses = pagePoses(scene, pages, layout);
   yield {
     id: run, kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
     layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
@@ -322,7 +338,7 @@ export function initialPageSpecs<TData, TLayer extends string, TPose>(
   const s = asAny(scene);
   const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
   const { run, ids } = assignPageIds(s, pages, initialIds);
-  return [...pageRunSpecs(run, pages, layer ?? insertLayerOf(s)!, options, ids)] as never;
+  return [...pageRunSpecs(s, run, pages, layer ?? insertLayerOf(s)!, options, ids)] as never;
 }
 
 /** Add `page` at the end of `run`, using a substitute node ID if its requested ID is occupied. */

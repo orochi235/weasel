@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from '../scene/scene';
 import { composeWorldPose } from '../scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../scene/composeFrame';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { unionOfChildrenVia } from '../scene/unionOfChildren';
 import { RECT_POSE_DESCRIPTOR } from '../geometry/poseDescriptor';
@@ -363,4 +364,22 @@ it.each(['row', 'column'] as const)('frames every page in an overlapping %s and 
   expect(placedPagesOf(scene)).toEqual(before);
   resizePage(scene, 'a', { width: 45, height: 45 });
   expect(placedPagesOf(scene)[0]).toMatchObject({ x: 20, y: 30 });
+});
+
+it('stores pages in world space and carries their content under identity composition', () => {
+  const scene = createScene<{ n: string }, 'l', Pose>({
+    systemLayers: [{ id: 'l' }], composition: IDENTITY_POSE_COMPOSITION as PoseComposition<Pose>,
+    pages: { ...TWO, layout: { ...TWO.layout, origin: { x: 200, y: 30 } } },
+  });
+  expect(placedPagesOf(scene).map((page) => page.x)).toEqual([200, 320]);
+  const child = scene.add({
+    parent: 'b' as NodeId, kind: 'mark', layer: 'l', data: { n: 'child' },
+    pose: { x: 330, y: 40, width: 10, height: 10 },
+  });
+  resizePage(scene, 'a', { width: 110, height: 100 });
+  expect(worldX(scene, child)).toBe(340);
+  scene.undo();
+  expect(worldX(scene, child)).toBe(330);
+  movePage(scene, 'b', 0);
+  expect(worldX(scene, child)).toBe(210);
 });
