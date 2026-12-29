@@ -34,6 +34,26 @@ function setup() {
 }
 
 describe('Expand to Paths', () => {
+  it('takes mutually dependent hidden source groups when it replaces their effect', () => {
+    const { scene, effect, expand, node } = setup();
+    const pose = { x: 0, y: 0, width: 20, height: 20 };
+    const a = scene.add({ kind: 'group', id: asNodeId('group-a'), layer: 'default', pose, data: {} });
+    const b = scene.add({ kind: 'group', id: asNodeId('group-b'), layer: 'default', pose, data: {} });
+    scene.add({ ...box('reader-a', 0), parent: a, dependsOn: [b] });
+    scene.add({ ...box('reader-b', 50), parent: b, dependsOn: [a] });
+    const spec = { kind: 'tween', steps: 1, hideSources: true } as const;
+    effect('fx', spec, [a, b], {
+      derivePath: () => pathFromParts([{ path: rectPath(0, 0, 20, 20), fill: RED, stroke: null }]),
+    });
+    expect(expand('fx')).toHaveLength(1);
+    expect(node('fx')).toBeUndefined();
+    expect(scene.get(a)).toBeUndefined();
+    expect(scene.get(b)).toBeUndefined();
+    scene.undo();
+    expect(scene.get(a)).toBeDefined();
+    expect(scene.get(b)).toBeDefined();
+  });
+
   it('paints a part that inherits, through an effect that inherits, as the group around it does', () => {
     const { scene, effect, expand, node } = setup();
     scene.add({ id: asNodeId('g'), kind: 'group', layer: 'default', pose: { x: 0, y: 0, width: 20, height: 20 }, data: { fill: RED, stroke: PEN } });
