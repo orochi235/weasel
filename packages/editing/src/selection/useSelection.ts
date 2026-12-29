@@ -116,7 +116,8 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   const store = scene ?? local;
 
   const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
-  useSyncExternalStore(subscribe, () => store.getSelection());
+  const snapshot = useCallback(() => store.getSelection(), [store]);
+  useSyncExternalStore(subscribe, snapshot, snapshot);
   const live = useLatest(opts);
 
   // A store that already holds a selection wins: the hook is joining it, not
