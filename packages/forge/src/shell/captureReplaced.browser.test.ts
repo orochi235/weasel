@@ -24,7 +24,7 @@ function paint(canvas: HTMLCanvasElement): void {
 
 // Each point is measured from the corner of a 40 × 40 content box inside 5px of padding.
 test.each([
-  { style: '', points: [[5, 2, RED], [30, 38, BLUE]] },
+  { style: 'box-shadow:inset 0 0 0 10px black', points: [[5, 2, RED], [30, 38, BLUE]] },
   { style: 'object-fit:contain', points: [[5, 5, GRAY], [5, 20, RED], [30, 20, BLUE], [30, 35, GRAY]] },
   { style: 'object-fit:cover', points: [[2, 2, RED], [12, 20, BLUE], [38, 38, BLUE]] },
   { style: 'object-fit:none', points: [[5, 2, GRAY], [5, 20, RED], [15, 20, BLUE], [38, 20, BLUE]] },
@@ -73,7 +73,7 @@ function nameOf(color: string): string {
 }
 
 test('a video is pictured at the frame it was paused on, in a box of its own size, with what follows it in place', async () => {
-  const host = hostOf('<video></video><i style="display:inline-block;width:20px;height:20px;background:blue"></i>');
+  const host = hostOf('<video style="box-shadow:inset 0 0 0 10px black"></video><i style="display:inline-block;width:20px;height:20px;background:blue"></i>');
   const video = host.querySelector('video')!;
   await framed(video, () => (video.src = VIDEO));
   expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');

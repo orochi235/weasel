@@ -1,5 +1,5 @@
 import { laidOutPx } from './captureBaseline';
-import { keepCanvas, keepImage, keepVideo } from './captureReplaced';
+import { holdBox, keepImage } from './captureReplaced';
 
 function keepInput(el: HTMLInputElement, out: HTMLInputElement): void {
   if (el.type === 'checkbox' || el.type === 'radio') keepChecked(el, out);
@@ -24,9 +24,9 @@ export function keepLive(el: Element, out: Element): void {
     case 'textarea': out.textContent = (el as HTMLTextAreaElement).value; return;
     case 'option': out.toggleAttribute('selected', (el as HTMLOptionElement).selected); return;
     case 'select': return keepSelect(el as HTMLSelectElement, out as HTMLSelectElement);
-    case 'canvas': return keepCanvas(el as HTMLCanvasElement, out as HTMLCanvasElement);
+    case 'canvas':
+    case 'video': return holdBox(el as HTMLElement, out as HTMLElement);
     case 'img': return keepImage(el as HTMLImageElement, out as HTMLImageElement);
-    case 'video': return keepVideo(el as HTMLVideoElement, out as HTMLVideoElement);
   }
 }
 

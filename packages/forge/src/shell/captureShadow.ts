@@ -4,6 +4,7 @@ import { followingColor, heldStyle, localDisplacement, writeAll } from './captur
 import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
+import { copyMedia } from './captureReplaced';
 import { holdsFixed, keepScroll, keepStuck, type Shown } from './captureScroll';
 import { stickyPseudoOffset } from './captureStickyPseudo';
 import { inTopLayer, topLayerOrder } from './captureTopLayer';
@@ -58,7 +59,7 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
   }
   const holds = fixedByAncestor || holdsFixed(el, style);
   const assigned = el instanceof HTMLSlotElement ? el.assignedNodes() : [];
-  const children = assigned.length ? assigned : Array.from((shadow ?? el).childNodes);
+  const children = el.localName !== out.localName ? [] : assigned.length ? assigned : Array.from((shadow ?? el).childNodes);
   const pairs: [Element, Element][] = [];
   for (const child of children) {
     if (child.nodeType !== Node.ELEMENT_NODE) {
@@ -80,7 +81,7 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
       fillStandIn(element, box);
       continue;
     }
-    const clone = capture.inert.importNode(element, false);
+    const clone = copyMedia(element, capture.inert) ?? capture.inert.importNode(element, false);
     out.append(clone);
     pairs.push([element, clone]);
     copyElement(element, clone, el, capture, holds);

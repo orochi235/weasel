@@ -1,15 +1,7 @@
-import { splitTopLevel } from '@weasel-js/svg';
 import { laidOutPx } from './captureBaseline';
 
-/** What a replaced element shows: an image as a data URL, and its natural size. */
-interface Pixels {
-  src: string;
-  width: number;
-  height: number;
-}
-
 /** `source` drawn at its natural size; undefined when it taints the canvas (another origin's), which then refuses to be read. */
-function pixelsOf(source: HTMLImageElement | HTMLVideoElement, width: number, height: number): Pixels | undefined {
+function pixelsOf(source: HTMLImageElement | HTMLVideoElement, width: number, height: number): string | undefined {
   const canvas = source.ownerDocument.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -17,52 +9,9 @@ function pixelsOf(source: HTMLImageElement | HTMLVideoElement, width: number, he
     const context = canvas.getContext('2d');
     if (!context) return;
     context.drawImage(source, 0, 0, width, height);
-    return { src: canvas.toDataURL(), width, height };
+    return canvas.toDataURL();
   } catch {
     return;
-  }
-}
-
-/** The `background-size` that sizes an image of `width × height` in `el`'s content box as `el`'s `object-fit` does. */
-function fittedSize(el: Element, computed: CSSStyleDeclaration, { width, height }: Pixels): string {
-  const natural = `${width}px ${height}px`;
-  switch (computed.objectFit) {
-    case 'contain':
-    case 'cover':
-      return computed.objectFit;
-    case 'none':
-      return natural;
-    case 'scale-down': {
-      const across = el.clientWidth - parseFloat(computed.paddingLeft) - parseFloat(computed.paddingRight);
-      const down = el.clientHeight - parseFloat(computed.paddingTop) - parseFloat(computed.paddingBottom);
-      return width <= across && height <= down ? natural : 'contain';
-    }
-    default:
-      return '100% 100%';
-  }
-}
-
-/**
- * Paints `pixels` on `out` where `el` shows its content: in the content box, by its `object-fit` and `object-position`,
- * over its own background. The copy stays an element of its tag, so the story's rules for it still match.
- */
-function paintContent(el: HTMLElement, out: HTMLElement, pixels: Pixels): void {
-  const computed = getComputedStyle(el);
-  const image = computed.backgroundImage || 'none';
-  const layers = splitTopLevel(image, ',').length;
-  out.style.setProperty('background-image', `url("${pixels.src}"), ${image}`, 'important');
-  for (const [name, painted, fallback] of [
-    ['background-origin', 'content-box', 'padding-box'],
-    ['background-clip', 'content-box', 'border-box'],
-    ['background-size', fittedSize(el, computed, pixels), 'auto'],
-    ['background-repeat', 'no-repeat', 'repeat'],
-    ['background-position', computed.objectPosition || '50% 50%', '0% 0%'],
-    ['background-attachment', 'scroll', 'scroll'],
-    ['background-blend-mode', 'normal', 'normal'],
-  ] as const) {
-    const values = splitTopLevel(computed.getPropertyValue(name) || fallback, ',');
-    const original = Array.from({ length: layers }, (_, i) => values[i % values.length]);
-    out.style.setProperty(name, [painted, ...original].join(', '), 'important');
   }
 }
 
@@ -70,7 +19,7 @@ function paintContent(el: HTMLElement, out: HTMLElement, pixels: Pixels): void {
  * Writes `el`'s laid-out size on `out`, whose natural size the picture loses: a video's comes with its source, and
  * where no script runs, as in an SVG drawn as an image, a `<canvas>` is an inline element of no size at all.
  */
-function holdBox(el: HTMLElement, out: HTMLElement): void {
+export function holdBox(el: HTMLElement, out: HTMLElement): void {
   const computed = getComputedStyle(el);
   if (computed.display === 'inline') out.style.setProperty('display', 'inline-block', 'important');
   for (const side of ['width', 'height']) {
@@ -79,16 +28,28 @@ function holdBox(el: HTMLElement, out: HTMLElement): void {
   }
 }
 
-/** Paints a canvas's bitmap, which a clone does not carry. One that refuses to be read (drawn from another origin) stays blank. */
-export function keepCanvas(el: HTMLCanvasElement, out: HTMLCanvasElement): void {
-  holdBox(el, out);
-  let src: string;
+/** The source of a readable canvas, including a blank bitmap, or undefined if the bitmap cannot be drawn. */
+function canvasPixels(el: HTMLCanvasElement): string | undefined {
+  if (el.width === 0 || el.height === 0) return;
   try {
-    src = el.toDataURL();
+    return el.toDataURL();
   } catch {
     return;
   }
-  paintContent(el, out, { src, width: el.width, height: el.height });
+}
+
+export function copyMedia(el: Element, inert: Document): Element | undefined {
+  if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return;
+  const pixels = el.localName === 'canvas' ? canvasPixels(el as HTMLCanvasElement)
+    : el.localName === 'video' ? videoPixels(el as HTMLVideoElement) : undefined;
+  if (!pixels) return;
+  const img = inert.createElement('img');
+  for (const { namespaceURI, name, value } of el.attributes) {
+    img.setAttributeNS(namespaceURI, name, value);
+  }
+  for (const name of ['poster', 'autoplay', 'controls', 'loading', 'srcset', 'sizes', 'crossorigin']) img.removeAttribute(name);
+  img.src = pixels;
+  return img;
 }
 
 /** How many of `src`'s pixels `el`, showing it, lays out as one, as its `srcset` or `sizes` chose; undefined where `src` is not decoded. */
@@ -110,7 +71,7 @@ function shownSource(el: HTMLImageElement): { name: 'src' | 'srcset'; value: str
   if (density === 1) return { name: 'src', value: selected };
   // With a `src` beside it, a denser candidate is passed over on a screen of one pixel to the pixel.
   if (density) return { name: 'srcset', value: `${selected.replace(/\s|,$/g, encodeURIComponent)} ${density}x` };
-  const src = pixelsOf(el, el.naturalWidth, el.naturalHeight)?.src;
+  const src = pixelsOf(el, el.naturalWidth, el.naturalHeight);
   return src === undefined ? undefined : { name: 'src', value: src };
 }
 
@@ -132,7 +93,7 @@ export function keepImage(el: HTMLImageElement, out: HTMLImageElement): void {
 }
 
 /** What a video shows now: its poster until it first plays or seeks, then its current frame. Undefined while neither is decoded. */
-function videoPixels(el: HTMLVideoElement): Pixels | undefined {
+function videoPixels(el: HTMLVideoElement): string | undefined {
   if (el.poster && el.paused && el.currentTime === 0 && el.played.length === 0) {
     // The browser holds the poster it is showing, so an image of it is complete at once.
     const poster = el.ownerDocument.createElement('img');
@@ -141,16 +102,6 @@ function videoPixels(el: HTMLVideoElement): Pixels | undefined {
   }
   if (el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || el.videoWidth === 0) return;
   return pixelsOf(el, el.videoWidth, el.videoHeight);
-}
-
-/** Paints what a video shows, and drops its sources, which the picture could not load, and its controls, which would cover it. */
-export function keepVideo(el: HTMLVideoElement, out: HTMLVideoElement): void {
-  holdBox(el, out);
-  const pixels = videoPixels(el);
-  if (!pixels) return;
-  paintContent(el, out, pixels);
-  for (const name of ['src', 'poster', 'autoplay', 'controls']) out.removeAttribute(name);
-  for (const source of Array.from(out.querySelectorAll(':scope > source'))) source.remove();
 }
 
 /** Where no script runs, as in an SVG drawn as an image, a video shows controls whether or not it asks for them. */
