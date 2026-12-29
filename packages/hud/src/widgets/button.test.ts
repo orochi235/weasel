@@ -7,6 +7,7 @@ import { registerDefaultFont, DEFAULT_FONT_FAMILY } from '../fonts/registerDefau
 import { resolveFontVariant } from '@weasel-js/font';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { solidFill } from '@weasel-js/paint';
 
 const DEFAULT_RESOLVED_TOKENS = resolveTheme(weaselTheme, { mode: 'dark' });
 const ctx = { dims: { width: 100, height: 100 }, defaultFont: 'D', color: () => '#000000', tokens: DEFAULT_RESOLVED_TOKENS };
@@ -187,7 +188,10 @@ describe('button label placement', () => {
     const interJson = await import('../fonts/inter.json');
     const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
     global.fetch = vi.fn(async (url: string) => {
-      if (url.endsWith('.json')) return new Response(JSON.stringify(interJson.default ?? interJson));
+      if (url.endsWith('.json')) {
+        const data = interJson.default ?? interJson;
+        return new Response(JSON.stringify({ ...data, faceMetrics: { ...data.faceMetrics, capHeight: 0.65 } }));
+      }
       if (url.endsWith('.png')) return new Response(fakePng);
       throw new Error('unexpected url ' + url);
     }) as never;
@@ -201,24 +205,25 @@ describe('button label placement', () => {
 
   // Where the renderer puts the line box (draw.ts drawText): the layout from
   // the command's origin, shifted by the verticalAlign slack.
-  const lineBoxCenter = (cmd: TextDrawCommand): number => {
+  const baselineOf = (cmd: TextDrawCommand): number => {
     const style = resolveTextStyle(cmd.style);
     const laid = layoutRuns(cmd.runs, {
       maxWidth: cmd.maxWidth ?? Infinity, lineHeight: style.lineHeight, align: cmd.align ?? style.align,
     });
     const line = laid.lines[0]!;
     const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
-    return dy + (line.y0 + line.y1) / 2;
+    return dy + line.baselineY;
   };
 
   it.each([
     { y: 0, h: 24, fontSize: 13 },
     { y: 40, h: 32, fontSize: 18 },
-  ])('centers the line box in a $h px button at $fontSize px', ({ y, h, fontSize }) => {
-    const b = createButton({ id: 'b', x: 0, y, width: 120, height: h, label: 'Shape', fontSize });
+  ])('centers the cap box in a $h px button at $fontSize px', ({ y, h, fontSize }) => {
+    const b = createButton({ id: 'b', x: 0, y, width: 120, height: h, label: 'SHAPE', fontSize });
     const text = b.draw({ ...ctx, defaultFont: DEFAULT_FONT_FAMILY })
       .find((c): c is TextDrawCommand => c.kind === 'text')!;
-    expect(Math.abs(lineBoxCenter(text) - (y + h / 2))).toBeLessThanOrEqual(1);
+    const cap = 0.65 * fontSize;
+    expect(baselineOf(text) - cap / 2).toBeCloseTo(y + h / 2);
   });
 });
 
@@ -226,6 +231,21 @@ describe('button keyboard', () => {
   const k = (key: string, type: 'keydown' | 'keyup' = 'keydown') => ({
     type, key, code: '', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
     repeat: false, native: null,
+  });
+
+  it.each(['release', 'blur'] as const)('draws the Space press until %s', (end) => {
+    const onChange = vi.fn();
+    const b = createButton({ id: 'b', x: 0, y: 0, width: 80, height: 24, label: 'Save', onChange });
+    const resting = b.draw(ctx)[0];
+    b.onKey!(k(' '));
+    expect(b.draw(ctx)[0]).toMatchObject({ fill: solidFill(ctx.tokens['--wzl-surface-pressed']) });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    b.onKey!({ ...k(' '), repeat: true });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    if (end === 'release') b.onKey!(k(' ', 'keyup'));
+    else b.onFocusChange!(false);
+    expect(b.draw(ctx)[0]).toEqual(resting);
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('is focusable by default, and named by its label', () => {
@@ -287,6 +307,11 @@ describe('button keyboard', () => {
 });
 
 describe('button label', () => {
+
+  it.each(['rtl', undefined] as const)('sets the paragraph direction from the HUD (%s)', (direction) => {
+    const b = createButton({ id: 'b', x: 0, y: 0, width: 120, height: 24, label: 'Export!' });
+    expect(b.draw({ ...ctx, direction }).find((c) => c.kind === 'text')?.direction).toBe(direction ?? 'ltr');
+  });
   it('ends a label wider than the button with an ellipsis, inside the button', () => {
     const b = createButton({ id: 'b', x: 0, y: 0, width: 60, height: 28, label: 'Export settings', fontSize: 13 });
     const text = b.draw(ctx).find((c): c is TextDrawCommand => c.kind === 'text')!;
@@ -297,6 +322,15 @@ describe('button label', () => {
 });
 
 describe('hudButton parts', () => {
+
+  it('clips fixed parts to a narrow button', () => {
+    const narrow = { ...bounds, width: 12 };
+    const cmds = hudButton.draw(
+      { label: 'Go', leadingIcon: 'test:star', trailingIcon: 'test:star', press: IDLE_PRESS },
+      { bounds: narrow, ctx, icons },
+    );
+    expect(cmds[1]).toMatchObject({ kind: 'group', clip: { kind: 'rect', ...narrow } });
+  });
   const icons = { get: (n: string) => (n === 'test:star' ? { body: '<path d="M0 0 L10 10"/>', group: 'test', tags: [] } : undefined) };
   const bounds = { x: 10, y: 20, width: 120, height: 28 };
   // Every path drawn, those inside a glyph's group included.

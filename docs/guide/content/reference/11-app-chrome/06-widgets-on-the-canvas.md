@@ -286,8 +286,8 @@ The corner radius is `--wzl-button-radius`, else a tenth of the height. `ButtonW
 | `accessibleName` | Default `id`. |
 | `fontFamily`, `tabOrder` | As a button's. |
 
-A `HudListRow` is `@weasel-js/ui-logic`'s `RowFace` (`id`, `label`, `leadingWidth`, `trailingWidth`) with
-`selected`, `muted` (drawn subtle), and `swatch` (a color square before the label). The mode is `listMode`'s:
+A `HudListRow` takes `id` and `label`, plus optional `selected`, `muted` (drawn subtle), and `swatch` (a color square
+before the label). Only a swatch reserves space beside the label. The mode is `listMode`'s:
 `'grid'` when rows activate without selecting, `'listbox'` when they select, else `'list'`, which takes no focus and
 no keys. `ListWidget` adds `setRows`, `setBounds` (a height given fixes it; one left out follows the rows),
 `setHidden`, and the readonly `active` (the keyboard's row) and `scrollTop`.

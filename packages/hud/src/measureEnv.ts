@@ -1,5 +1,5 @@
-import type { FontSpec, InlineDirection, MeasureEnv } from '@weasel-js/ui-logic';
-import { cachedFontVariant, glyphMetricsOf } from '@weasel-js/font';
+import type { FontSpec, InlineDirection, MeasureEnv, TextExtent } from '@weasel-js/ui-logic';
+import { cachedFontVariant, faceMetricsOf, glyphMetricsOf } from '@weasel-js/font';
 import { expandVars, type ResolvedTheme } from '@weasel-js/theme';
 import { textLine, textWidth, type TextFaceStyle, type TextMeasure } from './menu/textWidth';
 import { getOwn } from '@weasel-js/registry';
@@ -37,12 +37,15 @@ export function startX(part: { x: number; width: number }, width: number, direct
  *  estimate. */
 export function lineExtent(
   family: string, size: number, weight = 400, style: TextFaceStyle = 'normal',
-): { ascent: number; descent: number } {
-  const metrics = glyphMetricsOf(cachedFontVariant(family, weight, style));
+): Omit<TextExtent, 'width'> {
+  const face = cachedFontVariant(family, weight, style);
+  const metrics = glyphMetricsOf(face);
+  const cap = faceMetricsOf(face)?.capHeight;
   const em = metrics ? size / metrics.size : 0;
   return {
     ascent: metrics ? metrics.ascent * em : size * 0.8,
     descent: metrics?.descent !== undefined ? metrics.descent * em : size * 0.2,
+    ...(cap !== undefined ? { capHeight: cap * size } : {}),
   };
 }
 
@@ -50,7 +53,7 @@ export function lineExtent(
  *  same face, for `ellipsize` and for where right-to-left text starts. One face for both, so what is drawn is what was
  *  fitted. */
 export interface HudFace {
-  readonly font: { fontFamily: string; fontSize: number; fontWeight: number; fontStyle: TextFaceStyle };
+  readonly font: { fontFamily: string; fontSize: number; fontWeight: number; fontStyle: TextFaceStyle; direction: InlineDirection };
   /** Lays text out in this face, whatever size, family, or weight it is asked for. */
   readonly measure: TextMeasure;
   /** `text`'s width in this face. */
@@ -58,10 +61,10 @@ export interface HudFace {
 }
 
 /** `spec`'s face in `family`, the family a HUD widget draws with. */
-export function hudFace(spec: FontSpec, family: string): HudFace {
+export function hudFace(spec: FontSpec, family: string, direction: InlineDirection = 'ltr'): HudFace {
   const fontWeight = spec.weight ?? 400, fontStyle = spec.style ?? 'normal';
   return {
-    font: { fontFamily: family, fontSize: spec.size, fontWeight, fontStyle },
+    font: { fontFamily: family, fontSize: spec.size, fontWeight, fontStyle, direction },
     measure: (text) => textLine(text, spec.size, family, fontWeight, fontStyle),
     width: (text) => textWidth(text, spec.size, family, fontWeight, fontStyle),
   };

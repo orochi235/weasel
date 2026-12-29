@@ -44,6 +44,7 @@ export interface ListCuts {
   readonly focused: number | null;
   /** The slot of the cut being dragged, once the pointer has moved. */
   readonly dragging: number | null;
+  readonly dragLive: boolean;
   readonly hover: number | null;
   /** The cuts and heads as `measureRowList` reads them. */
   face(): { cuts?: RowListCutsFace; head?(group: CutGroup): RowListHeadFace };
@@ -66,7 +67,8 @@ export interface ListCuts {
   /** Whether a press at list-local `at` would drag a cut. */
   movableAt(at: { x: number; y: number }, layout: RowListLayout): boolean;
   /** Each bar's node for assistive tech, by slot. */
-  node(bar: RowListLayout['cuts'][number]): HudAccessibleNode;
+  node(bar: RowListLayout['cuts'][number], key: string): HudAccessibleNode;
+  keyAt(slot: number): number;
 }
 
 export interface CutInput {
@@ -136,7 +138,7 @@ export function cutTabStops(places: readonly CutPlace[], row: number | null): (n
 export function cutKeyStep(press: HudKeyEvent, s: CutKeyInput): CutKeyStep | null {
   if (press.key === 'Tab' && !press.ctrlKey && !press.metaKey && !press.altKey) {
     const to = s.stops.indexOf(s.focused) + (press.shiftKey ? -1 : 1);
-    if (to < 0 || to >= s.stops.length) return { handled: false, focused: null };
+    if (to < 0 || to >= s.stops.length) return { handled: false, focused: s.focused };
     return { handled: true, focused: s.stops[to]! };
   }
   if (s.focused === null) {
@@ -159,6 +161,7 @@ function createCutHolds(cuts: readonly string[]) {
   const held: Record<'focused' | 'hover', number | null> = { focused: null, hover: null };
   return {
     setCuts(next: readonly string[]) { keys = cutKeysFor(keys, next); },
+    keyAt: (slot: number) => keys.keys[slot]!,
     slot(which: 'focused' | 'hover'): number | null {
       const key = held[which];
       const at = key === null ? -1 : keys.keys.indexOf(key);
@@ -178,7 +181,7 @@ function createCutHolds(cuts: readonly string[]) {
  *  list's layout lies on the canvas. A drag runs as ui-logic's {@link startCutDrag} runs the DOM list's: a press arms
  *  it, the first move places it, it reads the list afresh at each step, and a release with no move commits nothing. */
 export function createListCuts(
-  opts: ListCutOptions, ids: () => readonly string[], movable: () => boolean, place: () => ListPlace,
+  opts: ListCutOptions, ids: () => readonly string[], movable: () => boolean, place: (face?: ReturnType<ListCuts['face']>) => ListPlace,
 ): ListCuts {
   const rules = { minGroup: opts.minGroup ?? 1 };
   const editable = opts.onCutsChange !== undefined;
@@ -187,7 +190,7 @@ export function createListCuts(
   const host = () => ({
     ids: ids(), cuts: owner, rules, axis: 'y' as const, movable: movable(),
     spans: () => {
-      const { layout, origin } = place();
+      const { layout, origin } = place(cutsFace(opts, owner, rules.minGroup, editable));
       return layout.rows.map(({ rect: r }) => ({ start: origin.y + r.y, end: origin.y + r.y + r.height }));
     },
     onCutsChange: (next: string[]) => opts.onCutsChange?.(next),
@@ -210,6 +213,7 @@ export function createListCuts(
     get shown() { return shown(); },
     get focused() { return holds.slot('focused'); },
     get dragging() { return drag.dragging; },
+    get dragLive() { return drag.live; },
     get hover() { return holds.slot('hover'); },
     face: () => cutsFace(opts, shown(), rules.minGroup, editable),
     set(cuts) {
@@ -220,7 +224,7 @@ export function createListCuts(
     },
     rebase() {
       const f = holds.slot('focused');
-      if (f === null || !places().some((p) => p.slot === f)) holds.hold('focused', null);
+      if (f === null || !cutPlacesIn(ids(), owner, rules).some((p) => p.slot === f)) holds.hold('focused', null);
     },
     sync,
     pointer(evt) {
@@ -240,7 +244,7 @@ export function createListCuts(
         case 'move':
           return drag.live ? { handled: true, changed: drag.move({ x: evt.x, y: evt.y }, owner) } : NONE;
         case 'up':
-          return drag.release({ x: evt.x, y: evt.y }) ? { handled: true, changed: true } : NONE;
+          return drag.end('commit') ? { handled: true, changed: true } : NONE;
         case 'cancel':
           return drag.end('cancel') ? { handled: true, changed: true } : NONE;
         case 'hovermove':
@@ -284,10 +288,12 @@ export function createListCuts(
       const cut = slot === null ? undefined : owner[slot];
       return editable && cut !== undefined && canDragCut(host(), cut);
     },
-    node(bar) {
+    keyAt: holds.keyAt,
+    node(bar, key) {
       const range = editable ? cutRangeIn(ids(), shown(), bar.cut, rules) : null;
       return {
-        role: 'separator', key: `cut:${bar.slot}`, label: bar.labelText || 'Cut', orientation: 'horizontal',
+        role: 'separator', key, label: bar.labelText || 'Cut', orientation: 'horizontal',
+        ...(bar.spinner ? { busy: true } : {}),
         ...(range ? { range: { now: range.gap, min: range.min, max: range.max } } : {}),
         ...(holds.slot('focused') === bar.slot ? { active: true } : {}),
       };

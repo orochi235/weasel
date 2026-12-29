@@ -112,9 +112,10 @@ export function startCutDrag(host: () => CutDragHost, cut: string, dir: 'ltr' | 
     end(how) {
       if (over) return;
       over = true;
-      const next = how === 'commit' ? placed() : null;
-      host().onPreview(null);
-      if (next && !sameCuts(next.cuts, host().cuts)) host().onCutsChange([...next.cuts]);
+      const h = host();
+      const next = how === 'commit' && canDragCut(h, cut) ? shown : null;
+      h.onPreview(null);
+      if (next && !sameCuts(next.cuts, h.cuts)) h.onCutsChange([...next.cuts]);
     },
   };
 

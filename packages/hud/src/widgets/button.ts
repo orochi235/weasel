@@ -7,7 +7,7 @@ import { IDLE_PRESS, isPressKey, pressStep, type PressInput, type PressState } f
 import {
   envPx, exactly, measureButton, type ButtonFace, type ButtonLayout, type ButtonSize, type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { hudFace, hudMeasureEnv, startX } from '../measureEnv';
+import { hudFace, hudMeasureEnv, lineExtent, startX } from '../measureEnv';
 import { ellipsize } from '../menu/textWidth';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
@@ -94,18 +94,22 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
     const { bounds: b, ctx } = target;
     const t = ctx.tokens;
     const env = hudMeasureEnv(ctx, target.fontFamily, fontOverride(target.fontSize));
-    const { layout } = measureButton(state, exactly(b.width, b.height), env);
+    const { layout, baseline } = measureButton(state, exactly(b.width, b.height), env);
     const color = state.press.held ? target.pressedFill ?? t['--wzl-surface-pressed']
       : state.press.hovered ? target.hoverFill ?? t['--wzl-surface-hover']
         : target.fill ?? t['--wzl-surface-raised'];
     // ui's Button.module.css: `--wzl-button-radius`, else a tenth of the height.
     const radius = envPx(env, '--wzl-button-radius', b.height * 0.1);
-    const out: DrawCommand[] = [{
+    const body: DrawCommand = {
       kind: 'path', path: roundRectPath(b.x, b.y, b.width, b.height, radius), fill: solidFill(color),
-    }];
+    };
+    const out: DrawCommand[] = [];
     // The face the measure fitted the label in: its weight and style as well as its size.
-    const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont);
+    const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont, ctx.direction);
     const { font } = face;
+    const { ascent, descent, capHeight } = lineExtent(font.fontFamily, font.fontSize, font.fontWeight, font.fontStyle);
+    // With no leading, the line's baseline sits one ascent below its origin.
+    const trimmed = capHeight === undefined ? undefined : { ...font, lineHeight: (ascent + descent) / font.fontSize };
     const ink = target.textColor ?? t['--wzl-fg'];
     // Every part the measure laid out, each in its rect, which already reads right to left where the ctx does.
     for (const { part, rect } of layout.parts) {
@@ -120,13 +124,15 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
       // The text the measure fitted, held to the label part's width, which it trims to what the button leaves it.
       const label = ellipsize(layout.labelText, rect.width, font.fontSize, font.fontFamily, face.measure);
       out.push(textCommandFromRuns(
-        b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), b.y,
+        b.x + startX(rect, ctx.direction === 'rtl' ? face.width(label) : 0, ctx.direction), trimmed ? b.y + baseline - ascent : b.y,
         [{ text: label, fill: solidFill(ink) }],
-        font,
-        undefined, b.height, 'center',
+        trimmed ?? font,
+        undefined, trimmed ? undefined : b.height, trimmed ? undefined : 'center',
       ));
     }
-    return out;
+    const overflows = layout.parts.some(({ rect }) =>
+      rect.x < 0 || rect.y < 0 || rect.x + rect.width > b.width || rect.y + rect.height > b.height);
+    return overflows ? [body, { kind: 'group', clip: { kind: 'rect', ...b }, children: out }] : [body, ...out];
   },
 };
 
@@ -154,6 +160,11 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
   let press: PressState = IDLE_PRESS;
   // Space presses on its release, as a native `<button>` does; its keydown arms it, and focus leaving disarms it.
   let spaceArmed = false;
+  const setSpaceArmed = (armed: boolean) => {
+    if (spaceArmed === armed) return;
+    spaceArmed = armed;
+    rev.changed();
+  };
 
   // Each report goes to the listeners held as it starts, and one that throws leaves the rest heard.
   const reports = createKeyedEmitter<ButtonEvent>();
@@ -179,9 +190,9 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
     onKey(evt: HudKeyEvent): boolean {
       if (!isPressKey(evt.key)) return false;
       if (evt.key === ' ') {
-        if (evt.type === 'keydown') { spaceArmed = true; return true; }
+        if (evt.type === 'keydown') { setSpaceArmed(true); return true; }
         if (!spaceArmed) return false;
-        spaceArmed = false;
+        setSpaceArmed(false);
         emit('press');
         return true;
       }
@@ -189,16 +200,26 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
       emit('press');
       return true;
     },
-    onFocusChange(focused: boolean) { if (!focused) spaceArmed = false; },
+    onFocusChange(focused: boolean) { if (!focused) setSpaceArmed(false); },
     setBounds(b) { assertNotDisposed(); bounds = { ...b }; rev.changed(); },
-    setHidden(h) { assertNotDisposed(); hidden = h; rev.changed(); },
+    setHidden(h) {
+      assertNotDisposed();
+      hidden = h;
+      if (h) {
+        spaceArmed = false;
+        const wasHovered = press.hovered;
+        press = pressStep(pressStep(press, { type: 'cancel' }).state, { type: 'leave' }).state;
+        if (wasHovered) emit('leave');
+      }
+      rev.changed();
+    },
     setLabel(l) { assertNotDisposed(); label = l; rev.changed(); },
     subscribe(event, handler) {
       assertNotDisposed();
       return reports.subscribe(event, handler);
     },
     draw(ctx: HudDrawCtx): DrawCommand[] {
-      return hudButton.draw({ label, size: opts.size, press }, {
+      return hudButton.draw({ label, size: opts.size, press: spaceArmed ? { ...press, held: true } : press }, {
         bounds, ctx, fill: opts.fill, hoverFill: opts.hoverFill, pressedFill: opts.pressedFill,
         textColor: opts.textColor, fontFamily: opts.fontFamily, fontSize: opts.fontSize,
       });
