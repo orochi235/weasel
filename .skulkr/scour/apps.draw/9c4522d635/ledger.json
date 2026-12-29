@@ -11,7 +11,6 @@
   "apps/draw/vite-plugin-source-index.ts",
   "apps/draw/vite-plugin-source-index/exportInfo.ts",
   "apps/draw/vite-plugin-trait-schemas.ts",
-  "apps/draw/vite-plugin-trait-schemas/extract-actions.ts",
   "apps/draw/vite-plugin-trait-schemas/extract-gestures.ts",
   "apps/draw/vite-plugin-trait-schemas/extract-node.ts",
   "apps/draw/vite-plugin-trait-schemas/extract-ops.ts",
@@ -106,6 +105,66 @@
    "costUsd": 0.29372909999999997,
    "minutes": 1.13545,
    "at": "2026-12-24T05:07:23.032Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6774523,
+   "minutes": 5.3077000000000005,
+   "at": "2026-12-28T02:05:04.489Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.48749370000000003,
+   "minutes": 3.9965333333333333,
+   "at": "2026-12-28T02:11:06.351Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5502612,
+   "minutes": 5.184966666666667,
+   "at": "2026-12-28T02:17:48.048Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4881232999999999,
+   "minutes": 3.8409,
+   "at": "2026-12-28T02:22:26.183Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6197237,
+   "minutes": 4.718649999999999,
+   "at": "2026-12-28T02:28:27.204Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
   }
@@ -568,10 +627,387 @@
      8
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "The condition test can pass when the preference stays hidden after the condition becomes true",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:175 (a Shown if condition hides the pref in the preview until it holds)",
+   "severity": "low",
+   "scenario": "A preview that reevaluates conditions on schema edits but ignores changes to the controlling preference passes. The test adds the condition while Show grid is off and only checks that the hidden count increased. It never turns Show grid on and checks that Snap to grid returns.",
+   "fix": [
+    "apps/draw/tests-e2e/asset-editor.spec.ts"
+   ],
+   "size": "function",
+   "cause": "only the false branch is exercised",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Callback source links skip action invokers declared as methods",
+   "where": "apps/draw/vite-plugin-callback-source.ts:69 (callbackSourcePlugin)",
+   "severity": "low",
+   "scenario": "Start draw with the documented WEASEL_CALLBACK_SOURCE=1 setting and inspect Leave path edit. Its invoker declares `run(deps) { ... }` in packages/path-tools/src/pathEdit/leavePathEdit.ts. The transform skips that method, so the invoker row has no source link and the action's primary source can fall back to its enabled predicate.",
+   "fix": [
+    "apps/draw/vite-plugin-callback-source.ts"
+   ],
+   "size": "function",
+   "cause": "method syntax excluded from callback tagging",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The source index drops JSDoc whose closing delimiter shares the final text line",
+   "where": "apps/draw/vite-plugin-source-index/exportInfo.ts:9 (readJsdocAbove)",
+   "severity": "low",
+   "scenario": "Look up createSetPoseOp, createInsertOp, or createDeleteOp in the virtual index. Each has multi-line JSDoc ending on a line with prose followed by `*/`. The parser accepts only a standalone closing line or a complete single-line comment, so it records null for these descriptions.",
+   "fix": [
+    "apps/draw/vite-plugin-source-index/exportInfo.ts"
+   ],
+   "size": "function",
+   "cause": "exact match on closing delimiter",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Source index updates can miss workspace package edits in source mode",
+   "where": "apps/draw/vite-plugin-source-index.ts:55 (sourceIndexPlugin)",
+   "severity": "medium",
+   "scenario": "Start draw with WEASEL_DEV_SOURCE=1 or WEASEL_CALLBACK_SOURCE=1, load the Bundle Inspector, and add an export to a package source file the browser has never requested. The virtual module indexes it from disk, but the plugin only subscribes to watcher events and never registers the package directories. The Vite root is apps/draw and workspace prebundling skips its watcher setup in source mode. The cached index therefore misses the new export until an observed edit invalidates it or the server restarts.",
+   "fix": [
+    "apps/draw/vite-plugin-source-index.ts"
+   ],
+   "size": "line",
+   "cause": "index inputs outside the watched root",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Inline operation arguments lose all their fields in the schema",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract-ops.ts:53 (paramsOf)",
+   "severity": "low",
+   "scenario": "Run the existing createFooOp fixture in extract.test.ts, which passes `args: { id: string }`. The operation schema lists the trailing scale and then parameters, but its args list is empty, so the required id is missing. An equivalent named object type emits id.",
+   "fix": [
+    "apps/draw/vite-plugin-trait-schemas/extract-ops.ts"
+   ],
+   "size": "line",
+   "cause": "only type-reference arguments are read",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Shape schemas stay stale after edits to their imported pose type",
+   "where": "apps/draw/vite-plugin-trait-schemas/extract.ts:25 (watchedFilesFor)",
+   "severity": "low",
+   "scenario": "Run draw in the documented WEASEL_DEV_SOURCE=1 mode, load a shape schema, then edit the documentation or type of a field on FramedRect in packages/geom/src/poseFrame.ts. The extractor uses that imported type through extent.bounds. The watcher filter excludes poseFrame.ts, so refreshing the inspector continues to serve the old pose fields until another watched edit or restart.",
+   "fix": [
+    "apps/draw/vite-plugin-trait-schemas/extract.ts",
+    "apps/draw/vite-plugin-trait-schemas.ts"
+   ],
+   "size": "design",
+   "cause": "watched paths omit transitive type dependencies",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Local Playwright can reuse a server from another checkout",
+   "where": "apps/draw/tests-e2e/playwright.config.ts:39 (defineConfig)",
+   "severity": "medium",
+   "scenario": "Set DRAW_E2E_PORT to a port where another checkout already serves /weasel/draw/ and run the suite locally. The webServer probe succeeds and reuseExistingServer lets the suite run against that checkout. The current checkout's code and its isolated optimizer cache never participate, so the suite can report a pass for the wrong revision.",
+   "fix": [
+    "apps/draw/tests-e2e/playwright.config.ts"
+   ],
+   "size": "line",
+   "cause": "automatic existing-server reuse on the local-launch path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The pane-fit test passes when the page clips an overflowing pane",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:142 (every pane fits the window, and the page does not scroll)",
+   "severity": "low",
+   "scenario": "If a layout regression moves the bottom of the Attributes pane below the viewport and the editor clips it, window.scrollY remains zero and the test passes. The spec never measures a pane's bounds, so it cannot distinguish this clipped layout from one where every pane fits.",
+   "fix": [
+    "apps/draw/tests-e2e/asset-editor.spec.ts"
+   ],
+   "size": "function",
+   "cause": "scroll position used as a proxy for pane bounds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Callback source tagging skips workspace modules on Windows",
+   "where": "apps/draw/vite-plugin-callback-source.ts:137 (shouldTransform)",
+   "severity": "low",
+   "scenario": "Enable callback source links on a Windows checkout. Vite uses slash-normalized module IDs such as `C:/src/weasel/packages/editing/src/...`, whereas the include roots are created with node:path.resolve and contain backslashes. The prefix check rejects every workspace module even with the option enabled.",
+   "fix": [
+    "apps/draw/vite-plugin-callback-source.ts"
+   ],
+   "size": "line",
+   "cause": "mixed path separators in prefix comparison",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A reused Playwright server's optimizer cache can be deleted by a second run",
+   "where": "apps/draw/tests-e2e/playwright.config.ts:39 (defineConfig)",
+   "severity": "low",
+   "scenario": "Outside CI, start the Draw suite with `DRAW_E2E_PORT` set, then run an individual Draw spec on the same port while the suite is still running. Playwright reuses the first suite's server. Both configurations name the same per-port cache, and the second invocation's global teardown removes that directory while the first invocation's server is still serving optimized modules from it. Subsequent requests in the first suite can fail to load those modules.",
+   "size": "line",
+   "cause": "cache teardown assumes the invocation owns any server on its port",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The Add pref test accepts focus stranded on the toolbar",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:60 (Add pref test)",
+   "severity": "low",
+   "scenario": "Select Grid density and add Grid color. If closing the modal simply restores focus to its Add pref trigger, the test passes because that button is outside the document body element itself. The user is left on the toolbar, so the next tree navigation key does not continue from the newly selected row. The focus assertion should identify the intended editing target.",
+   "size": "line",
+   "cause": "assertion accepts any focused element other than body",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "apps/draw/tests-e2e/asset-editor.spec.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "The delete test never checks for surviving rectangles outside their original sample points, so it can pass when deleted rectangles remain elsewhere",
+   "where": "apps/draw/tests-e2e/delete-undo-zorder.spec.ts:146 (multi-delete + undo preserves paint order)",
+   "severity": "low",
+   "scenario": "A broken Delete moves the selected rectangles away from their original bands or changes their fills, and Undo puts them back. All 24 color comparisons return false after Delete and the final image matches, so the test passes while the rectangles were never removed. Check the scene contents or compare the full drawing area with the expected empty rendering after Delete.",
+   "fix": [
+    "apps/draw/tests-e2e/delete-undo-zorder.spec.ts"
+   ],
+   "size": "function",
+   "cause": "absence inferred from fixed color samples",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The asset opening test's preview check can be satisfied by text outside the actual rendered asset",
+   "where": "apps/draw/tests-e2e/asset-editor.spec.ts:115 (opening an asset draws its structure and preview)",
+   "severity": "low",
+   "scenario": "If Arrange's preview stops opening its menu by default, the Arrange button still renders inside the stage. It supplies visible text and a positive bounding box, and the diagnostic for an empty menu stays absent because the resolver still has rows. The test passes without demonstrating that any menu item was drawn.",
+   "fix": [
+    "apps/draw/tests-e2e/asset-editor.spec.ts"
+   ],
+   "size": "function",
+   "cause": "stage chrome used as the render assertion",
+   "confidence": "likely",
+   "recurs": "D21",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Saving an op test file sends a full reload to Draw clients",
+   "where": "apps/draw/vite-plugin-trait-schemas.ts:44 (traitSchemasPlugin refresh)",
+   "severity": "medium",
+   "scenario": "With Draw open in source mode, edit packages/core/src/core/ops/reorder/reorderOps.pbt.test.ts. OPS_READS watches the ops directory recursively, so the plugin sends a full reload to the Draw tab even when the virtual schemas have never been loaded and the edit changes no schema. An ongoing canvas interaction or asset-editor draft is interrupted.",
+   "fix": [
+    "apps/draw/vite-plugin-trait-schemas.ts",
+    "apps/draw/vite-plugin-trait-schemas/extract.ts"
+   ],
+   "size": "function",
+   "cause": "blanket reload for all files in a watched directory",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The source index omits namespace re-exports, so names exported that way cannot be looked up",
+   "where": "apps/draw/vite-plugin-source-index/exportInfo.ts:49 (indexExports)",
+   "severity": "low",
+   "scenario": "Build the index from the current workspace. packages/ui/src/index.ts exports the motifs namespace with export * as motifs, but the index has no entry for that public symbol even though the export is discoverable at that line.",
+   "size": "function",
+   "cause": "export recognizer has no namespace re-export case",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 1342,
- "reviewAt": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+ "reviewAt": "97d96591fbee12554103cc1a314d3a8b820fcd9f",
  "fixMoves": [
   {
    "run": 557,
@@ -587,6 +1023,42 @@
    "from": "e453bdb14cd984fecb7eb14a7f0e6fa9aede6e31",
    "to": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
    "kept": 0.987
+  },
+  {
+   "after": 8,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "97d96591fbee12554103cc1a314d3a8b820fcd9f",
+   "kept": 1,
+   "lost": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "1c0ab45c6f36ea49c5d680e395fd27570add9f3f",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
   }
  ]
 }
