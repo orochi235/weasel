@@ -17,7 +17,7 @@ afterEach(() => {
 it('keeps room for its first cell, not a spacer ahead of it, as the least it can be', () => {
   const reported: (number | undefined)[] = [];
   render(
-    <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: false, onLeast: (px) => { reported.push(px); } }}>
+    <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: false, arrows: false, toggle: false, onLeast: (px) => { reported.push(px); } }}>
       <Bar label="Tools" overflow="menu">
         <Bar.Spacer />
         <button type="button">a</button>
