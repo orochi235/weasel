@@ -86,3 +86,16 @@ describe('a story capture of live control state', () => {
     expect(photo!.getAttribute('src')).toBe('/photo.png');
   });
 });
+
+it('keeps radio selections independent when separate shadow roots are flattened', async () => {
+  const host = hostOf('<div></div><div></div>');
+  for (const child of host.children) {
+    child.attachShadow({ mode: 'open' }).innerHTML = '<input type="radio" name="choice" checked><input type="radio" name="choice">';
+  }
+  const copy = parse((await captureHost(host)).markup);
+  const reparsed = document.createElement('div');
+  reparsed.innerHTML = Array.from(copy.querySelectorAll('input'), (radio) => radio.outerHTML).join('');
+  expect(Array.from(reparsed.querySelectorAll('input'), (radio) => [radio.name, radio.checked])).toEqual([
+    ['', true], ['', false], ['', true], ['', false],
+  ]);
+});

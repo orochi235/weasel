@@ -33,6 +33,7 @@ export function keepLive(el: Element, out: Element): void {
 /** A checkbox or radio's `checked`, and a checkbox's mixed state, which only a property holds. */
 function keepChecked(el: HTMLInputElement, out: HTMLInputElement): void {
   out.toggleAttribute('checked', el.checked);
+  if (el.type === 'radio') out.removeAttribute('name');
   if (el.type !== 'checkbox' || !el.indeterminate) return;
   const style = getComputedStyle(el);
   // One the story draws itself has its mixed look restated.
