@@ -8,9 +8,9 @@ function readJsdoc(value: string): string | null {
 function parseFile(path: string, source: string): ReturnType<typeof parseSync> | undefined {
   try {
     const parsed = parseSync(path, source);
-    if (parsed.errors.length === 0) return parsed;
+    return parsed.errors.length === 0 ? parsed : undefined;
   } catch {
-    // An incomplete source file should not prevent the other exports from being served.
+    return undefined;
   }
 }
 
