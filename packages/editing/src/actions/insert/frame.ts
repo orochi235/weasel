@@ -14,7 +14,7 @@ const plus = (a: InsertPoint, b: InsertPoint): InsertPoint => ({ x: a.x + b.x, y
 const minus = (a: InsertPoint, b: InsertPoint): InsertPoint => ({ x: a.x - b.x, y: a.y - b.y });
 
 type FrameSession = Pick<
-  InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx' | 'place' | 'scene' | 'dep' | 'descriptor' | 'plane' | 'startShift'
+  InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx' | 'place' | 'scene' | 'dep' | 'descriptor' | 'plane' | 'planeOf' | 'startShift'
 >;
 
 /** Hands the behaviors the proposal of a frame and sets up the context they read. */

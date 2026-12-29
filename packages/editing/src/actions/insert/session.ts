@@ -42,6 +42,7 @@ export interface InsertSession {
   readonly selection: OperandsDep | undefined;
   /** How the camera's world maps into the one the drag is measured in (`InsertEnds.plane`), read now. */
   readonly plane: () => PlaneMap | null;
+  readonly planeOf: LayerPlaneOf | null;
   /** What measures the node where it lands (`insertLanding`). */
   readonly descriptor: PoseDescriptor<unknown>;
 }
@@ -169,7 +170,7 @@ export function beginInsert(
     restoreSelection({ priorSelection, selection });
     throw err;
   }
-  const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift } = start;
+  const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift, planeOf } = start;
 
   const session: InsertSession = {
     dep,
@@ -184,6 +185,7 @@ export function beginInsert(
     applyOps: ctx.deps.applyOps,
     selection,
     plane: readers.plane,
+    planeOf,
     descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
   };
   try {
@@ -263,7 +265,7 @@ function pressStart(
     const startPoint: InsertPoint = gestureCtx.start;
     snap.anchor(startPoint);
     const startShift = { x: startPoint.x - origin.x, y: startPoint.y - origin.y };
-    return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift };
+    return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift, planeOf };
   } catch (err) {
     // Once the behaviors have started, nothing else will cancel or settle them: no handle exists yet.
     if (started) abandonStart({ end: () => snap.close() }, { behaviors, ctx: started, hold: undefined });

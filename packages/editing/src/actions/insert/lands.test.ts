@@ -66,6 +66,12 @@ describe('insertLanding', () => {
     expect(insertLanding(scene as never, onto, box, { kind: 'rect' })).toEqual({ x: -19, y: 10, width: 20, height: 10 });
   });
 
+  it('reports a landing in the gesture plane', () => {
+    const layer = { scale: { x: 2, y: 2 }, offset: { x: 10, y: -4 } };
+    const result = insertLanding(dataScene(), dep, bounds, { kind: 'rect' }, undefined, dataDescriptor, () => layer);
+    expect(result).toEqual({ x: -5, y: 2, width: 10, height: 15 });
+  });
+
   it("takes the stored pose to world through the parent as it is shown, a live override included", () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }],
