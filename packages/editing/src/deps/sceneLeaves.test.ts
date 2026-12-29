@@ -128,12 +128,15 @@ describe('createSceneBooleansAdapter over an outlined leaf', () => {
   it('offers the custom outline when its content field is called path', () => {
     const { scene, adapter } = setup();
     const path = 'M0 0h10v10z';
+    const outlinePath = pathFromD(path);
     nodeShapesOf(scene).register({
       id: 'test:svg-path', matches: (node: { data: unknown }) => (node.data as { path?: unknown }).path === path,
-      paint: () => [], outline: () => ({ path: () => pathFromD(path), fill: true }), contentKeys: ['path'],
+      paint: () => [],
+      outline: () => ({ path: () => outlinePath, stroked: false, parts: () => [], load: async () => {} }),
+      contentKeys: ['path'],
     });
     scene.update(asNodeId('a'), { data: { path } as unknown as Data });
-    expect(adapter.getOutline(asNodeId('a'))).toBeDefined();
+    expect(adapter.getOutline(asNodeId('a'))?.path()).toBe(outlinePath);
   });
 
   it('keeps the replacement geometry and paint when source content used their keys', () => {
