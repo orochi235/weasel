@@ -1,4 +1,4 @@
-import { sampleColorRamp, tryParseColor, type ColorRamp, type GradStop, type GradientPaint } from '@weasel-js/paint';
+import { placedStops, sampleColorRamp, tryParseColor, type ColorRamp, type GradStop, type GradientPaint } from '@weasel-js/paint';
 
 /** What an unreadable stop is drawn as here: black, as `ColorField` shows such a color. */
 const UNREADABLE = '#000000ff';
@@ -24,10 +24,12 @@ export function readableRamp(ramp: ColorRamp): ColorRamp {
 /** The color of a stop added at `at`: the gradient's own there, or, where a stop's color cannot be read here, the
  *  color of the stop nearest `at` as it is written, so a `var()` stays one rather than turning into a blend of black. */
 export function addedStopColor(ramp: GradientPaint, at: number): string {
-  if (ramp.stops.every((stop) => readable(stop.color))) return sampleColorRamp(ramp, at);
-  let nearest = ramp.stops[0]!;
-  for (const stop of ramp.stops) {
-    if (Math.abs(stop.offset - at) < Math.abs(nearest.offset - at)) nearest = stop;
+  const stops = placedStops(ramp.stops);
+  const above = stops.findIndex((stop) => stop.offset > at);
+  const left = above < 0 ? stops.at(-1) : stops[Math.max(0, above - 1)];
+  const right = above < 0 || left?.offset === at ? left : stops[above];
+  if (left && right && (!readable(left.color) || !readable(right.color))) {
+    return at - left.offset <= right.offset - at || left === right ? left.color : right.color;
   }
-  return nearest.color;
+  return sampleColorRamp(readableRamp(ramp), at);
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
-import type { GradientPaint, Paint } from '@weasel-js/paint';
+import { sampleColorRamp, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { addedStopColor } from './stopColors';
 import { stubRect } from '../Slider/testing/stubRect';
 import { GradientEditor, type GradientEditorProps } from './GradientEditor';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -240,6 +241,23 @@ describe('GradientEditor stops', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
     // The stop nearest the new one lends its color as written, so a var() stays one.
     expect(stopsOf(commits)).toEqual([...odd.stops, { offset: 0.75, color }]);
+  });
+
+  it('samples the readable span even when a stop elsewhere cannot be read', () => {
+    const stops = [
+      { offset: 0, color: 'red' }, { offset: 0.5, color: 'blue' }, { offset: 1, color: 'var(--accent)' },
+    ];
+    expect(addedStopColor({ ...THREE, stops }, 0.25))
+      .toBe(sampleColorRamp({ ...THREE, stops: stops.slice(0, 2) }, 0.25));
+  });
+
+  it('measures the nearest color from a placed implicit stop in an unreadable span', () => {
+    const stops = [
+      { offset: NaN, color: 'var(--start)' }, { offset: 0.5, color: 'red' }, { offset: 1, color: 'blue' },
+    ];
+    expect(addedStopColor({ ...THREE, stops }, 0.4)).toBe('red');
+    expect(addedStopColor({ ...THREE, stops }, 0.9))
+      .toBe(sampleColorRamp({ ...THREE, stops: stops.slice(1) }, 0.9));
   });
 
   describe('removing', () => {
