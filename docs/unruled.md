@@ -11647,3 +11647,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   bundler output directory or file in the primary build environment. An output array can place
   different bundles in different directories, so the CLI requires the config to yield destination
   selection to `--out` (forge D104).
+
+## Rect envelope pose fields
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): The built-in envelope keeps extra fields from the
+  container's rect pose. Its bounds are axis-aligned, so the derived pose omits rotation and transform (D40).

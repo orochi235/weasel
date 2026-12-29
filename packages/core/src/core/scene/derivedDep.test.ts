@@ -7,6 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene } from './scene';
+import { unionOfChildren } from './kitRegistry';
 import { derivedDepOf, documentDepOf, documentPose, effectivePose } from './effectivePose';
 import { PATH_L, PATH_M, type Path, type PolygonPath } from '@weasel-js/geom';
 import type { DerivedDep, NodeId, RectPose } from './types';
@@ -256,4 +257,15 @@ it('reads its own committed route while drawing an effective route', () => {
   });
   scene.overrides.set(endpoint, { pose: box(20, 0) });
   expect(derivedDepOf(scene, line)?.path).toEqual(committed);
+});
+
+it('preserves the container’s own extra pose fields in an axis-aligned envelope', () => {
+  type LabeledPose = RectPose & { label: string };
+  const scene = createScene<object, 'main', LabeledPose>({ systemLayers: LAYERS });
+  const group = scene.add({
+    kind: 'group', layer: 'main', data: {}, dependsOn: 'children', derivePose: unionOfChildren,
+    pose: { ...box(0, 0), label: 'group', rotation: 1, transform: [1, 0, 1, 1] },
+  });
+  scene.add({ kind: 'mark', layer: 'main', parent: group, pose: { ...box(20, 30), label: 'child' }, data: {} });
+  expect(effectivePose(scene, scene.get(group)!)).toEqual({ ...box(20, 30), label: 'group' });
 });
