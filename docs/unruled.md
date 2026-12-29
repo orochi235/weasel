@@ -11602,3 +11602,13 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   path. Labkit uses it on trial settings, Reset seeds, snapshots, and saved trial undo during hydration and
   instrument replacement. The instrument supplies the path mapping because a value migration can compute on
   its inputs and does not expose which paths moved.
+
+
+## Audit scour fix 2457 (2026-12-28): loupe color sampling
+
+- 2026-12-28 (the ruling's direction, scour fix 2457): a restored pin under a visible lens takes its color if the
+  surface can sample the artwork there through `samplesUnder`. Waiting for the lens to move was the alternative
+  and would leave the readout empty where a pick already succeeds (`loupe~b1` D41).
+- 2026-12-28 (the ruling's direction, scour fix 2457): an eyedropper over a lens reads covered artwork through
+  the loupe's `colorAt` without reporting a loupe pick. Widening `sourceAt` was the alternative and could send the
+  eyedropper's sampler to the lens chrome (`loupe~b1` D38).
