@@ -1,13 +1,13 @@
 import { useCallback, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { NodeId } from '@weasel-js/core';
-import { dispatchApplyBatch } from '@weasel-js/core';
+import { dispatchApplyBatch, dwarn } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteOmission } from '@weasel-js/core/engine';
 import type { WorldPoint } from '@weasel-js/routing';
 import { materializePaste } from './materializePaste';
 import { pasteKeyOfWireText, pasteRunCell } from './pasteRun';
-import { buildWeaselClipboardText } from './wireFormat';
-import type { ClipboardFlavors } from './osClipboard';
+import { buildWeaselClipboardText, WEASEL_CLIPBOARD_MIME } from './wireFormat';
+import { defaultFlavors, type ClipboardFlavors } from './osClipboard';
 import { useClipboard } from './useClipboard';
 
 export type { ClipboardFlavors } from './osClipboard';
@@ -63,10 +63,9 @@ export function useClipboardOps<TNode extends { id: string }>(
 ): UseClipboardOpsReturn {
   const { getSelection, onPaste, onPasteOmitted, pasteLabel = 'Paste', getDropPoint, produceFlavors, jsonReplacer } = options;
   const live = useLatest({ adapter, getSelection, onPaste, onPasteOmitted, pasteLabel });
-  const replacer = useLatest(jsonReplacer);
   // Every paste places the copy as it was taken, in world, one step on from the last paste of it that made something,
   // through this hook or Cmd+V: the run is the document's (`pasteRunCell`), and names the copy by its content.
-  const named = useRef<{ items: readonly unknown[]; key: unknown } | null>(null);
+  const copyKey = useRef<unknown>(null);
   const omittedLast = useRef<PasteOmission[]>([]);
   const copy = useCallback((ids: readonly string[]) => {
     const a = live.current.adapter;
@@ -75,18 +74,6 @@ export function useClipboardOps<TNode extends { id: string }>(
     if (items && items.length > 0) pasteRunCell(a).run = null;
     return items;
   }, [live]);
-  /** What names `items` in the run: the name Cmd+V gives the same copy read back from its wire text. */
-  const keyOf = useCallback((items: readonly unknown[]): unknown => {
-    if (named.current?.items === items) return named.current.key;
-    let key: unknown = items;
-    try {
-      key = pasteKeyOfWireText(buildWeaselClipboardText([...items], replacer.current));
-    } catch {
-      // A copy JSON cannot write is named by itself, as only this hook can paste it.
-    }
-    named.current = { items, key };
-    return key;
-  }, [replacer]);
   const paste = useCallback((items: readonly unknown[], at: { dropPoint?: WorldPoint }) => {
     const { adapter: a, getSelection: selected, onPaste: pasted, onPasteOmitted: omitted, pasteLabel: label } = live.current;
     const cell = pasteRunCell(a);
@@ -96,21 +83,38 @@ export function useClipboardOps<TNode extends { id: string }>(
       onOmitted: omitted,
       collectOmitted: pasted !== undefined,
       run: cell.run,
-      key: keyOf(items),
+      key: copyKey.current,
     });
     if (!result) return null;
     dispatchApplyBatch(a, result.ops, label);
     cell.run = result.run;
     omittedLast.current = result.omitted;
     return { ids: result.newIds, items };
-  }, [live, keyOf]);
+  }, [live]);
   return useClipboard<unknown>({
     getSelection,
     copy,
     paste,
     ...(onPaste ? { onPaste: (ids: string[]) => onPaste(ids as NodeId[], omittedLast.current) } : {}),
     ...(getDropPoint ? { getDropPoint } : {}),
-    ...(produceFlavors ? { produceFlavors: ({ items }) => produceFlavors({ items: [...items] }) } : {}),
-    ...(jsonReplacer ? { jsonReplacer } : {}),
+    produceFlavors: ({ items }) => {
+      copyKey.current = items;
+      if (produceFlavors) {
+        try {
+          copyKey.current = pasteKeyOfWireText(buildWeaselClipboardText([...items], jsonReplacer));
+        } catch {
+          // A copy JSON cannot write is named by its items.
+        }
+        return produceFlavors({ items: [...items] });
+      }
+      try {
+        const flavors = defaultFlavors(items, jsonReplacer);
+        copyKey.current = pasteKeyOfWireText(flavors[WEASEL_CLIPBOARD_MIME]);
+        return flavors;
+      } catch (err) {
+        dwarn('clipboard', `default flavors threw — skipping OS write: ${String(err)}`);
+        return {};
+      }
+    },
   });
 }

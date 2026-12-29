@@ -17,7 +17,11 @@ function setup() {
   let selection: string[] = [box];
   const selected = { get: () => selection, set: (ids: readonly string[]) => { selection = [...ids]; } };
   const [app, left, right] = [0, 1, 2].map(() => sceneToAdapter(scene, { selection: selected }));
-  const { result } = renderHook(() => useClipboardOps(app!, { getSelection: () => selection as NodeId[] }));
+  type Replacer = (key: string, value: unknown) => unknown;
+  const { result, rerender } = renderHook(({ jsonReplacer }: { jsonReplacer?: Replacer }) =>
+    useClipboardOps(app!, { getSelection: () => selection as NodeId[], jsonReplacer }),
+  { initialProps: {} });
+  const replace = (jsonReplacer: Replacer) => rerender({ jsonReplacer });
   /** Cmd+V on a canvas whose adapter is `adapter`, of `text` as the system clipboard holds it. */
   const cmdV = (adapter: typeof app, text: string, point: { x: number; y: number } | null = null) => {
     const ctx = {
@@ -32,7 +36,7 @@ function setup() {
   const copied = () => buildWeaselClipboardText(app!.snapshotSelection([box]).items);
   /** The x of each box pasted so far by the run, in the order made: a drop lands far below the rest. */
   const pastedXs = () => [...scene.nodes.values()].filter((n) => n.id !== box && n.pose.y < 200).map((n) => n.pose.x);
-  return { scene, box, app, left, right, clipboard: () => result.current, cmdV, copied, pastedXs, select: selected.set };
+  return { scene, box, app, left, right, clipboard: () => result.current, cmdV, copied, pastedXs, replace, select: selected.set };
 }
 
 describe('a run of pastes is the scene\'s', () => {
@@ -44,6 +48,16 @@ describe('a run of pastes is the scene\'s', () => {
     t.cmdV(t.left, text);
     act(() => { t.clipboard().paste(); });
     expect(t.pastedXs()).toEqual([22, 34, 46]);
+  });
+
+  it('names the in-memory copy with the JSON options from copy time', () => {
+    const t = setup();
+    act(() => { t.clipboard().copy(); });
+    const text = t.copied();
+    t.replace((key, value) => key === 'label' ? 'changed' : value);
+    act(() => { t.clipboard().paste(); });
+    t.cmdV(t.left, text);
+    expect(t.pastedXs()).toEqual([22, 34]);
   });
 
   it('steps on across two canvases over one scene, and from a copy carried in an SVG', () => {
