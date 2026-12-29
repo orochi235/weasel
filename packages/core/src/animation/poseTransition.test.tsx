@@ -157,3 +157,19 @@ it('ends a settling glide covered by a live preview when the document pose chang
   expect(where(K)).toBe(200);
 });
 
+it('ends seat-owned glides when the seat changes transitions', () => {
+  const { scene, animator, transition, where } = setup();
+  const replacement = createReflowTransition(scene, animator, { ms: 100 });
+  const { rerender } = renderHook(
+    ({ seat }: { seat: PoseTransitionSeat<RectPose> | null }) => usePoseTransition(scene, seat),
+    { initialProps: { seat: { transition } as PoseTransitionSeat<RectPose> | null } },
+  );
+  act(() => { scene.setPose(K, at(100)); });
+  rerender({ seat: { transition } });
+  expect(where(K)).toBe(0);
+  rerender({ seat: { transition: replacement } });
+  expect(where(K)).toBe(100);
+  act(() => { scene.setPose(K, at(200)); });
+  rerender({ seat: null });
+  expect(where(K)).toBe(200);
+});

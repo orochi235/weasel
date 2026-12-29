@@ -11652,3 +11652,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the fixer's call): `enters` decides which additions use `enter`, including action insertions by default.
   Untracked additions appear in place. A node returning from a departure starts at its ghost's pose.
+
+## Turning off a pose transition seat
+
+- 2026-12-29 (the fixer's call): Removing a pose transition seat or replacing its transition releases its
+  in-flight settles to their document poses. Letting them finish would keep showing a trajectory after the seat
+  that follows document writes is gone. A live preview or a settle started by layout still belongs to its writer.

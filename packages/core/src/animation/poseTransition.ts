@@ -66,7 +66,7 @@ function followWrite<TPose>(
   seat: PoseTransitionSeat<TPose> | null | undefined,
   layout: ReflowTransition<TPose> | null | undefined,
   returning: TPose | undefined,
-): void {
+): boolean {
   const id = w.id as string;
   const t = seat?.transition;
   let shown = scene.overrides.read(w.id)?.pose;
@@ -76,22 +76,24 @@ function followWrite<TPose>(
     layout.stop(id);
     shown = scene.overrides.read(w.id)?.pose;
   }
-  if (!seat || !t) return;
+  if (!seat || !t) return false;
   const own = t.poseOf(id);
   const animates = w.from === undefined
     ? returning !== undefined || (seat.enters ?? entersByDefault)(w)
     : (seat.glides ?? glidesByDefault)(w);
   if (!animates || (shown !== undefined && shown !== own)) {
     if (w.origin !== 'layout' && t.settling?.(id)) t.stop(id);
-    return;
+    return false;
   }
   if (handoff === undefined && shown !== undefined) {
-    if (t === layout && t.settling?.(id) === false) return;
+    if (t === layout && t.settling?.(id) === false) return false;
     t.settle(id);
-    return;
+    return true;
   }
   const from = handoff ?? w.from ?? returning ?? seat.enter?.(w.to);
-  if (from !== undefined) t.settle(id, { from });
+  if (from === undefined) return false;
+  t.settle(id, { from });
+  return true;
 }
 
 /** Hand `scene`'s pose writes to the seat's transition, each gliding from the
@@ -107,11 +109,21 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   departures?: Departures<TPose, TNode>,
   reflow?: () => ReflowTransition<TPose> | null | undefined,
 ): () => void {
+  let owner: ReflowTransition<TPose> | undefined;
+  const settled = new Set<string>();
+  const release = (): void => {
+    for (const id of settled) if (owner?.settling?.(id)) owner.stop(id);
+    settled.clear();
+  };
   const unwrites = scene.onPoseWrite((writes, removed) => {
     // With no seat too: a node that is back is never shown beside its ghost.
     const back = new Map<string, TPose | undefined>();
     for (const w of writes) if (w.from === undefined) back.set(w.id as string, departures?.recall(w.id as string));
     const s = seat();
+    if (s?.transition !== owner) {
+      release();
+      owner = s?.transition;
+    }
     const layout = reflow?.();
     for (const r of removed) {
       if (layout && layout !== s?.transition) stopRemoved(layout, r);
@@ -119,7 +131,11 @@ export function bindPoseTransition<TPose, TNode = unknown>(
       stopRemoved(s.transition, r);
       if (s.exit && departures && (s.exits ?? exitsByDefault)(r)) departures.leave(r, s.exit, s.transition);
     }
-    for (const w of writes) followWrite(scene, w, s, layout, back.get(w.id as string));
+    for (const w of writes) {
+      const id = w.id as string;
+      if (followWrite(scene, w, s, layout, back.get(id)) && owner?.settling?.(id)) settled.add(id);
+      else if (!owner?.settling?.(id) || (w.origin === 'layout' && owner === layout)) settled.delete(id);
+    }
   });
   let loaded = loadVersion(scene);
   const unchanges = departures && scene.subscribe?.(() => {
@@ -131,6 +147,7 @@ export function bindPoseTransition<TPose, TNode = unknown>(
   return () => {
     unwrites();
     unchanges?.();
+    release();
   };
 }
 
@@ -144,16 +161,17 @@ export function usePoseTransition<TPose, TNode = unknown>(
 ): Departures<TPose, TNode> {
   const latest = useLatest(seat);
   const layout = useLatest(reflow);
-  const on = !!seat || !!reflow;
+  const transition = seat?.transition;
+  const on = !!transition || !!reflow;
   const departures = useMemo(() => createDepartures<TPose, TNode>((id) => scene.get?.(id) !== undefined), [scene]);
   useEffect(() => {
     if (!on) return undefined;
-    const unbind = bindPoseTransition(scene, () => latest.current, departures, () => layout.current);
-    return () => {
-      unbind();
-      // Nothing is left to hear one of their nodes come back.
-      departures.dispose();
-    };
-  }, [on, scene, latest, departures, layout]);
+    return bindPoseTransition(scene, () => latest.current, departures, () => layout.current);
+  }, [on, transition, scene, latest, departures, layout]);
+  const hasSeat = !!seat;
+  useEffect(() => {
+    if (hasSeat) return () => departures.dispose();
+    return undefined;
+  }, [hasSeat, departures]);
   return departures;
 }
