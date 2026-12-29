@@ -169,6 +169,13 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-stroke-width')).toMatch(/0% \{ stroke-width: \+20px;.*100% \{ stroke-width: 30px \}/);
   });
 
+  it('repeats shorter dash patterns when cutting a tween', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.stroke-dasharray': [{ t: 0, value: [4, 2] }, { t: 1000, value: [8, 4, 2, 4] }],
+    }, { duration: 500 }));
+    expect(keyframes(out, 'a-stroke-dasharray')).toContain('100% { stroke-dasharray: 6 3 3 3 }');
+  });
+
   it('cuts a color or length tween at the value it shows there, rather than holding its first', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({
       'a.stroke': [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }],

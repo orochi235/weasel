@@ -3,7 +3,7 @@ import { lerp } from '@weasel-js/geom';
 import { fixedPx } from '../properties/fontSize';
 import { dimension } from '../properties/propertyLengths';
 import { pathPartsOf, sameCommands, writePathData } from '../smil/smilPathData';
-import { smilKind, smilValue, type SmilKind } from '../smil/smilValues';
+import { dashesAlike, smilKind, smilValue, type SmilKind } from '../smil/smilValues';
 import { numText } from './easing';
 
 /** Properties read as lengths, which `smilKind` calls plain strings or numbers. */
@@ -59,8 +59,10 @@ export function lerpFor(prop: string, a: ClipKey['value'], b: ClipKey['value'], 
   if (x === null || y === null) return null;
   if (typeof x === 'number' && typeof y === 'number') return lerp(x, y, k);
   if (Array.isArray(x) || Array.isArray(y)) {
-    if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return null;
-    return x.map((v, i) => lerp(v, y[i], k));
+    if (!Array.isArray(x) || !Array.isArray(y)) return null;
+    const dashes = smilKind(prop) === 'dashes' && x.length > 0 && y.length > 0 && x.length !== y.length;
+    const [from, to] = dashes ? dashesAlike([x, y], null).values as number[][] : [x, y];
+    return from.length === to.length ? from.map((v, i) => lerp(v, to[i], k)) : null;
   }
   const both = together(asLength(x), asLength(y));
   return both && `${numText(lerp(both[0], both[1], k))}${both[2]}`;
