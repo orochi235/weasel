@@ -60,7 +60,7 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
   { weight: 10, arbitrary: aimMode.map((mode) => ({ op: 'aimMode' as const, mode })) },
   { weight: 10, arbitrary: coord(400).map((x) => ({ op: 'pan' as const, x })) },
   { weight: 30, arbitrary: near.map((p) => ({ op: 'aim' as const, p })) },
-  { weight: 15, arbitrary: fc.option(fc.oneof(near, point), { nil: undefined }).map((p) => ({ op: 'pick' as const, ...(p ? { p } : {}) })) },
+  { weight: 15, arbitrary: fc.option(fc.oneof(near, point), { nil: undefined, freq: 2 }).map((p) => ({ op: 'pick' as const, ...(p ? { p } : {}) })) },
   { weight: 10, arbitrary: fc.oneof(factor, fc.constantFrom(0, -1, Infinity, NaN, 8)).map((f) => ({ op: 'factor' as const, f })) },
   { weight: 5, arbitrary: fc.constantFrom<LoupeMode>('vector', 'pixel').map((mode) => ({ op: 'mode' as const, mode })) },
   { weight: 10, arbitrary: fc.constant({ op: 'resample' as const }) },
@@ -230,6 +230,7 @@ describe('createLoupeModel', () => {
           }
           locateAim();
           expect(loupe.aim).toEqual(m.aim);
+          expect(loupe.aimMode).toBe(currentAimMode);
           expect(loupe.factor).toBe(m.factor);
           expect(Number.isFinite(loupe.factor) && loupe.factor > 0).toBe(true);
           expect(loupe.mode).toBe(m.mode);
