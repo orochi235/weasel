@@ -76,6 +76,7 @@ export function createEyedropperModel(opts: EyedropperModelOptions): EyedropperM
         opts.loupe?.aimAt(p);
         if (!mine()) return;
         const from = sourceFor(p);
+        if (!mine()) return;
         got = from && opts.sample(from);
       } catch (err) {
         land(null);
@@ -99,7 +100,7 @@ export function createEyedropperModel(opts: EyedropperModelOptions): EyedropperM
         return hex;
       };
       const from = sourceFor(p);
-      if (!from) return null;
+      if (disposed || !from) return null;
       const got = opts.sample(from);
       return isPromise(got) ? got.then(report) : report(got);
     },

@@ -176,3 +176,18 @@ describe('eyedropper model', () => {
     });
   });
 });
+
+it.each(['hover', 'pick'] as const)('does not start a %s read after the loupe lookup disposes the eyedropper', (operation) => {
+  let gone = false;
+  const loupe = createLoupeModel({
+    surface: { ...surface(red), gone: () => gone },
+    onDispose: () => drop.dispose(),
+  });
+  const sample = vi.fn(red);
+  const drop = createEyedropperModel({
+    loupe: { ...loupe, sourceAt(p) { gone = true; return loupe.sourceAt(p); } },
+    sample,
+  });
+  drop[operation](at(50, 50));
+  expect(sample).not.toHaveBeenCalled();
+});
