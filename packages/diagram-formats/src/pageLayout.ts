@@ -38,7 +38,7 @@ function laidEdge(e: DataEdge, specs: ReadonlyMap<string, DiagramSpec>): DataEdg
   return {
     ...e,
     ...(e.waypoints === undefined && e.routed === undefined && trait.laidOut !== undefined ? { routed: trait.laidOut } : {}),
-    ...(from !== undefined || to !== undefined ? { routedPorts: { ...(from ? { from } : {}), ...(to ? { to } : {}) } } : {}),
+    ...(from !== undefined || to !== undefined ? { routedPorts: { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) } } : {}),
     ...(follows && label !== undefined && typeof label.at === 'object' ? { labelPlacement: { ...e.labelPlacement, ...label } } : {}),
   };
 }

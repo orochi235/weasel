@@ -433,7 +433,8 @@ it('rejects distinct routes under the same explicit id and drops true repeats', 
 it('preserves an empty port id in the graph and edge trait', () => {
   const edge = { from: 'a', to: 'b', fromPort: '' };
   const layout = vi.fn(() => new Map());
-  const specs = diagramScene({ nodes: DATA.nodes, edges: [edge] }, { layout });
+  const nodes = DATA.nodes.map((n) => n.id === 'a' ? { ...n, ports: [{ id: '', at: { u: 1, v: 0.25 } }] } : n);
+  const specs = diagramScene({ nodes, edges: [edge] }, { layout });
   expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ fromPort: '' })] }), expect.anything());
   expect(specs.find((s) => s.id === edgeIdOf(edge))?.data?.diagram).toMatchObject({ from: { port: '' } });
 });
