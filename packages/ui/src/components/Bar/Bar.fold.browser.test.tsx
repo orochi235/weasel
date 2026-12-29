@@ -64,7 +64,7 @@ it('moves focus between a folding cell and More when the bar resizes', async () 
   const room = document.querySelector<HTMLElement>('[data-room]')!;
   const last = within(tools()).getByRole('button', { name: 'c' });
   last.focus();
-  room.style.width = '155px';
+  room.style.width = '180px';
   const more = await within(tools()).findByRole('button', { name: 'More' });
   await expect.poll(() => document.activeElement).toBe(more);
   room.style.width = '240px';
@@ -77,7 +77,7 @@ it('remeasures a cell that shrinks on its own in the closed measurement lane', a
   </Bar></div>);
   const room = container.firstElementChild as HTMLElement;
   const last = within(tools()).getByRole('button', { name: 'c' });
-  room.style.width = '155px';
+  room.style.width = '180px';
   await expect.poll(onLine).toEqual(['a', 'b', 'More']);
   last.style.width = '20px';
   await expect.poll(onLine).toEqual(['a', 'b', 'c']);
