@@ -4,6 +4,7 @@ import {
   type ActionDeps, type InvocationCtx, type OngoingHandle, type Scene,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
+import { worldCoords } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec, createEditEdgeLabelAction } from './edgeLabel';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
@@ -268,6 +269,21 @@ describe('a label inside a group', () => {
     expect(worldX()).toBeCloseTo(180);
     scene.setPose('g' as never, { ...pose, x: G.x + 20 });
     expect(worldX()).toBeCloseTo(180);
+  });
+
+  it('routes through the same world waypoint after its group moves', () => {
+    const scene = grouped(0);
+    const edgeId = 'ab' as never;
+    scene.move(edgeId, 'g' as never);
+    scene.update(edgeId, { data: { diagram: { from: {}, to: {}, router: 'straight', waypoints: [{ x: 180, y: 40 }] } } });
+    const stops = () => {
+      const path = pathOf(scene);
+      if (path.kind !== 'polygon') throw new Error('expected a routed path');
+      return Array.from(worldCoords(path)).slice(2, 4);
+    };
+    expect(stops()).toEqual([180 - G.x, 40 - G.y]);
+    scene.setPose('g' as never, { ...G, x: G.x + 20 });
+    expect(stops()).toEqual([160 - G.x, 40 - G.y]);
   });
 
   it('moves the hit target with scroll and drags from the drawn label', () => {
