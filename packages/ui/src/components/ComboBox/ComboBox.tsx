@@ -142,6 +142,7 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
   const held = hold.access.state !== 'enabled';
   const missingText = useRef<string | undefined>(undefined);
   const userInput = useRef(false);
+  const dismissed = useRef(false);
   const stateRef = useRef<ComboBoxState | null>(null);
   // Set while the user picks an option, so only the selection change that pick makes commits: React Aria also reports
   // a revert and a form reset as selection changes, which nobody picked.
@@ -171,6 +172,10 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
         userInput.current = false;
         rest.onInputChange?.(rest.inputValue !== undefined && text === '' && !typed ? missingText.current ?? text : text);
       }}
+      onOpenChange={(open, trigger) => {
+        if (open) dismissed.current = false;
+        rest.onOpenChange?.(open, trigger);
+      }}
       selectedKey={selectedKey}
       defaultSelectedKey={defaultSelectedKey}
       onSelectionChange={(k) => {
@@ -185,7 +190,10 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
           return;
         }
         onSelectionChange?.(k as T | null);
-        if (k !== null && picked) onCommit?.({ source: 'option', key: k as T });
+        if (k !== null && picked) {
+          dismissed.current = true;
+          onCommit?.({ source: 'option', key: k as T });
+        }
       }}
       className={fieldRootClass({ orientation, width, fit: s.fit, className })}
     >
@@ -198,6 +206,7 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
         controlledInput={rest.inputValue !== undefined}
         missingText={missingText}
         userInput={userInput}
+        dismissed={dismissed}
         loading={loading}
         pickRef={pickRef}
         repickRef={repickRef}

@@ -17,6 +17,7 @@ export function ComboBoxFrame({
   controlledInput,
   missingText,
   userInput,
+  dismissed,
   loading,
   pickRef,
   repickRef,
@@ -33,6 +34,7 @@ export function ComboBoxFrame({
   controlledInput: boolean;
   missingText: RefObject<string | undefined>;
   userInput: RefObject<boolean>;
+  dismissed: RefObject<boolean>;
   loading?: boolean;
   /** Set from an Enter or Tab on a highlighted option until React Aria's handler has run. */
   pickRef: RefObject<boolean>;
@@ -64,7 +66,7 @@ export function ComboBoxFrame({
   useLayoutEffect(() => {
     const arrived = failed && !wasFailed.current;
     wasFailed.current = failed;
-    if (arrived && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
+    if (arrived && !dismissed.current && !held && !manual && state?.isFocused && !state.isOpen) state.open(null, 'input');
   });
 
   // Capture, not bubble: React Aria's own Enter handler runs on the way up and
@@ -77,6 +79,7 @@ export function ComboBoxFrame({
       if (e.key === 'Enter') e.stopPropagation();
       return;
     }
+    if (e.key === 'Escape' && state?.isOpen) dismissed.current = true;
     // React Aria commits on Tab as it does on Enter, and only on a plain press of either, never a repeat.
     if ((e.key !== 'Enter' && e.key !== 'Tab') || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (held) return;
@@ -104,7 +107,10 @@ export function ComboBoxFrame({
     pickRef.current = false;
     const repick = repickRef.current;
     repickRef.current = null;
-    if (repick != null) onCommitOption?.(repick);
+    if (repick != null) {
+      dismissed.current = true;
+      onCommitOption?.(repick);
+    }
   };
 
   return (
@@ -116,13 +122,19 @@ export function ComboBoxFrame({
         aria-busy={loading || undefined}
         onChangeCapture={() => {
           userInput.current = true;
+          dismissed.current = false;
           queueMicrotask(() => { userInput.current = false; });
         }}
         onKeyDownCapture={onKeyDownCapture}
         onKeyDown={settled}
       />
       {children?.(retainedText)}
-      <RACButton className={s.openButton} aria-label="Show options">
+      <RACButton
+        className={s.openButton}
+        aria-label="Show options"
+        onPressStart={(e) => { if (e.pointerType !== 'touch' && state?.isOpen) dismissed.current = true; }}
+        onPress={(e) => { if (e.pointerType === 'touch' && state?.isOpen) dismissed.current = true; }}
+      >
         <Caret />
       </RACButton>
     </div>
