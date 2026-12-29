@@ -126,37 +126,40 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
   scene: Scene<TData, TLayer, TPose>;
   sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
   departures: Departures<TPose, Node<TData, TLayer, TPose>>;
+  capture?: boolean;
 }): RenderLayer<unknown> {
   const sceneRef = useLatest(args.scene);
   const slotRef = useLatest(args.sceneSlot);
-  const { departures } = args;
+  const { scene, departures, capture = true } = args;
   type N = Node<TData, TLayer, TPose>;
 
   const placements = useMemo(() => ({
     held: new WeakMap<object, Held<N, TPose>>(),
     gone: new WeakMap<object, Map<NodeId, RemovedNode<TPose, N>>>(),
-  }), [args.scene, departures]);
-  useEffect(() => args.scene.onPoseWrite((_writes, removals) => {
-    if (removals.length === 0) return;
-    const scene = args.scene;
-    const slot = slotRef.current;
-    const removed = removedById(removals);
-    const tracking = new Set([...removals, ...departures.shown().map(({ removal }) => removal)]);
-    for (const removal of tracking) {
-      if (removal.parent === null) continue;
-      const gone = placements.gone.get(removal) ?? new Map<NodeId, RemovedNode<TPose, N>>();
-      for (let id: NodeId | null = removal.parent; id !== null;) {
-        const goneNow = removed.get(id);
-        if (goneNow) gone.set(id, goneNow);
-        const node: N | undefined = scene.get(id) ?? gone.get(id)?.node;
-        id = node?.parent ?? null;
+  }), []);
+  useEffect(() => {
+    if (!capture) return;
+    return scene.onPoseWrite((_writes, removals) => {
+      if (removals.length === 0) return;
+      const slot = slotRef.current;
+      const removed = removedById(removals);
+      const tracking = new Set([...removals, ...departures.shown().map(({ removal }) => removal)]);
+      for (const removal of tracking) {
+        if (removal.parent === null) continue;
+        const gone = placements.gone.get(removal) ?? new Map<NodeId, RemovedNode<TPose, N>>();
+        for (let id: NodeId | null = removal.parent; id !== null;) {
+          const goneNow = removed.get(id);
+          if (goneNow) gone.set(id, goneNow);
+          const node: N | undefined = scene.get(id) ?? gone.get(id)?.node;
+          id = node?.parent ?? null;
+        }
+        if (gone.size > 0) placements.gone.set(removal, gone);
+        if (scene.get(removal.parent) || gone.has(removal.parent)) {
+          placements.held.set(removal, heldThrough(scene, removal.parent, gone, slot && !isCustomEntry(slot) ? slot.drawnPose : undefined));
+        }
       }
-      if (gone.size > 0) placements.gone.set(removal, gone);
-      if (scene.get(removal.parent) || gone.has(removal.parent)) {
-        placements.held.set(removal, heldThrough(scene, removal.parent, gone, slot && !isCustomEntry(slot) ? slot.drawnPose : undefined));
-      }
-    }
-  }), [args.scene, departures, placements, slotRef]);
+    });
+  }, [scene, departures, capture, placements, slotRef]);
 
   return useMemo<RenderLayer<unknown>>(() => {
     const placed = placements.held;

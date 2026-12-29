@@ -26,9 +26,11 @@ export function useCanvasDispatcher(registry: ActionsRegistry | null, scene: Sce
   previewPoseExtra: (id: string) => unknown;
 } {
   const registryRef = useLatest(registry);
-  const dispatcher = useMemo(() => createDispatcher({
-    getAction: (id) => registryRef.current?.list().find((a) => a.id === id),
+  const owner = useMemo(() => ({
+    scene,
+    dispatcher: createDispatcher({ getAction: (id) => registryRef.current?.list().find((a) => a.id === id) }),
   }), [scene, registryRef]);
+  const { dispatcher } = owner;
   const resolverRef = useRef<SceneCanvasApi['resolveAll'] | null>(null);
   const resolveAll = useCallback<SceneCanvasApi['resolveAll']>((input, options) =>
     resolverRef.current?.(input, options) ?? [], []);
@@ -37,11 +39,11 @@ export function useCanvasDispatcher(registry: ActionsRegistry | null, scene: Sce
     () => createDispatcherPreviewSources(() => dispatcher), [dispatcher],
   );
   useEffect(() => {
-    const unpublish = publishPreviews(scene, dispatcher);
+    const unpublish = publishPreviews(owner.scene, dispatcher);
     return () => {
       unpublish();
       dispatcher.cancelAll('cancel', { keepUi: true });
     };
-  }, [scene, dispatcher]);
+  }, [owner, dispatcher]);
   return { dispatcher, resolveAll, resolverRef, gestureSource, previewIdsExtra, previewPoseExtra };
 }

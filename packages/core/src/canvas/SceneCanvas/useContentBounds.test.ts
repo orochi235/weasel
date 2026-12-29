@@ -158,7 +158,7 @@ describe('useContentBounds', () => {
   it('reads a custom painter again after a plain pan', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const pose = { x: 0, y: 0, width: 10, height: 10 };
-    const group = scene.add({ kind: 'group', layer: 'main', pose, data: null, clip: { kind: 'rect', ...pose } });
+    const group = scene.add({ kind: 'group', layer: 'main', pose, data: null, clipFromPose: () => ({ kind: 'rect', ...pose }) });
     scene.add({ kind: 'mark', layer: 'main', pose, data: null, parent: group, hidden: true });
     const node = scene.get(group)!;
     let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

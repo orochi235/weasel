@@ -31,8 +31,9 @@ const NONE: readonly never[] = [];
 function ghostOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, entry: PreviewNode<TData, TLayer, TPose>,
 ): GhostNode<Node<TData, TLayer, TPose>, TPose> {
+  const shown = entry.added ? entry.node : nodeAsShown(scene.overrides, entry.node);
   return {
-    node: entry.data === entry.node.data ? entry.node : withShownData(nodeAsShown(scene.overrides, entry.node), entry.data),
+    node: entry.data === shown.data ? shown : withShownData(shown, entry.data),
     pose: entry.pose,
     children: entry.children.length === 0 ? NONE : entry.children.map((c) => ghostOf(scene, c)),
   };

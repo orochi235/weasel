@@ -194,13 +194,19 @@ function useOrderedDeps(entries: readonly SurfaceContribution[], registry: DepRe
   }, [registry]);
 
   useEffect(() => {
-    if (!registry) return;
-    const held = live.current;
-    let prefix = 0;
-    while (prefix < ordered.length && held[prefix]?.deps === ordered[prefix]) prefix++;
-    for (const { release } of held.splice(prefix).reverse()) release();
-    for (const deps of ordered.slice(prefix)) held.push({ deps, release: registerDeps(registry, deps) });
+    if (registry) reconcileDeps(registry, live.current, ordered);
   });
+}
+
+function reconcileDeps(
+  registry: DepRegistry,
+  held: { deps: EntryDeps; release: () => void }[],
+  ordered: readonly EntryDeps[],
+): void {
+  let prefix = 0;
+  while (prefix < ordered.length && held[prefix]?.deps === ordered[prefix]) prefix++;
+  for (const { release } of held.splice(prefix).reverse()) release();
+  for (const deps of ordered.slice(prefix)) held.push({ deps, release: registerDeps(registry, deps) });
 }
 
 function registerDeps(

@@ -18,7 +18,6 @@ function chromeBoxOptions<TData, TLayer extends string, TPose>(
   descriptor: PoseDescriptor<TPose>,
   includeStroke: boolean,
   scale: { x: number; y: number } | undefined,
-
   planeOf: ReaderOptions['planeOf'],
 ): ReaderOptions {
   return {
