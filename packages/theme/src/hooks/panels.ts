@@ -145,7 +145,7 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     type: 'dimension',
     value: 'auto',
     description:
-      'Where a modal Dialog’s inline-start edge sits in its overlay, as a length or a percentage of the overlay’s width. Unset or `auto`, the box is centered; set, a change in its width moves only its far edge. Its width cap reads it as 16px when unset or `auto`, the margin a centered box keeps.',
+      'Where a modal Dialog sits horizontally, from the right in RTL and the left otherwise, as a length or a percentage of the overlay’s width in every writing mode. Unset or `auto`, the box is centered; set, a change in its width moves only its far edge. Its width cap reads it as 16px when unset or `auto`, the margin a centered box keeps.',
     varies: true,
     noPinDefault: true,
   },

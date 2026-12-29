@@ -33,8 +33,13 @@
    a contained portal's box. */
 .overlay > .modal {
   position: absolute;
-  inset-block-start: var(--wzl-dialog-top, auto);
-  inset-inline-start: var(--wzl-dialog-left, auto);
+  top: var(--wzl-dialog-top, auto);
+  left: var(--wzl-dialog-left, auto);
+}
+
+.overlay > .modal:dir(rtl) {
+  left: auto;
+  right: var(--wzl-dialog-left, auto);
 }
 
 /* Registered so a placement hook set to `auto` reads as 16px here: in the caps' `calc()` it would void them. */
