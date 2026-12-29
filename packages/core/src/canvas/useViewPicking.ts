@@ -57,6 +57,7 @@ export function useViewPicking({
       getView: camera,
       affordances,
       getIsVisible: () => helpersRef.current.getIsVisible(),
+      paintsChrome: (slot, stack) => registry?.surface()?.paintsChrome?.(slot, stack) ?? true,
     });
     return (world: { x: number; y: number }) => {
       const surface = registry?.surface();
@@ -65,7 +66,7 @@ export function useViewPicking({
         const top = surface.pressIn(
           world.x, world.y, camera(), rectNow(), viewEnvelope(surface.helpers?.(), helpersRef.current, id), stack, (layer) => registry.markerHit(id, layer, world),
         );
-        if (top) return top;
+        return top ?? inner(world, stack);
       }
       return inner(world);
     };

@@ -140,6 +140,7 @@ function useAffordanceAt(inputs: AffordanceInputs, depRegistry: DepRegistry, vie
       // Radii are declared in screen pixels and converted against this view.
       getView: () => viewRef.current ?? { x: 0, y: 0, scale: { x: 1, y: 1 } },
       affordances,
+      paintsChrome: (slot) => viewRegistry?.surface()?.paintsChrome?.(slot) ?? true,
       // Chrome-caps resolver: keep the affordance hit-test in sync with what
       // the renderer is actually painting. Without this, a click on a (no
       // longer visible) resize handle position still classifies as a resize

@@ -28,6 +28,8 @@ import { createViewIdClaims } from './viewIdClaims';
  *
  * @internal Attached by the surface, read by `<CanvasView>`.
  */
+export type ChromeLayerSlot = 'selectionOverlay' | 'pathEditingOverlay';
+
 export interface SurfaceHandle {
   /** A client point in the surface's own world — the conversion the surface
    *  itself makes, its `clientToWorld` override included. Null where it has none. */
@@ -43,6 +45,7 @@ export interface SurfaceHandle {
    *  What a `<CanvasView>` answers for itself, answered for view zero. */
   chromeState(): ChromeState;
   helpers?(): CanvasHelpers<unknown> | null;
+  paintsChrome?(slot: ChromeLayerSlot, stack?: readonly RenderLayer<unknown>[]): boolean;
   /**
    * What a press at a world point takes in a frame: the topmost entry of `stack` that claims it, walked from the
    * top. A marker's layer answers through `marker`, which returns its grab, `null` for a miss, or `undefined` for a
