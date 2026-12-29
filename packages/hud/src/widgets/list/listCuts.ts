@@ -66,7 +66,8 @@ export interface ListCuts {
   /** Whether a press at list-local `at` would drag a cut. */
   movableAt(at: { x: number; y: number }, layout: RowListLayout): boolean;
   /** Each bar's node for assistive tech, by slot. */
-  node(bar: RowListLayout['cuts'][number]): HudAccessibleNode;
+  node(bar: RowListLayout['cuts'][number], key: string): HudAccessibleNode;
+  keyAt(slot: number): number;
 }
 
 export interface CutInput {
@@ -159,6 +160,7 @@ function createCutHolds(cuts: readonly string[]) {
   const held: Record<'focused' | 'hover', number | null> = { focused: null, hover: null };
   return {
     setCuts(next: readonly string[]) { keys = cutKeysFor(keys, next); },
+    keyAt: (slot: number) => keys.keys[slot]!,
     slot(which: 'focused' | 'hover'): number | null {
       const key = held[which];
       const at = key === null ? -1 : keys.keys.indexOf(key);
@@ -284,10 +286,11 @@ export function createListCuts(
       const cut = slot === null ? undefined : owner[slot];
       return editable && cut !== undefined && canDragCut(host(), cut);
     },
-    node(bar) {
+    keyAt: holds.keyAt,
+    node(bar, key) {
       const range = editable ? cutRangeIn(ids(), shown(), bar.cut, rules) : null;
       return {
-        role: 'separator', key: `cut:${bar.slot}`, label: bar.labelText || 'Cut', orientation: 'horizontal',
+        role: 'separator', key, label: bar.labelText || 'Cut', orientation: 'horizontal',
         ...(range ? { range: { now: range.gap, min: range.min, max: range.max } } : {}),
         ...(holds.slot('focused') === bar.slot ? { active: true } : {}),
       };

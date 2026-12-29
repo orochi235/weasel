@@ -73,22 +73,23 @@ function listTree(
   const roles = LIST_ROLES[shown];
   const selects = opts.selectionMode !== undefined && shown !== 'list';
   const rowNode = (r: HudListRow, i: number): HudAccessibleNode => ({
-    role: roles.row, key: r.id, label: r.label,
+    role: roles.row, key: `row:${r.id}`, label: r.label,
     ...(shown === 'grid' ? { children: [{ role: 'gridcell', key: 'label', label: r.label }] } : {}),
     ...(i === active && cuts.focused === null ? { active: true } : {}),
     ...(selects ? { selected: !!r.selected } : {}),
   });
   // A grid owns rows and a list items, never a separator or bare text.
   const cutNode = (bar: RowListLayout['cuts'][number]): HudAccessibleNode => {
-    const node = cuts.node(bar);
-    const key = `row:${node.key}`;
+    const key = `cut:${cuts.keyAt(bar.slot)}`;
+    const node = cuts.node(bar, key);
     return shown === 'grid'
       ? { role: 'row', key, children: [{ role: 'gridcell', key: 'cut', children: [node] }] }
       : { role: 'listitem', key, children: [node] };
   };
   const headNode = (head: RowListLayout['heads'][number]): HudAccessibleNode => {
     const label = opts.groupLabel?.(head.group) ?? head.lines?.join(' ') ?? '';
-    const key = `head:${head.group.index}`;
+    const slot = head.group.cut === null ? -1 : cuts.shown.indexOf(head.group.cut);
+    const key = slot < 0 ? 'head:first' : `head:${cuts.keyAt(slot)}`;
     return shown === 'grid'
       ? { role: 'row', key, children: [{ role: 'gridcell', key: 'head', label }] }
       : { role: 'listitem', key, label };

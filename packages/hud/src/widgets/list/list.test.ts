@@ -25,6 +25,21 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('keeps accessibility keys distinct by kind and stable when a cut is inserted', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: [{ id: 'head:0', label: 'Layers' }, ...rows],
+      cuts: ['c'], groupLabel: (g) => g.cut ?? 'First', cutLabel: (g) => g.cut ?? undefined,
+    });
+    const before = l.accessibleTree!.read().children!;
+    const keys = before.map((n) => n.key);
+    expect.soft(new Set(keys).size).toBe(keys.length);
+    l.setCuts(['a', 'c']);
+    const after = l.accessibleTree!.read().children!;
+    expect.soft(after.find((n) => n.children?.[0]?.label === 'c')?.key)
+      .toBe(before.find((n) => n.children?.[0]?.label === 'c')?.key);
+    expect(after.find((n) => n.label === 'c')?.key).toBe(before.find((n) => n.label === 'c')?.key);
+  });
+
   it.each([false, true])('places a cut against the owner layout and commits the preview (wrapped head: %s)', (wrap) => {
     const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
     const groupLabel = (g: { ids: readonly string[] }) => g.ids.includes('a') && g.ids.length >= 3
