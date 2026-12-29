@@ -105,3 +105,18 @@ test('the body keeps one line visible when the header and footer fill the modal'
     root.remove();
   }
 });
+
+test.each(['ltr', 'rtl'])('places a vertical %s dialog using physical dimensions', (dir) => {
+  const root = box(400, 200, { '--wzl-dialog-top': '10%', '--wzl-dialog-left': '10%' });
+  root.dir = dir;
+  root.style.writingMode = 'vertical-rl';
+  try {
+    const rect = open(root, <Dialog open title="Preferences">Body</Dialog>).getBoundingClientRect();
+    const outer = root.getBoundingClientRect();
+    expect(rect.top - outer.top).toBeCloseTo(20);
+    expect(dir === 'rtl' ? outer.right - rect.right : rect.left - outer.left).toBeCloseTo(40);
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});

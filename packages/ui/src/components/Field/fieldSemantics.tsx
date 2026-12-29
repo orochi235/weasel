@@ -144,5 +144,17 @@ export function useFieldIds({
 export function shows(slot: ReactNode): boolean {
   if (Array.isArray(slot)) return slot.some(shows);
   if (isValidElement<{ children?: ReactNode }>(slot) && slot.type === Fragment) return shows(slot.props.children);
+  if (slot != null && typeof slot === 'object') {
+    const iterable = slot as Partial<Iterable<ReactNode>>;
+    const iterate = iterable[Symbol.iterator];
+    if (typeof iterate === 'function') {
+      const iterator = iterate.call(iterable);
+      if (Object.is(iterator, slot)) return true;
+      for (const child of { [Symbol.iterator]: () => iterator }) {
+        if (shows(child)) return true;
+      }
+      return false;
+    }
+  }
   return slot != null && typeof slot !== 'boolean' && slot !== '';
 }

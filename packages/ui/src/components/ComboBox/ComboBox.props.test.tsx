@@ -66,6 +66,10 @@ describe('ComboBox and React Aria\'s own props', () => {
     const bare = <ComboBox label="Part" options={[{ value: 'a', label: <b>Alpha</b> }]} />;
     // @ts-expect-error a row whose children are not text needs a `textValue`.
     const item = <ComboBoxItem id="a"><b>Alpha</b></ComboBoxItem>;
+    // @ts-expect-error Select options with rich labels need textValue for search.
+    void <Select options={[{ value: 'a', label: <b>Alpha</b> }]} />;
+    // @ts-expect-error SelectItem also requires search text for rich children.
+    void <SelectItem id="a"><b>Alpha</b></SelectItem>;
     void bare;
     void item;
     // @ts-expect-error Select uses the same text requirement for rich options.

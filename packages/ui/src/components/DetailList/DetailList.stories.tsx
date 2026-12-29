@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Code } from '@weasel-js/ui/components/Code';
-import { KeySequence } from '@weasel-js/ui/components/Keycaps';
 import { PropertyField, PropertyList } from '@weasel-js/ui/components/Properties';
 import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
 import s from './DetailList.stories.module.css';
@@ -45,7 +44,6 @@ const rows = (
   <>
     <DetailRow label="id"><Code>select.collapseDeferred</Code></DetailRow>
     <DetailRow label="kind"><Badge emphasis="high" size="xs">action</Badge></DetailRow>
-    <DetailRow label="shortcut"><KeySequence keys={[{ label: '⌘' }, { label: '⇧' }, { label: 'G' }]} variant="inverse" /></DetailRow>
     <DetailRow label="requires">
       {['selection'].map((d) => <Code key={d}>{d}</Code>)}
     </DetailRow>

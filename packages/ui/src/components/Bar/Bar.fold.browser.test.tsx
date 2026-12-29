@@ -83,3 +83,20 @@ it('gives its lane no room and nothing to reach', async () => {
   await userEvent.keyboard('{End}');
   expect(within(tools()).getByRole('button', { name: 'More' })).toHaveFocus();
 });
+
+it('hands focus to More on resize and returns it when the folded cell shrinks', async () => {
+  const { container } = renderWithIcons(
+    <div style={{ width: 360 }}>
+      <Bar label="Tools" overflow="menu">{[box('a', 50), box('b', 50), box('c', 160)]}</Bar>
+    </div>,
+  );
+  await expect.poll(onLine).toEqual(['a', 'b', 'c']);
+  const c = within(tools()).getByRole('button', { name: 'c' });
+  c.focus();
+  (container.firstElementChild as HTMLElement).style.width = '200px';
+  await expect.poll(onLine).toEqual(['a', 'b', 'More']);
+  expect(within(tools()).getByRole('button', { name: 'More' })).toHaveFocus();
+  c.style.width = '50px';
+  await expect.poll(onLine).toEqual(['a', 'b', 'c']);
+  expect(c).toHaveFocus();
+});

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
-import { Button, DialogTrigger } from 'react-aria-components';
+import { Button, DialogTrigger, Popover } from 'react-aria-components';
 import { renderWithIcons } from '../../testing/withIcons';
 import { OverlayPortalProvider } from '../../overlays/portalHost';
 import { Dialog } from './Dialog';
@@ -133,7 +133,9 @@ describe('Dialog in a contained portal', () => {
     expect(screen.getByRole('dialog', { name: 'Prefs' })).toBeTruthy();
   });
 
-  it('keeps the box inert while a dialog stacked on it stays open after the one under it closes', () => {
+  it('dismisses only the top dialog and keeps the box inert while it remains open', () => {
+    const closeFirst = vi.fn();
+    const closeSecond = vi.fn();
     function Stacked({ first, second }: { first: boolean; second: boolean }) {
       const [box, setBox] = useState<HTMLDivElement | null>(null);
       return (
@@ -141,8 +143,8 @@ describe('Dialog in a contained portal', () => {
           <div data-testid="story"><button type="button">trigger</button></div>
           {box ? (
             <OverlayPortalProvider container={box} contained>
-              <Dialog open={first} title="First"><button type="button">one</button></Dialog>
-              <Dialog open={second} title="Second"><button type="button">two</button></Dialog>
+              <Dialog open={first} title="First" onOpenChange={closeFirst}><button type="button">one</button></Dialog>
+              <Dialog open={second} title="Second" onOpenChange={closeSecond}><button type="button">two</button></Dialog>
             </OverlayPortalProvider>
           ) : null}
         </div>
@@ -150,6 +152,9 @@ describe('Dialog in a contained portal', () => {
     }
     const { rerender } = renderWithIcons(<Stacked first second={false} />);
     act(() => rerender(<Stacked first second />));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'two' }), { key: 'Escape' });
+    expect(closeSecond).toHaveBeenCalledWith(false);
+    expect(closeFirst).not.toHaveBeenCalled();
     act(() => rerender(<Stacked first={false} second />));
     expect(screen.getByTestId('story').hasAttribute('inert')).toBe(true);
     expect(screen.getByRole('dialog', { name: 'Second' }).closest('[inert]')).toBeNull();
@@ -200,4 +205,49 @@ describe('Dialog in a contained portal, given ModalOverlay props', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ignores onExit'));
     warn.mockRestore();
   });
+});
+
+it.each([false, true])('dismisses the focused dialog when separate roots open in either order (%s)', (firstLast) => {
+  const closeFirst = vi.fn();
+  const closeSecond = vi.fn();
+  const view = (first: boolean, second: boolean) => (
+    <>
+      <div data-testid="first"><Page open={first} onOpenChange={closeFirst} /></div>
+      <div data-testid="second"><Page open={second} onOpenChange={closeSecond} /></div>
+    </>
+  );
+  const { rerender } = renderWithIcons(view(!firstLast, firstLast));
+  rerender(view(true, true));
+  const inside = screen.getByTestId('first').querySelector('[role="dialog"] button:not([aria-label])')!;
+  fireEvent.keyDown(inside, { key: 'Escape' });
+  expect(closeFirst).toHaveBeenCalledWith(false);
+  expect(closeSecond).not.toHaveBeenCalled();
+});
+
+it('keeps a nested dialog closed and hosts an open React Aria popover inside the kept tree', async () => {
+  const close = vi.fn();
+  function Preview() {
+    const [root, setRoot] = useState<HTMLDivElement | null>(null);
+    return <div ref={setRoot}>{root && (
+      <OverlayPortalProvider container={root} contained>
+        <Dialog open title="Preferences" dismissable onOpenChange={close}>
+          <Dialog title="Confirmation" onOpenChange={() => {}}>confirm</Dialog>
+          <DialogTrigger defaultOpen>
+            <Button>Show options</Button>
+            <Popover><button type="button" data-testid="option">Option</button></Popover>
+          </DialogTrigger>
+        </Dialog>
+      </OverlayPortalProvider>
+    )}</div>;
+  }
+  renderWithIcons(<Preview />);
+  expect(screen.queryByText('Confirmation')).toBeNull();
+  const option = screen.getByTestId('option');
+  expect(option.closest('[data-contained]')).not.toBeNull();
+  expect(option.closest('[inert]')).toBeNull();
+  await userEvent.click(option);
+  expect(option).toHaveFocus();
+  fireEvent.keyDown(option, { key: 'Escape' });
+  expect(screen.queryByTestId('option')).toBeNull();
+  expect(close).not.toHaveBeenCalled();
 });
