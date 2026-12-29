@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_M, PATH_Z, pathDistanceToPoint, type PolygonPath } from '@weasel-js/geom';
+import { PATH_M, PATH_Z, pathContainsPoint, pathDistanceToPoint, type PolygonPath } from '@weasel-js/geom';
 import { annulusCommands } from './annulusPaint';
 
 const PAINT = { paint: { color: '#000' } };
@@ -62,4 +62,10 @@ describe('annulusCommands strokes the outline of what it fills', () => {
     const filled = contoursOf(fill).reduce((sum, { pts }) => sum + areaOf(pts), 0);
     expect(outlined).toBeCloseTo(filled, 0);
   });
+});
+
+it('excludes the cutout from the fill used to align the stroke', () => {
+  const { stroke } = ring(-20, -20, 20, 20);
+  expect(pathContainsPoint(stroke!, 0, 0)).toBe(false);
+  expect(pathContainsPoint(stroke!, 30, 0)).toBe(true);
 });

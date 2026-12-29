@@ -87,7 +87,7 @@ function ringContours(ellipse: Pt[], cut: Cut): Pt[][] {
   const { runs, whole } = runsOutside(ellipse, cut);
   if (!whole) return runs.map((run) => [...run, ...cornersBetween(run[run.length - 1]!, run[0]!, cut)]);
   const holed = cut.r > cut.l && cut.b > cut.t && holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
-  return holed ? [ellipse, cornersOf(cut)] : [ellipse];
+  return holed ? [ellipse, cornersOf(cut).reverse()] : [ellipse];
 }
 
 /** The cut's corners in the order the ellipse's points run. */
