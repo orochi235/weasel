@@ -4,6 +4,7 @@
  */
 import type { AnyScene } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
+import { appearanceLocked } from '../appearanceOwner';
 import type { MeasureRowText } from '../body';
 import { resizeTextFace } from '../rowStyle';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from '../bodyRelayout';
@@ -74,8 +75,8 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
     return held.get(id)!;
   };
   for (const [id, data] of writes) {
-    if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
+    if (appearanceLocked(scene, node)) continue;
     if (faceChanged(node.data as Faced, data as Faced)) {
       const cluster = headingOwners.get(id);
       if ((node.parent !== null && heldBody(node.parent)) || (cluster !== undefined && headingLocked(scene, cluster, headings.get(cluster)!))) {

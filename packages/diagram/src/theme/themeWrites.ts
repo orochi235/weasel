@@ -3,6 +3,7 @@
  * text row, connector, label, and off-page tag, as new node `data`. A color named in the
  * owner's `ownStyle` is the author's, and stays.
  */
+import { ownerOf } from '../appearanceOwner';
 import { outlineOf, type NodeStyle, type OutlineKind } from '../dataTypes';
 import { laneMiddle, regionAxisOf } from '../containers/laneStack';
 import { deepEqual } from '@weasel-js/registry';
@@ -246,9 +247,6 @@ function edgeLook(trait: Trait, theme: DiagramTheme) {
     own: ownOf(trait), ownLine: ownLineOf(trait), ownSize: ownsSize(trait),
   };
 }
-
-const ownerOf = (node: ThemedNode): string | null =>
-  Array.isArray(node.dependsOn) && node.dependsOn.length === 1 ? node.dependsOn[0]! : node.parent;
 
 /**
  * The new `data` for every node `theme` recolors: shapes, their text rows,

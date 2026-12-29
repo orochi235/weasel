@@ -150,3 +150,14 @@ describe('choosing a role for a split connector', () => {
     expect(data(scene, TAG).fill.paint.color).toBe(DIAGRAM_THEMES.paper!.label.fill);
   });
 });
+it('keeps a locked connector’s label and tag as drawn', () => {
+  const scene = sceneIn(night);
+  scene.setLocked(AB as never, true);
+  const ids = [`${AB}/label`, TAG];
+  const before = ids.map((id) => scene.get(id as never)!.data);
+  applyDiagramTheme(scene, labelSized(28));
+  expect(ids.map((id) => scene.get(id as never)!.data)).toEqual(before);
+  scene.setLocked(AB as never, false);
+  applyDiagramTheme(scene, labelSized(28));
+  expect(ids.map((id) => sizeOf(scene, id))).toEqual([26, 26]);
+});
