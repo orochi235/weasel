@@ -27,7 +27,7 @@ import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
-import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
+import { batchTextureChanges, invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
 import type { ImageRasterSize, ImageStatus } from './imageTypes';
 
 export { subscribeImageReady } from './imageReady';
@@ -94,10 +94,10 @@ function enforceBudget(landed: string): void {
   dropping = true;
   try {
     for (;;) {
-      const src = nextToDrop(cache, budgetBytes, landing, readsAtLastPass);
-      if (src === undefined) break;
+      const sources = nextToDrop(cache, budgetBytes, landing, readsAtLastPass);
+      if (sources === undefined) break;
       // What waited on an abandoned re-raster hears of it from the caller's notify, after this loop.
-      forget(src);
+      forgetImages(sources);
     }
   } finally {
     dropping = false;
@@ -148,7 +148,7 @@ function startLoad(src: string): void {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
       cache.set(src, { status: 'error', readAt: ++reads });
-      for (const unread of addFailure(src, reads)) forget(unread);
+      forgetImages(addFailure(src, reads));
       notifyImageReady();
     },
   ).finally(inFlight.settle);
@@ -324,21 +324,36 @@ export function releaseImage(src: string): void {
   if (forget(src, true)) notifyImageReady();
 }
 
+function forgetImages(sources: readonly string[]): void {
+  if (sources.length === 0) return;
+  const dropped: ImageBitmap[] = [];
+  try {
+    batchTextureChanges(() => {
+      for (const src of sources) forget(src, false, dropped);
+    });
+  } finally {
+    for (const bitmap of dropped) closeDropped(bitmap);
+  }
+}
+
 /** Remove a source and return whether it held an entry or a runtime bitmap. */
-function forget(src: string, released = false): boolean {
+function forget(src: string, released = false, dropped?: ImageBitmap[]): boolean {
   const bitmap = retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
   if (released && entry) noteReleasedPicture();
   forgetFailure(src);
-  // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   const id = imagePatternTextureId(src);
   const tracked = trackedImagePatterns.delete(id);
   if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
-  const abandoned = entry && loadOf(entry);
-  abandoned?.settle();
-  if (entry?.bitmap) closeDropped(entry.bitmap);
+  if (entry) {
+    loadOf(entry)?.settle();
+    if (entry.bitmap) {
+      if (dropped) dropped.push(entry.bitmap);
+      else closeDropped(entry.bitmap);
+    }
+  }
   return entry !== undefined || bitmap !== undefined;
 }
 

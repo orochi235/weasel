@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { imagePatternTextureId } from '../patterns/imagePatternId';
+import { registerTextureAs, textureRegistry } from '../textures/registerTexture';
 import { releaseImageSource } from '../cache/GLImageCache';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
@@ -187,6 +189,23 @@ describe('the image cache closes the bitmaps it drops', () => {
       const changes = src === 'absent' ? 0 : 1;
       expect(listener).toHaveBeenCalledTimes(changes);
       expect(bitmapNameGeneration()).toBe(before + changes);
+    }
+  });
+
+  it('removes all aliases of an evicted bitmap before notifying texture consumers', async () => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = counted();
+    await load('one', shared);
+    await load('two', shared);
+    registerTextureAs(imagePatternTextureId('two'), shared);
+    const observed = vi.fn(() => [imageStatus('one'), imageStatus('two')]);
+    const unsubscribe = textureRegistry.subscribe(observed);
+    try {
+      await load('pressure', counted());
+      expect(observed).toHaveReturnedWith(['idle', 'idle']);
+      expect(shared.closes).toBe(1);
+    } finally {
+      unsubscribe();
     }
   });
 
