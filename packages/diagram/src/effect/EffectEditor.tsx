@@ -10,6 +10,7 @@ import { drawnBoxes, editHandlers, pinShown, stageBoxes } from './editorHandlers
 import { isPart, useEditorPicks } from './editorPicks';
 import { clusterStages, nextClusterId, dissolveCluster } from './clusterEdit';
 import { useClusterTitle } from './clusterTitle';
+import { findRegionTitle } from '../containers/trait';
 import { editorScene, type EditorLookOptions } from './editorMapping';
 import { applyLookRoutes } from './lookRoutes';
 import { createEditorReorderContributions, type ReorderSource } from './editorReorder';
@@ -186,7 +187,10 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
     rectOf: (id) => view.current?.rectOf(id) ?? null,
   }), [now]);
 
-  const title = useClusterTitle(doc, look, renaming, setRenaming, onChange);
+  const regionTitle = look === 'nodeGraph' && renaming !== null
+    ? findRegionTitle(renaming, specs.filter((spec) => spec.parent === renaming), (spec) => spec.id!, (spec) => spec.data)?.id
+    : undefined;
+  const title = useClusterTitle(doc, look, renaming, setRenaming, onChange, regionTitle);
   const fill = (look === 'nodeGraph' ? options?.theme ?? LOOK_THEME : LOOK_THEME).page;
   // Keyed on the pages themselves: a drag rebuilds `built.data`, and a new array would rebuild the pages layer.
   const { pages: pageList, pageLayout } = built.data;

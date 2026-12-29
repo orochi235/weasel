@@ -25,7 +25,8 @@ describe('useClusterTitle', () => {
       places: {},
     };
     const onChange = vi.fn();
-    const { result } = renderHook(() => useClusterTitle(doc, 'nodeGraph', 'g', () => {}, onChange));
+    const { result } = renderHook(() => useClusterTitle(doc, 'nodeGraph', 'g', () => {}, onChange, 'title-copy'));
+    expect(result.current?.[0]?.target).toBe('title-copy');
     const { getByLabelText } = render(<>{result.current![0]!.content}</>);
     act(() => { getByLabelText('Group name').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
     expect(onChange).not.toHaveBeenCalled();

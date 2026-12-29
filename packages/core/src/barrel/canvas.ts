@@ -42,6 +42,7 @@ export { CursorCoordsHud } from '../canvas/CursorCoordsHud';
 export type { CursorCoordsHudProps } from '../canvas/CursorCoordsHud';
 export { PickHud } from '../canvas/PickHud';
 export { clipOutline } from '../canvas/ownClip';
+export { shownClipsAbove } from '../canvas/shownClipsAbove';
 export type { PickHudProps } from '../canvas/PickHud';
 export {
   registerNodeShape,

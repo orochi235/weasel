@@ -13,7 +13,7 @@ import {
   type Scene,
 } from '@weasel-js/core';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { diagramContainerOf, headerBox, isFittedContainer, regionHeaderOf, titleIdOf, type DiagramContainer } from './containers/trait';
+import { diagramContainerOf, headerBox, isFittedContainer, regionHeaderOf, regionTitleId, type DiagramContainer } from './containers/trait';
 import { grownBy } from './footprint';
 import { fittedInsetOf } from './graph';
 import type { LayoutFrame } from './layoutFrame';
@@ -62,9 +62,10 @@ export function refitContainers<TPose>(ctx: FitContext<TPose>, out: Map<string, 
 function heldBox<TPose>(ctx: FitContext<TPose>, id: string): Bounds | null {
   const { scene, decided, composition, frame } = ctx;
   const boxes: Bounds[] = [];
+  const title = regionTitleId(scene, id);
   for (const c of scene.childrenOf(id as never)) {
     const node = scene.get(c);
-    if (node === undefined || c === titleIdOf(id)) continue;
+    if (node === undefined || c === title) continue;
     const trait = diagramNodeOf(node);
     if (trait === null) continue;
     const box = frame.box(composeWorldPose(decided, c, composition.compose));
@@ -92,8 +93,9 @@ function refitOne<TPose>(ctx: FitContext<TPose>, out: Map<string, TPose>, id: st
   if (stored === null) return;
   out.set(id, stored);
   const header = headerBox(box, regionHeaderOf(scene.get(id as never)!));
+  const title = regionTitleId(scene, id);
   for (const [c, was] of kept) {
-    const now = c === titleIdOf(id) && header !== null ? frame.fromBox(header, was) : was;
+    const now = c === title && header !== null ? frame.fromBox(header, was) : was;
     const local = rebaseLocalPose(decided, now, decided.getParent(c), compose, decompose);
     if (local !== null) out.set(c, local);
   }

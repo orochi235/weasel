@@ -9,6 +9,7 @@ import {
   composeAffordanceLayer,
   ellipsePath,
   paintsLayer,
+  shownClipsAbove,
   PathBuilder,
   polylineFromPoints,
   rotatedRectCorners,
@@ -27,10 +28,13 @@ import {
   type RenderLayer,
   type AnyScene,
 } from '@weasel-js/core';
+import { lerp, meanScale, pathContainsPoint, pathCrossings, type Path } from '@weasel-js/geom';
 import { resizeCursorAlong } from '@weasel-js/editing';
-import { canAddLane, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
-import { diagramContainerOf, titleIdOf } from './trait';
+import { canAddLane, lanesOf, poolAxisOf } from './containerStencils';
+import { diagramContainerOf } from './trait';
 import { payloadOf } from '../payload';
+import { laneResizeEdit } from './laneResizeFrame';
+import { sceneVerdicts } from './sceneVerdicts';
 
 /** The layer id the lane affordances are composed into. */
 export const LANE_LAYER_ID = 'diagram-lanes';
@@ -76,9 +80,8 @@ export function poolLanesOf(scene: AnyScene, id: string, world = worldPoses(scen
 }
 
 /** Every pool in `scene` that is not locked, drawn or not: a lane draws on its own layer, whatever its pool's. */
-function unlockedPools(scene: AnyScene): PoolLanes[] {
+function unlockedPools(scene: AnyScene, world = worldPoses(scene)): PoolLanes[] {
   const out: PoolLanes[] = [];
-  const world = worldPoses(scene);
   for (const node of scene.renderOrderNodes()) {
     if (scene.isLocked(node.id)) continue;
     const pool = poolLanesOf(scene, node.id, world);
@@ -90,15 +93,13 @@ function unlockedPools(scene: AnyScene): PoolLanes[] {
 /** Every pool in `scene` that is drawn and not locked. */
 export const poolsOf = (scene: AnyScene): PoolLanes[] => unlockedPools(scene).filter((pool) => !scene.isHidden(pool.id as NodeId));
 
-/** Whether resizing the lane at `index` of `pool` would write a locked node: the lane or its title, or anything the
- *  pool's restack after it writes (see `restackLocked`): the pool, its title, a lane before it not already where the
- *  stack puts it, and a lane after it or anything that holds, which moves with it. The boundary is offered, and the
- *  resize runs, only where this is false. */
+const resizeLocks = sceneVerdicts();
+
+/** Whether moving the boundary would write a locked pose in the resize or its layout pass. */
 export function laneResizeLocked(scene: AnyScene, pool: PoolLanes, index: number): boolean {
-  const lane = pool.lanes[index]!.id;
-  if ([lane, titleIdOf(lane)].some((id) => scene.isLocked(id as NodeId))) return true;
-  const ids = pool.lanes.map((l) => l.id as NodeId);
-  return restackLocked(scene, pool.id as NodeId, ids.slice(0, index), ids.slice(index + 1));
+  const lane = pool.lanes[index]!;
+  const along = pool.axis === 'x' ? lane.pose.width : lane.pose.height;
+  return resizeLocks(scene, lane.id, () => laneResizeEdit(scene, pool, index, along + 1) === null);
 }
 
 /** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, in a
@@ -160,10 +161,28 @@ function stackDirection(axis: 'x' | 'y', at: RectPose): Point {
   return length === 0 ? { x: axis === 'x' ? 1 : 0, y: axis === 'y' ? 1 : 0 } : { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
 }
 
-/** The far edge of a lane: the boundary between it and the next. */
-function boundaryOf(axis: 'x' | 'y', lane: RectPose) {
+function insideClips(clips: readonly Path[], point: Point): boolean {
+  return clips.every((clip) => pathContainsPoint(clip, point.x, point.y));
+}
+
+/** The stretches of the lane's far edge left by every ancestor clip. */
+function boundaryOf(axis: 'x' | 'y', lane: RectPose, clips: readonly Path[]) {
   const [a, b] = stackEdges(axis, lane).end;
-  return new PathBuilder().moveTo(a.x, a.y).lineTo(b.x, b.y).build();
+  const line = new PathBuilder().moveTo(a.x, a.y).lineTo(b.x, b.y).build();
+  if (clips.length === 0) return line;
+  const stops = [0, ...pathCrossings([line, ...clips], { of: 0, self: false }).map(({ a, b }) => a.path === 0 ? a.t : b.t), 1];
+  stops.sort((a, b) => a - b);
+  const at = (t: number) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+  const visible = new PathBuilder();
+  let hasVisible = false;
+  for (let i = 1; i < stops.length; i++) {
+    const from = stops[i - 1]!, to = stops[i]!;
+    if (to <= from || !insideClips(clips, at((from + to) / 2))) continue;
+    const start = at(from), end = at(to);
+    visible.moveTo(start.x, start.y).lineTo(end.x, end.y);
+    hasVisible = true;
+  }
+  return hasVisible ? visible.build() : null;
 }
 
 /** The add-lane button: a ring with a plus, drawn in screen pixels. */
@@ -185,43 +204,66 @@ function addPaint(sizePx: number, fill: CommandFill, stroke: CommandStroke): Cus
   };
 }
 
+/** The add button's anchor when the scene offers it. */
+export function addLaneAnchor(
+  scene: AnyScene, poolId: string, addSizePx = 14,
+  world = worldPoses(scene), clipsAbove = shownClipsAbove(scene, world),
+) {
+  const id = poolId as NodeId;
+  if (addSizePx <= 0 || scene.isHidden(id) || !canAddLane(scene, poolId)) return null;
+  const pool = scene.get(id)!;
+  const axis = poolAxisOf(pool);
+  const at = world(id) as RectPose;
+  const end = midOf(stackEdges(axis, at).end);
+  return insideClips(clipsAbove(id), end) ? { ...end, normal: stackDirection(axis, at) } : null;
+}
+
 /** The affordance: a boundary region after each lane of each pool, and an add-lane button per pool. */
 export function createLaneAffordance(scene: AnyScene, opts: LaneLayerOptions = {}): Affordance {
   const { hitRadiusPx = 4, addSizePx = 14 } = opts;
-  return {
-    id: LANE_LAYER_ID,
-    regions(state: ChromeState): readonly AffordanceRegion[] {
-      const { fill, stroke } = handleLookIn(state, opts);
-      const out: AffordanceRegion[] = [];
-      const painted = (id: string) => paintsLayer(state, scene.get(id as NodeId)!.layer);
-      for (const pool of unlockedPools(scene)) {
-        for (const [index, lane] of pool.lanes.entries()) {
-          if (!painted(lane.id) || !laneResizable(scene, pool, index)) continue;
-          out.push({
-            id: `${lane.id}:boundary`,
-            targetId: null,
-            shape: { kind: 'outline', path: boundaryOf(pool.axis, lane.at), hitRadiusPx },
-            cursor: resizeCursorAlong(stackDirection(pool.axis, lane.at)),
-            strength: 'exclusive',
-            claimedKinds: ['pointer'],
-            bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id, laneId: lane.id } satisfies LaneScratch }),
-          });
-        }
-        if (addSizePx <= 0 || !painted(pool.id) || scene.isHidden(pool.id as NodeId) || !canAddLane(scene, pool.id)) continue;
-        const end = { ...midOf(stackEdges(pool.axis, pool.at).end), normal: stackDirection(pool.axis, pool.at) };
+  const regions = (state: ChromeState, scale?: number, point?: Point): readonly AffordanceRegion[] => {
+    const { fill, stroke } = handleLookIn(state, opts);
+    const out: AffordanceRegion[] = [];
+    const painted = (id: string) => paintsLayer(state, scene.get(id as NodeId)!.layer);
+    const world = worldPoses(scene);
+    const clipsAbove = shownClipsAbove(scene, world, scale);
+    for (const pool of unlockedPools(scene, world)) {
+      for (const [index, lane] of pool.lanes.entries()) {
+        if (!painted(lane.id) || !laneResizable(scene, pool, index)) continue;
+        const clips = clipsAbove(lane.id as NodeId);
+        if (point !== undefined && !insideClips(clips, point)) continue;
+        const path = boundaryOf(pool.axis, lane.at, clips);
+        if (path === null) continue;
         out.push({
-          id: `${pool.id}:add-lane`,
+          id: `${lane.id}:boundary`,
           targetId: null,
-          shape: { kind: 'point', x: end.x, y: end.y, hitRadiusPx: addSizePx / 2 + 2, standoff: { px: ADD_STANDOFF_PX, normal: end.normal } },
-          paint: addPaint(addSizePx, fill, stroke),
-          cursor: 'pointer',
+          shape: { kind: 'outline', path, hitRadiusPx },
+          cursor: resizeCursorAlong(stackDirection(pool.axis, lane.at)),
           strength: 'exclusive',
           claimedKinds: ['pointer'],
-          bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id } satisfies LaneScratch }),
+          bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id, laneId: lane.id } satisfies LaneScratch }),
         });
       }
-      return out;
-    },
+      if (!painted(pool.id)) continue;
+      const end = addLaneAnchor(scene, pool.id, addSizePx, world, clipsAbove);
+      if (end === null) continue;
+      out.push({
+        id: `${pool.id}:add-lane`,
+        targetId: null,
+        shape: { kind: 'point', x: end.x, y: end.y, hitRadiusPx: addSizePx / 2 + 2, standoff: { px: ADD_STANDOFF_PX, normal: end.normal } },
+        paint: addPaint(addSizePx, fill, stroke),
+        cursor: 'pointer',
+        strength: 'exclusive',
+        claimedKinds: ['pointer'],
+        bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id } satisfies LaneScratch }),
+      });
+    }
+    return out;
+  };
+  return {
+    id: LANE_LAYER_ID,
+    regions: (state, view) => regions(state, meanScale(view.scale)),
+    regionsAt: (state, x, y, view) => regions(state, meanScale(view.scale), { x, y }),
   };
 }
 

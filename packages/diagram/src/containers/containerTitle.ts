@@ -11,7 +11,7 @@ import {
   type GestureBinding,
   type RectPose,
 } from '@weasel-js/core';
-import { diagramContainerOf, headerBox, regionHeaderOf, titleIdOf } from './trait';
+import { diagramContainerOf, headerBox, regionHeaderOf, regionTitleId } from './trait';
 import type {} from '../actionParamSchema';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import { targetTransformOf, worldPoses, worldToLocal, type AnyScene } from '@weasel-js/core';
@@ -35,7 +35,9 @@ export function regionHeaderAt(deps: ActionDeps | undefined, at: { x: number; y:
     // half-open as its body is, so the edge between them is the body's.
     const p = worldToLocal(targetTransformOf(box), at.x, at.y);
     if (h !== null && p !== null && rectContainsPointHalfOpen(h, p.x, p.y)) {
-      const locked = [id as string, titleIdOf(id as string)].some((at) => (scene as unknown as AnyScene).isLocked(at as never));
+      const doc = scene as unknown as AnyScene;
+      const title = regionTitleId(doc, id);
+      const locked = doc.isLocked(id) || (title !== undefined && doc.isLocked(title));
       return locked ? null : (id as string);
     }
   }
@@ -56,7 +58,9 @@ export function createEditContainerTitleAction(commit: (id: string) => void): Ac
       run(deps, params) {
         const world = params?.press ?? params?.world;
         const id = world ? regionHeaderAt(deps, world) : null;
-        if (id !== null) commit(id);
+        if (id === null) return 'pass';
+        commit(id);
+        return undefined;
       },
     },
     enabled: (deps, at) => (regionHeaderAt(deps, at) !== null ? true : ActionDisabledReason.NotApplicable),

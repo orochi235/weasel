@@ -7,13 +7,6 @@
 import {
   ActionDisabledReason,
   defineAction,
-  carriedDescendants,
-  composesFrames,
-  RIGID_POSE_COMPOSITION,
-  sceneCarrySource,
-  poseFrame,
-  scenePoseAdapter,
-  type PoseComposition,
   type Action,
   type CanDropIntoDep,
   type SurfaceContribution,
@@ -23,21 +16,22 @@ import {
   type RectPose,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { boxFrameOf, transformPoint } from '@weasel-js/geom';
 import { createClaimPressAction, claimPressBindings } from '../connect';
 import type { NodeStyle } from '../dataTypes';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
-import { addLane, canAddLane, canReleaseMembers, lanesOf, releaseMembers } from './containerStencils';
+import { addLane, canReleaseMembers, lanesOf, releaseMembers } from './containerStencils';
 import { laneBodyStyle } from './regionSpecs';
+import { laneResizeEdit } from './laneResizeFrame';
+
 import {
-  LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneGrowth, laneResizeLocked, laneScratchOf, poolLanesOf, resizableLane, type LaneLayerOptions,
-  type PoolLanes,
+  LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneGrowth, laneScratchOf, addLaneAnchor, poolLanesOf, resizableLane, type LaneLayerOptions,
 } from './laneBoundaryLayer';
 import { MIN_LANE_SIZE } from './laneStack';
-import { titleInFrame } from './titlePose';
-import { diagramContainerOf, regionHeaderOf, titleIdOf } from './trait';
+import { diagramContainerOf } from './trait';
 import type { AnyScene } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
+
+export { laneResizeFrame } from './laneResizeFrame';
 
 /** The action that drags a lane's boundary. */
 export const RESIZE_LANE_ACTION_ID = 'diagram.resizeLane';
@@ -67,77 +61,12 @@ function writeLaneResize(scene: AnyScene, resize: LaneResize): void {
   if (!Number.isFinite(resize.size)) throw new RangeError(`commitLaneResizeToScene: size ${resize.size} is not a finite number`);
   const pool = poolLanesOf(scene, resize.poolId);
   const index = pool?.lanes.findIndex((l) => l.id === resize.laneId) ?? -1;
-  if (pool === null || index < 0 || laneResizeLocked(scene, pool, index)) return;
-  const frame = laneResizeFrame(scene, pool, index, Math.max(MIN_LANE_SIZE, resize.size));
+  if (pool === null || index < 0) return;
+  const edit = laneResizeEdit(scene, pool, index, Math.max(MIN_LANE_SIZE, resize.size));
+  if (edit === null) return;
   scene.batch('Resize lane', () => {
-    for (const [id, pose] of frame) scene.setPose(id as NodeId, pose);
+    for (const [id, pose] of edit.poses) scene.setPose(id, pose);
   });
-}
-
-/** `r` grown along `axis` by `by`, its start corner kept where it draws in the frame it is stored in. */
-function grownFrom(r: RectPose, axis: 'x' | 'y', by: number): RectPose {
-  const grown = axis === 'y' ? { ...r, height: r.height + by } : { ...r, width: r.width + by };
-  const [ax, ay] = transformPoint(boxFrameOf(r)!, 0, 0);
-  const [bx, by2] = transformPoint(boxFrameOf(grown)!, 0, 0);
-  return { ...grown, x: grown.x + ax - bx, y: grown.y + ay - by2 };
-}
-
-/** Where everything stands with the lane at `index` of `pool` resized to `size`, as stored: the lane, its title,
- *  the pool and its title, and every later lane with what it holds. The pool's start edge stays where it draws. */
-export function laneResizeFrame(scene: AnyScene, pool: PoolLanes, index: number, size: number): Map<string, RectPose> {
-  const { axis } = pool;
-  const pc = scene.composition as PoseComposition<RectPose>;
-  // As the document holds it: mid-drag the scene shows the last preview, which this frame replaces.
-  const frame = poseFrame(scenePoseAdapter(scene as never), pc);
-  const along = (r: RectPose) => (axis === 'y' ? r.height : r.width);
-  const shift = (r: RectPose, by: number): RectPose => (axis === 'y' ? { ...r, y: r.y + by } : { ...r, x: r.x + by });
-  // The box a region lays its children out in. A layout sees a region upright where poses do not compose.
-  const boxOf = (w: RectPose): RectPose => (composesFrames(pc) ? w : { x: w.x, y: w.y, width: w.width, height: w.height });
-  const worldOf = (id: string, stored: RectPose): RectPose => {
-    const parent = frame.parentWorld(id as NodeId) as RectPose | null;
-    return parent === null ? stored : pc.compose(parent, stored);
-  };
-  const storedUnder = (id: string, w: RectPose, world: RectPose): RectPose | null =>
-    pc.decompose(frame.childFrame(id as NodeId, w) as RectPose, world);
-  const lane = pool.lanes[index]!;
-  const d = size - along(lane.pose);
-  const out = new Map<string, RectPose>();
-  const placeTitle = (id: string, stored: RectPose, w: RectPose) => {
-    const node = scene.get(id as NodeId);
-    if (node === undefined || scene.get(titleIdOf(id) as NodeId) === undefined) return;
-    const title = storedUnder(id, w, RIGID_POSE_COMPOSITION.compose(boxOf(w), titleInFrame(stored, regionHeaderOf(node))));
-    if (title !== null) out.set(titleIdOf(id), title);
-  };
-  const poolStored = grownFrom(pool.pose, axis, d);
-  const poolWorld = worldOf(pool.id, poolStored);
-  const box = boxOf(frame.world(pool.id as NodeId) as RectPose);
-  const nextBox = boxOf(poolWorld);
-  // A lane moved in its pool's own axes, and stored back in the frame it is stored in.
-  const moveLane = (id: string, edit: (inPool: RectPose) => RectPose): RectPose | null => {
-    const inPool = RIGID_POSE_COMPOSITION.decompose(box, frame.world(id as NodeId) as RectPose);
-    if (inPool === null) return null;
-    const world = RIGID_POSE_COMPOSITION.compose(nextBox, edit(inPool));
-    return storedUnder(pool.id, poolWorld, world);
-  };
-  const laneStored = moveLane(lane.id, (r) => grownFrom(r, axis, d));
-  if (laneStored === null) return out;
-  out.set(lane.id, laneStored);
-  placeTitle(lane.id, laneStored, worldOf(lane.id, laneStored));
-  out.set(pool.id, poolStored);
-  placeTitle(pool.id, poolStored, poolWorld);
-  const [ox, oy] = transformPoint(boxFrameOf(box)!, 0, 0);
-  const [sx, sy] = transformPoint(boxFrameOf(box)!, axis === 'x' ? d : 0, axis === 'y' ? d : 0);
-  for (const later of pool.lanes.slice(index + 1)) {
-    const at = moveLane(later.id, (r) => shift(r, d));
-    if (at === null) continue;
-    out.set(later.id, at);
-    const carried = carriedDescendants(sceneCarrySource(scene), later.id as NodeId, (p) => {
-      const r = p as RectPose;
-      return { ...r, x: r.x + sx - ox, y: r.y + sy - oy };
-    });
-    for (const [id, p] of carried) out.set(id, p as RectPose);
-  }
-  return out;
 }
 
 /** Options for the container actions. */
@@ -177,7 +106,18 @@ export function createLaneResizeAction(opts: LaneActionOptions): Action {
         if (found === null) return {};
         const { axis } = found.pool;
         const lane = found.pool.lanes[found.index]!;
-        const start = axis === 'y' ? lane.pose.height : lane.pose.width;
+        const along = (pose: RectPose) => axis === 'y' ? pose.height : pose.width;
+        const start = along(lane.pose);
+        let interrupted = false;
+        const current = () => {
+          if (interrupted) return null;
+          const now = resizableLane(scene, poolId, laneId);
+          if (now !== null && (now.pool.axis !== axis || along(now.pool.lanes[now.index]!.pose) !== start)) {
+            interrupted = true;
+            return null;
+          }
+          return now;
+        };
         const press: Vec2 = ctx.drag?.start ?? ctx.world;
         const sizeAt = (at: Vec2) => Math.max(MIN_LANE_SIZE, start + laneGrowth(axis, lane, press, at));
         let size = start;
@@ -188,8 +128,11 @@ export function createLaneResizeAction(opts: LaneActionOptions): Action {
           if (!open || size === start) return null;
           const version = scene.getVersion();
           if (last?.version !== version || last.size !== size) {
-            const now = resizableLane(scene, poolId, laneId);
-            last = { version, size, frame: now === null ? null : laneResizeFrame(scene, now.pool, now.index, size) };
+            const now = current();
+            const edit = now === null ? null : laneResizeEdit(scene, now.pool, now.index, size);
+            const frame = edit === null ? null : new Map<string, RectPose>(edit.poses);
+            if (edit !== null && frame !== null) for (const [id, pose] of edit.settled) frame.set(id, pose as RectPose);
+            last = { version, size, frame };
           }
           return last.frame;
         };
@@ -207,7 +150,7 @@ export function createLaneResizeAction(opts: LaneActionOptions): Action {
             open = false;
             if (reason === 'cancel') return;
             const to = sizeAt(endCtx.world);
-            if (to === start || resizableLane(scene, poolId, laneId) === null) return;
+            if (to === start || current() === null) return;
             commit({ poolId, laneId, size: to }, { ...endCtx, deps: ctx.deps });
           },
         };
@@ -239,8 +182,10 @@ export function createAddLaneAction(opts: LaneActionOptions): Action {
       run(deps, params) {
         const pressed = laneScratchOf(params?.affordance);
         const world = params?.world;
-        if (pressed === null || pressed.laneId !== undefined || !world || !canAddLane(opts.scene, pressed.poolId)) return 'pass';
-        commit(pressed.poolId, { world, modifiers: NO_MODIFIERS, deps } as InvocationCtx);
+        if (pressed === null || pressed.laneId !== undefined || !world || addLaneAnchor(opts.scene, pressed.poolId, opts.addSizePx) === null) return 'pass';
+        const { clientX, clientY } = params;
+        const screen = clientX === undefined || clientY === undefined ? undefined : { x: clientX, y: clientY };
+        commit(pressed.poolId, { world, modifiers: NO_MODIFIERS, deps, ...(screen === undefined ? {} : { screen }) });
         return undefined;
       },
     },

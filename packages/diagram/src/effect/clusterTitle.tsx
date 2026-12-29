@@ -2,7 +2,6 @@
 import { adoptCssOnce, useLatest } from '@weasel-js/react';
 import { imeKey } from '@weasel-js/ui-input';
 import { useMemo, useRef, useState, type ReactElement } from 'react';
-import { titleIdOf } from '../containers/trait';
 import { clusterLabelIdOf } from '../dataClusters';
 import type { DiagramOverlay } from '../overlays';
 import type { EditorLook } from './editorMapping';
@@ -31,12 +30,13 @@ export function useClusterTitle(
   renaming: string | null,
   setRenaming: (id: string | null) => void,
   onChange: (next: EffectDoc, label: string) => void,
+  regionTitle?: string,
 ): readonly DiagramOverlay[] | null {
   const latest = useLatest({ doc, onChange });
   const cluster = renaming === null ? undefined : doc.pipeline.clusters?.find((g) => g.id === renaming);
   const id = cluster?.id;
   const was = cluster?.label ?? '';
-  const over = id === undefined ? undefined : look === 'nodeGraph' ? titleIdOf(id) : was ? clusterLabelIdOf(id) : id;
+  const over = id === undefined ? undefined : look === 'nodeGraph' ? regionTitle ?? id : was ? clusterLabelIdOf(id) : id;
   return useMemo(() => {
     if (id === undefined || over === undefined) return null;
     const done = (text: string | null) => {

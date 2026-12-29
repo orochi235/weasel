@@ -4,7 +4,7 @@
  * from them.
  */
 import type { Bounds } from '@weasel-js/core';
-import { diagramContainerOf, titleIdOf } from './containers/trait';
+import { diagramContainerOf, findRegionTitle } from './containers/trait';
 import { diagramEdgeOf } from './edgeTrait';
 import { diagramAnchorOf, diagramClusterOf } from './clusterBox';
 import { diagramLabelOf } from './labelTrait';
@@ -46,9 +46,11 @@ function holders(scene: ReorderScene): Map<string, string> {
 /** The members of `holder`, the way {@link holderOf} counts them: a cluster's, or a container's children but its title. */
 export function membersOf(scene: ReorderScene, holder: string): string[] {
   const node = scene.get(holder);
+  const children = scene.childrenOf?.(holder) ?? [];
+  const title = findRegionTitle(holder, children, (id) => id, (id) => scene.get(id)?.data);
   const ids = node !== undefined && diagramClusterOf(node) !== null
     ? depsOf(node)
-    : (scene.childrenOf?.(holder) ?? []).filter((id) => id !== titleIdOf(holder));
+    : children.filter((id) => id !== title);
   return ids.filter((id) => {
     const member = scene.get(id);
     return member !== undefined && diagramLabelOf(member) === null && diagramEdgeOf(member) === null;

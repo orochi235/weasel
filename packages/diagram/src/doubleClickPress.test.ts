@@ -63,6 +63,19 @@ describe('a double-click pressed on its target and let go just off it', () => {
     expect(follow).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ node: 'b', page: 'p2' }), expect.objectContaining({ world: PRESS }));
   });
 
+  it('passes when the resolved press misses the region header', () => {
+    const s = scene();
+    const built = containerBuild(CONTAINER_STENCILS[0]!, { x: 0, y: 0, width: 300, height: 200 }, { layer: 'main', newId: () => 'region' });
+    commitOps({ scene: s } as unknown as ActionDeps, built.ops, 'Insert');
+    const deps = depsOf(s, built.id);
+    const commit = vi.fn();
+    const action = createEditContainerTitleAction(commit);
+    expect(action.enabled!(deps, PRESS)).toBe(true);
+    if (action.invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
+    expect(action.invoker.run(deps, { world: PRESS, press: { x: PRESS.x, y: 100 } })).toBe('pass');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('edits the title of the region it pressed', () => {
     const s = scene();
     let n = 0;
