@@ -81,7 +81,7 @@ export interface FaceEmbedding {
   ascent: number;
   /** Font units, negative below the baseline. */
   descent: number;
-  /** Font units. */
+  /** Font units. The OS/2 cap height, the top of the capital H outline, or the ascent, in that order. */
   capHeight: number;
   /** Degrees counterclockwise from vertical; negative leans right. */
   italicAngle: number;

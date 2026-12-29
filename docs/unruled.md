@@ -11071,6 +11071,10 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the ruling's direction, scour fix 2437): CFF2 variation store headers, regions, and data records
   must fit inside the store's declared length. Bytes after the store cannot complete a cut record (D37).
 
+- 2026-12-28 (the ruling's direction, scour fix 2437): an embedding states the OS/2 cap height when present and
+  nonzero. Otherwise it measures the top of capital H at the face's coordinates, or uses ascent if that outline
+  is missing, unreadable, or empty. Optional face metrics continue to report the stated cap height (D38).
+
 ## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
 
 - 2026-12-27 (the ruling's direction, scour fix 2216): two params of an effect stage with one key, its `id` or else its
