@@ -14,24 +14,9 @@ export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, liveSources, type LiveSources, type MaybeRedrawSource, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
 import { paintedLayers } from './layerVisibility';
+import { reportLayerFailure, type LayerDrawFailure } from './layerFailure';
 
-/**
- * What a layer's `draw` threw, and which layer threw it — or which layer group, when its
- * `effects` thunk threw. A throw that escaped
- * the frame loop would take the whole frame with it, every other layer
- * included.
- */
-export interface LayerDrawFailure {
-  layerId: string;
-  error: unknown;
-}
-
-export function reportLayerFailure({ layerId, error }: LayerDrawFailure): void {
-  console.error(
-    `[weasel] layer "${layerId}" threw while drawing; it painted nothing this frame.`,
-    error,
-  );
-}
+export type { LayerDrawFailure };
 
 /** One layer's memoized output, keyed by layer id. Owned by the canvas that
  *  calls `drawLayers`, not by `drawLayers` itself — the function is pure. */
