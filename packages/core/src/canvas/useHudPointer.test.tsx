@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { CursorCoordsHud } from './CursorCoordsHud';
 import { PickHud } from './PickHud';
+import { useHudPointer } from './useHudPointer';
 import type { View } from 'core/viewport/view';
 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -55,6 +56,25 @@ describe('dev HUDs under a still pointer', () => {
     version += 1;
     await act(async () => { await frame(); await frame(); });
     expect(container.textContent).toContain('pickEvery (0)');
+    host.remove();
+  });
+
+  it('reports a custom world point even when the layout box flattens', () => {
+    const { host, canvasRef, viewRef } = setup();
+    const box = canvasRef.current.getBoundingClientRect();
+    canvasRef.current.style.width = '100px';
+    Object.defineProperty(canvasRef.current, 'offsetWidth', { value: 100 });
+    canvasRef.current.getBoundingClientRect = () => ({ ...box, width: 0, right: 0 });
+    const onPoint = vi.fn();
+    function Hud() {
+      useHudPointer(canvasRef, viewRef, (x, y) => [x + 100, y], onPoint);
+      return null;
+    }
+    render(<Hud />);
+    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 20 })); });
+    expect(onPoint).toHaveBeenLastCalledWith({
+      client: { x: 10, y: 20 }, world: { x: 110, y: 20 }, inCanvas: false,
+    });
     host.remove();
   });
 
