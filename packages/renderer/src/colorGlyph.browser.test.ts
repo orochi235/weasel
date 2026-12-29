@@ -7,8 +7,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { registerCanvasFont, resetBakeBudget } from '@weasel-js/font';
 import { _resetDynamicFontsForTests, __setGlyphRasterizerForTests } from '@weasel-js/font/test-seams';
-import { WeaselRenderer } from '@weasel-js/renderer';
-import type { DrawCommand } from './DrawCommand';
+import { WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 
 const W = 160;
 const H = 64;

@@ -94,7 +94,7 @@ describe('sharperColorGlyph', () => {
     const char = thumb();
     expect(sharperColorGlyph(char, 8, 1, 16)?.level).toBe(3);
     expect(sharperColorGlyph(char, 8, 1, 1)?.level).toBe(1);
-    expect(sharperColorGlyph(char, 8, 0.25, 16)).toBeNull();
+    expect(sharperColorGlyph(char, 8, 0.125, 16)).toBeNull();
     expect(sharperColorGlyph(char, 8, 1, 16)?.level).toBe(3);
   });
 

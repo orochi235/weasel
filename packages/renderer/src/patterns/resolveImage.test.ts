@@ -206,7 +206,7 @@ describe('drawing an image pattern', () => {
   });
 
   it('records tile size for direct, batched, and retained pattern draws', async () => {
-    const paint = resolvePaintPattern({ kind: 'image', src: SRC, width: 12, height: 6 });
+    const paint = resolvePaintPattern({ kind: 'image', src: SRC, width: 12, height: 6 })!;
     getImageBitmap(SRC);
     await settle();
     const bitmap = getImageBitmap(SRC)!;
