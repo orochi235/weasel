@@ -278,3 +278,37 @@ it('accepts foreign-realm built-ins and rejects their subclasses', async () => {
     expect(isPortSafe(runInNewContext(`new (class extends ${name} {})(${args})`))).toBe(false);
   }
 });
+
+
+it('redirects omitted collections to rebuilt roots and rows', () => {
+  const callback = () => {};
+  const links = new Map<unknown, unknown>();
+  const nested = new Set<unknown>();
+  const row = { label: 'old row', callback, links };
+  const original = { label: 'old root', callback, rows: [row], links };
+  links.set('owner', original).set(row, nested);
+  nested.add(row).add(links);
+  const sent = structuredClone(sentPart(original)?.value) as typeof original;
+  sent.label = 'new root';
+  const sentRow = sent.rows[0]!;
+  sentRow.label = 'new row';
+  const restored = withUnsent(sent, original) as typeof original;
+  const restoredRow = restored.rows[0]!;
+  expect(restored.links.get('owner')).toBe(restored);
+  expect(restoredRow.links).toBe(restored.links);
+  expect(restored.links.get(restoredRow)).toEqual(new Set([restoredRow, restored.links]));
+  expect(restored.links.get(restoredRow)).not.toBe(nested);
+});
+
+it('resolves a moved row’s omitted peer after the peer is rebuilt', () => {
+  const callback = () => {};
+  const a = { label: 'A', callback, peer: {} };
+  const b = { label: 'B', callback, peer: a };
+  a.peer = b;
+  const original = [a, b];
+  const sent = structuredClone(sentPart(original)?.value) as [typeof a, typeof b];
+  sent[0].label = 'edited A';
+  const [rebuiltB, rebuiltA] = withUnsent([sent[1], sent[0]], original) as [typeof b, typeof a];
+  expect(rebuiltB.peer).toBe(rebuiltA);
+  expect(rebuiltA.peer).toBe(rebuiltB);
+});
