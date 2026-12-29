@@ -63,7 +63,7 @@ export function useContentBounds<TPose>(args: {
   return useCallback((): Bounds | null => {
     const version = scene.getVersion();
     const view = getView?.() ?? null;
-    const camera = cameraKey(scene, view);
+    const camera = cameraKey(scene, view, paintsOwn !== undefined && paintsOwn !== assumePainted);
     let held = committed.current;
     if (held === null || held.scene !== scene || held.boundsOf !== boundsOf || held.ownBoundsOf !== ownBoundsOf || held.paintsOwn !== paintsOwn
       || held.poseOf !== committedPoseOf || held.version !== version || held.camera !== camera) {
@@ -79,13 +79,14 @@ export function useContentBounds<TPose>(args: {
   }, [scene, boundsOf, ownBoundsOf, paintsOwn, committedPoseOf, gestureSource, previewBoundsOf, addedBounds, getView]);
 }
 
-/** What of the camera a committed box can depend on: its scale always, and where it looks only with a parallax
- *  layer in the scene, so a plain pan keeps the box. */
-function cameraKey(scene: Scene<unknown, string, unknown>, view: View | null): string {
+/** What of the camera a committed box can depend on: its scale, and where it looks if a custom painter or parallax layer reads it. */
+function cameraKey(scene: Scene<unknown, string, unknown>, view: View | null, customPaint: boolean): string {
   if (view === null) return '';
   const scale = `${view.scale.x},${view.scale.y}`;
-  return scene.layers.some((l) => l.parallax) ? `${scale}@${view.x},${view.y}` : scale;
+  return customPaint || scene.layers.some((l) => l.parallax) ? `${scale}@${view.x},${view.y}` : scale;
 }
+
+const assumePainted: PaintsOwn = () => true;
 
 /**
  * Whether a node a canvas paints through scene slot `slot` paints anything itself: what its `drawOne` answers, or true
@@ -94,7 +95,7 @@ function cameraKey(scene: Scene<unknown, string, unknown>, view: View | null): s
 export function paintsOwnIn<TNode extends { id: string }, TPose>(
   slot: LayersMap<TNode, TPose>['scene'], inWorker: boolean, getView: () => View,
 ): PaintsOwn | undefined {
-  if (inWorker || !slot || isCustomEntry(slot) || !slot.drawOne) return () => true;
+  if (inWorker || !slot || isCustomEntry(slot) || !slot.drawOne) return assumePainted;
   const { drawOne } = slot;
   if ((drawOne as unknown) === defaultDrawOne) return undefined;
   return (node, pose) => drawOne(node as unknown as TNode, pose as TPose, getView()).length > 0;

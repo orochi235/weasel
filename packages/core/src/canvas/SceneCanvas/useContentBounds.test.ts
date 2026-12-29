@@ -138,6 +138,26 @@ describe('useContentBounds', () => {
     expect(result.current()).toEqual({ x: 50, y: 0, width: 20, height: 10 });
   });
 
+  it('reads a custom painter again after a plain pan', () => {
+    const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const group = scene.add({ kind: 'group', layer: 'main', pose, data: null, clip: { kind: 'rect', ...pose } });
+    scene.add({ kind: 'mark', layer: 'main', pose, data: null, parent: group, hidden: true });
+    const node = scene.get(group)!;
+    let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const getView = () => view;
+    const paintsOwn = paintsOwnIn({ drawOne: (_n, _p, v) => v.x === 0 ? [{ kind: 'group', children: [] }] : [] }, false, getView);
+    const { result } = renderHook(() => useContentBounds<RectPose>({
+      scene: scene as never, boundsOf: () => pose, boundsOfPose: () => null,
+      ownBoundsOf: (_id, _clips, paints) => paints?.(node, pose) ? pose : null,
+      adapter: { getPose: () => pose }, paintsOwn, getView,
+      gestureSource: undefined, previewPoseExtra: undefined,
+    }));
+    expect(result.current()).toEqual(pose);
+    view = { ...view, x: 100 };
+    expect(result.current()).toBeNull();
+  });
+
   it('keeps the box across a pan with no parallax layer to move it', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: null });
