@@ -71,11 +71,10 @@ function mayWrite<TPose>(scene: Scene<unknown, string, TPose>, id: NodeId, pinne
   return scene.get(id) !== undefined && !scene.isLocked(id) && !pinned.has(id);
 }
 
-/** `step(ctx)`'s writable poses, read into `into`; `onThrow` runs before a throw from either goes on. */
+/** `step(ctx)`'s poses, read into `into`; `onThrow` runs before a throw from either goes on. */
 function stepOrElse<TPose>(
   step: UsePoseRunOptions<TPose>['step'],
   ctx: PoseRunCtx<TPose>,
-  scene: Scene<unknown, string, TPose>,
   into: Map<NodeId, TPose>,
   onThrow: () => void,
 ): boolean {
@@ -84,7 +83,7 @@ function stepOrElse<TPose>(
     into.clear();
     // `poses` may be lazy, so a generator's own throw arrives here rather than from `step`.
     for (const [id, pose] of poses) {
-      if (mayWrite(scene, id, ctx.pinned)) into.set(id, pose);
+      into.set(id, pose);
     }
     return done;
   } catch (err) {
@@ -185,9 +184,13 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
     const { scene, hold } = held;
     const pinned = hold.others();
     // A producer that throws ends the run as a cancel would, not left running with no frame coming.
-    const done = stepOrElse(optsRef.current.step, { pinned, frame: run.frame }, scene, run.next, () => { halt(run, loop); release(run); });
+    const done = stepOrElse(optsRef.current.step, { pinned, frame: run.frame }, run.next, () => { halt(run, loop); release(run); });
     // `step` or its poses may have stopped, canceled or restarted the run: its frame is discarded, never published into the next.
     if (current.current !== run) return;
+    const pinnedNow = hold.others();
+    for (const id of run.next.keys()) {
+      if (!mayWrite(scene, id, pinnedNow)) run.next.delete(id);
+    }
     [run.previews, run.next] = [run.next, run.previews];
     run.frame++;
     hold.set(run.previews);
