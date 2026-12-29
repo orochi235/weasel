@@ -67,8 +67,12 @@ export function pageShown(
 ): PlacedPage | null {
   const dims = camera.dims();
   if (dims === null) return null;
-  const view = camera.target?.() ?? camera.get();
+  const view = navigationView(camera);
   return pages.find((p) => sameView(fitViewToPage(p, dims, view, fit), view)) ?? pageInView(pages, view, dims);
+}
+
+function navigationView(camera: PresentationCamera): View {
+  return camera.target?.() ?? camera.get();
 }
 
 /** Whether `a` is `b` up to float rounding: the same scale, and a position within a millionth of a screen px. */
@@ -92,7 +96,7 @@ export function stepTarget(
   const dims = camera.dims();
   if (dims === null) return null;
   const page = requestedPage(pages, pageShown(pages, camera, fit), request, wrap);
-  return page !== null && fitViewToPage(page, dims, camera.get(), fit) !== null ? page : null;
+  return page !== null && fitViewToPage(page, dims, navigationView(camera), fit) !== null ? page : null;
 }
 
 /**
@@ -109,7 +113,7 @@ export function stepPresentation(
   const dims = camera.dims();
   const page = stepTarget(camera, pages, request, options.wrap, options.fit);
   if (dims === null || page === null) return null;
-  const view = fitViewToPage(page, dims, camera.get(), options.fit);
+  const view = fitViewToPage(page, dims, navigationView(camera), options.fit);
   if (view === null) return null;
   const { animate = true } = options;
   camera.show(view, animate === false ? null : animate === true ? {} : animate);

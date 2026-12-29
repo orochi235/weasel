@@ -29,6 +29,18 @@ function camera(start: View = HOME) {
 
 const fitted = (index: number) => fitViewToPage(PAGES[index]!, DIMS, HOME)!;
 
+it('preserves the pending zoom constraint when stepping during a glide', () => {
+  const pages = layoutPages([
+    { id: 'large', width: 3200, height: 2400 },
+    { id: 'small', width: 400, height: 300 },
+  ]);
+  const fit = { zoom: 'out', padding: 0 } as const;
+  const { cam, shown } = camera();
+  cam.target = () => fitViewToPage(pages[0]!, DIMS, HOME, fit);
+  expect(stepPresentation(cam, pages, { by: 1 }, { fit })?.id).toBe('small');
+  expect(shown[0]?.to.scale).toEqual({ x: 0.25, y: 0.25 });
+});
+
 describe('requestedPage', () => {
   it('steps along the order from the current page, and names pages by id, index and end', () => {
     expect(requestedPage(PAGES, PAGES[0]!, { by: 1 })?.id).toBe('b');
