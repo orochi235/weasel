@@ -270,3 +270,25 @@ it('runs a null-returning initializer once even in a hidden document', async () 
     hidden.mockRestore();
   }
 });
+
+it('keeps the story host mounted when a config write starts its timeline', async () => {
+  let playHost: HTMLElement | undefined;
+  const Timeline = story({
+    config: f.schema({ timeline: f.boolean(false) }),
+    timeline: ({ timeline }) => timeline ? { duration: 1000 } : null!,
+    render: ({ config, setConfig }) => createElement('button', {
+      onClick: () => setConfig('timeline', true),
+    }, String(config.timeline)),
+    play: async ({ canvasElement }) => {
+      playHost = canvasElement;
+      playHost.querySelector('button')?.click();
+    },
+  });
+  await runStory({ ...mod, Timeline }, 'Timeline', FILE, AUTO_TITLE, {
+    check: (host) => {
+      expect(host).toBe(playHost);
+      expect(host.isConnected).toBe(true);
+      expect(host.textContent).toBe('true');
+    },
+  });
+});

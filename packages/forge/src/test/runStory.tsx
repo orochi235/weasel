@@ -62,8 +62,7 @@ function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: Tes
   };
   const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
   const timeline = story.timeline?.(storyConfig(config), null);
-  if (!timeline) return trial;
-  return <HeldClock spec={clockSpecOf(timeline)} at={0}>{trial}</HeldClock>;
+  return <HeldClock spec={timeline ? clockSpecOf(timeline) : null} at={0}>{trial}</HeldClock>;
 }
 
 /** Options for `runStory`. */
