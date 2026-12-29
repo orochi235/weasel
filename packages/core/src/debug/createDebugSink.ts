@@ -25,7 +25,7 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
  * A paint runs from `beginFrame()` to `endFrame()`. What is recorded inside
  * one is shown by it and dropped by the next `beginFrame()`. What is recorded
  * between paints, as an action reports its hit math on input, is held for the
- * next paint to show, the latest per id and kind, so pointer moves with no
+ * next paint to show, the latest per id, kind, and region, so pointer moves with no
  * repaint cannot grow it. A sink whose owner never calls `endFrame()` keeps a
  * paint open from one `beginFrame()` to the next.
  *
@@ -69,13 +69,13 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     arr.push(rec);
   };
   return {
-    recordHitbox(id, kind, shape: HitShape) {
+    recordHitbox(id, kind, shape: HitShape, region) {
       if (!config.hitboxes) return;
-      add('hitboxes', { id, kind, shape }, (h) => h.id === id && h.kind === kind);
+      add('hitboxes', { id, kind, shape, ...(region === undefined ? {} : { region }) }, (h) => h.id === id && h.kind === kind && h.region === region);
     },
-    recordHandle(id, position, kind: HandleKind) {
+    recordHandle(id, position, kind: HandleKind, region) {
       if (!config.handles) return;
-      add('handles', { id, position, kind }, (h) => h.id === id && h.kind === kind);
+      add('handles', { id, position, kind, ...(region === undefined ? {} : { region }) }, (h) => h.id === id && h.kind === kind && h.region === region);
     },
     recordBounds(id, bounds) {
       if (!config.bounds && !config.ids && !isHighlighted(id)) return;

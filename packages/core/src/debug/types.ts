@@ -89,6 +89,7 @@ export interface DebugStrokes {
 /** A hit region tested during the current frame. */
 export interface RecordedHitbox {
   id: string;
+  region?: string;
   kind: 'body' | 'handle' | 'rotation' | 'anchor';
   shape: HitShape;
 }
@@ -96,6 +97,7 @@ export interface RecordedHitbox {
 /** A handle drawn during the current frame, and where. */
 export interface RecordedHandle {
   id: string;
+  region?: string;
   position: { x: number; y: number };
   kind: HandleKind;
 }

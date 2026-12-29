@@ -11708,3 +11708,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction): an annulus paint inset contracts the outer ellipse. The cutout stays at the
   declared hit region's inner rectangle (core.affordances D20).
+
+## Between-paint debug regions
+
+- 2026-12-29 (the ruling's direction): between paints, debug hitboxes and handles retain the latest sample per ID,
+  kind, and optional region name (core.debug D25).

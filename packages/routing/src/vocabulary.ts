@@ -111,8 +111,10 @@ export type ViewportMoveKind = 'pan' | 'zoom';
  * dropped; what a paint records is shown by that paint.
  */
 export interface DebugSink {
-  recordHitbox(id: string, kind: 'body' | 'handle' | 'rotation' | 'anchor', shape: HitShape): void;
-  recordHandle(id: string, position: { x: number; y: number }, kind: HandleKind): void;
+  /** Name distinct regions that share an id and kind when recording between paints. */
+  recordHitbox(id: string, kind: 'body' | 'handle' | 'rotation' | 'anchor', shape: HitShape, region?: string): void;
+  /** Name distinct handles that share an id and kind when recording between paints. */
+  recordHandle(id: string, position: { x: number; y: number }, kind: HandleKind, region?: string): void;
   recordBounds(id: string, bounds: Rect): void;
   recordOrigin(id: string, point: { x: number; y: number }): void;
   recordSnapCandidate(point: { x: number; y: number }, accepted: boolean): void;
