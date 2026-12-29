@@ -232,6 +232,7 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
       return scene.renderOrderNodes().filter((n) => !gates.hidden(n.id));
     },
     ...scenePoseReads(scene),
+    getDocumentPose: (id) => scene.get(asNodeId(id))?.pose,
     poseDescriptor: d,
     untracked: (fn) => scene.untracked(fn),
     poseTarget: (id, descriptor) => scenePoseTarget(scene, id, descriptor ?? d),

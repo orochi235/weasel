@@ -124,8 +124,9 @@ On an adapter without one, the item starts at `from` once its delay is over.
   where it is at the speed it has. A rewinding tween's easing defaults to `easeOutQuad`.
 
 **On an adapter without one,** or where it answers `undefined`, `setPose` is written each frame along
-`geometry.lerp` (default `RECT_POSE_DESCRIPTOR`'s), and a new move on the node cancels the one running. A
-`geometry` with no `lerp` throws an `Error`. The op is recorded after the animation is registered.
+`geometry.lerp` (defaulting to the adapter’s descriptor, then `RECT_POSE_DESCRIPTOR`), and a new move on the node cancels the one running. A
+`geometry` with no `lerp` throws an `Error`. The helper records the op after registering the animation, then restores the starting pose until the first frame.
+An undo or another write to the stored pose ends the animation and leaves the written pose in place.
 
 ## Animating writes
 

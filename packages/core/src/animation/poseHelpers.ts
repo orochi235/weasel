@@ -1,3 +1,4 @@
+import { deepEqual } from '@weasel-js/registry';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Op } from 'core/ops/types';
@@ -15,6 +16,8 @@ export interface PoseAnimationAdapter<TPose> {
   /** The pose shown on screen, including any override. */
   getPose(id: string): TPose;
   setPose(id: string, pose: TPose): void;
+  /** The stored pose, without display overrides, or undefined if the node is absent. */
+  getDocumentPose?(id: string): TPose | undefined;
   /** The adapter’s default geometry for pose animation. */
   poseDescriptor?: PoseDescriptor<TPose>;
   applyOps?(ops: Op[], label: string): void;
@@ -81,12 +84,13 @@ function recordTransformOp<TPose>(
   adapter: PoseAnimationAdapter<TPose>,
   opts: { id: string; to: TPose; recordOp?: boolean; opLabel?: string; rewind?: boolean },
   from: TPose,
-): void {
-  if (!(opts.recordOp ?? true) || !adapter.applyOps) return;
+): boolean {
+  if (!(opts.recordOp ?? true) || !adapter.applyOps) return false;
   const { id, to, opLabel: label = 'animate' } = opts;
   // A rewinding move follows its own undo, so its entry never merges with another move's.
   const coalesceKey = opts.rewind ? `transform:${id}:rewind:${++rewinds}` : undefined;
   adapter.applyOps([createSetPoseOp<TPose>({ id, from, to, label, coalesceKey })], label);
+  return true;
 }
 
 /** Where a move whose op is recorded goes: the pose the op left stored, which the scene may have rounded,
@@ -108,10 +112,32 @@ function frameLerp<TPose>(
   return by.lerp;
 }
 
-/** Writes a frame's pose on an adapter with no target for it: on the way, not an edit of its own. */
-function writeFrame<TPose>(adapter: PoseAnimationAdapter<TPose>, id: string, pose: TPose): void {
-  if (adapter.untracked) adapter.untracked(() => adapter.setPose(id, pose));
-  else adapter.setPose(id, pose);
+function frameWriter<TPose>(
+  adapter: PoseAnimationAdapter<TPose>, opts: Parameters<typeof recordTransformOp<TPose>>[1] & { from?: TPose },
+) {
+  const { id } = opts;
+  const read = () => adapter.getDocumentPose ? adapter.getDocumentPose(id) : adapter.getPose(id);
+  const before = read() ?? adapter.getPose(id);
+  const start = opts.from ?? adapter.getPose(id);
+  let stored: TPose | undefined = before;
+  const write = (pose: TPose): void => {
+    if (adapter.untracked) adapter.untracked(() => adapter.setPose(id, pose));
+    else adapter.setPose(id, pose);
+    stored = read();
+  };
+  let handle: AnimationHandle;
+  return {
+    start,
+    record(animation: AnimationHandle): AnimationHandle {
+      handle = animation;
+      if (recordTransformOp(adapter, opts, before) && !deepEqual(read(), start)) write(start);
+      return handle;
+    },
+    tick(pose: TPose): void {
+      if (deepEqual(read(), stored)) write(pose);
+      else handle.cancel({ commit: false });
+    },
+  };
 }
 
 /**
@@ -159,19 +185,17 @@ export function tweenPose<TPose>(
     return opts.rewind ? rewindingTween(animator, move, committed) : animator.tween<TPose>(move);
   }
   const lerp = frameLerp(adapter, opts.geometry, 'tweenPose');
-  const from = adapter.getPose(opts.id);
-  const handle = animator.tween<TPose>({
-    from: opts.from ?? from,
+  const writer = frameWriter(adapter, opts);
+  return writer.record(animator.tween<TPose>({
+    from: writer.start,
     to: opts.to,
     ms: opts.ms,
     easing: opts.easing,
     cancelKey,
     interpolate: (a, b, t) => lerp(a, b, t),
-    onTick: (value) => writeFrame(adapter, opts.id, value),
+    onTick: writer.tick,
     onDone: opts.onDone,
-  });
-  recordTransformOp(adapter, opts, from);
-  return handle;
+  }));
 }
 
 /**
@@ -207,10 +231,9 @@ export function springPose<TPose>(
     return opts.rewind ? rewindingSpring(animator, move, committed) : animator.spring<TPose>(move);
   }
   const lerp = frameLerp(adapter, opts.geometry, 'springPose');
-  const from = adapter.getPose(opts.id);
-  const start = opts.from ?? from;
+  const writer = frameWriter(adapter, opts);
   // The spring integrates progress from 0 to 1, and lerp makes the pose from it.
-  const handle = animator.spring<number>({
+  return writer.record(animator.spring<number>({
     from: 0,
     to: 1,
     preset: opts.preset,
@@ -219,9 +242,7 @@ export function springPose<TPose>(
     mass: opts.mass,
     cancelKey,
     interpolate: lerpNumber,
-    onTick: (progress) => writeFrame(adapter, opts.id, lerp(start, opts.to, progress)),
+    onTick: (progress) => writer.tick(lerp(writer.start, opts.to, progress)),
     onDone: opts.onDone,
-  });
-  recordTransformOp(adapter, opts, from);
-  return handle;
+  }));
 }
