@@ -25,6 +25,15 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('types ahead from the start of the displayed row label', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: [...rows, { id: 's', label: '\n    Sketch' }], selectionMode: 'single',
+    });
+    l.onFocusChange!(true);
+    expect(l.onKey!(key('s'))).toBe(true);
+    expect(l.active).toBe(3);
+  });
+
   it('refreshes hover at the pointer after keyboard scrolling or a cut move', () => {
     const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
     const check = (withCut: boolean) => {

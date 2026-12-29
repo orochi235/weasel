@@ -2,7 +2,7 @@ import {
   EMPTY_TYPEAHEAD, IDLE_PRESS, pressStep, rowKey, typeaheadSearching, typeaheadStep,
   type PressState, type TypeaheadBuffer,
 } from '@weasel-js/ui-input';
-import type { ListMode } from '@weasel-js/ui-logic';
+import { collapseLabelWhitespace, type ListMode } from '@weasel-js/ui-logic';
 import type { HudKeyEvent, HudPointerEvent } from '../../widget';
 import type { HudListRow } from './drawList';
 
@@ -97,7 +97,7 @@ export function createListNav(
       if (action.kind === 'move') active = action.at ?? active;
       else if (action.kind === 'activate') activate(at);
       else if (action.kind === 'type') {
-        const t = typeaheadStep(all, at, typed, evt.key, Date.now(), { label: (r) => r.label });
+        const t = typeaheadStep(all, at, typed, evt.key, Date.now(), { label: (r) => collapseLabelWhitespace(r.label) });
         typed = t.buffer;
         if (t.hit !== null) active = t.hit;
         else if (!action.held) return { handled: false, changed: true };
