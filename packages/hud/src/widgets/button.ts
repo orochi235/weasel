@@ -191,7 +191,17 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
     },
     onFocusChange(focused: boolean) { if (!focused) spaceArmed = false; },
     setBounds(b) { assertNotDisposed(); bounds = { ...b }; rev.changed(); },
-    setHidden(h) { assertNotDisposed(); hidden = h; rev.changed(); },
+    setHidden(h) {
+      assertNotDisposed();
+      hidden = h;
+      if (h) {
+        spaceArmed = false;
+        const wasHovered = press.hovered;
+        press = pressStep(pressStep(press, { type: 'cancel' }).state, { type: 'leave' }).state;
+        if (wasHovered) emit('leave');
+      }
+      rev.changed();
+    },
     setLabel(l) { assertNotDisposed(); label = l; rev.changed(); },
     subscribe(event, handler) {
       assertNotDisposed();

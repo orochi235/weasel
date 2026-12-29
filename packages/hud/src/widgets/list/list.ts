@@ -118,7 +118,7 @@ function routePointer(
   evt: HudPointerEvent, cuts: ListCuts, rowsHear: (evt: HudPointerEvent) => boolean,
 ): { changed: boolean } {
   const c = cuts.pointer(evt);
-  if (c.handled) return { changed: true };
+  if (c.handled && evt.type !== 'cancel') return { changed: true };
   return { changed: rowsHear(evt) || c.changed };
 }
 
@@ -149,6 +149,7 @@ export function createList(opts: ListOptions): ListWidget {
     () => ({ rows, empty: opts.empty, ...cuts.face() }), opts.fontFamily,
   );
 
+  const hearPointer = (evt: HudPointerEvent) => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt));
   const changed = () => { rev.changed(); subs.emit(); };
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
   const { relayout, reveal, settle, revealDragged } = createListReveal(view, cuts, nav, (i) => rows[i]?.id);
@@ -182,7 +183,17 @@ export function createList(opts: ListOptions): ListWidget {
     setRows(next) { assertLive(); setRowsInner(next); changed(); },
     setCuts(next) { assertLive(); relayout(() => cuts.set(next)); changed(); },
     setBounds(b) { assertLive(); relayout(() => view.setBounds(b)); changed(); },
-    setHidden(h) { assertLive(); relayout(() => { hidden = h; }); changed(); },
+    setHidden(h) {
+      assertLive();
+      relayout(() => {
+        hidden = h;
+        if (h) {
+          hearPointer({ type: 'cancel', native: null });
+          hearPointer({ type: 'hoverleave', native: null });
+        }
+      });
+      changed();
+    },
     draw(ctx: HudDrawCtx): DrawCommand[] {
       // A theme with taller rows: the new height lands on the next frame.
       if (relayout(() => view.theme(ctx))) changed();
@@ -208,7 +219,7 @@ export function createList(opts: ListOptions): ListWidget {
         return;
       }
       // A cut's preview, or a drag ended by a cancel, changes the layout.
-      const r = relayout(() => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt)));
+      const r = relayout(() => hearPointer(evt));
       // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
       // is then placed again from its point, which the scroll moved over other rows.
       if (evt.type === 'move') revealDragged();

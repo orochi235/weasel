@@ -25,6 +25,31 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('cancels an armed press when a widget is hidden and shown', () => {
+    const onActivate = vi.fn();
+    const hud = createHud();
+    const button = hud.button({ id: 'b', x: 0, y: 0, width: 100, height: rowH, label: 'Button' });
+    button.subscribe('press', onActivate);
+    const list = createList({ id: 'l', x: 0, y: 0, width: 100, rows, onActivate });
+    const point = { x: 10, y: rowH / 2, native: null };
+    for (const widget of [button, list]) {
+      const idle = widget.draw(ctx);
+      widget.onPointer({ type: 'hovermove', ...point });
+      widget.onPointer({ type: 'down', ...point });
+      widget.setHidden(true);
+      widget.setHidden(false);
+      expect.soft(widget.draw(ctx)).toEqual(idle);
+      widget.onPointer({ type: 'up', ...point });
+      expect.soft(onActivate).not.toHaveBeenCalled();
+      onActivate.mockClear();
+    }
+    button.onKey!({ ...key(' '), code: 'Space' });
+    button.setHidden(true);
+    button.setHidden(false);
+    button.onKey!({ ...key(' '), type: 'keyup', code: 'Space' });
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
   it('is as tall as its rows, a pixel apart, when given no height', () => {
     const l = createList({ id: 'l', x: 10, y: 20, width: 200, rows });
     expect(l.bounds).toEqual({ x: 10, y: 20, width: 200, height: rowH * 3 + 2 });
