@@ -113,3 +113,11 @@ test('an image chosen from a set is pictured at the size its density gives it, w
     expect([picture.at(img, 5, 5), picture.at(img, 25, 13), picture.at(host.querySelector('i')!, 10, 10)]).toEqual([RED, BLUE, BLUE]);
   }
 });
+
+test('a video with a failed poster is pictured by its decoded frame', async () => {
+  const host = hostOf('<video></video>');
+  const video = host.querySelector('video')!;
+  video.poster = 'data:image/png;base64,AA==';
+  await framed(video, () => (video.src = VIDEO));
+  expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
+});

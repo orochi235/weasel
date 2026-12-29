@@ -98,7 +98,10 @@ function videoPixels(el: HTMLVideoElement): string | undefined {
     // The browser holds the poster it is showing, so an image of it is complete at once.
     const poster = el.ownerDocument.createElement('img');
     poster.src = el.poster;
-    return poster.complete && poster.naturalWidth > 0 ? pixelsOf(poster, poster.naturalWidth, poster.naturalHeight) : undefined;
+    if (poster.complete && poster.naturalWidth > 0) {
+      const pixels = pixelsOf(poster, poster.naturalWidth, poster.naturalHeight);
+      if (pixels) return pixels;
+    }
   }
   if (el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || el.videoWidth === 0) return;
   return pixelsOf(el, el.videoWidth, el.videoHeight);
