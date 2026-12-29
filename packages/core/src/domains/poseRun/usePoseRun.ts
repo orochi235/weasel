@@ -112,10 +112,11 @@ interface Run<TPose> {
 
 /** Let go of everything `run` holds. Safe to call more than once. */
 function release<TPose>(run: Run<TPose>): void {
-  run.held?.hold.drop();
+  const held = run.held;
   run.held = null;
   run.previews.clear();
   run.next.clear();
+  held?.hold.drop();
 }
 
 /**
@@ -132,10 +133,11 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
 
   /** `run`'s hold on the scene the options name now. A run handed a
    *  different scene mid-flight lets go of the old one's nodes. */
-  const holdNow = (run: Run<TPose>): Held<TPose> => {
+  const holdNow = (run: Run<TPose>): Held<TPose> | null => {
     const { scene } = optsRef.current;
     if (run.held?.scene !== scene) {
       release(run);
+      if (current.current !== run) return null;
       run.held = { scene, hold: scene.overrides.hold() };
     }
     return run.held;
@@ -178,7 +180,9 @@ export function usePoseRun<TPose>(opts: UsePoseRunOptions<TPose>): PoseRun {
   const tick = (loop: VisibleRaf): void => {
     const run = current.current;
     if (!mounted.current || run === null) return;
-    const { scene, hold } = holdNow(run);
+    const held = holdNow(run);
+    if (held === null) return;
+    const { scene, hold } = held;
     const pinned = hold.others();
     // A producer that throws ends the run as a cancel would, not left running with no frame coming.
     const done = stepOrElse(optsRef.current.step, { pinned, frame: run.frame }, scene, run.next, () => { halt(run, loop); release(run); });

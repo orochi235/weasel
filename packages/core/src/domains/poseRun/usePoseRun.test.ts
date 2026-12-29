@@ -73,6 +73,23 @@ const marching = (a: NodeId, frames: number) =>
     done: frame + 1 >= frames,
   });
 
+it('does not call the producer when releasing the old scene cancels the run', () => {
+  const makeScene = () => createScene<object, 'main', RectPose>({ systemLayers: LAYERS });
+  const scene = makeScene();
+  const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: {} });
+  const clock = makeClock();
+  const step = vi.fn(marching(id, 100));
+  const { result, rerender } = renderHook(({ currentScene }) => usePoseRun<RectPose>({
+    scene: currentScene, step, requestFrame: clock.requestFrame, cancelFrame: clock.cancelFrame,
+  }), { initialProps: { currentScene: scene } });
+  act(() => { result.current.start(); clock.frame(); });
+  const off = scene.overrides.subscribe(() => result.current.cancel());
+  rerender({ currentScene: makeScene() });
+  act(() => { clock.frame(); });
+  off();
+  expect(step).toHaveBeenCalledTimes(1);
+});
+
 describe('usePoseRun', () => {
   it('shows each frame without writing the document', () => {
     const { a, clock, run, scene, drawnAt } = setup((ctx) => marching(a, 10)(ctx));
