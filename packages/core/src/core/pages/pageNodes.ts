@@ -26,7 +26,7 @@ export interface PageInfo {
 
 /** What makes a root the page run (`SceneNode.pageRun`): how it lays out its pages, and whether content may
  *  sit outside them. Its `origin` is not stored: the run's own pose is where the pages start. */
-export interface PageRunInfo extends PageLayoutOptions {
+export interface PageRunInfo extends Omit<PageLayoutOptions, 'origin'> {
   /** Content may sit outside every page, in world space. Default off. */
   readonly pasteboard?: boolean;
 }
@@ -142,7 +142,7 @@ export function pagesOf<TData, TLayer extends string, TPose>(scene: Scene<TData,
   const run = pageRunOf(s);
   if (run === null) return null;
   const node = s.get(run)!;
-  const { pasteboard: _pasteboard, ...layout } = node.pageRun!;
+  const layout = runInfo(node.pageRun);
   const { x, y } = node.pose as RectPose;
   return {
     pages: pageIdsOf(s, run).map((id) => pageFromNode(s, id)),

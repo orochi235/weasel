@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createScene } from '../scene/scene';
 import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
@@ -325,4 +325,25 @@ it('rejects page metadata that cannot round-trip through a snapshot', () => {
   expect(() => setPages(scene, { pages })).toThrow(/meta.*object/);
   setPages(scene, { pages: [{ ...pages[0]!, meta: { custom: { value: 1 } } }] });
   expect(() => scene.loadState(scene.toJSON())).not.toThrow();
+});
+
+it('keeps the layout origin in the run pose across writes and loads', () => {
+  const { scene } = setup();
+  const run = pageRunOf(scene)!;
+  const pageRun = { gap: 20, origin: { x: 80, y: 40 } };
+  expect(() => scene.setPageRun(run, pageRun)).toThrow(/origin/);
+  expect(() => scene.add({
+    kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { n: 'run' }, pageRun,
+  })).toThrow(/origin/);
+  const snapshot = scene.toJSON();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    scene.loadState({ ...snapshot, nodes: snapshot.nodes.map((node) => node.id === run ? { ...node, pageRun } : node) });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('origin'));
+    renamePage(scene, 'a', 'Cover');
+    expect(worldX(scene, 'a' as NodeId)).toBe(0);
+    expect(scene.get(run)!.pageRun).toEqual({ gap: 20 });
+  } finally {
+    warn.mockRestore();
+  }
 });

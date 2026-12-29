@@ -121,9 +121,10 @@ export function nodeShapeFault(n: unknown, kinds: readonly string[] | null = NOD
 
 /** What is wrong with `run` as `PageRunInfo`: its layout, and whether content may sit outside every page. */
 function pageRunFault(run: unknown): string | null {
-  const layout = pageLayoutFault(run);
+  if (!isPlainObject(run)) return 'is not an object';
+  const { pasteboard, origin: _origin, ...options } = run;
+  const layout = pageLayoutFault(options);
   if (layout !== null) return layout;
-  const { pasteboard } = run as Record<string, unknown>;
   return pasteboard === undefined || typeof pasteboard === 'boolean' ? null : 'has a `pasteboard` that is not a boolean';
 }
 

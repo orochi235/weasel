@@ -11647,3 +11647,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   bundler output directory or file in the primary build environment. An output array can place
   different bundles in different directories, so the CLI requires the config to yield destination
   selection to `--out` (forge D104).
+
+## Page run origins
+
+- 2026-12-29 (the ruling's direction): the run's pose determines where its pages start. Scene writes refuse
+  an origin in page run metadata. A saved origin in that field is dropped on load with a warning
+  (core.core.pages~b1 D32).
