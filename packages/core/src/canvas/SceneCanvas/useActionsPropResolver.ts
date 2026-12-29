@@ -18,7 +18,7 @@ import { useEffect, useRef } from 'react';
 import type { ActionsProp } from '@weasel-js/routing';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 
 /**
@@ -37,8 +37,10 @@ export function useActionsPropResolver(actions: ActionsProp | undefined, default
   const built = useRef(new Map<string, Built>()).current;
 
   useEffect(() => {
-    if (!reg) return;
     const prop = actionsRef.current;
+    if (!reg || !prop) built.clear();
+    else for (const slot of built.keys()) if (!getOwn(prop, slot)) built.delete(slot);
+    if (!reg) return;
     if (prop === undefined) return;
     const muted = defaultsRef.current;
     let applied: Applied = { releases: [], live: new Map(), bases: new Map(), missing: [] };
@@ -75,9 +77,8 @@ function createUnmatchedWarning(reg: ActionsRegistry, warnedIds: Set<string>) {
   const cancel = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined; };
   const check = () => {
     timer = undefined;
-    const listed = new Set(reg.list().map((a) => a.id));
     for (const slotId of pending) {
-      if (warnedIds.has(slotId) || listed.has(slotId)) continue;
+      if (warnedIds.has(slotId) || registeredFor(reg, slotId)) continue;
       warnedIds.add(slotId);
       console.warn(
         `weasel actions resolver: actions["${slotId}"] is a partial Action but no default ` +
@@ -122,23 +123,23 @@ function release(applied: Applied): void {
   applied.bases.clear();
 }
 
-/** Whether `action` is registered for `id` at `reg`'s node or a scope above it, live or shadowed. */
-function heldAt(reg: ActionsRegistry, id: string, action: Action): boolean {
+/** Read the registration stack independently of mute and tuning. With an owner, start directly beneath it. */
+function registeredFor(reg: ActionsRegistry, id: string, mine?: Action): Action | undefined {
+  let beneath = mine === undefined;
+  let reflects = false;
   for (let r: ActionsRegistry | null | undefined = reg; r; r = r.outer) {
+    reflects ||= r.reflection !== undefined;
     const entry = r.reflection?.entries().find((e) => e.key === id);
-    if (entry !== undefined && (entry.live.value === action || entry.shadowed.some((s) => s.value === action))) return true;
+    if (!entry) continue;
+    if (beneath) return entry.live.value;
+    const stack = [...entry.shadowed, entry.live].reverse();
+    for (const { value } of stack) {
+      if (beneath) return value;
+      if (value === mine) beneath = true;
+    }
   }
-  return false;
-}
-
-/** The descriptor registered live for `id` nearest `reg`, as registered: `list()` hands back a
- *  tuned, wrapped copy. A listed action is its own answer where the registry reflects nothing. */
-function registeredFor(reg: ActionsRegistry, id: string, listed: Action): Action {
-  for (let r: ActionsRegistry | null | undefined = reg; r; r = r.outer) {
-    const entry = r.reflection?.entries().find((e) => e.key === id);
-    if (entry !== undefined) return entry.live.value;
-  }
-  return listed;
+  if (!reflects && mine === undefined) return reg.list().find((a) => a.id === id);
+  return undefined;
 }
 
 /** Whether the registry moved under the applied overrides: an id they register or merge is neither live as
@@ -146,16 +147,16 @@ function registeredFor(reg: ActionsRegistry, id: string, listed: Action): Action
 function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boolean {
   // A mute holds its id whoever registers it.
   if (prop === null) return false;
-  const listed = reg.list();
-  const byId = new Map(listed.map((a) => [a.id, a]));
   for (const [slotId, entry] of Object.entries(prop)) {
     if (entry === null) continue;
     const mine = applied.live.get(slotId);
-    const now = byId.get(slotId);
-    if (mine ? !now || !holdsOver(registeredFor(reg, slotId, now), mine) : now) return true;
-    // A merge built on a sibling's merge, a tool's or an outer scope's descriptor is stale once that one is released.
-    const base = applied.bases.get(slotId);
-    if (base && !heldAt(reg, slotId, base)) return true;
+    const now = registeredFor(reg, slotId);
+    if (!mine) {
+      if (now) return true;
+    } else {
+      if (!now || !holdsOver(now, mine)) return true;
+      if (registeredFor(reg, slotId, mine) !== applied.bases.get(slotId)) return true;
+    }
   }
   return false;
 }
@@ -210,8 +211,7 @@ function applyActionsProp(
     // The slot supplies the id, so a descriptor is complete without one.
     const isFull = (e: Partial<Action>): e is Partial<Action> & Pick<Action, 'label' | 'invoker'> =>
       typeof e.label === 'string' && !!e.invoker;
-    const listed = reg.list().find((a) => a.id === slotId);
-    const existing = listed && registeredFor(reg, slotId, listed);
+    const existing = registeredFor(reg, slotId);
 
     if (!existing) {
       if (isFull(entry)) {
@@ -219,13 +219,14 @@ function applyActionsProp(
         releases.push(reg.register(own));
         live.set(slotId, own);
       } else {
+        built.delete(slotId);
         missing.push(slotId);
       }
       continue;
     }
 
     const merged = descriptorFor(built, slotId, existing, entry);
-    if (heldAt(reg, slotId, existing)) bases.set(slotId, existing);
+    if (reg.reflection || reg.outer?.reflection) bases.set(slotId, existing);
     // No explicit restore: `register` stacks, so popping `merged` uncovers
     // the descriptor it displaced. Re-registering `existing` here would push
     // a stale snapshot back on top and never take it off again.

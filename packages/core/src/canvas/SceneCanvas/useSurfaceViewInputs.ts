@@ -13,6 +13,7 @@ type Picking = Pick<SurfaceViewInputs, 'boundsOf' | 'planeOfNode' | 'pickEvery' 
  */
 export function useSurfaceViewInputs(args: {
   picking: Picking;
+  scene: NonNullable<SurfaceViewInputs['scene']>;
   descriptor: PoseDescriptor<unknown>;
   chromeCaps: ChromeCaps;
   selection: SelectionApi;
@@ -20,9 +21,10 @@ export function useSurfaceViewInputs(args: {
   resizeHandles: SurfaceViewInputs['resizeHandles'];
   selectionChrome: SurfaceViewInputs['selectionChrome'];
 }): SurfaceViewInputs {
-  const { picking, descriptor, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome } = args;
+  const { picking, scene, descriptor, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome } = args;
   const { adapter, boundsOf, boundsOfPose, planeOfNode, pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow } = picking;
   return useMemo<SurfaceViewInputs>(() => ({
+    scene,
     adapter: adapter as { getPose(id: string): unknown },
     geometry: descriptor,
     boundsOf,
@@ -38,6 +40,6 @@ export function useSurfaceViewInputs(args: {
     rotationBadge,
     resizeHandles,
     ...(selectionChrome ? { selectionChrome } : {}),
-  }), [adapter, descriptor, boundsOf, boundsOfPose, planeOfNode,
+  }), [scene, adapter, descriptor, boundsOf, boundsOfPose, planeOfNode,
        pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome]);
 }

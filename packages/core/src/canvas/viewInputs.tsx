@@ -5,6 +5,7 @@
  * These are read during a view's render, so they travel as context rather than
  * on the `SurfaceHandle`, which is not attached until an effect runs.
  */
+import type { Scene } from 'core/scene/types';
 import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { UseViewHelpersOptions } from './useViewHelpers';
@@ -28,6 +29,7 @@ export type { ViewRuleInputs } from 'domains/chrome-caps/useChromeCaps';
  */
 export interface SurfaceViewInputs
   extends Pick<UseViewHelpersOptions<unknown>, 'adapter' | 'geometry'> {
+  scene?: Scene<unknown, string, unknown>;
   /** A node's box for chrome, drawn under `view` — the camera of the view
    *  asking, since a node on a parallax plane lands somewhere else in each. */
   boundsOf: ((id: string, view?: View | null) => Bounds | null) | undefined;

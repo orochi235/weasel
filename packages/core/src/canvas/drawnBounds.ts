@@ -17,6 +17,7 @@ import { axisAlignedBounds, unionAabb, unionBounds } from 'core/geometry/unionBo
 import type { Node, NodeId } from 'core/scene/types';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/drawnParts';
 import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeGates';
+import { planeToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -94,7 +95,7 @@ export function inkExtentsOf(
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
   const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
-  const ctx = inkCtx(opts.scale, own);
+  const ctx = inkCtx(scaleInPlane(opts, node.layer), own);
   const drawn = node.kind === 'group'
     ? groupBoxDrawnBounds(node, pose, ctx)
     : findShapeDrawnBounds(node, pose, withInherited(scene, node, ctx));
@@ -139,7 +140,7 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const node = scene.get(id);
   const frame = framedBounds(scene.derivedFrameOf?.(id, pose) ?? pose, descriptorFor(scene, id, opts));
   if (opts.includeStroke === false || !node) return turnedBy(own, frame);
-  const ctx = { ...withInherited(scene, node, inkCtx(opts.scale, { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
+  const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
   const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
@@ -159,10 +160,18 @@ function turnedBy(box: Bounds, frame: Bounds): Bounds {
 }
 
 /** The options of a {@link contentBoxes} reader, which keeps what each container's members cover as it is measured. */
-interface ReaderOptions extends DrawnBoundsOptions {
+export interface ReaderOptions extends DrawnBoundsOptions {
   readonly childrenBoxes?: Map<NodeId, Bounds | null>;
   /** Leave out what a node holds, and measure it alone. */
   readonly alone?: boolean;
+  readonly planeOf?: ((layer: string) => PlaneMap | null) | null;
+}
+
+function scaleInPlane(opts: ReaderOptions, layer: string): number | Scale2 | undefined {
+  const plane = opts.planeOf?.(layer);
+  if (!plane || !opts.scale) return opts.scale;
+  const scale = typeof opts.scale === 'number' ? { x: opts.scale, y: opts.scale } : opts.scale;
+  return { x: scale.x / plane.scale.x, y: scale.y / plane.scale.y };
 }
 
 /** A parent's member extents: its members' drawn boxes, taken into its own frame,
@@ -176,15 +185,20 @@ function membersExtents(
 ): InkExtents {
   const xf = targetTransformOf(own);
   const worldPoseOf = opts.worldPoseOf ?? ((m: NodeId) => scene.get(m)?.pose);
-  const { childrenBoxes } = opts as ReaderOptions;
+  const { childrenBoxes, planeOf } = opts as ReaderOptions;
+  const parentLayer = planeOf ? scene.get(id)?.layer : undefined;
+  const parentPlane = parentLayer === undefined ? null : planeOf?.(parentLayer) ?? null;
   // Where the parent is turned, its members' corners in world are not those in its frame.
   const turned: Bounds[] | null = childrenBoxes !== undefined && !xf.identity ? [] : null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const m of members) {
     const box = drawnBoundsOf(scene, m, worldPoseOf(m), opts);
     turned?.push(box);
+    const memberLayer = planeOf ? scene.get(m)?.layer : undefined;
+    const map = memberLayer === undefined ? null : planeToPlane(planeOf?.(memberLayer) ?? null, parentPlane);
     for (const c of targetCorners(box, targetTransformOf(box))) {
-      const p = worldToLocal(xf, c.x, c.y);
+      const corner = map ? toPlane(map, c) : c;
+      const p = worldToLocal(xf, corner.x, corner.y);
       if (!p) continue;
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
       x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);

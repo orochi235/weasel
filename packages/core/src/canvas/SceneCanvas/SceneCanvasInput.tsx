@@ -132,7 +132,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   const { publish, picking: source, sceneSlot, inWorker, ...gestures } = p.content;
   const { getView } = viewState;
   const paintsOwn = useMemo(() => paintsOwnIn(sceneSlot, inWorker, getView), [sceneSlot, inWorker, getView]);
-  const contentBounds = useContentBounds({ scene, ...source, ...gestures, paintsOwn, getView });
+  const contentBounds = useContentBounds({ scene, ...source, ...gestures, paintsOwn, getView, layerIsPainted: picking.viewLayerGate?.layerIsPainted });
   useInsertionEffect(() => { publish(contentBounds); });
   const { enableKeybindings = true } = props;
   const snapRegistry = useContext(SnapSourceRegistryContext);

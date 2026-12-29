@@ -177,6 +177,8 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   attachSurface(handle: SurfaceHandle): () => void;
 }
 
+export const AddedViewRegistrationContext = createContext<((layer: ViewRegistration['layer'] | undefined) => void) | null>(null);
+
 const ViewRegistryContext = createContext<ViewRegistry | null>(null);
 
 /** Mounts the registry for one surface. `<SceneCanvas>` mounts one; a view

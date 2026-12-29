@@ -1,7 +1,7 @@
 /** The boxes a canvas's chrome, content bounds and dispatcher read its nodes by: as drawn, or a `geometry.boundsOf`'s. */
 import { useMemo, type RefObject } from 'react';
 import { createLayerPlaneLookup } from 'canvas/pickWalk';
-import { drawnBoundsOf, ownDrawnBoundsOf, type DrawnBoundsOptions, type DrawnBoundsScene, type PaintsOwn } from 'canvas/drawnBounds';
+import { drawnBoundsOf, ownDrawnBoundsOf, type ReaderOptions, type DrawnBoundsScene, type PaintsOwn } from 'canvas/drawnBounds';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { asNodeId, type Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -18,11 +18,13 @@ function chromeBoxOptions<TData, TLayer extends string, TPose>(
   descriptor: PoseDescriptor<TPose>,
   includeStroke: boolean,
   scale: { x: number; y: number } | undefined,
-): DrawnBoundsOptions {
+  planeOf: ReaderOptions['planeOf'],
+): ReaderOptions {
   return {
     descriptor: descriptor as PoseDescriptor<unknown>,
     worldPoseOf: (m) => adapter.getWorldPose(m),
     includeStroke,
+    planeOf,
     ...(scale ? { scale } : {}),
   };
 }
@@ -49,20 +51,20 @@ export function useChromeBoxes<TData, TLayer extends string, TPose>({ scene, ada
 
   /** `measure`'s box of `id`, where it is on screen. */
   const boxed = useMemo(() => (
-    id: string, view: Pick<PickView, 'scale' | 'x' | 'y'> | null | undefined, measure: (nodes: DrawnBoundsScene, opts: DrawnBoundsOptions) => Bounds | null,
+    id: string, view: Pick<PickView, 'scale' | 'x' | 'y'> | null | undefined, measure: (nodes: DrawnBoundsScene, opts: ReaderOptions) => Bounds | null,
   ): Bounds | null => {
-    if (!scene.get(asNodeId(id))) return null;
-    const camera = (view ?? getViewRef.current?.() ?? null)?.scale;
-    const plane = wiredPlaneOfNode(id, view);
-    // `own` is measured in the plane, which the camera draws at a scale of its own.
-    const scale = camera && plane ? { x: camera.x / plane.scale.x, y: camera.y / plane.scale.y } : camera;
-    const own = measure(drawnBoundsScene(scene), chromeBoxOptions(adapter, d, includeStroke, scale));
+    const node = scene.get(asNodeId(id));
+    if (!node) return null;
+    const camera = cameraOf(view ?? getViewRef.current?.() ?? null);
+    const planes = camera ? createLayerPlaneLookup(scene.layers, camera) : null;
+    const plane = planes?.(node.layer);
+    const own = measure(drawnBoundsScene(scene), chromeBoxOptions(adapter, d, includeStroke, camera?.scale, planes));
     // A box that is not finite is on no part of the screen, as a 3D solid behind the camera is.
     if (own === null || ![own.x, own.y, own.width, own.height].every(Number.isFinite)) return null;
     // A plane node is drawn where its plane puts it, and the chrome has to
     // follow it there.
     return plane ? rectFromPlane(plane, own) : own;
-  }, [scene, adapter, d, includeStroke, getViewRef, wiredPlaneOfNode]);
+  }, [scene, adapter, d, includeStroke, getViewRef]);
 
   const wiredBoundsOfPose = useMemo(() => (
     (id: string, pose: TPose, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null): Bounds | null =>

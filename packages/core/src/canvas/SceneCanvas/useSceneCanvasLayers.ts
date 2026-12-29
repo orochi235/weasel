@@ -131,7 +131,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   // Takes the scene-wired slot, so a ghosted derived node still resolves its path.
   const previewLayer = usePreviewGhostLayer<TData, TLayer, TPose>({ scene, sceneSlot, dispatcher });
   const departures = usePoseTransition(scene, args.poseTransition);
-  const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures });
+  const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures, capture: args.poseTransition?.exit !== undefined });
   const effectSourcesLayer = useEffectSourcesLayer(scene);
   const gestureSlot = merged.dispatcherOverlay;
   const gestureStyle = gestureSlot && !isCustomEntry(gestureSlot) ? gestureSlot.style : undefined;
