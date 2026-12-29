@@ -71,7 +71,7 @@ export function textAlongParts(effect: TextAlongEffect, items: readonly EffectIt
 }
 
 /** `source`'s whole outline as one item: its bounds' left at x = 0 and their vertical middle on the anchor line. */
-export function wholeItem(source: EffectSource): EffectItem {
+export function wholeItem(source: EffectSource & { world: Path }): EffectItem {
   const b = boundsOfPath(source.world);
   const toItem = translate(-b.x, -(b.y + b.height / 2));
   const parts = source.parts ?? [{ path: source.world, fill: source.fill, stroke: source.stroke }];

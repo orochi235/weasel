@@ -5,6 +5,7 @@ import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import type { EffectItem } from 'core/scene/pathEffects/source';
+import { effectParts } from 'core/scene/pathEffects/effects';
 import { readEffectSource } from './readSource';
 
 const BOX = { x: 0, y: 0, width: 100, height: 20 };
@@ -29,7 +30,10 @@ describe('readEffectSource', () => {
     });
     const t = scene.get(asNodeId('t'))!;
     const inherited = { fill: RED, stroke: BLUE };
-    const source = readEffectSource({ node: t, pose: t.pose, path: BAR, scene, inherited } as never);
+    const source = readEffectSource({ node: t, pose: t.pose, path: null, scene, inherited } as never);
     expect(source?.items?.()[0]!.parts[0]).toMatchObject({ fill: RED, stroke: BLUE });
+    const spine = { world: pathFromD('M0 0 L10 0'), fill: null, stroke: null };
+    expect(effectParts({ kind: 'textAlong' }, [source, spine])).toHaveLength(1);
+    expect(effectParts({ kind: 'roughen', size: 1 }, [source])).toBeNull();
   });
 });

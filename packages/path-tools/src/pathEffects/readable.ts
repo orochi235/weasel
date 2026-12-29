@@ -14,7 +14,7 @@ export function readsAsSource(scene: AnyScene, id: NodeId): boolean {
   const dep = derivedDepOf(documentOf(scene), id);
   if (dep === undefined) return false;
   const data = dep.node.data;
-  return isTextData(data) ? setsInk(data) : readEffectSource(dep) !== null;
+  return isTextData(data) ? setsInk(data) : readEffectSource(dep)?.world != null;
 }
 
 /** Whether node `id` serves as a path an effect lays something along: its outline, read as the effect reads it, has a
@@ -26,6 +26,6 @@ export function measuresAsPath(scene: AnyScene, id: NodeId): boolean {
   const data = dep.node.data;
   if (isTextData(data)) return setsInk(data);
   const source = readEffectSource(dep);
-  const measured = source === null ? null : measurePath(source.world);
+  const measured = source?.world == null ? null : measurePath(source.world);
   return measured !== null && measured.length > 0;
 }

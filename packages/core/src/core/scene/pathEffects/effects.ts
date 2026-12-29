@@ -120,6 +120,12 @@ export function pathEffectFault(value: unknown, sourceCount: number): string | n
 export function effectParts(effect: PathEffect, sources: readonly (EffectSource | null)[]): DerivedPart[] | null {
   const [a, b] = sources;
   if (!a) return null;
+  if (effect.kind === 'textAlong') {
+    if (b?.world == null) return null;
+    const items = a.items?.() ?? (a.world === null ? null : [wholeItem({ ...a, world: a.world })]);
+    return items === null ? null : textAlongParts(effect, items, b.world);
+  }
+  if (a.world === null) return null;
   const pieces: readonly DerivedPart[] = a.parts ?? [{ path: a.world, fill: a.fill, stroke: a.stroke }];
   const frame = a.parts === undefined ? undefined : boundsOfPath(a.world);
   const each = (fn: (path: Path) => Path | Path[] | null): DerivedPart[] =>
@@ -137,12 +143,12 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return each((path) => puckerBloatPath(path, center ? { ...effect, center } : effect));
     }
   }
-  if (!b) return null;
+  if (b?.world == null) return null;
   switch (effect.kind) {
     case 'tween': {
-      if (sources.length < 3) return tweenParts(effect, a, b);
-      const spine = sources[2];
-      return spine ? tweenParts(effect, a, b, spine.world) : null;
+      const spine = sources[2]?.world;
+      if (sources.length >= 3 && spine == null) return null;
+      return tweenParts(effect, { ...a, world: a.world }, { ...b, world: b.world }, spine ?? undefined);
     }
     case 'bendAlong': {
       const parts = each((path) => bendAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
@@ -150,8 +156,6 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
     }
     case 'repeatAlong':
       return each((path) => repeatAlongPath(path, b.world, frame ? { ...effect, frame } : effect));
-    case 'textAlong':
-      return textAlongParts(effect, a.items?.() ?? [wholeItem(a)], b.world);
   }
   // A kind this build does not know, as a document saved before a rename holds.
   return null;
