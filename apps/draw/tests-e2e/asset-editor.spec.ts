@@ -182,13 +182,16 @@ test('dragging a row above another reorders the group, and Alt+Up moves the sele
 });
 
 test('a Shown if condition hides the pref in the preview until it holds', async ({ page }) => {
-  // Snap to grid rather than Grid density, which already carries a condition and, with the grid off, is hidden already.
   await row(page, /^Snap to grid/).click();
-  await expect(preview(page).getByText('Snap to grid').first()).toBeVisible();
-  const hidden = preview(page).getByText(/^hidden$/i);
-  const before = await hidden.count();
+  const snap = preview(page).locator('[data-pref-path="view.grid.snap"]');
+  const hidden = snap.and(preview(page).locator('[data-pref-hidden]'));
+  await expect(snap).toBeVisible();
+  await expect(hidden).toHaveCount(0);
   await attrs(page).getByRole('button', { name: /Add a condition on/ }).first().click();
   await page.getByRole('listbox').getByRole('option', { name: /^Show grid/ }).first().click();
   await expect(attrs(page).getByRole('button', { name: /Condition 1 comparison/ })).toHaveText('is on');
-  await expect(hidden).toHaveCount(before + 1);
+  await expect(hidden).toBeVisible();
+  await preview(page).getByLabel('Show grid', { exact: true }).click();
+  await expect(snap).toBeVisible();
+  await expect(hidden).toHaveCount(0);
 });
