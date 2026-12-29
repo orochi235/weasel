@@ -1,9 +1,10 @@
 import { isPlainObject } from '@weasel-js/core';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import {
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
   prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
 } from '@weasel-js/prefs-schema';
-import { decodeJson, encodeJson, isMarkedJson } from './knobJson';
+import { decodeJson, encodeJson, isArrayIndex, isMarkedJson } from './knobJson';
 import { encodeKnob } from './encodeKnob';
 import { isOmissionMark, markOf } from '../csf/unsentMark';
 
@@ -155,7 +156,12 @@ function clamped(leaf: PrefLeaf, value: unknown): unknown {
       return typeof value === 'number' ? prefClampNumber(leaf as PrefNumber, value) : value;
     case 'list': {
       const { item } = leaf as Partial<PrefList>;
-      return Array.isArray(value) && item ? value.map((entry) => clamped(item, entry)) : value;
+      if (!Array.isArray(value) || !item) return value;
+      const out = value.map((entry) => clamped(item, entry));
+      for (const [key, member] of Object.entries(value)) {
+        if (!isArrayIndex(key)) setOwn(out as Record<string, unknown>, key, member);
+      }
+      return out;
     }
     case 'map': {
       const { item } = leaf as Partial<PrefMap>;
@@ -166,7 +172,6 @@ function clamped(leaf: PrefLeaf, value: unknown): unknown {
     case 'object':
       return isPlainObject(value) ? clampedFields(leaf as PrefObject, value) : value;
     case 'union': {
-      if (markOf(value) && getOwn(value, (leaf as PrefUnion).tag) === undefined) return true;
       const variant = prefVariantOf(leaf as PrefUnion, value);
       return variant ? clampedFields(variant[1], value as Record<string, unknown>) : value;
     }

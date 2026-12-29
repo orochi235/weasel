@@ -2,7 +2,7 @@ import { isPlainObject } from '@weasel-js/core';
 import { getOwn, setOwn } from '@weasel-js/registry';
 
 const TAGGED = '~';
-const arrayIndex = (key: string): boolean => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 0xffffffff;
+export const isArrayIndex = (key: string): boolean => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 0xffffffff;
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
 /** `value` as JSON, after a `~` where a part of it needed a tag, or always where `marked`. */
@@ -24,7 +24,7 @@ export function encodeJson(value: unknown, marked = false): string | undefined {
     try {
       if (Array.isArray(member)) {
         const items = Array.from(member, visit);
-        const named = Object.entries(member).filter(([key]) => !arrayIndex(key));
+        const named = Object.entries(member).filter(([key]) => !isArrayIndex(key));
         if (named.length === 0) return items;
         tagged = true;
         return tag('array', { items, fields: packFields(named) });
@@ -65,7 +65,7 @@ function unpack(value: unknown): unknown {
       if (!Array.isArray(items) || !isPlainObject(fields)) break;
       const array = items.map(unpack);
       for (const [key, value] of Object.entries(fields)) {
-        if (key === 'length' || arrayIndex(key)) throw new TypeError('Invalid named array field');
+        if (key === 'length' || isArrayIndex(key)) throw new TypeError('Invalid named array field');
         setOwn(array as unknown as Record<string, unknown>, key, unpack(value));
       }
       return array;
