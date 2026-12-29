@@ -85,7 +85,7 @@ export const textGraphEdge = (format: string) => {
     router: { lost: `${format} holds no connector routers; connectors read back curved.`, unless: (v) => v === DEFAULT_DATA_ROUTER },
     endLabelPlacements: {
       lost: `${format} places end labels itself; their own placements were dropped.`,
-      unless: (v, e) => (!e.endLabels?.from || v.from === undefined) && (!e.endLabels?.to || v.to === undefined),
+      unless: (v: NonNullable<DataEdge['endLabelPlacements']>) => v.from === undefined && v.to === undefined,
     },
     labelPlacement: {
       lost: `${format} places a connector's label itself; labels' own places were dropped.`,
