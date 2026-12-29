@@ -3,6 +3,7 @@ import '@weasel-js/theme/fonts.css';
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Transport, type TransportProps } from '@weasel-js/ui/components/Transport';
+import { Timeline } from '@weasel-js/ui/components/Timeline';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 // A transport sized to its content beside a greedy scrub bar, as astv's labs
@@ -64,6 +65,34 @@ test('the scrub bar takes the slack of a transport given room', async () => {
   const thumb = getByRole('slider', { name: 'Position' });
   const scrub = [...transport.children].find((el) => el.contains(thumb)) as HTMLElement;
   expect(scrub.getBoundingClientRect().width).toBeGreaterThan(300);
+});
+
+test.each([240, 900])('fits the full transport within a %s px panel', async (width) => {
+  const { getByRole, container } = renderWithIcons(
+    <div style={{ width }}><Transport {...base} onSeek={() => {}} onReverseChange={() => {}} /></div>,
+  );
+  await document.fonts.ready;
+  const panel = container.firstElementChild as HTMLElement;
+  const transport = getByRole('switch', { name: 'Reverse' }).parentElement!;
+  const boxes = [...transport.children].map((child) => child.getBoundingClientRect());
+  expect(boxes.every((box) => box.right <= panel.getBoundingClientRect().right)).toBe(true);
+  expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+  if (width === 900) expect(boxes.every((box) => box.top < boxes[0]!.bottom && box.bottom > boxes[0]!.top)).toBe(true);
+});
+
+test('fits the transport beside the Timeline Graph switch in a narrow panel', async () => {
+  const { container, getByRole } = renderWithIcons(
+    <div style={{ width: 260 }}>
+      <Timeline tracks={[]} playhead={0} duration={1000} onChange={() => {}} onSeek={() => {}}
+        transport={{ ...base, onSeek: () => {}, onReverseChange: () => {} }} />
+    </div>,
+  );
+  await document.fonts.ready;
+  const edge = container.firstElementChild!.getBoundingClientRect().right;
+  const graph = getByRole('switch', { name: 'Graph mode' });
+  const transport = getByRole('switch', { name: 'Reverse' }).parentElement!;
+  expect(graph.getBoundingClientRect().right).toBeLessThanOrEqual(edge);
+  expect([...transport.children].every((child) => child.getBoundingClientRect().right <= graph.getBoundingClientRect().left)).toBe(true);
 });
 
 test('the transport keeps its width across rates of different lengths', async () => {
