@@ -16,7 +16,7 @@ import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portal
 import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
-import type { ComboBoxOption, RowSource } from '../listOption';
+import type { ComboBoxOption, RowSource, ListSelection } from '../listOption';
 import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
@@ -54,15 +54,23 @@ export type ComboBoxRACOwned =
   | 'children' | 'className' | 'items' | 'defaultItems' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
   | 'value' | 'defaultValue' | 'onChange' | 'selectionMode' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired';
 
+type ComboBoxSelection<T extends OptionKey> = ListSelection<T> & {
+  /**
+   * Fires when the user commits — Enter or Tab on the highlighted option, a
+   * click on one, or, when `allowsCustomValue` is set, Enter with no option
+   * highlighted, or Tab with none highlighted while the list is open. Those last
+   * two are text commits even when the text is an option's own label. Empty text
+   * commits nothing.
+   */
+  onCommit?: (commit: ComboBoxCommit<T>) => void;
+};
+
 /**
  * Props for {@link ComboBox}, on top of React Aria's `ComboBox` props, with
  * the selection key narrowed to the option value type.
  */
 export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<object>, ComboBoxRACOwned> & FieldSlotProps & FieldStateProps & HoldProps & {
   placeholder?: string;
-  selectedKey?: T | null;
-  defaultSelectedKey?: T;
-  onSelectionChange?: (key: T | null) => void;
   emptyLabel?: ReactNode;
   /** Shown in place of `emptyLabel` while `loadError` is set. */
   errorLabel?: ReactNode;
@@ -79,14 +87,6 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    * set the popover stays open on an empty collection, whatever the `filter` or `allowsEmptyCollection`.
    */
   loadError?: unknown | null;
-  /**
-   * Fires when the user commits — Enter or Tab on the highlighted option, a
-   * click on one, or, when `allowsCustomValue` is set, Enter with no option
-   * highlighted, or Tab with none highlighted while the list is open. Those last
-   * two are text commits even when the text is an option's own label. Empty text
-   * commits nothing.
-   */
-  onCommit?: (commit: ComboBoxCommit<T>) => void;
   /** Receives the text `<input>`, to move focus to it. */
   ref?: Ref<HTMLInputElement>;
   /**
@@ -97,7 +97,10 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
    */
   width?: 'fill' | 'fit';
   className?: string;
-} & RowSource<ComboBoxOption<T>> & OverlayPortalProps;
+} & OverlayPortalProps & (
+  | (Extract<RowSource<ComboBoxOption<T>>, { options: unknown }> & ComboBoxSelection<T>)
+  | (Extract<RowSource<ComboBoxOption<T>>, { options?: undefined }> & ComboBoxSelection<OptionKey>)
+);
 
 function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HTMLInputElement>) {
   const overlayMark = useOverlayMark();

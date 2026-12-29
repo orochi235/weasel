@@ -10379,6 +10379,9 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 1827 (2026-12-25): ComboBox and ColorField
 
+- 2026-12-29 (the ruling's direction, scour fix 2466): `ComboBox` and `Select` infer keys from
+  `options`. Explicit JSX rows allow string or number keys because JSX erases the row props. A typed item
+  factory would add a second way to write rows, so the existing children form exposes both key types.
 - 2026-12-29 (the ruling's direction, scour fix 2466): `ComboBox` with `filter="none"` defaults
   `allowsEmptyCollection` to true. An explicit false closes on empty results and hides `emptyLabel`.
   A load error still keeps the empty collection available to show its error.

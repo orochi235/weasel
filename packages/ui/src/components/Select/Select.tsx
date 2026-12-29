@@ -24,7 +24,7 @@ import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
 import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
-import type { ListOption, RowSource } from '../listOption';
+import type { ListOption, RowSource, ListSelection } from '../listOption';
 import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
@@ -69,11 +69,6 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
    *  and the trigger reads `Mixed` in place of `placeholder`. Given at all, even `false`, a `width='fit'` select
    *  keeps room for `Mixed`. */
   mixed?: boolean;
-  selectedKey?: T | null;
-  defaultSelectedKey?: T;
-  /** The key chosen, or the one a form's reset gives back: `defaultSelectedKey`, else the `selectedKey` at mount, else
-   *  `null` for a select that started blank. */
-  onSelectionChange?: (key: T | null) => void;
   /**
    * `'fill'` (the default) takes the width of whatever row the select sits in.
    * `'fit'` sizes the trigger to its widest option, so it neither swallows a
@@ -101,7 +96,10 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   /** Receives the trigger `<button>`, to move focus to it. */
   ref?: Ref<HTMLButtonElement>;
   className?: string;
-} & RowSource<ListOption<T> | SelectOptionGroup<T>> & TooltipFields & OverlayPortalProps;
+} & TooltipFields & OverlayPortalProps & (
+  | (Extract<RowSource<ListOption<T> | SelectOptionGroup<T>>, { options: unknown }> & ListSelection<T>)
+  | (Extract<RowSource<ListOption<T> | SelectOptionGroup<T>>, { options?: undefined }> & ListSelection<OptionKey>)
+);
 
 function SelectInner<T extends OptionKey>(props: SelectProps<T>, ref: Ref<HTMLButtonElement>) {
   const hold = useRacHold(props);
@@ -151,7 +149,11 @@ function SelectInner<T extends OptionKey>(props: SelectProps<T>, ref: Ref<HTMLBu
   const shut = held || racHeld.isDisabled === true;
   // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
   // whatever `isOpen` says; a shut select then drops the change with the rest.
-  const { drawnKey, onChange } = useSelectKey({ triggerRef, selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
+  const selection = { selectedKey, defaultSelectedKey, onSelectionChange } as ListSelection<T>;
+  const { drawnKey, onChange } = useSelectKey({
+    triggerRef, selectedKey: selection.selectedKey, defaultSelectedKey: selection.defaultSelectedKey,
+    onSelectionChange: selection.onSelectionChange, mixed, shut, pick,
+  });
   const opened = useSelectOpen({ open, defaultOpen, onOpenChange, shut });
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.

@@ -52,3 +52,10 @@ export type RowSource<O> =
     /** The rows, as items of the control's own kind. */
     children?: ReactNode;
   };
+
+/** A list's selected keys and the callback that receives them. */
+export interface ListSelection<T extends OptionKey> {
+  selectedKey?: T | null;
+  defaultSelectedKey?: T;
+  onSelectionChange?: (key: T | null) => void;
+}
