@@ -27,6 +27,7 @@ export interface KeptRules {
 
 interface Walk {
   doc: Document;
+  shadow: boolean;
   /** What the URLs of the sheet being read are relative to. */
   base: string;
   /** Marks the copies of what `selector` matches live, and answers what selects them with its specificity; undefined for none. */
@@ -108,7 +109,7 @@ function groupCss(rule: Rule, walk: Walk, scope: string | undefined): string {
   if (kind === 'media' && !mediaHolds(walk.doc, (rule as unknown as CSSMediaRule).media?.mediaText)) return '';
   if (kind === 'supports' && !supportsHolds(walk.doc, (rule as unknown as CSSSupportsRule).conditionText)) return '';
   // No element can be asked whether a selector matches within a scope, so the picture asks again.
-  const within = kind === 'scope' ? { ...walk, select: (selector: string) => selector } : walk;
+  const within = kind === 'scope' && !walk.shadow ? { ...walk, select: (selector: string) => selector } : walk;
   const body = rulesCss(rule.cssRules, within, scope);
   if (kind === 'media' || kind === 'supports') return body;
   // An empty layer still takes its place in the order.
@@ -163,6 +164,7 @@ export function keptRules(host: HTMLElement, copies: ReadonlyMap<Element, Elemen
     const marks = new Map<string, string | undefined>();
     const walk: Walk = {
       doc,
+      shadow: root instanceof ShadowRoot,
       base: doc.baseURI,
       vars,
       select(selector) {
