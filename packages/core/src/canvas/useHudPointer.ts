@@ -10,8 +10,8 @@ import { clientToWorld } from 'core/viewport/clientToWorld';
 import { useElementEffect } from '../input/useElementEffect';
 
 /** Where the pointer is, for a HUD; `world` is null while there is no canvas or view to convert through, a transform
- *  flattens the canvas, or a `clientToWorld` override maps nothing at the point. `inCanvas` is whether the point is in
- *  the canvas's layout box, whether or not it has a world point. */
+ *  flattens the canvas under the default conversion, or a `clientToWorld` override maps nothing at the point.
+ *  `inCanvas` reports whether the point is in the canvas's layout box independently of its world point. */
 export interface HudPointer {
   client: { x: number; y: number };
   world: { x: number; y: number } | null;
@@ -80,9 +80,7 @@ function pointerAt(
   const box = contentBoxOf(canvas);
   const local = clientToCanvasRect(box, client.x, client.y);
   const world = toWorld ? toWorld(client.x, client.y) : clientToWorld(client.x, client.y, box, view);
-  if (!local) return { client, world: null, inCanvas: false };
-  const [lx, ly] = local;
-  const inCanvas = lx >= 0 && lx <= box.width && ly >= 0 && ly <= box.height;
+  const inCanvas = local !== null && local[0] >= 0 && local[0] <= box.width && local[1] >= 0 && local[1] <= box.height;
   return { client, world: world ? { x: world[0], y: world[1] } : null, inCanvas };
 }
 

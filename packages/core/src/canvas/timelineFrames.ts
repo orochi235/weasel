@@ -65,6 +65,50 @@ export function timelineFrameTimes(from: number, to: number, fps: number, includ
   return times;
 }
 
+interface PlaybackBorrow {
+  holders: number;
+  toStart(): void;
+  resume(): void;
+}
+
+const playbackBorrows = new WeakMap<SteppedTimeline, PlaybackBorrow>();
+
+function borrowPlayback(timeline: SteppedTimeline): PlaybackBorrow {
+  const active = playbackBorrows.get(timeline);
+  if (active) {
+    active.holders++;
+    return active;
+  }
+  const at = timeline.time();
+  const loop = timeline.loop?.();
+  const wasPaused = timeline.isPaused();
+  const resume = (): void => { if (!wasPaused) timeline.resume(); };
+  try {
+    timeline.pause();
+    const restore = timeline.checkpoint?.();
+    const toStart = restore ?? (() => {
+      if (loop !== undefined) timeline.setLoop?.(loop);
+      timeline.seek(at);
+    });
+    const borrow = { holders: 1, toStart, resume };
+    playbackBorrows.set(timeline, borrow);
+    return borrow;
+  } catch (error) {
+    resume();
+    throw error;
+  }
+}
+
+function releasePlayback(timeline: SteppedTimeline, borrow: PlaybackBorrow): void {
+  if (--borrow.holders !== 0) return;
+  playbackBorrows.delete(timeline);
+  try {
+    borrow.toStart();
+  } finally {
+    borrow.resume();
+  }
+}
+
 /**
  * Render a timeline span frame by frame: pause it, `seek` to each frame's playhead in order, and
  * render through a raster session, yielding each frame as it is made. The timeline is put back
@@ -87,18 +131,14 @@ export async function* renderTimelineFrames<TData, TLayer extends string, TPose>
   const { timeline, signal } = opts;
   const times = timelineFrameTimes(opts.from ?? 0, opts.to ?? timeline.duration(), opts.fps, opts.includeEnd);
   signal?.throwIfAborted();
-  const wasAt = timeline.time();
-  const wasPaused = timeline.isPaused();
-  const wasLoop = timeline.loop?.();
   const session = opts.session ?? createRasterSession(opts.sessionOptions);
-  timeline.pause();
-  const restore = timeline.checkpoint?.();
+  let borrow: PlaybackBorrow | undefined;
   try {
+    borrow = borrowPlayback(timeline);
     for (let index = 0; index < times.length; index++) {
       signal?.throwIfAborted();
       const time = times[index]!;
-      // From the lap the run began in, so a time past `duration` lands where it would from there.
-      if (index > 0) restore?.();
+      borrow.toStart();
       timeline.seek(time);
       const args = typeof opts.render === 'function' ? opts.render({ index, time }) : opts.render;
       const image = session.render(args);
@@ -106,12 +146,10 @@ export async function* renderTimelineFrames<TData, TLayer extends string, TPose>
       yield { index, time, image };
     }
   } finally {
-    if (!opts.session) session.dispose();
-    if (restore) restore();
-    else {
-      if (wasLoop !== undefined) timeline.setLoop?.(wasLoop);
-      timeline.seek(wasAt);
+    try {
+      if (borrow) releasePlayback(timeline, borrow);
+    } finally {
+      if (!opts.session) session.dispose();
     }
-    if (!wasPaused) timeline.resume();
   }
 }

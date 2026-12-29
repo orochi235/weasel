@@ -16,10 +16,9 @@ import { NO_LAYER_VISIBILITY, type LayerGate } from './useExtraLayers';
 import { ViewSnap } from './viewSnap';
 import type { WorkerStack } from './renderWorker/useWorkerStack';
 import type { CanvasWorkerSurface } from './renderWorker/workerStack';
-import { onDemand } from './onDemand';
 import { useIdReaders, type IdFrame } from './useIdReaders';
 import { frameTileHost } from './tileHosts';
-import { idReadHelpers, idReadLayers } from './idReadFrame';
+import { lazyIdCommands } from './idReadFrame';
 import type { FrameLoop } from './useFrameLoop';
 
 /** What a frame's paint reads that a React render owns. */
@@ -109,7 +108,10 @@ export function useCanvasPaint(
       flattenTolerance: paintFlattenTolerance,
       layerGroups: groups, shaders: paintShaders, retain, imageMinification, tileBudget,
     } = inputsRef.current;
-    if (w === 0 || h === 0) return false;
+    if (w === 0 || h === 0) {
+      lastFrameRef.current = null;
+      return false;
+    }
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
@@ -165,12 +167,9 @@ export function useCanvasPaint(
       if (tiles) {
         // Built on the first id read rather than at every paint, so a fully tiled frame walks no scene; the read
         // brings the frame up to date first (`useIdReaders`), so this frame's inputs are still the ones painted.
-        let built = false;
-        const build = onDemand(() => {
-          built = true;
-          return drawLayers(idReadLayers(paintLayers), idReadHelpers(helpers), vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups);
-        });
-        lastFrameRef.current = { renderer, view, commands: build, built: () => built };
+        lastFrameRef.current = {
+          renderer, view, ...lazyIdCommands(paintLayers, helpers, vis ?? NO_LAYER_VISIBILITY, order, view, dims, groups),
+        };
       } else {
         lastFrameRef.current = { renderer, view, commands: () => commands, built: () => true };
       }

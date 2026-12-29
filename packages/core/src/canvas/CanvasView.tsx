@@ -14,7 +14,8 @@ import { createViewportLayer } from 'domains/viewports/viewportLayer';
 import { NO_SELECTION } from 'core/selection/viewerSelection';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { useViewHelpers } from './useViewHelpers';
+import { useViewHelpers, type CanvasViewHelpers } from './useViewHelpers';
+import { viewEnvelope } from './drawEnvelope';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
 import { useViewPicking } from './useViewPicking';
@@ -31,7 +32,6 @@ import {
   AddedViewRegistrationContext, useOptionalViewRegistry,
   UNMEASURED_DIMS,
   type ViewRegistration,
-  type ViewRegistry,
 } from './viewRegistry';
 
 /** What a view builds its helpers from outside a surface: nothing but the
@@ -68,26 +68,23 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
 
 /** The viewport node that paints a view: what it draws, through its camera, in its rect. */
 function viewLayer({
-  id, label, parent, shape, background, registry, drawnLayers, layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
+  id, label, parent, shape, background, paintedStack, cameraAt, rectAt, frameIn, helpersRef,
 }: {
   id: string;
   label: string | undefined;
   parent: string | undefined;
   shape: ViewShape | undefined;
   background: CanvasViewProps['background'];
-  registry: ViewRegistry | null;
-  drawnLayers: () => readonly RenderLayer<unknown>[];
-  layerVisibility: () => CanvasViewProps['layerVisibility'];
+  paintedStack: () => readonly RenderLayer<unknown>[];
   cameraAt: (outer: View, dims: Dims) => View;
   rectAt: (outer: View, dims: Dims) => ViewRect;
   frameIn: (outer: View, dims: Dims) => { clip?: ViewRect; within?: readonly ViewRect[] } | null;
-  helpersRef: { readonly current: object };
+  helpersRef: { readonly current: CanvasViewHelpers<unknown> };
 }) {
   return createViewportLayer<unknown, unknown>({
     id,
     label: label ?? id,
-    source: () => [...drawnLayers(), ...(registry?.markerLayers(id) ?? [])],
-    layerVisibility,
+    source: paintedStack,
     view: cameraAt,
     bounds: (outer, dims) => rectAt(outer, dims),
     ...(shape !== undefined ? { shape } : {}),
@@ -98,9 +95,9 @@ function viewLayer({
     // The surface half of the envelope passes through; the view half is
     // this view's, so its layers paint its chrome rather than the
     // surface's.
-    data: (outer) => ({ ...(outer as object), ...helpersRef.current, viewId: id }),
+    data: (outer) => viewEnvelope(outer, helpersRef.current, id),
     ...(background !== undefined ? { background } : {}),
-  });
+  }, true);
 }
 
 /**
@@ -134,7 +131,7 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   const {
-    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerGate, layerRank, selectionNow,
+    frameIn, rectAt, derivedAt, drawnLayers, paintedStack, layerIsPainted, layerGate, layerRank, selectionNow,
   } = useViewNesting(registry, live);
 
   /** The rect for the surface's current frame — what a client point and a
@@ -146,7 +143,7 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const {
     getView: camera, setView, setViewFromInput, subscribeView,
-    adoptControlled, announceControlled, clearSubscribers, held, aim, setAim, canSetAim, cameraAt,
+    adoptControlled, announceControlled, clearSubscribers, held, aim, setAim, canSetAim, cameraAt, reclamp,
   } = useViewAim({ props, id, registry, derivedAt, rectAt, rectNow });
   useInsertionEffect(adoptControlled);
   useLayoutEffect(announceControlled);
@@ -178,9 +175,9 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
-  const layerVisibilityNow = useCallback(() => live.current.layerVisibility, [live]);
+  const stackNow = useCallback(() => paintedStack(id), [paintedStack, id]);
   const { affordanceAt, classifyTarget, nodeAtPoint } = useViewPicking({
-    id, registry, inputs, camera, rectNow, drawnLayers, layerVisibility: layerVisibilityNow, layerGate, selectionNow, helpersRef, depRegistryRef,
+    id, registry, inputs, camera, rectNow, paintedStack: stackNow, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
   const dispatchDeps = useViewDispatchDeps({
@@ -196,11 +193,12 @@ export function CanvasView(props: CanvasViewProps): null {
     paint,
     held,
     followsView: () => live.current.follows !== undefined,
+    reclamp,
     aim,
     setAim,
     canSetAim,
     layer: viewLayer({
-      id, label, parent, shape, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
+      id, label, parent, shape, background, paintedStack: stackNow, cameraAt, rectAt, frameIn, helpersRef,
     }),
     ...layerGate,
     drawnLayers,
@@ -217,9 +215,9 @@ export function CanvasView(props: CanvasViewProps): null {
       // another.
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
-  }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
-       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
-       layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
+  }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt, reclamp,
+       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
+       layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps]);
 
   // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.
   const owner = useRef<object>({}).current;

@@ -5,6 +5,7 @@ import type { ViewRegistration } from './viewRegistry';
 interface Claim {
   reg: ViewRegistration;
   owner: object;
+  ticket: number;
 }
 
 /**
@@ -18,7 +19,7 @@ interface Claim {
  */
 export function createViewIdClaims(entries: {
   get: (id: string) => ViewRegistration | undefined;
-  add: (reg: ViewRegistration) => void;
+  add: (reg: ViewRegistration, owner: object) => void;
   /** Whether `reg` was registered. */
   remove: (reg: ViewRegistration) => boolean;
   changed: () => void;
@@ -26,46 +27,42 @@ export function createViewIdClaims(entries: {
   const { get, add, remove, changed } = entries;
   /** Views skipped for an id another view holds, in the order they arrived. */
   const waiting: Claim[] = [];
-  /** Who holds each held registration. */
-  const owners = new Map<ViewRegistration, object>();
-  /** Per id handed on this task: the owner that let it go, and the waiter promoted to it. */
   const handoffs = new Map<string, { from: object; promoted: Claim }>();
-  /** Where each waiting owner that released its registration this task stood in the queue. */
-  const vacated = new Map<object, number>();
-  const take = (claim: Claim): void => {
-    owners.set(claim.reg, claim.owner);
-    add(claim.reg);
+  const vacated = new Map<object, Claim>();
+  let nextTicket = 0;
+  const enqueue = (claim: Claim): void => {
+    const at = waiting.findIndex((other) => other.ticket > claim.ticket);
+    waiting.splice(at < 0 ? waiting.length : at, 0, claim);
   };
+  const take = ({ reg, owner }: Claim): void => { add(reg, owner); };
   return (reg, owner) => {
+    const previous = vacated.get(owner);
+    const rebuilding = previous?.reg.id === reg.id;
+    const claim = { reg, owner, ticket: rebuilding ? previous.ticket : nextTicket++ };
+    vacated.delete(owner);
     const holder = get(reg.id);
     const handoff = handoffs.get(reg.id);
     if (holder && handoff && handoff.promoted.reg === holder && handoff.from === owner) {
       // The former holder rebuilding: it takes the id back, and the promoted view returns to the front.
       handoffs.delete(reg.id);
       remove(holder);
-      owners.delete(holder);
-      waiting.unshift(handoff.promoted);
-      take({ reg, owner });
+      enqueue(handoff.promoted);
+      take(claim);
     } else if (holder && holder !== reg) {
-      const at = vacated.get(owner);
-      if (at === undefined) {
+      if (!rebuilding) {
         console.error(`[weasel] <CanvasView id="${reg.id}">: another view on this canvas already has that id, so this one is skipped until that view goes away. View ids are unique per canvas; rename one.`);
-        waiting.push({ reg, owner });
-      } else {
-        vacated.delete(owner);
-        waiting.splice(at, 0, { reg, owner });
       }
-    } else take({ reg, owner });
+      enqueue(claim);
+    } else take(claim);
     return () => {
       const at = waiting.findIndex((c) => c.reg === reg);
       if (at >= 0) {
         waiting.splice(at, 1);
-        vacated.set(owner, at);
-        queueMicrotask(() => { if (vacated.get(owner) === at) vacated.delete(owner); });
+        vacated.set(owner, claim);
+        queueMicrotask(() => { if (vacated.get(owner) === claim) vacated.delete(owner); });
         return;
       }
       if (!remove(reg)) return;
-      owners.delete(reg);
       const next = waiting.findIndex((c) => c.reg.id === reg.id);
       if (next < 0) { changed(); return; }
       const promoted = waiting.splice(next, 1)[0]!;

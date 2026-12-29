@@ -24,11 +24,7 @@ export interface ExtraLayers {
   /** Bumped on every registration and removal, so a memo reading `extrasRef` re-runs. */
   extrasVersion: number;
   registerLayer(layer: RenderLayer<unknown>): () => void;
-  /** Those of `layers` the surface paints, in the order it paints them. */
-  painted(layers: readonly RenderLayer<unknown>[]): RenderLayer<unknown>[];
-  /** Registered layers the surface paints, in the order it paints them: over `view`, the layer of a view it
-   *  paints, when one is given. */
-  paintedExtras(view?: RenderLayer<unknown>): RenderLayer<unknown>[];
+  painted(): readonly RenderLayer<unknown>[];
   /** Whether `layer` is registered and among those the surface paints. */
   isLayerPainted(layer: RenderLayer<unknown>): boolean;
   hitTestExtrasIn: HitTestExtrasIn;
@@ -41,6 +37,7 @@ export interface ExtraLayers {
 export function useExtraLayers(
   gateRef: { readonly current: LayerGate },
   slotLayersRef: { readonly current: readonly RenderLayer<unknown>[] },
+  compose: (extras: ReadonlySet<RenderLayer<unknown>>) => readonly RenderLayer<unknown>[],
 ): ExtraLayers {
   const [extrasVersion, setExtrasVersion] = useState(0);
   const extrasRef = useRef<Set<RenderLayer<unknown>>>(new Set());
@@ -67,41 +64,32 @@ export function useExtraLayers(
     };
   }, []);
 
-  const painted = useCallback((layers: readonly RenderLayer<unknown>[]): RenderLayer<unknown>[] => {
+  const painted = useCallback((): RenderLayer<unknown>[] => {
     const gate = gateRef.current;
-    return paintedLayers(layers, gate.layerVisibility ?? NO_LAYER_VISIBILITY, gate.layerOrder);
-  }, [gateRef]);
-
-  const paintedExtras = useCallback((view?: RenderLayer<unknown>): RenderLayer<unknown>[] => {
-    if (!view) return painted([...extrasRef.current]);
-    const stack = painted([view, ...extrasRef.current]);
-    return stack.slice(stack.indexOf(view) + 1);
-  }, [painted]);
+    return paintedLayers(compose(extrasRef.current), gate.layerVisibility ?? NO_LAYER_VISIBILITY, gate.layerOrder);
+  }, [compose, gateRef]);
 
   // Asked of the whole stack by identity: under a `layerOrder`, one of several layers sharing an id paints.
   const isLayerPainted = useCallback((layer: RenderLayer<unknown>): boolean => (
-    extrasRef.current.has(layer) && painted([...slotLayersRef.current, ...extrasRef.current]).includes(layer)
-  ), [painted, slotLayersRef]);
+    extrasRef.current.has(layer) && painted().includes(layer)
+  ), [painted]);
 
   // Registered layers paint above every slot unless `layerOrder` says otherwise;
   // the topmost painted gets first refusal. `<SceneCanvas>` folds this into its
   // `affordanceAt` thunk; Canvas has the layers but not the dispatcher.
   const hitTestExtrasIn = useCallback<HitTestExtrasIn>((worldX, worldY, view, dims, data, only) => {
-    const own = [...slotLayersRef.current, ...extrasRef.current];
+    const own = new Set([...slotLayersRef.current, ...extrasRef.current]);
     const gate = gateRef.current;
-    // `only` is the asker's own stack, already gated and ordered by its settings.
-    const painted = only
-      ? only.filter((layer) => own.includes(layer))
-      : paintedLayers(own, gate.layerVisibility ?? NO_LAYER_VISIBILITY, gate.layerOrder);
+    const stack = only ?? painted();
     const isVisible = isVisibleFrom(data) ?? gate.getIsVisible?.() ?? alwaysVisible;
-    for (let i = painted.length - 1; i >= 0; i--) {
-      const layer = painted[i]!;
-      if (!layer.hitTest) continue;
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const layer = stack[i]!;
+      if (!layer.hitTest || !own.has(layer)) continue;
       const hit = layer.hitTest(worldX, worldY, data, view, dims, isVisible);
       if (hit) return { layerId: layer.id, hit };
     }
     return null;
-  }, [gateRef, slotLayersRef]);
+  }, [gateRef, slotLayersRef, painted]);
 
   const pressIn = useCallback<SurfaceHandle['pressIn']>((worldX, worldY, view, dims, data, stack, marker) => {
     const own = new Set([...slotLayersRef.current, ...extrasRef.current]);
@@ -120,5 +108,5 @@ export function useExtraLayers(
     return null;
   }, [gateRef, slotLayersRef]);
 
-  return { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, isLayerPainted, hitTestExtrasIn, pressIn };
+  return { extrasRef, extrasVersion, registerLayer, painted, isLayerPainted, hitTestExtrasIn, pressIn };
 }

@@ -7,6 +7,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, act, cleanup } from '@testing-library/react';
+import { idFramesReadable } from './useIdReaders';
 import { useFrameLoop } from './useFrameLoop';
 import type { FrameLoop } from './useFrameLoop';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
@@ -167,6 +168,18 @@ describe('useFrameLoop — before-paint subscribers', () => {
     expect(order).toEqual(['before', 'paint', 'after']);
     expect(times[0]).toBeTypeOf('number');
     expect(times[1]).toBe(times[0]);
+  });
+
+  it('declines unbuilt id replay during before-paint callbacks with content pending', () => {
+    const loopRef = { current: null as FrameLoop | null };
+    const read = vi.fn();
+    render(<Host loopRef={loopRef} paint={() => true} syncPaint />);
+    const loop = loopRef.current!;
+    const off = loop.subscribeBeforePaint(() => read(idFramesReadable([{ built: () => false }], loop)));
+    act(() => { loop.requestRedraw(); });
+    off();
+    expect(read).toHaveBeenCalledWith(false);
+    expect(loop.contentPending()).toBe(false);
   });
 
   it('hands a sync paint the current time', () => {

@@ -179,9 +179,12 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   const clampedForRef = useRef<string | null>(null);
   const reclamp = useCallback(() => {
     const { viewBounds: bounds, dims: size } = live.current;
+    if (!bounds || typeof bounds === 'function' || !writable()) {
+      clampedForRef.current = null;
+      return;
+    }
     const dims = size();
-    // An unmeasured canvas shows nothing to hold inside anything.
-    if (!bounds || typeof bounds === 'function' || !(dims.width > 0 && dims.height > 0)) {
+    if (!(dims.width > 0 && dims.height > 0)) {
       clampedForRef.current = null;
       return;
     }
@@ -189,8 +192,6 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     const key = `${dims.width},${dims.height},${bounds.x},${bounds.y},${bounds.width},${bounds.height},${bounds.rotation ?? 0},${String(bounds.transform ?? '')}`;
     if (key === clampedForRef.current) return;
     clampedForRef.current = key;
-    // A controlled or derived camera is moved only through its handler; with none, nothing can move it.
-    if (!writable()) return;
     const view = getView();
     if (!sameView(clampView(view, bounds, dims), view)) write(view, false);
   }, [live, getView, write, writable]);

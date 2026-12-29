@@ -50,10 +50,16 @@ export function useCanvasHandle(
     getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
   } = api;
   const readIdsRef = useRef<IdReaders>(NO_READERS);
-  const readIds = useCallback<CanvasExtensionApi['readIds']>(
-    (rect, options) => (worker ? worker.readIds(rect, options) : readIdsRef.current.readIds(rect, options)), [worker]);
+  const hasArea = useCallback(() => {
+    const { width, height } = dimsRef.current;
+    return width > 0 && height > 0;
+  }, [dimsRef]);
+  const readIds = useCallback<CanvasExtensionApi['readIds']>((rect, options) => {
+    if (!hasArea()) return Promise.resolve(null);
+    return worker ? worker.readIds(rect, options) : readIdsRef.current.readIds(rect, options);
+  }, [worker, hasArea]);
   const readIdsSync = useCallback<CanvasExtensionApi['readIdsSync']>(
-    (rect, options) => (worker ? null : readIdsRef.current.readIdsSync(rect, options)), [worker]);
+    (rect, options) => (worker || !hasArea() ? null : readIdsRef.current.readIdsSync(rect, options)), [worker, hasArea]);
   const pickAt = useCallback<CanvasExtensionApi['pickAt']>(
     async (x, y, options) => {
       const ids = await readIds({ x, y, width: 0, height: 0 }, options);
