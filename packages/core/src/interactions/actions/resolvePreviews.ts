@@ -11,6 +11,8 @@
  */
 
 import type { GesturePreviewSource } from '../../canvas/gestureBounds';
+import { previewDataAsShown } from '../../canvas/previewData';
+import { nodeAsShown } from '../../core/scene/nodeAsShown';
 import { previewLookup } from '../../canvas/previewLookup';
 import type { ProposedNode } from '@weasel-js/routing';
 import type { Node, NodeId, Scene } from '../../core/scene/types';
@@ -94,7 +96,10 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
     for (const id of previewing) if (!removed(id)) ids.add(id);
   }
   if (ids.size === 0 && adds === null) return [];
-  const previewed = previewLookup(list);
+  const previewed = previewLookup(list, (source, id) => {
+    const value = source.previewData?.(id);
+    return value === undefined ? undefined : previewDataAsShown(scene, source, asNodeId(id), value);
+  });
 
   const opaque = new Set<string>();
   for (const source of list) {
@@ -135,7 +140,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
       id: asNodeId(id),
       node,
       pose: composeWorldPose(shown, id, composition.compose),
-      data: data !== undefined ? data : node.data,
+      data: data !== undefined ? data : added ? node.data : nodeAsShown(scene.overrides, node).data,
       opaque: isOpaque,
       added,
       children,

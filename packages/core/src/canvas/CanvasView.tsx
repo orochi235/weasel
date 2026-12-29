@@ -155,7 +155,7 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef);
 
-  const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera);
+  const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera, inputs?.scene);
   const inputsRef = useLatest(inputs);
   const { boundsOf, boundsOfPose } = useCameraBounds(inputs, camera);
 
