@@ -47,7 +47,7 @@ export interface TransportProps extends HoldProps {
   /** Which two times the readout shows. Default `'absolute'`. */
   timeReadout?: TimeReadout;
   /** The whole readout's text, in place of `timeReadout`'s. The readout's cell is sized from it read at
-   *  `start`, at the end, and at every tenth of the duration between, and never shrinks while mounted, so a reading
+   *  `start` and, for finite timelines, at the end and every tenth of the duration between, and never shrinks while mounted, so a reading
    *  wider than all of those widens the row the first time it shows. */
   formatTime?: (time: PlayheadTime) => string;
 }
@@ -76,7 +76,7 @@ function spokenPosition(time: PlayheadTime, timeReadout: TimeReadout, formatTime
 }
 
 /** The playhead, as `timeReadout` or `formatTime` reads it, in a cell as wide as the widest of its
- *  readings at `start`, at the end, and at a spread of points between, and of those it has shown since mounting. */
+ *  readings at `start` and, for finite timelines, at the end and a spread of points between, and of those it has shown since mounting. */
 export function PlayheadReadout({
   playhead,
   duration,
