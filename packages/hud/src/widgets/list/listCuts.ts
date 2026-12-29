@@ -222,7 +222,7 @@ export function createListCuts(
     },
     rebase() {
       const f = holds.slot('focused');
-      if (f === null || !places().some((p) => p.slot === f)) holds.hold('focused', null);
+      if (f === null || !cutPlacesIn(ids(), owner, rules).some((p) => p.slot === f)) holds.hold('focused', null);
     },
     sync,
     pointer(evt) {

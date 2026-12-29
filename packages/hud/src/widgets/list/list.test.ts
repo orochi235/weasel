@@ -25,6 +25,20 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('keeps cut focus when the owner removes the drag preview destination', () => {
+    const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows: more, cuts: ['b'], onCutsChange: vi.fn() });
+    const layout = measureRowList(
+      { rows: more, cuts: { names: ['b'], editable: true } }, exactly(200, 400), hudMeasureEnv(ctx),
+    ).layout;
+    l.onFocusChange!(true);
+    l.onPointer({ type: 'down', x: 10, y: layout.cuts[0]!.rect.y + 2, native: null });
+    l.onPointer({ type: 'move', x: 10, y: layout.rows[3]!.rect.y + 2, native: null });
+    l.setRows(more.filter((r) => r.id !== 'd'));
+    expect(l.accessibleTree!.read().children!.flatMap((n) => n.children ?? [])
+      .flatMap((n) => n.children ?? []).find((n) => n.role === 'separator')?.active).toBe(true);
+  });
+
   it('switches to pointer focus styling when pressing a cut after keyboard navigation', () => {
     const opts = { id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['b'], onCutsChange: vi.fn() };
     const bar = measureRowList(
