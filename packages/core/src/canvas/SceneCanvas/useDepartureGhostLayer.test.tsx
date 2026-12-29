@@ -70,8 +70,9 @@ describe('useDepartureGhostLayer', () => {
     const { result } = renderHook(() => useDepartureGhostLayer({ scene, sceneSlot: { drawOne }, departures: departing(leaving) }));
     scene.remove(child);
     scene.setPose(parent, at(30));
-    scene.remove(parent);
     scene.setPose(outer, at(200));
+    scene.remove(parent);
+    scene.setPose(outer, at(300));
     scene.remove(outer);
     expect(rectsIn(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([234]);
     off();

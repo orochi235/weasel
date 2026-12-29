@@ -88,6 +88,7 @@ function heldThrough<TData, TLayer extends string, TPose>(
     const { node, pose } = reading;
     const world: TPose = frame === null ? pose : compose(frame, pose);
     if (framed && definesFrame(node)) frame = reading.scroll && scroll ? scroll(world, reading.scroll) : world;
+    if (!node.copiesFromPose) continue;
     const copies = ownCopiesOf(node, drawnPose ? drawnPose(node, world) : world);
     if (copies.length > 0) levels.push({ container: node.id, layer: node.layer, copies });
   }
@@ -133,10 +134,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
   const { scene, departures, capture = true } = args;
   type N = Node<TData, TLayer, TPose>;
 
-  const placements = useMemo(() => ({
-    held: new WeakMap<object, Held<N, TPose>>(),
-    gone: new WeakMap<object, Map<NodeId, RemovedNode<TPose, N>>>(),
-  }), []);
+  const placed = useMemo(() => new WeakMap<object, Held<N, TPose>>(), []);
   useEffect(() => {
     if (!capture) return;
     return scene.onPoseWrite((_writes, removals) => {
@@ -145,24 +143,15 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
       const removed = removedById(removals);
       const tracking = new Set([...removals, ...departures.shown().map(({ removal }) => removal)]);
       for (const removal of tracking) {
-        if (removal.parent === null) continue;
-        const gone = placements.gone.get(removal) ?? new Map<NodeId, RemovedNode<TPose, N>>();
-        for (let id: NodeId | null = removal.parent; id !== null;) {
-          const goneNow = removed.get(id);
-          if (goneNow) gone.set(id, goneNow);
-          const node: N | undefined = scene.get(id) ?? gone.get(id)?.node;
-          id = node?.parent ?? null;
-        }
-        if (gone.size > 0) placements.gone.set(removal, gone);
-        if (scene.get(removal.parent) || gone.has(removal.parent)) {
-          placements.held.set(removal, heldThrough(scene, removal.parent, gone, slot && !isCustomEntry(slot) ? slot.drawnPose : undefined));
-        }
+        const parent = removal.parent;
+        if (parent === null || (!scene.get(parent) && !removed.has(parent))) continue;
+        const drawnPose = slot && !isCustomEntry(slot) ? slot.drawnPose : undefined;
+        placed.set(removal, heldThrough(scene, parent, removed, drawnPose));
       }
     });
-  }, [scene, departures, capture, placements, slotRef]);
+  }, [scene, departures, capture, placed, slotRef]);
 
   return useMemo<RenderLayer<unknown>>(() => {
-    const placed = placements.held;
     return {
       id: 'departure-ghost',
       label: 'Departing nodes',
@@ -199,5 +188,5 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         }));
       },
     };
-  }, [departures, placements, sceneRef, slotRef]);
+  }, [departures, placed, sceneRef, slotRef]);
 }
