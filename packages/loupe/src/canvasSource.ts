@@ -67,8 +67,8 @@ export interface CanvasSource {
   pixel(p: LoupePoint): Uint8ClampedArray | null;
   /** Start reading. While any reader holds the source, `capture` copies;
    *  returns the release. A captured source has no frame while nobody holds
-   *  it, so anything reading one — a {@link canvasPixelSource} included —
-   *  holds it for as long as it reads. */
+   *  it. Hold the source explicitly for as long as it is read, including when
+   *  reading through a {@link canvasPixelSource}. */
   retain(): () => void;
   /** Run `fn` after each capture lands; returns an unsubscribe. */
   subscribeFrame(fn: () => void): () => void;
