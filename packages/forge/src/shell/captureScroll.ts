@@ -116,7 +116,7 @@ export function keepScroll(el: Element, out: Element, children: Children): Eleme
   content.append(...out.childNodes);
   const { left, top } = keepScrollbars(el, outer, style);
   writeAll(content, { margin: `${top + y}px ${el.offsetWidth - el.clientWidth - el.clientLeft - (parseFloat(style.borderRightWidth) || 0) - x}px ${-y}px ${left + x}px` });
-  out.prepend(content);
+  out.append(content);
   keepPositionedBy(el, children, true);
   return content;
 }

@@ -68,7 +68,7 @@ export function keepScrollbars(el: HTMLElement, out: HTMLElement, style: CSSStyl
   if (!across && !down) return { left, top };
   const layer = out.ownerDocument.createElement('fg-scroll-bars');
   layer.setAttribute(FLAT, '');
-  writeAll(layer, { display: 'block', position: 'relative', width: '0', height: '0', direction: 'ltr', 'pointer-events': 'none' });
+  writeAll(layer, { display: 'block', position: 'relative', width: '0', height: '0', 'margin-left': '0', 'margin-right': 'auto', direction: 'ltr', 'pointer-events': 'none' });
   const [thumb = 'GrayText', track = 'Canvas'] = style.getPropertyValue('scrollbar-color').match(/[a-z]+\([^)]*\)|[^\s]+/gi)
     ?.filter((color) => color !== 'auto') ?? [];
   const rtl = style.direction === 'rtl';
