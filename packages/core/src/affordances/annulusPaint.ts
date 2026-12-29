@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/renderer';
+import { DEFAULT_FLATTEN_TOLERANCE_PX, type DrawCommand } from '@weasel-js/renderer';
 import type { CommandFill, CommandStroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, lerp } from '@weasel-js/geom';
 import type { AnnulusRegionShape } from './types';
@@ -35,9 +35,14 @@ export function annulusCommands(
     t: shape.innerY,
     b: shape.innerY + shape.innerHeight,
   };
+  const [sx, sy] = toScreen(cx, cy);
+  const [ux, uy] = toScreen(cx + rx, cy);
+  const [vx, vy] = toScreen(cx, cy + ry);
+  const radius = Math.hypot(ux - sx, uy - sy, vx - sx, vy - sy);
+  const count = Math.max(ELLIPSE_SAMPLES, Math.ceil(Math.PI * Math.sqrt(radius / (2 * DEFAULT_FLATTEN_TOLERANCE_PX))));
   const ellipse: Pt[] = [];
-  for (let i = 0; i < ELLIPSE_SAMPLES; i++) {
-    const a = (2 * Math.PI * i) / ELLIPSE_SAMPLES;
+  for (let i = 0; i < count; i++) {
+    const a = (2 * Math.PI * i) / count;
     ellipse.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
   }
   const out: DrawCommand[] = [];
