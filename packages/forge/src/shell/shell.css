@@ -141,7 +141,8 @@
   text-transform: uppercase;
 }
 
-.fg-fault__message {
+.fg-fault__message,
+.fg-action-fault__message {
   margin: 0;
   white-space: pre-wrap;
 }

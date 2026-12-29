@@ -229,6 +229,19 @@ export function FrameView(props: FrameViewProps) {
     <div ref={hostRef} className="fg-frame-host" data-fg-host={copy?.id ?? trialId ?? undefined} data-fg-copy={copy ? '' : undefined}>
       {/* The frame is placed here by hand: a pooled one arrives already loaded, and React would reload it. */}
       <div ref={slotRef} className="fg-frame-slot" />
+      <FrameNotices fault={fault} actionFault={actionFault} dismiss={() => link.current && showActionFault(link.current, null)} />
+      {copy ? null : (
+        <LiveFrameCopies trialId={trialId} trialConfig={trialCtx.config}>
+          {(lensCopy) => <FrameView {...props} copy={lensCopy} />}
+        </LiveFrameCopies>
+      )}
+    </div>
+  );
+}
+
+function FrameNotices({ fault, actionFault, dismiss }: { fault: Fault | null; actionFault: string | null; dismiss: () => void }) {
+  return (
+    <>
       {fault ? (
         <div className="fg-fault" role="alert">
           {fault.phase ? <span className="fg-fault__phase">{fault.phase}</span> : null}
@@ -237,16 +250,11 @@ export function FrameView(props: FrameViewProps) {
       ) : null}
       {actionFault !== null ? (
         <div className="fg-action-fault">
-          <p className="fg-fault__message" role="alert">{actionFault}</p>
-          <button type="button" onClick={() => link.current && showActionFault(link.current, null)}>Dismiss</button>
+          <p className="fg-action-fault__message" role="alert">{actionFault}</p>
+          <button type="button" onClick={dismiss}>Dismiss</button>
         </div>
       ) : null}
-      {copy ? null : (
-        <LiveFrameCopies trialId={trialId} trialConfig={trialCtx.config}>
-          {(lensCopy) => <FrameView {...props} copy={lensCopy} />}
-        </LiveFrameCopies>
-      )}
-    </div>
+    </>
   );
 }
 

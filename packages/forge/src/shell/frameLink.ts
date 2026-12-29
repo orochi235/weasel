@@ -7,13 +7,12 @@ import {
   PORT_HANDOFF,
   type PortHandoff,
   PROTOCOL_VERSION,
-  stableStringify,
   type ToFrame,
 } from '../protocol/messages';
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
-import { changedOverrides } from './cssVars/changedOverrides';
 import type { CssOverrides } from './cssVars/overrides';
+import { sendInputs, sendOverrides } from './frameInputs';
 import { storyConfig, writeStoryConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type Fault, hasRendered, type LinkStatus, neverStarted, storyFault } from './linkStatus';
@@ -100,37 +99,6 @@ export function mismatchMessage(mismatch: Mismatch): string {
   return mismatch.reason === 'version'
     ? `Frame speaks protocol ${String(mismatch.version)}; this workshop speaks ${PROTOCOL_VERSION}`
     : 'Frame sent a message that is not a forge envelope';
-}
-
-/** Sends the frame, in one message, whichever of the trial's config, state and globals in `next` differ from what it
- *  holds; true when any did. */
-function sendInputs(current: Link, sent: NonNullable<Link['sent']>, next: NonNullable<Link['sent']>): boolean {
-  const changed: Extract<ToFrame, { type: 'inputs' }> = { type: 'inputs' };
-  const { state, globals } = next;
-  const config = storyConfig(next.config, sent.config);
-  if (config !== sent.config) {
-    sent.config = config;
-    changed.config = config;
-  }
-  if (state !== sent.state) {
-    sent.state = state;
-    changed.state = state;
-  }
-  if (globals !== sent.globals && stableStringify(globals) !== stableStringify(sent.globals)) {
-    sent.globals = globals;
-    changed.globals = globals;
-  }
-  if (Object.keys(changed).length === 1) return false;
-  current.channel.send(changed);
-  current.inputs += 1;
-  return true;
-}
-
-/** Sends the frame each override in `next` that differs from what it holds. A frame not `ready` yet takes them all then. */
-function sendOverrides(current: Link, next: CssOverrides): void {
-  if (current.overrides === null) return;
-  for (const [name, value] of changedOverrides(current.overrides, next)) current.channel.send({ type: 'vars.set', name, value });
-  current.overrides = next;
 }
 
 /** What a link reads of its view as each message arrives: always the view's last commit. */
