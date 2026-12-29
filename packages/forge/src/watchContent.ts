@@ -33,7 +33,7 @@ export function watchContent(el: Element, changed: () => void): () => void {
   const watchTree = (tree: Node) => {
     if (trees.has(tree)) return;
     const observer = new MutationObserver((records) => {
-      for (const { removedNodes } of records) for (const at of elementsIn(removedNodes)) if (!holds(el, at)) release(at);
+      releaseRemoved(records);
       for (const { addedNodes } of records) observe(Array.from(addedNodes).filter((node) => holds(el, node)));
       changed();
     });
@@ -49,8 +49,17 @@ export function watchContent(el: Element, changed: () => void): () => void {
   const release = (at: Element) => {
     sizes?.unobserve(at);
     if (!at.shadowRoot) return;
-    trees.get(at.shadowRoot)?.disconnect();
+    const observer = trees.get(at.shadowRoot);
+    if (!observer) return;
     trees.delete(at.shadowRoot);
+    const pending = observer.takeRecords();
+    observer.disconnect();
+    releaseRemoved(pending);
+  };
+  const releaseRemoved = (records: MutationRecord[]) => {
+    for (const { removedNodes } of records) {
+      for (const at of elementsIn(removedNodes)) if (!holds(el, at)) release(at);
+    }
   };
   watchTree(el);
   observe(el.children);

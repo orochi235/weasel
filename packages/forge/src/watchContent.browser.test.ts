@@ -105,3 +105,21 @@ it('hears a font finish loading, and nothing once stopped', async () => {
   await frames();
   expect(changed).not.toHaveBeenCalled();
 });
+
+it('releases a nested shadow tree moved out of its removed host in the same task', async () => {
+  const el = place('');
+  const outside = place('');
+  const outer = document.createElement('div');
+  const shadow = outer.attachShadow({ mode: 'open' });
+  const { host, img } = shadowHost();
+  shadow.append(host);
+  el.append(outer);
+  const changed = await watch(el);
+  outer.remove();
+  outside.append(host);
+  await frames();
+  changed.mockClear();
+  host.shadowRoot!.append('more');
+  await load(img);
+  expect(changed).not.toHaveBeenCalled();
+});
