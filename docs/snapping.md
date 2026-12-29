@@ -88,7 +88,7 @@ The combined `δ` is the least-squares one: of the moves that meet every member,
 their probes least on screen, taken together. In perspective, where one move carries probes different distances,
 that can take one past its reach though another move that meets them all would not. Then `δ` is the move whose
 largest ratio of screen move to reach is least, and the combination is out only when that is past a
-reach too (2026-12-27).
+reach too (2026-12-27). The perspective search extends up to `1e8` world units from the starting move.
 
 A candidate may be `required`: the result must meet one, whatever its reach (Shift's angle steps
 are required). Each probe keeps its 24 nearest in-reach candidates of each tier, and every required one.
