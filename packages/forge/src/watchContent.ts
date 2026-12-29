@@ -17,11 +17,15 @@ function holds(el: Element, node: Node): boolean {
   return false;
 }
 
+const motionEvents = [
+  'transitionrun', 'transitionend', 'transitioncancel',
+  'animationstart', 'animationiteration', 'animationend', 'animationcancel',
+];
+
 /**
- * Calls `changed` on whatever can change how far `el`'s content reaches: `el` or anything inside it resizing, its
- * content changing, open shadow roots included, and its document's fonts loading. Answers what stops it. Unheard: a
- * closed shadow root's content, and a shadow root attached to an element already inside, with no other change to the
- * DOM around it.
+ * Calls `changed` when layout, DOM changes, fonts, stylesheet loads, or CSS motion events can change how far
+ * `el`'s content reaches. Unheard: motion between its events, closed shadow content, and a shadow root attached
+ * to an element already inside with no other change to the surrounding DOM.
  */
 export function watchContent(el: Element, changed: () => void): () => void {
   // Padding or a border can grow with the content box still, and the content box with the border box still.
@@ -29,7 +33,15 @@ export function watchContent(el: Element, changed: () => void): () => void {
   // Content deeper down can spill past a child whose box stays put, and can grow with no change to the DOM, as an
   // image does once it has loaded.
   const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => changed());
-  const trees = new Map<Node, MutationObserver>();
+  const doc = el.ownerDocument;
+  const stylesheetLoaded = (event: Event) => {
+    const link = event.target as HTMLLinkElement | null;
+    if (link?.localName === 'link' && link.relList.contains('stylesheet')) changed();
+  };
+  const motionChanged = (event: Event) => {
+    if (event.target === event.composedPath()[0]) changed();
+  };
+  const trees = new Map<Node, { observer: MutationObserver; disconnect: () => void }>();
   const watchTree = (tree: Node) => {
     if (trees.has(tree)) return;
     const observer = new MutationObserver((records) => {
@@ -38,7 +50,16 @@ export function watchContent(el: Element, changed: () => void): () => void {
       changed();
     });
     observer.observe(tree, { childList: true, subtree: true, attributes: true, characterData: true });
-    trees.set(tree, observer);
+    for (const event of motionEvents) tree.addEventListener(event, motionChanged);
+    if (tree !== el) tree.addEventListener('load', stylesheetLoaded, true);
+    trees.set(tree, {
+      observer,
+      disconnect: () => {
+        observer.disconnect();
+        for (const event of motionEvents) tree.removeEventListener(event, motionChanged);
+        if (tree !== el) tree.removeEventListener('load', stylesheetLoaded, true);
+      },
+    });
   };
   const observe = (nodes: Iterable<Node>) => {
     for (const at of elementsIn(nodes)) {
@@ -49,11 +70,11 @@ export function watchContent(el: Element, changed: () => void): () => void {
   const release = (at: Element) => {
     sizes?.unobserve(at);
     if (!at.shadowRoot) return;
-    const observer = trees.get(at.shadowRoot);
-    if (!observer) return;
+    const tree = trees.get(at.shadowRoot);
+    if (!tree) return;
     trees.delete(at.shadowRoot);
-    const pending = observer.takeRecords();
-    observer.disconnect();
+    const pending = tree.observer.takeRecords();
+    tree.disconnect();
     releaseRemoved(pending);
   };
   const releaseRemoved = (records: MutationRecord[]) => {
@@ -67,11 +88,17 @@ export function watchContent(el: Element, changed: () => void): () => void {
     watchTree(el.shadowRoot);
     observe(el.shadowRoot.children);
   }
+  const ancestors = new MutationObserver(changed);
+  const parent = (node: Element) => node.parentElement ?? (node.getRootNode() as Partial<ShadowRoot>).host;
+  for (let at = parent(el); at; at = parent(at)) ancestors.observe(at, { attributes: true });
+  doc.addEventListener('load', stylesheetLoaded, true);
   // A swapped font can widen inline text, which no observer reports.
-  const fonts = (el.ownerDocument as Partial<Document>).fonts;
+  const fonts = (doc as Partial<Document>).fonts;
   fonts?.addEventListener('loadingdone', changed);
   return () => {
-    for (const observer of trees.values()) observer.disconnect();
+    for (const tree of trees.values()) tree.disconnect();
+    ancestors.disconnect();
+    doc.removeEventListener('load', stylesheetLoaded, true);
     for (const unwatch of unwatchOwn) unwatch();
     sizes?.disconnect();
     fonts?.removeEventListener('loadingdone', changed);
