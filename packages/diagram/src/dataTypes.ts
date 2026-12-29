@@ -74,6 +74,8 @@ export interface DataEdge {
    *  multiplicity, a role. Drawn as labels at `'start'` and `'end'`
    *  (`END_LABEL_PLACEMENT`), with ids from `endLabelIdOf`. */
   endLabels?: { from?: string; to?: string };
+  /** Placement overrides for the source and destination labels. */
+  endLabelPlacements?: { from?: DiagramLabel; to?: DiagramLabel };
   /** Where along the edge the label sits. Unset or at `'mid'`, under
    *  `layered` the label sits in the room layout leaves it beside its wire,
    *  at this placement's offset, else `DiagramSceneOptions.labelPlacement`'s;

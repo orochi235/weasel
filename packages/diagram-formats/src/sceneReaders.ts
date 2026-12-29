@@ -193,6 +193,14 @@ export function readEdge(
   }, trait.ownStyle);
   const text = label === undefined ? undefined : dataOf(label).text;
   const placement = label === undefined || page === null ? undefined : placementOf(traitOf(label), page);
+  const endPlacement = (n: ReadNode | undefined) => {
+    if (n === undefined) return undefined;
+    const trait = traitOf(n);
+    const label = trait?.label as DiagramLabel | undefined;
+    if (label === undefined || label.inherited === true || (page === null && typeof label.at === 'object')) return undefined;
+    return placementOf(trait, page ?? { x: 0, y: 0 });
+  };
+  const endLabelPlacements = { ...optional('from', endPlacement(labels.ends?.from)), ...optional('to', endPlacement(labels.ends?.to)) };
   const fromPort = authored(trait.from);
   const toPort = authored(trait.to);
   const laidFrom = laid(trait.from);
@@ -208,6 +216,7 @@ export function readEdge(
     ...(typeof text === 'string' && text !== '' ? { label: text } : {}),
     ...(placement !== undefined ? { labelPlacement: placement } : {}),
     ...(endLabels !== undefined ? { endLabels } : {}),
+    ...(Object.keys(endLabelPlacements).length > 0 ? { endLabelPlacements } : {}),
     ...(trait.style !== undefined ? { style: trait.style } : {}),
     ...(colors !== undefined ? { colors } : {}),
   };

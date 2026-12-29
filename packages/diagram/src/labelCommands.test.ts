@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ActionDisabledReason, createScene, type ActionDeps, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { labelMoveOf } from './diagramEditing';
 import { EDGE_DERIVE_PATH } from './edge';
 import { END_LABEL_PLACEMENT, edgeLabelSpec, endLabelIdOf } from './edgeLabel';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
@@ -120,7 +121,7 @@ describe('createResetLabelAction', () => {
     drag(scene, 'ab', to, { at: 0.6, offset: 14 });
     const commit = vi.fn();
     run(scene, ['ab'], commit);
-    expect(commit.mock.calls.map(([edit]) => edit)).toContainEqual({ labelId: to, edgeId: 'ab', placement: home });
+    expect(commit.mock.calls.map(([edit]) => labelMoveOf(edit))).toContainEqual({ edge: 'ab', end: 'to', placement: home });
     run(scene, ['ab']);
     expect(labelOf(scene, 'ab', to)).toEqual(home);
     expect(scene.historyEntries().at(-1)?.label).toBe('Reset label');

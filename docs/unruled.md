@@ -11710,3 +11710,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   document pose with its ancestors' view scroll offsets. A drag stores its placement in the document frame (D27).
 - 2026-12-29 (the ruling's direction, scour fix 2498): Reset label deletes a data edge's override only when the
   original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
+- 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
+  Data edges store each end's placement override separately from the middle label (D32).

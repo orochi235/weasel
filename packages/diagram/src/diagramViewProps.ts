@@ -37,9 +37,11 @@ export interface RouteChange {
 export interface LabelMove {
   /** The data edge's id, `edgeIdOf` of it. */
   edge: string;
+  /** The end label being edited, when the edit targets an end. */
+  end?: 'from' | 'to';
   /** A drag's placement records where the label stood before its first drag
    *  as `draggedFrom`. Reset label reports that placement, without the record,
-   *  or `null` when it inherited the diagram’s placement. */
+   *  or `null` when it inherited its default placement. */
   placement: DiagramLabel | null;
 }
 
@@ -170,7 +172,8 @@ export interface DiagramViewProps {
   /** Set to let an edge's label be dragged along and beside it, and to enable
    *  Reset label for the selected edge whose label a drag moved. Reports the
    *  placement and draws nothing; store it, `draggedFrom` and all, as the data
-   *  edge's `labelPlacement`, and delete that field for `null`. Reset label is
+   *  edge's `labelPlacement`, or `endLabelPlacements[end]` when `end` is given.
+   *  Delete the corresponding override for `null`. Reset label is
    *  offered for a placement with a `draggedFrom`, and reports the one it holds. */
   onMoveLabel?: (change: LabelMove) => void;
   /** Set to edit `DiagramData` containers and pools: drag a lane's boundary,

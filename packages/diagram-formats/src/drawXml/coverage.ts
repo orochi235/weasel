@@ -3,7 +3,7 @@
 import { DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, DEFAULT_CLUSTER_INSET, FLOWCHART_NOTATION, HEADER_PAD } from '@weasel-js/diagram';
 import type { GraphCoverage } from '../graphWrite';
 import {
-  NO_HEADER_ROW, textGraphCluster, textGraphContainer, textGraphEdgeStyle, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
+  NO_HEADER_ROW, textGraphCluster, textGraphContainer, textGraphEdge, textGraphEdgeStyle, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
 } from '../textGraphCoverage';
 
 const FORMAT = 'Draw-style XML';
@@ -39,6 +39,7 @@ export const DRAW_COVERAGE: GraphCoverage = {
   },
   edge: {
     id: 'kept', from: 'kept', to: 'kept', fromPort: 'kept', toPort: 'kept', label: 'kept', endLabels: 'kept', labelPlacement: 'kept', router: 'kept',
+    endLabelPlacements: textGraphEdge(FORMAT).endLabelPlacements,
     waypoints: 'kept', routed: 'kept', routedPorts: 'kept', style: 'kept', colors: 'kept',
   },
   edgeStyle: {

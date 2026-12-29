@@ -437,3 +437,15 @@ it('preserves an empty port id in the graph and edge trait', () => {
   expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ fromPort: '' })] }), expect.anything());
   expect(specs.find((s) => s.id === edgeIdOf(edge))?.data?.diagram).toMatchObject({ from: { port: '' } });
 });
+
+it('uses separate placements for the middle and each end label', () => {
+  const edge = {
+    id: 'link', from: 'a', to: 'b', label: 'middle', endLabels: { from: 'source', to: 'destination' },
+    labelPlacement: { at: 0.5 }, endLabelPlacements: { from: { at: 0.15, offset: 7 }, to: { at: 0.85, offset: 12 } },
+  };
+  const specs = diagramScene({ nodes: DATA.nodes, edges: [edge] }, { layout: 'none' });
+  const placement = (text: string) => specs.find((s) => s.data.text === text)?.data.diagram;
+  expect(placement('middle')).toMatchObject({ label: edge.labelPlacement });
+  expect(placement('source')).toMatchObject({ label: edge.endLabelPlacements.from });
+  expect(placement('destination')).toMatchObject({ label: edge.endLabelPlacements.to });
+});

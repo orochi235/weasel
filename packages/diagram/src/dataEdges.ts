@@ -136,7 +136,9 @@ export function edgeSpecs(edges: readonly DataEdge[], ctx: EdgeSpecContext): Dia
     for (const end of ['from', 'to'] as const) {
       const text = e.endLabels?.[end];
       if (!text) continue;
-      const label = end === 'from' ? END_LABEL_PLACEMENT : { ...END_LABEL_PLACEMENT, at: 'end' as const };
+      const own = e.endLabelPlacements?.[end];
+      const base = end === 'from' ? END_LABEL_PLACEMENT : { ...END_LABEL_PLACEMENT, at: 'end' as const };
+      const label: DiagramLabel = own ?? { ...base, inherited: true };
       specs.push(edgeLabelSpec(id, text, { ...look, id: endLabelIdOf(id, end), label }) as DiagramSpec);
     }
     if (!e.label) continue;
