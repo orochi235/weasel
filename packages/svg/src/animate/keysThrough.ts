@@ -3,9 +3,10 @@ import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import { easingRange, easingTurns, lottieTangentsOf, stepsPastBudget } from './easing';
 
-/** The samples a span takes where its easing cannot carry the mapped value exactly. */
+/** Told how many steps an easing would expand into where that is past the budget. */
 export type WarnExpansion = (steps: number) => void;
 
+/** The samples a span takes where its easing cannot carry the mapped value exactly. */
 export const SAMPLES = 24;
 
 const EPS = 1e-9;

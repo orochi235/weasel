@@ -87,7 +87,7 @@ describe('createDebugOverlayLayer', () => {
       const to = { ...VIEW, scale: { x: 2, y: 4 } };
       sink.recordViewport('zoom', from, to);
       sink.recordFrame({ paintMs: 20, drawCalls: 20, layers });
-      const result = panels(buildDebugOverlayCommands(sink.snapshot(), all, to, { width, height, dpr: 1 }, [0, 16]));
+      const result = panels(buildDebugOverlayCommands(sink.snapshot(), all, to, { width, height }, [0, 16]));
       const readout = result.at(-1)!;
       expect(readout.rows.join(' ')).toMatch(/x .*1\.000 → 2\.000.*y .*2\.000 → 4\.000/);
       expect(result.some(({ rows }) => rows.some((row) => row.includes(' more')))).toBe(true);

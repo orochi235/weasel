@@ -230,9 +230,11 @@ describe('paintPageRun', () => {
     } as unknown as StackFrame;
     paintPageRun(renderer, { by: 'page', ids: ['a'] }, 0, frame, { frames: new Map(), warnedGroups: new Set() });
     expect(timed).toHaveLength(1);
-    expect(timed[0]!.spans.map((sp) => sp.id)).toEqual(['a']);
-    expect(timed[0]!.render).toBe(stats);
-    expect(render.mock.calls[0]![2]).toEqual({ spans: timed[0]!.spans });
+    const run = timed[0]!;
+    if ('worker' in run) throw new Error('expected a run the page painted');
+    expect(run.spans.map((sp) => sp.id)).toEqual(['a']);
+    expect(run.render).toBe(stats);
+    expect(render.mock.calls[0]![2]).toEqual({ spans: run.spans });
   });
 });
 

@@ -2,6 +2,7 @@ import type { TexturePaint } from '@weasel-js/paint';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { DrawnSize } from '../cache/GLImageCache';
+import { pixelSize } from '../cache/GLTextureCache';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_IMAGE, withMatrix } from '../shaders/batchFill';
 import { getTexture, noteTextureDrawnAt, type TextureEntry } from '../textures/registerTexture';
@@ -52,7 +53,7 @@ export function patternBatchPaint(
   if (!tileSpace) return null;
   if (!entry.weak && !registeredDraws(ctx, fill.texture.id, entry.source)) return null;
   const g = mat3.multiply(tileSpace, ctx.state.transform);
-  const [tw, th] = tileExtent(ctx, fill, entry);
+  const [tw, th] = tileExtent(fill, entry, ctx.textureCache.pixelSizeFor(fill.texture.id, entry.source));
   const size = noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
   return {
     kind: 'pattern', id: fill.texture.id, source: entry.source, weak: entry.weak === true,
@@ -66,11 +67,12 @@ export function patternBatchPaint(
 
 /** Tile extent in paint-space units — one tile spans this many units of
  *  whatever space `units` names. A side the paint leaves out is the size the
- *  texture stands for, else its pixel size. */
-export function tileExtent(ctx: DrawContext, paint: TexturePaint, { source, size }: TextureEntry): [number, number] {
-  const extent = size ?? ctx.textureCache.pixelSizeFor(paint.texture.id, source);
-  const w = paint.width ?? extent?.width ?? 1;
-  const h = paint.height ?? extent?.height ?? 1;
+ *  texture stands for, else its size in `pixels`: the source's own, unless the
+ *  caller draws others in their place, as a renderer does while a replacement loads. */
+export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry, pixels: DrawnSize = pixelSize(source)): [number, number] {
+  const extent = size ?? pixels;
+  const w = paint.width ?? extent.width;
+  const h = paint.height ?? extent.height;
   return [w > 0 ? w : 1, h > 0 ? h : 1];
 }
 

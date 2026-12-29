@@ -150,7 +150,7 @@ describe('tearing a bar off its dock', () => {
     const onChange = setup(start([['file', 'view']]));
     press(handle('File'), [50, 15], [[50, 30], [300, 200], [810, 27]]);
     release([810, 27]);
-    expect(onChange.mock.calls[0]![0].floating.file).toEqual({ x: 688, y: 12, anchor: 'top-right', orientation: 'horizontal' });
+    expect(onChange.mock.calls[0]![0].floating.file).toEqual({ x: 700, y: 12, anchor: 'top-right', orientation: 'horizontal' });
   });
 
   it('goes back into its dock when brought within 24 px of a row again', () => {

@@ -139,7 +139,7 @@ export function bindPattern(
   if (!inverse) return null;
   const tileSpace = patternTileSpace(inverse, fill.origin ?? { x: 0, y: 0 }, fill.transform);
   if (!tileSpace) return null;
-  const [tw, th] = tileExtent(ctx, fill, entry);
+  const [tw, th] = tileExtent(fill, entry, ctx.textureCache.pixelSizeFor(tex.id, entry.source));
   const size = noteTileDrawnAt(ctx, tex.id, tileSpace, tw, th);
   const texture = uploadTexture(ctx, tex.id, entry, 'repeat', size);
   if (!texture) return null;

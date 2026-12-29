@@ -14,6 +14,8 @@ const parents: Record<string, string | null> = { a: 'gA', b: 'gB', gA: null, gB:
 const nodes: Record<string, { kind: string }> = { a: { kind: 'rect' }, b: { kind: 'rect' }, gA: { kind: 'group' }, gB: { kind: 'group' } };
 const tree = { getParent: (id: string) => parents[id] ?? null, getNode: (id: string) => nodes[id], getChildren: () => [] };
 
+let presses = 0;
+
 function harness(selectTool: Record<string, unknown>, bestIn: (world: WorldPoint) => string | null = () => 'a') {
   const selection = createSelection(createSelectionStore<NodeId>([]), () => ({ mode: 'multiple' }));
   const ctx = {
@@ -34,9 +36,15 @@ function harness(selectTool: Record<string, unknown>, bestIn: (world: WorldPoint
   };
   return {
     ctx, entered, selection,
-    press: (p: WorldPoint) => run(pick, { world: p, mods: NO_MODS }),
-    doubleClick: (p: WorldPoint) => run(enter, { world: p, press: p }),
-    canEnter: (p: WorldPoint) => enter.enabled?.(deps, p) === true,
+    /** A press the select tool takes; answers its id, which a double-click completed by it carries. */
+    press: (p: WorldPoint) => {
+      const pressId = ++presses;
+      run(pick, { world: p, mods: NO_MODS, pressId });
+      return pressId;
+    },
+    /** A double-click completed by press `pressId`, or by one the select tool never took. */
+    doubleClick: (p: WorldPoint, pressId = ++presses) => run(enter, { world: p, press: p, pressId }),
+    canEnter: (p: WorldPoint, pressId = ++presses) => enter.enabled?.(deps, p, undefined, undefined, undefined, pressId) === true,
   };
 }
 
@@ -46,10 +54,10 @@ describe('selectPreset group entry', () => {
     const pickBest = vi.fn((_w: WorldPoint, _alt: boolean, sel: readonly string[]) => (sel.includes('gA') ? 'b' : 'a'));
     const h = harness({ pickBest });
     const at = { x: 1, y: 1 };
-    h.press(at);
+    const own = h.press(at);
     expect(h.selection.get()).toEqual(['gA']);
-    expect(h.canEnter(at)).toBe(true);
-    h.doubleClick(at);
+    expect(h.canEnter(at, own)).toBe(true);
+    h.doubleClick(at, own);
     expect(h.entered.enter).toHaveBeenCalledWith('gA');
     expect(pickBest).toHaveBeenCalledTimes(1);
   });
@@ -57,9 +65,9 @@ describe('selectPreset group entry', () => {
   it('declines where the press hit nothing, whatever the canvas would pick there now', () => {
     const h = harness({ pickBest: () => null }, () => 'a');
     const at = { x: 1, y: 1 };
-    h.press(at);
-    expect(h.canEnter(at)).toBe(false);
-    h.doubleClick(at);
+    const own = h.press(at);
+    expect(h.canEnter(at, own)).toBe(false);
+    h.doubleClick(at, own);
     expect(h.entered.enter).not.toHaveBeenCalled();
   });
 
@@ -82,8 +90,8 @@ describe('selectPreset group entry', () => {
   it('keeps one canvas’s press from answering for another’s double-click', () => {
     const one = harness({ pickBest: () => 'a' }, () => 'b');
     const two = harness({}, () => 'b');
-    one.press({ x: 1, y: 1 });
-    two.doubleClick({ x: 1, y: 1 });
+    const own = one.press({ x: 1, y: 1 });
+    two.doubleClick({ x: 1, y: 1 }, own);
     expect(two.entered.enter).toHaveBeenCalledWith('gB');
   });
 });

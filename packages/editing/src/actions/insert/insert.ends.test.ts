@@ -4,11 +4,14 @@ import type { NodeId } from '@weasel-js/core';
 import type { InsertDep, InsertEnds } from '@weasel-js/core/engine';
 import { insertAction } from './action';
 
-function drag(from: { x: number; y: number }, to: { x: number; y: number }, alt = false, kind?: string): InsertEnds | undefined {
-  let ends: InsertEnds | undefined;
+function drag(from: { x: number; y: number }, to: { x: number; y: number }, alt = false, kind?: string): Omit<InsertEnds, 'replayLanding'> | undefined {
+  let ends: Omit<InsertEnds, 'replayLanding'> | undefined;
   const dep: InsertDep = {
     commit(_bounds, _extras, e) {
-      ends = e;
+      if (e) {
+        const { replayLanding: _replay, ...rest } = e;
+        ends = rest;
+      }
       return 'n' as NodeId;
     },
   };

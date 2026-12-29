@@ -123,8 +123,8 @@ describe('createDiagramLabelsContribution', () => {
     const mods = { alt: false, shift: true, meta: false, ctrl: false };
     const payload = { targetId: 'ab/label', labelId: 'ab/label', edgeId: 'ab' };
     const deps = { selection: { applyClick }, selectRange: { at }, enteredGroup: { get: () => 'lane' } };
-    action.invoker.run(deps as unknown as ActionDeps, { affordance: { payload }, mods });
-    expect(at).toHaveBeenCalledWith('lane');
+    action.invoker.run(deps as unknown as ActionDeps, { affordance: { payload }, mods, viewId: 'inset' });
+    expect(at).toHaveBeenCalledWith('lane', 'inset');
     expect(applyClick).toHaveBeenCalledWith('ab', mods, between);
     expect((action as { requires?: string[] }).requires).toEqual(['selection', 'enteredGroup', 'selectRange']);
   });

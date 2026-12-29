@@ -283,7 +283,8 @@ export function showsOther(source: TexSource, shown: string | undefined): boolea
   return pixels !== undefined && pixels !== shown;
 }
 
-function pixelSize(source: TexSource): DrawnSize {
+/** The size of `source`'s own pixels, 0 by 0 for an image element that has none. */
+export function pixelSize(source: TexSource): DrawnSize {
   return 'naturalWidth' in source
     ? { width: source.naturalWidth, height: source.naturalHeight }
     : { width: source.width, height: source.height };
