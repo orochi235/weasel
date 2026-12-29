@@ -205,8 +205,8 @@ describe('split values in a store, against a model', () => {
   }, timeoutFor(150, 40));
 });
 
-it('preserves every untouched selection when it creates a split in a missing shared branch', () => {
-  fc.assert(fc.property(fc.integer({ min: 21, max: 100 }), fc.constantFrom(...SIZES), (value, size) => {
+it('preserves every untouched selection when it creates a split in a missing shared branch', async () => {
+  await fc.assert(fc.property(fc.integer({ min: 21, max: 100 }), fc.constantFrom(...SIZES), (value, size) => {
     const schema = {
       ...SCHEMA,
       admits: ['document'],
