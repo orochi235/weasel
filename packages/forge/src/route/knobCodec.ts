@@ -2,7 +2,7 @@ import { isPlainObject } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import {
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
-  prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
+  prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefVariantOf,
 } from '@weasel-js/prefs-schema';
 import { decodeJson, encodeJson, isArrayIndex, isMarkedJson } from './knobJson';
 import { encodeKnob } from './encodeKnob';
@@ -13,13 +13,15 @@ import { isOmissionMark, markOf } from '../csf/unsentMark';
 export interface KnobLeaf {
   kind: string | null;
   default: unknown;
-  annotations?: {
+  annotations?: Pick<PrefNumber, 'min' | 'max' | 'endless'> & {
     options?: readonly { value: string }[];
     item?: PrefLeaf;
     /** The fewest and the most entries a list may hold: a param with fewer or more is refused. */
     minItems?: number;
     maxItems?: number;
     children?: PrefObject['children'];
+    /** Lifts scalar storage into an object. A frame description carries a null marker for the function. */
+    fromScalar?: PrefObject['fromScalar'] | null;
     tag?: string;
     variants?: Readonly<Record<string, PrefObject>>;
     /** The leaf may be unset; an empty param carries it so. */
@@ -91,8 +93,12 @@ function holds(leaf: PrefLeaf, value: unknown): boolean {
       const { item } = leaf as Partial<PrefMap>;
       return isPlainObject(value) && (!item || Object.values(value).every((entry) => holds(item, entry)));
     }
-    case 'object':
-      return isPlainObject(value) && fieldsHold(leaf as PrefObject, value);
+    case 'object': {
+      const object = leaf as PrefObject;
+      if (object.fromScalar === null && (value === null || ['string', 'number', 'boolean'].includes(typeof value))) return true;
+      const held = prefObjectOf(object, value);
+      return held !== undefined && fieldsHold(object, held);
+    }
     case 'union': {
       if (!isPlainObject(value)) return false;
       if (prefLeafLacks(leaf) !== undefined) return true;
@@ -140,8 +146,8 @@ function fits(value: unknown, leaf: KnobLeaf): boolean {
  * One param read as `leaf`'s type: `{ value }`, or undefined for a param that does not parse as one — a number that
  * is not a number, an option the enum does not list, malformed JSON. A bare boolean param (`?dark`) reads as true.
  * A number is held to its leaf's range, nested ones included, as a stored trial's is. An enum's param is one of its
- * options, else `~` and JSON: a value the story wrote that its control does not offer, which {@link encodeLeafValue}
- * marks so, since a bare string no option lists is a stale or mistyped one.
+ * options, or a value marked with `~` and JSON. String and color knobs also accept marked strings. A JSON knob
+ * accepts a bare literal string when it neither parses as JSON nor starts like a JSON object, array, string, or mark.
  */
 export function decodeKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
   const decoded = parsedKnob(raw, leaf);
@@ -157,20 +163,37 @@ function clamped(leaf: PrefLeaf, value: unknown): unknown {
     case 'list': {
       const { item } = leaf as Partial<PrefList>;
       if (!Array.isArray(value) || !item) return value;
-      const out = value.map((entry) => clamped(item, entry));
+      let changed = false;
+      const read = value.map((entry) => {
+        const next = clamped(item, entry);
+        changed ||= !Object.is(next, entry);
+        return next;
+      });
+      if (!changed) return value;
       for (const [key, member] of Object.entries(value)) {
-        if (!isArrayIndex(key)) setOwn(out as unknown as Record<string, unknown>, key, member);
+        if (!isArrayIndex(key)) setOwn(read as unknown as Record<string, unknown>, key, member);
       }
-      return out;
+      return read;
     }
     case 'map': {
       const { item } = leaf as Partial<PrefMap>;
-      return isPlainObject(value) && item
-        ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, clamped(item, entry)]))
-        : value;
+      if (!isPlainObject(value) || !item) return value;
+      let out: Record<string, unknown> | undefined;
+      for (const [key, entry] of Object.entries(value)) {
+        const next = clamped(item, entry);
+        if (Object.is(next, entry)) continue;
+        out ??= { ...value };
+        setOwn(out, key, next);
+      }
+      return out ?? value;
     }
-    case 'object':
-      return isPlainObject(value) ? clampedFields(leaf as PrefObject, value) : value;
+    case 'object': {
+      const object = leaf as PrefObject;
+      const held = prefObjectOf(object, value);
+      if (held === undefined) return value;
+      const read = clampedFields(object, held);
+      return read === held ? value : read;
+    }
     case 'union': {
       const variant = prefVariantOf(leaf as PrefUnion, value);
       return variant ? clampedFields(variant[1], value as Record<string, unknown>) : value;
@@ -195,20 +218,39 @@ function clampedFields(leaf: PrefObject, value: Record<string, unknown>): Record
 export const isListedOption = (leaf: KnobLeaf, raw: unknown): boolean =>
   !leaf.annotations?.options || leaf.annotations.options.some((o) => o.value === raw);
 
+const offersEmptyOption = (leaf: KnobLeaf): boolean =>
+  leaf.kind === 'enum' && (leaf.annotations?.options?.some(({ value }) => value === '') ?? false);
+
+/** The param carrying a cleared value, disambiguated from an offered empty-string option. */
+export function encodeClearedLeaf(leaf: KnobLeaf): string | undefined {
+  return offersEmptyOption(leaf) ? encodeLeafValue(leaf, undefined) : '';
+}
+
 /** The param carrying `value` of `leaf`, which {@link decodeKnob} reads back; undefined for a value none can carry. */
 export function encodeLeafValue(leaf: KnobLeaf, value: unknown): string | undefined {
   const codec = codecOf(leaf);
   if (codec === 'json') return encodeJson(value);
-  if (codec !== 'enum' || isListedOption(leaf, value)) return encodeKnob(value);
-  let raw = encodeJson(value, true);
-  // An option may itself be labeled as this reads; JSON allows a space anywhere.
-  while (raw !== undefined && isListedOption(leaf, raw)) raw = `~ ${raw.slice(1)}`;
-  return raw;
+  if (typeof value === 'string' &&
+      (codec === 'string' || codec === 'enum') && isMarkedJson(value) && parsedJson(value)) return encodeJson(value, true);
+  if (codec === 'enum' && !isListedOption(leaf, value)) return encodeJson(value, true);
+  return encodeKnob(value);
+}
+
+/** A literal string safe to share with a reader that might expect JSON. */
+function isBareString(raw: string): boolean {
+  const content = raw.trimStart();
+  return content !== '' && !/^[{\["~]/.test(content) && parsedJson(raw) === undefined;
+}
+
+export function encodeLinkValue(value: unknown): string | undefined {
+  return typeof value === 'string' && !isBareString(value) ? encodeJson(value, true) : encodeKnob(value);
 }
 
 function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
   const codec = codecOf(leaf);
-  if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || codec === 'enum')) return { value: undefined };
+  if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || (codec === 'enum' && !offersEmptyOption(leaf)))) {
+    return { value: undefined };
+  }
   switch (codec) {
     case 'number': {
       const n = raw.trim() === '' ? Number.NaN : Number(raw);
@@ -218,13 +260,14 @@ function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined
       if (raw === '' || raw === 'true' || raw === '1') return { value: true };
       if (raw === 'false' || raw === '0') return { value: false };
       return undefined;
-    case 'string':
-      return { value: raw };
+    case 'string': {
+      const marked = isMarkedJson(raw) ? parsedJson(raw) : undefined;
+      return typeof marked?.value === 'string' ? marked : { value: raw };
+    }
     case 'enum':
-      if (isListedOption(leaf, raw)) return { value: raw };
-      return isMarkedJson(raw) ? parsedJson(raw) : undefined;
+      return (isMarkedJson(raw) ? parsedJson(raw) : undefined) ?? (isListedOption(leaf, raw) ? { value: raw } : undefined);
     case 'json': {
-      const parsed = parsedJson(raw);
+      const parsed = parsedJson(raw) ?? (isBareString(raw) ? { value: raw } : undefined);
       return parsed && fits(parsed.value, leaf) ? parsed : undefined;
     }
     default:

@@ -19,6 +19,12 @@ async function run(configFile: string): Promise<void> {
     const environment = builder.config.build.ssr ? builder.environments.ssr : builder.environments.client;
     if (!environment) throw new Error('No primary build environment found');
     const { root, build: options } = environment.config;
+    const output = options.rolldownOptions?.output;
+    const outputs = Array.isArray(output) ? output : [output];
+    if (outputs.some((option) => option?.dir !== undefined || option?.file !== undefined)) {
+      console.error(`weaselforge: --out conflicts with an explicit bundler output destination\n\n${USAGE}`);
+      process.exit(2);
+    }
     const policy = outDirPolicy(cli.out, process.cwd(), root, options.emptyOutDir ?? undefined);
     if (!policy.ok) {
       console.error(`weaselforge: ${policy.reason}\n\n${USAGE}`);

@@ -133,6 +133,7 @@ building links: `storyHref('ui-button--primary', { label: 'Save', 'look.px': 8 }
 returns `#/ui-button--primary?label=Save&look.px=8`, and `parseRoute`,
 `paramsToKnobs` and `knobsToParams` read and write the same form against a
 story's schema.
+A string that could be read as JSON uses a `~` marker and a JSON string, so it retains its type in JSON and encoded knobs.
 
 ## Timelines
 

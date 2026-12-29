@@ -11633,3 +11633,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer's call): a lane resize drag discards its preview and cancels if its lane's current size or
   stack axis changes mid-drag. Rebasing the drag was the alternative.
+
+## Forge build output overrides
+
+- 2026-12-29 (the fixer's call, scour fix 2467): `weaselforge build --out` rejects an explicit
+  bundler output directory or file in the primary build environment. An output array can place
+  different bundles in different directories, so the CLI requires the config to yield destination
+  selection to `--out` (forge D104).

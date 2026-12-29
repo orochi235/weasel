@@ -1,16 +1,16 @@
 import { HeldClock } from '@weasel-js/labkit';
 import { clockSpecOf } from '../timeline/clockSpec';
-import { withConfigValueAt } from '@weasel-js/labkit/config';
-import { type RefObject, useEffect, useState } from 'react';
+import { applyConfigWrite, resolveConfigSchema, startAutoPathsOf, useResolvedConfig } from '@weasel-js/labkit/config';
+import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { afterPaint } from '../frame/afterPaint';
 import type { FrameSetup } from '../frame/FrameController';
 import { createKitRoot } from '../kitIcons';
 import type { StoryGlobals } from '../protocol/messages';
 import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
+import { KeepStoryShown } from '../shell/storyShow';
 import { StoryTrial } from '../shell/StoryTrial';
 import { loadStories } from '../story/load';
-import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 
 /** Prefixes `error` with the phase it came from, keeping its stack. */
@@ -47,20 +47,27 @@ interface TestTrialProps {
 
 /** The trial a story test runs in: its config and state, held the way a lab trial holds them. */
 function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: TestTrialProps) {
-  const [config, setConfigState] = useState<unknown>(() => story.config.defaults());
-  // Seeded before the first render, as the workshop's trial is, so the story never renders with `null` state.
-  const [state, setState] = useState<unknown>(() => openingState(story, storyConfig(config)));
-  useEffect(() => onConfig(config), [config, onConfig]);
+  const schema = useMemo(() => resolveConfigSchema(story.config), [story.config]);
+  const [stored, setStored] = useState<{ config: unknown; autoPaths: readonly string[] }>(() => ({
+    config: story.config.defaults(),
+    autoPaths: startAutoPathsOf(schema),
+  }));
+  const { config } = useResolvedConfig(schema, stored.config, stored.autoPaths);
+  const [state, setState] = useState<unknown>(null);
+  useEffect(() => onConfig(storyConfig(config)), [config, onConfig]);
   const ctx = {
     config,
     state,
-    setConfig: (path: string, value: unknown) => setConfigState((prev: unknown) => withConfigValueAt(prev, path, value)),
+    setConfig: (path: string, value: unknown) => setStored((prev) => applyConfigWrite(schema, prev.config, prev.autoPaths, path, value, config)),
     setState,
   };
   const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
   const timeline = story.timeline?.(storyConfig(config), null);
-  if (!timeline) return trial;
-  return <HeldClock spec={clockSpecOf(timeline)} at={0}>{trial}</HeldClock>;
+  return (
+    <KeepStoryShown.Provider value>
+      <HeldClock spec={timeline ? clockSpecOf(timeline) : null} at={0}>{trial}</HeldClock>
+    </KeepStoryShown.Provider>
+  );
 }
 
 /** Options for `runStory`. */
@@ -73,6 +80,8 @@ export interface RunStoryOptions {
   check?: (host: HTMLElement) => unknown;
   /** The file's index entry `metaId`, where its meta names an `id`. */
   metaId?: string;
+  /** Cancels the run and unmounts its story, including while play is pending. */
+  signal?: AbortSignal;
 }
 
 /** Stops the story a timed-out test left mounted. */
@@ -92,8 +101,9 @@ export async function runStory(
   file: string,
   /** The file's index entry title. */
   title: string,
-  { setup = {}, globals = {}, check, metaId }: RunStoryOptions = {},
+  { setup = {}, globals = {}, check, metaId, signal: caller }: RunStoryOptions = {},
 ): Promise<void> {
+  caller?.throwIfAborted();
   leftover?.();
   let story: LoadedStory | undefined;
   try {
@@ -106,6 +116,7 @@ export async function runStory(
     throw new Error(`load fault: "${exportName}" in ${file} needs a document of its own, which a story test does not give it: ${story.isolate}`);
   }
 
+  caller?.throwIfAborted();
   const container = document.createElement('div');
   // The workshop gives a story's viewport to its stage, a box of that size, not to the window.
   if (story.viewport) container.style.width = `${story.viewport.width}px`;
@@ -133,7 +144,8 @@ export async function runStory(
   });
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
-    if (leftover === stop) leftover = null;
+    if (leftover === supersede) leftover = null;
+    caller?.removeEventListener('abort', cancel);
     let thrown: { error: unknown } | null = null;
     run.abort(new Error('the story run ended'));
     try {
@@ -146,11 +158,14 @@ export async function runStory(
     }
     return thrown;
   };
-  const stop = () => {
-    run.abort(new Error('another story run started'));
+  const stop = (reason: unknown) => {
+    run.abort(reason);
     cleanup();
   };
-  leftover = stop;
+  const supersede = () => stop(new Error('another story run started'));
+  const cancel = () => stop(caller?.reason);
+  leftover = supersede;
+  caller?.addEventListener('abort', cancel, { once: true });
 
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;

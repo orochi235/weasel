@@ -1,4 +1,4 @@
-import { f } from '@weasel-js/labkit/config';
+import { AUTO, f } from '@weasel-js/labkit/config';
 import { createElement, useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meta, story } from '../story/define';
@@ -223,5 +223,72 @@ describe('runStory', () => {
     };
     await expect(runStory(mod, 'Plain', FILE, AUTO_TITLE, { check: failing })).rejects.toThrow('check fault: 3 violations');
     expect(document.body.children).toHaveLength(0);
+  });
+});
+
+it('opens a story with resolved initial Auto settings and follows writes to their dependencies', async () => {
+  const config = f.schema({
+    width: f.number(640),
+    gap: f.number(12).auto((c) => Number(c.width) / 64 + 1).initial(AUTO),
+  });
+  const initialState = vi.fn(({ gap }: { gap: number }) => gap);
+  const timeline = vi.fn(({ gap }: { gap: number }) => ({ duration: gap * 100 }));
+  const Auto = story({
+    config,
+    initialState,
+    timeline,
+    render: ({ config, state, setConfig }) => createElement('button', {
+      onClick: () => setConfig('width', 1280),
+    }, `${state}/${config.gap}`),
+    play: async ({ config, canvasElement }) => {
+      expect(config.gap).toBe(11);
+      canvasElement.querySelector('button')?.click();
+    },
+  });
+  await runStory({ ...mod, Auto }, 'Auto', FILE, AUTO_TITLE, {
+    check: (host) => expect(host.textContent).toBe('11/21'),
+  });
+  expect(initialState).toHaveBeenCalledOnce();
+  expect(timeline).toHaveBeenCalledWith(expect.objectContaining({ gap: 11 }));
+  expect(timeline).toHaveBeenLastCalledWith(expect.objectContaining({ gap: 21 }));
+});
+
+it('runs a null-returning initializer once even in a hidden document', async () => {
+  const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const initialState = vi.fn(() => null);
+  try {
+    const Null = story({
+      initialState,
+      render: () => createElement('p', null, 'opened'),
+      play: ({ canvasElement }) => expect(canvasElement.textContent).toBe('opened'),
+    });
+    await runStory({ ...mod, Null }, 'Null', FILE, AUTO_TITLE, {
+      check: (host) => expect(host.textContent).toBe('opened'),
+    });
+    expect(initialState).toHaveBeenCalledOnce();
+  } finally {
+    hidden.mockRestore();
+  }
+});
+
+it('keeps the story host mounted when a config write starts its timeline', async () => {
+  let playHost: HTMLElement | undefined;
+  const Timeline = story({
+    config: f.schema({ timeline: f.boolean(false) }),
+    timeline: ({ timeline }) => timeline ? { duration: 1000 } : null!,
+    render: ({ config, setConfig }) => createElement('button', {
+      onClick: () => setConfig('timeline', true),
+    }, String(config.timeline)),
+    play: async ({ canvasElement }) => {
+      playHost = canvasElement;
+      playHost.querySelector('button')?.click();
+    },
+  });
+  await runStory({ ...mod, Timeline }, 'Timeline', FILE, AUTO_TITLE, {
+    check: (host) => {
+      expect(host).toBe(playHost);
+      expect(host.isConnected).toBe(true);
+      expect(host.textContent).toBe('true');
+    },
   });
 });

@@ -1,4 +1,5 @@
 import { createElement, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CsfPlayContext } from '../csf/types';
@@ -202,3 +203,83 @@ it('reports a render fault while play is still pending', async () => {
   await expect(runStory({ ...mod, Breaks }, 'Breaks', FILE, 'Auto')).rejects.toThrow('render fault: broken during play');
   expect(document.body.children).toHaveLength(0);
 }, 3000);
+
+it.each(['before paint', 'during play'])('keeps the same canvas when the story goes offscreen %s', async (when) => {
+  let report = (_isIntersecting: boolean) => {};
+  class Intersection {
+    constructor(private readonly callback: IntersectionObserverCallback) {}
+    observe(target: Element) {
+      if (!target.matches('.fg-story')) return;
+      report = (isIntersecting) => {
+        flushSync(() => this.callback(
+          [{ isIntersecting, target } as IntersectionObserverEntry], this as unknown as IntersectionObserver,
+        ));
+      };
+    }
+    disconnect() {}
+  }
+  vi.stubGlobal('IntersectionObserver', Intersection);
+  const fonts = Object.getOwnPropertyDescriptor(document, 'fonts');
+  let releaseFonts = () => {};
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: Object.assign(new EventTarget(), { ready: new Promise<void>((resolve) => { releaseFonts = resolve; }) }),
+  });
+  let canvas: HTMLCanvasElement | null = null;
+  const Offscreen = story({
+    render: () => createElement('canvas'),
+    play: ({ canvasElement }) => {
+      expect(canvasElement.querySelector('canvas')).toBe(canvas);
+      if (when === 'during play') {
+        report(false);
+        expect(canvasElement.querySelector('canvas')).toBe(canvas);
+      }
+    },
+  });
+  const result = runStory({ ...mod, Offscreen }, 'Offscreen', FILE, 'Auto');
+  void result.catch(() => {});
+  try {
+    await vi.waitFor(() => expect(document.querySelector('canvas')).not.toBeNull());
+    canvas = document.querySelector('canvas');
+    if (when === 'before paint') {
+      report(false);
+      expect(document.querySelector('canvas')).toBe(canvas);
+    }
+    releaseFonts();
+    await result;
+  } finally {
+    report(true);
+    releaseFonts();
+    await result.catch(() => {});
+    if (fonts) Object.defineProperty(document, 'fonts', fonts);
+    else delete (document as { fonts?: unknown }).fonts;
+    vi.unstubAllGlobals();
+  }
+});
+
+it('aborts a hanging play and unmounts when its caller cancels the run', async () => {
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  let playing: AbortSignal | undefined;
+  const Pending = story({
+    render: () => createElement('canvas'),
+    play: ({ abortSignal }) => {
+      playing = abortSignal;
+      return new Promise<void>(() => {});
+    },
+  });
+  const run = runStory({ ...mod, Pending }, 'Pending', FILE, 'Auto', options);
+  void run.catch(() => {});
+  const reason = new Error('test timed out');
+  try {
+    await vi.waitFor(() => expect(playing).toBeDefined());
+    controller.abort(reason);
+    await vi.waitFor(() => expect(playing?.reason).toBe(reason));
+    await expect(run).rejects.toBe(reason);
+    expect(document.querySelector('canvas')).toBeNull();
+  } catch (error) {
+    await runStory(mod, 'Plain', FILE, 'Auto');
+    await run.catch(() => {});
+    throw error;
+  }
+});
