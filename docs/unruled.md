@@ -11652,3 +11652,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction, scour fix 2482): The built-in envelope keeps extra fields from the
   container's rect pose. Its bounds are axis-aligned, so the derived pose omits rotation and transform (D40).
+
+## Delegated insert layers
+
+- 2026-12-29 (the ruling's direction, scour fix 2482): A delegated root insert uses the layer named by the
+  covering insert dep and declines a missing or locked layer. Inserts into pages and containers follow the
+  parent's layer rules (D38).

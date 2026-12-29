@@ -54,7 +54,9 @@ All four sit in the action group `insert`, are eligible under the `shape.create`
 `parallax` their points are carried into the plane of the layer the `insert` dep's `layer(at)` names for the press
 (in the camera's world; in a paged scene the page under it decides, each page tested where it shows from the
 camera). The commit's `ends.plane` says which plane the gesture was measured in, so a shape carried onto a page of
-another plane is stored in that page's.
+another plane is stored in that page's. A covering insert dep's layer also guides inserts it delegates
+at the root. A missing or locked named layer declines the insert. An insert into a page or another container
+follows its parent's layer rules.
 
 ## The `insert` action
 
