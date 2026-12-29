@@ -27,3 +27,15 @@ it('reports a user clearing a controlled input after the selected option leaves'
   await userEvent.setup().clear(screen.getByRole('combobox'));
   expect(onInputChange).toHaveBeenLastCalledWith('');
 });
+
+it('sizes to the retained option text while its key stays selected', () => {
+  const at = (rows: typeof options, selectedKey: string | null) => (
+    <ComboBox options={rows} selectedKey={selectedKey} inputValue="Typed text" width="fit" aria-label="Part" />
+  );
+  const { rerender } = render(at(options, 'brick'));
+  rerender(at([], 'brick'));
+  expect(screen.getByText('Brick 2 x 4')).toBeInTheDocument();
+  expect(screen.queryByText('Typed text')).toBeNull();
+  rerender(at([], null));
+  expect(screen.queryByText('Brick 2 x 4')).toBeNull();
+});

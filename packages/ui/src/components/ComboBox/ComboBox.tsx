@@ -208,7 +208,9 @@ function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HT
         onCommitOption={onCommit ? (key) => onCommit({ source: 'option', key: key as T }) : undefined}
         onCommitText={onCommit && rest.allowsCustomValue ? (text) => onCommit({ source: 'text', text }) : undefined}
       >
-        {width === 'fit' && <FitSizer className={s.sizer} hints={placeholder === undefined ? [] : [placeholder]} options={options} texts>{children}</FitSizer>}
+        {width === 'fit' ? (kept) => (
+          <FitSizer className={s.sizer} hints={[placeholder, kept].filter((text) => text !== undefined)} options={options} texts>{children}</FitSizer>
+        ) : undefined}
       </ComboBoxFrame>
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(

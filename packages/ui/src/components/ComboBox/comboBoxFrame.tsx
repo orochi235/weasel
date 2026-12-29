@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef, type ContextType, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { useContext, useLayoutEffect, useRef, useState, type ContextType, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { ComboBoxStateContext, Input as RACInput, Button as RACButton, type Key } from 'react-aria-components';
 import { imeKey } from '@weasel-js/ui-input';
 import { Caret } from '../Caret';
@@ -49,7 +49,7 @@ export function ComboBoxFrame({
   holdAttrs: RacHold<object>['focus'];
   onCommitOption?: (key: Key) => void;
   onCommitText?: (text: string) => void;
-  children?: ReactNode;
+  children?: (kept: string | undefined) => ReactNode;
 }) {
   const state = useContext(ComboBoxStateContext);
   // A hold arriving with the list open shuts it, by a toggle rather than React Aria's close, which would commit the
@@ -57,7 +57,7 @@ export function ComboBoxFrame({
   useLayoutEffect(() => {
     if (held && state?.isOpen) state.toggle(null, 'manual');
   });
-  useRetainedText(state, controlledInput, missingText);
+  const retainedText = useRetainedText(state, controlledInput, missingText);
   // React Aria opens the list only as the text changes or a non-empty collection lands, so a load failing after the
   // user stops typing would show its error at the next keystroke. Its arrival opens the list instead.
   const wasFailed = useRef(failed);
@@ -121,7 +121,7 @@ export function ComboBoxFrame({
         onKeyDownCapture={onKeyDownCapture}
         onKeyDown={settled}
       />
-      {children}
+      {children?.(retainedText)}
       <RACButton className={s.openButton} aria-label="Show options">
         <Caret />
       </RACButton>
@@ -130,17 +130,23 @@ export function ComboBoxFrame({
 }
 
 function useRetainedText(state: ComboBoxState | null, controlled: boolean, missing: RefObject<string | undefined>) {
-  const known = useRef<{ key: Key; text: string } | null>(null);
+  const [known, setKnown] = useState<{ key: Key; text: string } | null>(null);
+  // The value survives removal from the collection, unlike React Aria's selected key.
+  const key = state?.value as Key | null | undefined;
+  const selectedText = state?.selectedItem?.textValue;
+  const text = selectedText === undefined && known?.key === key ? known?.text : undefined;
   useLayoutEffect(() => {
-    if (!state) return;
-    // The value survives removal from the collection, unlike React Aria's selected key.
-    const key = state.value as Key | null;
-    if (key != null && state.selectedItem) known.current = { key, text: state.selectedItem.textValue };
-    else if (known.current?.key !== key) known.current = null;
-    const text = state.selectedItem ? undefined : known.current?.text;
+    if (key == null) {
+      if (known !== null) setKnown(null);
+    } else if (selectedText !== undefined) {
+      if (known?.key !== key || known.text !== selectedText) setKnown({ key, text: selectedText });
+    } else if (known !== null && known.key !== key) {
+      setKnown(null);
+    }
     missing.current = text;
-    if (!controlled && text && !state.isFocused && state.inputValue === '') state.setInputValue(text);
+    if (!controlled && text && state && !state.isFocused && state.inputValue === '') state.setInputValue(text);
   });
+  return text;
 }
 
 /** React Aria's state for a combo box, as its context hands it out. */
