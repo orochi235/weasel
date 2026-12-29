@@ -22,3 +22,7 @@ describe('callbackSourcePlugin include dirs', () => {
     expect(shouldTransform('/repo/packages/core/src/toolsX/a.ts', dirs)).toBe(false);
   });
 });
+
+it('matches slash-normalized Vite IDs against Windows source directories', () => {
+  expect(shouldTransform('C:/repo/packages/core/src/actions.ts', [String.raw`C:\repo\packages\core\src`])).toBe(true);
+});

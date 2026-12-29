@@ -134,5 +134,6 @@ export function shouldTransform(id: string, includeDirs: readonly string[]): boo
   if (!/\.(t|j)sx?$/.test(id)) return false;
   // Skip test files — irrelevant and adds noise.
   if (/\.(test|spec|stories)\.[tj]sx?$/.test(id)) return false;
-  return includeDirs.some((d) => id.startsWith(d.endsWith('/') ? d : `${d}/`));
+  const path = id.replace(/\\/g, '/');
+  return includeDirs.some((dir) => path.startsWith(`${dir.replace(/\\/g, '/').replace(/\/$/, '')}/`));
 }
