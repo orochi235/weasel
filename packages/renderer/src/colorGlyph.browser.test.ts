@@ -5,7 +5,8 @@
  * rasterize a glyph from.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { registerCanvasFont } from '@weasel-js/font';
+import { registerCanvasFont, resetBakeBudget } from '@weasel-js/font';
+import { _resetDynamicFontsForTests, __setGlyphRasterizerForTests } from '@weasel-js/font/test-seams';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import type { DrawCommand } from './DrawCommand';
 
@@ -138,4 +139,63 @@ describe.skipIf(!platformDrawsColorEmoji())('an emoji, in a real context', () =>
     expect(family.width).toBeLessThan(single.width * 1.5);
     expect(share(family, isBlue)).toBeLessThan(0.05);
   });
+});
+
+describe('sharp glyph pages under nonuniform scale', () => {
+  it.each([[4, 0], [8, 0], [4, 20], [8, 20]])(
+    'keeps neighboring ink out of a %d:1 stretch rotated %d degrees', (scale, rotate) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 140;
+      const gl = canvas.getContext('webgl2', { stencil: true })!;
+      renderer = new WeaselRenderer({ gl, width: 800, height: 140, dpr: 1 });
+      const unregister = registerCanvasFont('anisotropic-glyph-test');
+      __setGlyphRasterizerForTests({
+        faceMetrics: () => ({ ascent: 40, descent: 8 }),
+        rasterize: () => null,
+        rasterizeColor: (_family, _weight, _style, text, size = 48) => {
+          const width = size / 2 + 16, height = width;
+          const rgba = new Uint8ClampedArray(width * height * 4);
+          for (let y = 8; y < height - 8; y++) {
+            for (let x = 8; x < width - 8; x++) {
+              const at = (y * width + x) * 4;
+              rgba[at + (text === '👍' ? (x >> 2) % 2 : 2)] = 255;
+              rgba[at + 3] = 255;
+            }
+          }
+          return { width, height, rgba, left: -8, top: width - 8, advance: size };
+        },
+      });
+      const glyph = (text: string): DrawCommand => ({
+        kind: 'text', x: 20, y: 30, style: {},
+        runs: [{
+          text, rotate, fontFamily: 'anisotropic-glyph-test', fontSize: 48, fontWeight: 400, fontStyle: 'normal',
+          fill: { paint: { kind: 'solid', color: '#fff' } }, letterSpacing: 0,
+          underline: false, strikethrough: false, overline: false, baselineShift: 0,
+        }],
+      });
+      const frame = (...children: DrawCommand[]): DrawCommand[] => [{
+        kind: 'group', transform: Float64Array.of(scale, 0, 0, 0, 1, 0, 0, 0, 1), children,
+      }];
+      try {
+        resetBakeBudget(100);
+        renderer.render(frame(glyph('👍'), glyph('👎')));
+        renderer.render(frame(glyph('👍')));
+        const pixels = new Uint8Array(800 * 140 * 4);
+        gl.readPixels(0, 0, 800, 140, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        let blue = 0, redDetail = 0, greenDetail = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          blue = Math.max(blue, pixels[i + 2]);
+          if (pixels[i + 3] < 250) continue;
+          redDetail = Math.max(redDetail, pixels[i] - pixels[i + 1]);
+          greenDetail = Math.max(greenDetail, pixels[i + 1] - pixels[i]);
+        }
+        expect(blue).toBe(0);
+        expect(Math.min(redDetail, greenDetail)).toBeGreaterThan(40);
+      } finally {
+        _resetDynamicFontsForTests();
+        unregister();
+      }
+    },
+  );
 });

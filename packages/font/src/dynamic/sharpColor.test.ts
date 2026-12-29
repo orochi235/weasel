@@ -90,6 +90,14 @@ describe('sharperColorGlyph', () => {
     expect(sharperColorGlyph(char, 3)!.level).toBe(2);
   });
 
+  it('caps both requested and already landed bakes using the filter footprint', () => {
+    const char = thumb();
+    expect(sharperColorGlyph(char, 8, 1, 16)?.level).toBe(3);
+    expect(sharperColorGlyph(char, 8, 1, 1)?.level).toBe(1);
+    expect(sharperColorGlyph(char, 8, 0.25, 16)).toBeNull();
+    expect(sharperColorGlyph(char, 8, 1, 16)?.level).toBe(3);
+  });
+
   it('asks for the next level down when the one wanted is larger than a page', () => {
     const sizes: number[] = [];
     __setGlyphRasterizerForTests({

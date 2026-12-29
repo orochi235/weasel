@@ -177,6 +177,7 @@ describe('drawText — an emoji', () => {
     it.each([['level', undefined], ['turned', 30]])('samples the bake its most stretched axis needs, %s', (_name, rotate) => {
       scalingRasterizer();
       const { ctx } = createRecorderCtx();
+      vi.spyOn(ctx.gpu.limits, 'maxAnisotropy', 'get').mockReturnValue(16);
       const text = textCommand('👍', '#000');
       const turned = rotate === undefined ? text : { ...text, runs: text.runs.map((run) => ({ ...run, rotate })) };
       dispatch(ctx, { kind: 'group', transform: Float64Array.of(4, 0, 0, 0, 1, 0, 0, 0, 1), children: [turned] });

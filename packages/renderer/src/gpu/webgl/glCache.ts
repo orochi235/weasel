@@ -37,6 +37,17 @@ export class GlCache {
   /** `MAX_TEXTURE_SIZE`, read at the first upload: `undefined` where it is unread, `null` where the context reports
    *  nothing usable. */
   private textureLimit: number | null | undefined;
+  private anisotropyInfo: { parameter: number; max: number } | null | undefined;
+
+  get anisotropy(): { parameter: number; max: number } | null {
+    if (this.anisotropyInfo === undefined) {
+      const ext = this.gl.getExtension('EXT_texture_filter_anisotropic');
+      const max: unknown = ext && this.gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+      this.anisotropyInfo = ext && typeof max === 'number' && max > 1
+        ? { parameter: ext.TEXTURE_MAX_ANISOTROPY_EXT, max } : null;
+    }
+    return this.anisotropyInfo;
+  }
 
   constructor(private readonly gl: WebGL2RenderingContext) {}
 
@@ -51,6 +62,7 @@ export class GlCache {
   /** Forget the context's limits, which a restored context may report differently. */
   forgetLimits(): void {
     this.textureLimit = undefined;
+    this.anisotropyInfo = undefined;
   }
 
   reset(): void {

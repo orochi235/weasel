@@ -25,6 +25,8 @@ export interface GpuSampling {
   readonly min: GpuFilter;
   readonly mag: GpuFilter;
   readonly mipmap?: boolean;
+  /** Maximum anisotropic sample ratio for a linearly filtered mipmapped texture. */
+  readonly anisotropy?: number;
   readonly wrapS: GpuWrap;
   readonly wrapT: GpuWrap;
 }
@@ -264,6 +266,8 @@ export interface GpuLimits {
   /** `MAX_TEXTURE_SIZE`, as the backend reports it; `undefined` where it
    *  reports nothing usable. */
   readonly maxTextureSize: number | undefined;
+  /** Anisotropic filtering ratio supported by the device, or 1 for isotropic sampling. */
+  readonly maxAnisotropy?: number;
   /** Largest side of a render target with a stencil attachment. */
   readonly maxRenderTargetSize?: number;
   /** Samples a pixel of the canvas target; `undefined` where it reports none. */

@@ -43,7 +43,9 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.parallel = completionStatusOf(gl);
     // A restored context keeps this object but has every extension disabled again.
     this.watchRestore();
+    const cache = this.cache;
     this.limits = {
+      get maxAnisotropy(): number { return cache.anisotropy?.max ?? 1; },
       get maxTextureSize(): number | undefined {
         const reported: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
         return typeof reported === 'number' && reported > 0 ? reported : undefined;

@@ -349,6 +349,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   redraw, so an idle canvas still displaying a released URL immediately asks for it again. Releasing an absent source
   does not request another redraw (`renderer.images` D80, D85).
 
+- 2026-12-29 (the ruling's direction, scour fix 2491): color glyph pages use anisotropic filtering where supported.
+  The sharper bake must fit the filter footprint inside the glyph padding. An extreme stretch can use a softer bake
+  to keep a neighboring glyph's pixels out of the draw (`renderer.draw.batching` D14, D15).
+
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 
 - 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`

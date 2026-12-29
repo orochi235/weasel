@@ -233,7 +233,8 @@ export class GLTextureCache {
    *  drawn well below the size it was baked at. No-op if `id` already exists. */
   uploadRGBA(id: string, width: number, height: number, data: Uint8Array): void {
     if (!this.pageIdFree(id)) return;
-    this.keepPage(id, createMippedTexture(this.gpu, 'rgba8', { ...CLAMPED, mipmap: true }, { width, height, data }));
+    const sampling = { ...CLAMPED, mipmap: true, anisotropy: this.gpu.limits.maxAnisotropy ?? 1 };
+    this.keepPage(id, createMippedTexture(this.gpu, 'rgba8', sampling, { width, height, data }));
   }
 
   /** Patch a rect of an existing RGBA page with tightly-packed w×h texels. An image under `id` is left alone. */

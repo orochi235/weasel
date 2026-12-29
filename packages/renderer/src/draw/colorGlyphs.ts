@@ -31,7 +31,8 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
   // Device px per world unit along whichever way is stretched most: a bake short of that is soft there, and one past
   // the other way's is minified through its mipmaps.
   const { x: sx, y: sy } = deviceScaleOf(ctx);
-  const toDevice = stretchOf(m, sx, sy).most;
+  const toDevice = stretchOf(m, sx, sy);
+  const anisotropy = ctx.gpu.limits.maxAnisotropy ?? 1;
   let atlasId = baseId;
   let { slot, tint } = stageColorGlyphs(ctx, atlasId);
   const restage = (): void => {
@@ -39,7 +40,7 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
   };
 
   for (const base of group.quads) {
-    const sharp = sharper(ctx, base, toDevice);
+    const sharp = sharper(ctx, base, toDevice, anisotropy);
     const q = sharp?.quad ?? base;
     const id = sharp?.atlasId ?? baseId;
     if (id !== atlasId) {
@@ -74,13 +75,13 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
  * `toDevice` device px a world unit and one has landed; else null.
  */
 function sharper(
-  ctx: DrawContext, q: LaidOutQuad, toDevice: number,
+  ctx: DrawContext, q: LaidOutQuad, toDevice: ReturnType<typeof stretchOf>, anisotropy: number,
 ): { quad: LaidOutQuad; atlasId: string } | null {
   const char = q.colorGlyph;
   if (!char || char.page < 0 || char.width === 0) return null;
   /** World units a base texel covers. */
   const texel = (q.x1 - q.x0) / char.width;
-  const sharp = sharperColorGlyph(char, texel * toDevice);
+  const sharp = sharperColorGlyph(char, texel * toDevice.most, texel * toDevice.least, anisotropy);
   if (!sharp || !syncSharpColorPageTexture(ctx.textureCache, sharp.glyph.page)) return null;
   const g = sharp.glyph;
   const k = 2 ** sharp.level;
