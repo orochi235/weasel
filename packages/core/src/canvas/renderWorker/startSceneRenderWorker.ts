@@ -203,11 +203,14 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const frames = createFrameWriter();
   const due = createEmitter();
   let stopped = false;
+  let timing: import('./protocol').WorkerFrameTiming | undefined;
   let skips: ReturnType<typeof createLodSkips> | null = null;
   const warnOnce = onceEach();
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
   const overdue = () => health.overdue();
-  const frameAcks = createRequests<boolean>({ missing: () => false, timeout, onTimeout: overdue });
+  const frameAcks = createRequests<boolean>({
+    missing: () => false, timeout, onTimeout: () => { timing = undefined; overdue(); },
+  });
   const reads = createWorkerReads({ post, timeout, onTimeout: overdue, stopped: () => stopped });
   /** Each image request still waiting on the page's cache hears this to stop. */
   const disposing = createEmitter();
@@ -245,13 +248,12 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     due.emit();
   });
 
-  let timing: import('./protocol').WorkerFrameTiming | undefined;
   function onMessage(event: MessageEvent<FromWorker>): void {
     const msg = event.data;
     reads.settle(msg);
     if (stopped) return;
     if (msg.type === 'drawn') {
-      if (frameAcks.waits(msg.id)) timing = msg.timing;
+      if (frameAcks.waits(msg.id)) timing = inputs.timed && !msg.lost ? msg.timing : undefined;
       // Even from a frame that timed out: what it took in need not go again.
       if (msg.taken !== undefined) frameSync.taken(msg.taken);
       // Only a frame that painted says what the worker drew: before one, there is no record.
@@ -288,6 +290,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       const sceneMoved = next.scene !== undefined && next.scene !== inputs.scene;
       const clockMoved = 'clock' in next && next.clock !== inputs.clock;
       inputs = { ...inputs, ...next };
+      if (!inputs.timed || sceneMoved) timing = undefined;
       if (sceneMoved) frames.forgetScene();
       if (sceneMoved || clockMoved) watch();
       // The last frame's time stands on the old clock's timeline, or the page's.
