@@ -1,4 +1,4 @@
-import { useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { forwardRef, type ReactElement, useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import {
   ComboBox as RACComboBox,
   ComboBoxStateContext,
@@ -26,7 +26,6 @@ import { heldItemProps, StateProbe, useHeldAriaRef } from '../heldItem';
 import { ComboBoxFrame, picksOption, rowKeyAt, type ComboBoxState } from './comboBoxFrame';
 import s from './ComboBox.module.css';
 import { useOverlayMark } from '../../overlays/overlayOwner';
-
 
 /**
  * How the typed text narrows the options.
@@ -102,18 +101,7 @@ export type ComboBoxProps<T extends OptionKey = string> = Omit<RACComboBoxProps<
   className?: string;
 } & RowSource<ComboBoxOption<T>> & OverlayPortalProps;
 
-/**
- * Filterable single-select wrapping React Aria's ComboBox. The user can
- * type to filter; selection commits to `onSelectionChange`. When no value
- * is in the input, selection clears (key becomes null).
- *
- * Its rows come from `options` or from `children` of `<ComboBoxItem>`, never both. Two options whose values read the
- * same as text, as `1` and `'1'` do, throw a `RangeError`.
- *
- * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the
- * field's label, description and error. `ref` reaches the text `<input>`.
- */
-export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) {
+function ComboBoxInner<T extends OptionKey>(props: ComboBoxProps<T>, ref: Ref<HTMLInputElement>) {
   const overlayMark = useOverlayMark();
   const hold = useRacHold(props);
   const {
@@ -136,7 +124,6 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     width = 'fill',
     className,
     portalContainer,
-    ref,
     invalid,
     required,
     ...given
@@ -232,6 +219,21 @@ export function ComboBox<T extends OptionKey = string>(props: ComboBoxProps<T>) 
     </RACComboBox>,
   );
 }
+
+/**
+ * Filterable single-select wrapping React Aria's ComboBox. The user can
+ * type to filter; selection commits to `onSelectionChange`. When no value
+ * is in the input, selection clears (key becomes null).
+ *
+ * Its rows come from `options` or from `children` of `<ComboBoxItem>`, never both. Two options whose values read the
+ * same as text, as `1` and `'1'` do, throw a `RangeError`.
+ *
+ * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the
+ * field's label, description and error. `ref` reaches the text `<input>`.
+ */
+export const ComboBox = forwardRef(ComboBoxInner) as <T extends OptionKey = string>(
+  props: ComboBoxProps<T>,
+) => ReactElement;
 
 /** `options` drawn as rows, or undefined for none, so the children are drawn. */
 function useOptionRows<T extends OptionKey>(options: ReadonlyArray<ComboBoxOption<T>> | undefined): ReactNode[] | undefined {

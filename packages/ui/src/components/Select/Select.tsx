@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { forwardRef, type ReactElement, useContext, useLayoutEffect, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
@@ -103,24 +103,7 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   className?: string;
 } & RowSource<ListOption<T> | SelectOptionGroup<T>> & TooltipFields & OverlayPortalProps;
 
-/**
- * Form select wrapping React Aria's Select. Pass either `options` for a
- * quick declarative render or `children` of `<SelectItem>` for control over
- * each row, never both; `<SelectSection>` (or an `options` entry with a `title` and `options` of its own) groups
- * rows under a heading.
- *
- * The selection key type is parameterized so consumers with a string-literal
- * union for `value` (e.g. `'r' | 'g' | 'b'`) get a typed `onSelectionChange`.
- *
- * `shortcut` puts a kit tooltip on the trigger reading `Name (⌘K)`, named by
- * `aria-label` or a string `label`, or a string label of the enclosing `Field`, as `Button` does; `tooltip` replaces that
- * text. Held disabled for a reason, or read-only, its trigger stays focusable and shows the reason, and its list
- * does not open.
- *
- * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the field's label, description and
- * error. `id` and `ref` reach the trigger `<button>`.
- */
-export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
+function SelectInner<T extends OptionKey>(props: SelectProps<T>, ref: Ref<HTMLButtonElement>) {
   const hold = useRacHold(props);
   // React Aria's Select has no read-only: a held one keeps its list shut and drops every change.
   const { isReadOnly: held, ...racHeld } = hold.rac;
@@ -141,7 +124,6 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
     indicator = variant === 'bare' ? 'underline' : 'chevron',
     popup = 'over',
     id,
-    ref,
     className,
     portalContainer,
     shortcut,
@@ -216,6 +198,27 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
     </RACSelect>,
   );
 }
+
+/**
+ * Form select wrapping React Aria's Select. Pass either `options` for a
+ * quick declarative render or `children` of `<SelectItem>` for control over
+ * each row, never both; `<SelectSection>` (or an `options` entry with a `title` and `options` of its own) groups
+ * rows under a heading.
+ *
+ * The selection key type is parameterized so consumers with a string-literal
+ * union for `value` (e.g. `'r' | 'g' | 'b'`) get a typed `onSelectionChange`.
+ *
+ * `shortcut` puts a kit tooltip on the trigger reading `Name (⌘K)`, named by
+ * `aria-label` or a string `label`, or a string label of the enclosing `Field`, as `Button` does; `tooltip` replaces that
+ * text. Held disabled for a reason, or read-only, its trigger stays focusable and shows the reason, and its list
+ * does not open.
+ *
+ * Inside a `Field`, and with no `label` or `aria-label` of its own, it takes the field's label, description and
+ * error. `id` and `ref` reach the trigger `<button>`.
+ */
+export const Select = forwardRef(SelectInner) as <T extends OptionKey = string>(
+  props: SelectProps<T>,
+) => ReactElement;
 
 /** A select's list in its popover, landed over the trigger for `popup='over'`, under it for `'below'`. */
 function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, options, children }: Pick<SelectProps<T>, 'options' | 'children'> & {
