@@ -111,8 +111,10 @@ export type ViewportMoveKind = 'pan' | 'zoom';
  * dropped; what a paint records is shown by that paint.
  */
 export interface DebugSink {
-  recordHitbox(id: string, kind: 'body' | 'handle' | 'rotation' | 'anchor', shape: HitShape): void;
-  recordHandle(id: string, position: { x: number; y: number }, kind: HandleKind): void;
+  /** Name distinct regions that share an id and kind when recording between paints. */
+  recordHitbox(id: string, kind: 'body' | 'handle' | 'rotation' | 'anchor', shape: HitShape, region?: string): void;
+  /** Name distinct handles that share an id and kind when recording between paints. */
+  recordHandle(id: string, position: { x: number; y: number }, kind: HandleKind, region?: string): void;
   recordBounds(id: string, bounds: Rect): void;
   recordOrigin(id: string, point: { x: number; y: number }): void;
   recordSnapCandidate(point: { x: number; y: number }, accepted: boolean): void;
@@ -121,9 +123,10 @@ export interface DebugSink {
    * A viewport change a gesture made: the view it started from, the view it
    * produced, and the world point it held fixed — a pan's grab point, a zoom's
    * focal point — when it had one. Survives `beginFrame`; the next record
-   * replaces it.
+   * replaces it. Record before applying the view so synchronous paints see it.
+   * Pass the same gesture object for successive samples of one ongoing gesture.
    */
-  recordViewport(kind: ViewportMoveKind, from: View, to: View, anchor?: { x: number; y: number }): void;
+  recordViewport(kind: ViewportMoveKind, from: View, to: View, anchor?: { x: number; y: number }, gesture?: object): void;
   /** Opens a paint: drops the per-paint records the previous paint showed,
    *  keeping those made since for this one to show. Called at the start of each
    *  Canvas paint. */

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { DebugFlags } from './types';
 import { resolveDebugFlags } from './parseDebugFlags';
 import { DEBUG_FEATURES } from './features';
@@ -29,9 +29,5 @@ export function useDebugOverride<D extends DebugFlags>(debug: D | false | undefi
   setOverride: (flags: DebugFlags | null) => void;
 } {
   const [override, setOverride] = useState<DebugFlags | null>(null);
-  const search = debug === undefined && override && typeof window !== 'undefined' ? window.location.search : null;
-  // `search` is read by `withOverride` itself; it is a dependency so a navigation recomputes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const effective = useMemo(() => withOverride(debug, override), [debug, override, search]);
-  return { debug: effective, setOverride };
+  return { debug: withOverride(debug, override), setOverride };
 }

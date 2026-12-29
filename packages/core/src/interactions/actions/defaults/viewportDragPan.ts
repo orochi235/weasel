@@ -135,9 +135,9 @@ export const viewportDragPanAction = defineAction({
           x: sv.x - (screenDx - scratch.baseScreen.x) / sv.scale.x,
           y: sv.y - (screenDy - scratch.baseScreen.y) / sv.scale.y,
         };
+        debug?.recordViewport('pan', sv, next, grab && { x: grab.x, y: grab.y }, scratch);
         scratch.view.set(next);
         scratch.seen = scratch.view.get();
-        debug?.recordViewport('pan', sv, next, grab && { x: grab.x, y: grab.y });
       };
 
       return {

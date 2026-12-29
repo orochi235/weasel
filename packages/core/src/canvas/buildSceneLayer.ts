@@ -181,12 +181,12 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   };
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
   const paintOne = (
-    obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null, data: unknown,
+    obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null, data: unknown, canvasView: View,
   ): DrawCommand[] => {
     const viewKey = viewKeyAt(factsFor(data, dims), rung);
     const cmds = walk.paint(obj, pose, v, { dpr: dims.dpr, rung, viewKey });
     // A tile bake paints nodes of a tile, not of the view, so it records none: the frame draws them live instead.
-    if (debugSink && !dims.bake) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
+    if (debugSink && !dims.bake) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null, v, canvasView);
     return cmds;
   };
   const stampOf = cfg.stampOf;
@@ -202,7 +202,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const hidden = hideIds();
       if (walked && cfg.objects === undefined) {
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
-          (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink, data));
+          (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink, data, view));
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
         const proposed = dims.bake ? null : cfg.proposed?.() ?? null;
         const prune = prunedIn(dims);
@@ -232,7 +232,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         if (partsAtRung(parts, pick) === DRAWS_NOTHING) continue;
         // The cull bounds the full paint, not a coarser rung's.
         if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
-        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink, data)) children.push(cmd);
+        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink, data, view)) children.push(cmd);
       }
       lod.end();
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
@@ -242,11 +242,15 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
 }
 
 /** Record a painted node's box, and its origin: the pose's corner, else the box's. */
-function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | null): void {
+function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | null, plane: View, canvas: View): void {
   if (b) sink.recordBounds(id, { x: b.x, y: b.y, width: b.width, height: b.height });
-  const ox = (pose as { x?: number } | null | undefined)?.x ?? (b ? b.x : 0);
-  const oy = (pose as { y?: number } | null | undefined)?.y ?? (b ? b.y : 0);
-  sink.recordOrigin(id, { x: ox, y: oy });
+  const at = pose as { x?: number; y?: number } | null | undefined;
+  const project = (value: number, from: number, to: number, zoom: number, canvasZoom: number) =>
+    plane === canvas ? value : to + (value - from) * zoom / canvasZoom;
+  sink.recordOrigin(id, {
+    x: at?.x === undefined ? b?.x ?? 0 : project(at.x, plane.x, canvas.x, plane.scale.x, canvas.scale.x),
+    y: at?.y === undefined ? b?.y ?? 0 : project(at.y, plane.y, canvas.y, plane.scale.y, canvas.scale.y),
+  });
 }
 
 /**

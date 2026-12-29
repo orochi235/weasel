@@ -46,8 +46,8 @@ export function createViewportWheelPanAction(
         const deltaY = params?.deltaY ?? 0;
         const from = view.get();
         const next = wheelPan(from, { deltaX, deltaY }, { axis, swapAxis: params?.swapAxis === true });
-        view.set(next);
         deps.debug?.recordViewport('pan', from, next);
+        view.set(next);
       },
     },
     enabled: (deps) => (deps?.view ? true : ActionDisabledReason.NotApplicable),

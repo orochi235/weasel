@@ -182,7 +182,7 @@ export type { ImmediateParams } from './interactions/dispatcher/inputFacts';
 export type { ModifierRole, ModifierRoles, RoleKeys, RoleRebinds } from './interactions/actions/modifierRoles';
 
 export type {
-  Point2, WorldPoint, AffordanceHit, DragSample, InvocationCtx, BindingOptions, ActionDeps,
+  Point2, WorldPoint, AffordanceClaim, AffordanceHit, DragSample, InvocationCtx, BindingOptions, ActionDeps,
   OverlayRole, OngoingOverlay, OngoingHandle, ProposedNode, ImmediateInvoker, OngoingInvoker, Invoker, DragWatch,
 } from './interactions/actions/invoker';
 export {

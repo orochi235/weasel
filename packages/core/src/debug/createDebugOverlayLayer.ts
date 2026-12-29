@@ -81,7 +81,7 @@ export function buildDebugOverlayCommands(
   const out: DrawCommand[] = [];
 
   const panels: OverlayPanels = {};
-  if (config.viewport && s.viewport) panels.viewport = [emitViewport(out, s.viewport, view, dims, theme, strokes)];
+  if (config.viewport && s.viewport) panels.viewport = emitViewport(out, s.viewport, view, dims, theme, strokes);
   if (config.hitboxes) emitHitboxes(out, s, view, t, theme, strokes);
   if (config.bounds) emitBounds(out, s, view, t, theme, strokes);
   if (config.highlight?.length) emitHighlight(out, s, new Set(config.highlight), view, t, theme, strokes);
@@ -187,7 +187,7 @@ function emitHitboxes(
       commands[pts.length] = PATH_Z;
       out.push({ kind: 'path', path: { kind: 'polygon', commands, coords, fillRule: 'nonzero' }, fill: { paint: fill }, stroke });
     } else if (h.shape.kind === 'path') {
-      const path = transformPath(h.shape.path, [t.zoom.x, 0, 0, t.zoom.y, t.panX, t.panY]);
+      const path = transformPath(h.shape.path, [t.zoom.x, 0, 0, t.zoom.y, t.panX, t.panY], { expandCorners: true });
       out.push({ kind: 'path', path, fill: { paint: fill }, stroke });
     }
   }
@@ -312,7 +312,7 @@ function emitViewport(
   dims: Dims,
   theme: DebugTheme,
   strokes: DebugStrokes,
-): string {
+): string[] {
   const t = viewToTransform(view);
   const stroke = strokeOf(strokes.viewport, theme.viewport);
   // Where the viewport the gesture started from sits in the current camera.
@@ -335,12 +335,13 @@ function emitViewport(
     out.push({ kind: 'path', path: approxCircleScreen(ax1, ay1, 6), stroke: strokeOf({ width: strokes.viewport.width }, theme.viewport) });
   }
   const zoom = (a: number, b: number) => `×${(b / a).toFixed(3)}  ${a.toFixed(3)} → ${b.toFixed(3)}`;
-  const text = rec.kind === 'pan'
-    ? `pan   Δ ${signed((from.x - to.x) * to.scale.x)} ${signed((from.y - to.y) * to.scale.y)} px`
-    : from.scale.x === from.scale.y && to.scale.x === to.scale.y
-      ? `zoom  ${zoom(from.scale.x, to.scale.x)}`
-      : `zoom  x ${zoom(from.scale.x, to.scale.x)}   y ${zoom(from.scale.y, to.scale.y)}`;
-  return text;
+  if (rec.kind === 'pan') {
+    return [`pan   Δ ${signed((from.x - to.x) * to.scale.x)} ${signed((from.y - to.y) * to.scale.y)} px`];
+  }
+  const x = zoom(from.scale.x, to.scale.x), y = zoom(from.scale.y, to.scale.y);
+  if (from.scale.x === from.scale.y && to.scale.x === to.scale.y) return [`zoom  ${x}`];
+  const line = `zoom  x ${x}   y ${y}`;
+  return line.length <= panelChars(dims) ? [line] : [`zoom  x ${x}`, `zoom  y ${y}`];
 }
 
 function signed(v: number): string {

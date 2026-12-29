@@ -149,6 +149,7 @@ export function createFrameWriter(): FrameWriter {
     const tiled = tiles ? wireTiles(tiles) : null;
     if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
     if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
+    if (inputs.timed) msg.timed = true;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
     const ghosts = inputs.ghosts && inputs.ghosts.length > 0 ? inputs.ghosts.map(([id, a]): [string, number] => [id, a]) : null;
     const ghostsKey = JSON.stringify(ghosts);

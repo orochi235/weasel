@@ -3,7 +3,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
 import type { CursorSpec } from '@weasel-js/cursor';
-import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { AffordanceClaim } from '@weasel-js/routing';
 import type { PolygonPath } from '@weasel-js/geom';
 
 /**
@@ -58,14 +58,6 @@ export interface AffordanceRegionBase<TScratch = unknown> {
    *  from where the pointer is (`at`, in world coords). */
   cursor?: CursorSpec | ((at: { x: number; y: number }, view: View) => CursorSpec);
 
-  /** `'exclusive'` bars every binding whose target doesn't consult the
-   *  affordance. Read only when the affordance is composed into a
-   *  consumer-registered layer; kit chrome routes through
-   *  `buildAffordanceAt`, which reports `'shared'`. */
-  strength?: 'exclusive' | 'shared';
-
-  /** Which gestures an exclusive claim bars. Omitted bars all of them. */
-  claimedKinds?: readonly ClaimableGesture[];
 
   /** Drag binding produced when this region is hit. Called lazily, so state snapshots
    *  (e.g., capturing per-leaf poses at click time) belong inside `bind()`, not inside
@@ -154,7 +146,7 @@ export type RegionLook =
  * `paint.sizePx`, and `hitRadiusPx` are always specified in coordinates
  * the affordance can reason about directly.
  */
-export type AffordanceRegion<TScratch = unknown> = AffordanceRegionBase<TScratch> & RegionLook;
+export type AffordanceRegion<TScratch = unknown> = AffordanceRegionBase<TScratch> & RegionLook & AffordanceClaim;
 
 /** Context passed to a region's `paint.kind === 'custom'` draw callback. */
 export interface CustomPaintContext {
@@ -200,7 +192,7 @@ export interface CommonAffordanceScratch {
  * chrome says the things kit chrome says through `AffordanceRegion` — which cursor to show,
  * and whether it owns the point outright.
  */
-export interface LayerHit<TScratch = unknown> extends AffordanceBinding<TScratch> {
+export type LayerHit<TScratch = unknown> = AffordanceBinding<TScratch> & AffordanceClaim & {
   /** The kind the hit is routed as (`AffordanceHit.kind`). Omitted is `layer:<id>`. Name one when the bindings that
    *  claim the hit match a kind of their own wherever it is hit from, such as a package's handles hit through its
    *  own dispatcher in one host and through a layer on a `<SceneCanvas>` in another. */
@@ -208,12 +200,7 @@ export interface LayerHit<TScratch = unknown> extends AffordanceBinding<TScratch
   /** Cursor while the pointer is over this hit. Reaches the hover-cursor
    *  pump as `AffordanceHit.cursor`, the same path kit chrome uses. */
   cursor?: CursorSpec;
-  /** `'exclusive'` bars every binding whose target doesn't consult the affordance. Omitted
-   *  means `'shared'`. Becomes `AffordanceHit.strength`. */
-  strength?: 'exclusive' | 'shared';
-  /** Which gestures an exclusive claim bars. Omitted bars all of them. */
-  claimedKinds?: readonly ClaimableGesture[];
   /** UI floating over the canvas, a HUD, rather than chrome on its document: a binding targeting
    *  `THROUGH_CHROME` (the hand, the eyedropper) does not reach through it, so it takes the press under any tool. Becomes `AffordanceHit.floats`. */
   floats?: boolean;
-}
+};

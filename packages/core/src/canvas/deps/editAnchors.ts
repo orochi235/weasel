@@ -225,7 +225,7 @@ function pathAccess(
     const frame = frameOps(id, worldPath, 'preview', origins);
     const written = frame && writtenBy(sc, frame.ops);
     if (!written?.has(id)) return null;
-    const shapes = new Map<string, { pose: unknown; data: unknown } | null>();
+    const shapes = new Map<string, { pose: unknown; data: unknown; layer?: string } | null>();
     for (const [pid, w] of written) shapes.set(pid, { pose: w.pose, data: w.data });
     for (const pid of frame!.removed) if (pid !== id && sc.get(pid as NodeId)) shapes.set(pid, null);
     return shapes;
@@ -240,11 +240,11 @@ function pathAccess(
       const storage = classifyPathStorage(node as { pose: unknown; data: unknown }, nodeShapesOf(sc));
       return storage?.kind ?? null;
     },
-    getNodeShape(id: string): { pose: unknown; data: unknown } | null {
+    getNodeShape(id: string): { pose: unknown; data: unknown; layer?: string } | null {
       const node = shownNodeOf(sc, id);
       if (!node) return null;
       // The shown pose with the stored data: an edit made from it commits, and an override must not be written.
-      return { pose: node.pose, data: sc.get(id as NodeId)!.data };
+      return { pose: node.pose, data: sc.get(id as NodeId)!.data, layer: node.layer };
     },
     storedPose(id: string, worldPose: unknown): unknown {
       // The frame the commit stores through (`reshapeOps`), so the preview is the commit.

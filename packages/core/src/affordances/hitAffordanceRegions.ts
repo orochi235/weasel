@@ -148,7 +148,12 @@ export function pointRegionFrame(
     x: c * u - sn * v,
     y: sn * u + c * v,
   }));
-  for (const n of cutNormals(shape, xf, view)) area = outwardOf(area, n);
+  const normals = cutNormals(shape, xf, view);
+  if (normals.length) {
+    const corner = shape.standoff ? localToWorld(xf, shape.x, shape.y) : a;
+    const offset = scaleDelta(corner.x - a.x, corner.y - a.y, view.scale);
+    for (const n of normals) area = outwardOf(area, n, offset);
+  }
   return { x: a.x, y: a.y, angle, half, area };
 }
 
@@ -168,12 +173,13 @@ function cutNormals(shape: PointRegionShape, xf: TargetTransform, view: View): {
   ];
 }
 
-/** The part of the convex `area` on the side of the line through its origin that `n` points to. */
-function outwardOf(area: readonly { x: number; y: number }[], n: { x: number; y: number }): { x: number; y: number }[] {
+/** The part of the convex `area` on the side of the line through the body corner that `n` points to. */
+function outwardOf(area: readonly { x: number; y: number }[], n: { x: number; y: number }, offset: { x: number; y: number }): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
   area.forEach((p, i) => {
     const q = area[(i + 1) % area.length]!;
-    const dp = p.x * n.x + p.y * n.y, dq = q.x * n.x + q.y * n.y;
+    const dp = (p.x - offset.x) * n.x + (p.y - offset.y) * n.y;
+    const dq = (q.x - offset.x) * n.x + (q.y - offset.y) * n.y;
     if (dp >= 0) out.push(p);
     if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) {
       const t = dp / (dp - dq);
@@ -188,11 +194,18 @@ const EDGE_SLACK_PX = 1e-9;
 
 /** Whether the convex `area`, wound as {@link pointRegionFrame} winds it, holds (x, y). */
 function areaHolds(area: readonly { x: number; y: number }[], x: number, y: number): boolean {
-  return area.length > 2 && area.every((p, i) => {
-    const q = area[(i + 1) % area.length]!;
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (let i = 0; i < area.length; i++) {
+    const p = area[i]!, q = area[(i + 1) % area.length]!;
     const ex = q.x - p.x, ey = q.y - p.y;
-    return ex * (y - p.y) - ey * (x - p.x) >= -EDGE_SLACK_PX * Math.hypot(ex, ey);
-  });
+    if (ex * (y - p.y) - ey * (x - p.x) < -EDGE_SLACK_PX * Math.hypot(ex, ey)) return false;
+    left = Math.min(left, p.x);
+    right = Math.max(right, p.x);
+    top = Math.min(top, p.y);
+    bottom = Math.max(bottom, p.y);
+  }
+  return x >= left - EDGE_SLACK_PX && x <= right + EDGE_SLACK_PX &&
+    y >= top - EDGE_SLACK_PX && y <= bottom + EDGE_SLACK_PX;
 }
 
 /** Whether a point region is live in `view`: false for an edge handle whose

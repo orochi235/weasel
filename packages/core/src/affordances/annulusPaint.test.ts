@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_M, PATH_Z, pathDistanceToPoint, type PolygonPath } from '@weasel-js/geom';
+import { PATH_M, PATH_Z, pathContainsPoint, pathDistanceToPoint, type PolygonPath } from '@weasel-js/geom';
 import { annulusCommands } from './annulusPaint';
 
 const PAINT = { paint: { color: '#000' } };
@@ -62,4 +62,28 @@ describe('annulusCommands strokes the outline of what it fills', () => {
     const filled = contoursOf(fill).reduce((sum, { pts }) => sum + areaOf(pts), 0);
     expect(outlined).toBeCloseTo(filled, 0);
   });
+});
+
+it('excludes the cutout from the fill used to align the stroke', () => {
+  const { stroke } = ring(-20, -20, 20, 20);
+  expect(pathContainsPoint(stroke!, 0, 0)).toBe(false);
+  expect(pathContainsPoint(stroke!, 30, 0)).toBe(true);
+});
+
+it('insets the outer ellipse and keeps paint up to the cutout', () => {
+  const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
+  const [fill] = annulusCommands(shape, shape, { x: 4, y: 4 }, (x, y) => [x, y], PAINT, undefined);
+  const path = (fill as { path: PolygonPath }).path;
+  expect(pathContainsPoint(path, 19, 0)).toBe(false);
+  expect(pathContainsPoint(path, 22, 0)).toBe(true);
+  expect(pathContainsPoint(path, 35, 0)).toBe(true);
+  expect(pathContainsPoint(path, 37, 0)).toBe(false);
+});
+
+it('keeps a zoomed ellipse within half a screen pixel of its analytic edge', () => {
+  const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
+  const [fill] = annulusCommands(shape, shape, { x: 0, y: 0 }, (x, y) => [100 * x, 100 * y], PAINT, undefined);
+  const path = (fill as { path: PolygonPath }).path;
+  const angle = Math.PI / 96;
+  expect(pathContainsPoint(path, 3999.4 * Math.cos(angle), 3999.4 * Math.sin(angle))).toBe(true);
 });

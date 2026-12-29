@@ -194,8 +194,8 @@ export function createViewportZoomAction(
           const next = holdViewToAxis(
             zoomAt(current, focal(), axisZoomFactor(factor, axis), widenZoomClamp(clamp, current)), current, axis,
           );
-          view.set(next);
           record(current, next, focal());
+          view.set(next);
         };
 
         switch (kind) {
@@ -209,9 +209,10 @@ export function createViewportZoomAction(
           case 'out': {
             const from = stepFrom();
             const step = axisZoomFactor(kind === 'in' ? KEY_STEP : 1 / KEY_STEP, axis);
-            const target = holdViewToAxis(zoomAt(from, keyAnchor(view), step, widenZoomClamp(clamp, from)), from, axis);
+            const anchor = keyAnchor(view);
+            const target = holdViewToAxis(zoomAt(from, anchor, step, widenZoomClamp(clamp, from)), from, axis);
+            record(from, target, anchor);
             stepTo(target);
-            record(from, target, keyAnchor(view));
             break;
           }
           case 'reset':
@@ -231,8 +232,8 @@ export function createViewportZoomAction(
             const target = fit && drawn && holdFitToAxis(fit, current, drawn, host, axis);
             // Nothing to fit lands where Cmd-0 does, on the zoomed axis.
             if (!target) { resetAlongAxis(); break; }
-            stepTo(target, resetMs);
             record(current, target, { x: host.width / 2, y: host.height / 2 });
+            stepTo(target, resetMs);
             break;
           }
           default:

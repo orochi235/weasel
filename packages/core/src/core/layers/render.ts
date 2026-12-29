@@ -40,6 +40,7 @@ export interface LayerDrawSpan {
   start: number;
   end: number;
   buildMs: number;
+  members?: { id: string; buildMs: number }[];
 }
 
 function clockMs(): number {
@@ -101,15 +102,15 @@ function walkLayers<TData>(
   if (order) warnBadOrderIds(order, layerById);
   const groupOf = groupMembership(groups, order ? order.filter((id) => layerById.has(id)) : layerById.keys());
   const bracketed = new Set<LayerGroup>();
-  let run: { group: LayerGroup; children: DrawCommand[]; buildMs: number } | null = null;
+  let run: { group: LayerGroup; children: DrawCommand[]; buildMs: number; draws: boolean; members?: LayerDrawSpan["members"] } | null = null;
 
   const closeRun = () => {
     if (!run) return;
     const { group } = run;
     const start = out.length;
     const t0 = spans ? clockMs() : 0;
-    for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error }))) out.push(c);
-    spans?.push({ id: run.group.id, start, end: out.length, buildMs: run.buildMs + clockMs() - t0 });
+    if (run.draws) for (const c of wrapGroup(run.group, run.children, v, dims, (error) => onLayerError({ layerId: group.id, error }))) out.push(c);
+    spans?.push({ id: run.group.id, start, end: out.length, buildMs: run.buildMs + clockMs() - t0, members: run.members });
     run = null;
   };
 
@@ -120,15 +121,15 @@ function walkLayers<TData>(
     const buildMs = spans ? clockMs() - t0 : 0;
     const group = groupOf?.get(layer.id);
     const composite = group?.composite;
-    if (!cmds || (cmds.length === 0 && !(composite && isOwnComposite(composite) && !leavesUncovered(composite)))) {
+    const draws = cmds != null && (cmds.length > 0 || (composite && isOwnComposite(composite) && !leavesUncovered(composite)));
+    if (!draws && (!spans || !group || (run && run.group !== group))) {
       spans?.push({ id: layer.id, start: out.length, end: out.length, buildMs });
       continue;
     }
-
     if (run && run.group !== group) closeRun();
     if (!group) {
       const start = out.length;
-      for (const c of cmds) out.push(c);
+      for (const c of cmds ?? []) out.push(c);
       spans?.push({ id: layer.id, start, end: out.length, buildMs });
       continue;
     }
@@ -141,10 +142,14 @@ function walkLayers<TData>(
         );
       }
       bracketed.add(group);
-      run = { group, children: [], buildMs: 0 };
+      run = { group, children: [], buildMs: 0, draws: false };
     }
     run.buildMs += buildMs;
-    for (const c of cmds) run.children.push(c);
+    if (spans) (run.members ??= []).push({ id: layer.id, buildMs });
+    if (draws) {
+      run.draws = true;
+      for (const c of cmds) run.children.push(c);
+    }
   }
   closeRun();
   tiles?.endFrame();

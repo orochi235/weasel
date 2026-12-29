@@ -302,7 +302,8 @@ an `AnchorScratch`: `targetId`, `anchorIndex`, and `part` (`'anchor'`, `'control
 
 | `PathAnchorAffordanceOptions` | Default | Meaning |
 |---|---|---|
-| `hitRadius` | `ANCHOR_HIT_BASE_PX` (8) | Hit radius for anchors, controls, and segments, screen pixels. |
+| `hitRadius` | `ANCHOR_HIT_BASE_PX` (8) | Hit radius for anchors and controls, in screen pixels. |
+| `segmentHitRadius` | `SEGMENT_HIT_PX` (8) | Segment reach in screen pixels. SceneCanvas reads Segment reach from kit settings without device scaling. |
 | `cursor` | `'pointer'` | Hover cursor over an extension's part. Anchors and controls carry none. |
 
 ## The selection chrome
@@ -500,3 +501,5 @@ Not yet covered here, and still to be read from the source: the outline tracing 
 `edgeCarry.ts`); `useChromeCaps` and `surfaceRuleCtx`, which build the rule context per view; the
 `selectionOverlay` slot's own config (`SelectionOverlaySlotConfig`); and the path-edit overlay that draws the
 anchors the anchor affordances hit.
+
+Declare `strength: 'exclusive'` when supplying `claimedKinds` on a region or a layer hit.

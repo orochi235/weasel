@@ -11718,3 +11718,33 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the fixer's call): adding a preference, branch, or alias from the schema toolbar focuses the newly
   selected row. Returning focus to the initiating button after a successful add was the alternative (`apps.draw` D32).
+## Annulus paint inset
+
+- 2026-12-29 (the ruling's direction): an annulus paint inset contracts the outer ellipse. The cutout stays at the
+  declared hit region's inner rectangle (core.affordances D20).
+
+## Between-paint debug regions
+
+- 2026-12-29 (the ruling's direction): between paints, debug hitboxes and handles retain the latest sample per ID,
+  kind, and optional region name (core.debug D25).
+
+## Path-edit segment reach
+
+- 2026-12-29 (the ruling's direction): segment affordances and path-edit actions use the segment reach in screen
+  pixels without device target scaling (core.affordances D15).
+
+## Layer group timing
+
+- 2026-12-29 (the ruling's direction): frame debugging shows each compositing run's total and its members' build
+  times. Dispatch time and draw calls belong to the run (core.debug D22).
+
+## Worker frame timing
+
+- 2026-12-29 (the ruling's direction): frame debugging sums available worker and page draw calls. The paint time
+  measures the page thread, while each worker reports its own CPU time on a separate row. Missing worker timing
+  leaves the draw count partial (core.debug D21).
+
+## Affordance gesture restrictions
+
+- 2026-12-29 (the ruling's direction): only an exclusive affordance claim can declare a gesture restriction.
+  Supplying claimedKinds requires explicit exclusive strength (core.affordances D21).

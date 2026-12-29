@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/renderer';
+import { DEFAULT_FLATTEN_TOLERANCE_PX, type DrawCommand } from '@weasel-js/renderer';
 import type { CommandFill, CommandStroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, lerp } from '@weasel-js/geom';
 import type { AnnulusRegionShape } from './types';
@@ -11,7 +11,7 @@ const ELLIPSE_SAMPLES = 96;
 
 /**
  * The draw commands painting an annulus region: the (contracted) outer ellipse
- * minus the (expanded) inner rect, in target-local coords carried to the screen
+ * minus the inner rect, in target-local coords carried to the screen
  * by `toScreen`. The fill is the ring split into disjoint pieces, one above the
  * rect, one below and one either side, so it is the ring under either fill rule
  * wherever the rect sits. The stroke is the ring's own outline, a closed contour
@@ -30,14 +30,19 @@ export function annulusCommands(
   if (rx <= 0 || ry <= 0) return [];
   const { cx, cy } = shape;
   const cut: Cut = {
-    l: shape.innerX - insetLocal.x,
-    r: shape.innerX + shape.innerWidth + insetLocal.x,
-    t: shape.innerY - insetLocal.y,
-    b: shape.innerY + shape.innerHeight + insetLocal.y,
+    l: shape.innerX,
+    r: shape.innerX + shape.innerWidth,
+    t: shape.innerY,
+    b: shape.innerY + shape.innerHeight,
   };
+  const [sx, sy] = toScreen(cx, cy);
+  const [ux, uy] = toScreen(cx + rx, cy);
+  const [vx, vy] = toScreen(cx, cy + ry);
+  const radius = Math.hypot(ux - sx, uy - sy, vx - sx, vy - sy);
+  const count = Math.max(ELLIPSE_SAMPLES, Math.ceil(Math.PI * Math.sqrt(radius / (2 * DEFAULT_FLATTEN_TOLERANCE_PX))));
   const ellipse: Pt[] = [];
-  for (let i = 0; i < ELLIPSE_SAMPLES; i++) {
-    const a = (2 * Math.PI * i) / ELLIPSE_SAMPLES;
+  for (let i = 0; i < count; i++) {
+    const a = (2 * Math.PI * i) / count;
     ellipse.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
   }
   const out: DrawCommand[] = [];
@@ -87,7 +92,7 @@ function ringContours(ellipse: Pt[], cut: Cut): Pt[][] {
   const { runs, whole } = runsOutside(ellipse, cut);
   if (!whole) return runs.map((run) => [...run, ...cornersBetween(run[run.length - 1]!, run[0]!, cut)]);
   const holed = cut.r > cut.l && cut.b > cut.t && holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
-  return holed ? [ellipse, cornersOf(cut)] : [ellipse];
+  return holed ? [ellipse, cornersOf(cut).reverse()] : [ellipse];
 }
 
 /** The cut's corners in the order the ellipse's points run. */
