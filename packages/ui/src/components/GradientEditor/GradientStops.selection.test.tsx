@@ -73,6 +73,31 @@ describe('GradientEditor selection', () => {
     expect(screen.getByRole('group', { name: 'Stop 1 of 4' })).toBeInTheDocument();
   });
 
+  it.each([true, false])('focuses the added stop after rounding offsets (sorted: %s)', (sorted) => {
+    const initial = { ...THREE, stops: [{ offset: 0, color: 'red' }, { offset: 0.608, color: 'red' }] };
+    const commit = vi.fn<(next: Paint) => void>();
+    const editor = (value: Paint) => <GradientEditor value={value} onChange={commit} />;
+    const { rerender } = renderWithIcons(editor(initial));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+    const next = commit.mock.calls[0][0] as GradientPaint;
+    const stops = next.stops.map(({ offset }) => ({ offset: Math.round(offset * 100) / 100, color: '#ff0000' }));
+    if (sorted) stops.sort((a, b) => a.offset - b.offset);
+    rerender(editor({ ...next, stops }));
+    expect(handle(2)).toHaveFocus();
+    expect(handle(2)).toHaveAttribute('aria-valuenow', '0.3');
+  });
+
+  it('focuses the added stop when the owner only canonicalizes colors', () => {
+    const initial = { ...THREE, stops: [{ offset: 0, color: 'red' }, { offset: 1, color: 'red' }] };
+    const commit = vi.fn<(next: Paint) => void>();
+    const editor = (value: Paint) => <GradientEditor value={value} onChange={commit} />;
+    const { rerender } = renderWithIcons(editor(initial));
+    pressTrackAt(50);
+    const next = commit.mock.calls[0][0] as GradientPaint;
+    rerender(editor({ ...next, stops: next.stops.map((stop) => ({ ...stop, color: '#ff0000' })) }));
+    expect(handle(2)).toHaveFocus();
+  });
+
   it('reports the stop an add selects once', () => {
     const picks = vi.fn();
     renderWithIcons(<Owned initial={THREE} picks={picks} />);

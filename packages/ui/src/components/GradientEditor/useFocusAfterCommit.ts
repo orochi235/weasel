@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from 'react';
-import type { GradStop } from '@weasel-js/paint';
+import { tryParseColor, type GradStop } from '@weasel-js/paint';
 import { deepEqual } from '@weasel-js/registry';
+import { stopOrder } from './useStopSelection';
 
 interface Landing {
   focus: boolean;
@@ -18,26 +19,25 @@ interface Pending extends Intent {
   to: readonly GradStop[];
 }
 
-/** Match exact stops first, then match normalized stops by color or offset. */
+function sameColor(a: GradStop, b: GradStop): boolean {
+  return a.color === b.color || (tryParseColor(a.color) !== null && deepEqual(tryParseColor(a.color), tryParseColor(b.color)));
+}
+
+/** Match exact stops first and pair the remaining stops by their order on the ramp. */
 function correspondingStops(expected: readonly GradStop[], actual: readonly GradStop[]): number[] | null {
   if (expected.length !== actual.length) return null;
-  const matches = expected.map(() => -1);
-  const available = new Set(actual.keys());
-  for (const same of [
-    (a: GradStop, b: GradStop) => deepEqual(a, b),
-    (a: GradStop, b: GradStop) => a.color === b.color,
-    (a: GradStop, b: GradStop) => a.offset === b.offset,
-  ]) {
-    expected.forEach((stop, index) => {
-      if (matches[index] >= 0) return;
-      const at = [...available].find((candidate) => same(stop, actual[candidate]));
-      if (at === undefined) return;
-      matches[index] = at;
-      available.delete(at);
-    });
+  const available = new Set(stopOrder(actual));
+  const matches = expected.map((stop) => {
+    const at = [...available].find((candidate) => deepEqual(stop, actual[candidate]));
+    if (at === undefined) return -1;
+    available.delete(at);
+    return at;
+  });
+  const remainder = available.values();
+  for (const index of stopOrder(expected)) {
+    if (matches[index] < 0) matches[index] = remainder.next().value!;
   }
-  if (!expected.some((stop, i) => matches[i] >= 0 && actual[matches[i]].color === stop.color)) return null;
-  return available.size === 0 ? matches : null;
+  return expected.some((stop, i) => sameColor(stop, actual[matches[i]])) ? matches : null;
 }
 
 export function useFocusAfterCommit(
