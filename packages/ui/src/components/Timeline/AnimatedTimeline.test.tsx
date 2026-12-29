@@ -92,7 +92,7 @@ describe('AnimatedTimeline', () => {
   });
 
   it('rewinds before resuming a timeline parked at its duration', () => {
-    const h = fakeHandle({ time: () => 1000 });
+    const h = fakeHandle({ time: 1000 });
     renderWithIcons(<AnimatedTimeline handle={h} />);
     fireEvent.click(screen.getByRole('button', { name: /play/i }));
     expect(h.seek).toHaveBeenCalledWith(0);
@@ -100,14 +100,14 @@ describe('AnimatedTimeline', () => {
   });
 
   it('does not rewind a timeline mid-run', () => {
-    const h = fakeHandle({ time: () => 400 });
+    const h = fakeHandle({ time: 400 });
     renderWithIcons(<AnimatedTimeline handle={h} />);
     fireEvent.click(screen.getByRole('button', { name: /play/i }));
     expect(h.seek).not.toHaveBeenCalled();
   });
 
   it('pauses on pause', () => {
-    const h = fakeHandle({ isPaused: () => false });
+    const h = fakeHandle({ playing: true });
     renderWithIcons(<AnimatedTimeline handle={h} />);
     fireEvent.click(screen.getByRole('button', { name: /pause/i }));
     expect(h.pause).toHaveBeenCalledTimes(1);
@@ -128,7 +128,7 @@ describe('AnimatedTimeline', () => {
   });
 
   it('shows the loop and rate the handle reports, not what the transport set', () => {
-    const h = fakeHandle({ loop: () => 3, timeScale: () => 4 });
+    const h = fakeHandle({ loop: 3, scale: 4 });
     renderWithIcons(<AnimatedTimeline handle={h} />);
     expect(screen.getByRole('switch', { name: /loop/i })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('slider', { name: /rate/i })).toHaveAttribute('aria-valuetext', '4 times');
@@ -162,7 +162,7 @@ describe('AnimatedTimeline', () => {
 
     it('keeps running while the timeline plays', () => {
       const frames = manualFrames();
-      renderWithIcons(<AnimatedTimeline handle={fakeHandle({ isPaused: () => false, time: () => 400 })} />);
+      renderWithIcons(<AnimatedTimeline handle={fakeHandle({ playing: true, time: 400 })} />);
       frames.turn();
       frames.turn();
       expect(frames.queued()).toBe(1);
@@ -170,7 +170,7 @@ describe('AnimatedTimeline', () => {
 
     it('stops once a timeline that does not loop reaches its end', () => {
       const frames = manualFrames();
-      renderWithIcons(<AnimatedTimeline handle={fakeHandle({ isPaused: () => false, time: () => 1000 })} />);
+      renderWithIcons(<AnimatedTimeline handle={fakeHandle({ playing: true, time: 1000 })} />);
       frames.turn();
       frames.turn();
       expect(frames.queued()).toBe(0);
@@ -179,7 +179,7 @@ describe('AnimatedTimeline', () => {
 
     it('keeps running at the end of a timeline that loops', () => {
       const frames = manualFrames();
-      renderWithIcons(<AnimatedTimeline handle={fakeHandle({ isPaused: () => false, time: () => 1000, loop: () => true })} />);
+      renderWithIcons(<AnimatedTimeline handle={fakeHandle({ playing: true, time: 1000, loop: true })} />);
       frames.turn();
       expect(frames.queued()).toBe(1);
     });
@@ -202,7 +202,7 @@ describe('AnimatedTimeline given another handle', () => {
 
 describe('AnimatedTimeline over an unbounded animation', () => {
   it('lays its keys out apart, across a window that ends past them', () => {
-    const h = fakeHandle({ duration: () => Infinity });
+    const h = fakeHandle({ duration: Infinity });
     h.live.splice(0, 1, { kind: 'sampled', label: 'x', keys: [{ t: 100, value: 0 }, { t: 200, value: 1 }], onTick: () => {} } as never);
     const onSeek = vi.fn();
     renderWithIcons(<AnimatedTimeline handle={{ ...h, seek: onSeek }} />);
