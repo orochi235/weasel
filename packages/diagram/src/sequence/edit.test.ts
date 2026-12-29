@@ -124,3 +124,23 @@ describe('edits around a creation', () => {
     expect(reconnectMessage(late, 'm1', 'to', 'b')).not.toBe(late);
   });
 });
+
+it('refuses to move or reconnect an opener that would strand its closing mark', () => {
+  const call: SeqStep = { kind: 'message', id: 'm', from: 'a', to: 'b', line: 'solid', head: 'arrow', activate: 'to' };
+  const close = { kind: 'deactivate', participant: 'b' } as const;
+  const seq = { ...data, steps: [call, close] };
+  expect(moveStep(seq, 'm', { parent: null, index: 2 })).toBe(seq);
+  expect(reconnectMessage(seq, 'm', 'to', 'c')).toBe(seq);
+  const nested: SequenceData = { ...seq, steps: [{ kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [call] }] }, close] };
+  expect(moveStep(nested, 'f', { parent: null, index: 2 })).toBe(nested);
+});
+
+it('refuses to replace an effective creation with an imported idle creation', () => {
+  const seq: SequenceData = {
+    ...data, steps: [
+      { kind: 'create', participant: 'b' },
+      { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [{ kind: 'create', participant: 'b' }] }] },
+    ],
+  };
+  expect(moveStep(seq, 'f', { parent: null, index: 0 })).toBe(seq);
+});

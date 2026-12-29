@@ -11582,3 +11582,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - A surviving sequence part keeps its scene ID when its generated key changes. Renaming the node and migrating its
   scene relationships was the alternative (`diagram.sequence.layout` D34, D35, D39, D41).
+
+- Moving a sequence step or reconnecting a message refuses to strand an effective creation or deactivation mark.
+  Letting the mark go idle was the alternative (`diagram.sequence.layout` D40, D46).
