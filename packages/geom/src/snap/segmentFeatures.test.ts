@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { perpendicularTsFrom, tangentTsFrom } from './segmentFeatures';
+import { perpendicularTsFrom, segmentExtremaT, tangentTsFrom } from './segmentFeatures';
 
 test('finds tangent contacts within the same sampling interval', () => {
   const roots = tangentTsFrom([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 100 }], { x: 51, y: 26.0099 });
@@ -57,4 +57,18 @@ test('finds contacts along short nonzero endpoint handles', () => {
   expect(tangentTsFrom(seg, { x: -20, y: 0 })).toContain(0);
   expect(tangentTsFrom([...seg].reverse(), { x: -20, y: 0 })).toContain(1);
   expect(perpendicularTsFrom(seg, { x: 0, y: 20 })).toContain(0);
+});
+
+test('requires an axis-aligned limiting tangent at a collapsed endpoint', () => {
+  const seg = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 30 }];
+  expect(segmentExtremaT(seg)).toEqual([]);
+  expect(segmentExtremaT([...seg].reverse())).toEqual([]);
+  const end = { x: 99.1, y: 100.3 };
+  expect(segmentExtremaT([{ x: 0, y: 0 }, { x: 1 / 691, y: 1 / 877 }, end, end])).toEqual([]);
+});
+
+test('keeps stationary extrema where an axis turns or the limiting tangent is axis-aligned', () => {
+  expect(segmentExtremaT([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 30 }])).toEqual([0]);
+  expect(segmentExtremaT([{ x: 6, y: -3 }, { x: -2, y: 3 }, { x: -2, y: -3 }, { x: 6, y: 3 }])).toEqual([0.5]);
+  expect(segmentExtremaT([{ x: -1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: -1 }, { x: 1, y: 1 }])).toEqual([]);
 });

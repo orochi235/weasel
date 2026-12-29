@@ -25,19 +25,38 @@ function unitQuadraticRoots(a: number, b: number, c: number): number[] {
 }
 
 /** Parameters on a curved segment, its ends included, where its tangent is
- *  horizontal or vertical — the local extremes in x or y. None on a line. */
+ *  horizontal or vertical, or a cusp turns either coordinate. None on a line. */
 export function segmentExtremaT(s: Seg): number[] {
   if (s.length === 2) return [];
   const n = s.length - 1;
   // Derivative control points, then the derivative in power form per axis.
   const d: Point[] = [];
   for (let i = 0; i < n; i++) d.push({ x: n * (s[i + 1].x - s[i].x), y: n * (s[i + 1].y - s[i].y) });
-  const axis = (k: 'x' | 'y'): number[] => d.length === 2
-    ? unitQuadraticRoots(0, d[1][k] - d[0][k], d[0][k])
-    : unitQuadraticRoots(d[0][k] - 2 * d[1][k] + d[2][k], 2 * (d[1][k] - d[0][k]), d[0][k]);
+  const axis = (k: 'x' | 'y'): number[] => {
+    const start = d[0]![k], middle = d[1]![k];
+    if (d.length === 2) return unitQuadraticRoots(0, middle - start, start);
+    const end = d[2]![k];
+    if (end === 0 && (start !== 0 || middle !== 0)) {
+      // Factor out (1 − t) so the endpoint root stays exact.
+      return [1, ...unitQuadraticRoots(0, 2 * middle - start, start)];
+    }
+    return unitQuadraticRoots(start - 2 * middle + end, 2 * (middle - start), start);
+  };
   // A double root, or a cusp where both axes turn at once, is one parameter.
   const ts = [...axis('x'), ...axis('y')].sort((p, q) => p - q);
-  return ts.filter((t, i) => i === 0 || t - ts[i - 1] > 1e-9);
+  if (ts.length === 0) return ts;
+  const powers = relativePowers(s, s[0]!);
+  const rounding = 8 * Number.EPSILON * Math.max(...d.map((p) => Math.hypot(p.x, p.y)));
+  return ts.filter((t, i) => {
+    if (i > 0 && t - ts[i - 1] <= 1e-9) return false;
+    if (t === 0 || t === 1) return axisAligned(endpointTangent(s, t));
+    const { along, order } = limitingTangent(powers, t, rounding);
+    return along !== null && (order < 3 || axisAligned(along));
+  });
+}
+
+function axisAligned(along: Point | null): boolean {
+  return along !== null && (along.x === 0 || along.y === 0);
 }
 
 /** Coefficients of the segment relative to the query point, in ascending powers of its parameter. */
