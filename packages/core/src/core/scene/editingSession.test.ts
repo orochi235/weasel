@@ -311,3 +311,19 @@ describe('readingWith', () => {
     expect(documentScene(readingWith(createEditingSession(scene), overrides))).toBe(scene);
   });
 });
+
+it.each([false, true])('attributes document value edits to the editing session (batch: %s)', (batch) => {
+  const { scene, add } = makeScene();
+  const a = add();
+  const b = add(10);
+  const session = createEditingSession(scene);
+  scene.setSelection([a]);
+  session.setSelection([b]);
+  const edit = () => session.doc.set('app:theme', 'dark');
+  if (batch) session.batch('theme', edit);
+  else edit();
+  session.setSelection([]);
+  session.history.undo();
+  expect(session.getSelection()).toEqual([b]);
+  expect(scene.doc.get('app:theme')).toBeUndefined();
+});
