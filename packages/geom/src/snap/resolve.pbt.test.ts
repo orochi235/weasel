@@ -151,8 +151,14 @@ describe('nearestInSpan against every choice of bounds', () => {
   const vec3 = fc.tuple(eighth(6), eighth(6), eighth(6));
   const dir = fc.oneof(fc.tuple(...[0, 1, 2].map(() => fc.integer({ min: -2, max: 2 }))), fc.constantFrom([1, 0, 0], [1, 1, 0]));
 
+  const ordinary = fc.array(fc.tuple(dir, eighth(3), eighth(3)), { minLength: 1, maxLength: 5 });
+  const shallow = fc.tuple(
+    fc.tuple(fc.constant([1, 0, 0]), fc.integer({ min: -1_000_000, max: 0 }), fc.constant(0)),
+    fc.tuple(fc.constant([1, 5e-7, 0]), fc.constant(0), fc.integer({ min: 0, max: 1_000_000 })),
+  );
+
   it('is as near', async () => {
-    await fc.assert(fc.property(vec3, vec3, fc.array(fc.tuple(dir, eighth(3), eighth(3)), { minLength: 1, maxLength: 5 }), (at, p, sides) => {
+    await fc.assert(fc.property(vec3, vec3, fc.oneof(ordinary, shallow), (at, p, sides) => {
       const f = { at, dirs: sides.map(([d]) => d) };
       const span = sides.map(([, a, b]) => [Math.min(a, b), Math.max(a, b)] as const);
       expect(distance(nearestInSpan(f, p, span), p)).toBeCloseTo(nearestByEveryCase(f, p, span), 7);
