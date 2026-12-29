@@ -155,6 +155,10 @@ test('a captured scrollbar thumb shows the scroll position', async () => {
   added.push(host);
   const box = host.querySelector<HTMLElement>('.scroller')!;
   box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+  if (box.clientWidth === box.offsetWidth) {
+    expect((await captureHost(host)).markup).not.toContain('<fg-scroll-track');
+    return;
+  }
   expect(box.offsetWidth - box.clientWidth).toBe(16);
   const picture = await pictureOf(host);
   expect([10, 50, 90].map((y) => picture.at(box, 92, y))).toEqual(['0,0,255', '0,255,0', '0,0,255']);

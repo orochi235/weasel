@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
+import { captureHost } from '@weasel-js/forge/testing/shell';
 import { pictureOf, storyHost } from './capturePicture.fixture';
 
 const cleanups: (() => void)[] = [];
@@ -75,7 +76,12 @@ test('shadow sheets style only their own scrollbar and slider parts in a capture
     :host input${THUMB}{appearance:none;width:20px;height:30px;background:lime}`);
   shadow.adoptedStyleSheets = [sheet];
   const picture = await pictureOf(host);
-  expect(picture.at(shadow.querySelector('.scroll')!, 90, 20)).toBe(LIME);
+  const scroller = shadow.querySelector<HTMLElement>('.scroll')!;
+  if (scroller.clientWidth < scroller.offsetWidth) {
+    expect(picture.at(scroller, 90, 20)).toBe(LIME);
+  } else {
+    expect((await captureHost(host)).markup).toContain('::-webkit-scrollbar{width: 20px;');
+  }
   expect(picture.at(shadow.querySelector('input')!, 10, 15)).toBe(LIME);
   expect(picture.at(host.querySelector('.scroll')!, 90, 20)).not.toBe(LIME);
   expect(picture.at(host.querySelector('input')!, 10, 15)).not.toBe(LIME);

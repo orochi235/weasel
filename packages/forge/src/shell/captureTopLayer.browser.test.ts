@@ -135,6 +135,7 @@ test.each(['rotate(90deg)', 'scaleX(-1)'])('a modal uses the story’s layout ax
 test('a disjoint popover does not hide the order of a pair that overlaps', async () => {
   cleanups.push(trackTopLayer(window));
   const host = storyHost(`<style>${CSS}</style><x-popovers></x-popovers><div popover="manual"></div><div popover="manual"></div>`);
+  host.style.cssText += ';position:fixed;top:0;left:0';
   cleanups.push(() => host.remove());
   const shadow = host.querySelector('x-popovers')!.attachShadow({ mode: 'open' });
   shadow.innerHTML = `<style>${CSS}</style><div popover="manual" style="background:lime"></div>`;
