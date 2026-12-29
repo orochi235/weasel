@@ -16,8 +16,7 @@ export function applyOpsTo<A>(adapter: A, ops: Op[], _label?: string): void {
 
 /**
  * Dispatcher: invokes `adapter.applyOps` if present, otherwise falls back
- * to `applyOpsTo`. Convenience for hooks so they don't repeat the
- * `?? applyOpsTo` pattern at every call site.
+ * to `applyOpsTo`. Returns false only when the adapter refuses the batch.
  */
 export function dispatchApplyBatch<A>(
   adapter: A,

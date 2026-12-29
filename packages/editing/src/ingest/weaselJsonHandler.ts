@@ -97,7 +97,6 @@ function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { t
   const result = materializePaste(adapter, { items: nodes }, {
     currentSelection: [...ctx.operands.get()],
     dropPoint: ctx.point,
-    collectOmitted: ctx.clipboard?.onOmitted !== undefined || ctx.clipboard?.onPaste !== undefined,
     ...(cell ? { run: cell.run, key: pasteKeyOfWireText(text) } : {}),
   });
   if (!result) return;

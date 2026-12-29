@@ -185,7 +185,6 @@ describe('materializePaste', () => {
     const adapter = sceneToAdapter(scene);
     const result = materializePaste(adapter, adapter.snapshotSelection([edge]), {
       currentSelection: [],
-      collectOmitted: true,
     });
     expect(result).toMatchObject({ ops: [], omitted: [{ id: edge, reason: 'dependency-not-copied', missing: [a, b] }] });
   });

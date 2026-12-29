@@ -22,7 +22,7 @@ function makeAdapter(initial: { selection?: string[]; offsetOverride?: { dx: num
     ...rootsTree<Obj>(),
     commitInsert: () => null,
     commitPaste(clipboard, offset, ctx) {
-      pasteCtxLog.push(ctx);
+      pasteCtxLog.push(ctx?.dropPoint ? { dropPoint: ctx.dropPoint } : undefined);
       const out: Obj[] = [];
       for (const raw of clipboard.items) {
         const src = raw as Obj;

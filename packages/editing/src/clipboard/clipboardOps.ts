@@ -62,7 +62,7 @@ export function useClipboardOps<TNode extends { id: string }>(
   options: UseClipboardOpsOptions,
 ): UseClipboardOpsReturn {
   const { getSelection, onPaste, onPasteOmitted, pasteLabel = 'Paste', getDropPoint, produceFlavors, jsonReplacer } = options;
-  const live = useLatest({ adapter, getSelection, onPaste, onPasteOmitted, pasteLabel });
+  const live = useLatest({ adapter, getSelection, onPasteOmitted, pasteLabel });
   // Every paste places the copy as it was taken, in world, one step on from the last paste of it that made something,
   // through this hook or Cmd+V: the run is the document's (`pasteRunCell`), and names the copy by its content.
   const copyKey = useRef<unknown>(null);
@@ -75,12 +75,11 @@ export function useClipboardOps<TNode extends { id: string }>(
     return items;
   }, [live]);
   const paste = useCallback((items: readonly unknown[], at: { dropPoint?: WorldPoint }) => {
-    const { adapter: a, getSelection: selected, onPaste: pasted, onPasteOmitted: omitted, pasteLabel: label } = live.current;
+    const { adapter: a, getSelection: selected, onPasteOmitted: omitted, pasteLabel: label } = live.current;
     const cell = pasteRunCell(a);
     const result = materializePaste(a, { items: [...items] }, {
       currentSelection: selected(),
       dropPoint: at.dropPoint,
-      collectOmitted: omitted !== undefined || pasted !== undefined,
       run: cell.run,
       key: copyKey.current,
     });

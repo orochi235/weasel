@@ -28,8 +28,6 @@ export function materializePaste<TNode extends { id: string }>(
     /** The run of pastes this one continues, and what names the copy. Absent, the paste starts a run. */
     run?: PasteRun | null;
     key?: unknown;
-    /** Ask the adapter what it leaves out. */
-    collectOmitted?: boolean;
   },
 ): { ops: Op[]; newIds: string[]; created: TNode[]; omitted: PasteOmission[]; run: PasteRun } | null {
   const commitPaste = adapter.commitPaste;
@@ -39,11 +37,9 @@ export function materializePaste<TNode extends { id: string }>(
   const omitted: PasteOmission[] = [];
   const ctx: PasteCtx = {
     ...(dropPoint ? { dropPoint } : {}),
-    ...(opts.collectOmitted ? { onOmit: (omission: PasteOmission) => omitted.push(omission) } : {}),
+    onOmit: (omission) => omitted.push(omission),
   };
-  const created = commitPaste.call(
-    adapter, snapshot, offset, Object.keys(ctx).length > 0 ? ctx : undefined,
-  );
+  const created = commitPaste.call(adapter, snapshot, offset, ctx);
 
   const newIds = created.map((o) => o.id);
   const ops: Op[] = newIds.length === 0 ? [] : [
