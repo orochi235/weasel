@@ -105,24 +105,24 @@ test('the Changes tab lists an edit', async ({ page }) => {
 });
 
 const renderedAsset: readonly [string, (page: Page) => Locator][] = [
-  ['rect', (page) => preview(page).locator('[data-pref-path="pose.x"]').getByLabel('X', { exact: true })],
-  ['Arrange', (page) => page.getByRole('menu').getByRole('menuitem', { name: 'Bring to Front' })],
+  ['rect', (page) => preview(page).getByRole('spinbutton', { name: 'Position X', exact: true })],
+  ['Arrange', (page) => preview(page).getByRole('toolbar', { name: 'Arrange' }).getByRole('button', { name: 'Bring to Front' })],
   ['Menu bar', (page) => preview(page).getByRole('button', { name: 'File', exact: true })],
-  ['Selection', (page) => page.getByRole('menu').getByRole('menuitem', { name: 'Copy', exact: true })],
+  ['Selection', (page) => page.getByRole('menu').getByRole('menuitem', { name: /^Copy\b/ })],
 ];
 
 for (const [asset, rendered] of renderedAsset) {
   test(`opening ${asset} draws its structure and preview`, async ({ page }) => {
     await page.getByRole('listbox', { name: 'Assets' }).getByRole('option', { name: asset, exact: true }).click();
     await expect.poll(() => tree(page).getByRole('treeitem').count()).toBeGreaterThan(0);
-    await tree(page).getByRole('treeitem').first().click();
-    await expect(attrs(page).getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
     // The preview draws the asset below its header, rather than nothing or a note saying why it cannot.
     const stage = preview(page).locator(':scope > :not(header)');
     await expect(stage).toHaveCount(1);
     await expect(stage).toBeVisible();
     await expect(stage.getByText(/share the key|can be drawn|menu is empty|no renderer/)).toHaveCount(0);
     await expect(rendered(page)).toBeVisible();
+    await tree(page).getByRole('treeitem').first().click();
+    await expect(attrs(page).getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
   });
 }
 
