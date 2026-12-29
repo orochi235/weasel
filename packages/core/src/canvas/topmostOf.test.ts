@@ -88,6 +88,19 @@ describe('topmostOf', () => {
     expect(got).toBe('c');
   });
 
+  it('calls depth methods on their adapter', () => {
+    class Depth {
+      constructor(readonly front: string) {}
+      getParent = ROOT;
+      getZIndex(id: string) { return Number(id === this.front); }
+    }
+    class Ordering extends Depth {
+      compareZ(a: string, b: string) { return this.getZIndex(a) - this.getZIndex(b); }
+    }
+    expect(topmostOf(['a', 'b'], new Depth('a'))).toBe('a');
+    expect(topmostOf(['a', 'b'], new Ordering('a'))).toBe('a');
+  });
+
   it('compareZ takes precedence over getZIndex', () => {
     const got = topmostOf(['a', 'b'], {
       getParent: ROOT,
