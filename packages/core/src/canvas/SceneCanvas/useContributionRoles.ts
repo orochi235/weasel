@@ -153,10 +153,6 @@ export function useContributionRoles(
   const reader = depRegistry ?? NO_DEPS;
   const installs = new Map<object, KeyedInstall>();
   for (const entry of entries) {
-    const deps = entry.deps;
-    if (deps && depRegistry) {
-      installs.set(deps, { targets: [depRegistry], install: () => registerDeps(depRegistry, deps) });
-    }
     const watch = entry.watch;
     if (watch && depRegistry) {
       installs.set(watch, { targets: [depRegistry], install: () => watch(() => depRegistry.changed?.()) });
@@ -164,6 +160,7 @@ export function useContributionRoles(
     const attach = entry.attach;
     if (attach && api) installs.set(attach, { targets: [api, depRegistry], install: () => attach(api, reader) });
   }
+  useOrderedDeps(entries, depRegistry);
   useKeyedInstall(installs);
   useOrderedLayers(entries, api);
   useContributionFrameHooks(entries, api, reader);
@@ -184,6 +181,26 @@ function useOrderedLayers(entries: readonly SurfaceContribution[], api: CanvasEx
     const disposers = current.map((layer) => api.registerLayer(layer));
     return () => { for (const dispose of disposers) dispose(); };
   }, [api, current]);
+}
+
+type EntryDeps = NonNullable<SurfaceContribution['deps']>;
+
+function useOrderedDeps(entries: readonly SurfaceContribution[], registry: DepRegistry | null | undefined): void {
+  const ordered = entries.flatMap(({ deps }) => deps ? [deps] : []);
+  const live = useRef<{ deps: EntryDeps; release: () => void }[]>([]);
+
+  useEffect(() => () => {
+    for (const { release } of live.current.splice(0).reverse()) release();
+  }, [registry]);
+
+  useEffect(() => {
+    if (!registry) return;
+    const held = live.current;
+    let prefix = 0;
+    while (prefix < ordered.length && held[prefix]?.deps === ordered[prefix]) prefix++;
+    for (const { release } of held.splice(prefix).reverse()) release();
+    for (const deps of ordered.slice(prefix)) held.push({ deps, release: registerDeps(registry, deps) });
+  });
 }
 
 function registerDeps(

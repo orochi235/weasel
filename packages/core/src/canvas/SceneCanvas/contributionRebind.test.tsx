@@ -39,6 +39,33 @@ function Roles({ entries, api }: { entries: readonly SurfaceContribution[]; api:
 }
 
 describe('contribution roles rebind to their host', () => {
+  it('keeps dependency precedence equal to a fresh mount after ordered updates', () => {
+    const entry = (id: string, value: number) => ({ id, deps: { probe: () => value } } as unknown as SurfaceContribution);
+    const a = entry('a', 1);
+    const b = entry('b', 2);
+    const rebuilt = entry('a', 3);
+    const c = entry('c', 4);
+    const tree = (entries: readonly SurfaceContribution[], key: number, read: (value: unknown) => void) => {
+      function Probe() {
+        const registry = useOptionalDepRegistry()!;
+        read(() => registry.get('probe' as never));
+        return null;
+      }
+      return <DepRegistryProvider key={key}><Roles entries={entries} api={null} /><Probe /></DepRegistryProvider>;
+    };
+    let current: unknown;
+    let fresh: unknown;
+    const view = render(tree([a, b], 0, (read) => { current = read; }));
+    const reference = render(tree([], 0, (read) => { fresh = read; }));
+    const orders = [[rebuilt, b], [b, rebuilt], [b, c, rebuilt], [b, c], [c, b], []];
+    const actual = orders.map((order, index) => {
+      view.rerender(tree(order, 0, (read) => { current = read; }));
+      reference.rerender(tree(order, index + 1, (read) => { fresh = read; }));
+      return [(current as () => unknown)(), (fresh as () => unknown)()];
+    });
+    expect(actual).toEqual(actual.map(([, expected]) => [expected, expected]));
+  });
+
   it('attaches a stable attach once per API, and moves it when the API changes or goes null', () => {
     const rec = recorder();
     const attach = vi.fn((api: CanvasExtensionApi) => rec.track(`attach@${rec.label(api)}`));
