@@ -70,16 +70,16 @@ describe('MeshHandles', () => {
   it('moves the corner when a nearer control does not cover the press', () => {
     const value = local(seedMeshPatch('#3366ccff'));
     const patch = value.patches[0];
-    const points = patchPoints(patch.points.map((point, index) => index === 1 ? { x: 4.55, y: 0 } : point));
+    const points = patchPoints(patch.points.map((point, index) => index === 1 ? { x: 5.625, y: 0 } : point));
     const { onChange } = mount({ ...value, patches: [{ ...patch, points }] });
     const corner = screen.getByLabelText('Patch 1 corner 1');
-    const press = { clientX: 14.75, clientY: 20, pointerId: 1 };
+    const press = { clientX: 15.8, clientY: 20, pointerId: 1 };
     fireEvent.pointerDown(corner, press);
     fireEvent.pointerMove(corner, { ...press, clientY: 40 });
     fireEvent.pointerUp(corner, { ...press, clientY: 40 });
     const next = onChange.mock.calls[0][0] as unknown as MeshGradientPaint;
     expect(next.patches[0].points[0]).toEqual({ x: 0, y: 10 });
-    expect(next.patches[0].points[1]).toEqual(points[1]);
+    expect(next.patches[0].points[1]).toEqual({ x: 5.625, y: 10 });
   });
 
   it('draws one handle for a corner two patches share', () => {

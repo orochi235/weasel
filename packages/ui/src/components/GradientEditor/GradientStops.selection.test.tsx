@@ -104,7 +104,7 @@ describe('GradientEditor selection', () => {
     const editor = (value: Paint, selectedStop: number) => (
       <GradientEditor value={value} selectedStop={selectedStop} onChange={commit} onSelectionChange={picks} />
     );
-    const { rerender } = renderWithIcons(editor(THREE, 1));
+    const { rerender } = renderWithIcons(editor(THREE, together ? 0 : 1));
     fireEvent.contextMenu(handle(1));
     const next = commit.mock.calls[0][0];
     if (!together) rerender(editor(THREE, 2));

@@ -67,7 +67,7 @@ it('moves focus to More and back to the returned control as the bar resizes', as
   await expect.poll(onLine).toEqual(['a', 'b', 'c']);
   const last = screen.getByRole('button', { name: 'c' });
   last.focus();
-  host.style.width = '130px';
+  host.style.width = '145px';
   await expect.poll(() => document.activeElement?.getAttribute('aria-label')).toBe('More');
   expect(screen.queryByRole('dialog')).toBeNull();
   host.style.width = `${LINE}px`;

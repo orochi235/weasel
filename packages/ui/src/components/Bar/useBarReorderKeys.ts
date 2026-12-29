@@ -114,7 +114,6 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
         // into view, so this does.
         const kept = activeNear(found);
         if (kept instanceof HTMLElement && found.contains(kept)) latest.current.reveal(kept);
-
       }
     }
   });
