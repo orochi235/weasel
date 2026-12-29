@@ -18,7 +18,7 @@ import { useEffect, useRef } from 'react';
 import type { ActionsProp } from '@weasel-js/routing';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 
 /**
@@ -37,8 +37,10 @@ export function useActionsPropResolver(actions: ActionsProp | undefined, default
   const built = useRef(new Map<string, Built>()).current;
 
   useEffect(() => {
-    if (!reg) return;
     const prop = actionsRef.current;
+    if (!reg || !prop) built.clear();
+    else for (const slot of built.keys()) if (!getOwn(prop, slot)) built.delete(slot);
+    if (!reg) return;
     if (prop === undefined) return;
     const muted = defaultsRef.current;
     let applied: Applied = { releases: [], live: new Map(), bases: new Map(), missing: [] };
@@ -219,6 +221,7 @@ function applyActionsProp(
         releases.push(reg.register(own));
         live.set(slotId, own);
       } else {
+        built.delete(slotId);
         missing.push(slotId);
       }
       continue;
