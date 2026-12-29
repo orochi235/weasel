@@ -15,8 +15,8 @@ const probe = (color: string): RenderLayer<unknown> => ({
   id: 'probe', label: 'Probe', space: 'screen',
   draw: () => [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { kind: 'solid', color } } }],
 });
-const pip = (color: string): CanvasViewProps => ({
-  id: 'pip', bounds: { x: 0, y: 0, width: 100, height: 100 }, defaultView: ROOT, paint: false, layers: () => [probe(color)],
+const pip = (color: string, defaultView: View = ROOT): CanvasViewProps => ({
+  id: 'pip', bounds: { x: 0, y: 0, width: 100, height: 100 }, defaultView, paint: false, layers: () => [probe(color)],
 });
 
 beforeAll(() => {
@@ -36,7 +36,7 @@ describe('SceneCanvasApi.addView', () => {
     act(() => { first = api.current!.addView(pip('#111111')); });
     expect(flat(first!.draw({}, ROOT, DIMS)).length).toBeGreaterThan(0);
     act(() => {
-      second = api.current!.addView({ ...pip('#222222'), defaultView: { ...ROOT, x: 80 } });
+      second = api.current!.addView(pip('#222222', { ...ROOT, x: 80 }));
       expect(second.draw({}, ROOT, DIMS)).toEqual([]);
       expect(second.content({}, ROOT, DIMS)).toBeNull();
     });
