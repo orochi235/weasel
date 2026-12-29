@@ -26,6 +26,16 @@ async function drawnAt(width: number, height: number): Promise<ImageBitmap> {
 describe('an SVG re-raster answered at another size', () => {
   beforeEach(() => _resetImageCacheForTests());
 
+  it.each([[1024, 5000], [4096, 1024], [8192, 8192], [5000, 768]])(
+    'keeps an uploadable raster and does not repeatedly ask for a %i×%i answer',
+    async (width, height) => {
+      const asked = loader({ width: 512, height: 512 }, () => sized({ width, height }));
+      const held = await drawnAt(512, 512);
+      for (let i = 0; i < 4; i++) expect(await drawnAt(1024, 1024)).toBe(held);
+      expect(asked).toEqual([1024]);
+    },
+  );
+
   it('keeps the raster it has over a smaller one, and closes that', async () => {
     const small = sized({ width: 256, height: 256 });
     const asked = loader({ width: 512, height: 512 }, () => small);
