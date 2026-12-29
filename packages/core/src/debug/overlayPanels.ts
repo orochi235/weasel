@@ -100,9 +100,9 @@ export function framePanelLines(history: readonly number[], frame: FrameStats | 
     ['frame', null, interval, 'ms'],
   ];
   if (frame) {
-    rows.push(['paint', frame.drawCalls, frame.paintMs, 'ms']);
+    rows.push([frame.partial ? 'paint*' : 'paint', frame.drawCalls, frame.paintMs, 'ms']);
     for (const l of frame.layers) {
-      rows.push([l.id, l.drawCalls, l.ms, 'ms']);
+      rows.push([l.worker ? 'worker ' + l.id : l.id, l.drawCalls, l.ms, 'ms']);
       for (const member of l.members ?? []) rows.push(['  ' + member.id, null, member.buildMs, 'ms']);
     }
   }
@@ -113,7 +113,7 @@ export function framePanelLines(history: readonly number[], frame: FrameStats | 
   const line = (label: string, count: string, value: string, unit: string) =>
     `${clip(label, labelW).padEnd(labelW)} ${count.padStart(5)} ${value.padStart(7)} ${unit}`;
   const lines = rows.map(([label, count, value, unit]) =>
-    line(label, count === null ? '' : String(count), value === null ? '—' : fixed(value, 7, 2), unit));
+    line(label, count === null ? (label.startsWith('worker ') ? '—' : '') : String(count), value === null ? '—' : fixed(value, 7, 2), unit));
   if (frame) lines.splice(2, 0, line('', 'draws', 'cpu', '  '));
   return lines;
 }

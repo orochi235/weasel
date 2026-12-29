@@ -13,7 +13,7 @@ import { buildSceneViewCommands } from '../sceneViewRender';
 import type { SceneViewTiles, TiledViewLayers } from '../sceneViewTiles';
 import { frameTileHost, tileHostOf } from '../tileHosts';
 import { readingLodState, type LodState } from '../lod/lodState';
-import type { FrameInputs, ToWorker } from './protocol';
+import type { FrameInputs, ToWorker, WorkerFrameTiming } from './protocol';
 import { documentLayers, type SceneSampler } from './sampleScene';
 
 export interface Painting {
@@ -72,17 +72,17 @@ function replayFrame(scene: AnyScene, frame: PaintedFrame, lodState: LodState, h
 
 /** Paint `scene` into `painting` when it can: `null` when it has no view yet or its context is lost, else whether its
  *  tiles or a change of rung under way want another frame. */
-export function paintNow(painting: Painting, scene: AnyScene, how: FrameHow): { owes: boolean } | null {
+export function paintNow(painting: Painting, scene: AnyScene, how: FrameHow, timed?: true): { owes: boolean; timing?: WorkerFrameTiming } | null {
   const { renderer, view, size } = painting;
   if (!view || renderer.isContextLost()) return null;
   // `defaultDrawOne` reads the density it paints at here, as it reads `window`'s on the page.
   (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
-  return { owes: paintScene(painting, scene, view, how) };
+  return paintScene(painting, scene, view, how, timed);
 }
 
 /** Draw `scene` under `view` into `painting`, its tiled layers from tiles, and record it as the last frame once it has
  *  painted. Answers whether those tiles, or a change of rung under way, want another frame. */
-function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameHow): boolean {
+function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameHow, timed?: true): { owes: boolean; timing?: WorkerFrameTiming } {
   const { renderer, size } = painting;
   const { layers, cull, extraCommands, tiles, tileBudget } = painting.inputs;
   const lod = painting.inputs.lod ?? undefined;
@@ -95,6 +95,7 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
   let commands: DrawCommand[];
+  const beforeBuild = timed ? performance.now() : 0;
   try {
     commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
   } catch (e) {
@@ -103,14 +104,21 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     throw e;
   }
   host?.endFrame();
-  renderer.render(commands, viewToMat3(view));
+  const beforeDispatch = timed ? performance.now() : 0;
+  const spans = timed ? [{ id: 'scene', start: 0, end: commands.length }] : undefined;
+  renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
+  const timing = timed ? {
+    buildMs: beforeDispatch - beforeBuild,
+    dispatchMs: performance.now() - beforeDispatch,
+    drawCalls: renderer.lastFrameStats().drawCalls,
+  } : undefined;
   const { reducedMotion, ghosts } = painting.inputs;
   painting.last = {
     view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts },
     ...(host && tiles ? {} : { commands }), movedPast: false,
   };
   painting.cleared = false;
-  return (host?.owesFrame() ?? false) || painting.lodState.fading!();
+  return { owes: (host?.owesFrame() ?? false) || painting.lodState.fading!(), timing };
 }
 
 /** The frame `painting`'s canvas shows: the last that painted, or `null` before one has, while the context is lost, or

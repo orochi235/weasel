@@ -1,12 +1,13 @@
 import type { LayerDrawSpan } from 'core/layers/render';
 import type { RenderStats } from '@weasel-js/renderer';
+import type { WorkerFrameTiming } from '../canvas/renderWorker/protocol';
 import type { FrameStats } from './types';
 
 /** What one renderer drew of a paint: the spans `drawLayers` filled for its commands, and its stats. */
-export interface TimedRun {
+export type TimedRun = {
   spans: readonly LayerDrawSpan[];
   render: RenderStats;
-}
+} | { worker: string; timing?: WorkerFrameTiming };
 
 /** One paint's {@link FrameStats}: each layer's build time from `drawLayers`
  *  joined with its dispatch cost from the renderer, span for span, across
@@ -14,13 +15,22 @@ export interface TimedRun {
 export function frameStatsOf(runs: readonly TimedRun[], paintMs: number): FrameStats {
   let drawCalls = 0;
   const layers: FrameStats['layers'] = [];
-  for (const { spans, render } of runs) {
+  let partial = false;
+  for (const run of runs) {
+    if ('worker' in run) {
+      const { worker, timing } = run;
+      if (timing) drawCalls += timing.drawCalls;
+      else partial = true;
+      layers.push({ id: worker, worker: true, drawCalls: timing?.drawCalls ?? null, ms: timing ? timing.buildMs + timing.dispatchMs : null });
+      continue;
+    }
+    const { spans, render } = run;
     drawCalls += render.drawCalls;
     spans.forEach((l, i) => {
       layers.push({ id: l.id, drawCalls: render.spans[i]?.drawCalls ?? 0, ms: l.buildMs + (render.spans[i]?.ms ?? 0), ...(l.members ? { members: l.members } : {}) });
     });
   }
-  return { paintMs, drawCalls, layers };
+  return { paintMs, drawCalls, layers, ...(partial ? { partial: true } : {}) };
 }
 
 /** How many paint stamps the frame panel's rate is taken over, at most. */

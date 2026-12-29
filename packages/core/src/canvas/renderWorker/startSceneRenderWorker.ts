@@ -61,6 +61,8 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   clock?: FollowedClock;
   /** World-space commands drawn over the scene. These cross whole, each time the array changes. */
   extraCommands?: readonly DrawCommand[];
+  /** Measure this worker’s paint for the debug panel. */
+  timed?: boolean;
 }
 
 /** A scene painted by a worker into a canvas the page handed it. */
@@ -97,6 +99,8 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   /** The rung the worker's last painted frame drew each node at, and whether it skipped its children, or `null`
    *  before its first. */
   lodSkips?(): LodSkips | null;
+  /** Timing of the latest worker paint, when measured. */
+  frameTiming?(): import('./protocol').WorkerFrameTiming | undefined;
   /** How the worker stands. A failed worker is terminated already, and paints nothing more. */
   readonly status: RenderWorkerStatus;
   /** Hear when `status` changes. Returns an unsubscribe. */
@@ -241,11 +245,13 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     due.emit();
   });
 
+  let timing: import('./protocol').WorkerFrameTiming | undefined;
   function onMessage(event: MessageEvent<FromWorker>): void {
     const msg = event.data;
     reads.settle(msg);
     if (stopped) return;
     if (msg.type === 'drawn') {
+      if (frameAcks.waits(msg.id)) timing = msg.timing;
       // Even from a frame that timed out: what it took in need not go again.
       if (msg.taken !== undefined) frameSync.taken(msg.taken);
       // Only a frame that painted says what the worker drew: before one, there is no record.
@@ -300,6 +306,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     sampleColor: reads.sampleColor,
     snapshot: reads.snapshot,
     lodSkips: () => skips,
+    frameTiming: () => stopped ? undefined : timing,
     get status() { return health.status; },
     subscribeStatus: health.subscribe,
     dispose() {

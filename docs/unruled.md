@@ -11723,3 +11723,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction): frame debugging shows each compositing run's total and its members' build
   times. Dispatch time and draw calls belong to the run (core.debug D22).
+
+## Worker frame timing
+
+- 2026-12-29 (the ruling's direction): frame debugging sums available worker and page draw calls. The paint time
+  measures the page thread, while each worker reports its own CPU time on a separate row. Missing worker timing
+  leaves the draw count partial (core.debug D21).

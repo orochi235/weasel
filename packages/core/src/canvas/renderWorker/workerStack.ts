@@ -138,6 +138,7 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
   if (!whole) for (const id of run.ids) setOwn(layerVisibility, id, shown(id));
   client.update({
     ...frame.inputs,
+    timed: frame.timed !== undefined,
     view: frame.view, width: frame.dims.width, height: frame.dims.height, dpr: frame.dims.dpr,
     layerOrder: whole ? (shown('scene') ? undefined : []) : run.ids, layerVisibility,
   });

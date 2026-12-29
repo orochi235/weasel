@@ -150,19 +150,23 @@ export interface LayerFrameStats {
   /** GL draw calls issued while this layer's commands were dispatched. A
    *  batched run is drawn when it closes, so it counts toward the layer that
    *  closed it. */
-  drawCalls: number;
+  drawCalls: number | null;
+  /** A separate worker canvas, timed on its own thread. */
+  worker?: true;
   /** CPU milliseconds: building the layer's commands plus dispatching them. */
-  ms: number;
+  ms: number | null;
   /** Member command-build costs when this row is a compositing group. */
   members?: readonly { id: string; buildMs: number }[];
 }
 
 /** What one paint cost, for the frame panel. */
 export interface FrameStats {
-  /** CPU milliseconds for the whole paint — command build and dispatch. GPU
+  /** CPU milliseconds for the page thread’s paint — command build and dispatch. GPU
    *  time is not included; the GPU runs asynchronously. */
   paintMs: number;
   drawCalls: number;
+  /** Some worker draw counts are unavailable. */
+  partial?: true;
   layers: LayerFrameStats[];
 }
 
