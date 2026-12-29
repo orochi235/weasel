@@ -278,3 +278,18 @@ describe('createEditEdgeLabelAction on a label', () => {
     expect(createEditEdgeLabelAction().enabled!(deps, at)).toBe(true);
   });
 });
+
+it.each([false, true])('drops a drag after reattachment (preview started: %s)', (preview) => {
+  const scene = load();
+  scene.add({ ...scene.get('ab' as never)!, id: 'other' as never });
+  const press = centerOf(boxOf(scene, LABEL));
+  const to = { ...press, y: press.y + 40 };
+  const commit = vi.fn();
+  const { handle, ctxAt } = drag(scene, press, { commit });
+  if (preview) handle.onMove!(ctxAt(to));
+  scene.update(LABEL as never, { dependsOn: ['other' as never] });
+  if (!preview) handle.onMove!(ctxAt(to));
+  expect(handle.previewIds!()).toBeNull();
+  handle.onEnd!(ctxAt(to), 'commit');
+  expect(commit).not.toHaveBeenCalled();
+});

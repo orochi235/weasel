@@ -51,7 +51,7 @@ function framedOf(pose: unknown): FramedBounds {
 export function labelPlaceOf(scene: AnyScene, labelId: string, edgeId: string): LabelPlace | null {
   const node = scene.get(labelId as never);
   const edge = scene.get(edgeId as never);
-  if (node === undefined || edge === undefined) return null;
+  if (node === undefined || edge === undefined || !Array.isArray(node.dependsOn) || node.dependsOn.length !== 1 || node.dependsOn[0] !== edgeId) return null;
   const drawn = documentDepOf(scene as never, edgeId as never, node as never)?.path ?? null;
   if (drawn === null) return null;
   const path = labelRoute(edge, drawn);
