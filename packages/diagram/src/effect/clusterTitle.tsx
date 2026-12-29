@@ -30,7 +30,7 @@ export function useClusterTitle(
   renaming: string | null,
   setRenaming: (id: string | null) => void,
   onChange: (next: EffectDoc, label: string) => void,
-  regionTitle: string | undefined,
+  regionTitle?: string,
 ): readonly DiagramOverlay[] | null {
   const latest = useLatest({ doc, onChange });
   const cluster = renaming === null ? undefined : doc.pipeline.clusters?.find((g) => g.id === renaming);
