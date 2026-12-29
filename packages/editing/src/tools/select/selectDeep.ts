@@ -13,7 +13,7 @@ export interface SelectDeepOptions {
   /** Called once the press is handled, so a deferral an earlier press left `selection` cannot fire on release. */
   settled: (selection: SelectionApi) => void;
   /** What a range to `hit` covers, or undefined to walk the selection's own order. */
-  rangeAt?: (hit: string) => ((from: NodeId, to: NodeId) => readonly NodeId[]) | undefined;
+  rangeAt?: (hit: string, viewId?: string | null) => ((from: NodeId, to: NodeId) => readonly NodeId[]) | undefined;
 }
 
 /**
@@ -40,7 +40,7 @@ export function createSelectDeepAction(opts: SelectDeepOptions): Action {
         opts.settled(selection);
         const intent = selection.intentOf(mods);
         if (hit === null || extendPressLocked(intent, mods.shift, opts.extendLocked)) return;
-        const between = intent === 'range' ? opts.rangeAt?.(hit) : undefined;
+        const between = intent === 'range' ? opts.rangeAt?.(hit, p.viewId) : undefined;
         if (between) selection.applyClick(hit as NodeId, mods, between);
         else selection.applyClick(hit as NodeId, mods);
       },

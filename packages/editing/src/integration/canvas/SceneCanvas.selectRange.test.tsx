@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { SceneCanvas, asNodeId, type NodeId } from '@weasel-js/core';
+import { CanvasView, SceneCanvas, asNodeId, type NodeId } from '@weasel-js/core';
 import { useDepRegistry } from '@weasel-js/routing/react';
 import { createScene } from '@weasel-js/core/engine';
 import type { SelectionApi } from '@weasel-js/routing';
@@ -62,4 +62,27 @@ describe('the selectRange dep', () => {
     act(() => seen.selection!.applyClick(asNodeId('d'), shift, seen.dep!.at(null)));
     expect([...seen.selection!.get()].sort()).toEqual<NodeId[]>(['a', 'd', 'g'] as NodeId[]);
   });
+});
+
+it('ranges over the layers painted by the input view', () => {
+  const scene = createScene<object, 'main' | 'extra', P>({ systemLayers: [{ id: 'main' }, { id: 'extra' }] });
+  for (const [id, x, layer] of [['a', 0, 'main'], ['b', 20, 'extra'], ['c', 40, 'main']] as const) {
+    scene.add({ id: asNodeId(id), kind: 'mark', layer, data: {}, pose: { x, y: 0, width: 10, height: 10 } });
+  }
+  const seen: { registry?: ReturnType<typeof useDepRegistry> } = {};
+  function Probe() {
+    seen.registry = useDepRegistry();
+    return null;
+  }
+  render(
+    <SceneCanvas scene={scene} width={200} height={200} features={[pickPreset]}>
+      <CanvasView id="panel" bounds={{ x: 0, y: 0, width: 100, height: 100 }}
+        layers={(layers) => layers.filter((layer) => layer.id === 'main')} />
+      <Probe />
+    </SceneCanvas>,
+  );
+  const a = asNodeId('a'), c = asNodeId('c');
+  const dep = seen.registry!.get('selectRange')!;
+  expect([...dep.at(null)(a, c)].sort()).toEqual(['a', 'b', 'c']);
+  expect(dep.at(null, 'panel')(a, c)).toEqual(['a', 'c']);
 });

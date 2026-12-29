@@ -147,7 +147,7 @@ export interface ScenePickers<TPose> {
   /** Every id a press routed to `viewId`'s view lands on, back to front: what the select tool picks from. */
   pickEveryIn: (world: WorldPoint, viewId?: string | null) => string[];
   /** The nodes a range press from `from` to `to` covers. */
-  between: (from: string, to: string) => readonly string[];
+  between: (from: string, to: string, viewId?: string | null) => readonly string[];
   /** `selectTool.move` — what the `move` preset's bindings carry. */
   moveOptions: MoveOptions<TPose>;
 }
@@ -181,28 +181,28 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const getViewRef = useLatest(getView);
   const boxes = useChromeBoxes({ scene, adapter, descriptor: d, geometry, getViewRef });
 
-  // One range for the tool and for the `selectRange` dep, walking the scene as this view paints it and
-  // passing over what a click there passes over.
-  const between = useMemo(() => {
-    const centers = centersAmong<TPose>(() => {
-      const camera = cameraOf(getViewRef.current?.() ?? null);
-      return scenePickSource<TData, TLayer, TPose>(scene, {
-        ...(alphaOf ? { alphaOf } : {}),
-        ...(layerIsPainted ? { layerIsPainted } : {}),
-        ...(layerRanks ? { layerRanks } : {}),
-        ...(camera ? { camera } : {}),
-      });
-    }, d);
-    if (!isPointerInteractive) return centers;
-    return (from: string, to: string) => centers(from, to).filter((id) => isPointerInteractive(id) !== false);
-  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef]);
-  const selectRange = useMemo<SelectRangeDep>(() => ({ at: (level) => rangeAmong(between, adapter, level) }), [between, adapter]);
-
   // Input routed to a view names only its id; the pick takes that view's camera and layer gate,
   // as hover there does, or the surface's camera for an id no view on this canvas holds.
   const askedBy = useCallback((viewId?: string | null): PickView | undefined =>
     (viewId == null ? undefined : pickViewFor(viewRegistry, viewId, getViewRef.current?.() ?? null)),
   [getViewRef, viewRegistry]);
+
+  const between = useCallback((from: string, to: string, viewId?: string | null) => {
+    const view = askedBy(viewId);
+    const camera = cameraOf(view ?? getViewRef.current?.() ?? null);
+    const source = scenePickSource<TData, TLayer, TPose>(scene, {
+      alphaOf: view?.alphaOf ?? alphaOf,
+      layerIsPainted: view?.layerIsPainted ?? layerIsPainted,
+      layerRanks: view?.layerRanks ?? layerRanks,
+      ...(camera ? { camera } : {}),
+    });
+    const ids = centersAmong(() => source, d)(from, to);
+    return isPointerInteractive ? ids.filter((id) => isPointerInteractive(id) !== false) : ids;
+  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy]);
+  const selectRange = useMemo<SelectRangeDep>(() => ({
+    at: (level, viewId) => rangeAmong((from, to) => between(from, to, viewId), adapter, level),
+  }), [between, adapter]);
+
   const pressPick = useMemo(() => (world: WorldPoint, viewId?: string | null): string[] =>
     wiredHitBody(world, askedBy(viewId)), [wiredHitBody, askedBy]);
 

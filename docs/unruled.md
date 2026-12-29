@@ -11717,3 +11717,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction, scour fix 2495): A Boolean or outline batch refused by the adapter returns
   `{ kind: 'noop', reason: 'refused' }`. A refused paste leaves the cascade where it was and never reports new IDs.
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): A range click uses the camera, visible layers, and painted alpha
+  of the view that received the press, for select, deep select, and diagram labels. Without a view ID it uses the
+  surface.
