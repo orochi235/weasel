@@ -38,8 +38,7 @@ describe('a story capture of live control state', () => {
     const host = hostOf('<input style="appearance:auto;border:2px inset;border-bottom:4px solid red">');
     host.querySelector('input')!.scrollLeft = 20;
     const copy = parse((await captureHost(host)).markup).getElementsByTagName('fg-control')[0];
-    expect(copy?.getAttribute('style')).toContain('border-bottom-width: 4px');
-    expect(copy?.getAttribute('style')).toContain('border-bottom-style: solid');
+    expect(copy?.getAttribute('style')).toContain('border-bottom: 4px solid');
   });
 
   it('keeps a single select with nothing picked blank, which markup alone would show at its first option', async () => {

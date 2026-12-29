@@ -102,15 +102,24 @@ test('what a scrolled box generates before and after its content moves with it',
   }
 });
 
-test('scrolling preserves fixed generated boxes and absolute boxes held outside the clip', async () => {
+test('scrolling preserves viewport-fixed generated boxes', async () => {
   const host = storyHost(`<style>.row::after{content:"";position:fixed;inset:40px auto auto 30px;width:20px;height:20px;background:lime}</style>
-    <section style="position:relative">${scroller(`<div class="row"><i class="badge" style="position:absolute;left:120px;top:25px;width:20px;height:20px;background:blue"></i>${ROWS}</div>`, 'width:100px')}</section>`);
+    ${scroller(`<div class="row">${ROWS}</div>`, 'width:100px')}`);
   added.push(host);
-  const box = host.querySelector('.scroller')!;
-  box.scrollTop = 70;
+  host.querySelector('.scroller')!.scrollTop = 70;
   const picture = await pictureOf(host);
   const { left, top } = host.getBoundingClientRect();
   expect(picture.at(host, 35 - left, 45 - top)).toBe('0,255,0');
+});
+
+test('scrolling leaves an absolute badge outside the scroller clip', async () => {
+  const host = storyHost(`<section style="position:relative">${scroller(
+    `<div><i class="badge" style="position:absolute;left:120px;top:25px;width:20px;height:20px;background:blue"></i>${ROWS}</div>`,
+    'width:100px',
+  )}</section>`);
+  added.push(host);
+  host.querySelector('.scroller')!.scrollTop = 70;
+  const picture = await pictureOf(host);
   expect(picture.at(host.querySelector('.badge')!, 10, 10)).toBe('0,0,255');
 });
 
@@ -126,14 +135,13 @@ test('scrolling keeps overlapping descendants in their shared stacking context',
 
 test('scrolling moves decorated whitespace between token spans', async () => {
   const host = storyHost(scroller(
-    '<div style="white-space:pre;font:20px/30px monospace;text-decoration:underline red 2px"><span>AAAAAA</span>      <span>BBBBBBBBBBBB</span></div>',
-    'width:120px;scrollbar-width:none',
+    '<span>AAAAAA</span>      <span>BBBBBBBBBBBB</span>',
+    'width:120px;scrollbar-width:none;white-space:pre;font:20px/30px monospace;text-decoration:underline red 2px',
   ));
   added.push(host);
   const box = host.querySelector('.scroller')!;
-  const text = box.firstElementChild!;
   const space = document.createRange();
-  space.selectNode(text.childNodes[1]!);
+  space.selectNode(box.childNodes[1]!);
   box.scrollLeft = 60;
   const x = Math.round(space.getBoundingClientRect().left - box.getBoundingClientRect().left + 5);
   const picture = await pictureOf(host);
