@@ -63,3 +63,20 @@ describe('Tab in a ComboBox', () => {
     expect(onCommit).toHaveBeenCalledWith({ source: 'option', key: 'g' });
   });
 });
+
+it.each(['Enter', 'Tab'])('refuses %s on a selected row that became disabled', async (key) => {
+  const user = userEvent.setup();
+  const onCommit = vi.fn();
+  const at = (disabledKeys: string[]) => (
+    <><ComboBox label="Color" options={OPTIONS} defaultSelectedKey="g" onCommit={onCommit} disabledKeys={disabledKeys} />
+      <button type="button">next</button></>
+  );
+  const { rerender } = render(at([]));
+  await user.click(screen.getByRole('button', { name: /Show options/ }));
+  const row = await screen.findByRole('option', { name: 'Green' });
+  expect(screen.getByRole('combobox')).toHaveAttribute('aria-activedescendant', row.id);
+  rerender(at(['g']));
+  await user.keyboard(`{${key}}`);
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(screen.getByRole('combobox')).toHaveValue('Green');
+});

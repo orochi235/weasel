@@ -84,7 +84,7 @@ export function ComboBoxFrame({
     const focused = open?.selectionManager.focusedKey ?? null;
     if (open && focused != null) {
       // React Aria's commit would select a held option, or clear the selection and close the list. Tab still moves on.
-      if (isHeldKey(open.collection, focused)) {
+      if (optionIsHeld(open, focused)) {
         if (e.key === 'Enter') e.preventDefault();
         e.stopPropagation();
         return;
@@ -152,12 +152,16 @@ function useRetainedText(state: ComboBoxState | null, controlled: boolean, missi
 /** React Aria's state for a combo box, as its context hands it out. */
 export type ComboBoxState = NonNullable<ContextType<typeof ComboBoxStateContext>>;
 
+function optionIsHeld(state: ComboBoxState, key: Key): boolean {
+  return state.disabledKeys.has(key) || isHeldKey(state.collection, key);
+}
+
 /**
  * Whether choosing the row at `key` picks an option: the control is not held, and the row is not held, an action or a
  * link. Both the keyboard's commit and a press in the list ask it.
  */
 export function picksOption(state: ComboBoxState | null, held: boolean, key: Key | null): boolean {
-  if (held || state === null || key === null || isHeldKey(state.collection, key)) return false;
+  if (held || state === null || key === null || optionIsHeld(state, key)) return false;
   const row = state.collection.getItem(key)?.props as { onAction?: unknown; href?: unknown } | undefined;
   return !row?.onAction && !row?.href;
 }
