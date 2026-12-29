@@ -100,7 +100,7 @@ export interface DiagramNode {
   /** On a built body whose rows are all text or dividers: how it stacks them, so it can be laid out
    *  again when their text changes size. Each row's text node carries its place as `bodyRow`. */
   body?: BodyLayout;
-  /** On any other built body, which is not laid out again: how it was stacked, so it can be read back. */
+  /** How any other built body stacks its rows, including those that hold no text. */
   fixed?: FixedBody;
   /** On a built body whose first row is a `header`: the band across its top, flush with its
    *  bounds, which the outline painter fills. */
@@ -144,6 +144,7 @@ export interface FixedBody {
   verticalAlign: 'top' | 'center' | 'bottom';
   /** The ports, slot and divider rows, by place. */
   rows: readonly { index: number; row: Extract<Row, { kind: 'ports' | 'slot' | 'divider' }> }[];
+  rooms?: readonly BodyRoom[];
   /** Every row's height as built, text rows included, so the rows can be stacked again at a new size without
    *  measuring. Absent on a body saved before it was recorded, whose rows stay where they were. */
   heights?: readonly number[];

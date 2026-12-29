@@ -5,21 +5,24 @@
  * back from the scene and handed to the same layout `buildBody` used.
  */
 import {
-  DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, layoutBody, rowHeights, type BodySpec, type MeasureRowText, type Row, type RowTextStyle,
+  DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, rowHeights, type BodySpec, type MeasureRowText, type Row, type RowTextStyle,
 } from './body';
+import { bodyRowPose } from './bodyFollower';
+import { marginOf, portLabelBox } from './portLabels';
+import { portsOf } from './ports';
+import { filledMeasure, measureRowText } from './rowMeasure';
 import { growToFit } from './bodyFit';
-import { dividerRow } from './recordedLayout';
+import { recordedLayout, textlessRows } from './recordedLayout';
 import { headerPadOf, measureRow } from './bodyMeasure';
 import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, FixedBody, HeaderBand } from './types';
 import { rectsEqual, type Rect } from '@weasel-js/geom';
 
-/** The `body` record a body built from `spec` carries, or the `fixed` one of a body that cannot be laid
- *  out again from its text: one with a `ports` or `slot` row, or with port labels drawn outside it. */
+/** The layout record a built body carries, including any textless rows it needs to reconstruct. */
 export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: MeasureRowText): { body: BodyLayout } | { fixed: FixedBody } {
   const spacing = { padding: spec.padding ?? DEFAULT_BODY_PADDING, gap: spec.gap ?? DEFAULT_BODY_GAP, verticalAlign: spec.verticalAlign ?? DEFAULT_BODY_ALIGN };
   if (trait.margin !== undefined || !spec.rows.every((r) => r.kind === 'header' || r.kind === 'label' || r.kind === 'field' || r.kind === 'divider')) {
     const rows = spec.rows.flatMap((row, index) => (row.kind === 'ports' || row.kind === 'slot' || row.kind === 'divider' ? [{ index, row }] : []));
-    return { fixed: { ...spacing, rows, heights: rowHeights(spec, measure) } };
+    return { fixed: { ...spacing, rows, heights: rowHeights(spec, measure), rooms: roomsOf(spec.rows) } };
   }
   const dividers = dividersOf(spec.rows);
   const rooms = roomsOf(spec.rows);
@@ -48,7 +51,7 @@ function dividersOf(rows: readonly Row[]): BodyDivider[] {
 }
 
 export type TextData = {
-  text?: unknown; bodyRow?: unknown; bodyAside?: unknown; bodyField?: unknown;
+  text?: unknown; bodyRow?: unknown; bodyAside?: unknown; bodyField?: unknown; bodyPort?: unknown;
   style?: { fontSize?: number; fontFamily?: string; fontWeight?: number; fontStyle?: string; letterSpacing?: number };
 };
 
@@ -99,71 +102,83 @@ function bodyTextsOf(scene: RelayoutScene, id: string): BodyTexts {
   for (const child of scene.childrenOf(id as never)) {
     const data = scene.get(child as never)?.data as TextData | null | undefined;
     if (data?.bodyAside === true) aside = child;
-    else if (typeof data?.bodyRow === 'number') rows.set(data.bodyRow, child);
+    else if (typeof data?.text === 'string' && typeof data.bodyRow === 'number') rows.set(data.bodyRow, child);
   }
   return { rows, aside };
 }
 
-const textsLocked = (scene: RelayoutScene, id: string, { rows, aside }: BodyTexts): boolean =>
-  scene.isLocked !== undefined && [id, ...rows.values(), ...(aside === undefined ? [] : [aside])].some((n) => scene.isLocked!(n as never));
+const layoutOf = (trait: DiagramNode | undefined) => trait?.body ?? (trait?.fixed?.heights === undefined ? undefined : trait.fixed);
 
-/** Whether a lock on body `id`, or on any of its text, keeps {@link relayoutBodies} from laying it out. False for a
- *  node carrying no `body` record, which is never laid out again. */
+/** A shape's face holds if its layout is missing or one of the nodes that must move is locked. */
 export function bodyRelayoutLocked(scene: RelayoutScene, id: string): boolean {
   const trait = (scene.get(id as never)?.data as { diagram?: DiagramNode } | null | undefined)?.diagram;
-  return trait?.body !== undefined && textsLocked(scene, id, bodyTextsOf(scene, id));
+  if (trait?.outline === undefined || trait.cluster !== undefined || 'container' in trait) return false;
+  if (layoutOf(trait) === undefined) return true;
+  return scene.isLocked?.(id as never) === true || scene.childrenOf(id as never).some((child) => {
+    const data = scene.get(child as never)?.data as TextData | undefined;
+    return (data?.bodyRow !== undefined || data?.bodyPort !== undefined) && scene.isLocked?.(child as never) === true;
+  });
 }
 
-/**
- * Lays each body among `ids` out again from its text rows as they are now:
- * the body grows to what its rows need, never shrinks, and its rows are
- * stacked again inside it. Anything that is not a body carrying a `body`
- * record is left alone. Call inside the batch that changed the text, so it is
- * the same undo entry.
- */
+function readRows(scene: RelayoutScene, trait: DiagramNode, id: string, measure?: MeasureRowText): Row[] {
+  const layout = layoutOf(trait)!;
+  const { rows: rowNodes, aside } = bodyTextsOf(scene, id);
+  const textAt = (child: string | undefined) => child === undefined ? undefined : textNodeOf(scene.get(child as never)?.data);
+  const textless = textlessRows(trait);
+  const rooms = new Map((layout.rooms ?? []).map((r) => [r.index, r.room]));
+  return Array.from({ length: trait.body?.rows ?? layout.heights!.length }, (_, i): Row => {
+    const row = textless.get(i);
+    if (row !== undefined) return row;
+    if (i === 0 && trait.header !== undefined) return headerRowOf(trait.header, textAt(rowNodes.get(0)), textAt(aside), measure);
+    const recorded = layout.heights?.[i];
+    const text = textAt(rowNodes.get(i));
+    if (text === undefined && recorded !== undefined) return { kind: 'slot', height: recorded };
+    return textRow(text?.text ?? '', text?.style ?? {}, text?.field, rooms.get(i));
+  });
+}
+
+function placeFollowers(scene: RelayoutScene, id: string, trait: DiagramNode, bounds: Rect, measure?: MeasureRowText) {
+  const boxes = recordedLayout(trait, bounds);
+  const portBoxes: Rect[] = [];
+  const ports = trait.margin === undefined ? [] : portsOf({ id, kind: 'group', data: null }, bounds, { read: () => trait });
+  const portById = new Map(ports.map((port) => [port.id, port]));
+  const sizeOf = filledMeasure({ fontFamily: 'sans-serif', fontSize: 12 }, measure);
+  for (const child of scene.childrenOf(id as never)) {
+    const node = scene.get(child as never)!;
+    const data = node.data as TextData | null;
+    const at = node.pose as Rect;
+    const port = typeof data?.bodyPort === 'string' ? portById.get(data.bodyPort) : undefined;
+    const next = port === undefined ? bodyRowPose(data, at, boxes)
+      : { ...at, ...portLabelBox(port, measureRowText(textNodeOf(data).text, rowStyle(data?.style), sizeOf)) };
+    if (next === null) continue;
+    if (port !== undefined) portBoxes.push(next);
+    if (!rectsEqual(at, next)) scene.setPose(child as never, next as never);
+  }
+  return marginOf(bounds, portBoxes);
+}
+
+/** Remeasure and restack built bodies inside the batch that changed their text. */
 export function relayoutBodies(scene: RelayoutScene, ids: Iterable<string>, measure?: MeasureRowText): void {
   for (const id of new Set(ids)) {
     const node = scene.get(id as never);
     const trait = (node?.data as { diagram?: DiagramNode } | undefined)?.diagram;
-    if (node === undefined || trait?.body === undefined || trait.outline === undefined) continue;
-    const layout = trait.body;
-    const texts = bodyTextsOf(scene, id);
-    if (textsLocked(scene, id, texts)) continue;
-    const { rows: rowNodes, aside: asideNode } = texts;
-    const textAt = (child: string | undefined) => (child === undefined ? undefined : textNodeOf(scene.get(child as never)?.data));
-    const dividers = new Map((layout.dividers ?? []).map((d) => [d.index, d]));
-    const rooms = new Map((layout.rooms ?? []).map((r) => [r.index, r.room]));
-    const rows: Row[] = Array.from({ length: layout.rows }, (_, i): Row => {
-      const divider = dividers.get(i);
-      if (divider !== undefined) return dividerRow(divider);
-      if (i === 0 && trait.header !== undefined) return headerRowOf(trait.header, textAt(rowNodes.get(0)), textAt(asideNode), measure);
-      // A row built with no node can't be read back, so it keeps the height it was built at.
-      const recorded = layout.heights?.[i];
-      if (!rowNodes.has(i) && recorded !== undefined) return { kind: 'slot', height: recorded };
-      const { text = '', style, field } = textAt(rowNodes.get(i)) ?? {};
-      return textRow(text, style ?? {}, field, rooms.get(i));
-    });
+    const layout = layoutOf(trait);
+    if (node === undefined || trait?.outline === undefined || layout === undefined || bodyRelayoutLocked(scene, id)) continue;
+    const rows = readRows(scene, trait, id, measure);
     const spec: BodySpec = { outline: trait.outline, rows, padding: layout.padding, gap: layout.gap, verticalAlign: layout.verticalAlign };
     const heights = rowHeights(spec, measure);
-    const band = rowNodes.has(0) || asideNode !== undefined ? headerOf(spec, measure) : trait.header;
-    const moved = band !== undefined && !sameBand(trait.header, band);
-    if (layout.heights === undefined || moved || heights.some((h, i) => h !== layout.heights![i])) {
-      const data = node.data as { diagram: DiagramNode };
-      scene.update(id as never, { data: { ...data, diagram: { ...trait, body: { ...layout, heights }, ...(band ? { header: band } : {}) } } } as never);
-    }
+    const band = headerOf(spec, measure);
+    const next = {
+      ...trait, ...(trait.body !== undefined ? { body: { ...trait.body, heights } } : { fixed: { ...trait.fixed!, heights } }),
+      ...(band !== undefined ? { header: band } : {}),
+    };
     const pose = node.pose as Rect;
     const grown = growToFit(pose, spec, measure);
     if (grown !== pose) scene.setPose(id as never, grown as never);
-    // Rows are stored in the body's own frame.
-    const place = (child: string | undefined, box: Rect): void => {
-      const at = child === undefined ? undefined : scene.get(child as never)?.pose as Rect | undefined;
-      if (at === undefined) return;
-      const next = { ...at, x: box.x, y: box.y, width: box.width, height: box.height };
-      if (!rectsEqual(at, next)) scene.setPose(child as never, next as never);
-    };
-    for (const box of layoutBody(spec, { x: 0, y: 0, width: grown.width, height: grown.height }, measure)) {
-      place(rowNodes.get(box.index), box);
-      if (box.aside !== undefined) place(asideNode, box.aside);
+    const margin = placeFollowers(scene, id, next, { x: 0, y: 0, width: grown.width, height: grown.height }, measure);
+    if (margin !== undefined || layout.heights === undefined || (band !== undefined && !sameBand(trait.header, band))
+      || heights.some((h, i) => h !== layout.heights![i])) {
+      scene.update(id as never, { data: { ...(node.data as object), diagram: { ...next, ...(margin !== undefined ? { margin } : {}) } } } as never);
     }
   }
 }

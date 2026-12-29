@@ -43,12 +43,20 @@ function restacked(sc: AnyScene, plane: LayoutFrame<unknown>, frame: ReadonlyMap
         if (pose !== null) out.push({ id: child as string, pose });
         continue;
       }
-      const row = boxes !== null && typeof data?.bodyRow === 'number' ? boxes[data.bodyRow] : undefined;
-      const box = data?.bodyAside === true ? row?.aside : row;
-      if (box !== undefined) out.push({ id: child as string, pose: { ...at, x: box.x, y: box.y, width: box.width, height: box.height } });
+      const pose = bodyRowPose(data, at, boxes);
+      if (pose !== null) out.push({ id: child as string, pose });
     }
   }
   return out;
+}
+
+/** A body follower's pose in its parent's frame, from the row it occupies. */
+export function bodyRowPose(
+  data: { bodyRow?: unknown; bodyAside?: unknown } | null | undefined, at: Bounds, boxes: readonly RowBox[] | null,
+): Bounds | null {
+  const row = typeof data?.bodyRow === 'number' ? boxes?.[data.bodyRow] : undefined;
+  const box = data?.bodyAside === true ? row?.aside : row;
+  return box === undefined ? null : { ...at, x: box.x, y: box.y, width: box.width, height: box.height };
 }
 
 /** Where port `port`'s label, now at `at`, goes in the body's own frame when the body goes from `before`'s size to
