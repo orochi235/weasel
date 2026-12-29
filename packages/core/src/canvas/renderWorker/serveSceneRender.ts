@@ -25,7 +25,7 @@ import { createWorkerAnimations, type TakenAnimation, type WorkerAnimation } fro
 import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
 import { createSceneSampler } from './sampleScene';
-import { paintNow, readFrameIds, sampleFrame, shownFrame, type FrameHow, type Painting } from './paintedFrame';
+import { paintNow, recordPaintedFrame, readFrameIds, sampleFrame, shownFrame, type FrameHow, type Painting } from './paintedFrame';
 
 /** How a render worker paints. Everything here is code, so it is the worker module's to give:
  *  a function cannot cross from the page. */
@@ -154,6 +154,7 @@ function takeInputs(
     const size = msg.size;
     painting.size = size;
     painting.cleared = true;
+    recordPaintedFrame(painting, null);
     step(() => painting.renderer.resize(size));
   }
   return { errors, sceneRefused };
@@ -199,7 +200,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   };
   const dirty = () => post({ type: 'dirty' });
   // The pixels went with the context: until a paint completes, nothing the canvas shows answers for the last frame.
-  const contextLost = () => { if (painting) painting.cleared = true; };
+  const contextLost = () => {
+    if (!painting) return;
+    painting.cleared = true;
+    recordPaintedFrame(painting, null);
+  };
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
@@ -322,6 +327,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     sampler.dispose();
     painting?.canvas.removeEventListener('webglcontextlost', contextLost);
     painting?.canvas.removeEventListener('webglcontextrestored', dirty);
+    if (painting) recordPaintedFrame(painting, null);
     painting?.renderer.dispose();
     painting = null;
   };

@@ -4,7 +4,7 @@
  * was painted, and answers nothing once a later frame took inputs and failed to paint.
  */
 import { paintedIdOptions } from '../paintedIdOptions';
-import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
+import { holdImageBitmaps, viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import type { AnyNode, AnyScene } from '../../core/scene/anyScene';
 import type { View } from '../../core/viewport/view';
 import type { SceneViewDrawOne } from '../nodeShapeTypes';
@@ -43,9 +43,17 @@ export interface PaintedFrame {
    *  tiles, so a read replays it, once, into `replayed`. */
   commands?: DrawCommand[];
   replayed?: DrawCommand[];
+  releaseBitmaps?: () => void;
   /** A frame has taken inputs since and not painted: the scene, its alphas and its rungs are newer than these pixels,
    *  so nothing can draw them again. */
   movedPast: boolean;
+}
+
+/** Replace the frame record and release the lifetime of its commands. */
+export function recordPaintedFrame(painting: Painting, next: PaintedFrame | null): void {
+  painting.last?.releaseBitmaps?.();
+  painting.last = next;
+  if (next?.commands) next.releaseBitmaps = holdImageBitmaps();
 }
 
 /** How a frame's nodes are drawn, the parts that are code. */
@@ -105,12 +113,13 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
   }
   host?.endFrame();
   painting.cleared = true;
+  recordPaintedFrame(painting, null);
   renderer.render(commands, viewToMat3(view));
   const { reducedMotion, ghosts } = painting.inputs;
-  painting.last = {
+  recordPaintedFrame(painting, {
     view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts },
     ...(host && tiles ? {} : { commands }), movedPast: false,
-  };
+  });
   painting.cleared = false;
   return (host?.owesFrame() ?? false) || painting.lodState.fading!();
 }
@@ -132,7 +141,11 @@ export function readFrameIds(painting: Painting | null, scene: AnyScene | null, 
   let commands = last.commands;
   if (!commands) {
     if (last.movedPast || !scene) return null;
-    commands = last.replayed ??= replayFrame(scene, last, painting.lodState, how, false);
+    if (!last.replayed) {
+      last.replayed = replayFrame(scene, last, painting.lodState, how, false);
+      last.releaseBitmaps = holdImageBitmaps();
+    }
+    commands = last.replayed;
   }
   return painting.renderer.renderIds(commands, viewToMat3(last.view), paintedIdOptions(msg.rect, {
     minAlpha: msg.minAlpha, exclude: msg.exclude ? new Set(msg.exclude) : undefined,
