@@ -34,6 +34,14 @@ describe('a story capture of live control state', () => {
     expect(markup).not.toContain('was-text');
   });
 
+  it('preserves authored border edges on a scrolled input', async () => {
+    const host = hostOf('<input style="appearance:auto;border:2px inset;border-bottom:4px solid red">');
+    host.querySelector('input')!.scrollLeft = 20;
+    const copy = parse((await captureHost(host)).markup).getElementsByTagName('fg-control')[0];
+    expect(copy?.getAttribute('style')).toContain('border-bottom-width: 4px');
+    expect(copy?.getAttribute('style')).toContain('border-bottom-style: solid');
+  });
+
   it('keeps a single select with nothing picked blank, which markup alone would show at its first option', async () => {
     const host = hostOf('<select><option>a</option><option>b</option></select><select><option>c</option></select>');
     host.querySelector('select')!.selectedIndex = -1;

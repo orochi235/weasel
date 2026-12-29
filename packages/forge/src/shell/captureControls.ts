@@ -3,6 +3,8 @@ import { FLAT } from './captureFlat';
 /** Input types whose text no field type draws another way. A password's is never written, so a scrolled one stays blank. */
 const TEXT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'number']);
 
+const EDGES = ['top', 'right', 'bottom', 'left'];
+
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
 /** Whether `el` is a text control scrolled off its start, which no markup or style can ask of a real one. */
@@ -43,9 +45,9 @@ export function fillStandIn(el: TextControl, box: HTMLElement): void {
   // `hidden` puts a box's baseline at its bottom edge, where a textarea's is; an input's is its text's, cut at the padding.
   write(box, oneLine ? { overflow: 'clip', 'overflow-clip-margin': 'content-box' } : { overflow: 'hidden' });
   // The platform draws an input's default 2px inset border as a 1px line.
-  if (computed.appearance !== 'none' && computed.borderTopStyle === 'inset' && computed.borderTopWidth === '2px') {
+  if (computed.appearance !== 'none' && EDGES.every((edge) => computed.getPropertyValue(`border-${edge}-style`) === 'inset' && computed.getPropertyValue(`border-${edge}-width`) === '2px')) {
     write(box, { 'border-style': 'solid', 'border-width': '1px' });
-    for (const edge of ['top', 'right', 'bottom', 'left']) write(box, { [`padding-${edge}`]: `${px(`padding-${edge}`) + 1}px` });
+    for (const edge of EDGES) write(box, { [`padding-${edge}`]: `${px(`padding-${edge}`) + 1}px` });
   }
   const text = el.ownerDocument.createElement('fg-scrolled');
   text.setAttribute(FLAT, '');
