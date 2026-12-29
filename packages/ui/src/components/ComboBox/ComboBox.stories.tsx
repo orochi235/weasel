@@ -77,6 +77,7 @@ export const FitWidth: Story = {
         <Button variant="ghost">Add trial</Button>
         <ComboBox {...shared(args)}
           aria-label="Fills the row"
+          width="fill"
           placeholder="Filter…"
           options={[...COLORS, { value: 'v', label: 'Vermilion' }]}
         />
