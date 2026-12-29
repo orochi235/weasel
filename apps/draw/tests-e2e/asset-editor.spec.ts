@@ -5,7 +5,7 @@
  *   npm run test:e2e:draw -- asset-editor
  *   DRAW_E2E_URL=http://<node>.local:33452 npm run test:e2e:draw -- asset-editor
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const tree = (page: Page) => page.getByRole('tree', { name: 'Schema structure' });
 const row = (page: Page, name: string | RegExp) => tree(page).getByRole('treeitem', { name });
@@ -104,7 +104,14 @@ test('the Changes tab lists an edit', async ({ page }) => {
   await expect(page.getByRole('tabpanel', { name: 'Changes' })).toContainText('view/grid/spacing.description');
 });
 
-for (const asset of ['rect', 'Arrange', 'Menu bar', 'Selection']) {
+const renderedAsset: readonly [string, (page: Page) => Locator][] = [
+  ['rect', (page) => preview(page).locator('[data-pref-path="pose.x"]').getByLabel('X', { exact: true })],
+  ['Arrange', (page) => page.getByRole('menu').getByRole('menuitem', { name: 'Bring to Front' })],
+  ['Menu bar', (page) => preview(page).getByRole('button', { name: 'File', exact: true })],
+  ['Selection', (page) => page.getByRole('menu').getByRole('menuitem', { name: 'Copy', exact: true })],
+];
+
+for (const [asset, rendered] of renderedAsset) {
   test(`opening ${asset} draws its structure and preview`, async ({ page }) => {
     await page.getByRole('listbox', { name: 'Assets' }).getByRole('option', { name: asset, exact: true }).click();
     await expect.poll(() => tree(page).getByRole('treeitem').count()).toBeGreaterThan(0);
@@ -114,10 +121,8 @@ for (const asset of ['rect', 'Arrange', 'Menu bar', 'Selection']) {
     const stage = preview(page).locator(':scope > :not(header)');
     await expect(stage).toHaveCount(1);
     await expect(stage).toBeVisible();
-    await expect.poll(async () => (await stage.innerText()).trim().length).toBeGreaterThan(0);
     await expect(stage.getByText(/share the key|can be drawn|menu is empty|no renderer/)).toHaveCount(0);
-    const box = (await stage.boundingBox())!;
-    expect(box.width * box.height).toBeGreaterThan(0);
+    await expect(rendered(page)).toBeVisible();
   });
 }
 
