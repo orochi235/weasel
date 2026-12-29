@@ -47,7 +47,8 @@ test('a floating sidebar leaves the body its whole box, open or closed, and floa
 
   await userEvent.keyboard('{Escape}');
   await expect.poll(() => queryByRole('dialog')).toBeNull();
-  expect(document.activeElement).toBe(toggle);
+  // Focus goes back after the panel is gone: a frame later, or 200 ms on a loaded machine.
+  await expect.poll(() => document.activeElement).toBe(toggle);
 });
 
 type FindByRole = (role: string, opts: { name: string }) => Promise<HTMLElement>;
