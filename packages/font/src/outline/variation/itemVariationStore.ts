@@ -50,32 +50,41 @@ export function itemVariationStore(
 export function dataRegionScalars(
   table: DataView, at: number, coords: readonly number[] | undefined,
 ): ((outer: number) => number[] | null) | null {
-  return inRange((): ((outer: number) => number[] | null) | null => {
+  const layout = readDataRegionLayout(table, at);
+  if (!layout) return null;
+  const { list, axisCount, dataOffsets } = layout;
+  const scalars = regionScalars(table, list, coords ?? new Array<number>(axisCount).fill(0)) ?? [];
+  return (outer) => {
+    const data = dataOffsets[outer];
+    if (data === undefined) return null;
+    return Array.from({ length: table.getUint16(data + 4) }, (_, c) => scalars[table.getUint16(data + 6 + c * 2)] ?? 0);
+  };
+}
+
+/** The regions and data arrays a CFF2 blend can read, bounded by its store. */
+export function readDataRegionLayout(table: DataView, at: number) {
+  return inRange(() => {
     if (table.getUint16(at) !== 1) return null;
     const list = at + table.getUint32(at + 2);
     const axisCount = table.getUint16(list);
     const regionCount = table.getUint16(list + 2);
     if (list + 4 + axisCount * regionCount * 6 > table.byteLength) return null;
-    const scalars = regionScalars(table, list, coords ?? new Array<number>(axisCount).fill(0)) ?? [];
     const dataCount = table.getUint16(at + 6);
-    if (at + 8 + dataCount * 4 > table.byteLength) return null;
-    const dataOffsets = Array.from({ length: dataCount }, (_, outer) => {
+    const end = at + 8 + dataCount * 4;
+    if (end > table.byteLength || list < end) return null;
+    const dataOffsets: number[] = [];
+    for (let outer = 0; outer < dataCount; outer++) {
       const data = at + table.getUint32(at + 8 + outer * 4);
+      if (data < end || data + 6 > table.byteLength) return null;
       const rows = table.getUint16(data);
       const wordField = table.getUint16(data + 2);
       const words = wordField & 0x7fff;
       const columns = table.getUint16(data + 4);
       const rowSize = (columns + words) * (wordField & 0x8000 ? 2 : 1);
-      if (words > columns || data + 6 + columns * 2 + rows * rowSize > table.byteLength) {
-        throw new RangeError('variation data runs past its store');
-      }
-      return data;
-    });
-    return (outer) => {
-      const data = dataOffsets[outer];
-      if (data === undefined) return null;
-      return Array.from({ length: table.getUint16(data + 4) }, (_, c) => scalars[table.getUint16(data + 6 + c * 2)] ?? 0);
-    };
+      if (words > columns || data + 6 + columns * 2 + rows * rowSize > table.byteLength) return null;
+      dataOffsets.push(data);
+    }
+    return { list, axisCount, dataOffsets };
   });
 }
 

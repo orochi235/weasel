@@ -62,6 +62,14 @@ describe('checkCff on a CFF2 table', () => {
     expect(() => checkCff(cff2([139, 139, 18]))).not.toThrow();
   });
 
+  it('refuses a region list outside the variation store even when the bytes fit in CFF2', () => {
+    const top = [28, 0, 22, 17, 28, 0, 30, 12, 36, 28, 0, 40, 24];
+    const itemStore = [0, 1, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0];
+    const table = (length: number) => cff2([139, 139, 18], { top, after: [0, length, ...itemStore] });
+    expect(() => checkCff(table(itemStore.length))).not.toThrow();
+    expect(() => checkCff(table(8))).toThrow(/variation store/);
+  });
+
   it('refuses a Top DICT CharStrings holding two operands, which opentype.js would add to a number as a string', () => {
     expect(() => checkCff(cff2([139, 139, 18], { top: [28, 0, 18, 139, 17, 28, 0, 26, 12, 36] })))
       .toThrow(/Top DICT operator 17 holds 18 0/);

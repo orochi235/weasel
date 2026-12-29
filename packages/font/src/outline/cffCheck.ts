@@ -9,6 +9,8 @@
  * charset, Encoding, and FDSelect are held to the table too: opentype.js reads one cut short on into the next table.
  */
 
+import { readDataRegionLayout } from './variation/itemVariationStore';
+
 /** Top DICT operators whose operands opentype.js reads as offsets, with how many each takes. */
 const TOP_OFFSETS = new Map<number, number>([
   [15, 1], // charset
@@ -168,6 +170,21 @@ function checkCff2(cff: DataView): void {
   const fdSelect = top.get(1237)?.[0];
   if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs, fontDicts);
   else if (glyphs > 0 && fontDicts === 0) throw bad('it has no Font DICT for its glyphs');
+  const store = top.get(24)?.[0];
+  if (store !== undefined) readCff2VariationStore(cff, store);
+}
+
+/** The bounded ItemVariationStore of a CFF2 VariationStore. */
+export function readCff2VariationStore(cff: DataView, at: number): DataView {
+  const past = () => bad('its variation store runs past the table');
+  const start = at + 2;
+  if (at < 0 || start > cff.byteLength) throw past();
+  const length = cff.getUint16(at);
+  const remaining = cff.byteLength - start;
+  if (length !== 0xffff && length > remaining) throw past();
+  const store = new DataView(cff.buffer, cff.byteOffset + start, length === 0xffff ? remaining : length);
+  if (!readDataRegionLayout(store, 0)) throw bad('its variation store is incomplete or invalid');
+  return store;
 }
 
 /**
