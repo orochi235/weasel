@@ -120,7 +120,7 @@ function pressOf(ctx: InvocationCtx): LabelPress | null {
 /** The station the label's center stands at with the pointer at world point `pointer`. */
 function spotAt(p: LabelPress, now: LabelNow, pointer: Vec2): LabelSpot | null {
   const at = carried(now.toLocal, pointer);
-  return labelSpotAt(now.path, { x: at.x + p.grab.x, y: at.y + p.grab.y }, now.size);
+  return labelSpotAt(now.path, { x: at.x + p.grab.x, y: at.y + p.grab.y }, now.size, diagramLabelOf({ data: now.data }) ?? LABEL_PLACEMENT);
 }
 
 /** The label's stored pose now, moved to where `spot` derives its center: a pose in its parent's frame, as

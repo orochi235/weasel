@@ -64,11 +64,16 @@ function nearestStation(path: Path, near: Vec2): { point: Vec2; tangent: Vec2 } 
   return best === null ? null : { point: best.point, tangent: best.tangent };
 }
 
+/** The destination label uses the last run. Other labels use the first. */
+export function labelRunIndex(label: Pick<DiagramLabel, 'at' | 'run'>): 0 | -1 {
+  return label.at === 'end' || label.run === 'last' ? -1 : 0;
+}
+
 /** Where the center of a label `size` big sits along `whole`, on its first
- *  subpath, at the station placement chose for it when it has one; `null`
+ *  or last subpath, at the station placement chose for it when it has one; `null`
  *  for a path with no points. */
 export function labelCenter(whole: Path, label: DiagramLabel, size: LabelSize): Vec2 | null {
-  const path = subpathOf(whole, 0) ?? whole;
+  const path = subpathOf(whole, labelRunIndex(label)) ?? whole;
   const at = label.placed ?? label;
   const station = typeof at.at === 'object'
     ? nearestStation(path, at.at.near) ?? pointAlongPath(path, 0.5)
@@ -105,12 +110,16 @@ function offsetFrom(point: Vec2, tangent: Vec2, center: Vec2, size: LabelSize): 
 const NUDGE = 1e-9;
 
 /** The inverse of `labelCenter`: the route fraction and offset a label `size`
- *  big stands at when its center is at `center`, measured on the first
- *  subpath. `null` for a path with no points. Where several stretches of the
+ *  big stands at when its center is at `center`, measured on its selected subpath. `null` for a path with no points. Where several stretches of the
  *  route are nearest alike, the reading that stands the label nearest
  *  `center` wins. */
-export function labelSpotAt(whole: Path, center: Vec2, size: LabelSize): LabelSpot | null {
-  const path = subpathOf(whole, 0) ?? whole;
+export function labelSpotAt(whole: Path, center: Vec2, size: LabelSize, label: Pick<DiagramLabel, 'at' | 'run'> = { at: 'mid' }): LabelSpot | null {
+  const run = labelRunIndex(label);
+  const spot = spotOnRun(subpathOf(whole, run) ?? whole, center, size);
+  return spot === null || run === 0 ? spot : { ...spot, run: 'last' };
+}
+
+function spotOnRun(path: Path, center: Vec2, size: LabelSize): LabelSpot | null {
   const measure = measurePath(path);
   if (measure === null) return null;
   const station = measure.nearest(center);

@@ -9,7 +9,7 @@ import { nearestOnSegment, rectBetween, growRect } from '@weasel-js/geom';
 import { SpatialHash } from '../avoid/hash';
 import type { DiagramLabel, LabelSpot } from '../labelTrait';
 import type { Bounds } from '../outline';
-import { labelCenter, namedStation } from './station';
+import { labelCenter, labelRunIndex, namedStation } from './station';
 import { extentAlong, labelExtents, type LabelSize } from './extent';
 
 /** A connector's route as placement reads it: every point it runs through,
@@ -18,7 +18,7 @@ export interface PlaceRoute {
   id: string;
   points: readonly Vec2[];
   /** Further runs it draws, apart from `points`: the far stub of a connector
-   *  split across pages. Other labels keep off them; its own stands on `points`. */
+   *  split across pages. A destination label stands on the last run. */
   more?: readonly (readonly Vec2[])[];
   /** The line its own labels stand on, where that is not `points`: the route
    *  without the line jumps `points` bows over. */
@@ -65,6 +65,15 @@ interface Route {
   path: Path;
   points: readonly Vec2[];
   length: number;
+}
+
+function routeOf(points: readonly Vec2[]): Route | undefined {
+  if (points.length < 2) return undefined;
+  let length = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    length += Math.hypot(points[i + 1]!.x - points[i]!.x, points[i + 1]!.y - points[i]!.y);
+  }
+  return { path: polylineFromPoints(points as Vec2[]), points, length };
 }
 
 interface Segment {
@@ -247,20 +256,18 @@ export function placeLabels(input: PlaceLabelsInput, opts: PlaceLabelsOptions = 
   const spacing = opts.spacing ?? 8;
   const field: Field = { shapes: new SpatialHash(), labels: new SpatialHash(), segments: new SpatialHash(), gap: opts.gap ?? 2 };
   for (const { box } of input.shapes) field.shapes.insert(box, box);
-  const routes = new Map<string, Route>();
+  const routes = new Map<string, readonly (Route | undefined)[]>();
   for (const { id, points: drawn, more = [], stands: points = drawn } of input.routes) {
     for (const run of [drawn, ...more]) fileSegments(field, id, run);
-    if (points.length < 2) continue;
-    let length = 0;
-    for (let i = 0; i + 1 < points.length; i++) length += Math.hypot(points[i + 1]!.x - points[i]!.x, points[i + 1]!.y - points[i]!.y);
-    routes.set(id, { path: polylineFromPoints(points as Vec2[]), points, length });
+    routes.set(id, [points, ...more].map(routeOf));
   }
-  const moving: PlaceLabel[] = [];
+  const forLabel = (label: PlaceLabel) => routes.get(label.edge)?.at(labelRunIndex(label.placement));
+  const moving: { label: PlaceLabel; route: Route }[] = [];
   for (const label of input.labels) {
-    const route = routes.get(label.edge);
+    const route = forLabel(label);
     if (route === undefined) continue;
     if (label.moving !== false && label.placement.dodge !== false) {
-      moving.push(label);
+      moving.push({ label, route });
       continue;
     }
     const center = labelCenter(route.path, label.placement, label.size);
@@ -268,10 +275,10 @@ export function placeLabels(input: PlaceLabelsInput, opts: PlaceLabelsOptions = 
     const box = labelBoxAround(center, label.size);
     field.labels.insert(box, box);
   }
-  moving.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  moving.sort(({ label: a }, { label: b }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const out: LabelPlacements = new Map();
-  for (const label of moving) {
-    const best = settle(label, routes.get(label.edge)!, field, tries, spacing);
+  for (const { label, route } of moving) {
+    const best = settle(label, route, field, tries, spacing);
     if (best === null) continue;
     out.set(label.id, best.spot);
     field.labels.insert(best.box, best.box);

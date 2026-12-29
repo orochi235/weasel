@@ -145,6 +145,7 @@ function ownPlacement(label: DiagramLabel, page: Vec2): DiagramLabel {
   return {
     at, ...(label.offset !== undefined ? { offset: label.offset } : {}), ...(label.inset !== undefined ? { inset: label.inset } : {}),
     ...(label.dodge === false ? { dodge: false } : {}),
+    ...(label.run === 'last' ? { run: label.run } : {}),
   };
 }
 

@@ -63,3 +63,14 @@ describe('label placement on a connector split across pages', () => {
     expect(label.x + label.width).toBeLessThan(200);
   });
 });
+
+it('stations the destination label on the last stub and returns it to the whole route', () => {
+  const { scene, move } = load();
+  scene.add(edgeLabelSpec('ab', 'destination', { id: 'destination' as never, layer: 'main', label: { at: 'end', offset: 9 } }) as never);
+  move('b', 300);
+  const split = boxOf(scene, 'destination');
+  expect(split.x + split.width / 2).toBeCloseTo(300);
+  move('b', 120);
+  const whole = boxOf(scene, 'destination');
+  expect(whole.x + whole.width / 2).toBeCloseTo(120);
+});
