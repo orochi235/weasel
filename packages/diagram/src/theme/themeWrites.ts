@@ -179,14 +179,14 @@ function paintText(data: Data, color: string | undefined, family: string | undef
   const own = theme !== undefined && ownSize ? textSize : undefined;
   const want = own !== undefined && (size !== own || owed !== undefined) ? own
     : step !== 0 && typeof size === 'number' ? (typeof owed === 'number' ? owed : size) + step : undefined;
-  const resized = want !== undefined ? { fontSize: Math.max(MIN_FONT_SIZE, want) } : {};
+  const resized = want !== undefined ? { fontSize: own ?? Math.max(MIN_FONT_SIZE, want) } : {};
   const familyChanged = family !== undefined && data.style?.fontFamily !== family
     && !(Array.isArray(data.ownFont) && data.ownFont.includes('family'));
   const face = data.style !== undefined && (familyChanged || 'fontSize' in resized)
     ? { ...data.style, ...(familyChanged ? { fontFamily: family } : {}), ...resized } : undefined;
   if (fill === undefined && face === undefined && restamped === undefined) return null;
   const { [UNCLAMPED_FONT_SIZE]: _, ...rest } = data;
-  const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
+  const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : own === undefined && want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
   return { ...rest, ...keep, ...restamped, ...(fill ? { fill } : {}), ...(face ? { style: face } : {}) };
 }
 

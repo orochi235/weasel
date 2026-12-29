@@ -66,7 +66,7 @@ function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure
   const refaced: string[] = [];
   const held = new Map<string, boolean>();
   const headings = clusterHeadings(scene);
-  const headingOwners = new Map([...headings].flatMap(([owner, lines]) => lines.map((line) => [line.id, owner] as const)));
+  const headingOwners = new Map<string, string>([...headings].flatMap(([owner, lines]) => lines.map((line) => [line.id, owner] as const)));
   const resizedHeadings = new Set<string>();
   const heldBody = (id: string): boolean => {
     if (!held.has(id)) held.set(id, bodyRelayoutLocked(scene as unknown as RelayoutScene, id));
@@ -192,9 +192,8 @@ function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState,
 }
 
 /**
- * The color `field` shows on the shape or connector `id`: its own fill or stroke, or, for `text`, the
- * first text a `text` color set by {@link setDiagramColor} reaches, else the `textColor` a shape with none holds. `undefined` when `id` is not one,
- * or holds no such color.
+ * The shape or connector's fill, stroke, or text color. For text, reads the owner's authored value
+ * when recorded, otherwise the first text reached by {@link setDiagramColor}.
  */
 export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): string | undefined {
   const node = scene.get(id as never);

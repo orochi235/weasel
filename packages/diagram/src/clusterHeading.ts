@@ -43,7 +43,7 @@ export function reflowHeadings(
       .sort((a, b) => a.y - b.y);
     const [first, second] = ordered;
     const gap = second === undefined ? 0 : second.y - first!.y - (first!.line.pose as Rect).height;
-    const pad = typeof cluster.inset === 'number' ? cluster.inset : cluster.inset?.left ?? 0;
+    const pad = typeof cluster.inset === 'number' ? cluster.inset : cluster.inset?.left ?? 12;
     const stacked = stackHeading(ordered.map(({ line }) => {
       const current = scene.get(line.id)!;
       const data = current.data as DiagramSceneData;
@@ -56,6 +56,8 @@ export function reflowHeadings(
       scene.update(current.id, { data: { ...data, diagram: { ...data.diagram, anchor: { ...anchor, offset: { ...anchor.offset!, y: pad + y } } } } });
     }
     const data = owner.data as DiagramSceneData;
-    scene.update(owner.id, { data: { ...data, diagram: { ...data.diagram, cluster: { ...cluster, ...headingRoom(stacked, pad) } } } });
+    const room = headingRoom(stacked, pad);
+    const inset = { ...room.inset, ...(typeof cluster.inset === 'object' ? cluster.inset : {}), top: room.inset.top };
+    scene.update(owner.id, { data: { ...data, diagram: { ...data.diagram, cluster: { ...cluster, ...room, inset } } } });
   }
 }

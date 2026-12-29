@@ -20,12 +20,12 @@ import { rectsEqual, type Rect } from '@weasel-js/geom';
 /** The layout record a built body carries, including any textless rows it needs to reconstruct. */
 export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: MeasureRowText): { body: BodyLayout } | { fixed: FixedBody } {
   const spacing = { padding: spec.padding ?? DEFAULT_BODY_PADDING, gap: spec.gap ?? DEFAULT_BODY_GAP, verticalAlign: spec.verticalAlign ?? DEFAULT_BODY_ALIGN };
+  const rooms = roomsOf(spec.rows);
   if (trait.margin !== undefined || !spec.rows.every((r) => r.kind === 'header' || r.kind === 'label' || r.kind === 'field' || r.kind === 'divider')) {
     const rows = spec.rows.flatMap((row, index) => (row.kind === 'ports' || row.kind === 'slot' || row.kind === 'divider' ? [{ index, row }] : []));
-    return { fixed: { ...spacing, rows, heights: rowHeights(spec, measure), rooms: roomsOf(spec.rows) } };
+    return { fixed: { ...spacing, rows, heights: rowHeights(spec, measure), ...(rooms.length > 0 ? { rooms } : {}) } };
   }
   const dividers = dividersOf(spec.rows);
-  const rooms = roomsOf(spec.rows);
   return {
     body: {
       ...spacing, rows: spec.rows.length,
@@ -167,7 +167,8 @@ export function relayoutBodies(scene: RelayoutScene, ids: Iterable<string>, meas
     const rows = readRows(scene, trait, id, measure);
     const spec: BodySpec = { outline: trait.outline, rows, padding: layout.padding, gap: layout.gap, verticalAlign: layout.verticalAlign };
     const heights = rowHeights(spec, measure);
-    const band = headerOf(spec, measure);
+    const title = bodyTextsOf(scene, id);
+    const band = title.rows.has(0) || title.aside !== undefined ? headerOf(spec, measure) : trait.header;
     const next = {
       ...trait, ...(trait.body !== undefined ? { body: { ...trait.body, heights } } : { fixed: { ...trait.fixed!, heights } }),
       ...(band !== undefined ? { header: band } : {}),

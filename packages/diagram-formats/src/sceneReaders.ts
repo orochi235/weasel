@@ -93,7 +93,7 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const dividers = body?.dividers ?? [];
   const fixed = trait.fixed as FixedBody | undefined;
   const slots = fixed !== undefined ? fixedRows(scene, node, fixed) : slotRows(scene, node, body, texts, band !== undefined);
-  const rooms = new Map(body?.rooms?.map((r) => [r.index, r.room]));
+  const rooms = new Map((body?.rooms ?? fixed?.rooms)?.map((r) => [r.index, r.room]));
   const font = themeFont(theme);
   const extrasOf = (r: ReadNode): RowExtras => {
     const id = r.id.startsWith(`${node.id}/`) ? r.id.slice(node.id.length + 1) : '';

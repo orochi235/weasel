@@ -1,7 +1,8 @@
 import { createScene, type RectPose } from '@weasel-js/core';
+import { diagramAnchorOf } from '../clusterBox';
 import { withDiagramRegistry } from '../edge';
 import { describe, expect, it } from 'vitest';
-import { applyDiagramTheme, diagramStyleOf, setDiagramColor, setDiagramStyle } from './applyTheme';
+import { applyDiagramTheme, diagramStyleOf, setDiagramColor, setDiagramFontSize, setDiagramStyle } from './applyTheme';
 import { diagramScene } from '../fromData';
 import { diagramThemeOf } from './resolve';
 import { forkTheme, setThemeValue } from './themeEdit';
@@ -145,4 +146,46 @@ it('keeps current text families on a role change and authored families on a them
   applyDiagramTheme(scene, blueprint!);
   expect(family('a/plain')).toBe(blueprint!.font.family);
   expect(family('a/authored')).toBe('serif');
+});
+
+it('grows a body with a slot and restacks the rows below it', () => {
+  const initial = diagramScene({ nodes: [{ id: 'node', rows: [
+    { kind: 'header', id: 'title', text: 'Title' },
+    { kind: 'slot', id: 'slot', height: 20 },
+    { kind: 'label', id: 'caption', text: 'Caption' },
+  ] }], edges: [] });
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], initial, registry: withDiagramRegistry(),
+  });
+  const pose = (id: string) => scene.get(id as never)!.pose;
+  const before = { body: pose('node'), slot: pose('node/slot'), caption: pose('node/caption') };
+
+  setDiagramFontSize(scene, ['node'], 32);
+
+  expect(pose('node').height).toBeGreaterThan(before.body.height);
+  expect(pose('node/slot').y).toBeGreaterThan(before.slot.y);
+  expect(pose('node/caption').y).toBeGreaterThan(before.caption.y);
+  expect(pose('node/caption').height).toBeGreaterThan(before.caption.height);
+});
+
+it('restacks a cluster heading when its font size changes', () => {
+  const initial = diagramScene({
+    nodes: [{ id: 'a', lines: ['A'] }],
+    edges: [],
+    clusters: [{ id: 'cluster', members: ['a'], label: 'Title', rows: [{ kind: 'label', text: 'Heading row' }] }],
+  });
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], initial, registry: withDiagramRegistry(),
+  });
+  const pose = (id: string) => scene.get(id as never)!.pose;
+  const offset = () => diagramAnchorOf(scene.get('cluster/row:0' as never)!)!.offset!.y;
+  const before = { member: pose('a'), title: pose('cluster/label'), row: pose('cluster/row:0'), offset: offset() };
+
+  applyDiagramTheme(scene, { ...blueprint!, id: 'large', font: { ...blueprint!.font, size: 24 } });
+
+  expect(pose('cluster/label').height).toBeGreaterThan(before.title.height);
+  expect(pose('cluster/row:0').height).toBeGreaterThan(before.row.height);
+  expect(offset()).toBeGreaterThan(before.offset);
+  expect(pose('a').x).toBe(before.member.x);
+  expect(pose('a').y).toBe(before.member.y);
 });
