@@ -457,8 +457,8 @@ describe('useSceneLayerList — layer order', () => {
     scene.setLayerLocked('high', false);
     expect(hook.result.current.canMove({ ids: ['sh'], parentId: 'gl', index: 0 })).toBe(false);
     scene.setLayerLocked('low', false);
-    scene.setLocked(asNodeId('gl'), true);
     scene.add({ id: asNodeId('child'), kind: 'mark', layer: 'low', parent: asNodeId('gl'), pose: box, data: { name: 'Child' } });
+    scene.setLocked(asNodeId('gl'), true);
     expect(hook.result.current.canMove({ ids: ['child'], parentId: null, index: 4 })).toBe(false);
   });
 
