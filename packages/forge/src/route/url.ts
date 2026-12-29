@@ -1,6 +1,6 @@
 import { isConfigSegment } from '../configSegment';
 import { encodeKnob } from './encodeKnob';
-import { codecOf, decodeKnob, encodeLeafValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
+import { codecOf, decodeKnob, encodeClearedLeaf, encodeLeafValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
@@ -129,13 +129,14 @@ export const sameLeafValue = (leaf: KnobLeaf, a: unknown, b: unknown): boolean =
 
 /**
  * The knob params for `config`: one per leaf whose value differs from its default, keyed by dotted path, in schema
- * order. A leaf absent from `config` is at its default; a cleared one is an empty param.
+ * order. A leaf absent from `config` is at its default. A clear uses an empty param unless an enum offers it as a choice.
  */
 export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, config: unknown): Record<string, string> {
   const params: Record<string, string> = {};
   for (const { path, leaf } of knobPaths(schema)) {
     if (isClearedKnob(config, path, leaf)) {
-      setOwn(params, path, '');
+      const encoded = encodeClearedLeaf(leaf);
+      if (encoded !== undefined) setOwn(params, path, encoded);
       continue;
     }
     const value = configValueAt(config, path);

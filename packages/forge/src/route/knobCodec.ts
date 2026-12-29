@@ -209,6 +209,14 @@ function clampedFields(leaf: PrefObject, value: Record<string, unknown>): Record
 export const isListedOption = (leaf: KnobLeaf, raw: unknown): boolean =>
   !leaf.annotations?.options || leaf.annotations.options.some((o) => o.value === raw);
 
+const offersEmptyOption = (leaf: KnobLeaf): boolean =>
+  leaf.kind === 'enum' && (leaf.annotations?.options?.some(({ value }) => value === '') ?? false);
+
+/** The param carrying a cleared value, disambiguated from an offered empty-string option. */
+export function encodeClearedLeaf(leaf: KnobLeaf): string | undefined {
+  return offersEmptyOption(leaf) ? encodeLeafValue(leaf, undefined) : '';
+}
+
 /** The param carrying `value` of `leaf`, which {@link decodeKnob} reads back; undefined for a value none can carry. */
 export function encodeLeafValue(leaf: KnobLeaf, value: unknown): string | undefined {
   const codec = codecOf(leaf);
@@ -222,7 +230,9 @@ export function encodeLeafValue(leaf: KnobLeaf, value: unknown): string | undefi
 
 function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
   const codec = codecOf(leaf);
-  if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || codec === 'enum')) return { value: undefined };
+  if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || (codec === 'enum' && !offersEmptyOption(leaf)))) {
+    return { value: undefined };
+  }
   switch (codec) {
     case 'number': {
       const n = raw.trim() === '' ? Number.NaN : Number(raw);

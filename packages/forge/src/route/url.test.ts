@@ -404,3 +404,21 @@ it('keeps scalar storage for object knobs in both document and isolated stories'
   expect(paramsToKnobs(schema, { stroke: '"wide"' })).toEqual({ stroke: { paint: 'wide', width: 10 } });
   expect(decodeKnob('"#ff0000"', f.object({ paint: f.string('#000000') }))).toBeUndefined();
 });
+
+it.each([['', 'Small'], ['Medium', 'Small']])('keeps a clear separate from the choices %j and %j', (first, second) => {
+  const base = f.schema({ size: f.enum(second, [first, second]) });
+  const described = describeSchema(base);
+  described.nodes.size!.annotations.clearable = true;
+  const schema = schemaFromDescription(described, { hidden: () => false, errors: () => [] });
+  for (const size of [first, undefined]) {
+    const params = knobsToParams(schema, { size });
+    expect(paramsToKnobs(schema, params)).toStrictEqual({ size });
+  }
+});
+
+it('reads an empty-string selection in a clearable preference enum whose default is unset', () => {
+  const schema = f.prefs(pref.section('Sizing', {
+    size: { ...pref.enum('Size', 'Small', ['Small', '']), clearable: true, default: undefined },
+  }));
+  expect(paramsToKnobs(schema, knobsToParams(schema, { size: '' }))).toStrictEqual({ size: '' });
+});
