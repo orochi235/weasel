@@ -167,7 +167,7 @@ export function placedPagesOf<TData, TLayer extends string, TPose>(scene: Scene<
 
 /** The run's own pose: at `origin`, the size of the pages laid out from there. */
 export function runPose(pages: readonly Page[], layout: PageLayoutOptions = {}): RectPose {
-  const { x = 0, y = 0 } = layout.origin ?? {};
+  const { x, y } = layout.origin ?? { x: 0, y: 0 };
   const placed = layoutPages(pages, { ...layout, origin: { x, y } });
   const right = Math.max(x, maxOf(placed, (p) => p.x + p.width));
   const bottom = Math.max(y, maxOf(placed, (p) => p.y + p.height));
@@ -225,6 +225,12 @@ export function requireValidPages(pages: readonly Page[], caller: string): void 
   if (fault !== null) throw new Error(`${caller}: the page list ${fault}`);
 }
 
+export function requireValidPageLayout(layout: PageLayoutOptions | undefined, caller: string): void {
+  if (layout === undefined) return;
+  const fault = pageLayoutFault(layout);
+  if (fault !== null) throw new Error(`${caller}: the layout ${fault}`);
+}
+
 /** Options for {@link createPageRun}. */
 export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
   /** Content may sit outside every page. Default off. */
@@ -251,6 +257,7 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   options: CreatePageRunOptions<TLayer> = {},
 ): NodeId {
   requireValidPages(pages, 'createPageRun');
+  requireValidPageLayout(options, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
   const s = asAny(scene);
   const run = mintRunId(s, new Set(pages.map((p) => p.id)));
@@ -303,6 +310,7 @@ export function initialPageSpecs<TData, TLayer extends string, TPose>(
   initialIds: Iterable<string> = [],
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   requireValidPages(pages, 'createScene');
+  requireValidPageLayout(layout, 'createScene');
   const s = asAny(scene);
   const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
   const taken = new Set<string>([...pages.map((p) => p.id), ...initialIds]);
@@ -341,8 +349,7 @@ export function replacePages<TData, TLayer extends string, TPose>(
   options: Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> = {},
 ): NodeId {
   requireValidPages(pages.pages, 'replacePages');
-  const layoutFault = pages.layout === undefined ? null : pageLayoutFault(pages.layout);
-  if (layoutFault !== null) throw new Error(`replacePages: the layout ${layoutFault}`);
+  requireValidPageLayout(pages.layout, 'replacePages');
   return scene.batch('Replace pages', () => {
     scene.unlocked(() => { if (scene.roots.length > 0) scene.removeMany([...scene.roots]); });
     return createPageRun(scene, pages.pages, { ...pages.layout, ...options });

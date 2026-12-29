@@ -287,3 +287,14 @@ it('preserves the pasteboard setting when copying a layout', () => {
   setPages(scene, { ...TWO, layout });
   expect(scene.get(pageRunOf(scene)!)!.pageRun!.pasteboard).toBeUndefined();
 });
+
+it('rejects an origin expressed as a class instance at each page entry point', () => {
+  const { scene } = setup();
+  const options = { origin: new (class { x = 5; y = 2; })() };
+  const empty = createScene({ systemLayers: [{ id: 'l' }] });
+  expect(() => createPageRun(empty, TWO.pages, options)).toThrow(/createPageRun.*origin/);
+  expect(() => setPages(scene, { ...TWO, layout: options })).toThrow(/setPages.*origin/);
+  expect(() => createScene({
+    systemLayers: [{ id: 'l' }], pages: { ...TWO, layout: options },
+  })).toThrow(/createScene.*origin/);
+});

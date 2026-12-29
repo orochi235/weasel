@@ -13,7 +13,7 @@ import type { Page, PlacedPage } from './pages';
 import { placeOnPages, writePageRunInfo } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
-  requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
+  requireValidPageLayout, requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
 } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -90,6 +90,7 @@ export function setPages<TData, TLayer extends string, TPose>(
   options: PageEditOptions = {},
 ): void {
   requireValidPages(next.pages, 'setPages');
+  requireValidPageLayout(next.layout, 'setPages');
   const s = asAny(scene);
   const { label = 'Set pages', descriptor } = options;
   const place = descriptor ? { descriptor } : {};
