@@ -38,6 +38,8 @@ export type SeqPartKind =
 /** The trait on a part of a sequence: its root, what it draws, and for text, what an edit of it sets. */
 export interface SeqPartTrait {
   root: string;
+  /** The generated part key under its sequence root. */
+  key?: string;
   part: SeqPartKind;
   /** The participant or step it draws. */
   id?: string;

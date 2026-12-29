@@ -60,7 +60,7 @@ class PartSpecs {
   push(id: string, seq: Omit<SeqPartTrait, 'root'>, r: Rect, data: Omit<DiagramSceneData, 'diagram'> & { diagram?: object }): void {
     this.specs.push({
       id: `${this.root}/${id}` as never, kind: 'mark', layer: 'main', parent: this.root as never, pickable: false, pose: this.place(r),
-      data: { ...data, diagram: { ...data.diagram, seq: { root: this.root, ...seq } } } as DiagramSceneData,
+      data: { ...data, diagram: { ...data.diagram, seq: { root: this.root, ...seq, key: id } } } as DiagramSceneData,
     });
   }
 

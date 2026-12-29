@@ -11576,3 +11576,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): Chart takes new connectors' defaults from their source page and chooses auto
   layout separately for each page. A page's explicit type takes precedence over its notation, and the document's type
   supplies the fallback and applies off the pages (apps.chart.src~b1 D42, D43).
+
+
+## Sequence part identity (2026-12-28)
+
+- A surviving sequence part keeps its scene ID when its generated key changes. Renaming the node and migrating its
+  scene relationships was the alternative (`diagram.sequence.layout` D34, D35, D39, D41).

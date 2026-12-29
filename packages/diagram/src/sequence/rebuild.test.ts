@@ -8,6 +8,7 @@ import { commitSequence } from './commit';
 import { moveStep, setSequenceText } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequencePartNodeOf } from './select';
+import { partNodesOf } from './parts';
 import { sequenceSpecs } from './specs';
 import type { SequenceData } from './types';
 
@@ -49,15 +50,15 @@ describe('what an edit leaves on the parts that stay', () => {
     expect(hidden(scene, 'seq/msg:m1')).toBe(true);
   });
 
-  it('carries a bar\'s hiding, and what depends on it, to the id it is drawn under next', () => {
+  it('keeps a bar and what depends on it when its part key changes', () => {
     const scene = sceneOf(bars);
     scene.setHidden('seq/act:1' as never, true);
     const [onFirst, onSecond] = [follower(scene, 'seq/act:0'), follower(scene, 'seq/act:1')];
     commitSequence(scene as never, 'seq', removeStepAt(removeStepAt(bars, top(1)), top(0)), 'Remove bar');
-    expect(children(scene).filter((id) => id.startsWith('seq/act:'))).toEqual(['seq/act:0']);
-    expect(hidden(scene, 'seq/act:0')).toBe(true);
+    expect(partNodesOf(scene, 'seq').get('act:0')).toBe('seq/act:1');
+    expect(hidden(scene, 'seq/act:1')).toBe(true);
     expect(scene.get(onFirst as never)).toBeUndefined();
-    expect(scene.get(onSecond as never)!.dependsOn).toEqual(['seq/act:0']);
+    expect(scene.get(onSecond as never)!.dependsOn).toEqual(['seq/act:1']);
     scene.undo();
     expect([hidden(scene, 'seq/act:0'), hidden(scene, 'seq/act:1')]).toEqual([false, true]);
     expect(scene.get(onFirst as never)!.dependsOn).toEqual(['seq/act:0']);
@@ -140,8 +141,9 @@ describe('message ids that spell another message\'s part', () => {
     expect(sequencePartNodeOf(scene, { root: 'seq', part: 'step', id: 'm1/cross' })).toBe('seq/msg:m1/cross');
     scene.setHidden('seq/msg:m1/cross' as never, true);
     commitSequence(scene, 'seq', insertMessage(spelled, { from: 'a', to: 'b', at: top(0), arrow: 'lost' }), 'Add message');
-    expect(scene.isHidden('seq/msg:m1%2Fcross' as never)).toBe(true);
-    expect(scene.isHidden('seq/msg:m1/cross' as never)).toBe(false);
+    const nodes = partNodesOf(scene, 'seq');
+    expect(scene.isHidden(nodes.get('msg:m1%2Fcross') as never)).toBe(true);
+    expect(scene.isHidden(nodes.get('msg:m1/cross') as never)).toBe(false);
     scene.undo();
     expect(scene.isHidden('seq/msg:m1/cross' as never)).toBe(true);
   });
@@ -161,4 +163,26 @@ it.each([1, 2])('reorders lifelines around %i locked annotations and undoes the 
   expect(children(scene).slice(0, count + 2)).toEqual(['seq/life:b', ...annotations, 'seq/life:a']);
   scene.undo();
   expect(children(scene)).toEqual(before);
+});
+
+it('keeps a surviving bar and its scene relationships when an earlier bar is removed', () => {
+  const scene = sceneOf(bars);
+  const bar = 'seq/act:1';
+  const child = follower(scene, bar, { parent: bar, locked: true });
+  const support = follower(scene, 'seq/head:b');
+  scene.setDependsOn(bar as never, [support] as never);
+  commitSequence(scene, 'seq', removeStepAt(removeStepAt(bars, top(1)), top(0)), 'Remove bar');
+  expect(scene.get(child as never)?.parent).toBe(bar);
+  expect(scene.get(bar as never)?.dependsOn).toEqual([support]);
+  expect(scene.get('seq/act:0' as never)).toBeUndefined();
+});
+
+it('creates a part alongside a foreign node with its preferred ID', () => {
+  const empty = { ...data, steps: [] };
+  const scene = sceneOf(empty);
+  const foreign = 'seq/msg:request';
+  scene.add({ id: foreign, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 5, height: 5 }, data: {} } as never);
+  commitSequence(scene, 'seq', insertMessage(empty, { id: 'request', from: 'a', to: 'b', at: top(0) }), 'Add message');
+  expect(scene.get(foreign as never)?.data).toEqual({});
+  expect(sequencePartNodeOf(scene, { root: 'seq', part: 'step', id: 'request' })).toBeDefined();
 });

@@ -40,7 +40,8 @@ export function partNodesOf(scene: AnyScene, id: string): ReadonlyMap<string, st
     const part = sequencePartOf(scene.get(child as never)!);
     if (part === null) continue;
     const key = child.startsWith(`${id}/`) ? child.slice(id.length + 1) : null;
-    if (key !== null && namedNow(key, part)) out.set(key, child);
+    if (part.key !== undefined) out.set(part.key, child);
+    else if (key !== null && namedNow(key, part)) out.set(key, child);
     else copied.push(child);
   }
   if (copied.length === 0) return out;

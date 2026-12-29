@@ -68,17 +68,6 @@ function childrenAfter(siblings: readonly string[], isPart: ReadonlySet<string>,
   return [...(after.get(null) ?? []), ...parts.flatMap((id) => [id, ...(after.get(id) ?? [])]), ...siblings.slice(top + 1)];
 }
 
-/** Points every node depending on a part that changes id at its new one, a locked node included: it depends on the same part. */
-function retarget(scene: AnyScene, moved: ReadonlyMap<string, string>): void {
-  if (moved.size === 0) return;
-  const followers = [...scene.nodes.values()].filter((n) => Array.isArray(n.dependsOn) && n.dependsOn.some((dep) => moved.has(dep)));
-  scene.unlocked(() => {
-    for (const n of followers) {
-      scene.setDependsOn(n.id, (n.dependsOn as readonly string[]).map((dep) => moved.get(dep) ?? dep) as never);
-    }
-  });
-}
-
 /** `pose` at `size`, moved so its parts are drawn where they were: a turned box turns about its center, which its size moves. */
 function sizedInPlace(scene: AnyScene, pose: RectPose, size: { width: number; height: number }): RectPose {
   const next = { ...pose, width: size.width, height: size.height };
@@ -97,41 +86,29 @@ export function rebuildParts(scene: AnyScene, id: string, data: SequenceData, [o
   const kept = partsKept(scene, id, data, parts);
   const gone = [...isPart].filter((n) => !kept.has(n));
   if (scene.removalClosure(gone as never).some((n) => scene.isLocked(n))) return;
-  const selected = scene.getSelection() as readonly string[];
-  const order = childrenAfter(scene.childrenOf(id as never) as readonly string[], isPart, kept, parts.map((p) => p.id as string));
-  const moved = new Map([...kept].filter(([from, to]) => from !== to));
-  const state = new Map([...moved].map(([from, to]) => {
-    const { hidden, layer } = scene.get(from as never)!;
-    return [to, { hidden: hidden === true, layer }];
-  }));
-
+  const siblings = scene.childrenOf(id as never) as readonly string[];
   scene.removeMany(gone as never);
-  retarget(scene, moved);
-  const next = new Set(parts.map((p) => p.id as string));
-  scene.removeMany([...moved.keys()].filter((n) => !next.has(n)) as never);
   scene.update(id as never, { data: own!.data });
   scene.setPose(id as never, sizedInPlace(scene, root.pose as RectPose, own!.pose));
-  const stays = new Set([...kept].filter(([from, to]) => from === to).map(([from]) => from));
+
+  const nodeOf = new Map([...kept].map(([node, generated]) => [generated, node]));
+  const drawn = new Map<string, string>();
   for (const spec of parts) {
-    const at = spec.id as string;
-    if (scene.get(at as never) === undefined) scene.add(spec as never);
-    else {
-      scene.update(at as never, { data: spec.data });
-      scene.setPose(at as never, spec.pose as never);
+    const preferred = spec.id as string;
+    const existing = nodeOf.get(preferred);
+    if (existing === undefined) {
+      const id = scene.get(preferred as never) === undefined ? preferred : scene.mintId();
+      drawn.set(preferred, scene.add({ ...spec, id, layer: root.layer } as never));
+    } else {
+      scene.update(existing as never, { data: spec.data });
+      scene.setPose(existing as never, spec.pose as never);
+      drawn.set(preferred, existing);
     }
-    if (stays.has(at)) continue;
-    const { hidden, layer } = state.get(at) ?? { hidden: false, layer: root.layer };
-    scene.setLayer(at as never, layer);
-    scene.setHidden(at as never, hidden);
   }
-  // Left to right, each move brings a later child forward and leaves every earlier place as it ends.
+  const order = childrenAfter(siblings, isPart, new Map([...kept.keys()].map((node) => [node, node])), [...drawn.values()]);
   scene.unlocked(() => {
-    order.filter((child) => scene.get(child as never) !== undefined).forEach((child, i) => {
-      if (scene.childrenOf(id as never)[i] !== child) scene.reorder(child as never, i);
+    order.filter((child) => scene.get(child as never) !== undefined).forEach((child, index) => {
+      if (scene.childrenOf(id as never)[index] !== child) scene.reorder(child as never, index);
     });
   });
-
-  const still = selected.flatMap((n) => (isPart.has(n) ? kept.get(n) ?? [] : scene.get(n as never) === undefined ? [] : n));
-  const current = scene.getSelection() as readonly string[];
-  if (still.length !== current.length || still.some((n, i) => n !== current[i])) scene.setSelection(still as never);
 }
