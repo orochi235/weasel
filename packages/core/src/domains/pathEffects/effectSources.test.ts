@@ -97,6 +97,24 @@ describe('effectsShowing', () => {
 });
 
 describe('hiddenSourcesTakenWith', () => {
+  it('takes mutually dependent hidden groups only when both can go', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const a = scene.add({ kind: 'group', layer: 'main', pose, data: {}, hidden: true });
+    const b = scene.add({ kind: 'group', layer: 'main', pose, data: {}, hidden: true });
+    const kid = scene.add({ kind: 'mark', layer: 'main', pose, data: {}, parent: a, dependsOn: [b] });
+    scene.add({ kind: 'mark', layer: 'main', pose, data: {}, parent: b, dependsOn: [a] });
+    const effect = scene.add({
+      kind: 'mark', layer: 'main', pose, dependsOn: [a, b],
+      data: { pathEffect: { kind: 'tween', steps: 1, hideSources: true } },
+    });
+    expect(hiddenSourcesTakenWith(scene, [effect])).toEqual([a, b]);
+    expect(hiddenSourcesTakenWith(scene, [effect], new Set(), { replacing: true })).toEqual([a, b]);
+    expect(hiddenSourcesTakenWith(scene, [effect], new Set([kid]))).toEqual([]);
+    scene.add({ kind: 'mark', layer: 'main', pose, data: {}, dependsOn: [a] });
+    expect(hiddenSourcesTakenWith(scene, [effect])).toEqual([]);
+  });
+
   const FX2 = asNodeId('fx2');
   function hiding(hide: boolean, extra: readonly object[] = []) {
     const scene = sceneWith({ kind: 'textAlong', hideSources: hide }, ['t', 'p'], extra);
