@@ -65,3 +65,9 @@ describe('readEffectDoc and many', () => {
     expect(() => readEffectDoc(doc({ id: 'out', type: 'image', many: true }, 'outputs'))).not.toThrow();
   });
 });
+
+it('refuses a repeated page ID at the second page', () => {
+  const page = { id: 'p', width: 100, height: 100 };
+  expect(() => readEffectDoc({ ...current, pages: [page, { ...page, name: 'Copy' }] }))
+    .toThrow(expect.objectContaining({ path: 'doc.pages[1].id' }));
+});

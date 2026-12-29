@@ -1,6 +1,6 @@
 /**
  * An `EffectDoc` read from a file or storage, checked on the way in: every field the editor and the looks read is
- * the type `types.ts` gives it, or the read refuses, naming the first one that is not.
+ * checked before layout uses it, with the path to the first invalid field reported.
  */
 import { getOwn } from '@weasel-js/registry';
 import type { EffectDoc } from './types';
@@ -122,11 +122,17 @@ const doc = fields({
 });
 
 /** `value` as an {@link EffectDoc}, as `JSON.parse` reads one. Throws an {@link EffectDocShapeError} naming the first
- *  field of the wrong type. */
+ *  invalid field. */
 export function readEffectDoc(value: unknown): EffectDoc {
   const named = withClusterNames(value);
   doc(named, 'doc');
-  return named as EffectDoc;
+  const parsed = named as EffectDoc;
+  const pageIds = new Set<string>();
+  parsed.pages?.forEach(({ id }, index) => {
+    if (pageIds.has(id)) fail(`doc.pages[${index}].id`, 'duplicates a page ID');
+    pageIds.add(id);
+  });
+  return parsed;
 }
 
 /** `raw` with `old` renamed `now`, the old name dropped; `raw` itself when it has no `old`. A value under both keeps
