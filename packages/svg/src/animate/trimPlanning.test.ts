@@ -47,7 +47,7 @@ it.each(['CSS', 'SMIL'] as const)('keeps the replacing trim beneath unsupported 
 
 it('measures animated geometry in the stroke frame under nonuniform scaling', () => {
   const node: SvgPathNode = {
-    ...path, frame: [2, 0, 0, 1, 0, 0],
+    ...path, rotation: undefined, frame: [2, 0, 0, 1, 0, 0],
     stroke: { ...path.stroke!, trim: { pace: 'anchor', start: 0.5 } },
   };
   const d = track('d', [{ t: 0, value: 'M0 0L100 0L100 100' }, { t: 1000, value: 'M0 0L100 0L100 200' }]);

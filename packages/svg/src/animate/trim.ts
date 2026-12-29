@@ -113,7 +113,7 @@ function edgeWindow(keys: ClipKey[], from: number, to: number): ClipKey[] {
   const inside = keysWithin(keys.map((key) => ({ ...key, t: key.t - from })), to - from, blendEdge)
     .map((key) => ({ ...key, t: key.t + from }));
   const middle = inside.filter((key) => key.t > from && key.t < to);
-  const first = inside.findLast((key) => key.t === from) ?? { t: from, value: edgeAt(keys, from) };
+  const first = inside.filter((key) => key.t === from).at(-1) ?? { t: from, value: edgeAt(keys, from) };
   const last = inside.find((key) => key.t === to) ?? { t: to, value: edgeAt(keys, to) };
   return [{ t: from, value: first.value }, ...middle, last];
 }
