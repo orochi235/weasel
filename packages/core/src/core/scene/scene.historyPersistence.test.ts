@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
+import { RIGID_POSE_COMPOSITION, composeWorldPose } from './composePose';
+import { scenePoseAdapter } from './scenePoseAdapter';
 import { asNodeId } from './types';
 import { createOpRegistry, registerOpFactory } from 'core/ops/registry';
 import { POSE, makeScene, type Data, type Layer } from './testing/makeScene';
@@ -320,4 +322,29 @@ it.each(['subscribe', 'observe'] as const)('reserves restored IDs before history
   target.undo();
   target.undo();
   expect(target.get(gone)?.data.label).toBe('gone');
+});
+
+it.each(['add', 'remove'] as const)('keeps children in their frame when restoring an unregistered envelope %s', (edit) => {
+  const make = () => createScene<Data, Layer>({
+    systemLayers: [{ id: 'structures' }, { id: 'plantings' }],
+    composition: RIGID_POSE_COMPOSITION,
+  });
+  const source = make();
+  const group = source.add({
+    kind: 'group', layer: 'structures', pose: { ...POSE, x: 100 }, data: { label: 'group' },
+    dependsOn: 'children', derivePose: () => null,
+  });
+  const child = source.add({ kind: 'mark', layer: 'structures', parent: group, pose: { ...POSE, x: 20 }, data: { label: 'child' } });
+  if (edit === 'add') {
+    source.undo();
+    source.undo();
+  } else source.remove(group);
+  const target = make();
+  target.restoreHistory(JSON.parse(JSON.stringify(source.serializeHistory())));
+  if (edit === 'add') {
+    target.redo();
+    target.redo();
+  } else target.undo();
+  expect(target.get(group)?.derivePose).toBeDefined();
+  expect(composeWorldPose(scenePoseAdapter(target), child, target.composition.compose).x).toBe(20);
 });
