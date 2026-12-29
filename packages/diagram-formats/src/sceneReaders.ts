@@ -8,7 +8,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { deepEqual } from '@weasel-js/registry';
 import {
   DEFAULT_CLUSTER_INSET, DEFAULT_PORTS, EDGE_STROKE_WIDTH, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, clusterLabelIdOf, clusterRowIdOf, dataEdgeStyle, dataNodeStyle,
-  dataRegionStyle, diagramContainerOf, diagramEdgeOf, keepsLaidOutSize, layoutOwnsPort, layoutOwnsRoute, poolAxisOf, sequencePartOf, sequenceRootOf, themeFont, titleIdOf,
+  dataRegionStyle, diagramContainerOf, diagramEdgeOf, keepsLaidOutSize, layoutOwnsPort, layoutOwnsRoute, poolAxisOf, sequencePartOf, sequenceRootOf, themeFont, regionTitleId,
   type BodyLayout, type ClusterRow, type DataCluster, type DataContainer, type DataEdge, type DataLane, type DataNode, type DiagramCluster, type DiagramLabel,
   type DiagramRouter, type DiagramTheme, type EdgeStyle, type FixedBody, type HeaderBand, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
@@ -46,7 +46,8 @@ function ownColors<T extends object>(actual: Partial<T>, themed: Partial<T>, own
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-const textOf = (scene: ReadScene, id: string): string | undefined => {
+const textOf = (scene: ReadScene, id: string | undefined): string | undefined => {
+  if (id === undefined) return undefined;
   const text = dataOf(scene.get(id as never)).text;
   return typeof text === 'string' ? text : undefined;
 };
@@ -212,7 +213,7 @@ export function readEdge(
  *  `width` is the outline's width when the style sets none. */
 function regionColors(scene: ReadScene, node: ReadNode, themed: NodeStyle, width: number): Partial<NodeStyle> | undefined {
   const data = dataOf(node);
-  const title = scene.get(titleIdOf(node.id) as never);
+  const title = scene.get(regionTitleId(scene, node.id) as never);
   return ownColors<NodeStyle>(
     {
       fill: colorOf(data.fill), stroke: colorOf(data.stroke), text: title === undefined ? undefined : colorOf(dataOf(title).fill),
@@ -239,7 +240,7 @@ export function readRegion(scene: ReadScene, node: ReadNode, page: Vec2, theme: 
   const style = trait.style as string | undefined;
   const themed = dataRegionStyle({ role, style }, theme);
   const pose = node.pose;
-  const label = optional('label', textOf(scene, titleIdOf(node.id)));
+  const label = optional('label', textOf(scene, regionTitleId(scene, node.id)));
   const rest = {
     ...(container.fitted === true ? {} : { box: { ...moved(pose, page), width: pose.width, height: pose.height } }),
     ...(keepsLaidOutSize(container, pose) ? { laidOut: { width: pose.width, height: pose.height } } : {}),
@@ -266,7 +267,7 @@ function lanesOf(scene: ReadScene, poolId: string, axis: 'x' | 'y', theme: Diagr
     const size = axis === 'y' ? pose.height : pose.width;
     return {
       id: lane.id,
-      ...optional('label', textOf(scene, titleIdOf(lane.id))),
+      ...optional('label', textOf(scene, regionTitleId(scene, lane.id))),
       size,
       ...(keepsLaidOutSize(diagramContainerOf(lane)!, pose) ? { laidOut: size } : {}),
       ...(members.length > 0 ? { members } : {}),

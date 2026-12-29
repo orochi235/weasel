@@ -6,7 +6,7 @@ import { forkTheme, setThemeValue } from '../theme/themeEdit';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { diagramScene } from '../fromData';
 import { DIAGRAM_THEME_KEY, type DiagramTheme } from '../theme/types';
-import { CONTAINER_STENCILS, addLane, containerBuild, lanesOf } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 
 const POOL = CONTAINER_STENCILS.find((s) => s.id === 'pool-rows')!;
 const AT: RectPose = { x: 0, y: 0, width: 480, height: 240 };
@@ -18,7 +18,12 @@ function makeScene() {
 /** Paper with lane bodies told apart by their strokes; the shipped themes' share one. */
 const STRIPED: DiagramTheme = {
   ...DIAGRAM_THEMES.paper!, id: 'striped',
-  lane: { ...DIAGRAM_THEMES.paper!.lane, bodies: DIAGRAM_THEMES.paper!.lane.bodies.map((b, i) => ({ ...b, stroke: ['#aa0000', '#00aa00'][i]! })) },
+  lane: {
+    ...DIAGRAM_THEMES.paper!.lane,
+    bodies: DIAGRAM_THEMES.paper!.lane.bodies.map((b, i) => ({
+      ...b, stroke: ['#aa0000', '#00aa00'][i]!, text: ['#660000', '#006600'][i]!,
+    })),
+  },
 };
 
 const strokeOf = (scene: ReturnType<typeof makeScene>, id: string) =>
@@ -83,6 +88,22 @@ describe('containers in a theme', () => {
     expect(addLane(scene as never, built.id)).not.toBeNull();
     expect(scene.get(first!)!.data).toBe(data);
     expect(scene.get(`${first}/title` as never)!.data).toBe(titleData);
+  });
+
+  it('restripes the remaining lanes and titles when the first lane is released', () => {
+    const scene = makeScene();
+    let n = 0;
+    const built = containerBuild(POOL, AT, { layer: 'main', newId: () => `p${n++}` });
+    commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+    applyDiagramTheme(scene as never, STRIPED);
+    addLane(scene as never, built.id);
+    const [first, ...remaining] = lanesOf(scene as never, built.id);
+    const styles = (ids: readonly string[]) => ids.map((id) => [strokeOf(scene, id), fillOf(scene, `${id}/title`)]);
+    const before = styles(lanesOf(scene as never, built.id));
+    releaseMembers(scene as never, first!);
+    expect(styles(remaining)).toEqual(before.slice(0, 2));
+    scene.undo();
+    expect(styles(lanesOf(scene as never, built.id))).toEqual(before);
   });
 
   it('restripes the lanes after one added with a style of its own', () => {

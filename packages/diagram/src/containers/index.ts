@@ -1,4 +1,4 @@
-export { bodyBox, diagramContainerOf, headerBox, keepsLaidOutSize, titleIdOf } from './trait';
+export { bodyBox, diagramContainerOf, headerBox, keepsLaidOutSize, regionTitleId, titleIdOf } from './trait';
 export { titlePose } from './titlePose';
 export type { ContainerHeader, ContainerRole, DiagramContainer } from './trait';
 export { diagramContainerLayout } from './containerLayout';

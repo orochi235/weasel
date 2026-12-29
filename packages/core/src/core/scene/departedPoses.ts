@@ -1,12 +1,12 @@
 /**
- * What layouts write when children leave their containers, asked without editing: the answer a drag shows before the
- * drop makes it, and the one the drop writes.
+ * Preview the stored pose writes of scene layouts against a staged tree, without editing the document.
  */
 import type { ContainerBounds, LayoutStrategy } from '../../layout/types';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
 import { documentScene } from './editingSession';
-import { runLayoutPass, sceneLayoutSource, type LayoutPassSource, type ResolvedLayoutFrame } from './layoutPass';
-import type { NodeId, Scene } from './types';
+import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource, type LayoutPassSource, type ResolvedLayoutFrame } from './layoutPass';
+import { sameValue } from './sameValue';
+import type { Node, NodeId, Scene } from './types';
 
 /** The children leaving each container, by the container. */
 export type Leaving = ReadonlyMap<NodeId, readonly NodeId[]>;
@@ -120,4 +120,76 @@ export function departedPoses(
   );
   // Only an arrival can refuse a pass, and nothing arrives in this one.
   return { poses: poses ?? new Map(), arranged: [...arranged] };
+}
+
+/** A prospective edit, in the order it would change the scene's tree. */
+export interface LayoutPreviewEdit {
+  /** New nodes with their stored poses, parents, and optional child indices. */
+  inserts?: readonly (Node<unknown, string, unknown> & { index?: number })[];
+  /** Existing nodes reparented in sequence, with optional destination child indices. */
+  moves?: readonly { id: NodeId; parent: NodeId | null; index?: number }[];
+  /** Every node removed by the edit, including cascaded removals. */
+  removes?: readonly NodeId[];
+  /** Authored stored poses written after the tree edit. */
+  poses?: ReadonlyMap<NodeId, unknown>;
+}
+
+/** The scene's declared layouts' stored pose writes for an edit, or null if a layout refuses an arrival. */
+export function previewLayoutEdit(scene: AnyScene, edit: LayoutPreviewEdit): ReadonlyMap<NodeId, unknown> | null {
+  const source = sceneLayoutSource(scene);
+  const frame = ownFrames.get(documentScene(scene)) ?? resolveLayoutFrame(undefined);
+  const staged = new Map<NodeId, Node<unknown, string, unknown>>();
+  const removed = new Set(edit.removes);
+  const children = new Map<NodeId, NodeId[]>();
+  const arrivals = new Map<NodeId, NodeId[]>();
+  const departures = new Map<NodeId, NodeId[]>();
+  const changed = new Set<NodeId>();
+  const before = new Map<NodeId, unknown>();
+  const get = (id: NodeId) => removed.has(id) ? undefined : staged.get(id) ?? source.node?.(id);
+  const mutableChildren = (id: NodeId): NodeId[] => {
+    let ids = children.get(id);
+    if (ids === undefined) children.set(id, ids = [...source.childrenOf(id)]);
+    return ids;
+  };
+  const leave = (id: NodeId, parent: NodeId | null) => {
+    if (parent === null || removed.has(parent)) return;
+    const ids = mutableChildren(parent);
+    const at = ids.indexOf(id);
+    if (at >= 0) ids.splice(at, 1);
+    departures.set(parent, [...departures.get(parent) ?? [], id]);
+    changed.add(parent);
+  };
+  const join = (id: NodeId, parent: NodeId | null, index?: number) => {
+    if (parent === null) return;
+    const ids = mutableChildren(parent);
+    ids.splice(index ?? ids.length, 0, id);
+    arrivals.set(parent, [...arrivals.get(parent) ?? [], id]);
+    changed.add(parent);
+  };
+  for (const node of edit.inserts ?? []) {
+    staged.set(node.id, node);
+    join(node.id, node.parent, node.index);
+  }
+  for (const { id, parent, index } of edit.moves ?? []) {
+    const node = get(id);
+    if (node === undefined || node.parent === parent) continue;
+    leave(id, node.parent);
+    join(id, parent, index);
+    staged.set(id, { ...node, parent });
+  }
+  for (const id of removed) leave(id, source.get(id)?.parent ?? null);
+  for (const [id, pose] of edit.poses ?? []) {
+    const node = get(id);
+    if (node === undefined || sameValue(node.pose, pose)) continue;
+    before.set(id, node.pose);
+    if (node.layout !== undefined && resized(frame, id, node.pose, pose)) changed.add(id);
+    if (node.parent !== null && get(node.parent)?.layout !== undefined) changed.add(node.parent);
+    staged.set(id, { ...node, pose });
+  }
+  for (const [id, ids] of children) {
+    const node = get(id);
+    if (node !== undefined) staged.set(id, { ...node, children: ids });
+  }
+  const projected = { ...source, get, node: get, childrenOf: (id: NodeId) => children.get(id) ?? source.childrenOf(id) };
+  return runLayoutPass(projected, (id) => get(id)?.layout ?? null, arrivals, changed, frame, departures, before);
 }

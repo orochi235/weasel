@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { commitOps, createScene, scenePoseFrame, loadScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose, IDENTITY_POSE_COMPOSITION, type PoseComposition } from '@weasel-js/core';
+import * as fc from 'fast-check';
+import { commitOps, copyOps, createScene, unionOfChildren, scenePoseFrame, loadScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose, IDENTITY_POSE_COMPOSITION, type PoseComposition } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { waypointFollower } from '../waypointFollower';
 import { diagramCanDropInto } from './canDropInto';
-import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers, type ContainerStencil, type PoolStencil } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, canAddLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers, type ContainerStencil, type PoolStencil } from './containerStencils';
 import { laneResizeFrame } from './containerActions';
 import { createLaneAffordance, laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
 import { laneStackLayout } from './laneStack';
 import { titleIdOf } from './trait';
+import { createEditContainerTitleAction } from './containerTitle';
 import { moveAction, resizeAction } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 
@@ -174,6 +176,69 @@ describe('containers in a scene', () => {
     expect(pose(scene, titleIdOf(id))).toMatchObject({ x: 40, y: 60, width: 300 });
   });
 
+  it.each(['container', 'pool-rows'])('keeps titles attached to a duplicated %s', (stencilId) => {
+    const scene = makeScene();
+    const original = build(scene, stencilId, { x: 0, y: 0, width: 480, height: 240 });
+    const { ops, copies: [copy] } = copyOps(scene as never, [original], (_id, node) => ({ pose: node.pose }), 'Duplicate');
+    commitOps({ scene } as unknown as ActionDeps, ops, 'Duplicate');
+    const title = scene.childrenOf(copy!).find((id) => typeof scene.get(id)?.data.text === 'string')!;
+    expect(title).toBeDefined();
+    const before = pose(scene, title);
+    const box = pose(scene, copy!);
+    scene.setPose(copy!, { ...box, width: box.width + 100, height: box.height + 100 });
+    expect(pose(scene, title).width).toBeCloseTo(before.width + 100);
+    const at = { x: box.x + 1, y: box.y + 1 };
+    const deps = { scene, nodeAtPoint: () => copy } as unknown as ActionDeps;
+    const action = createEditContainerTitleAction((id) => {
+      expect(id).toBe(copy);
+      scene.update(title, { data: { ...scene.get(title)!.data, text: 'Renamed copy' } });
+    });
+    scene.setLocked(title, true);
+    expect(action.enabled?.(deps, at)).not.toBe(true);
+    scene.setLocked(title, false);
+    expect(action.enabled?.(deps, at)).toBe(true);
+    if (action.invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
+    action.invoker.run(deps, { world: at });
+    expect(scene.get(title)!.data.text).toBe('Renamed copy');
+    releaseMembers(scene as never, copy!);
+    expect(scene.get(title)).toBeUndefined();
+    expect(scene.get(titleIdOf(original) as NodeId)).toBeDefined();
+  });
+
+  it('declines a release when the destination layout refuses its arrivals', () => {
+    const scene = makeScene();
+    const outer = build(scene, 'container', { x: 0, y: 0, width: 400, height: 300 });
+    const { id: inner, ops } = containerBuild(stencil('container'), { x: 25, y: 50, width: 250, height: 180 },
+      { layer: 'main', newId: () => 'inner', parent: outer });
+    commitOps({ scene } as unknown as ActionDeps, ops, 'Insert');
+    shape(scene, 'one', { x: 60, y: 100, width: 30, height: 30 }, inner);
+    shape(scene, 'two', { x: 110, y: 100, width: 30, height: 30 }, inner);
+    const layout = scene.layoutOf(outer as NodeId)!;
+    scene.setLayout(outer as NodeId, { ...layout, arrive: (_container, _children, arriving) => arriving.size > 1 ? null : undefined });
+    const before = scene.historyIndex();
+    const canDrop = diagramCanDropInto(scene);
+    expect(canReleaseMembers(scene as never, inner, canDrop)).toBe(false);
+    releaseMembers(scene as never, inner, canDrop);
+    expect(scene.get(inner as NodeId)).toBeDefined();
+    expect(scene.historyIndex()).toBe(before);
+  });
+
+  it('keeps nested envelope contents in place when released', () => {
+    const scene = makeScene();
+    const region = build(scene, 'container', { x: 200, y: 100, width: 300, height: 200 });
+    for (const [id, parent] of [['outer', region], ['inner', 'outer']] as const) {
+      scene.add({
+        id: id as NodeId, kind: 'group', layer: 'main', parent: parent as NodeId,
+        pose: { x: 0, y: 0, width: 0, height: 0 }, data: {}, dependsOn: 'children', derivePose: unionOfChildren,
+      });
+    }
+    const at = { x: 250, y: 170, width: 30, height: 30 };
+    shape(scene, 'member', at, 'inner');
+    releaseMembers(scene as never, region);
+    expect(scene.get('member' as NodeId)?.parent).toBe('inner');
+    expect(scenePoseFrame(scene as never).world('member' as NodeId)).toMatchObject(at);
+  });
+
   it('takes its members when deleted, and keeps them on release, in one entry each', () => {
     const scene = makeScene();
     build(scene, 'container', { x: 100, y: 100, width: 240, height: 160 });
@@ -249,6 +314,53 @@ describe('pools in a scene', () => {
     expect(lanes.map((node) => node.pose)).toMatchObject([{ x: 20, width: 0 }, { x: 20, width: 0 }]);
   });
 
+  it('releases its only lane under a locked title that stays in place', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first, last] = lanesOf(scene as never, pool);
+    releaseMembers(scene as never, first!);
+    const title = titleIdOf(pool) as NodeId;
+    scene.setLocked(title, true);
+    const before = scene.get(title)!.pose;
+    expect(canReleaseMembers(scene as never, last!)).toBe(true);
+    releaseMembers(scene as never, last!);
+    expect(lanesOf(scene as never, pool)).toEqual([]);
+    expect(scene.get(title)!.pose).toEqual(before);
+    expect(addLane(scene as never, pool)).not.toBeNull();
+    expect(scene.get(title)!.pose).toEqual(before);
+  });
+
+  it('refuses an add that would straighten a locked lane', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first] = lanesOf(scene as never, pool);
+    const save = JSON.parse(JSON.stringify(scene.toJSON())) as { nodes: { id: string; pose: RectPose }[] };
+    save.nodes.find((n) => n.id === first)!.pose.rotation = 0.01;
+    const back = loadScene(save as never, { registry: withDiagramRegistry() });
+    back.setLocked(first!, true);
+    expect(canAddLane(back as never, pool)).toBe(false);
+    expect(addLane(back as never, pool)).toBeNull();
+  });
+
+  it('keeps the stored poses of locked nodes through allowed lane edits', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 }), fc.boolean(), (locked, index, release) => {
+      const scene = makeScene();
+      const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+      addLane(scene as never, pool);
+      const lanes = lanesOf(scene as never, pool);
+      scene.setLocked(lanes[locked]!, true);
+      const poses = scene.renderOrderNodes().filter((node) => scene.isLocked(node.id)).map((node) => [node.id, node.pose] as const);
+      if (release) {
+        if (!canReleaseMembers(scene as never, lanes[index]!)) return;
+        releaseMembers(scene as never, lanes[index]!);
+      } else {
+        if (!canAddLane(scene as never, pool, index)) return;
+        expect(addLane(scene as never, pool, index)).not.toBeNull();
+      }
+      for (const [id, pose] of poses) expect(scene.get(id)?.pose).toEqual(pose);
+    }), { numRuns: 25 });
+  });
+
   it('release a lane past a locked lane before it, which the restack leaves in place', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
@@ -273,6 +385,17 @@ describe('pools in a scene', () => {
     expect(lanesOf(scene as never, pool)).toEqual([first, second]);
     const lane = addLane(scene as never, pool);
     expect(lanesOf(scene as never, pool)).toEqual([first, second, lane]);
+  });
+
+  it('inserts at the requested index between overlapping saved lanes', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first, second] = lanesOf(scene as never, pool);
+    const save = JSON.parse(JSON.stringify(scene.toJSON())) as { nodes: { id: string; pose: RectPose }[] };
+    save.nodes.find((n) => n.id === second)!.pose.y = 55;
+    const back = loadScene(save as never, { registry: withDiagramRegistry() });
+    const lane = addLane(back as never, pool, 1);
+    expect(lanesOf(back as never, pool)).toEqual([first, lane, second]);
   });
 
   it('add no lane past a locked lane that the layout would move by growing a lane before it to its least', () => {
@@ -579,6 +702,30 @@ describe('lanesOf', () => {
     }
     return scene;
   }
+
+  it('declines adding a lane when the pool has no layout', () => {
+    const scene = unstacked({ lane: { x: 32, y: 20, width: 448, height: 120 } });
+    expect(canAddLane(scene as never, 'pool')).toBe(false);
+    expect(addLane(scene as never, 'pool')).toBeNull();
+    const controls = createLaneAffordance(scene as never).regions({} as never, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+    expect(controls.map((control) => control.id)).not.toContain('pool:add-lane');
+    expect(lanesOf(scene as never, 'pool')).toEqual(['lane']);
+  });
+
+  it('releases a lane in a layout-free pool past a locked offset lane', () => {
+    const scene = unstacked({
+      first: { x: 32, y: 20, width: 448, height: 120 },
+      last: { x: 32, y: 200, width: 448, height: 120 },
+    });
+    const first = 'first' as NodeId;
+    scene.setLocked(first, true);
+    const before = scene.get(first)!.pose;
+    expect(laneResizeLocked(scene as never, poolLanesOf(scene as never, 'pool')!, 1)).toBe(false);
+    expect(canReleaseMembers(scene as never, 'last')).toBe(true);
+    releaseMembers(scene as never, 'last');
+    expect(lanesOf(scene as never, 'pool')).toEqual([first]);
+    expect(scene.get(first)!.pose).toEqual(before);
+  });
 
   it('orders lanes by their middles along the stack, as the pool lays them out', () => {
     const scene = unstacked({
