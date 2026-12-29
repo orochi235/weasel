@@ -184,7 +184,7 @@ it('creates a part alongside a foreign node with its preferred ID', () => {
   scene.add({ id: foreign, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 5, height: 5 }, data: {} } as never);
   commitSequence(scene, 'seq', insertMessage(empty, { id: 'request', from: 'a', to: 'b', at: top(0) }), 'Add message');
   expect(scene.get(foreign as never)?.data).toEqual({});
-  expect(sequencePartNodeOf(scene, { root: 'seq', part: 'step', id: 'request' })).toBeDefined();
+  expect(sequencePartNodeOf(scene, { root: 'seq', part: 'step', id: 'request' })).not.toBeNull();
 });
 
 it('keeps the activation of an unchanged mark in copied data', () => {

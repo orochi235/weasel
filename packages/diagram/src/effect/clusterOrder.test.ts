@@ -210,6 +210,6 @@ describe('a drop just before a cluster that starts with an undrawn skip', () => 
 it('picks the whole cluster where its grip overlaps a split sibling', () => {
   const doc = docOf([{ id: 'split', members: ['a', 'c'] }, { id: 'whole', members: ['b'] }]);
   const boxOf = (id: string) => ({ x: 0, y: id === 'split' || id === 'whole' ? 0 : 20, width: 100, height: 100 });
-  const slots = clusterSlotsAt({ doc, order: ORDER, boxOf, onChange: () => {} }, { x: 5, y: 5 });
+  const slots = clusterSlotsAt({ doc, order: ORDER, laneOrder: undefined, boxOf, onChange: () => {} }, { x: 5, y: 5 });
   expect(slots?.picked).toBe('whole');
 });
