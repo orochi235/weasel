@@ -1,0 +1,396 @@
+{
+ "run": 2479,
+ "areas": [
+  {
+   "area": "core.animation.pose",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/pathPoseDescriptor.ts",
+        "packages/animator/src/engine/tweenPath.ts",
+        "packages/core/src/animation/poseTarget.ts",
+        "packages/core/src/animation/reflowGlide.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/axes.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseHelpers.ts",
+        "packages/core/src/animation/poseTarget.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/rewind.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/checks.ts",
+        "packages/animator/src/engine/offsets.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneAdapter.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/departures.ts",
+        "packages/core/src/core/scene/scene.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTransition.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Recorded retargets during layout reflow (scour) | fixed 019103ccd0, 65849b7d75",
+       "sha": "019103ccd0"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Polygon corner radii during pose animation (scour) | fixed c5b1adf089, e4940275db",
+       "sha": "c5b1adf089"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Undo overwritten by fallback animation frames (scour) | fixed f960900892, 65849b7d75",
+       "sha": "f960900892"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Fallback animation exposes its destination before the first frame (scour) | fixed f960900892",
+       "sha": "f960900892"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Spring takeover ignores the displayed pose (scour) | fixed 3d71b4ff9e",
+       "sha": "3d71b4ff9e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Cached pose targets retain stale axis names (scour) | fixed 183d2e2b04",
+       "sha": "183d2e2b04"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Reflow drops new array axes (scour) | fixed 183d2e2b04",
+       "sha": "183d2e2b04"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Rewind misses changes outside the mapped axes (scour) | fixed 24432c5517",
+       "sha": "24432c5517"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] An overlapping tween is mistaken for undo (scour) | fixed 24432c5517",
+       "sha": "24432c5517"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Rewind travels backward under a reversed clock (scour) | fixed 1fd8093c12",
+       "sha": "1fd8093c12"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Undo resumes a paused rewind (scour) | fixed 1fd8093c12",
+       "sha": "1fd8093c12"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Refused pose moves write to the document and history (scour) | fixed 3aa218825a",
+       "sha": "3aa218825a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Fallback interpolation ignores adapter geometry (scour) | fixed fe5230ae3b, 3c868037fb",
+       "sha": "fe5230ae3b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Scene reload leaves departure ghosts visible (scour) | fixed e3018d442c, b7010d7cac",
+       "sha": "e3018d442c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Action insertions skip configured entrances (scour) | fixed 2ad884392a. Recorded the entrance policy in `docs/unruled.md`.",
+       "sha": "2ad884392a"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2479-core.animation.pose-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6672,
+       "total": 6672
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.484773,
+     "minutes": 13.767633333333333
+    },
+    {
+     "n": 2,
+     "on": "58a736fabf50e2b90aa148a8a6fa69df2dfb1010",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts",
+        "packages/core/src/layout/types.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+        "packages/core/src/layout/types.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/reflow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Pose writes under a live drag preview (scour) | fixed a6cd67be8a",
+       "sha": "a6cd67be8a"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Layout glides masking undo (scour) | fixed a6cd67be8a",
+       "sha": "a6cd67be8a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Settles outliving their pose seat (scour) | fixed 673465c782, af35e08b9c. The snap-to-document decision is recorded in `docs/unruled.md`.",
+       "sha": "673465c782"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Deleted nodes retaining reflow claims (scour) | fixed a5a0b01103",
+       "sha": "a5a0b01103"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] End callbacks stopping replacement glides (scour) | fixed 04e43838ec, d88d1db3e4",
+       "sha": "04e43838ec"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Start callbacks failing to stop glides (scour) | fixed 04e43838ec, d88d1db3e4",
+       "sha": "04e43838ec"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Same-destination requests ignoring descriptor changes (scour) | fixed 9080349888",
+       "sha": "9080349888"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Same-destination requests leaving previews cleared (scour) | fixed 9080349888",
+       "sha": "9080349888"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Cancel-all leaving cached poses stale (scour) | fixed 503766033a",
+       "sha": "503766033a"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Cancellation leaving the glide feed subscribed (scour) | fixed 503766033a",
+       "sha": "503766033a"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2479-core.animation.pose-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6672,
+       "total": 6672
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.4261609,
+     "minutes": 13.071683333333333
+    }
+   ]
+  }
+ ],
+ "commit": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+ "on": "main",
+ "started": "2026-12-29T07:48:58.820Z"
+}
