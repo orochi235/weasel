@@ -3,7 +3,7 @@
  * selection into z-ordered paths, runs the chosen op, and dispatches a
  * single batch of `Op`s (delete sources + insert results + set selection).
  */
-import type { Affine, Path } from '@weasel-js/geom';
+import { boundsOfPath, type Affine, type Path } from '@weasel-js/geom';
 import type { NodeId, PathPaint } from '@weasel-js/core';
 import { paintKey, resolveFill } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
@@ -181,7 +181,12 @@ function planBooleanOp(
   const fillKey = (i: number): unknown => {
     const { id, operand } = entries[i]!;
     const paint = operand.paint ?? adapter.getPaint?.(id);
-    return paint ? paintKey(resolveFill(paint.fill)?.paint) : i;
+    if (!paint) return i;
+    const fill = resolveFill(paint.fill)?.paint;
+    const key = paintKey(fill);
+    if (!fill || !('units' in fill) || fill.units !== 'bounds') return key;
+    const { x, y, width, height } = boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path);
+    return JSON.stringify([key, x, y, width, height, adapter.getStrokeFrame?.(id) ?? null]);
   };
   const pieces = booleanPieces(op, entries.map((e) => e.operand.path), fillKey);
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };

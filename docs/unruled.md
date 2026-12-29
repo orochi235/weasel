@@ -11707,3 +11707,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Presentation pages with the same fit
 
 - 2026-12-29 (the ruling's direction, scour fix 2481): the last page reached breaks ties between pages with the same fit or the same best overlap. The live view or its glide target still determines the candidates, and removing a page removes it from consideration (D28).
+
+
+## Audit scour fix 2495 (2026-12-29) — bounds-relative Merge fills
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): Merge unites operands with equal bounds-relative fills only
+  when the fills share a bounds box and transform. This keeps a gradient or pattern from stretching across
+  previously separate boxes.
