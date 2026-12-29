@@ -1,4 +1,3 @@
-import type { PoseAnimationHistory } from '../../animation/poseHelpers';
 import type { Op } from '../ops/types';
 import type { ParallaxOptions } from '../viewport/parallax';
 import type { View } from '../viewport/view';
@@ -66,6 +65,15 @@ export interface SnapTarget<TPose = unknown> {
  * `getParent` answers `null` and `getChildren(null)` answers every id,
  * bottom first.
  */
+
+/** What a rewinding pose move reads of a history, to follow the entry it recorded. */
+export interface PoseAnimationHistory {
+  /** The id of the last applied entry. */
+  lastApplied(): string | undefined;
+  isApplied(id: string): boolean;
+  /** The number of applied history entries. */
+  index(): number;
+}
 
 /** Narrow adapter for move. */
 export interface MoveAdapter<TNode extends { id: string }, TPose> {

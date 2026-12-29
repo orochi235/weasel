@@ -2,6 +2,7 @@ import { deepEqual } from '@weasel-js/registry';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Op } from 'core/ops/types';
+import type { PoseAnimationHistory } from 'core/adapters/types';
 import type {
   AnimationHandle, Animator, KeyEasing, SpringPresetName,
 } from '@weasel-js/animator';
@@ -9,14 +10,6 @@ import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/ani
 import { lerp as lerpNumber } from '@weasel-js/geom';
 import { writePoseTarget } from './poseTarget';
 import { rewindingSpring, rewindingTween, type RewindingSpring, type RewindingTween } from './rewind';
-
-export interface PoseAnimationHistory {
-  /** The id of the last applied entry. */
-  lastApplied(): string | undefined;
-  isApplied(id: string): boolean;
-  /** The number of applied history entries. */
-  index(): number;
-}
 
 /** The part of an adapter `tweenPose` and `springPose` use. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
