@@ -137,11 +137,13 @@ export function strokeHitTest(
     const st = stretchOf(m);
     // A view collapsed to a point shows nothing to hit, and a pixel there is no world length.
     if (st.s1 === 0) return false;
+    const flattenTolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE / Math.max(1, st.s1);
+    const walkOpts = { flattenTolerance, span: opts.span };
     if (isSimilarity(st)) {
-      return strokeHitTest(path, x, y, threshold + slop.px / st.s1, { flattenTolerance: opts.flattenTolerance, span: opts.span });
+      return strokeHitTest(path, x, y, threshold + slop.px / st.s1, walkOpts);
     }
     const sx = a * x + c * y, sy = b * x + d * y;
-    return walk(path, opts, (ax, ay, bx, by) =>
+    return walk(path, walkOpts, (ax, ay, bx, by) =>
       capsuleWithinPx(sx, sy, ax, ay, bx, by, threshold, slop.px, m, st));
   }
   const t2 = threshold * threshold;
