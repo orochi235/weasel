@@ -346,6 +346,7 @@ it.each(['add', 'remove'] as const)('keeps children in their frame when restorin
     target.redo();
   } else target.undo();
   expect(target.get(group)?.derivePose).toBeDefined();
-  const poses = { ...scenePoseAdapter(target), getPose: (id: string) => requireDocumentPose(target, id) };
+  const { getParent, definesFrame } = scenePoseAdapter(target);
+  const poses = { getParent, definesFrame, getPose: (id: string) => requireDocumentPose(target, id) };
   expect(composeWorldPose(poses, child, target.composition.compose).x).toBe(20);
 });
