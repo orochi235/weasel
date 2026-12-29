@@ -36,6 +36,11 @@ export function localShapeOf(node: SvgPathNode, d: string): SvgPathNode {
   return { ...node, frame: undefined, stroke, path: pathFromD(d) };
 }
 
+export function stillTrimShape(node: SvgPathNode, d: readonly ClipKey[] | undefined): SvgPathNode {
+  const value = d?.[0]?.value;
+  return typeof value === 'string' && d!.every((key) => key.value === value) ? localShapeOf(node, value) : node;
+}
+
 /** How many subpaths of `node`'s path have a length for a stroke to be drawn along. */
 export function drawnSubpathsOf(node: SvgPathNode): number {
   const { runStart } = strokedLengthsOf(node);
@@ -150,7 +155,7 @@ export function trimsByLength(clip: Clip, nodeOf: (id: string) => SvgPathNode | 
     const node = nodeOf(id ?? '');
     if (!node || track.kind !== 'sampled') return track;
     const moved = morphed.get(id!);
-    if (!moved) return { ...track, keys: edgeKeysByLength(node, track.keys) };
+    if (!moved) return { ...track, keys: edgeKeysByLength(stillTrimShape(node, dOf(id!)), track.keys) };
     const k = TRIM.exec(track.target!)![2] === 'start' ? 0 : 1;
     return { ...track, keys: moved[k] ?? track.keys };
   });

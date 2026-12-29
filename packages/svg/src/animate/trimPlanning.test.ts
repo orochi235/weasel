@@ -53,3 +53,17 @@ it('measures animated geometry in the stroke frame under nonuniform scaling', ()
   const d = track('d', [{ t: 0, value: 'M0 0L100 0L100 100' }, { t: 1000, value: 'M0 0L100 0L100 200' }]);
   expect(at(exportPlan([track('trim.end', [{ t: 0, value: 1 }]), d], node).keys('stroke-dashoffset'), 0)).toBeCloseTo(-0.5);
 });
+
+it('ignores future multi-subpath geometry when checking whether a trim can draw', () => {
+  const output = exportPlan([end, track('d', [{ t: 2000, value: 'M0 0L200 0M0 20L200 20' }])]);
+  expect(output.keys('stroke-dasharray')).not.toHaveLength(0);
+});
+
+it.each([
+  [2000, -0.25],
+  [0, -0.125],
+])('measures a resting length against the path playing with a d key at %i ms', (t, offset) => {
+  const d = [{ t, value: 'M0 0L200 0' }];
+  if (t > 0) d.push({ t: 3000, value: 'M0 0L300 0' });
+  expect(at(exportPlan([end, track('d', d)]).keys('stroke-dashoffset'), 0)).toBeCloseTo(offset);
+});
