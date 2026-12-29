@@ -227,7 +227,9 @@ function HeldAt({ source, at, line, children }: HeldAtProps): ReactElement {
   useEffect(() => held?.clock.handle.clock.sync(performance.now()), [held]);
   return (
     <HeldClockContext.Provider value={handle ?? parentHeld}>
-      <TrialClockContext.Provider value={handle ?? parentTrial}>{children}</TrialClockContext.Provider>
+      <TrialClockContext.Provider value={handle ?? parentTrial}>
+        {children}
+      </TrialClockContext.Provider>
     </HeldClockContext.Provider>
   );
 }
