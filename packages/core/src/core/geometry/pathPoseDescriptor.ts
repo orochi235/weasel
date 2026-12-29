@@ -1,3 +1,4 @@
+import type { AxisBuffer } from '@weasel-js/animator';
 import {
   rectToRect,
   boundsOfPath,
@@ -60,20 +61,22 @@ function polygonAxes(p: PolygonPath): ArrayLike<number> {
 /** `base` at the numbers {@link polygonAxes} reads. */
 function fromPolygonAxes(base: PolygonPath, a: ArrayLike<number>): PolygonPath {
   const n = base.coords.length;
-  if (!drawsBeforeMove(base.commands)) {
-    return withWorldCoords(base, a.length === n ? a : Array.prototype.slice.call(a, 0, n), null);
-  }
-  return withWorldCoords(base, Array.prototype.slice.call(a, 0, n), { x: a[n]!, y: a[n + 1]! });
+  const world = a.length === n ? a : Array.isArray(a) ? a.slice(0, n)
+    : ArrayBuffer.isView(a) ? (a as Float64Array).subarray(0, n) : Array.prototype.slice.call(a, 0, n);
+  const start = drawsBeforeMove(base.commands) ? { x: a[n]!, y: a[n + 1]! } : null;
+  return withWorldCoords(base, world, start);
 }
 
-function withAxisCorners(base: PolygonPath, pose: PolygonPath, axes: ArrayLike<number>, at: number): PolygonPath {
+function withAxisCorners(
+  base: PolygonPath, pose: PolygonPath, slots: number, radiusAt: (slot: number) => number,
+): PolygonPath {
   let corners: (CornerSpec | null)[] | undefined;
-  const corner = cornersByAnchor(base);
-  for (let i = at; i < axes.length; i++) {
-    const radius = axes[i]!;
+  let corner: ReturnType<typeof cornersByAnchor> | undefined;
+  for (let slot = 0; slot < slots; slot++) {
+    const radius = radiusAt(slot);
     if (!(radius > 0)) continue;
-    const slot = i - at;
     corners ??= [];
+    corner ??= cornersByAnchor(base);
     while (corners.length < slot) corners.push(null);
     corners.push({ radius, shape: corner(slot)?.shape ?? 'round' });
   }
@@ -146,19 +149,21 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
     const slots = like.commands.reduce((total, command) => total + Number(command !== PATH_Z), 0);
     const count = coordinates + slots;
     const fits = (p: Path): p is PolygonPath => p.kind === 'polygon' && samePolygonShape(p, like);
-    const write = (p: PolygonPath, out: { [index: number]: number }, at: number): void => {
+    const write = (p: PolygonPath, out: AxisBuffer, at: number): void => {
       const world = polygonAxes(p);
-      for (let i = 0; i < coordinates; i++) out[at + i] = world[i]!;
+      if (Array.isArray(out)) {
+        for (let i = 0; i < coordinates; i++) out[at + i] = world[i]!;
+      } else out.set(world, at);
       const first = at + coordinates;
       if (!p.corners) {
-        for (let i = 0; i < slots; i++) out[first + i] = 0;
+        if (Array.isArray(out)) {
+          for (let i = 0; i < slots; i++) out[first + i] = 0;
+        } else out.fill(0, first, first + slots);
         return;
       }
       const corner = cornersByAnchor(p);
       for (let i = 0; i < slots; i++) out[first + i] = Math.max(0, corner(i)?.radius ?? 0);
     };
-    const from = (base: PolygonPath, values: ArrayLike<number>): PolygonPath =>
-      withAxisCorners(base, fromPolygonAxes(base, values), values, coordinates);
     return {
       count,
       to: (p) => {
@@ -167,13 +172,14 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
         write(p, values, 0);
         return values;
       },
-      from: (a) => from(like, a as ArrayLike<number>),
+      from: (a) => withAxisCorners(like, fromPolygonAxes(like, a), slots, (i) => a[coordinates + i]!),
       add: (p, d) => {
         if (!fits(p)) return p;
-        const values = new Float64Array(count);
-        write(p, values, 0);
-        for (let i = 0; i < count; i++) values[i]! += d[i]!;
-        return from(p, values);
+        const moved = Float64Array.from(polygonAxes(p));
+        for (let i = 0; i < coordinates; i++) moved[i]! += d[i]!;
+        const corner = p.corners ? cornersByAnchor(p) : undefined;
+        return withAxisCorners(p, fromPolygonAxes(p, moved), slots,
+          (i) => Math.max(0, corner?.(i)?.radius ?? 0) + d[coordinates + i]!);
       },
       write: (p, out, at) => {
         if (fits(p)) write(p, out, at);
