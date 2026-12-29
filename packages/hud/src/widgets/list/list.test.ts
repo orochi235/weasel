@@ -25,6 +25,17 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it.each(['Home', 'End'])('reveals the current row on %s after wheeling away', (k) => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, height: rowH, rows, selectionMode: 'single' });
+    l.onFocusChange!(true);
+    l.onKey!(key(k));
+    const atRow = l.scrollTop;
+    l.onPointer({ type: 'wheel', x: 10, y: 5, deltaX: 0, deltaY: k === 'Home' ? rowH + 1 : -rowH - 1, native: null });
+    expect(l.scrollTop).not.toBe(atRow);
+    expect(l.onKey!(key(k))).toBe(true);
+    expect(l.scrollTop).toBe(atRow);
+  });
+
   it('types ahead from the start of the displayed row label', () => {
     const l = createList({
       id: 'l', x: 0, y: 0, width: 200, rows: [...rows, { id: 's', label: '\n    Sketch' }], selectionMode: 'single',

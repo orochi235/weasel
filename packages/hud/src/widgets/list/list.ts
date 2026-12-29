@@ -130,7 +130,7 @@ function routePointer(
 /** A key to the cuts first, then, while the keyboard is on the rows, to them. */
 function routeKey(
   evt: HudKeyEvent, rows: readonly HudListRow[], cuts: ListCuts, nav: ListNav,
-): { handled: boolean; changed: boolean } {
+): { handled: boolean; changed: boolean; reveal?: boolean } {
   const c = cuts.key(evt, nav.active === null ? null : rows[nav.active]?.id ?? null);
   if (c.focusRow !== undefined) nav.focusRow(rows.findIndex((r) => r.id === c.focusRow));
   if (c.handled || c.changed || cuts.focused !== null) return { handled: c.handled, changed: c.changed };
@@ -246,6 +246,7 @@ export function createList(opts: ListOptions): ListWidget {
     onKey(evt: HudKeyEvent): boolean {
       const before = view.scrollTop;
       const r = relayout(() => routeKey(evt, rows, cuts, nav));
+      if (r.reveal) reveal();
       const scrolled = view.scrollTop !== before;
       if (scrolled) refreshHover();
       if (r.changed || scrolled) changed();
