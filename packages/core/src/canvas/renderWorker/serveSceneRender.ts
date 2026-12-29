@@ -160,23 +160,22 @@ function takeInputs(
   return { errors, sceneRefused };
 }
 
-/** A stopped host's answer to a message: the bitmap of an image answer that came after the stop has no owner, so it
- *  is closed. Module-level, so it holds nothing of any host. */
-const closeLateImage = (event: MessageEvent): void => {
-  const msg = event.data as ToWorker | undefined;
-  if (msg?.type === 'image') msg.bitmap?.close();
-};
+/** The port can outlive the host, so its listener retains only outstanding reply ids after stop. */
+interface HostCell {
+  host: { receive: (event: MessageEvent) => void; stop: () => void } | null;
+  outstanding: Set<number>;
+}
 
-/** What the port's listeners reach a host through: emptied when it stops, so a listener left on the port holds none
- *  of it. */
-interface HostCell { host: { receive: (event: MessageEvent) => void; stop: () => void } | null }
-
-function portListeners(cell: HostCell) {
+function portListeners(port: RenderPort, cell: HostCell) {
+  const message = (event: MessageEvent): void => {
+    if (cell.host) return cell.host.receive(event);
+    const msg = event.data as ToWorker | undefined;
+    if (msg?.type !== 'image' || !cell.outstanding.delete(msg.id)) return;
+    if (cell.outstanding.size === 0) port.removeEventListener?.('message', message);
+    msg.bitmap?.close();
+  };
   return {
-    message: (event: MessageEvent): void => {
-      if (cell.host) cell.host.receive(event);
-      else closeLateImage(event);
-    },
+    message,
     close: (event: MessageEvent): void => {
       if (event.type === 'close') cell.host?.stop();
     },
@@ -285,7 +284,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         void answerSnapshot(painting, msg.id, post, () => disposed);
         return;
       case 'image':
-        images.answer(msg);
+        images.answer(msg, false);
         return;
       case 'sample':
         post({ type: 'color', id: msg.id, rgba: sampleFrame(painting, mirror.scene, sampler, { ...how(), alphaFor }, msg) });
@@ -308,22 +307,19 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       report(e);
     }
   };
-  const cell: HostCell = { host: null };
-  const listeners = portListeners(cell);
+  const cell: HostCell = { host: null, outstanding: new Set() };
+  const listeners = portListeners(port, cell);
   const stop = (): void => {
     if (disposed) return;
     disposed = true;
     cell.host = null;
-    if (port.removeEventListener) {
-      port.removeEventListener('close', listeners.close);
-      port.removeEventListener('message', listeners.message);
-      port.addEventListener('message', closeLateImage);
-    }
+    cell.outstanding = images.dispose();
+    port.removeEventListener?.('close', listeners.close);
+    if (cell.outstanding.size === 0) port.removeEventListener?.('message', listeners.message);
     held.length = 0;
     // A program's cancel can run consumer code that throws; the rest of the teardown still runs.
     try { animations.dispose(); } catch (e) { console.error('weasel render worker: stopping its animations threw', e); }
     for (const off of offs) off();
-    images.dispose();
     sampler.dispose();
     painting?.canvas.removeEventListener('webglcontextlost', contextLost);
     painting?.canvas.removeEventListener('webglcontextrestored', dirty);
