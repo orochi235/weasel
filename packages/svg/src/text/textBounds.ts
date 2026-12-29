@@ -6,6 +6,7 @@ import {
 } from '@weasel-js/text';
 import { HARD_BREAKS, splitAtBreaks } from './hardBreaks';
 import { usableLayout, wordStarts } from './laidLines';
+import { lerp } from '@weasel-js/geom';
 import { heldOf } from './textAnchor';
 import type { SvgTextNode } from '../types';
 
@@ -53,14 +54,15 @@ export interface TextInk {
  * height below the last; and grown by the farthest any of its user-unit strokes reaches past a glyph's edge, beside
  * how far its `{ px }` strokes reach, taken at one document unit per pixel, as the root draws without a `width`.
  */
-export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk {
+export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf, resting?: TextPoseLayout | null): TextInk {
   const b = { minX: node.x, minY: node.y, maxX: node.x + node.width, maxY: node.y + node.height };
   const given = usableLayout(layoutOf?.(node), node.text);
   const lines: InkLine[] = [];
   let overhang = 0;
   const heldAt = heldOf(node, given !== null);
-  for (const [drawn, layout, index] of given ? [[node, given, 0] as const] : writtenLines(node)) {
-    const set = chunksOf(drawn, layout, heldAt(index), given !== null);
+  const written = resting ? onRestingLines(node, resting) : given ? [[node, given, 0] as const] : writtenLines(node);
+  for (const [drawn, layout, index] of written) {
+    const set = chunksOf(drawn, layout, resting ? heldOf(node, true)(0) : heldAt(index), resting != null || given !== null);
     lines.push(...set);
     const boxed = set.reduce<Box | null>((all, line) => (all ? union(all, line) : line), null);
     if (boxed) Object.assign(b, union(b, boxed));
@@ -110,34 +112,58 @@ function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout
   return out;
 }
 
-/**
- * The chunks `layout` sets `drawn` in, each holding the point `held`: a line each, and a word each of a line it
- * justified, which `laidLinesXml` writes at its own `x`; with its baseline where `laid`.
- */
+const sourceText = (node: SvgTextNode): string => node.runs?.length ? node.runs.map((run) => run.text).join('') : node.text;
+
+/** Ranges written at a single x, with their resting cell positions. */
+function chunksIn(line: LaidOutLineBox, text: string) {
+  if (line.cells.length === 0) return [];
+  const start = Math.min(...line.cells.map((cell) => cell.srcIndex));
+  const starts = line.justified ? wordStarts(text, start, line.srcEnd) : [start];
+  return starts.flatMap((from, k) => {
+    const to = starts[k + 1] ?? line.srcEnd;
+    const cells = starts.length === 1 ? line.cells : line.cells.filter((cell) => cell.srcIndex >= from && cell.srcIndex < to);
+    if (cells.length === 0) return [];
+    const min = Math.min(...cells.map((cell) => cell.x));
+    const max = Math.max(...cells.map((cell) => cell.x + cell.advance));
+    return [{ from, to, cells, min, max }];
+  });
+}
+
 function chunksOf(drawn: SvgTextNode, layout: TextPoseLayout, held: number, laid: boolean): InkLine[] {
-  const text = drawn.runs && drawn.runs.length > 0 ? drawn.runs.map((r) => r.text).join('') : drawn.text;
+  const text = sourceText(drawn);
   const style = resolveTextStyle(drawn.style);
   const runs = runRanges(drawn);
-  const out: InkLine[] = [];
-  for (const line of layout.laid.lines) {
-    if (line.cells.length === 0) continue;
-    const start = Math.min(...line.cells.map((c) => c.srcIndex));
-    const starts = line.justified ? wordStarts(text, start, line.srcEnd) : [start];
-    starts.forEach((from, k) => {
-      const to = starts[k + 1] ?? line.srcEnd;
-      const cells = starts.length === 1 ? line.cells : line.cells.filter((c) => c.srcIndex >= from && c.srcIndex < to);
-      if (cells.length === 0) return;
-      const [minX, maxX] = starts.length === 1 ? [line.x0, line.x1]
-        : [Math.min(...cells.map((c) => c.x)), Math.max(...cells.map((c) => c.x + c.advance))];
-      out.push({
-        minX: layout.x + minX, minY: layout.y + line.y0, maxX: layout.x + maxX, maxY: layout.y + line.y1,
-        advances: [...cells].sort((a, b) => a.x - b.x).map((cell) => advanceOf(cell, runs, style.letterSpacing, text)),
-        scalableY: scalableYOf(layout.y, line, cells, runs, style.fontSize, style.lineHeight, laid),
-        held, ...(laid ? { baseline: layout.y + line.baselineY } : {}),
-      });
-    });
-  }
-  return out;
+  return layout.laid.lines.flatMap((line): InkLine[] => chunksIn(line, text).map(({ cells, min, max }) => ({
+    minX: layout.x + min, minY: layout.y + line.y0, maxX: layout.x + max, maxY: layout.y + line.y1,
+    advances: [...cells].sort((a, b) => a.x - b.x).map((cell) => advanceOf(cell, runs, style.letterSpacing, text)),
+    scalableY: scalableYOf(layout.y, line, cells, runs, style.fontSize, style.lineHeight, laid),
+    held, ...(laid ? { baseline: layout.y + line.baselineY } : {}),
+  })));
+}
+
+function onRestingLines(node: SvgTextNode, resting: TextPoseLayout): (readonly [SvgTextNode, TextPoseLayout, number])[] {
+  const source = sourceText(node);
+  const runs = runRanges(node);
+  const held = heldOf(node, true)(0);
+  return resting.laid.lines.flatMap((line) => chunksIn(line, source).flatMap(({ from, to, min, max, cells }) => {
+    const hyphen = cells.find((cell) => source[cell.srcIndex] === '\u00ad' && cell.cp !== 0xad);
+    const slice = (start: number, end: number) => hyphen && hyphen.srcIndex >= start && hyphen.srcIndex < end
+      ? source.slice(start, hyphen.srcIndex) + String.fromCodePoint(hyphen.cp) + source.slice(hyphen.srcIndex + 1, end)
+      : source.slice(start, end);
+    const text = slice(from, to);
+    const drawn: SvgTextNode = {
+      ...node, text, verticalAlign: 'top', style: { ...node.style, wrap: false, align: 'left' },
+      runs: node.runs?.length ? runs.filter((run) => run.start < to && run.end > from).map(({ run, start, end }) =>
+        ({ ...run, text: slice(Math.max(from, start), Math.min(to, end)) })) : undefined,
+    };
+    const layout = usableLayout(layoutTextPose(drawn), text);
+    const measured = layout?.laid.lines[0];
+    const chunk = measured && chunksIn(measured, text)[0];
+    if (!layout || !measured || !chunk) return [];
+    const dx = resting.x + lerp(min, max, held) - layout.x - lerp(chunk.min, chunk.max, held);
+    const dy = resting.y + line.baselineY - layout.y - measured.baselineY;
+    return [[{ ...drawn, x: drawn.x + dx, y: drawn.y + dy }, { ...layout, x: layout.x + dx, y: layout.y + dy }, 0] as const];
+  }));
 }
 
 export function estimatedLines(node: SvgTextNode): InkLine[] {

@@ -2,12 +2,14 @@
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type ScreenLength } from '@weasel-js/paint';
 import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/core';
 import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@weasel-js/geom';
-import { resolveTextStyle } from '@weasel-js/text';
+import { numericWeight, resolveTextStyle, type TextStyle } from '@weasel-js/text';
 import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../properties/fontSize';
 import { withFramesWrapped, type FramedLeaf } from '../geometry/framedWrite';
+import { numericFontWeight, readFontStyle, readFontWeight } from '../properties/propertyText';
 import { dimension } from '../properties/propertyLengths';
 import { strokesAsWritten } from '../write/pathForm';
 import { fitSvgBounds } from '../write/serializeBounds';
+import { usableLayout } from '../text/laidLines';
 import { textInkBox, type TextLayoutOf } from '../text/textBounds';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 import { easingRange } from './easing';
@@ -37,7 +39,7 @@ function rangeOf(moves: Moves, prop: string, rest: number, resolve: (values: rea
 }
 
 const STROKE_PROPS: ReadonlySet<string> = new Set(['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset']);
-const FONT_PROPS: ReadonlySet<string> = new Set(['font-size', 'letter-spacing', 'word-spacing']);
+const FONT_PROPS: ReadonlySet<string> = new Set(['font-size', 'letter-spacing', 'word-spacing', 'font-family', 'font-weight', 'font-style']);
 /** The properties whose tracks change what is inked, or whether it is. */
 const INK_PROPS: ReadonlySet<string> = new Set([...STROKE_PROPS, ...FONT_PROPS, 'd', 'fill', 'display']);
 const STILL: Moves = new Map();
@@ -192,6 +194,26 @@ function copied<T extends SvgNode>(origins: Origins, node: SvgNode, copy: T): T 
   return copy;
 }
 
+function faceStyles(style: TextStyle | undefined, moves: Moves): (TextStyle | undefined)[] {
+  const resolved = resolveTextStyle(style);
+  const strings = (prop: string): string[] => valuesAt(moves, prop).flatMap((value) =>
+    typeof value === 'number' || typeof value === 'string' ? [String(value).trim()] : []);
+  const families = new Set(strings('font-family').filter((value) => value !== '' && value !== resolved.fontFamily));
+  const weight = numericWeight(resolved.fontWeight);
+  const weights = new Set(strings('font-weight').flatMap((value) => {
+    const measured = numericFontWeight(readFontWeight(value), weight);
+    return measured !== undefined && measured !== weight ? [measured] : [];
+  }));
+  const styles = new Set(strings('font-style').flatMap((value) => {
+    const measured = readFontStyle(value, () => {});
+    return measured && measured !== resolved.fontStyle ? [measured] : [];
+  }));
+  return [undefined, ...families].flatMap((fontFamily) => [undefined, ...weights].flatMap((fontWeight) =>
+    [undefined, ...styles].map((fontStyle) => fontFamily || fontWeight || fontStyle
+      ? { ...style, ...(fontFamily && { fontFamily }), ...(fontWeight && { fontWeight }), ...(fontStyle && { fontStyle }) }
+      : style)));
+}
+
 function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c: StateContext): SvgNode[] {
   const { layoutOf, origins, leftOut } = c;
   const font = resolveTextStyle(node.style).fontSize;
@@ -207,15 +229,19 @@ function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c
   const letter = spacingOf('letter-spacing', resolveScreenLength(node.style?.letterSpacing ?? 0, 1));
   const word = spacingOf('word-spacing', 0);
   const frame = poseFrameOf(node);
-  const boxes = states.map((state): SvgPathNode => {
+  const variants = faceStyles(node.style, moves);
+  const resting = variants.length > 1 ? usableLayout(layoutOf?.(node), node.text) : null;
+  const boxes = states.flatMap((state) => variants.map((style): SvgPathNode => {
     const fromZero = largest > 0 && font === 0;
-    const measured = fromZero ? { ...state, style: { ...state.style, fontSize: DEFAULT_FONT_SIZE } } : state;
-    const { box, pxReach } = grownLines(measured, textInkBox(measured, fromZero ? undefined : layoutOf), sizes, { letter, word });
+    const changed = style !== node.style;
+    const measured = fromZero || changed ? { ...state, style: fromZero ? { ...style, fontSize: DEFAULT_FONT_SIZE } : style } : state;
+    const ink = textInkBox(measured, fromZero || changed ? undefined : layoutOf, changed ? resting : undefined);
+    const { box, pxReach } = grownLines(measured, ink, sizes, { letter, word });
     return {
       kind: 'path', path: rectPath(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY), fill: BLACK,
       ...(pxReach > 0 ? { stroke: { paint: BLACK, width: { px: 2 * pxReach } } } : {}),
     };
-  });
+  }));
   return [...states, ...(frame ? [{ kind: 'group' as const, transform: frame, children: boxes }] : boxes)];
 }
 
@@ -230,7 +256,10 @@ function inheritedBy(node: SvgNode, above: Moves): Moves {
     return prop === 'fill' ? fill === true
     : STROKE_PROPS.has(prop) ? stroke === true && !stated?.includes(prop)
     : prop === 'font-size' ? style?.fontSize == null
-    : prop === 'letter-spacing' ? !style?.letterSpacing
+    : prop === 'letter-spacing' ? style?.letterSpacing == null
+    : prop === 'font-family' ? style?.fontFamily == null
+    : prop === 'font-weight' ? style?.fontWeight == null
+    : prop === 'font-style' ? style?.fontStyle == null
     // A text node has no word spacing of its own, so it always takes its group's.
     : prop === 'word-spacing';
   };
