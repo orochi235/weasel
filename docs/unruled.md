@@ -11635,6 +11635,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - Imported sequence boxes gather their known participants at the first member's column. A participant listed in two
   boxes belongs to the first. Refusing the document or drawing a box in several runs were the alternatives
   (`diagram.sequence.layout` D50).
+
 ## Lane resize during another edit
 
 - 2026-12-28 (the fixer's call): a lane resize drag discards its preview and cancels if its lane's current size or
