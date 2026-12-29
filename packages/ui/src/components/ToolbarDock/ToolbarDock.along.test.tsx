@@ -46,7 +46,7 @@ const clips = () => Array.from(screen.getByRole('toolbar', { name: 'Tools' }).qu
 
 describe('a curved bar in a dock', () => {
   it('does not scroll its run on a drag from the dock handle, and still does from an item', () => {
-    render(<ToolbarDock docks={docks} bars={bars} layout={layout} movable />);
+    render(<ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />);
     expect(screen.getByRole('toolbar', { name: 'Tools' })).toHaveAttribute('data-shape', 'arc');
     expect(screen.getByRole('toolbar', { name: 'Tools' })).toHaveAttribute('data-scrolls');
     const before = clips();

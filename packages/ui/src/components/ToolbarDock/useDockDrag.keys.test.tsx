@@ -102,3 +102,17 @@ describe('a custom bar built on useDockHandle', () => {
     expect(handle('Custom')).toHaveFocus();
   });
 });
+
+it('offers move grips only when the host accepts layout changes', () => {
+  const { container } = render(<ToolbarDock docks={docks} bars={bars} movable />);
+  expect(container.querySelector('[data-dock-handle], [data-dock-announce]')).toBeNull();
+});
+
+it('leaves keyboard moves to the host for a floating-only bar', () => {
+  const onLayoutChange = vi.fn();
+  render(<ToolbarDock docks={[]} bars={[{ ...bars[0]!, float: true }]} movable onLayoutChange={onLayoutChange} />);
+  const grip = handle('File');
+  expect(grip).not.toHaveAttribute('aria-keyshortcuts');
+  expect(fireEvent.keyDown(grip, { key: 'Enter', altKey: true })).toBe(true);
+  expect(fireEvent.keyDown(grip, { key: 'ArrowLeft', altKey: true })).toBe(true);
+});

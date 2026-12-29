@@ -6,7 +6,7 @@ import { DOCK_HANDLE } from './dockContext';
 import { barElement, DOCK_ROOT, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
 import { barDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
-import { floatOf, resolveLayout, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
+import { floatOf, homeDock, resolveLayout, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import { isNudgeChord } from '@weasel-js/ui-input';
 
 /**
@@ -58,6 +58,10 @@ export interface DockDrag {
   announcement: { sequence: number; words: string } | null;
   /** One bar's handlers: the same function across renders, giving the same object for a bar each time. */
   handlers: (barId: string) => DockHandleHandlers;
+}
+
+export function dockHandleKeys(layout: ToolbarLayout, docks: readonly DockSpec[], bar: DockBar) {
+  return { arrows: !floatOf(layout, bar.id), toggle: bar.float === true && homeDock(docks, bar) !== undefined };
 }
 
 const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
@@ -143,10 +147,12 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
   };
 
   const onKeyDown = (barId: string, e: ReactKeyboardEvent<HTMLElement>): void => {
-    const { layout: was, docks: specs, onLayoutChange: done } = latest.current;
+    const { layout: was, docks: specs, onLayoutChange: done, movable } = latest.current;
     const bar = barOf(barId);
-    const floats = bar?.float === true && e.key === 'Enter';
-    if (!bar || !done || !isNudgeChord(e) || !(floats || ARROWS.has(e.key))) return;
+    if (!bar || !movable || !done || !isNudgeChord(e)) return;
+    const { arrows, toggle } = dockHandleKeys(was, specs, bar);
+    const floats = toggle && e.key === 'Enter';
+    if (!floats && !(arrows && ARROWS.has(e.key))) return;
     e.preventDefault();
     e.stopPropagation();
     const drawn = root.current ? drawnBars(root.current) : new Set(latest.current.bars.map((b) => b.id));

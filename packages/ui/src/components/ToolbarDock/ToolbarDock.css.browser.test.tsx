@@ -37,7 +37,7 @@ test('a custom handle spreading useDockHandle’s props takes no touch scroll', 
   const bars: DockBar[] = [{ id: 'custom', label: 'Custom', docks: ['top'], render: () => <div><Grip label="Custom" /></div> }];
   render(
     <div className={s.frame}>
-      <ToolbarDock docks={top} bars={bars} movable />
+      <ToolbarDock docks={top} bars={bars} movable onLayoutChange={() => {}} />
     </div>,
   );
   const style = getComputedStyle(screen.getByRole('button', { name: 'Move Custom toolbar' }));
@@ -207,7 +207,7 @@ test('a wrapping dock carries a row too long for it onto a second line, each bar
   const layout: ToolbarLayout = { docks: { top: [['one', 'two', 'three']] }, floating: {} };
   render(
     <div className={`${s.frame} ${s.narrow}`}>
-      <ToolbarDock docks={[{ id: 'top', edge: 'top', wrap: true }]} bars={bars} layout={layout} movable />
+      <ToolbarDock docks={[{ id: 'top', edge: 'top', wrap: true }]} bars={bars} layout={layout} movable onLayoutChange={() => {}} />
     </div>,
   );
   const [one, two, three] = ['one', 'two', 'three'].map((id) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect());
