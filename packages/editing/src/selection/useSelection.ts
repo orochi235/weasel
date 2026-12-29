@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createSelectionStore, intentOf, select, type SelectContext } from '@weasel-js/select';
 import type { SelectionFactory, SelectionOptions, SelectionStore } from '@weasel-js/core/engine';
@@ -115,7 +115,8 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   const [local] = useState(() => createSelectionStore<NodeId>(initial.map(asNodeId)));
   const store = scene ?? local;
 
-  useSyncExternalStore(store.subscribe, () => store.getSelection());
+  const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
+  useSyncExternalStore(subscribe, () => store.getSelection());
   const live = useLatest(opts);
 
   // A store that already holds a selection wins: the hook is joining it, not
