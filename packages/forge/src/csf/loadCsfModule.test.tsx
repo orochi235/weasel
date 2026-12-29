@@ -47,12 +47,12 @@ describe('loadCsfModule', () => {
     const stories = loadCsfModule(
       {
         default: { title: 'ui/Button', excludeStories: /^helper/ },
-        Primary: {},
         Named: { name: 'A named one' },
         Legacy: { storyName: 'Old name' },
+        Primary: {},
         helperData: {},
         notAStory: 42,
-        __namedExportsOrder: ['Primary', 'Named', 'Legacy'],
+        __namedExportsOrder: ['Primary', 'missing', 'Named'],
       },
       'ui/Button',
     );

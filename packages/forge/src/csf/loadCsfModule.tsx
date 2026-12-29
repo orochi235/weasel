@@ -216,6 +216,14 @@ function Scoped({
   );
 }
 
+function orderedExports(mod: Record<string, unknown>): [string, unknown][] {
+  const entries = Object.entries(mod);
+  const order = getOwn(mod, '__namedExportsOrder');
+  if (!Array.isArray(order) || !Array.from(order).every((name) => typeof name === 'string')) return entries;
+  const rank = new Map(order.map((name: string, index) => [name, index]));
+  return entries.sort(([a], [b]) => (rank.get(a) ?? order.length) - (rank.get(b) ?? order.length));
+}
+
 /**
  * Normalizes a Component Story Format module. `title` is the index entry's, which wins over the meta's own: the
  * index reads the meta without running it and falls back to the auto title for one it cannot read, so taking the
@@ -231,7 +239,7 @@ export function loadCsfModule(
   const stories: LoadedStory[] = [];
   const propArgTypes = isPlainObject(mod[PROP_ARG_TYPES_EXPORT]) ? (mod[PROP_ARG_TYPES_EXPORT] as Record<string, ArgType>) : undefined;
 
-  for (const [exportName, value] of Object.entries(mod)) {
+  for (const [exportName, value] of orderedExports(mod)) {
     if (RESERVED_CSF_EXPORTS.has(exportName)) continue;
     if (meta.includeStories && !matches(exportName, meta.includeStories)) continue;
     if (meta.excludeStories && matches(exportName, meta.excludeStories)) continue;
