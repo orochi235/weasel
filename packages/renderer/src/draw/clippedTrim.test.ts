@@ -72,11 +72,16 @@ describe('a stroke drawn from its clipped ribbon', () => {
     ];
     const { ctx, calls } = createRecorderCtx();
     dispatch(ctx, {
+      kind: 'path', path: { kind: 'rect', x: 20, y: 20, width: 10, height: 10 },
+      fill: { paint: { color: '#000' } },
+    });
+    const before = ctx.drawBatch.length;
+    dispatch(ctx, {
       kind: 'path', path: polygonFromPoints(points),
       stroke: { width: 4, paint: { color: '#fff' }, vertexColors: points.flatMap((_, i) => [i % 2, 0, 0, 1]) },
     });
     expect(draws(calls)).toHaveLength(0);
-    expect(ctx.drawBatch.length).toBeGreaterThan(0);
+    expect(ctx.drawBatch.length).toBeGreaterThan(before);
   });
 
   it('covers a vertex-colored trim in stroke order from start through body to end', () => {
