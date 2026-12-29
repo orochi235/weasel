@@ -100,10 +100,14 @@ function listTree(
     ...layout.cuts.map((b) => ({ y: b.rect.y, node: cutNode(b) })),
     ...layout.heads.map((h) => ({ y: h.rect.y, node: headNode(h) })),
   ].sort((a, b) => a.y - b.y);
+  const emptyLabel = layout.emptyLines?.length ? (opts.empty ?? '—') : undefined;
+  const emptyNode: HudAccessibleNode = shown === 'grid'
+    ? { role: 'row', key: 'empty', children: [{ role: 'gridcell', key: 'label', label: emptyLabel! }] }
+    : { role: roles.row, key: 'empty', label: emptyLabel!, ...(shown === 'listbox' ? { disabled: true } : {}) };
   return {
     role: roles.container, key: 'list', label: opts.accessibleName ?? opts.id,
     ...(opts.selectionMode === 'multiple' && selects ? { multiselectable: true } : {}),
-    children: drawn.map((d) => d.node),
+    children: emptyLabel === undefined ? drawn.map((d) => d.node) : [emptyNode],
   };
 }
 

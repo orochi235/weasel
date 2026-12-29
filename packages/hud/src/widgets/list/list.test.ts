@@ -25,6 +25,14 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('exposes the empty message in the accessible list', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: [], selectionMode: 'single', empty: 'No matching layers',
+    });
+    l.onFocusChange!(true);
+    expect(l.accessibleTree!.read().children).toMatchObject([{ label: 'No matching layers' }]);
+  });
+
   it('keeps accessibility keys distinct by kind and stable when a cut is inserted', () => {
     const l = createList({
       id: 'l', x: 0, y: 0, width: 200, rows: [{ id: 'head:0', label: 'Layers' }, ...rows],
