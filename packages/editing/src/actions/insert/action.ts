@@ -9,7 +9,7 @@ import { closeInsert, commitInsert } from './commit';
 import { carriesFrame, nextFrame, restoreFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
-import { beginInsert, frameInputs, sameInputs, viewPlaneOf, type InsertFrame } from './session';
+import { beginInsert, frameInputs, sameInputs, type InsertFrame, type InsertSession } from './session';
 import { insertKind, insertShape } from './shape';
 import { landedBounds } from './lands';
 import type { NodeId } from '@weasel-js/core';
@@ -25,6 +25,26 @@ export const INSERT_DRAG_MODS: ModSpec = { ...SNAP_ROLE_MODS, alt: 'optional' };
 
 /** What a frame draws and carries, which must stay finite for it to be accepted. */
 const shownBy = (f: InsertFrame): unknown => [f.shaped, f.site, f.rawStart, f.carried, f.offset];
+
+function previewInsert(session: InsertSession, frame: InsertFrame, gesture: InsertLiveGesture): OngoingOverlay | null {
+  if (!gesture.open) return null;
+  const resolved = resolveParams(session.opts?.params);
+  if (shapeKindInfo(insertKind(resolved))?.insertPreview === false) return null;
+  const { bounds, extras, ends } = insertShape(resolved, frame, frame.points, gesture.userRotation, frame.site);
+  const { scene } = session;
+  const parent = session.place.parent();
+  const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), session.planeOf) : [];
+  const { lands } = landedBounds(session, { bounds, extras, ends });
+  return {
+    kind: 'insertPreview',
+    shape: extras.kind,
+    bounds,
+    extras,
+    ...(lands ? { lands } : {}),
+    anchorPoint: { ...ends.start },
+    ...(copies.length > 0 ? { copies } : {}),
+  };
+}
 
 /**
  * Drag-to-insert. The node `kind` is read from `opts.params.kind`.
@@ -70,8 +90,6 @@ export const insertAction: Action = inPlane(defineAction({
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
       const scene = ctx.deps.scene;
-      // The press's view, whose `planeOf` maps the plane the insert is drawn in into each layer's.
-      const planeLookup = viewPlaneOf(ctx.deps.view);
 
       // The move the last frame was shaped for, accepted or dropped (one that threw is not), and whether one came
       // since the press.
@@ -107,30 +125,7 @@ export const insertAction: Action = inPlane(defineAction({
         kind: 'insert',
         autoPan: true,
         onMove: step,
-        overlay(): OngoingOverlay | null {
-          if (!gesture.open) return null;
-          // Resolve params on every overlay() so thunked params (polygon
-          // sides ticking via ArrowUp mid-drag) reflect in the live preview.
-          const resolved = resolveParams(session.opts?.params);
-          if (shapeKindInfo(insertKind(resolved))?.insertPreview === false) return null;
-          const { bounds, extras, ends } = insertShape(resolved, frame, frame.points, gesture.userRotation, frame.site);
-          // Where the shape will land decides the copies it will be drawn in, at the poses painted now.
-          const parent = session.place.parent();
-          // Each container makes its copies in its own plane, carried here into the one the insert is drawn in.
-          const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), planeLookup) : [];
-          const { lands } = landedBounds(session, { bounds, extras, ends });
-          return {
-            kind: 'insertPreview',
-            shape: extras.kind,
-            bounds,
-            extras,
-            ...(lands ? { lands } : {}),
-            // Anchor dot at the click point: radial shapes have no vertex
-            // there, and in center mode it marks the growth axis.
-            anchorPoint: { ...ends.start },
-            ...(copies.length > 0 ? { copies } : {}),
-          };
-        },
+        overlay: () => previewInsert(session, frame, gesture),
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           gesture.open = false;
           if (live?.gesture === gesture) live.gesture = null;

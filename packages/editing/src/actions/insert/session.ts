@@ -169,41 +169,36 @@ export function beginInsert(
   // committed to "I'm making a new thing" by engaging a creation tool.
   const selection = ctx.deps.operands;
   const priorSelection = selection ? [...selection.get()] : [];
-  if (selection && priorSelection.length > 0) {
-    selection.set([]);
-  }
-
-  let start: ReturnType<typeof pressStart>;
+  let started: ReturnType<typeof pressStart> | undefined;
   try {
-    start = pressStart(ctx, opts, selection);
-  } catch (err) {
-    restoreSelection({ priorSelection, selection });
-    throw err;
-  }
-  const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift, planeOf } = start;
-
-  const session: InsertSession = {
-    dep,
-    snap,
-    opts,
-    priorSelection,
-    behaviors,
-    gestureCtx,
-    scene: ctx.deps.scene,
-    startShift,
-    place,
-    applyOps: ctx.deps.applyOps,
-    selection,
-    plane: readers.plane,
-    planeOf,
-    descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
-  };
-  try {
+    if (priorSelection.length > 0) selection?.set([]);
+    const start = pressStart(ctx, opts, selection);
+    started = start;
+    const { place, snap, behaviors, readers, gestureCtx, startPoint, startShift, planeOf } = start;
+    const session: InsertSession = {
+      dep,
+      snap,
+      opts,
+      priorSelection,
+      behaviors,
+      gestureCtx,
+      scene: ctx.deps.scene,
+      startShift,
+      place,
+      applyOps: ctx.deps.applyOps,
+      selection,
+      plane: readers.plane,
+      planeOf,
+      descriptor: poseDescriptorOf(ctx.deps.poseDescriptor),
+    };
     return { session, readers, frame: initialFrame(session, ctx, startPoint) };
   } catch (err) {
-    abandonStart({ end: () => snap.close() }, { behaviors, ctx: gestureCtx, hold: undefined });
+    if (started) {
+      const { snap, behaviors, gestureCtx } = started;
+      abandonStart({ end: () => snap.close() }, { behaviors, ctx: gestureCtx, hold: undefined });
+    }
     try {
-      restoreSelection(session);
+      restoreSelection({ priorSelection, selection });
     } catch { /* Preserve the startup error. */ }
     throw err;
   }
