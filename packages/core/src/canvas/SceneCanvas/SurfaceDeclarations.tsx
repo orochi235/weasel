@@ -1,4 +1,5 @@
 import { CanvasView, type CanvasViewProps } from '../CanvasView';
+import type { AddedView } from './useSceneCanvasHandle';
 import { ViewMarker } from '../ViewMarker';
 import type { SurfaceContribution } from '../surfaceContribution';
 
@@ -20,7 +21,7 @@ function keysFor(prefix: string, ids: readonly string[]): string[] {
 export function SurfaceDeclarations({ views, entries, added }: {
   views: readonly CanvasViewProps[] | undefined;
   entries: readonly SurfaceContribution[];
-  added: readonly CanvasViewProps[];
+  added: readonly AddedView[];
 }) {
   const given = views ?? [];
   const contributed = entries.flatMap((e) => e.views ?? []);
@@ -28,13 +29,12 @@ export function SurfaceDeclarations({ views, entries, added }: {
   const keys = (prefix: string, list: readonly { id: string }[]) => keysFor(prefix, list.map((v) => v.id));
   const givenKeys = keys('prop', given);
   const contributedKeys = keys('contribution', contributed);
-  const addedKeys = keys('added', added);
   const markerKeys = keys('marker', markers);
   return (
     <>
       {given.map((v, i) => <CanvasView key={givenKeys[i]} {...v} order={v.order ?? i} />)}
       {contributed.map((v, i) => <CanvasView key={contributedKeys[i]} {...v} />)}
-      {added.map((v, i) => <CanvasView key={addedKeys[i]} {...v} />)}
+      {added.map(({ props, token }) => <CanvasView key={`added:${token}`} {...props} />)}
       {markers.map((m, i) => <ViewMarker key={markerKeys[i]} {...m} />)}
     </>
   );

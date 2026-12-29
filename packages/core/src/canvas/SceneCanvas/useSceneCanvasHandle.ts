@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react';
 import { relayRef } from '@weasel-js/react';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { CanvasViewProps } from '../CanvasView';
@@ -6,23 +6,30 @@ import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../ca
 import { IDENTITY_VIEW } from 'core/viewport/view';
 import { useOptionalViewRegistry } from '../viewRegistry';
 
+export interface AddedView { props: CanvasViewProps; token: number }
+
 /** Views added through the handle rather than declared as props or children. */
 export function useAddedViews(): {
-  views: readonly CanvasViewProps[];
+  views: readonly AddedView[];
   addView: SceneCanvasApi['addView'];
   viewAt: SceneCanvasApi['viewAt'];
   aimOf: SceneCanvasApi['aimOf'];
   setAim: SceneCanvasApi['setAim'];
 } {
   const surfaceViewRegistry = useOptionalViewRegistry();
-  const [views, setViews] = useState<readonly CanvasViewProps[]>([]);
-  /** Each id's latest add, so a handle a re-add replaced neither draws nor removes its successor, even one re-adding the same props. */
-  const owners = useRef(new Map<string, object>());
+  const [views, setViews] = useState<readonly AddedView[]>([]);
+  const owners = useRef(new Map<string, number>());
+  const committed = useRef(new Map<string, number>());
+  const sequence = useRef(0);
+  useEffect(() => {
+    committed.current = new Map(views.map(({ props, token }) => [props.id, token]));
+    return () => { committed.current.clear(); };
+  }, [views]);
   const addView = useCallback((props: CanvasViewProps): CanvasViewHandle => {
-    const token = {};
+    const token = ++sequence.current;
     owners.current.set(props.id, token);
-    setViews((list) => [...list.filter((v) => v.id !== props.id), props]);
-    const layer = () => (owners.current.get(props.id) === token
+    setViews((list) => [...list.filter((v) => v.props.id !== props.id), { props, token }]);
+    const layer = () => (owners.current.get(props.id) === token && committed.current.get(props.id) === token
       ? surfaceViewRegistry?.list().find((r) => r.id === props.id)?.layer
       : undefined);
     return {
@@ -32,7 +39,7 @@ export function useAddedViews(): {
       remove: () => {
         if (owners.current.get(props.id) !== token) return;
         owners.current.delete(props.id);
-        setViews((list) => list.filter((v) => v.id !== props.id));
+        setViews((list) => list.filter((v) => v.props.id !== props.id));
       },
     };
   }, [surfaceViewRegistry]);

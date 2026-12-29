@@ -35,7 +35,11 @@ describe('SceneCanvasApi.addView', () => {
     let second: CanvasViewHandle | undefined;
     act(() => { first = api.current!.addView(pip('#111111')); });
     expect(flat(first!.draw({}, ROOT, DIMS)).length).toBeGreaterThan(0);
-    act(() => { second = api.current!.addView(pip('#222222')); });
+    act(() => {
+      second = api.current!.addView({ ...pip('#222222'), defaultView: { ...ROOT, x: 80 } });
+      expect(second.draw({}, ROOT, DIMS)).toEqual([]);
+      expect(second.content({}, ROOT, DIMS)).toBeNull();
+    });
     expect(JSON.stringify(second!.draw({}, ROOT, DIMS))).toContain('#222222');
     expect(first!.draw({}, ROOT, DIMS)).toEqual([]);
   });
@@ -61,7 +65,13 @@ describe('SceneCanvasApi.addView', () => {
     let first: CanvasViewHandle | undefined;
     let second: CanvasViewHandle | undefined;
     act(() => { first = api.current!.addView(shared); });
-    act(() => { second = api.current!.addView(shared); });
+    act(() => {
+      const removed = api.current!.addView(shared);
+      expect(removed.content({}, ROOT, DIMS)).toBeNull();
+      removed.remove();
+      second = api.current!.addView(shared);
+      expect(second.draw({}, ROOT, DIMS)).toEqual([]);
+    });
     act(() => { first!.remove(); });
     expect(JSON.stringify(second!.draw({}, ROOT, DIMS))).toContain('#333333');
   });
