@@ -119,8 +119,8 @@ export interface LoupeModel {
   readonly pin: LoupePoint | null;
   /** Pin the aim at content point `c`, one {@link pin} gave, wherever the camera has since moved it to on the
    *  surface. Ignored once the model is disposed. Takes the pin even where {@link pinAt} would refuse its point, so a
-   *  pin put back is never lost, but samples its color only once the lens is shown and does not cover it: on the next
-   *  landed frame, or, on a surface without `subscribeFrame`, on the next call into the model that finds it so. */
+   *  pin put back is never lost. Samples its color once the lens is shown and the pin is uncovered or the surface
+   *  `samplesUnder` it: on the next landed frame or, without `subscribeFrame`, on the next eligible call. */
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,

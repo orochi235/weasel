@@ -11595,3 +11595,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): Chart takes new connectors' defaults from their source page and chooses auto
   layout separately for each page. A page's explicit type takes precedence over its notation, and the document's type
   supplies the fallback and applies off the pages (apps.chart.src~b1 D42, D43).
+
+
+## Audit scour fix 2457 (2026-12-28): loupe color sampling
+
+- 2026-12-28 (the ruling's direction, scour fix 2457): a restored pin under a visible lens takes its color if the
+  surface can sample the artwork there through `samplesUnder`. Waiting for the lens to move was the alternative
+  and would leave the readout empty where a pick already succeeds (`loupe~b1` D41).

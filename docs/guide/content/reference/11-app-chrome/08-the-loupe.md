@@ -59,7 +59,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | `aimAt(p)` | Aim at `p`. Ignored unless the aim mode is `'follow'`, while the lens is hidden or covers `p`, and once disposed. |
 | `setAimMode(mode)` | Switch what the aim follows, leaving the aim where it stands. |
 | `pinAt(p)` | Pin the content under `p`. Ignored where `aimAt` would ignore `p`, the aim mode aside. |
-| `holdPin(c)` | Pin content point `c`, one `pin` gave. Ignored only once the model has ended: it takes the pin even where `pinAt` would refuse the point, and samples its color once the lens is shown and does not cover it. |
+| `holdPin(c)` | Pin content point `c`, one `pin` gave. Ignored only once the model has ended: it takes the pin even where `pinAt` would refuse the point, and samples its color once the lens is shown and the pin is uncovered or the surface `samplesUnder` it. |
 | `pick(p?)` | Sample what the lens shows at `p`, a point inside it, and report it to `onPick`. Omitted, it picks at the aim. Answers the hex or `null`. Leaves the aim alone. |
 | `sourceAt(p)` | The surface point whose color the surface presents at `p`: `p` where the lens does not cover it, the point the lens magnifies there where it does, `null` where that point is under the lens too, or where the lens covers `p` with its own frame. |
 | `resample()` | Sample the aim again because the pixels under it changed. While the lens is hidden it reports `null` once and forgets the color. |
