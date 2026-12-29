@@ -81,8 +81,8 @@ function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom
     id: edgeIdOf(e),
     from: e.from,
     to: e.to,
-    ...(e.fromPort ? { fromPort: e.fromPort } : {}),
-    ...(e.toPort ? { toPort: e.toPort } : {}),
+    ...(e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
+    ...(e.toPort !== undefined ? { toPort: e.toPort } : {}),
     ...(room !== null ? { label: room } : {}),
     ...(authored ? { authored: true } : {}),
     ...(positioned && waypoints !== undefined && waypoints.length > 0 ? { waypoints } : {}),
@@ -332,8 +332,8 @@ function layOut(
     if (from === to) return [];
     // Its plan is dropped (`mainSpecs` keeps none of it), so its label keeps no room either.
     const { fromPort: _f, toPort: _t, label: _l, waypoints: _w, ...rest } = edge;
-    return [{ ...rest, from, to, ...(from === e.from && e.fromPort ? { fromPort: e.fromPort } : {}),
-      ...(to === e.to && e.toPort ? { toPort: e.toPort } : {}) }];
+    return [{ ...rest, from, to, ...(from === e.from && e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
+      ...(to === e.to && e.toPort !== undefined ? { toPort: e.toPort } : {}) }];
   });
   const graph = graphOf(visible, expandClusterEdges(graphEdges, graphClusters), graphClusters);
   const layout: LayoutFn | null = typeof opts.layout === 'function' ? opts.layout

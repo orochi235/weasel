@@ -429,3 +429,11 @@ it('rejects distinct routes under the same explicit id and drops true repeats', 
   expect(() => build([edge, { ...edge, waypoints: [{ x: 0, y: 3 }] }])).toThrow('names two different edges');
   expect(build([edge, { ...edge, endLabels: { from: '' } }]).filter((s) => s.id === 'link')).toHaveLength(1);
 });
+
+it('preserves an empty port id in the graph and edge trait', () => {
+  const edge = { from: 'a', to: 'b', fromPort: '' };
+  const layout = vi.fn(() => new Map());
+  const specs = diagramScene({ nodes: DATA.nodes, edges: [edge] }, { layout });
+  expect(layout).toHaveBeenCalledWith(expect.objectContaining({ edges: [expect.objectContaining({ fromPort: '' })] }), expect.anything());
+  expect(specs.find((s) => s.id === edgeIdOf(edge))?.data?.diagram).toMatchObject({ from: { port: '' } });
+});

@@ -75,7 +75,7 @@ export function wireLabels(edges: readonly DataEdge[], ctx: EdgeSpecContext): Wi
 
 /** An edge end naming `port`, marked as layout's when the author named none. */
 const endOf = (own: string | undefined, port: string | undefined) =>
-  !port ? {} : own === undefined ? { port, laidOut: port } : { port };
+  port === undefined ? {} : own === undefined ? { port, laidOut: port } : { port };
 
 /** The router an edge is drawn with when neither it nor `DiagramSceneOptions.router` names one. */
 export const DEFAULT_DATA_ROUTER: DiagramRouter = 'bezier';

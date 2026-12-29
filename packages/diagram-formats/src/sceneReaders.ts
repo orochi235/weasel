@@ -193,7 +193,9 @@ export function readEdge(
   const placement = label === undefined || page === null ? undefined : placementOf(traitOf(label), page);
   const fromPort = authored(trait.from);
   const toPort = authored(trait.to);
-  const routedPorts = { ...(laid(trait.from) ? { from: laid(trait.from) } : {}), ...(laid(trait.to) ? { to: laid(trait.to) } : {}) };
+  const laidFrom = laid(trait.from);
+  const laidTo = laid(trait.to);
+  const routedPorts = { ...(laidFrom !== undefined ? { from: laidFrom } : {}), ...(laidTo !== undefined ? { to: laidTo } : {}) };
   return {
     id: node.id, from: from!, to: to!, router,
     ...(fromPort !== undefined ? { fromPort } : {}),
