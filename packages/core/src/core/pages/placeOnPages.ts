@@ -8,7 +8,7 @@ import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
 import { treePreorder } from '../scene/treeOrder';
 import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {
-  asFollower, followerLandings, followersIn, keepOnPage, pageForBounds, pasteboardOn, type FollowerOf,
+  asFollower, followerLandings, keepOnPage, pageForBounds, pasteboardOn, settledFollowerHomes, type FollowerOf,
 } from './pagePlacement';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -108,46 +108,13 @@ export function placeOnPages<TData, TLayer extends string, TPose>(
   if (run === null) return;
   const descriptor = options.descriptor ?? AUTO_POSE_DESCRIPTOR;
   const content = roots.filter((id) => id !== run && isRoot(s, id));
+  const imported = new Set(treePreorder(content, s.nodes).map((node) => node.id));
   s.unlocked(() => {
     moveIn(s, destinations(s, content, descriptor, options.pageOf), run, descriptor);
-    moveIn(s, followerMoves(s, content, run), run, descriptor);
+    const followers = settledFollowerHomes(s, run, content, imported);
+    const going = new Map([...followers].map(([id, home]) => [id, { page: pageIdOf(s, home), shift: STILL }]));
+    moveIn(s, going, run, descriptor);
   });
-}
-
-/**
- * Where the followers placing `placed` (roots, now moved) leaves out of place go, by the follower rule read off
- * the tree as it now stands: the roots among `placed` that follow others, the followers nested in what was placed,
- * and the followers under `run` that follow, directly or through another follower, something placed. Each whose
- * page by the rule (`followerLandings`) is not where it is, or that is not under `run` at all, goes to that page,
- * else into the run. Read after the move, so a root a singular frame left where it was counts where it is.
- */
-function followerMoves(s: AnyScene, placed: readonly NodeId[], run: NodeId): Map<NodeId, Destination> {
-  const moved = new Set(treePreorder(placed, s.nodes).map((n) => n.id as string));
-  const followers = followersIn(s, placed);
-  const pending = followersIn(s, [run], (id) => moved.has(id));
-  const reached = new Set<string>(moved);
-  for (let grew = true; grew;) {
-    grew = false;
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const f = pending[i]!;
-      if (!f.dependsOn.some((dep) => reached.has(dep))) continue;
-      followers.push(f);
-      reached.add(f.id);
-      pending.splice(i, 1);
-      grew = true;
-    }
-  }
-  const out = new Map<NodeId, Destination>();
-  for (const [id, page] of followerLandings(s, new Map(), followers)) {
-    if (page !== pageIdOf(s, id as NodeId) || !isUnder(s, id as NodeId, run)) out.set(id as NodeId, { page, shift: STILL });
-  }
-  return out;
-}
-
-/** Whether `id` lies under `ancestor`. */
-function isUnder(s: AnyScene, id: NodeId, ancestor: NodeId): boolean {
-  for (let at = s.get(id)?.parent ?? null; at !== null; at = s.get(at)?.parent ?? null) if (at === ancestor) return true;
-  return false;
 }
 
 /** Whether `info` lays pages out differently from `was`: another direction, gap or align. */
@@ -228,14 +195,21 @@ function moveIn(
 ): void {
   const poses = scenePoseAdapter(s);
   const { compose, decompose } = s.composition;
-  for (const [root, { page, shift }] of going) {
-    const subtree = treePreorder([root], s.nodes).map((n) => n.id);
+  const placements = [...going].map(([root, { page, shift }]) => {
+    const subtree: NodeId[] = [];
+    const visit = (id: NodeId): void => {
+      subtree.push(id);
+      for (const child of s.childrenOf(id)) if (!going.has(child)) visit(child);
+    };
+    visit(root);
     const world = new Map(subtree.map((id) => {
       const at = composeWorldPose(poses, id, compose);
       const d = poseDescriptorForNode(descriptor, s.get(id)!);
       return [id, shift.dx === 0 && shift.dy === 0 ? at : translatePoseViaDescriptor(at, shift.dx, shift.dy, d)];
     }));
-    const into = page === null ? run : pageNodeOf(s, page)!;
+    return { root, subtree, world, into: page === null ? run : pageNodeOf(s, page)! };
+  });
+  for (const { root, subtree, world, into } of placements) {
     if (rebaseLocalPose(poses, world.get(root), into, compose, decompose) === null) continue;
     raiseOnto(s, subtree, s.get(into)!.layer);
     s.move(root, into);

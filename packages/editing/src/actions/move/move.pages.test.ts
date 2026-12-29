@@ -453,3 +453,32 @@ it.each([
   expect(moved.node.parent).toBe(PAGE_A);
   expect(moved.pose.x).toBeCloseTo(x);
 });
+
+it('rehomes a nested follower when its source changes page indirectly', () => {
+  const connector = asNodeId('connector');
+  const label = asNodeId('label');
+  const { scene } = drag(20, {
+    ids: [ON_PAGE, G],
+    add: [
+      rect(G, PAGE_A, 10, { kind: 'group' }),
+      rect(connector, PAGE_A, 0, { dependsOn: [ON_PAGE] }),
+      rect(label, G, 0, { dependsOn: [connector] }),
+    ],
+  });
+  expect(scene.get(G)!.parent).toBe(PAGE_A);
+  expect(scene.get(connector)!.parent).toBe(PAGE_B);
+  expect(scene.get(label)!.parent).toBe(PAGE_B);
+});
+
+it('detaches a nested follower before its rehomed ancestor carries it to another page', () => {
+  const label = asNodeId('label');
+  const { scene } = drag(40, {
+    add: [
+      rect(R2, PAGE_A, 20),
+      rect(G, PAGE_A, 10, { kind: 'group', dependsOn: [ON_PAGE] }),
+      rect(label, G, 0, { dependsOn: [R2] }),
+    ],
+  });
+  expect(scene.get(G)!.parent).toBe(PAGE_B);
+  expect(scene.get(label)!.parent).toBe(PAGE_A);
+});

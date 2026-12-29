@@ -382,3 +382,26 @@ it.each([
   const [id] = addOnPages(scene, [{ ...rect('mark', 0), pose }]);
   expect(scene.get(id!)!.pose.x).toBeCloseTo(x);
 });
+
+it('settles a follower of a descendant carried by another follower', () => {
+  const scene = load([rect('source', 10)]);
+  const run = createPageRun(scene, TWO.pages, { ...TWO.layout, pasteboard: true });
+  const group = scene.add({ ...rect('group', 0), kind: 'group', parent: run, dependsOn: ['source' as NodeId] });
+  const child = scene.add({ ...rect('child', 0), parent: group });
+  const tag = scene.add({ ...rect('tag', 0), parent: run, dependsOn: [child] });
+  scene.setPageRun(run, { ...TWO.layout, pasteboard: false });
+  expect(pageIdOf(scene, group)).toBe('a');
+  expect(pageIdOf(scene, tag)).toBe('a');
+});
+
+it('leaves an imported nested follower on the page its source lands on', () => {
+  const scene = load([]);
+  createPageRun(scene, TWO.pages, TWO.layout);
+  const [, , , group, tag] = addOnPages(scene, [
+    rect('left', 10), rect('right', 120), { ...rect('outer', 10), kind: 'group' },
+    { ...rect('inner', 0), kind: 'group', parent: 'outer' as NodeId, dependsOn: ['right' as NodeId] },
+    { ...rect('tag', 5), parent: 'inner' as NodeId, dependsOn: ['left' as NodeId] },
+  ]);
+  expect(pageIdOf(scene, group!)).toBe('b');
+  expect(pageIdOf(scene, tag!)).toBe('a');
+});
