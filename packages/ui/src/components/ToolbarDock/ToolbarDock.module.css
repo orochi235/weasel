@@ -82,7 +82,7 @@
 
 .floating:not([data-placed]),
 .floating:empty,
-.floating:has(> .host:empty) {
+.floating:has(> .host[data-dock-undrawn]) {
   visibility: hidden;
 }
 
@@ -219,7 +219,11 @@
 }
 
 /* A group none of whose bars draws anything takes no room, nor a gap in its row. */
-.ends:not(:has(> .slot > .host:not(:empty), > .slot > .hold)) {
+.ends:not(:has(> .slot > .host:not([data-dock-undrawn]), > .slot > .hold)) {
+  position: absolute;
+}
+
+.spring:has(+ .ends:not(:has(> .slot > .host:not([data-dock-undrawn]), > .slot > .hold))) {
   display: none;
 }
 
@@ -247,13 +251,14 @@
 
 /* A bar whose content draws nothing takes no room, nor a gap in its row. */
 .slot:empty,
-.slot:has(> .host:empty) {
-  display: none;
+.slot:has(> .host[data-dock-undrawn]) {
+  position: absolute;
+  pointer-events: none;
 }
 
 /* Nor does a dock every bar of which draws nothing, unless a drag marks a new row in it. */
-.dock:not(:has(> .row > .slot > .host:not(:empty), > .row > .slot > .hold, > .row > .ends > .slot > .host:not(:empty), > .row > .ends > .slot > .hold, > .newRow)) {
-  display: none;
+.dock:not(:has(> .row > .slot > .host:not([data-dock-undrawn]), > .row > .slot > .hold, > .row > .ends > .slot > .host:not([data-dock-undrawn]), > .row > .ends > .slot > .hold, > .newRow)) {
+  position: absolute;
 }
 
 /* A bar a drag has lifted. */

@@ -5,7 +5,8 @@ import type { PrefOrder } from '@weasel-js/prefs';
 import { Bar, type BarOrientation } from '../../Bar';
 import { barNodeChildren, type BarNode } from '../../PrefsBar';
 import { ToolbarDock } from '../ToolbarDock';
-import { isDrawn, ownElements, rowSlots } from '../dockDrop';
+import { ownElements, rowSlots } from '../dockDrop';
+import { isDrawn } from '../dockVisibility';
 import type { DockBar, DockSpec, ToolbarLayout } from '../layout';
 
 const WIDTH = 800;

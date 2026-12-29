@@ -1,10 +1,11 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import type { BarOrientation } from '../Bar';
 import { useMovedHosts } from '../../movedHosts';
 import { DockBarContext } from './dockContext';
-import { DOCK_BAR, DOCK_END, DOCK_ENDS, DOCK_HOST, DOCK_ROOT } from './dockDrop';
+import { DOCK_BAR, DOCK_END, DOCK_ENDS, DOCK_ROOT } from './dockDrop';
+import { DOCK_HOST, observeDockHost } from './dockVisibility';
 import { FloatingLayer, floatPlaces } from './floatingLayer';
 import { dockRows, homeDock, isVerticalEdge, resolveLayout, startCount, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 import { dockHandleKeys, useDockDrag, type DockDrag, type DockDragView } from './useDockDrag';
@@ -142,7 +143,8 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
         const bar = byId.get(id);
         if (!bar) return null;
         const { arrows, toggle } = dockHandleKeys(shown, docks, bar);
-        return createPortal(<DockedBar bar={bar} orientation={orientation} movable={canMove} arrows={arrows} toggle={toggle} handlers={move.handlers} setLeast={setLeast} />, hosts.host(id), id);
+        const host = hosts.host(id);
+        return createPortal(<DockedBar host={host} bar={bar} orientation={orientation} movable={canMove} arrows={arrows} toggle={toggle} handlers={move.handlers} setLeast={setLeast} />, host, id);
       })}
     </div>
   );
@@ -188,7 +190,8 @@ function orientations(docks: readonly DockSpec[], layout: ToolbarLayout): Map<st
  * bar object, orientation, `movable` or the handlers change, and the dock's re-render on each frame of a drag redraws
  * no bar.
  */
-const DockedBar = memo(function DockedBar({ bar, orientation, movable, arrows, toggle, handlers, setLeast }: { bar: DockBar; orientation: BarOrientation; movable: boolean; arrows: boolean; toggle: boolean; handlers: DockDrag['handlers']; setLeast: (id: string, px: number | undefined) => void }) {
+const DockedBar = memo(function DockedBar({ host, bar, orientation, movable, arrows, toggle, handlers, setLeast }: { host: HTMLElement; bar: DockBar; orientation: BarOrientation; movable: boolean; arrows: boolean; toggle: boolean; handlers: DockDrag['handlers']; setLeast: (id: string, px: number | undefined) => void }) {
+  useLayoutEffect(() => observeDockHost(host), [host]);
   const value = useMemo(
     () => ({ barId: bar.id, label: bar.label, movable, arrows, toggle, onLeast: (px: number | undefined) => setLeast(bar.id, px), ...(movable ? handlers(bar.id) : {}) }),
     [bar, movable, arrows, toggle, handlers, setLeast],

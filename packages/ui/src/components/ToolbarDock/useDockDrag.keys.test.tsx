@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { ToolbarDock } from './ToolbarDock';
 import { useDockHandle } from './dockContext';
 import { placeWords } from './dockDrop';
@@ -116,3 +117,26 @@ it('leaves keyboard moves to the host for a floating-only bar', () => {
   expect(fireEvent.keyDown(grip, { key: 'Enter', altKey: true })).toBe(true);
   expect(fireEvent.keyDown(grip, { key: 'ArrowLeft', altKey: true })).toBe(true);
 });
+
+it('skips an empty portal host in an iframe', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const moves: ReturnType<typeof start>[] = [];
+  const offered = [bars[0]!, { ...ghost, render: () => <Nothing /> }, bars[1]!];
+  const layout = start([['file', 'ghost', 'view']]);
+  const { unmount } = render(createPortal(
+    <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={(next) => moves.push(next)} />,
+    frame.contentDocument!.body,
+  ));
+  try {
+    const grip = frame.contentDocument!.querySelector('[aria-label="Move File toolbar"]')!;
+    key(grip, 'ArrowRight');
+    expect(moves[0]?.docks.top).toEqual([['ghost', 'view', 'file']]);
+  } finally {
+    unmount();
+    frame.remove();
+  }
+});
+
+function Nothing() {
+  return null;
+}

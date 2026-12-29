@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page } from 'vitest/browser';
@@ -228,7 +228,7 @@ test('a dock whose bars all render an element that draws nothing takes no room',
     </div>,
   );
   const dock = container.querySelector('[data-dock="top"]')!;
-  expect(getComputedStyle(dock).display).toBe('none');
+  expect(getComputedStyle(dock).position).toBe('absolute');
 });
 
 const CORNER: DockSpec[] = [{ id: 'top', edge: 'top' }, { id: 'left', edge: 'left' }, { id: 'home', edge: 'bottom' }];
@@ -323,6 +323,35 @@ for (const edge of ['top', 'left'] as const) {
 
   test(`a ${edge} wrap dock spends no room on end bars that are all hidden`, () => {
     wrapped(edge, ['one', 'ghost'], ['ghost']);
-    expect(getComputedStyle(document.querySelector('[data-dock-ends]')!).display).toBe('none');
+    expect(getComputedStyle(document.querySelector('[data-dock-ends]')!).position).toBe('absolute');
   });
 }
+
+test('a hidden toolbar gives up its gap and keyboard slot, then rejoins its row when shown', async () => {
+  const ids = ['one', 'quiet', 'two'];
+  const bars: DockBar[] = ids.map((id) => ({
+    id, label: id, docks: ['top'], render: () => <div hidden={id === 'quiet'} className={s.fixtureBar}><Grip label={id} /></div>,
+  }));
+  const layout: ToolbarLayout = { docks: { top: [ids] }, floating: {} };
+  const moves: ToolbarLayout[] = [];
+  const { container } = render(
+    <div className={s.fixture}><ToolbarDock docks={top} bars={bars} layout={layout} movable onLayoutChange={(next) => moves.push(next)} /></div>,
+  );
+  const slot = (id: string) => container.querySelector(`[data-dock-bar="${id}"]`)!;
+  expect(slot('two').getBoundingClientRect().left).toBe(slot('one').getBoundingClientRect().right);
+  fireEvent.keyDown(handle('one'), { key: 'ArrowRight', altKey: true });
+  expect(moves[0]?.docks.top).toEqual([['quiet', 'two', 'one']]);
+  slot('quiet').querySelector('[hidden]')!.removeAttribute('hidden');
+  await expect.poll(() => getComputedStyle(slot('quiet')).position).toBe('static');
+  expect(slot('quiet').getBoundingClientRect().width).toBe(100);
+});
+
+test('a dock with only CSS-hidden content collapses and opens again', async () => {
+  const bars: DockBar[] = [{ id: 'quiet', label: 'Quiet', docks: ['top'], render: () => <div style={{ display: 'none', height: 40 }}>Quiet</div> }];
+  const { container } = render(<div className={s.frame}><ToolbarDock docks={top} bars={bars} /></div>);
+  const dock = container.querySelector('[data-dock="top"]')!;
+  const edge = dock.parentElement!;
+  expect(edge.getBoundingClientRect().height).toBe(0);
+  dock.querySelector<HTMLElement>('[style*="display"]')!.style.display = '';
+  await expect.poll(() => edge.getBoundingClientRect().height).toBe(40);
+});

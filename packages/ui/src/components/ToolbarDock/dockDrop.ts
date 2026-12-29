@@ -1,13 +1,11 @@
 import { setOwn } from '@weasel-js/registry';
 import { ownMatches } from '@weasel-js/gestures';
+import { isDrawn } from './dockVisibility';
 import { gapByMidpoint } from '@weasel-js/ui-input';
 import { canEnter, dockRows, isAtEnd, isVerticalEdge, moveBar, startCount, type BarTarget, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 
 /** Marks the element a dock draws round each bar, holding the bar's id. */
 export const DOCK_BAR = 'data-dock-bar';
-
-/** Marks the element a bar is drawn into, which the dock moves between its slots. */
-export const DOCK_HOST = 'data-dock-host';
 
 /** Marks a dock's slot whose bar sits at the far end of its row. */
 export const DOCK_END = 'data-dock-end';
@@ -65,12 +63,6 @@ export interface DockPoint {
   x: number;
   y: number;
 }
-
-/** Whether the element a dock draws round a bar holds anything: a bar drawn as nothing keeps its place but no room. */
-export const isDrawn = (slot: Element): boolean => {
-  const inner = slot.firstChild;
-  return inner !== null && !(inner instanceof Element && inner.hasAttribute(DOCK_HOST) && inner.firstChild === null);
-};
 
 /**
  * Whether bar `id` sits in a line drawn right to left, read as a drag reads it: from its row, or from a side dock's
