@@ -16,10 +16,10 @@ const labelsIn = (layer: HTMLElement | null | undefined) => [...(layer?.querySel
 const SAME_PLACE = 1;
 
 /** The inward side of a circular track ends at the inner edge of its band. */
-function insideBand(run: TrackRun, width: number): ((box: AlongBox) => boolean) | undefined {
+function insideBand(run: TrackRun, band: SVGPathElement | null): ((box: AlongBox) => boolean) | undefined {
   if (run.flipped || run.shape.kind !== 'arc' || !('arc' in run.shape)) return undefined;
   const { center, radius } = (run.shape as ArcTrackShape).arc;
-  const interior = radius - width / 2;
+  const interior = radius - thicknessOf(band) / 2;
   return ({ x, y, nx, ny, width, height }) => {
     const dx = x - center.x;
     const dy = y - center.y;
@@ -66,7 +66,7 @@ export function ReadoutsAlong({ readouts, stopLabels, thumbAt, place, run, band 
       const others = thumbs.filter((t): t is AlongBox => t !== null && t !== own && !(own && Math.hypot(t.x - own.x, t.y - own.y) < SAME_PLACE));
       return [...labels, ...others];
     };
-    const inside = insideBand(run, thicknessOf(band.current));
+    const inside = insideBand(run, band.current);
     for (;;) {
       const drops = stackAlong(placed.map((p) => p.box), GAP, fixedOf);
       const overflow = inside ? placed.filter(({ el, box }, i) => !el.hasAttribute('data-outer') && !inside(dropped(box, drops[i]!))) : [];
