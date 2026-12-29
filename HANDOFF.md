@@ -8,7 +8,7 @@ For the session picking this up: what is in flight and what has no other home. O
 
 Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
 word for word, 2026-12-28: "yes to all". Later that day he approved a second push and one real
-`onto promote`, both done. **Not approved, so ask first:** another promotion by hand, `onto promote --enable`, step 5, and any further push. The design and plans are named in skulkr's
+`onto promote`, both done. **Not approved, so ask first:** step 5, and any further push. The design and plans are named in skulkr's
 `docs/HANDOFF.md`, "Landing rethink".
 
 1. **Done:** all five nodes run onto `a35d6f6`, which has `--min-free`.
@@ -16,9 +16,11 @@ word for word, 2026-12-28: "yes to all". Later that day he approved a second pus
    `b80d561a7d` to `1ec77f70f8` (local only), with no failures, reverts or load failures, in about 23 min, part of it waiting for a node with 8 free
    cores. Outcome: `~/.local/state/weasel-promote/2026-12-28-first.log`. Because it was green, finding a guilty commit and reverting it have still
    never run on weasel.
-3. **Waits on Mike:** `onto promote --enable ~/src/weasel`, which promotes hourly and can revert on `main` by itself. Put these to him: onto's
-   `docs/TODO.md` entry on reverting an innocent commit; the `after:` step commits load-failure entries to `docs/TODO.md` on `main`; and those commits
-   or a revert make skulkr hold its own pushes.
+3. **Done:** hourly promotion is on since 2026-12-28 21:49 (Mike: "fix the revert gap in onto, then enable it"). The gap is closed on onto's `main`
+   (`0e2b3292a`, not pushed): a revert that changes a test which cannot be retested with the failing one holds instead. `onto promote --list` shows
+   it, `onto jobs --internal` its runs, `onto promote --disable ~/src/weasel` stops it. It can put a revert, or load-failure entries in
+   `docs/TODO.md`, on local `main`, and either makes skulkr hold its pushes. This Mac's `~/.local/bin/onto` is `a35d6f6` plus only that fix
+   (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is `~/.local/state/weasel-promote/onto-a35d6f6`.
 4. **Done:** skulkr's lander that lands each branch alone is on skulkr's `main` (`07a7d5ed`), not pushed and off until a config turns it on. Its
    `docs/HANDOFF.md` lists what weasel's config needs first.
 5. weasel's config to `land: { mode: 'single' }`, and `pages.yml` to `stable`.
