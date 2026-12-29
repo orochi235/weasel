@@ -81,6 +81,14 @@ export function placedStops(stops: ColorRamp['stops']): GradStop[] {
   return placeStops(rampStops(stops, (color) => color)).map(({ at, value, ease }) => ({ offset: at, color: value, ...(ease === undefined ? {} : { ease }) }));
 }
 
+/** The places a ramp draws its stops at, in their original storage order. */
+export function placedStopOffsets(stops: ColorRamp['stops']): number[] {
+  if (stops.length === 0) return [];
+  const indexed = rampStops(stops, () => null).map((stop, index) => ({ ...stop, value: index }));
+  const offsets = new Map(placeStops(indexed).map(({ at, value }) => [value, at]));
+  return stops.map((_, index) => offsets.get(index)!);
+}
+
 /**
  * A reader of `ramp`: straight RGBA, 0..1, at a place along it. Neighbors blend premultiplied by alpha, as
  * {@link mixRgba} does, and the color holds flat past either end. Of stops sharing a place, a hard break, the last

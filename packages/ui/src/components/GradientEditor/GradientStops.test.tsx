@@ -215,6 +215,12 @@ describe('GradientEditor stops', () => {
     expect(document.activeElement).toBe(handle(added > offset ? 2 : 1));
   });
 
+  it('shows an implicit stop at its own offset even when the stops are out of order', () => {
+    const stops = [0.9, NaN, 0, 0.1].map((offset) => ({ offset, color: 'red' }));
+    renderWithIcons(<GradientEditor value={{ ...THREE, stops }} onChange={() => {}} />);
+    expect(handles()[1]).toHaveAttribute('aria-valuetext', '45%');
+  });
+
   it('keeps the selection on a stop that is moved past its neighbor', () => {
     renderWithIcons(<Live initial={THREE} />);
     const position = screen.getByLabelText('Stop 1 position');
