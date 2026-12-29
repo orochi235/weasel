@@ -3,6 +3,7 @@ import {
   isConfigBranch,
   isConfigNodeShown,
   resolveConfigSchema,
+  type ResolvedConfig,
   type Annotations,
   type BranchAnnotations,
   type ConfigActionContext,
@@ -14,7 +15,11 @@ import {
   type ConfigShape,
   type NodeOptions,
 } from '@weasel-js/labkit/config';
-import { isPrefLeaf, type PrefGroup, type PrefSection } from '@weasel-js/prefs-schema';
+import {
+  isPrefLeaf, prefConditionInGroup, prefConditionPaths, prefIsEncoded, prefIsEnabled,
+  prefJudge, prefReader, prefSchemaHolding, type PrefCondition, type PrefGroup, type PrefSection,
+} from '@weasel-js/prefs-schema';
+import { prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
@@ -32,7 +37,7 @@ export type DescribedEntry =
       annotations: BranchAnnotations;
       section?: SectionDescription;
       conditional: boolean;
-      /** The node has an `.enableIf` written as code, which the frame answers. */
+      /** The frame answers the node's `.enableIf`. */
       gated?: true;
       /** The group's heading carries a reset. */
       resettable?: true;
@@ -45,7 +50,7 @@ export type DescribedEntry =
       annotations: Annotations;
       section?: SectionDescription;
       conditional: boolean;
-      /** The node has an `.enableIf` written as code, which the frame answers. */
+      /** The frame answers the node's `.enableIf`. */
       gated?: true;
       validated: boolean;
       /** The node draws its own row with `.render`, which stays in the frame. */
@@ -153,23 +158,39 @@ function autoOf(options: NodeOptions): Pick<Extract<DescribedEntry, { branch: fa
   };
 }
 
-function describeShape(shape: ConfigShape): DescribedShape {
+function readsEncoding(condition: PrefCondition | undefined, at: string, { group, over }: ResolvedConfig): boolean {
+  if (!condition) return false;
+  return prefConditionPaths(prefConditionInGroup(condition, at)).some((path) => {
+    const leaves = prefLeavesHolding(prefSchemaHolding(group, path, over), path);
+    return Array.isArray(leaves) && leaves.some(({ leaf }) => prefIsEncoded(leaf));
+  });
+}
+
+function describeShape(shape: ConfigShape, resolved: ResolvedConfig, at = ''): DescribedShape {
   const out: DescribedShape = {};
   for (const [key, entry] of Object.entries(shape)) {
     const { section, showIf, enableIf } = entry.options;
     const sectionData = section === undefined ? undefined : dataOf(section, true);
+    const path = at === '' ? key : `${at}.${key}`;
+    const branch = isConfigBranch(entry);
+    const from = branch ? path : at;
+    const annotations = dataOf(entry.annotations, true) as Annotations;
+    const frameShow = readsEncoding(annotations.showIf, from, resolved);
+    const frameEnable = readsEncoding(annotations.enableIf, from, resolved);
+    if (frameShow) delete annotations.showIf;
+    if (frameEnable) delete annotations.enableIf;
     const common = {
-      annotations: dataOf(entry.annotations, true) as Annotations,
+      annotations,
       ...(sectionData === undefined ? {} : { section: sectionData as SectionDescription }),
-      conditional: showIf !== undefined,
-      ...(enableIf === undefined ? {} : { gated: true as const }),
+      conditional: showIf !== undefined || frameShow,
+      ...(enableIf !== undefined || frameEnable ? { gated: true as const } : {}),
     };
-    const described: DescribedEntry = isConfigBranch(entry)
+    const described: DescribedEntry = branch
       ? {
           branch: true,
           ...common,
           ...(entry.options.resettable ? { resettable: true as const } : {}),
-          children: describeShape(entry.children),
+          children: describeShape(entry.children, resolved, path),
         }
       : {
           branch: false,
@@ -189,7 +210,7 @@ function describeShape(shape: ConfigShape): DescribedShape {
 
 export function describeSchema(schema: ConfigSchema<unknown>): SchemaDescription {
   return {
-    nodes: describeShape(schema.nodes),
+    nodes: describeShape(schema.nodes, resolveConfigSchema(schema)),
     ...(schema.over === undefined ? {} : { over: dataOf(schema.over, true) as PrefGroup | PrefSection }),
     ...(schema.admitted === undefined ? {} : { admitted: [...schema.admitted] }),
   };
@@ -263,6 +284,7 @@ export function answerSchema(
   const errors: Record<string, string[]> = {};
   const record = config as Record<string, unknown>;
   const { group, over } = resolveConfigSchema(schema);
+  const holds = prefJudge(group, prefReader(group, record, over), undefined, over);
 
   const walk = (shape: ConfigShape, at: string, configAt: string, node: ResolvedGroup, parentShown: boolean): void => {
     for (const [key, entry] of Object.entries(shape)) {
@@ -271,7 +293,9 @@ export function answerSchema(
       const configPath = configAt === '' ? key : `${configAt}.${key}`;
       const shown = parentShown && isConfigNodeShown(entry, record, group, over, configPath);
       if (parentShown && !shown) hidden.push(path);
-      if (shown && entry.options.enableIf && !entry.options.enableIf(record)) disabled.push(path);
+      if (shown && ((child && !prefIsEnabled(child, holds)) || entry.options.enableIf?.(record) === false)) {
+        disabled.push(path);
+      }
       if (isConfigBranch(entry)) {
         if (child && 'children' in child) walk(entry.children, path, configPath, child, shown);
         continue;
