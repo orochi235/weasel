@@ -64,14 +64,14 @@ it('orders mixed number and version strings independently of input order', () =>
 it('keeps a transitive ordering across numbers and text', async () => {
   const affix = fc.constantFrom('', 'item ', '$', 'kg', '%');
   const value = fc.oneof(
-    fc.constantFrom('item', 'Item 2.9.0', '1.9.0', '1.10', '1.9'),
+    fc.constantFrom('item', 'Item 2.9.0', '1.9.0', '1.10', '1.9', 'item-2', 'item-10', '1.2K', '.5'),
     fc.tuple(affix, fc.integer({ min: -20, max: 20 }), fc.integer({ min: 0, max: 99 }), affix)
       .map(([prefix, whole, fraction, suffix]) => `${prefix}${whole}.${fraction}${suffix}`),
   );
   const compare = (a: string, b: string) => {
     if (a === b) return 0;
-    const [forward] = order([a, b]);
-    const [backward] = order([b, a]);
+    const [forward] = order([a, b], 'asc', 'de-DE');
+    const [backward] = order([b, a], 'asc', 'de-DE');
     return forward !== backward ? 0 : forward === a ? -1 : 1;
   };
   await fc.assert(fc.property(value, value, value, (a, b, c) => {
@@ -92,4 +92,10 @@ it('sorts default properties by their displayed text when they are neither numbe
   for (const id of ['active', 'kind']) {
     expect(sortedRows(input, [{ id, header: id }], { columnId: id, direction: 'asc' })).toEqual([input[1], input[0]]);
   }
+});
+
+it('sorts identifier digits, compact magnitudes, and imported decimals by value', () => {
+  expect(order(['item-10', 'item-2'])).toEqual(['item-2', 'item-10']);
+  expect(order(['1.2K', '950'])).toEqual(['950', '1.2K']);
+  expect(order(['1', '.5'], 'asc', 'de-DE')).toEqual(['.5', '1']);
 });
