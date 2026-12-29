@@ -29,3 +29,10 @@ describe('the nearest move on screen where some of the flat is behind the camera
     expect(moved(probes, got)).toBeLessThan(least + 1e-3);
   });
 });
+
+it('finds the visible end of a span whose unconstrained screen projection is clipped', () => {
+  const project = ([x, y, z]: Vec): Vec => z >= 0.1 ? [5 * x / z, 5 * y / z] : [NaN, NaN];
+  const f = { at: [1, 0, -1], dirs: [[1, 0, 1]] };
+  const move = screenMetric(project, [0, 0, 1]).nearInSpan(f, [[-1, 12]], f, [0, 0, 0], [[0, 0, 1]], 1e-6);
+  expect(move).toEqual([13, 0, 11]);
+});

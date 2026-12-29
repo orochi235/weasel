@@ -151,13 +151,11 @@ it('finds the part of a perspective guide that comes into reach toward the horiz
 });
 
 it('finds a visible part of a guide when both initial solves are clipped', () => {
-  for (const span of [undefined, [[-1, 12]] as const]) {
-    const guide = cand({ at: [1, 0, 0], dirs: [[1, 0, 1]] }, { reachPx: 8, span });
-    const result = resolveSnap(problem3([guide], {
-      input: full3, probes: [{ id: 'o', at: [0, 0, 1], role: 'origin' }], toScreen: perspective(5),
-    }));
-    expect(result.members).toEqual([guide]);
-  }
+  const guide = cand({ at: [1, 0, 0], dirs: [[1, 0, 1]] }, { reachPx: 8 });
+  const result = resolveSnap(problem3([guide], {
+    input: full3, probes: [{ id: 'o', at: [0, 0, 1], role: 'origin' }], toScreen: perspective(5),
+  }));
+  expect(result.members).toEqual([guide]);
 });
 
 it('combines a visible target with an invisible required probe', () => {
