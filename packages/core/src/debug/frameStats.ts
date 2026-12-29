@@ -17,7 +17,7 @@ export function frameStatsOf(runs: readonly TimedRun[], paintMs: number): FrameS
   for (const { spans, render } of runs) {
     drawCalls += render.drawCalls;
     spans.forEach((l, i) => {
-      layers.push({ id: l.id, drawCalls: render.spans[i]?.drawCalls ?? 0, ms: l.buildMs + (render.spans[i]?.ms ?? 0) });
+      layers.push({ id: l.id, drawCalls: render.spans[i]?.drawCalls ?? 0, ms: l.buildMs + (render.spans[i]?.ms ?? 0), ...(l.members ? { members: l.members } : {}) });
     });
   }
   return { paintMs, drawCalls, layers };

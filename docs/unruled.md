@@ -11718,3 +11718,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the ruling's direction): segment affordances and path-edit actions use the segment reach in screen
   pixels without device target scaling (core.affordances D15).
+
+## Layer group timing
+
+- 2026-12-29 (the ruling's direction): frame debugging shows each compositing run's total and its members' build
+  times. Dispatch time and draw calls belong to the run (core.debug D22).

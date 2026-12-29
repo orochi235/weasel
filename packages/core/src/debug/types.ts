@@ -153,6 +153,8 @@ export interface LayerFrameStats {
   drawCalls: number;
   /** CPU milliseconds: building the layer's commands plus dispatching them. */
   ms: number;
+  /** Member command-build costs when this row is a compositing group. */
+  members?: readonly { id: string; buildMs: number }[];
 }
 
 /** What one paint cost, for the frame panel. */

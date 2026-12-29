@@ -101,7 +101,10 @@ export function framePanelLines(history: readonly number[], frame: FrameStats | 
   ];
   if (frame) {
     rows.push(['paint', frame.drawCalls, frame.paintMs, 'ms']);
-    for (const l of frame.layers) rows.push([l.id, l.drawCalls, l.ms, 'ms']);
+    for (const l of frame.layers) {
+      rows.push([l.id, l.drawCalls, l.ms, 'ms']);
+      for (const member of l.members ?? []) rows.push(['  ' + member.id, null, member.buildMs, 'ms']);
+    }
   }
   let labelW = 0;
   for (const [label] of rows) labelW = Math.max(labelW, label.length);
