@@ -300,26 +300,6 @@ it('rejects an origin expressed as a class instance at each page entry point', (
   })).toThrow(/createScene.*origin/);
 });
 
-it('reserves later requested page IDs when substituting for an occupied ID', () => {
-  let next = 0;
-  const scene = createScene({
-    systemLayers: [{ id: 'l' }], generateId: () => `g${next++}` as NodeId,
-    initial: [{ id: 'a' as NodeId, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: undefined }],
-  });
-  const pages = [TWO.pages[0]!, { ...TWO.pages[1]!, id: 'g1' }];
-  createPageRun(scene, pages);
-  expect(scene.get('g1' as NodeId)?.page).toEqual({ name: 'Second' });
-});
-
-it('preserves a content ID that is also an initial logical page ID', () => {
-  const scene = createScene({
-    systemLayers: [{ id: 'l' }], pages: TWO,
-    initial: [{ id: 'a' as NodeId, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: undefined }],
-  });
-  expect(scene.get('a' as NodeId)?.kind).toBe('mark');
-  expect(placedPagesOf(scene).map((page) => page.id)).toEqual(['a', 'b']);
-});
-
 it('rejects page metadata that cannot round-trip through a snapshot', () => {
   const { scene } = setup();
   const pages = [{ ...TWO.pages[0]!, meta: [] as unknown as Record<string, unknown> }];

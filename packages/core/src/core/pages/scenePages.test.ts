@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { createScene } from '../scene/scene';
 import { useScene } from '../scene/useScene';
 import { asNodeId } from '../scene/types';
-import { pageIdOf, pageRunOf } from './pageNodes';
+import { pageIdOf, pageNodeOf, pageRunOf } from './pageNodes';
 import { resizePage } from './pageEdits';
 import { usePlacedPages } from './usePlacedPages';
 
@@ -57,11 +57,20 @@ describe('a scene made with its pages', () => {
     expect(scene.get(asNodeId('g0'))).toBeDefined();
   });
 
-  it('still refuses a page id an initial node also states', () => {
-    expect(() => createScene<null, 'ink', { x: number; y: number; width: number; height: number }>({
+  it('preserves an initial content ID shared with a logical page ID', () => {
+    let next = 0;
+    const scene = createScene<null, 'ink', { x: number; y: number; width: number; height: number }>({
       systemLayers: [{ id: 'ink' }],
-      pages: { pages: [{ id: 'p1', width: 100, height: 50 }] },
-      initial: [{ id: asNodeId('p1'), kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null }],
-    })).toThrow(/collision/);
+      pages: { pages: [{ id: 'p1', width: 100, height: 50 }, { id: 'g2', width: 100, height: 50 }] },
+      generateId: () => asNodeId(`g${next++}`),
+      initial: [
+        { id: asNodeId('p1'), kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null },
+        { id: asNodeId('g0'), kind: 'mark', layer: 'ink', pose: { x: 5, y: 5, width: 10, height: 10 }, data: null },
+      ],
+    });
+    expect(scene.get(asNodeId('p1'))?.kind).toBe('mark');
+    expect(scene.get(asNodeId('g0'))?.kind).toBe('mark');
+    expect(pageNodeOf(scene, 'p1')).toBe('g3');
+    expect(pageNodeOf(scene, 'g2')).toBe('g2');
   });
 });
