@@ -12,6 +12,7 @@ import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
 import { adoptChildList } from './childList';
+import { own } from './owned';
 import { slotIndex } from './treeOrder';
 import type { AddNodeSpec, Node, NodeId } from './types';
 import type { MutableNode } from './nodeTypes';
@@ -186,7 +187,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
   function retarget(id: NodeId, dependsOn: Node<TData, TLayer, TPose>['dependsOn']): void {
     const node = requireNode(id) as { dependsOn?: readonly NodeId[] | 'children' };
     if (dependsOn === undefined) delete node.dependsOn;
-    else node.dependsOn = dependsOn;
+    else node.dependsOn = own(dependsOn);
     dependents.add(id, dependsOn === undefined || dependsOn === 'children' ? [] : dependsOn);
     trackChildDerived(id, dependsOn);
     fieldWritten(id);
