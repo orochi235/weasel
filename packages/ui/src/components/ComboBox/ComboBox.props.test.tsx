@@ -68,6 +68,12 @@ describe('ComboBox and React Aria\'s own props', () => {
     const item = <ComboBoxItem id="a"><b>Alpha</b></ComboBoxItem>;
     void bare;
     void item;
+    // @ts-expect-error Select uses the same text requirement for rich options.
+    const select = <Select label="Part" options={[{ value: 'a', label: <b>Alpha</b> }]} />;
+    // @ts-expect-error Rich SelectItem children also need text for keyboard search.
+    const selectItem = <SelectItem id="a"><b>Alpha</b></SelectItem>;
+    void select;
+    void selectItem;
     const onSelectionChange = vi.fn();
     render(<ComboBox label="Part" options={[{ value: 'a', label: <b>Alpha</b>, textValue: 'Alpha' }, { value: 2, label: 2 }]} onSelectionChange={onSelectionChange} />);
     const input = screen.getByRole('combobox') as HTMLInputElement;

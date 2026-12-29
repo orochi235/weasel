@@ -23,7 +23,7 @@ export interface OverlayPoint {
 }
 
 /** The drag each point drawn offers, by its own element. */
-type OfferedDrags = Map<Element, { at: OverlayPoint; begin: ControlDrag['begin'] }>;
+type OfferedDrags = Map<Element, { at: OverlayPoint; hitRadius: number; begin: ControlDrag['begin'] }>;
 
 /** An overlay's one drag, over whichever of its points is pressed. */
 export interface OverlayDrags {
@@ -52,8 +52,8 @@ export function useOverlayDrags(): OverlayDrags {
         if (!offered.has(press.element)) return null;
         const svg = ref.current;
         const at = svg ? boxPoint(svg, press.at.x, press.at.y) : null;
-        const element = at ? nearestHandle(offered, at) : press.element;
-        return element ? offered.get(element)?.begin({ ...press, element }, ctx) ?? null : null;
+        const element = at ? nearestHandle(offered, at, press.element) : press.element;
+        return offered.get(element)?.begin({ ...press, element }, ctx) ?? null;
       },
     }];
     return { offered, drags };
@@ -63,11 +63,12 @@ export function useOverlayDrags(): OverlayDrags {
   return { ref, offered };
 }
 
-function nearestHandle(offered: OfferedDrags, p: OverlayPoint): Element | undefined {
-  let chosen: Element | undefined;
+function nearestHandle(offered: OfferedDrags, p: OverlayPoint, pressed: Element): Element {
+  let chosen = pressed;
   let best = Infinity;
-  for (const [element, { at }] of offered) {
+  for (const [element, { at, hitRadius }] of offered) {
     const distance = Math.hypot(p.x - at.x, p.y - at.y);
+    if (element !== pressed && distance > hitRadius) continue;
     // Read from the point's own root: inside a shadow root the document's active element is the host.
     const focused = (element.getRootNode() as Document | ShadowRoot).activeElement;
     if (distance < best || (distance === best && chosen !== focused)) {
@@ -146,6 +147,7 @@ export function DragPoint<V, P>({
 }): ReactElement {
   const overlay = useContext(OverlayContext);
   const hold = overlay?.hold;
+  const strokeWidth = variant === 'control' ? 1.5 : 2;
   const circle = useRef<SVGCircleElement | null>(null);
   const live = useLatest({ at, place });
   const begin = ({ element, at: down, event }: ControlPress) => {
@@ -183,7 +185,7 @@ export function DragPoint<V, P>({
   useLayoutEffect(() => {
     const element = circle.current;
     if (!element || !overlay) return;
-    overlay.offered.set(element, { at, begin });
+    overlay.offered.set(element, { at, hitRadius: radius + strokeWidth / 2, begin });
     return () => { overlay.offered.delete(element); };
   });
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
@@ -213,6 +215,7 @@ export function DragPoint<V, P>({
       cx={at.x}
       cy={at.y}
       r={radius}
+      strokeWidth={strokeWidth}
       // Not `slider`: the handle carries a 2-D position, not one value, so
       // it has no `aria-valuenow` to honor the role's contract with.
       role="button"

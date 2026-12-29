@@ -136,6 +136,18 @@ describe('GradientStops edits', () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
+  it('ends a stop press before it can drag a new owner', () => {
+    const change = vi.fn();
+    const { rerender } = renderWithIcons(<GradientEditor value={RAMP} owner="first" onChange={change} />);
+    const thumb = screen.getByRole('slider', { name: 'Gradient stop 1' });
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    fireEvent.pointerDown(thumb, { clientX: 0, clientY: 12, button: 0, pointerId: 1 });
+    rerender(<GradientEditor value={RAMP} owner="second" onChange={change} />);
+    fireEvent.pointerMove(document, { clientX: 60, clientY: 12, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: 60, clientY: 12, pointerId: 1 });
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it('ends a stop drag when a different owner supplies a replacement at the same index', () => {
     const previous = vi.fn();
     const canceled = vi.fn();

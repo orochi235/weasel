@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { colorRampKey, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
+import { colorRampKey, isGradientPaint, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { useStableByContent } from '@weasel-js/react';
-import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOffsets, stopOrder, useStopSelection } from './useStopSelection';
@@ -10,10 +9,10 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { useControlEdits } from '../../useControlEdits';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
-import { finishColorPicksWithin } from '../ColorField/usePickerClose';
+import { useColorPickBoundary } from '../ColorField/useColorPickBoundary';
 import { stopTrack } from './stopTrack';
-import { addedStopColor } from './stopColors';
-import { STOPS, stopPart } from './stopParts';
+import { addedStopColor, readableStopColor } from './stopColors';
+import { stopPart } from './stopParts';
 import { useTrackEdit, type StopThumb } from './useTrackEdit';
 
 /** Fewer than two stops is not a gradient any renderer can ramp between. */
@@ -29,7 +28,7 @@ function StopFace({ color, selected, dragged }: { color: string; selected: boole
       data-stop=""
       data-selected={selected ? '' : undefined}
       data-dragged={dragged ? '' : undefined}
-      style={{ '--stop': color } as CSSProperties}
+      style={{ '--stop': readableStopColor(color) } as CSSProperties}
     />
   );
 }
@@ -41,7 +40,6 @@ function stopThumbs(
   return stops.map((stop, index) => ({
     value: offsets[index]!,
     stop: index,
-    color: stop.color,
     label: String(order.indexOf(index) + 1),
     valueText: position.format(offsets[index]!),
     shape: { render: ({ active }) => <StopFace color={stop.color} selected={index === selected} dragged={active} /> },
@@ -61,7 +59,7 @@ export interface GradientStopsProps {
   /** A read-only scope holds the editor: the stops' own controls refuse their edits, and nothing is removed. */
   readOnly?: boolean;
   onInput?: (next: Paint) => void;
-  onChange: (next: Paint) => void;
+  onChange: (next: Paint) => Paint | null | void;
   onCancel?: () => void;
 }
 
@@ -73,13 +71,12 @@ export interface GradientStopsProps {
 export function GradientStops(props: GradientStopsProps): ReactElement {
   const { spaceBar } = props;
   const positionInput = useRef<HTMLInputElement>(null);
-  const beforeInsert = useRef<{ value: GradientPaint } | null>(null);
+  const picks = useColorPickBoundary<Paint, Paint | null>(props.onChange);
   const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, {
     onInput: props.onInput,
     onChange: (next) => {
-      if (beforeInsert.current) beforeInsert.current.value = next;
       focusNext.committed(next.stops);
-      props.onChange(next);
+      picks.onChange(next);
     },
     onCancel: props.onCancel,
   }, { refuses: props.disabled || props.readOnly, owner: props.owner });
@@ -88,12 +85,16 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const order = stopOrder(stops);
   const locale = useFieldLocale();
   const position = useMemo(() => new Intl.NumberFormat(locale, POSITION_FORMAT), [locale]);
-  const { selected, select, afterRemoval } = useStopSelection(stops, props.selectedStop, props.onSelectionChange);
+  const reported = useRef<number | undefined>(undefined);
+  const { selected, select, afterRemoval } = useStopSelection(stops, props.selectedStop, props.onSelectionChange && ((index) => {
+    reported.current = index;
+    props.onSelectionChange?.(index);
+  }));
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = picks.root;
   const trackRef = useRef<HTMLDivElement | null>(null);
   const handleEls = (): HTMLElement[] => trackHandles(trackRef.current);
-  const { focusNext, landing } = useHandleLanding(stops, rootRef, handleEls, select);
+  const { focusNext, landing } = useHandleLanding(stops, rootRef, handleEls, select, props.selectedStop, reported);
 
   // A press on the track or on the opacity has the gradient from the moment it lands, before its drag has moved anything.
   // A typed position is left out: the press that takes its focus is what commits it.
@@ -116,21 +117,17 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     focusNext.during({ from: props.value.stops, index: next, how: { focus, report: lost }, removed: index }, commit);
   }
 
-  const settlePending = (base: { value: GradientPaint }): void => settleOpenEdits(rootRef.current, positionInput.current, beforeInsert, base);
-  const canInsert = (): boolean => {
-    if (pressed()) return false;
-    if (edits.active) settlePending({ value });
-    return !edits.active;
-  };
+  function prepareInsertion(at: number): StopThumb | null {
+    if (pressed()) return null;
+    const base = picks.finish(props.value, () => positionInput.current?.blur());
+    if (edits.active || !isGradientPaint(base)) return null;
+    return { value: at, stop: -1, base };
+  }
 
-  function insert(at: number): void {
-    if (pressed()) return;
-    const base = { value };
-    settlePending(base);
-    if (edits.active) return;
-    const from = base.value.stops;
-    const next = [...from, { offset: at, color: addedStopColor(base.value, at) }];
-    focusNext.during({ from: props.value.stops, index: from.length, how: { focus: true, report: false } }, () => edits.step(next, STOPS));
+  function insert(at: number, base: GradientPaint): void {
+    const from = base.stops;
+    const next = { ...base, stops: [...from, { offset: at, color: addedStopColor(base, at) }] };
+    focusNext.during({ from, index: from.length, how: { focus: true, report: false } }, () => edits.step(next));
   }
 
   const remove = (index: number, refocus: boolean): void => {
@@ -154,14 +151,12 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         thumbs={thumbs}
         track={track}
         removable={removable}
-        canInsert={canInsert}
+        prepareInsertion={prepareInsertion}
         remove={(index) => remove(index, true)}
       />
 
-      {/* Keyed by the owner and the stop, so a selection or owner change mid-edit unmounts the fields, canceling their edit,
-          a typed position's draft with it, on the stop it began on. */}
       {stops.length > 0 && <StopEditor
-        key={compositeKey([identityKeyOf(props.owner), selected])}
+        key={selected}
         positionInput={positionInput}
         position={position}
         positionKeysHeld={() => pressed() !== null}
@@ -169,10 +164,14 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
         place={order.indexOf(selected) + 1}
         count={stops.length}
         removable={removable}
-        onAdd={order.length < 2 || props.disabled || props.readOnly ? undefined : () => {
+        onAdd={props.disabled || props.readOnly ? undefined : () => {
           const place = order.indexOf(selected);
           const neighbor = order[place + 1] ?? order[place - 1];
-          insert((offsets[selected]! + offsets[neighbor]!) / 2);
+          const offset = offsets[selected]!;
+          const other = neighbor === undefined ? (offset >= 1 ? 0 : 1) : offsets[neighbor]!;
+          const midpoint = (offset + other) / 2;
+          const added = prepareInsertion(neighbor === undefined ? Math.max(0, Math.min(1, midpoint)) : midpoint);
+          if (added?.base) insert(added.value, added.base);
         }}
         onColorInput={color.onInput}
         onColorChange={color.onChange}
@@ -194,6 +193,8 @@ function useHandleLanding(
   root: RefObject<HTMLDivElement | null>,
   handles: () => HTMLElement[],
   select: (index: number, report?: boolean) => void,
+  controlled: number | undefined,
+  reported: RefObject<number | undefined>,
 ) {
   const landing = useRef(false);
   const focusNext = useFocusAfterCommit(stops, root, (index, how) => {
@@ -201,21 +202,8 @@ function useHandleLanding(
     if (!how.focus) return;
     landing.current = true;
     try { handles()[index]?.focus(); } finally { landing.current = false; }
-  });
+  }, controlled, reported);
   return { focusNext, landing };
-}
-
-/** Commits what is still open before a stop is added, each commit landing in `base` through `into`: a color pick in a
- *  picker that stays up beside the page, and a typed position, which blurring its field commits. */
-function settleOpenEdits(
-  root: HTMLElement | null, positionInput: HTMLInputElement | null,
-  into: RefObject<{ value: GradientPaint } | null>, base: { value: GradientPaint },
-): void {
-  into.current = base;
-  try {
-    finishColorPicksWithin(root);
-    positionInput?.blur();
-  } finally { into.current = null; }
 }
 
 function trackHandles(track: HTMLElement | null): HTMLElement[] {
@@ -223,7 +211,7 @@ function trackHandles(track: HTMLElement | null): HTMLElement[] {
 }
 
 function GradientStopTrack({
-  rootRef, trackRef, ramp, thumbs, track, removable, canInsert, remove,
+  rootRef, trackRef, ramp, thumbs, track, removable, prepareInsertion, remove,
 }: {
   rootRef: RefObject<HTMLDivElement | null>;
   trackRef: RefObject<HTMLDivElement | null>;
@@ -231,7 +219,7 @@ function GradientStopTrack({
   thumbs: StopThumb[];
   track: ReturnType<typeof useTrackEdit>;
   removable: boolean;
-  canInsert: () => boolean;
+  prepareInsertion: (at: number) => StopThumb | null;
   remove: (index: number) => void;
 }): ReactElement {
   const drawn = useStableByContent({ ramp, key: colorRampKey(ramp) }, (a, b) => a.key === b.key);
@@ -274,7 +262,7 @@ function GradientStopTrack({
         onInput={track.onInput}
         onChange={track.onChange}
         onCancel={track.onCancel}
-        onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: addedStopColor(ramp, at) } : null}
+        onAddThumb={prepareInsertion}
         onRemoveThumb={() => removable}
         renderTrack={renderTrack}
       />

@@ -17,9 +17,3 @@ export function stopPart<K extends 'offset' | 'color'>(
     }),
   };
 }
-
-/** The whole list of stops, as an edit's part, for an edit that adds one. */
-export const STOPS: EditPart<GradientPaint, GradStop[]> = {
-  read: (paint) => [...paint.stops],
-  write: (paint, stops) => ({ ...paint, stops }),
-};

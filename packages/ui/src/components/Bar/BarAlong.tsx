@@ -1,3 +1,4 @@
+import { BarFoldFocus } from './BarFoldFocus';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
@@ -160,7 +161,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       <RunBand row={along} run={run} />
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={b.status}>{keys.announcement}</span>}
       <DockBarContext.Provider value={null}>
-        <RunScope fresh>{props.fit ? <FitScope value={fit}>{runItems}</FitScope> : runItems}</RunScope>
+        <BarFoldFocus root={rootRef} fold={fold} menuLayer={cells.layer}><RunScope fresh>{props.fit ? <FitScope value={fit}>{runItems}</FitScope> : runItems}</RunScope></BarFoldFocus>
       </DockBarContext.Provider>
       <RunEnds row={along} run={run} />
     </Root>

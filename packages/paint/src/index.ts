@@ -110,7 +110,7 @@ export {
 export type { HexForm } from './color';
 export { parsesAsColor } from './cssColor';
 export { chromaAt, type ChromaCurve, type ChromaCurvePoint } from './chromaCurve';
-export { colorRamp, colorRampKey, colorSampler, placedStops, rampBlend, rampColor, sampleColorRamp, type ColorRamp, type ColorRampOptions } from './ramp';
+export { colorRamp, colorRampKey, colorSampler, placedStopOffsets, placedStops, rampBlend, rampColor, sampleColorRamp, type ColorRamp, type ColorRampOptions } from './ramp';
 export { isEase, plainEase } from './ease';
 export { colorRampCss } from './rampCss';
 export { rampBreaks, rampSamples, type RampSample } from './rampSamples';

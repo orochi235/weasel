@@ -219,6 +219,21 @@ describe('GradientEditor', () => {
       expect(onChange.mock.calls[0][0]).toMatchObject({ kind: 'linear-gradient', stops: [{ offset: 0, color: '#ff0000ff' }, { offset: 1 }] });
     });
 
+    it.each([
+      [LINEAR, 'Stop 1', 'Mesh'],
+      [seedMeshPatch('#ff0000ff') as unknown as Paint, 'Patch 1 corner 1', 'Linear'],
+    ] as const)('stops a switch after the color pick clears a $kind paint', (value, label, kind) => {
+      for (const name of ['OKLab', kind]) {
+        const onChange = vi.fn(() => null);
+        const { unmount } = renderWithIcons(<GradientEditor value={value} onChange={onChange} />);
+        fireEvent.input(screen.getByLabelText(label), { target: { value: '#123456' } });
+        fireEvent.click(screen.getByRole('radio', { name }));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange.mock.calls[0]).toEqual([expect.objectContaining({ kind: value.kind })]);
+        unmount();
+      }
+    });
+
     it("mounts a registered mesh Editor in place of the kit's, under the same space switch", () => {
       const dispose = registerPaintKind({
         ...getPaintKind('mesh-gradient')!,

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { act, screen, fireEvent, within } from '@testing-library/react';
-import type { GradientPaint, Paint } from '@weasel-js/paint';
+import { isGradientPaint, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { stubRect } from '../Slider/testing/stubRect';
 import { GradientEditor } from './GradientEditor';
+import { PaintInput } from '../PaintInput';
 import { renderWithIcons } from '../../testing/withIcons';
 
 const THREE: GradientPaint = {
@@ -59,6 +60,59 @@ describe('GradientEditor selection', () => {
     expect(screen.getByRole('group', { name: 'Stop 1 of 3' })).toBeInTheDocument();
   });
 
+  it('drops a pending addition when the owner changes', () => {
+    const commit = vi.fn<(next: Paint) => void>();
+    const picks = vi.fn();
+    const editor = (owner: string, value: Paint) => (
+      <GradientEditor owner={owner} value={value} onChange={commit} onSelectionChange={picks} />
+    );
+    const { rerender } = renderWithIcons(editor('first', THREE));
+    pressTrackAt(50);
+    rerender(editor('second', commit.mock.calls[0][0]));
+    expect(picks).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Stop 1 of 4' })).toBeInTheDocument();
+  });
+
+  it.each([true, false])('focuses the added stop after rounding offsets (sorted: %s)', (sorted) => {
+    const initial = { ...THREE, stops: [{ offset: 0, color: 'red' }, { offset: 0.608, color: 'red' }] };
+    const commit = vi.fn<(next: Paint) => void>();
+    const editor = (value: Paint) => <GradientEditor value={value} onChange={commit} />;
+    const { rerender } = renderWithIcons(editor(initial));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+    const next = commit.mock.calls[0][0] as GradientPaint;
+    const stops = next.stops.map(({ offset }) => ({ offset: Math.round(offset * 100) / 100, color: '#ff0000' }));
+    if (sorted) stops.sort((a, b) => a.offset - b.offset);
+    rerender(editor({ ...next, stops }));
+    expect(handle(2)).toHaveFocus();
+    expect(handle(2)).toHaveAttribute('aria-valuenow', '0.3');
+  });
+
+  it('focuses the added stop when the owner only canonicalizes colors', () => {
+    const initial = { ...THREE, stops: [{ offset: 0, color: 'red' }, { offset: 1, color: 'red' }] };
+    const commit = vi.fn<(next: Paint) => void>();
+    const editor = (value: Paint) => <GradientEditor value={value} onChange={commit} />;
+    const { rerender } = renderWithIcons(editor(initial));
+    pressTrackAt(50);
+    const next = commit.mock.calls[0][0] as GradientPaint;
+    rerender(editor({ ...next, stops: next.stops.map((stop) => ({ ...stop, color: '#ff0000' })) }));
+    expect(handle(2)).toHaveFocus();
+  });
+
+  it.each([true, false])('preserves a newer controlled selection through removal (same render: %s)', (together) => {
+    const picks = vi.fn();
+    const commit = vi.fn<(next: Paint) => void>();
+    const editor = (value: Paint, selectedStop: number) => (
+      <GradientEditor value={value} selectedStop={selectedStop} onChange={commit} onSelectionChange={picks} />
+    );
+    const { rerender } = renderWithIcons(editor(THREE, together ? 0 : 1));
+    fireEvent.contextMenu(handle(1));
+    const next = commit.mock.calls[0][0];
+    if (!together) rerender(editor(THREE, 2));
+    rerender(editor(next, together ? 1 : 2));
+    expect(picks.mock.calls).toEqual(together ? [] : [[1]]);
+    expect(handle(1)).not.toHaveFocus();
+  });
+
   it('reports the stop an add selects once', () => {
     const picks = vi.fn();
     renderWithIcons(<Owned initial={THREE} picks={picks} />);
@@ -78,6 +132,19 @@ describe('GradientEditor selection', () => {
     expect(handle(1)).toHaveAttribute('aria-valuenow', '0.2');
     expect(handle(2)).toHaveAttribute('aria-valuenow', '0.375');
     expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('inserts into the paint the owner applied when it finished an open pick', () => {
+    const commit = vi.fn((next: Paint | null) => {
+      if (!isGradientPaint(next) || next.stops.length !== 3) return next;
+      return { ...next, stops: [{ ...next.stops[0], color: '#abcdef' }, ...next.stops.slice(1)] };
+    });
+    renderWithIcons(<PaintInput value={THREE} onChange={commit} />);
+    fireEvent.input(screen.getByLabelText('Stop 1'), { target: { value: '#123456' } });
+    pressTrackAt(75);
+    expect(commit.mock.calls[1]?.[0]).toMatchObject({
+      stops: [{ offset: 0, color: '#abcdef' }, THREE.stops[1], THREE.stops[2], { offset: 0.375 }],
+    });
   });
 
   it('finishes an open color pick and adds a stop on a press on bare track', () => {
@@ -176,7 +243,7 @@ describe('GradientEditor selection', () => {
   it('lands an addition a late caller applies a render after the typed position committed before it', () => {
     const commits: GradientPaint[] = [];
     const editor = (value: GradientPaint) => (
-      <GradientEditor value={value} onChange={(next) => commits.push(next as GradientPaint)} />
+      <GradientEditor value={value} onChange={(next) => { commits.push(next as GradientPaint); }} />
     );
     const { rerender } = renderWithIcons(editor(THREE));
     const position = screen.getByLabelText('Stop 1 position');
@@ -247,7 +314,7 @@ describe('GradientEditor selection', () => {
   it('keeps a delayed removal tied to its own commit after an intervening arrow edit', () => {
     const commits: GradientPaint[] = [];
     const editor = (value: GradientPaint) => (
-      <GradientEditor value={value} onChange={(next) => commits.push(next as GradientPaint)} />
+      <GradientEditor value={value} onChange={(next) => { commits.push(next as GradientPaint); }} />
     );
     const { rerender } = renderWithIcons(editor(THREE));
     act(() => handle(3).focus());

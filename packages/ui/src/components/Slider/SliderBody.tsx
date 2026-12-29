@@ -157,7 +157,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} thumbAt={(i) => thumbEls.current[i] ?? null} place={geometry.place} />
+          <ReadoutsAlong run={run} band={bandRef} readouts={readouts} stopLabels={stopLabelsRef} thumbAt={(i) => thumbEls.current[i] ?? null} place={geometry.place} />
         )}
       </div>,
     );

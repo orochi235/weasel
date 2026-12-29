@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, useCommittedElement, useLatest } from '@weasel-js/react';
-import { compositeKey } from '@weasel-js/registry';
 import { hasLayoutBox } from '../Slider/useBoxes';
 import { contentLength, gapPx, laidOut, layoutLength } from '../Along/layoutWidth';
 import { rewatch, type Watch } from '../Along/useItemLengths';
@@ -71,14 +70,18 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   const ownMenu = useState(false);
   const fold = useBarFold(items, { on, step, hold: options.hold, menu: options.menu ?? ownMenu }, measured ?? NOTHING);
   const keys = useLatest(items.map((item) => item.key));
-  const drawn = compositeKey([...items, ...fold.line, ...fold.lane].map((item) => item.key));
   // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
   const el = useCommittedElement(bar);
 
   const atFull = useLatest(step === 0);
   // One observer for the bar's life, pointed at what is drawn after each change: a new observer made while a fit scope
   // steps inside a resize notice would report the bar itself again in the same frame, a ResizeObserver loop.
-  const watching = useRef<{ watch: Watch | null; measure: () => void } | null>(null);
+  const watching = useRef<{
+    watch: Watch | null;
+    measure: () => void;
+    drawn: Set<Element>;
+    layout?: { settled: boolean; lead: boolean; step: number };
+  } | null>(null);
   useLayoutEffect(() => {
     if (!on || el === null) return;
     const measure = (): void => {
@@ -88,7 +91,7 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
       setLast((prev) => merged(prev?.vertical === vertical ? prev : null, read, keys.current, atFull.current));
     };
     const watch = typeof ResizeObserver === 'undefined' ? null : { observer: new ResizeObserver(measure), watched: new Set<Element>() };
-    watching.current = { watch, measure };
+    watching.current = { watch, measure, drawn: new Set() };
     const unstyled = watchStyled(el, measure);
     return () => {
       watch?.observer.disconnect();
@@ -101,9 +104,17 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   useLayoutEffect(() => {
     const now = watching.current;
     if (now === null || el === null) return;
-    if (now.watch !== null) rewatch(now.watch, [el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)]);
-    now.measure();
-  }, [on, el, drawn, fold.settled, vertical, lead, step]);
+    const drawn = [el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)];
+    const changed = now.watch
+      ? rewatch(now.watch, drawn)
+      : drawn.length !== now.drawn.size || drawn.some((child) => !now.drawn.has(child));
+    if (!now.watch && changed) now.drawn = new Set(drawn);
+    const before = now.layout;
+    if (changed || before?.settled !== fold.settled || before.lead !== lead || before.step !== step) {
+      now.layout = { settled: fold.settled, lead, step };
+      now.measure();
+    }
+  });
 
   if (!on || measured === null) return { ...fold, bar, natural: undefined, least: undefined, sizes: undefined };
   const { sizes, full, more, room, lead: ahead, frame } = measured;

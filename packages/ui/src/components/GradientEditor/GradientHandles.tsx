@@ -183,7 +183,9 @@ function renderForKind(
         axis={unit(center, turn)}
         edits={edits}
         part={CONIC_ANGLE}
-        place={(p, from, last) => preserveAt(p, from, tipAt(from), () => angleAt(toLocal(p), value.center, from, last))}
+        place={(p, from, last) => preserveAt(
+          p, angleOnTurn(from, last), tipAt(from), () => angleAt(toLocal(p), value.center, last),
+        )}
       />
     </>
   );
@@ -193,13 +195,16 @@ function preserveAt<P>(p: Point, from: P, projected: Point, place: () => P, vali
   return valid && p.x === projected.x && p.y === projected.y ? from : place();
 }
 
-/** The angle from `center` to `p`, on the turn nearest `from`. At the center itself, which has no direction, the arm keeps
- *  `last`, the angle the drag had reached. */
-function angleAt(p: Point, center: Point, from: number, last: number): number {
+/** The angle on the turn nearest the last reading. The center has no direction and keeps the last reading. */
+function angleAt(p: Point, center: Point, last: number): number {
   if (p.x === center.x && p.y === center.y) return last;
-  const angle = Math.atan2(p.y - center.y, p.x - center.x);
+  return angleOnTurn(Math.atan2(p.y - center.y, p.x - center.x), last);
+}
+
+function angleOnTurn(angle: number, last: number): number {
   const turn = 2 * Math.PI;
-  return angle + Math.round((from - angle) / turn) * turn;
+  const turns = Math.round((last - angle) / turn);
+  return turns === 0 ? angle : angle + turns * turn;
 }
 
 function separateEndpoint(

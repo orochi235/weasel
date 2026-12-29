@@ -35,9 +35,11 @@ describe.each(HOSTS)('a %s bar', (_, host) => {
   const draw = (cells: ReactNode) => host((orientation) => <Bar label="Tools" overflow="menu" {...(orientation ? { orientation } : {})}>{cells}</Bar>);
 
   it('takes a folded cell back once its content is short enough for the line', async () => {
-    const { rerender } = renderWithIcons(draw([box('a', 50), box('b', 50), box('c', 220)]));
+    const { container } = renderWithIcons(draw([box('a', 50), box('b', 50), box('c', 220)]));
     await expect.poll(onLine).toEqual(['a', 'b', 'More']);
-    rerender(draw([box('a', 50), box('b', 50), box('c', 50)]));
+    const cell = container.querySelector<HTMLElement>('[data-bar-lane] button')!;
+    cell.style.width = '50px';
+    cell.style.height = '50px';
     await expect.poll(onLine).toEqual(['a', 'b', 'c']);
   });
 
@@ -55,6 +57,21 @@ describe.each(HOSTS)('a %s bar', (_, host) => {
     expect(input).toHaveValue('half');
     expect(document.querySelector('[data-bar-lane]')).toBeNull();
   });
+});
+
+it('moves focus to More and back to the returned control as the bar resizes', async () => {
+  const { container } = renderWithIcons(
+    <div style={{ width: LINE }}><Bar label="Tools" overflow="menu">{[box('a', 50), box('b', 50), box('c', 50)]}</Bar></div>,
+  );
+  const host = container.firstElementChild as HTMLElement;
+  await expect.poll(onLine).toEqual(['a', 'b', 'c']);
+  const last = screen.getByRole('button', { name: 'c' });
+  last.focus();
+  host.style.width = '145px';
+  await expect.poll(() => document.activeElement?.getAttribute('aria-label')).toBe('More');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  host.style.width = `${LINE}px`;
+  await expect.poll(() => document.activeElement).toBe(last);
 });
 
 it('gives its lane no room and nothing to reach', async () => {

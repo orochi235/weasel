@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { placedStops, type GradStop } from '@weasel-js/paint';
+import { placedStopOffsets, type GradStop } from '@weasel-js/paint';
 
 /** Where each stop sits along the gradient: its own offset, or for one that is not finite, the place the gradient
  *  draws it at, spread evenly as CSS spreads it. A stored offset is never moved otherwise, out of order or past 0..1. */
 export function stopOffsets(stops: readonly GradStop[]): number[] {
   if (stops.every((stop) => Number.isFinite(stop.offset))) return stops.map((stop) => stop.offset);
-  const placed = placedStops(stops);
-  return stops.map((stop, i) => (Number.isFinite(stop.offset) ? stop.offset : placed[i]!.offset));
+  return placedStopOffsets(stops);
 }
 
 /** Stop indexes in the order the stops sit along the gradient; stops at one place keep their stored order. */

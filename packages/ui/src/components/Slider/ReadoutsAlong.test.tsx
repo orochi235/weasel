@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
+import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
 import { ReadoutsAlong } from './ReadoutsAlong';
 
 afterEach(() => {
@@ -22,6 +23,10 @@ function layOut(width: () => number): void {
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return Number.parseFloat(this.style.top) || 0; });
 }
 
+const line = trackRun(lineShape({ x: 0, y: 50 }, { x: 100, y: 50 }));
+const ring = trackRun(arcShape({ center: { x: 100, y: 300 }, radius: 100, start: 0, end: 0 }));
+const band = { current: null };
+
 const drops = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-readout]')].map((el) => el.style.getPropertyValue('--drop'));
 
 it('restacks its rows when a readout changes size after layout, as a font load makes it', () => {
@@ -34,7 +39,7 @@ it('restacks its rows when a readout changes size after layout, as a font load m
   let width = 10;
   layOut(() => width);
   const { container } = render(
-    <ReadoutsAlong readouts={[{ key: '1', fraction: 0.4, content: 'a' }, { key: '2', fraction: 0.6, content: 'b' }]} place={(g) => ({ left: `${g * 100}px`, top: '50px' })} />,
+    <ReadoutsAlong run={line} band={band} readouts={[{ key: '1', fraction: 0.4, content: 'a' }, { key: '2', fraction: 0.6, content: 'b' }]} place={(g) => ({ left: `${g * 100}px`, top: '50px' })} />,
   );
   expect(drops(container)).toEqual(['0px', '0px']);
   width = 30;
@@ -45,7 +50,7 @@ it('restacks its rows when a readout changes size after layout, as a font load m
 it('steps apart the readouts at the two ends of a ring, which render at one spot', () => {
   layOut(() => 20);
   const { container } = render(
-    <ReadoutsAlong readouts={[{ key: '3', fraction: 0, content: 'a' }, { key: '4', fraction: 1, content: 'b' }]} place={() => ({ left: '100px', top: '200px' })} />,
+    <ReadoutsAlong run={ring} band={band} readouts={[{ key: '3', fraction: 0, content: 'a' }, { key: '4', fraction: 1, content: 'b' }]} place={() => ({ left: '100px', top: '200px' })} />,
   );
   expect(drops(container)).toEqual(['0px', '16px']);
 });
@@ -55,6 +60,8 @@ it('stacks the readouts it can measure when another is empty', () => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.textContent ? 20 : 0; });
   const { container } = render(
     <ReadoutsAlong
+      run={ring}
+      band={band}
       readouts={[{ key: '5', fraction: 0, content: 'a' }, { key: '6', fraction: 0, content: null }, { key: '7', fraction: 1, content: 'b' }]}
       place={() => ({ left: '100px', top: '200px' })}
     />,
