@@ -61,6 +61,22 @@ function relativePowers(s: Seg, o: Point): Point[] {
   return powers;
 }
 
+function endpointTangent(s: Seg, t: 0 | 1): Point | null {
+  const end = t === 0 ? s[0]! : s[s.length - 1]!;
+  for (let i = 1; i < s.length; i++) {
+    const handle = s[t === 0 ? i : s.length - 1 - i]!;
+    if (Math.fround(handle.x) !== Math.fround(end.x) || Math.fround(handle.y) !== Math.fround(end.y)) {
+      return { x: handle.x - end.x, y: handle.y - end.y };
+    }
+  }
+  return null;
+}
+
+function endpointContact(s: Seg, o: Point, t: 0 | 1): { at: Point; along: Point | null } {
+  const end = t === 0 ? s[0]! : s[s.length - 1]!;
+  return { at: { x: end.x - o.x, y: end.y - o.y }, along: endpointTangent(s, t) };
+}
+
 /** A derivative this small beside the segment's own is none: a cusp stored in float32 misses zero by a tenth of it. */
 const STILL = 1e-6;
 
@@ -107,9 +123,11 @@ function contactRoots(s: Seg, o: Point, product: (a: Point, b: Point) => number)
   const out: number[] = [];
   for (const root of polynomialRoots01(coefficients)) {
     let t = root;
-    if (limitingTangent(powers, t, still).order > 1) {
-      t = stillest(powers, t);
-      const { at, along } = limitingTangent(powers, t, still);
+    const stationary = t > 0 && t < 1 && limitingTangent(powers, t, still).order > 1;
+    if (stationary) t = stillest(powers, t);
+    if (t === 0 || t === 1 || stationary) {
+      const contact = t === 0 || t === 1 ? endpointContact(s, o, t) : limitingTangent(powers, t, still);
+      const { at, along } = contact;
       if (!along || Math.abs(product(at, along)) > STILL * Math.hypot(at.x, at.y) * Math.hypot(along.x, along.y)) continue;
     }
     if (out.length === 0 || t !== out[out.length - 1]) out.push(t === 0 ? 0 : t);

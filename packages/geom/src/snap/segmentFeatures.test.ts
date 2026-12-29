@@ -51,3 +51,10 @@ describe('a point where the curve stands still', () => {
     });
   }
 });
+
+test('finds contacts along short nonzero endpoint handles', () => {
+  const seg = [{ x: 0, y: 0 }, { x: 0.00001, y: 0 }, { x: 0.00002, y: 50 }, { x: 0.00003, y: 100 }];
+  expect(tangentTsFrom(seg, { x: -20, y: 0 })).toContain(0);
+  expect(tangentTsFrom([...seg].reverse(), { x: -20, y: 0 })).toContain(1);
+  expect(perpendicularTsFrom(seg, { x: 0, y: 20 })).toContain(0);
+});
