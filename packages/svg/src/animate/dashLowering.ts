@@ -134,10 +134,12 @@ interface Span {
 
 function spanOf(edges: EdgeKeys, rest: TrimEdges, from: number, to: number): Span {
   const into: { keyed: boolean; easing: ClipKey['easing'] }[] = [];
-  edges.forEach((keys, k) => {
-    if (!keys || sideAt(keys, rest[k], from).after === sideAt(keys, rest[k], to).before) return;
-    const end = keys[firstFrom(keys, to)];
-    if (end) into.push({ keyed: keys[firstFrom(keys, from)]?.t === from && end.t === to, easing: end.easing });
+  edges.forEach((keys) => {
+    if (!keys) return;
+    const i = firstFrom(keys, to);
+    const [first, end] = [keys[i - 1], keys[i]];
+    if (!first || !end || first.value === end.value) return;
+    into.push({ keyed: first.t === from && end.t === to, easing: end.easing });
   });
   const straight = into.every((e) => isLinear(e.easing));
   const length = (u: number): number => {

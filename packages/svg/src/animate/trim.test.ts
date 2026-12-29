@@ -30,6 +30,15 @@ describe('dashTracksOf', () => {
     expect([...trimmed]).toEqual(['a']);
   });
 
+  it('keeps an excursion between equal values at the other edge’s key times', () => {
+    const { clip } = dashTracksOf(clipOf({
+      'a.trim.start': [{ t: 250, value: 0.1 }, { t: 500, value: 0.1 }],
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5, easing: { bezier: [1 / 3, 4, 2 / 3, 1 / 3] } }],
+    }));
+    const dash = keysOf(clip, 'a.stroke-dasharray')!;
+    expect(dash.some((k) => k.t > 250 && k.t < 500 && (k.value as number[])[0] > 0.8)).toBe(true);
+  });
+
   it('keeps an edge\'s easing where it alone moves over a whole key segment', () => {
     const ease = { bezier: [0.4, 0, 0.2, 1] as [number, number, number, number] };
     const { clip } = dashTracksOf(clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: ease }] }));
