@@ -74,6 +74,22 @@ describe('ActivePaintsProvider', () => {
     expect(values.get(SHARED_TOOL_OPTIONS).fill).toBeUndefined();
   });
 
+  it('seeds a replacement store with the defaults from the same render', () => {
+    const red = { color: '#ff0000' };
+    const blue = { color: '#0000ff' };
+    const first = createToolOptionValues();
+    const next = createToolOptionValues();
+    function Swatch() {
+      return <span data-testid="swatch">{JSON.stringify(useActivePaints().fill)}</span>;
+    }
+    const { rerender, getByTestId } = render(
+      <ActivePaintsProvider values={first} defaults={{ fill: red }}><Swatch /></ActivePaintsProvider>,
+    );
+    rerender(<ActivePaintsProvider values={next} defaults={{ fill: blue }}><Swatch /></ActivePaintsProvider>);
+    expect(getByTestId('swatch').textContent).toBe(JSON.stringify(blue));
+    expect(next.get(SHARED_TOOL_OPTIONS).fill).toEqual(blue);
+  });
+
   it('seeds the shared values once it commits', () => {
     const values = createToolOptionValues();
     render(<ActivePaintsProvider values={values} initialFill={{ color: '#123456' }}>{null}</ActivePaintsProvider>);

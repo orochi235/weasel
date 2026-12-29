@@ -43,7 +43,9 @@ export function ActivePaintsProvider({
   });
   const defaultsRef = useLatest(defaults);
   const paints = useMemo(
-    () => given ?? createActivePaints({ values, ...start, defaults: () => defaultsRef.current, seed: false }),
+    () => given ?? createActivePaints({
+      values, ...start, initial: { ...defaults, ...start.initial }, defaults: () => defaultsRef.current, seed: false,
+    }),
     [given, values, start, defaultsRef],
   );
   useLayoutEffect(() => {
