@@ -1,0 +1,302 @@
+{
+ "run": 2478,
+ "areas": [
+  {
+   "area": "core.canvas.SceneCanvas.providers",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8b4faf9227de9ed820cdb64ca8ae3393204342f0",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/props.ts",
+        "packages/core/src/canvas/SceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+        "packages/devtools/src/views/CoordTable.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useHitObserver.ts",
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/properties.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/text-tools/src/node/properties.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts",
+        "packages/core/src/canvas/useViewOwnDeps.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/overlay.ts",
+        "packages/core/src/interactions/actions/resolveOverlays.ts",
+        "packages/core/src/canvas/SceneCanvas/useDispatcherOverlayLayer.ts",
+        "packages/path-tools/src/sand/sand.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/prefField.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useHudPointer.ts",
+        "packages/core/src/canvas/PickHud.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts",
+        "packages/core/src/input/pointerArbiter.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] SceneCanvas draw predicate ownership (scour) | fixed `2e9683ad6b`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Coordinate trace records the actual conversion (scour) | fixed `e1b1aeffa2`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Click observers use the routed view’s picking rules (scour) | fixed `5f3a3ad61c`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Removed contributions release frame error records (scour) | fixed `f1842f9af6`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Shared callbacks get a first frame per contribution (scour) | fixed `f1842f9af6`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Synchronous paints satisfy first-run bookkeeping (scour) | fixed `f1842f9af6`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Text stroke width edits preserve dash style (scour) | fixed `2912592a03`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Text stroke controls reflect glyph rendering (scour) | fixed `2912592a03`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Page sampling honors image minification (scour) | fixed `7f62537390`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] The eyedropper samples the routed view (scour) | fixed `20e4cbe9e8`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Sand previews preserve sampled brush footprints (scour) | fixed `eae5534ebd`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Stroke width edits preserve fixed-pixel units (scour) | fixed `45e7722c45`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Trim Pace appears for editable fractional edges (scour) | fixed `e67b9be21b`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Child-consuming groups route to Boolean properties (scour) | fixed `4e6f2342ca`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] The pick HUD refreshes when the winning view changes (scour) | fixed `2dbd7da6c2`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Pointer release publishes the view under the cursor (scour) | fixed `bdd91bc9f6`",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2478-core.canvas.SceneCanvas.providers-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5253,
+       "total": 5254
+      },
+      "gui": true,
+      "baseline": [
+       "apps/chart/src/exportCommands.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.9153599000000001,
+     "minutes": 16.070383333333332
+    },
+    {
+     "n": 2,
+     "on": "f9f5d98ff02ead748898d551f9af2640e01028da",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Contributed views keep stale paint and hit order after reordering (scour) | fixed 7ca16fc660",
+       "sha": "7ca16fc660"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2478-core.canvas.SceneCanvas.providers-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5253,
+       "total": 5254
+      },
+      "gui": true,
+      "baseline": [
+       "apps/chart/src/exportCommands.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.5526952,
+     "minutes": 4.550416666666667
+    }
+   ]
+  }
+ ],
+ "commit": "8b4faf9227de9ed820cdb64ca8ae3393204342f0",
+ "on": "main",
+ "started": "2026-12-29T07:24:48.153Z"
+}

@@ -1,11 +1,11 @@
 # core.canvas.SceneCanvas.providers: saturation
 
-Repeated blind reviews of the area `core.canvas.SceneCanvas.providers` (17 files, 1105 lines) at the frozen commit
+Repeated blind reviews of the area `core.canvas.SceneCanvas.providers` (18 files, 1105 lines) at the frozen commit
 `c1f6644a67`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.58. `skulkr scour report core.canvas.SceneCanvas.providers` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D16 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.25. `skulkr ledger report core.canvas.SceneCanvas.providers` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | claude |        1 |   0 |        6 |   3 |   2 |        8.0 |    2.0 |    21.8% | $1.22 |    $1.45 |     1.5 |
 |  11 | codex  |        1 |   1 |        7 |   4 |   2 |       10.6 |    3.6 |    28.0% | $0.22 |    $1.27 |     0.1 |
 |  12 | codex  |        1 |   0 |        7 |   3 |   3 |        8.4 |    1.4 |    18.1% | $0.14 |    $1.29 |     0.2 |
+|  13 | codex  |        3 |   3 |       10 |   6 |   3 |       15.5 |    5.5 |    32.6% | $0.19 |    $0.92 |     0.3 |
+|  14 | codex  |       10 |   8 |       18 |  12 |   5 |       31.4 |   13.4 |    41.8% | $0.76 |    $0.56 |     4.2 |
+|  15 | codex  |        9 |   3 |       21 |  10 |   9 |       26.2 |    5.2 |    24.6% | $0.69 |    $0.51 |     3.7 |
+|  16 | codex  |        9 |   3 |       24 |  13 |   4 |       43.8 |   19.8 |    27.8% | $0.59 |    $0.47 |     3.1 |
+|  17 | codex  |        7 |   2 |       26 |  15 |   4 |       52.5 |   26.5 |    27.9% | $0.63 |    $0.46 |     4.4 |
 
 ## Estimates
 
@@ -35,10 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| codex          | Chao2     |         2 |        1 |        1.0 |    0.0 |     0.0% |       – |
-| all sources    | Chao2     |        34 |       13 |       12.0 |   10.4 |    31.3% |       – |
-| claude × codex | Chapman   |         – |        7 |       13.0 |    6.0 |        – |       0 |
+| codex          | Chao2     |         5 |       19 |       45.4 |   26.4 |    30.3% |       – |
+| all sources    | Chao2     |        39 |       32 |       17.0 |  114.0 |    78.1% |       – |
+| claude × codex | Chapman   |         – |       26 |      146.0 |  120.0 |        – |       0 |
 
 ## Defects
 
@@ -59,3 +63,22 @@ Each source's column counts the occasions that found the defect.
 | D11 | A frame hook shared by two contributions has its second failure swallowed silently                                                                                         | packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:31 (runContributionFrameHooks)                                                                                 |     – |      0 |     0 | –        |
 | D12 | isAtom reports a preset whose selectionChrome is a class instance as a bundle                                                                                              | packages/core/src/canvas/SceneCanvas/describePresets.ts:20 (filled / isAtom)                                                                                                  |     – |      0 |     0 | –        |
 | D13 | Two contributions declaring a view or marker with the same id collide on one React key                                                                                     | packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx:16 (SurfaceDeclarations)                                                                                         |     – |      0 |     0 | –        |
+| D14 | Changing a dashed or dotted stroke's width leaves the dash lengths computed for the old width, so the Style control reads back as Custom                                   | packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:173                                                                                                             |    13 |      0 |     2 | medium   |
+| D15 | Moving an existing frame hook callback to a new phase on an idle canvas requests no redraw, so it waits for an unrelated one                                               | packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:74                                                                                                             |    13 |      0 |     1 | medium   |
+| D16 | Coordinate traces record the default content box and camera as the mapping used even when a clientToWorld override produced the world point                                | packages/core/src/canvas/SceneCanvas/coordTrace.ts:34                                                                                                                         |    13 |      0 |     5 | low      |
+| D17 | Pick HUD keeps the previous view's hits when the winning view changes at the same world point                                                                              | packages/core/src/canvas/SceneCanvas/DevHuds.tsx:90 (DevHuds)                                                                                                                 |    14 |      0 |     4 | low      |
+| D18 | A public drawnNow prop changes the root view's chrome but is ignored in declared views                                                                                     | packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts:8 (canvasPassThrough)                                                                                               |    14 |      0 |     4 | medium   |
+| D19 | Adding a second frame contribution with the same callback may request no redraw, leaving it waiting for an unrelated one                                                   | packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:77 (useContributionFrameHooks)                                                                                 |    14 |      0 |     3 | medium   |
+| D20 | Frame hook error tracking retains every failed contribution id for the canvas lifetime                                                                                     | packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:51 (useContributionFrameHooks)                                                                                 |    14 |      0 |     4 | low      |
+| D21 | Editing a fixed-pixel stroke's width changes it to a world-space stroke                                                                                                    | packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:210 (STROKE_LEAF)                                                                                               |    14 |      0 |     4 | medium   |
+| D22 | Click observers pick with the root view's rules inside a declared view                                                                                                     | packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx:168 (SceneCanvasInput)                                                                                              |    14 |      0 |     1 | medium   |
+| D23 | The eyedropper samples the root scene when invoked within a declared view                                                                                                  | packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx:160 (SceneCanvasInput)                                                                                              |    14 |      0 |     1 | medium   |
+| D24 | The page-side color sampler drops the canvas's image minification setting                                                                                                  | packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx:56 (SceneCanvasInputOptions)                                                                                        |    14 |      0 |     1 | low      |
+| D25 | Paste can use the press view after the pointer is released over another view                                                                                               | packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx:34 (usePointerPublisher)                                                                                       |    15 |      0 |     1 | medium   |
+| D26 | Trim exposes a pace setting that cannot affect either edge                                                                                                                 | packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:230 (STROKE_LEAF)                                                                                               |    15 |      0 |     1 | low      |
+| D27 | Changing brush size repaints the entire past sweep at the new size                                                                                                         | packages/core/src/canvas/SceneCanvas/brushOverlay.ts:28 (brushOverlayCommands)                                                                                                |    15 |      0 |     1 | low      |
+| D28 | The shared shape schema offers stroke controls on text nodes that cannot affect glyphs                                                                                     | packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:294 (shapeSchema)                                                                                               |    16 |      0 |     1 | low      |
+| D29 | Reordering contributed views leaves their overlap in the old paint and hit order                                                                                           | packages/core/src/canvas/SceneCanvas/SurfaceDeclarations.tsx:36 (SurfaceDeclarations)                                                                                         |    16 |      0 |     1 | medium   |
+| D30 | A child-consuming group is routed as an ordinary group                                                                                                                     | packages/core/src/canvas/SceneCanvas/defaultNodeRouting.ts:50 (inferredNodeRouting)                                                                                           |    16 |      0 |     1 | low      |
+| D31 | A new frame callback can force a second synchronous paint after it already ran                                                                                             | packages/core/src/canvas/SceneCanvas/contributionFrameHooks.ts:81 (useContributionFrameHooks)                                                                                 |    17 |      0 |     1 | low      |
+| D32 | The shared stroke schema promises dash rescaling to kinds that cannot do it                                                                                                | packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts:221 (STROKE_LEAF)                                                                                               |    17 |      0 |     1 | medium   |
