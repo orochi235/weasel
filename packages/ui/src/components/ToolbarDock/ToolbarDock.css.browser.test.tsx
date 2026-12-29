@@ -39,7 +39,9 @@ test('a custom handle spreading useDockHandle’s props takes no touch scroll', 
       <ToolbarDock docks={top} bars={bars} movable />
     </div>,
   );
-  expect(getComputedStyle(screen.getByRole('button', { name: 'Move Custom toolbar' })).touchAction).toBe('none');
+  const style = getComputedStyle(screen.getByRole('button', { name: 'Move Custom toolbar' }));
+  expect(style.touchAction).toBe('none');
+  expect(style.display).not.toBe('inline');
 });
 
 test('a floating bar being dragged paints over the floating bars that stay put', async () => {

@@ -42,7 +42,8 @@
 }
 
 /* A handle's drag is the dock's, so a touch on one never scrolls the page: the Bar's lead or any custom one. */
-.root [data-dock-handle] {
+:where(.root [data-dock-handle]) {
+  display: inline-block;
   touch-action: none;
 }
 
