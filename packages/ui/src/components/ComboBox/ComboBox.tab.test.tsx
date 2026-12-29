@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { useContext, useState, type ReactNode } from 'react';
+import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ComboBoxStateContext } from 'react-aria-components';
 import { ComboBox } from './ComboBox';
+import { picksOption } from './comboBoxFrame';
 
 const OPTIONS = [
   { value: 'r' as const, label: 'Red' },
@@ -79,4 +81,14 @@ it.each(['Enter', 'Tab'])('refuses %s on a selected row that became disabled', a
   await user.keyboard(`{${key}}`);
   expect(onCommit).not.toHaveBeenCalled();
   expect(screen.getByRole('combobox')).toHaveValue('Green');
+});
+
+it('refuses a press on a row whose key the collection disables', () => {
+  function Wrapper({ children }: { children: ReactNode }) {
+    return <ComboBox label={children} options={OPTIONS} disabledKeys={['g']} />;
+  }
+  const { result } = renderHook(() => useContext(ComboBoxStateContext), { wrapper: Wrapper });
+  expect(result.current?.disabledKeys.has('g')).toBe(true);
+  expect(picksOption(result.current, false, 'g')).toBe(false);
+  expect(picksOption(result.current, false, 'b')).toBe(true);
 });
