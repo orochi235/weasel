@@ -224,6 +224,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     stopped = true;
     detach();
     unwatch();
+    frameSync.dispose();
     disposing.emit();
     lost();
   };
@@ -268,9 +269,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr, ...(baseURI ? { baseURI } : {}) }, [offscreen]);
     watch();
   } catch (e) {
-    stopped = true;
-    detach();
-    unwatch();
+    release();
     health.dispose();
     worker.terminate();
     throw e;

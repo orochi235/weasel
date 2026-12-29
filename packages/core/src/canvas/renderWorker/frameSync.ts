@@ -21,6 +21,7 @@ export interface FrameSync {
   resume(at: FrameTime): void;
   /** The worker took in every animator call numbered up to `n`. */
   taken(n: number): void;
+  dispose(): void;
 }
 
 export function createFrameSync(hooks: {
@@ -90,6 +91,12 @@ export function createFrameSync(hooks: {
     resume: (at) => {
       resumedAt = at;
       for (const { op } of unsent.splice(0)) foldAnimationOp(unsent, { op, at });
+    },
+    dispose() {
+      unsent.length = 0;
+      sent.length = 0;
+      resumedAt = null;
+      owed = false;
     },
     taken: (n) => {
       let drop = 0;
