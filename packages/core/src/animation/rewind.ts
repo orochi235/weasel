@@ -1,3 +1,4 @@
+import { deepEqual } from '@weasel-js/registry';
 import { easeOutQuad, lerp, linear } from '@weasel-js/geom';
 import {
   lineBetween, resolveKeyEasing,
@@ -23,11 +24,12 @@ function following(current: () => AnimationHandle): AnimationHandle {
   };
 }
 
-/** Whether the document holds `pose`, as the target's axes read both. */
-export function holds<TPose>(target: Target<TPose>, pose: TPose): boolean {
-  const doc = target.axes.to(target.committed());
-  const want = target.axes.to(pose);
-  return doc.every((x, i) => x === want[i]);
+function shouldTurn<TPose>(
+  target: Target<TPose>, forward: boolean, start: TPose, end: TPose, applied?: () => boolean,
+): boolean {
+  const stored = target.committed();
+  if (!deepEqual(stored, forward ? start : end)) return false;
+  return applied ? applied() !== forward : !deepEqual(stored, forward ? end : start);
 }
 
 /** Whether a leg that ended showing `value` ended at `dest`, not back at its start, played backward.
@@ -46,7 +48,7 @@ function endedAt<TPose>(axes: TargetAxes<TPose>, value: TPose, dest: TPose): boo
  * the node then rests on `start`. Any other write still wins at once, as it does for a plain move.
  * `onDone` is called only on arrival at `move.to`.
  */
-export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<TPose>, start: TPose): AnimationHandle {
+export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<TPose>, start: TPose, applied?: () => boolean): AnimationHandle {
   const { target, ms, interpolate } = move;
   const ease = resolveKeyEasing(move.easing ?? easeOutQuad);
   /** `move.to` as the document stores it, which may have rounded it: what a redo writes back. */
@@ -62,7 +64,7 @@ export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<T
       onDone: () => { if (forward && endedAt(target.axes, last!, leg.to)) move.onDone?.(); },
       onTick(value) {
         last = value;
-        if (holds(target, forward ? end : start) || !holds(target, forward ? start : end)) return;
+        if (!shouldTurn(target, forward, start, end, applied)) return;
         const elapsed = animator.live().find((row) => row.id === mine.id)?.elapsed ?? 0;
         turn(mine, at + (forward ? 1 : -1) * Math.min(leg.ms, elapsed), !forward);
       },
@@ -101,7 +103,7 @@ export function rewindingTween<TPose>(animator: Animator, move: RewindingTween<T
  * `animator.spring(move)`, following the document as {@link rewindingTween} does: it springs
  * toward the pose at its other end from where it is, at the speed it has.
  */
-export function rewindingSpring<TPose>(animator: Animator, move: RewindingSpring<TPose>, start: TPose): AnimationHandle {
+export function rewindingSpring<TPose>(animator: Animator, move: RewindingSpring<TPose>, start: TPose, applied?: () => boolean): AnimationHandle {
   const { target } = move;
   let end = move.to;
   let current: AnimationHandle;
@@ -113,7 +115,7 @@ export function rewindingSpring<TPose>(animator: Animator, move: RewindingSpring
       onDone: () => { if (forward && endedAt(target.axes, last!, end)) move.onDone?.(); },
       onTick(value) {
         last = value;
-        if (holds(target, forward ? end : start) || !holds(target, forward ? start : end)) return;
+        if (!shouldTurn(target, forward, start, end, applied)) return;
         const pace = Math.abs(mine.timeScale());
         play(!forward, { ...move, from: value, to: forward ? start : end });
         if (pace !== 1) current.setTimeScale(pace);

@@ -1,3 +1,4 @@
+import type { PoseAnimationHistory } from '../../animation/poseHelpers';
 import type { Op } from '../ops/types';
 import type { ParallaxOptions } from '../viewport/parallax';
 import type { View } from '../viewport/view';
@@ -93,6 +94,8 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   /** Optional. Runs `fn`, whose writes through this adapter go unrecorded. An animation that writes
    *  `setPose` each frame writes through it, so the op it records is the move's only history. */
   untracked?<T>(fn: () => T): T;
+  /** Optional history access for rewinding pose moves. */
+  poseHistory?: PoseAnimationHistory;
   /** Optional stored pose, without display overrides, or undefined if the node is absent. */
   getDocumentPose?(id: string): TPose | undefined;
   /** Optional geometry used by pose animations when the caller supplies none. */
