@@ -189,7 +189,7 @@ describe('drawText — an emoji', () => {
       try {
         __setGlyphRasterizerForTests({
           faceMetrics: () => ({ ascent: 40, descent: 8 }),
-          rasterize: () => null,
+          rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(), left: 0, top: 0, advance: 0 }),
           rasterizeColor: (_family, _weight, _style, _text, size = 48) => {
             const side = size / 2 + 16;
             return { width: side, height: side, rgba: new Uint8ClampedArray(side * side * 4), left: -8, top: side - 8, advance: size };

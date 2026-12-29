@@ -152,7 +152,7 @@ describe('sharp glyph pages under nonuniform scale', () => {
       const unregister = registerCanvasFont('anisotropic-glyph-test');
       __setGlyphRasterizerForTests({
         faceMetrics: () => ({ ascent: 40, descent: 8 }),
-        rasterize: () => null,
+        rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(), left: 0, top: 0, advance: 0 }),
         rasterizeColor: (_family, _weight, _style, text, size = 48) => {
           const width = size / 2 + 16, height = width;
           const rgba = new Uint8ClampedArray(width * height * 4);
