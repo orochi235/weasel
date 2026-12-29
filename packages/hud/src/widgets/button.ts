@@ -160,6 +160,11 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
   let press: PressState = IDLE_PRESS;
   // Space presses on its release, as a native `<button>` does; its keydown arms it, and focus leaving disarms it.
   let spaceArmed = false;
+  const setSpaceArmed = (armed: boolean) => {
+    if (spaceArmed === armed) return;
+    spaceArmed = armed;
+    rev.changed();
+  };
 
   // Each report goes to the listeners held as it starts, and one that throws leaves the rest heard.
   const reports = createKeyedEmitter<ButtonEvent>();
@@ -185,9 +190,9 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
     onKey(evt: HudKeyEvent): boolean {
       if (!isPressKey(evt.key)) return false;
       if (evt.key === ' ') {
-        if (evt.type === 'keydown') { spaceArmed = true; return true; }
+        if (evt.type === 'keydown') { setSpaceArmed(true); return true; }
         if (!spaceArmed) return false;
-        spaceArmed = false;
+        setSpaceArmed(false);
         emit('press');
         return true;
       }
@@ -195,7 +200,7 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
       emit('press');
       return true;
     },
-    onFocusChange(focused: boolean) { if (!focused) spaceArmed = false; },
+    onFocusChange(focused: boolean) { if (!focused) setSpaceArmed(false); },
     setBounds(b) { assertNotDisposed(); bounds = { ...b }; rev.changed(); },
     setHidden(h) {
       assertNotDisposed();
@@ -214,7 +219,7 @@ export function createButton(opts: ButtonOptions): ButtonWidget {
       return reports.subscribe(event, handler);
     },
     draw(ctx: HudDrawCtx): DrawCommand[] {
-      return hudButton.draw({ label, size: opts.size, press }, {
+      return hudButton.draw({ label, size: opts.size, press: spaceArmed ? { ...press, held: true } : press }, {
         bounds, ctx, fill: opts.fill, hoverFill: opts.hoverFill, pressedFill: opts.pressedFill,
         textColor: opts.textColor, fontFamily: opts.fontFamily, fontSize: opts.fontSize,
       });

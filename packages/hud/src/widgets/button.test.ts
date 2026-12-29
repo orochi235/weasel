@@ -232,6 +232,21 @@ describe('button keyboard', () => {
     repeat: false, native: null,
   });
 
+  it.each(['release', 'blur'] as const)('draws the Space press until %s', (end) => {
+    const onChange = vi.fn();
+    const b = createButton({ id: 'b', x: 0, y: 0, width: 80, height: 24, label: 'Save', onChange });
+    const resting = b.draw(ctx)[0];
+    b.onKey!(k(' '));
+    expect(b.draw(ctx)[0]).toMatchObject({ fill: { paint: { color: ctx.tokens['--wzl-surface-pressed'] } } });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    b.onKey!({ ...k(' '), repeat: true });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    if (end === 'release') b.onKey!(k(' ', 'keyup'));
+    else b.onFocusChange!(false);
+    expect(b.draw(ctx)[0]).toEqual(resting);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
   it('is focusable by default, and named by its label', () => {
     const b = createButton({ id: 'b', x: 0, y: 0, width: 80, height: 24, label: 'Save' });
     expect(b.focusable).toBe(true);
