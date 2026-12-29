@@ -94,3 +94,10 @@ it('omits the close button when a controlled dialog cannot close', () => {
   renderWithIcons(<Dialog open title="Preferences" showCloseButton>body</Dialog>);
   expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
 });
+
+it('omits empty slots and their label reference', () => {
+  renderWithIcons(<Dialog inline title={null} footer={<>{false}</>}>body</Dialog>);
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.querySelector('header, footer')).toBeNull();
+  expect(dialog).not.toHaveAttribute('aria-labelledby');
+});

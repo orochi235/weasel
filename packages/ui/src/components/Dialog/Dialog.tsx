@@ -11,6 +11,7 @@ import {
 } from 'react-aria-components';
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import { CONTAINED_UNHELD_OVERLAY_PROPS, useContainedRoot, useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
+import { shows } from '../Field/fieldSemantics';
 import { ContainedModal } from './ContainedModal';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { type AppearanceAttrs, type AppearanceProps, useAppearance } from '../appearance';
@@ -99,11 +100,12 @@ export function Dialog(props: DialogProps) {
   useEffect(() => {
     if (unheld) console.warn(`weasel: a Dialog in a contained portal has no exit animation or custom render, so it ignores ${unheld}.`);
   }, [unheld]);
+  const titled = shows(title);
   const box = (close: () => void) => (
     <>
-      {(title !== undefined || showClose) && (
+      {(titled || showClose) && (
         <header className={s.header}>
-          {title !== undefined && (
+          {titled && (
             <Heading slot="title" className={s.title}>{title}</Heading>
           )}
           {showClose && (
@@ -112,12 +114,12 @@ export function Dialog(props: DialogProps) {
         </header>
       )}
       <div className={[s.body, bodyClassName].filter(Boolean).join(' ')}>{children}</div>
-      {footer !== undefined && <footer className={s.footer}>{footer}</footer>}
+      {shows(footer) && <footer className={s.footer}>{footer}</footer>}
     </>
   );
   if (inline) {
     return (
-      <InlineDialog id={rest.id} role={role} aria-label={ariaLabel} titled={title !== undefined} className={className} appearance={appearance}>
+      <InlineDialog id={rest.id} role={role} aria-label={ariaLabel} titled={titled} className={className} appearance={appearance}>
         {box(() => onOpenChange?.(false))}
       </InlineDialog>
     );
