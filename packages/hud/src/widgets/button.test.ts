@@ -302,6 +302,15 @@ describe('button label', () => {
 });
 
 describe('hudButton parts', () => {
+
+  it('clips fixed parts to a narrow button', () => {
+    const narrow = { ...bounds, width: 12 };
+    const cmds = hudButton.draw(
+      { label: 'Go', leadingIcon: 'test:star', trailingIcon: 'test:star', press: IDLE_PRESS },
+      { bounds: narrow, ctx, icons },
+    );
+    expect(cmds[1]).toMatchObject({ kind: 'group', clip: { kind: 'rect', ...narrow } });
+  });
   const icons = { get: (n: string) => (n === 'test:star' ? { body: '<path d="M0 0 L10 10"/>', group: 'test', tags: [] } : undefined) };
   const bounds = { x: 10, y: 20, width: 120, height: 28 };
   // Every path drawn, those inside a glyph's group included.

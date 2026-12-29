@@ -100,9 +100,10 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
         : target.fill ?? t['--wzl-surface-raised'];
     // ui's Button.module.css: `--wzl-button-radius`, else a tenth of the height.
     const radius = envPx(env, '--wzl-button-radius', b.height * 0.1);
-    const out: DrawCommand[] = [{
+    const body: DrawCommand = {
       kind: 'path', path: roundRectPath(b.x, b.y, b.width, b.height, radius), fill: solidFill(color),
-    }];
+    };
+    const out: DrawCommand[] = [];
     // The face the measure fitted the label in: its weight and style as well as its size.
     const face = hudFace(layout.metrics.font, target.fontFamily ?? ctx.defaultFont, ctx.direction);
     const { font } = face;
@@ -126,7 +127,9 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
         undefined, b.height, 'center',
       ));
     }
-    return out;
+    const overflows = layout.parts.some(({ rect }) =>
+      rect.x < 0 || rect.y < 0 || rect.x + rect.width > b.width || rect.y + rect.height > b.height);
+    return overflows ? [body, { kind: 'group', clip: { kind: 'rect', ...b }, children: out }] : [body, ...out];
   },
 };
 
