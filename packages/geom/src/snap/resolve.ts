@@ -196,8 +196,22 @@ function liveCandidates<M>(problem: SnapProblem<M>, at: readonly Placed[], m: Me
   return live;
 }
 
+/** `list` nearest first, those within `SAME_PX` of the nearest one left counted as tied and put in source order. */
+function nearestFirst<M>(list: readonly Live<M>[]): Live<M>[] {
+  const sorted = [...list].sort((a, b) => a.px - b.px);
+  const out: Live<M>[] = [];
+  while (out.length < sorted.length) {
+    const first = out.length;
+    let end = first + 1;
+    while (end < sorted.length && sorted[end]!.px <= sorted[first]!.px + SAME_PX) end++;
+    for (const l of sorted.slice(first, end).sort((a, b) => a.c.order - b.c.order)) out.push(l);
+  }
+  return out;
+}
+
 /** Each probe's `size` nearest ordinary candidates in each tier, so that none of one tier is crowded out by the
- *  other, and all its required ones. Exported for its test. */
+ *  other, and all its required ones, nearest first: a combination lies on the locus it took first, so a required
+ *  candidate goes no earlier than its distance puts it. Exported for its test. */
 export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
   const byProbe = new Map<string, Live<M>[]>();
   for (const l of live) {
@@ -205,21 +219,11 @@ export function pool<M>(live: Live<M>[], size: number): Live<M>[] {
     list.push(l);
     byProbe.set(l.c.probe, list);
   }
-  const out: Live<M>[] = [];
-  for (const list of byProbe.values()) {
-    out.push(...list.filter((l) => l.c.required));
-    for (const tier of ['target', 'fallback'] as const) {
-      const ordinary = list.filter(({ c }) => !c.required && c.tier === tier).sort((a, b) => a.px - b.px);
-      for (let first = 0; first < Math.min(size, ordinary.length);) {
-        let end = first + 1;
-        while (end < ordinary.length && ordinary[end]!.px <= ordinary[first]!.px + SAME_PX) end++;
-        const tied = ordinary.slice(first, end).sort((a, b) => a.c.order - b.c.order);
-        out.push(...tied.slice(0, size - first));
-        first = end;
-      }
-    }
-  }
-  return out;
+  return [...byProbe.values()].flatMap((list) => {
+    const ordinary = (tier: SnapTier) =>
+      nearestFirst(list.filter(({ c }) => !c.required && c.tier === tier)).slice(0, size);
+    return nearestFirst([...list.filter((l) => l.c.required), ...ordinary('target'), ...ordinary('fallback')]);
+  });
 }
 
 function compareOrders<M>(a: Live<M>[], b: Live<M>[]): number {
