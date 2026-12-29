@@ -25,6 +25,21 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('switches to pointer focus styling when pressing a cut after keyboard navigation', () => {
+    const opts = { id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['b'], onCutsChange: vi.fn() };
+    const bar = measureRowList(
+      { rows, cuts: { names: opts.cuts, editable: true } }, exactly(200, 400), hudMeasureEnv(ctx),
+    ).layout.cuts[0]!;
+    const drawAfterPress = (useKey: boolean) => {
+      const l = createList(opts);
+      l.onFocusChange!(true, { pointer: true });
+      if (useKey) l.onKey!(key('Home'));
+      l.onPointer({ type: 'down', x: 10, y: bar.rect.y + 2, native: null });
+      return l.draw(ctx);
+    };
+    expect(drawAfterPress(true)).toEqual(drawAfterPress(false));
+  });
+
   it('exposes the empty message in the accessible list', () => {
     const l = createList({
       id: 'l', x: 0, y: 0, width: 200, rows: [], selectionMode: 'single', empty: 'No matching layers',

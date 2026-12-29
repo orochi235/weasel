@@ -15,6 +15,7 @@ export interface ListNav {
   readonly focused: boolean;
   /** Whether the active row shows its ring: the list holds focus, and the HUD shows focus or the keyboard moved last. */
   ring(focusVisible: boolean): boolean;
+  pointerFocus(): void;
   pointer(evt: HudPointerEvent, rowAt: (x: number, y: number) => number | null): boolean;
   /** `handled` false for a key that falls through to the canvas. */
   key(evt: HudKeyEvent): { handled: boolean; changed: boolean };
@@ -50,11 +51,11 @@ export function createListNav(
     get hover() { return hover; },
     get focused() { return focused; },
     ring(focusVisible) { return focused && (keyed || focusVisible); },
+    pointerFocus() { keyed = false; },
     pointer(evt, rowAt) {
       switch (evt.type) {
         case 'down': {
           const i = rowAt(evt.x, evt.y);
-          keyed = false;
           press = pressStep(press, { type: 'down' }).state;
           pressRow = i;
           if (i !== null && live) active = i;

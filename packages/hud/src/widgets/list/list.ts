@@ -223,6 +223,7 @@ export function createList(opts: ListOptions): ListWidget {
         changed();
         return;
       }
+      if (evt.type === 'down') nav.pointerFocus();
       // A cut's preview, or a drag ended by a cancel, changes the layout.
       const r = relayout(() => hearPointer(evt));
       // A drag brings the bar it places into view, so a pointer held past an edge scrolls on with each move; the drag
