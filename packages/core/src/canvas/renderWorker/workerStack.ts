@@ -116,6 +116,7 @@ export function paintPageRun(
   const commands = drawLayers(
     layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, frame.cache, undefined, groups, spans, frame.retain, tiles,
   );
+  memory.frames.delete(index);
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
   const idsFrame = tiles

@@ -389,6 +389,11 @@ describe('hostSceneRender', () => {
     render.mockRestore();
     frame();
     expect((await reads()).ids).toBe(true);
+    vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementationOnce(() => { throw new Error('bad draw'); });
+    frame();
+    expect(await reads()).toEqual(none);
+    frame();
+    expect((await reads()).ids).toBe(true);
     const lost = vi.spyOn(WeaselRenderer.prototype, 'isContextLost').mockReturnValue(true);
     canvas.dispatchEvent(new Event('webglcontextlost'));
     expect(await reads()).toEqual(none);

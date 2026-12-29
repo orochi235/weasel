@@ -23,7 +23,7 @@ export interface Painting {
   view: View | null;
   /** The last frame that painted, `null` before one has. */
   last: PaintedFrame | null;
-  /** A resize or a lost context emptied the canvas since the last frame painted. Only a paint that completes clears it. */
+  /** A write or context loss invalidated the pixels of the last frame. Only a completed paint clears it. */
   cleared: boolean;
   tiles: SceneViewTiles;
   /** What this view drew each node as last frame. */
@@ -103,6 +103,7 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     throw e;
   }
   host?.endFrame();
+  painting.cleared = true;
   renderer.render(commands, viewToMat3(view));
   const { reducedMotion, ghosts } = painting.inputs;
   painting.last = {
@@ -114,7 +115,7 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
 }
 
 /** The frame `painting`'s canvas shows: the last that painted, or `null` before one has, while the context is lost, or
- *  once a resize or a context loss emptied the canvas and no paint has completed since. Every read of the canvas (a
+ *  after a canvas write failed to finish or the context was lost. Every read of the canvas (a
  *  snapshot, an id read, a color sample) answers for this frame or for nothing. */
 export function shownFrame(painting: Painting | null): PaintedFrame | null {
   if (!painting?.last || painting.cleared || painting.renderer.isContextLost()) return null;
