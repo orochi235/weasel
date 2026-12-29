@@ -24,8 +24,8 @@ describe('SurfaceDeclarations', () => {
     const second = { id: 'second' } as CanvasViewProps;
     const explicit = { id: 'explicit', order: -1 } as CanvasViewProps;
     const entries = (ordered: CanvasViewProps[]): SurfaceContribution[] => [
-      { id: 'insets', views: ordered },
-      { id: 'pinned', views: [explicit] },
+      { id: 'insets', eligibility: { always: true }, views: ordered },
+      { id: 'pinned', eligibility: { always: true }, views: [explicit] },
     ];
     const { rerender } = render(
       <SurfaceDeclarations views={views} entries={entries([first, second])} added={[]} />,
