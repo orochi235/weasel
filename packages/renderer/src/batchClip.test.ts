@@ -57,6 +57,16 @@ describe('clipConvexPolygon', () => {
     expect(cut(square(0, 0, 2, 2), 4, { x0: -2, y0: 0, x1: 0, y1: 2 }).length).toBeLessThan(3);
   });
 
+  it('discards a boundary-only cut even with three collinear corners on the boundary', () => {
+    const poly = new Float32Array([0, 0, 0, 2, 0, 2, 2, 1, 4, 2, 2, 6, 0, 2, 4]);
+    expect(cut(poly, 5, { x0: 2, y0: 0, x1: 4, y1: 2 })).toEqual([]);
+    expect(cut(poly, 5, { x0: 0, y0: 0, x1: 2, y1: 2 })).toHaveLength(5);
+    const dst = new Float32Array(6 * STRIDE);
+    const tmp = new Float32Array(6 * STRIDE);
+    const halfPlane = { rect: null, planes: new Float32Array([1, 0, -2]), slanted: false };
+    expect(cutConvexPolygon(poly, 5, STRIDE, halfPlane, dst, tmp)).toBe(0);
+  });
+
   it('keeps a corner on the rect edge once, not again as a crossing', () => {
     expect(cut(square(0, 0, 2, 2), 4, { x0: -2, y0: 0, x1: 1, y1: 2 })).toEqual([[0, 0, 0], [1, 0, 1], [1, 2, 5], [0, 2, 4]]);
   });
