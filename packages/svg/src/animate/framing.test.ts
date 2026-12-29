@@ -67,6 +67,13 @@ describe('the frame of an animated document', () => {
       .toEqual(box(0, -40, 10, 40));
   });
 
+  it('holds additive stroke lengths in CSS', () => {
+    const clip: Clip = { version: 1, duration: 1000, tracks: [
+      { kind: 'sampled', target: 'a.stroke-width', composite: 'add', keys: to('0px', '8px') },
+    ] };
+    expect(boxOf(serializeCssAnimatedSvg([path('M0 0L10 0', LINE)], clip))).toEqual(box(0, -5, 10, 5));
+  });
+
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {
     expect(framed([path(SQUARE)], { 'a.stroke': to('none', '#ff0000'), 'a.stroke-width': to(1, 4) })).toEqual(box(-2, -2, 12, 12));
     expect(framed([path(SQUARE)], { 'a.stroke-width': to(1, 4) })).toEqual(box(0, 0, 10, 10));

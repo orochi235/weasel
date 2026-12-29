@@ -18,18 +18,21 @@ import type { ClipPlan, PlannedTrack } from './plan';
 
 type Value = PlannedTrack['frames'][number]['value'];
 /** The values a clip gives each property of one node. */
-type Moves = ReadonlyMap<string, readonly Value[]>;
+interface Move { values: Value[]; additions: Value[][] }
+type Moves = ReadonlyMap<string, Move>;
+
+const valuesAt = (moves: Moves, prop: string): readonly Value[] => moves.get(prop)?.values ?? [];
+const additionsAt = (moves: Moves, prop: string): readonly Value[][] => moves.get(prop)?.additions ?? [];
+
+function addedTo(moves: Moves, prop: string, resolve: (values: readonly Value[]) => number[]): number {
+  return additionsAt(moves, prop).reduce((sum, values) => sum + Math.max(0, ...resolve(values)), 0);
+}
 
 const STROKE_PROPS: ReadonlySet<string> = new Set(['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset']);
 const FONT_PROPS: ReadonlySet<string> = new Set(['font-size', 'letter-spacing', 'word-spacing']);
 /** The properties whose tracks change what is inked, or whether it is. */
 const INK_PROPS: ReadonlySet<string> = new Set([...STROKE_PROPS, ...FONT_PROPS, 'd', 'fill', 'display']);
 const STILL: Moves = new Map();
-/** The key in `Moves` under which the most a property's adding tracks add onto it is kept. */
-const ADDED = '+';
-
-/** The most `moves` adds onto `prop`, beyond each value it is given or rests at. */
-const addedTo = (moves: Moves, prop: string): number => (moves.get(ADDED + prop)?.[0] as number | undefined) ?? 0;
 /** Where between two keys an arc is measured, as one between two arcs is not between their points. */
 const ARC_STEPS = Array.from({ length: 15 }, (_, i) => (i + 1) / 16);
 
@@ -50,8 +53,8 @@ function valuesOf({ prop, still, frames }: PlannedTrack): Value[] {
 type LeftOut = (prop: string, value: string) => void;
 
 /** The finite numbers among `prop`'s values, a string one with no unit counted. */
-function numbersOf(moves: Moves, prop: string): number[] {
-  return (moves.get(prop) ?? []).map((v) => (typeof v === 'string' ? dimension(v.trim()) : undefined)?.unit === '' ? Number(v) : v)
+function numbersOf(values: readonly Value[]): number[] {
+  return values.map((v) => (typeof v === 'string' ? dimension(v.trim()) : undefined)?.unit === '' ? Number(v) : v)
     .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
 }
 
@@ -59,8 +62,8 @@ function numbersOf(moves: Moves, prop: string): number[] {
  * `prop`'s values as lengths in user units, read as the writer writes them: a number, an absolute or font-relative
  * length, an `em` taken against `em`. A value in a unit nothing here resolves (`%`, `vw`) is left out through `leftOut`.
  */
-function lengthsOf(moves: Moves, prop: string, em: number, leftOut: LeftOut): number[] {
-  return (moves.get(prop) ?? []).flatMap((v): number[] => {
+function lengthsOf(values: readonly Value[], prop: string, em: number, leftOut: LeftOut): number[] {
+  return values.flatMap((v): number[] => {
     if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
     if (typeof v !== 'string') return [];
     const length = resolveLengthSum(v, ({ n, unit }) => {
@@ -75,8 +78,8 @@ function lengthsOf(moves: Moves, prop: string, em: number, leftOut: LeftOut): nu
 }
 
 /** The font sizes `moves` gives, in user units, each relative one taken against every size in effect above. */
-function fontSizesOf(moves: Moves, above: readonly number[], leftOut: LeftOut): number[] {
-  return (moves.get('font-size') ?? []).flatMap((v): number[] => {
+function fontSizesOf(values: readonly Value[], above: readonly number[], leftOut: LeftOut): number[] {
+  return values.flatMap((v): number[] => {
     if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
     if (typeof v !== 'string') return [];
     const sizes = above.map((size) => computedFontSize(v, size)
@@ -87,9 +90,9 @@ function fontSizesOf(moves: Moves, above: readonly number[], leftOut: LeftOut): 
   });
 }
 
-const paints = (moves: Moves, prop: string): boolean => (moves.get(prop) ?? []).some((v) => v !== 'none');
+const paints = (moves: Moves, prop: string): boolean => valuesAt(moves, prop).some((v) => v !== 'none');
 /** Whether a display track ever shows its node: a clip holds display as 1, or 0 for `none` (`smilValue`). */
-const shows = (moves: Moves): boolean => (moves.get('display') ?? []).some((v) => v !== 'none' && v !== 0);
+const shows = (moves: Moves): boolean => valuesAt(moves, 'display').some((v) => v !== 'none' && v !== 0);
 
 const BLACK = { kind: 'solid', color: '#000000' } as const;
 
@@ -99,14 +102,15 @@ interface Line { width?: ScreenLength; cap?: Cap; join?: Join; miterLimit?: numb
 
 /** `rest` and each of `prop`'s values `known` holds, once each. */
 const wordsOf = <T extends string>(rest: T | undefined, moves: Moves, prop: string, known: readonly T[]): (T | undefined)[] =>
-  [...new Set([rest, ...known.filter((w) => moves.get(prop)?.includes(w))])];
+  [...new Set([rest, ...known.filter((w) => valuesAt(moves, prop).includes(w))])];
 
 /** `stroke`, already painted, at the widest `moves` makes it, an `em` of it at `em`, with each join and cap it takes. */
 function widestOf<S extends Line>(stroke: S, moves: Moves, em: number, leftOut: LeftOut): S[] {
   const { width: w = 1 } = stroke;
-  const widest = Math.max(typeof w === 'number' ? w : w.px, ...lengthsOf(moves, 'stroke-width', em, leftOut)) + addedTo(moves, 'stroke-width');
-  const limits = numbersOf(moves, 'stroke-miterlimit');
-  const limitAdded = addedTo(moves, 'stroke-miterlimit');
+  const widths = (values: readonly Value[]) => lengthsOf(values, 'stroke-width', em, leftOut);
+  const widest = Math.max(typeof w === 'number' ? w : w.px, ...widths(valuesAt(moves, 'stroke-width'))) + addedTo(moves, 'stroke-width', widths);
+  const limits = numbersOf(valuesAt(moves, 'stroke-miterlimit'));
+  const limitAdded = addedTo(moves, 'stroke-miterlimit', numbersOf);
   const wide: S = {
     ...stroke, width: typeof w === 'number' ? widest : { px: widest },
     ...(limits.length > 0 || limitAdded > 0 ? { miterLimit: Math.max(stroke.miterLimit ?? DEFAULT_MITER_LIMIT, ...limits) + limitAdded } : {}),
@@ -132,7 +136,7 @@ function pathStrokes(stroke: SvgStroke | undefined, moves: Moves, em: number, le
 }
 
 /** The paths `moves` puts on `d`, less any that draws nothing. */
-const pathsOf = (moves: Moves): Path[] => (moves.get('d') ?? [])
+const pathsOf = (moves: Moves): Path[] => valuesAt(moves, 'd')
   .filter((v) => typeof v === 'string').map((d) => pathFromD(d)).filter((p) => p.commands.length > 0);
 
 /**
@@ -148,6 +152,11 @@ function sweptBox(paths: readonly Path[], stroke: SvgStroke): SvgPathNode {
     kind: 'path', path: rectPath(b.x, b.y, b.width, b.height), fill: { kind: 'none' },
     stroke: { paint: BLACK, width: typeof w === 'number' ? w * by : { px: w.px * by } },
   };
+}
+
+function pathEm(moves: Moves, above: readonly number[], leftOut: LeftOut): number {
+  const resolve = (values: readonly Value[]) => fontSizesOf(values, above, leftOut);
+  return Math.max(...above, ...resolve(valuesAt(moves, 'font-size'))) + addedTo(moves, 'font-size', resolve);
 }
 
 function pathStates(node: SvgPathNode, moves: Moves, em: number, leftOut: LeftOut): SvgNode[] {
@@ -177,8 +186,9 @@ function copied<T extends SvgNode>(origins: Origins, node: SvgNode, copy: T): T 
 
 function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c: StateContext): SvgNode[] {
   const { layoutOf, origins, leftOut } = c;
-  const added = addedTo(moves, 'font-size');
-  const given = fontSizesOf(moves, above, leftOut);
+  const sizesOf = (values: readonly Value[]) => fontSizesOf(values, above, leftOut);
+  const added = addedTo(moves, 'font-size', sizesOf);
+  const given = sizesOf(valuesAt(moves, 'font-size'));
   const sizes = added > 0 ? [...given, resolveTextStyle(node.style).fontSize].map((n) => n + added) : given;
   // Its own lengths in em are of its own size, at its largest.
   const em = Math.max(resolveTextStyle(node.style).fontSize, ...sizes);
@@ -187,8 +197,9 @@ function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c
   const states = strokes.map((stroke): SvgTextNode => copied(origins, node, { ...node, stroke }));
   // An amount added onto a spacing is added onto the most it is otherwise given or rests at.
   const spacingOf = (prop: string, rest: number): number | undefined => {
-    const given = lengthsOf(moves, prop, em, leftOut);
-    const added = addedTo(moves, prop);
+    const lengths = (values: readonly Value[]) => lengthsOf(values, prop, em, leftOut);
+    const given = lengths(valuesAt(moves, prop));
+    const added = addedTo(moves, prop, lengths);
     return given.length === 0 && added === 0 ? undefined : Math.max(rest, ...given) + added;
   };
   const restLetter = resolveScreenLength(node.style?.letterSpacing ?? 0, 1);
@@ -213,8 +224,7 @@ function inheritedBy(node: SvgNode, above: Moves): Moves {
     ? { fill: !node.fill || node.inherits?.fill, stroke: !node.stroke || node.inherits?.stroke } : { fill: node.inherits?.fill, stroke: node.inherits?.stroke };
   const style = node.kind === 'text' ? node.style : undefined;
   const stated = (node as FramedLeaf).ownStrokeAttrs;
-  const takes = (key: string): boolean => {
-    const prop = key.startsWith(ADDED) ? key.slice(ADDED.length) : key;
+  const takes = (prop: string): boolean => {
     return prop === 'fill' ? fill === true
     : STROKE_PROPS.has(prop) ? stroke === true && !stated?.includes(prop)
     : prop === 'font-size' ? style?.fontSize == null
@@ -240,12 +250,15 @@ function withStates(nodes: readonly SvgNode[], c: StateContext, above: Moves = S
     const node = given.hidden && shows(own) ? copied(c.origins, given, { ...given, hidden: false }) : given;
     if (node.kind === 'group') {
       // Its font sizes go down resolved, so a child taking them does not take a relative one against itself again.
-      const resolved = fontSizesOf(moves, sizes, c.leftOut);
-      const down: Moves = resolved.length > 0 ? new Map([...moves, ['font-size', resolved]]) : moves;
+      const font = moves.get('font-size');
+      const resolve = (values: readonly Value[]) => fontSizesOf(values, sizes, c.leftOut);
+      const resolved = resolve(font?.values ?? []);
+      const additions = font?.additions.map(resolve) ?? [];
+      const down: Moves = font ? new Map([...moves, ['font-size', { values: resolved, additions }]]) : moves;
       return [{ ...node, children: withStates(node.children, c, down, [...new Set([...sizes, ...resolved])]) } satisfies SvgGroupNode];
     }
     if (node.hidden || node.kind === 'image') return [node];
-    return [node, ...(node.kind === 'path' ? pathStates(node, moves, Math.max(...sizes, ...fontSizesOf(moves, sizes, c.leftOut)), c.leftOut) : textStates(node, moves, sizes, c))];
+    return [node, ...(node.kind === 'path' ? pathStates(node, moves, pathEm(moves, sizes, c.leftOut), c.leftOut) : textStates(node, moves, sizes, c))];
   });
 }
 
@@ -258,15 +271,14 @@ export function framedOverPlan(
   nodes: readonly SvgNode[], { tracks }: ClipPlan, layoutOf: TextLayoutOf | undefined, warn: (message: string) => void = () => {},
   viewport: { width?: number; height?: number } = {},
 ): Rect | undefined {
-  const movesOf = new Map<string, Map<string, Value[]>>();
+  const movesOf = new Map<string, Map<string, Move>>();
   for (const track of tracks) {
     if (!INK_PROPS.has(track.prop)) continue;
     const moves = movesOf.get(track.id) ?? movesOf.set(track.id, new Map()).get(track.id)!;
-    if (track.composite === 'add') {
-      // An amount onto whatever is beneath: the most it adds, summed over every track that adds.
-      const most = Math.max(0, ...valuesOf(track).filter((v): v is number => typeof v === 'number' && Number.isFinite(v)));
-      moves.set(ADDED + track.prop, [((moves.get(ADDED + track.prop)?.[0] as number | undefined) ?? 0) + most]);
-    } else moves.set(track.prop, [...(moves.get(track.prop) ?? []), ...valuesOf(track)]);
+    const move = moves.get(track.prop) ?? { values: [], additions: [] };
+    if (track.composite === 'add') move.additions.push(valuesOf(track));
+    else move.values.push(...valuesOf(track));
+    moves.set(track.prop, move);
   }
   if (movesOf.size === 0) return undefined;
   const origins: Origins = new WeakMap();
