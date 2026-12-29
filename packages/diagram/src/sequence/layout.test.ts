@@ -329,3 +329,14 @@ describe('the margin at the left and right edges', () => {
     for (const h of l.heads) expect(h.box.x + h.box.width / 2).toBeCloseTo(l.columns.find((c) => c.id === h.id)!.x);
   });
 });
+
+it('fits a created head beside activations still open on its left', () => {
+  const seq: SequenceData = {
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [...Array.from({ length: 16 }, () => ({ kind: 'activate', participant: 'a' }) as const),
+      { kind: 'create', participant: 'b' }],
+  };
+  const { heads, activations } = sequenceLayout(seq);
+  const head = heads.find(({ id }) => id === 'b')!.box;
+  expect(head.x).toBeGreaterThan(Math.max(...activations.map(({ box }) => box.x + box.width)));
+});

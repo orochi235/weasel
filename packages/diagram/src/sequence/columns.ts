@@ -112,6 +112,9 @@ function needsOf(
 ): Need[] {
   // Bars nested on one lifeline stay clear of the next one, whatever messages pass between them.
   const out: Need[] = spans.widest.map((reach, a) => ({ a, b: a + 1, room: reach + SEQ.textPad + SEQ.barWidth / 2 }));
+  for (const [b, reach] of spans.beforeCreatedHead) {
+    out.push({ a: b - 1, b, room: reach + SEQ.textPad + half(b) });
+  }
   let at = -1;
   for (const s of flatSteps(data.steps)) {
     at++;
