@@ -2230,7 +2230,7 @@ Written up: [Components bound to a scene](reference/11-app-chrome/07-components-
   `SceneLayerListAnnotations`.
 - **Gradient handles, rulers, anchors, and character options.** `SceneGradientHandles`, `PaintedNodeData`;
   `Rulers` over guides' model; `AnchorFields`, `HandleCoords` over the `editAnchors` dep; `CharacterOptions`,
-  `CHARACTER_OPTIONS`, `isCharacterChrome`.
+  `CHARACTER_OPTIONS`, `useCharacterChrome`.
 - **The plot data panel.** `PlotDataPanel`, `PlotTableView`.
 - **`kitIcons`.** Every kit icon table at once, from the `./kit-icons` subpath only.
 

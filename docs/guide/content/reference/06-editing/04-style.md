@@ -350,7 +350,7 @@ Rules that bite:
 `GradientHandles` for a linear, radial, or conic gradient and `MeshHandles` for a mesh, or nothing. It needs a
 `RectPose` scene; `PaintedNodeData` is the data shape it reads (`fill?`, `stroke?`).
 
-- **It writes through the action**, `setFill` or `setStroke`, by `useOngoingAction`, with `ids: [nodeId]`, so it
+- **It writes through the action**, `setFill` or `setStroke`, by `useActionEdit`, with `ids: [nodeId]`, so it
   edits that node whatever the selection holds. A drag is one undo entry.
 - **A drag keeps the paint's units.** A `units: 'bounds'` paint is resolved onto the node's box and every edit
   converted back to fractions of it; `'local'` paint is placed in the box's frame and turns with the node;

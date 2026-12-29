@@ -19,6 +19,8 @@ import { formValues, leavesOf, withValues } from './lastOperationValues';
 /** One operation that can still be adjusted. */
 export interface LastOperation {
   id: string;
+  /** Identifies one run, including all adjustments to it. */
+  runId?: number;
   /** What a panel titles it: the form's name, else the action's label. */
   label: string;
   /** The action's `params` form. */
@@ -122,6 +124,8 @@ function patchedLeaves(patch: Readonly<Record<string, unknown>>, values: Readonl
   for (const [path, value] of Object.entries(patch)) if (Object.hasOwn(values, path)) setOwn(out, path, value);
   return out;
 }
+
+let nextRunId = 0;
 
 /** The store one actions tree keeps at its root. `onSession` is told when an action's session params change. */
 export class LastOperationKeeper implements LastOperationStore {
@@ -364,7 +368,7 @@ export class LastOperationKeeper implements LastOperationStore {
       if (offNestedJournal) offs.push(offNestedJournal);
     }
     const unobserve = () => { for (const off of offs) off(); };
-    this.held = { ...held, unobserve };
+    this.held = { ...held, op: { ...held.op, runId: ++nextRunId }, unobserve };
     this.listeners.emit();
   }
 
