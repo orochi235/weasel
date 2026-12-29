@@ -121,12 +121,12 @@ function walkLayers<TData>(
     const buildMs = spans ? clockMs() - t0 : 0;
     const group = groupOf?.get(layer.id);
     const composite = group?.composite;
-    if (run && run.group !== group) closeRun();
-    if (!group && !cmds) {
+    const draws = cmds != null && (cmds.length > 0 || (composite && isOwnComposite(composite) && !leavesUncovered(composite)));
+    if (!draws && (!spans || !group || (run && run.group !== group))) {
       spans?.push({ id: layer.id, start: out.length, end: out.length, buildMs });
       continue;
     }
-
+    if (run && run.group !== group) closeRun();
     if (!group) {
       const start = out.length;
       for (const c of cmds ?? []) out.push(c);
@@ -146,7 +146,7 @@ function walkLayers<TData>(
     }
     run.buildMs += buildMs;
     if (spans) (run.members ??= []).push({ id: layer.id, buildMs });
-    if (cmds?.length || (cmds && composite && isOwnComposite(composite) && !leavesUncovered(composite))) {
+    if (draws) {
       run.draws = true;
       for (const c of cmds) run.children.push(c);
     }
