@@ -67,7 +67,7 @@ in this order, the first that applies deciding:
 | `to: string | number` | Only `'first'` or `'last'`, read as `end`. Any other `to` names nothing. | That page ("Requests", below). |
 | `by: number` | Places along the page order; must be finite. | Names nothing. |
 
-**Disabled where nothing would move.** `enabled` answers `true` only when there is a `view` dep, the params name a
+**Disabled where nothing would move.** `enabled` answers `true` only when the `view` dep accepts writes, the params name a
 request, and that request names a page from the one shown with a viewport that can be measured. Otherwise it
 answers `ActionDisabledReason.NotApplicable`, so a key past either end, on a canvas with no pages, or before the
 canvas is laid out falls through to the next binding on that key ([§5.6](../05-input/06-the-dispatcher.md)). A

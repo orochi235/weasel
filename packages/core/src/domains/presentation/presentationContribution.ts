@@ -71,14 +71,14 @@ function presentationAction(id: string, label: string, go: boolean, opts: Presen
     // extent), leaves the keys to whatever else binds them.
     enabled: (deps, _at, _carried, params) => {
       const request = requestOf(params, go);
-      return deps?.view && request !== null && stepTarget(viewCamera(deps.view), pagesOf(deps), request, opts.wrap, opts.fit) !== null
+      return deps?.view && deps.view.canSet?.() !== false && request !== null && stepTarget(viewCamera(deps.view), pagesOf(deps), request, opts.wrap, opts.fit) !== null
         ? true : ActionDisabledReason.NotApplicable;
     },
     invoker: {
       timing: 'immediate',
       run(deps, params) {
         const request = requestOf(params, go);
-        if (!deps.view || request === null) return;
+        if (!deps.view || deps.view.canSet?.() === false || request === null) return;
         const page = stepPresentation(viewCamera(deps.view), pagesOf(deps), request, opts);
         if (page !== null) opts.onPage?.(page);
       },
