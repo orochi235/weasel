@@ -7,7 +7,8 @@ afterEach(() => document.body.replaceChildren());
 
 function width(text: string, weight: number): number {
   const span = document.createElement('span');
-  span.style.cssText = `font: ${weight} 100px ${FACE}, serif; white-space: pre`;
+  // Without geometricPrecision, Linux rounds each glyph's width to what its hints say.
+  span.style.cssText = `font: ${weight} 100px ${FACE}, serif; white-space: pre; text-rendering: geometricPrecision`;
   span.textContent = text;
   document.body.append(span);
   return span.getBoundingClientRect().width;

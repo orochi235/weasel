@@ -72,15 +72,13 @@ it('holds a box resized on the overview to the 60 by 40 minimum', async () => {
     while (x < 238 && colorAt(overview, x, corner.y + 9) === START) x++;
     return x - corner.x;
   };
-  for (let i = 0; i < 40 && widthNow() < 90; i++) {
-    const rect = overview.getBoundingClientRect();
-    overview.dispatchEvent(new WheelEvent('wheel', {
-      bubbles: true, cancelable: true, ctrlKey: true, deltaY: -60, clientX: rect.left + corner.x, clientY: rect.top + corner.y,
-    }));
-    await new Promise((done) => setTimeout(done, 50));
-  }
+  // One turn, not many small ones: each redraws the app, about a second where it is drawn in software.
+  const rect = overview.getBoundingClientRect();
+  overview.dispatchEvent(new WheelEvent('wheel', {
+    bubbles: true, cancelable: true, ctrlKey: true, deltaY: -900, clientX: rect.left + corner.x, clientY: rect.top + corner.y,
+  }));
+  await expect.poll(widthNow).toBeGreaterThanOrEqual(90);
   const width = widthNow();
-  expect(width).toBeGreaterThanOrEqual(90);
   const before = entries();
   const from = { x: corner.x + width, y: corner.y + (width * 80) / 120 };
   const to = { x: corner.x + width / 8, y: corner.y + width / 12 };
