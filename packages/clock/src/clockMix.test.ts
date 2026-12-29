@@ -454,7 +454,7 @@ describe('ClockSpec.mix and the transport it is given', () => {
     expect(handle.mix?.now).toBe(300);
   });
 
-  it('opens at 0, or where it starts, with history kept too short for the step it checks the mix by', () => {
+  it('opens at 0, or where it starts, however short a history it keeps', () => {
     for (const keep of [1e-6, 1e-300]) {
       for (const start of [0, 500]) {
         let made: Mix<string, Pose> | undefined;

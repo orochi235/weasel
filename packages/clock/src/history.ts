@@ -38,14 +38,15 @@ export function historyKept(spec: ClockSpec): number {
   return keepFor(spec, duration * passesOf(spec.loop ?? false), duration);
 }
 
-/** Whether `mix` moves with `t`, which stands at 0 with history reaching back `keep` ms: a mix on a fresh transport
- *  of its own stands at 0 too, so `t` is moved a step inside what it keeps, read, and put back. A `ClockedMix` need
- *  not be a blits `Mix` itself, only follow one, so its time is what is asked rather than the transport's members. */
-function follows(t: Transport, mix: ClockedMix, keep: number): boolean {
-  t.seek(Math.min(1, keep / 2));
-  const moved = t.now > 0 && Object.is(mix.now, t.now);
-  t.seek(0);
-  return moved && Object.is(mix.now, t.now);
+/** Gives `t` its first sync, which its run counts from, and answers whether `mix` moved with it. A mix on a transport
+ *  of its own reads a time before that sync or none after it. A `ClockedMix` need not be a blits `Mix` itself, only
+ *  follow one, so its time is what is asked. Seeking ahead and back would ask it too, but the tape keeps a jump ahead
+ *  and plays it again as the clock runs on. */
+function begin(t: Transport, mix: ClockedMix | null): boolean {
+  const together = mix === null || Object.is(mix.now, t.now);
+  t.sync(0);
+  t.rebase();
+  return together && (mix === null || Object.is(mix.now, t.now));
 }
 
 /** The transport `spec`'s clock runs on, standing at 0, and the mix it makes there. */
@@ -59,9 +60,6 @@ export function openTransport(spec: ClockSpec, keep: number) {
     spec.mix ? { history: { ms: keep, ...every, tape: createHistory }, seek: 'jump', ...catchUp } : {},
   );
   const mix = spec.mix?.(t) ?? null;
-  // Nothing seeks to before the first sync: the run's 0 is that sync's time.
-  t.sync(0);
-  t.rebase();
-  if (mix && !follows(t, mix, keep)) throw new Error('ClockSpec.mix makes its mix on the transport it is given');
+  if (!begin(t, mix)) throw new Error('ClockSpec.mix makes its mix on the transport it is given');
   return { t, mix };
 }
