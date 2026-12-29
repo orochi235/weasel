@@ -63,7 +63,7 @@ describe('clipConvexPolygon', () => {
     expect(cut(poly, 5, { x0: 0, y0: 0, x1: 2, y1: 2 })).toHaveLength(5);
     const dst = new Float32Array(6 * STRIDE);
     const tmp = new Float32Array(6 * STRIDE);
-    const halfPlane = { rect: null, planes: new Float32Array([1, 0, -2]), slanted: false };
+    const halfPlane = { rect: null, planes: new Float64Array([1, 0, -2]), slanted: false };
     expect(cutConvexPolygon(poly, 5, STRIDE, halfPlane, dst, tmp)).toBe(0);
   });
 
