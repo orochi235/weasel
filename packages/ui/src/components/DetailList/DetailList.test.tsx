@@ -123,10 +123,11 @@ describe('DetailRow grade and absence', () => {
         <DetailRow label="blank">{''}</DetailRow>
         <DetailRow label="list">{none.map((d) => <code key={d}>{d}</code>)}</DetailRow>
         <DetailRow label="nested">{[null, [false, '']]}</DetailRow>
+        <DetailRow label="iterable">{new Set([null, ''])}</DetailRow>
       </DetailList>,
     );
     const dds = [...container.querySelectorAll('dd')];
-    expect(dds.map((d) => d.textContent)).toEqual(['–', '–', '–', '–']);
+    expect(dds.map((d) => d.textContent)).toEqual(['–', '–', '–', '–', '–']);
     expect(dds.every((d) => d.hasAttribute('data-empty'))).toBe(true);
   });
 
