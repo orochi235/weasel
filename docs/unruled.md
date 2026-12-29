@@ -11638,3 +11638,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (scour fix 2477): Concurrent frame exports of the same timeline sample from the first export's
   playback state. The last export to finish restores that state and resumes playback if it was playing.
+
+## View layer order and markers
+
+- 2026-12-29 (scour fix 2477): A view's explicit layer order includes its marker layers by ID. An unlisted marker
+  neither draws nor takes input in that view.

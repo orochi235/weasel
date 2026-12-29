@@ -31,7 +31,6 @@ import {
   useOptionalViewRegistry,
   UNMEASURED_DIMS,
   type ViewRegistration,
-  type ViewRegistry,
 } from './viewRegistry';
 
 /** What a view builds its helpers from outside a surface: nothing but the
@@ -68,16 +67,14 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
 
 /** The viewport node that paints a view: what it draws, through its camera, in its rect. */
 function viewLayer({
-  id, label, parent, shape, background, registry, drawnLayers, layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
+  id, label, parent, shape, background, paintedStack, cameraAt, rectAt, frameIn, helpersRef,
 }: {
   id: string;
   label: string | undefined;
   parent: string | undefined;
   shape: ViewShape | undefined;
   background: CanvasViewProps['background'];
-  registry: ViewRegistry | null;
-  drawnLayers: () => readonly RenderLayer<unknown>[];
-  layerVisibility: () => CanvasViewProps['layerVisibility'];
+  paintedStack: () => readonly RenderLayer<unknown>[];
   cameraAt: (outer: View, dims: Dims) => View;
   rectAt: (outer: View, dims: Dims) => ViewRect;
   frameIn: (outer: View, dims: Dims) => { clip?: ViewRect; within?: readonly ViewRect[] } | null;
@@ -86,8 +83,7 @@ function viewLayer({
   return createViewportLayer<unknown, unknown>({
     id,
     label: label ?? id,
-    source: () => [...drawnLayers(), ...(registry?.markerLayers(id) ?? [])],
-    layerVisibility,
+    source: paintedStack,
     view: cameraAt,
     bounds: (outer, dims) => rectAt(outer, dims),
     ...(shape !== undefined ? { shape } : {}),
@@ -100,7 +96,7 @@ function viewLayer({
     // surface's.
     data: (outer) => ({ ...(outer as object), ...helpersRef.current, viewId: id }),
     ...(background !== undefined ? { background } : {}),
-  });
+  }, true);
 }
 
 /**
@@ -134,7 +130,7 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   const {
-    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerGate, layerRank, selectionNow,
+    frameIn, rectAt, derivedAt, drawnLayers, paintedStack, layerIsPainted, layerGate, layerRank, selectionNow,
   } = useViewNesting(registry, live);
 
   /** The rect for the surface's current frame — what a client point and a
@@ -178,9 +174,9 @@ export function CanvasView(props: CanvasViewProps): null {
 
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas, toClient } = useViewClientMaps(registry, rectNow, camera, depRegistryRef);
 
-  const layerVisibilityNow = useCallback(() => live.current.layerVisibility, [live]);
+  const stackNow = useCallback(() => paintedStack(id), [paintedStack, id]);
   const { affordanceAt, classifyTarget, nodeAtPoint } = useViewPicking({
-    id, registry, inputs, camera, rectNow, drawnLayers, layerVisibility: layerVisibilityNow, layerGate, selectionNow, helpersRef, depRegistryRef,
+    id, registry, inputs, camera, rectNow, paintedStack: stackNow, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
   const dispatchDeps = useViewDispatchDeps({
@@ -200,7 +196,7 @@ export function CanvasView(props: CanvasViewProps): null {
     setAim,
     canSetAim,
     layer: viewLayer({
-      id, label, parent, shape, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
+      id, label, parent, shape, background, paintedStack: stackNow, cameraAt, rectAt, frameIn, helpersRef,
     }),
     ...layerGate,
     drawnLayers,
@@ -218,7 +214,7 @@ export function CanvasView(props: CanvasViewProps): null {
       getRuleCtx: () => inputsRef.current?.chromeCaps?.ruleCtx(ruleInputs()),
     },
   }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt,
-       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
+       affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
        layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
   // One owner for every registration this view builds, so an id it lets go of in a rebuild comes back to it.

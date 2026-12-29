@@ -9,9 +9,10 @@ import type { RenderLayer } from './render';
 export function isLayerVisible<TData>(
   layer: RenderLayer<TData>,
   visibility: Record<string, boolean>,
+  inherited?: ReadonlySet<RenderLayer<TData>>,
 ): boolean {
   if (layer.alwaysOn) return true;
-  return getOwn(visibility, layer.id) ?? layer.defaultVisible ?? true;
+  return getOwn(visibility, layer.id) ?? (inherited?.has(layer) || (layer.defaultVisible ?? true));
 }
 
 /**
@@ -40,10 +41,11 @@ export function paintedLayers<TData>(
   layers: readonly RenderLayer<TData>[],
   visibility: Record<string, boolean>,
   order: readonly string[] | undefined,
+  inherited?: ReadonlySet<RenderLayer<TData>>,
 ): RenderLayer<TData>[] {
-  if (!order) return layers.filter((l) => isLayerVisible(l, visibility));
+  if (!order) return layers.filter((l) => isLayerVisible(l, visibility, inherited));
   const byId = new Map(layers.map((l) => [l.id, l]));
   return [...new Set(order)]
     .map((id) => byId.get(id))
-    .filter((l): l is RenderLayer<TData> => l !== undefined && isLayerVisible(l, visibility));
+    .filter((l): l is RenderLayer<TData> => l !== undefined && isLayerVisible(l, visibility, inherited));
 }
