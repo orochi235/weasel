@@ -141,8 +141,8 @@ function fits(value: unknown, leaf: KnobLeaf): boolean {
  * One param read as `leaf`'s type: `{ value }`, or undefined for a param that does not parse as one — a number that
  * is not a number, an option the enum does not list, malformed JSON. A bare boolean param (`?dark`) reads as true.
  * A number is held to its leaf's range, nested ones included, as a stored trial's is. An enum's param is one of its
- * options, else `~` and JSON: a value the story wrote that its control does not offer, which {@link encodeLeafValue}
- * marks so, since a bare string no option lists is a stale or mistyped one.
+ * options, or a value marked with `~` and JSON. String and color knobs also accept marked strings. A JSON knob
+ * accepts a bare literal string when it neither parses as JSON nor starts like a JSON object, array, string, or mark.
  */
 export function decodeKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
   const decoded = parsedKnob(raw, leaf);
@@ -221,11 +221,20 @@ export function encodeClearedLeaf(leaf: KnobLeaf): string | undefined {
 export function encodeLeafValue(leaf: KnobLeaf, value: unknown): string | undefined {
   const codec = codecOf(leaf);
   if (codec === 'json') return encodeJson(value);
-  if (codec !== 'enum' || isListedOption(leaf, value)) return encodeKnob(value);
-  let raw = encodeJson(value, true);
-  // An option may itself be labeled as this reads; JSON allows a space anywhere.
-  while (raw !== undefined && isListedOption(leaf, raw)) raw = `~ ${raw.slice(1)}`;
-  return raw;
+  if (typeof value === 'string' &&
+      (codec === 'string' || codec === 'enum') && isMarkedJson(value) && parsedJson(value)) return encodeJson(value, true);
+  if (codec === 'enum' && !isListedOption(leaf, value)) return encodeJson(value, true);
+  return encodeKnob(value);
+}
+
+/** A literal string safe to share with a reader that might expect JSON. */
+function isBareString(raw: string): boolean {
+  const content = raw.trimStart();
+  return content !== '' && !/^[{\["~]/.test(content) && parsedJson(raw) === undefined;
+}
+
+export function encodeLinkValue(value: unknown): string | undefined {
+  return typeof value === 'string' && !isBareString(value) ? encodeJson(value, true) : encodeKnob(value);
 }
 
 function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
@@ -242,13 +251,14 @@ function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined
       if (raw === '' || raw === 'true' || raw === '1') return { value: true };
       if (raw === 'false' || raw === '0') return { value: false };
       return undefined;
-    case 'string':
-      return { value: raw };
+    case 'string': {
+      const marked = isMarkedJson(raw) ? parsedJson(raw) : undefined;
+      return typeof marked?.value === 'string' ? marked : { value: raw };
+    }
     case 'enum':
-      if (isListedOption(leaf, raw)) return { value: raw };
-      return isMarkedJson(raw) ? parsedJson(raw) : undefined;
+      return (isMarkedJson(raw) ? parsedJson(raw) : undefined) ?? (isListedOption(leaf, raw) ? { value: raw } : undefined);
     case 'json': {
-      const parsed = parsedJson(raw);
+      const parsed = parsedJson(raw) ?? (isBareString(raw) ? { value: raw } : undefined);
       return parsed && fits(parsed.value, leaf) ? parsed : undefined;
     }
     default:

@@ -1,6 +1,5 @@
 import { isConfigSegment } from '../configSegment';
-import { encodeKnob } from './encodeKnob';
-import { codecOf, decodeKnob, encodeClearedLeaf, encodeLeafValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
+import { codecOf, decodeKnob, encodeClearedLeaf, encodeLeafValue, encodeLinkValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
@@ -167,7 +166,8 @@ export function paramsToKnobs(
 
 /**
  * A link to a story at a given state, for a host that has no schema to hand: each knob is a dotted path and a value,
- * encoded by its own type. `params` adds workshop params, such as `t`.
+ * encoded by its own type. Strings ambiguous with JSON are marked so either kind of reader gets the literal string.
+ * `params` adds workshop params, such as `t`.
  */
 export function storyHref(
   story: string,
@@ -176,7 +176,7 @@ export function storyHref(
 ): string {
   const encoded: Record<string, string> = {};
   for (const [path, value] of Object.entries(knobs)) {
-    const raw = encodeKnob(value);
+    const raw = encodeLinkValue(value);
     if (raw !== undefined && isKnobParam(path)) setOwn(encoded, path, raw);
   }
   return formatRoute({ story, params: { ...encoded, ...reservedParams(params) } });

@@ -4,6 +4,7 @@
  * however malformed, makes a reader throw.
  */
 import { type ConfigEntry, type ConfigNode, type ConfigSchema, f, isConfigBranch } from '@weasel-js/labkit/config';
+import { pref } from '@weasel-js/prefs-schema';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { anyFinite, json, jsonObject, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
@@ -316,7 +317,9 @@ describe('storyHref', () => {
         for (const [name, value] of Object.entries(reservedParams(params))) expect(route.params[name]).toBe(value);
         for (const [name, value] of Object.entries(knobParams(route.params))) {
           expect(Object.hasOwn(knobs, name)).toBe(true);
-          expect(value).toBe(encodeKnob(knobs[name]));
+          const knob = knobs[name];
+          if (typeof knob === 'string') expect(decodeKnob(value, { kind: 'string', default: '' })).toEqual({ value: wellFormed(knob) });
+          else expect(value).toBe(encodeKnob(knob));
         }
       }),
       runs(RUNS),
@@ -376,4 +379,21 @@ describe('shrunk counterexamples', () => {
   it('writes a story id holding a lone surrogate', () => {
     expect(parseRoute(formatRoute({ story: '\uD800', params: {} })).story).toBe('�');
   });
+});
+
+it('reads schema-free link strings as the original value in every string-holding codec', async () => {
+  await fc.assert(fc.property(fc.oneof(text, fc.constantFrom('true', '5', '~"yes"', '{oops', '', 'italic')), (raw) => {
+    const value = wellFormed(raw);
+    const schema = f.schema({
+      label: f.string('default'),
+      color: f.color('#000000'),
+      choice: f.enum('default', ['default', value, `~${JSON.stringify(value)}`]),
+      json: f.custom('json', null),
+      encoded: f.prefs(pref.section('Mode', { encoded: pref.boolean('Encoded', false, {
+        encoding: { read: Boolean, write: (on) => on ? 'yes' : 'no' },
+      }) })).nodes.encoded,
+    });
+    const knobs = { label: value, color: value, choice: value, json: value, encoded: value };
+    expect(paramsToKnobs(schema, parseRoute(storyHref('s', knobs)).params)).toStrictEqual(knobs);
+  }), runs(RUNS));
 });
