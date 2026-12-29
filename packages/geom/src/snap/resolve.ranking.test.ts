@@ -72,8 +72,11 @@ it('marks a bounded target only when its bounded part is in reach', () => {
   for (const x of [7, 12]) {
     const segment = cand({ at: [x, 0], dirs: [[1, 0]] }, 0, { span: [[0, 8]] });
     const fallback = cand(point(12, 0), 1, { tier: 'fallback', reachPx: Infinity });
-    const result = resolveSnap(problem([segment, fallback]));
-    expect(result.delta).toEqual([12, 0]);
-    expect(result.satisfied.includes(segment)).toBe(x === 7);
+    const guide = cand({ at: [0, 0], dirs: [[1, 0]] }, 2);
+    for (const candidates of [[segment, fallback], [guide, segment, fallback]]) {
+      const result = resolveSnap(problem(candidates));
+      expect(result.delta).toEqual([12, 0]);
+      expect(result.satisfied.includes(segment)).toBe(x === 7);
+    }
   }
 });
