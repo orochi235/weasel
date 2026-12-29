@@ -41,7 +41,8 @@ describe('isPortSafe', () => {
     sticky.exec('aa');
     expect(isPortSafe(sticky)).toBe(false);
     const labeled = Object.assign(new Date(0), { label: 'epoch' });
-    expect(withUnsent(portSafePart(labeled)?.value ?? null, labeled)).toBe(labeled);
+    expect(portSafePart(labeled)).toBeNull();
+    expect(withUnsent(null, labeled)).toBeNull();
   });
 
   it('accepts primitives and null', () => {

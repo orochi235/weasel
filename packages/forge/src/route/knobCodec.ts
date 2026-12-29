@@ -159,7 +159,7 @@ function clamped(leaf: PrefLeaf, value: unknown): unknown {
       if (!Array.isArray(value) || !item) return value;
       const out = value.map((entry) => clamped(item, entry));
       for (const [key, member] of Object.entries(value)) {
-        if (!isArrayIndex(key)) setOwn(out as Record<string, unknown>, key, member);
+        if (!isArrayIndex(key)) setOwn(out as unknown as Record<string, unknown>, key, member);
       }
       return out;
     }

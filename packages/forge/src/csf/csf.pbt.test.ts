@@ -151,7 +151,7 @@ describe('portSafePart and withUnsent', () => {
       const rebuilt = withUnsent(part, original) as typeof original;
       expect(rebuilt.rows.title).toBe('Actions');
       let parent: object = rebuilt;
-      expect(rebuilt.rows.map(({ label }) => label)).toEqual(labels.toReversed());
+      expect(rebuilt.rows.map(({ label }) => label)).toEqual([...labels].reverse());
       let row = rebuilt.rows.at(-1);
       for (const label of labels) {
         expect(row).toMatchObject({ label, cancel });
