@@ -36,17 +36,18 @@ function mount(viewport: SceneCanvasViewport) {
   const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
   const id = scene.add({ kind: 'mark', data: { kind: 'rect' }, layer: 'main', pose: { x: 0, y: 0, width: 50, height: 50 } }) as NodeId;
   const apiRef = { current: null as SceneCanvasApi | null };
-  function Mount(): ReactNode {
+  function Mount({ viewport }: { viewport: SceneCanvasViewport }): ReactNode {
     const selection = useSelection({ mode: 'multiple', initial: [id] });
     return <SceneCanvas ref={apiRef} features={[drawPreset]} scene={scene} width={200} height={200} selection={selection} viewport={viewport} />;
   }
-  const { container } = render(<Mount />);
+  const { container, rerender } = render(<Mount viewport={viewport} />);
   const canvas = container.querySelector('canvas')!;
   canvas.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
   const fire = (type: string, x: number, y: number): void => {
     act(() => { canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1 })); });
   };
-  return { fire, x: () => (scene.get(id)!.pose as P).x, view: () => apiRef.current!.getView() };
+  return { fire, setViewport: (next: SceneCanvasViewport) => { rerender(<Mount viewport={next} />); },
+    x: () => (scene.get(id)!.pose as P).x, view: () => apiRef.current!.getView() };
 }
 
 describe('SceneCanvas edge panning', () => {
@@ -60,6 +61,22 @@ describe('SceneCanvas edge panning', () => {
     expect(scrolled).toBeGreaterThan(0);
     fire('pointerup', 195, 25);
     expect(x()).toBeCloseTo(170 + scrolled);
+  });
+
+  it('resumes panning a held drag after edge pan is enabled again', async () => {
+    const enabled = { edgePan: { zone: 20 } };
+    const { fire, view, setViewport } = mount(enabled);
+    fire('pointerdown', 25, 25);
+    fire('pointermove', 100, 25);
+    fire('pointermove', 195, 25);
+    await frames(3);
+    setViewport({ edgePan: false });
+    await frames(3);
+    const stopped = view().x;
+    setViewport(enabled);
+    await frames(4);
+    expect(view().x).toBeGreaterThan(stopped);
+    fire('pointerup', 195, 25);
   });
 
   it('holds still away from the edge', async () => {

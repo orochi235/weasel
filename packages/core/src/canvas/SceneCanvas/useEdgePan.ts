@@ -64,8 +64,9 @@ export function useEdgePan(opts: EdgePanInputs): EdgePan {
     phase: 'update',
     target: () => live.current.element(), onResume: () => { pan.resume(); },
   });
-  const { dispatcher } = opts;
+  const { dispatcher, options } = opts;
   useEffect(() => dispatcher.subscribe(() => { pan.changed(loop); }), [dispatcher, pan, loop]);
+  useEffect(() => { pan.changed(loop); }, [options, pan, loop]);
   return useMemo(() => ({
     heldPointer: (feed: HeldPointerFeed | null) => { pan.hold(feed, loop); },
     clampWorld: pan.clampWorld,
