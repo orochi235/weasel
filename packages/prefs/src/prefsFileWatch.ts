@@ -30,14 +30,22 @@ export function watchPaths(pathsNow: () => readonly string[], changed: () => voi
     const watcher = watch(directory, { persistent: false }, (_, name) => {
       if (name === null || names.has(name)) changed();
     });
-    watcher.on('error', changed);
     return { watcher, names };
   };
   /** Watches each path's directory, and gives those watched. */
   const openAll = (): Set<string> => new Set(pathsNow().map(nearest).map(({ directory, name }) => {
     const key = `${statSync(directory).ino} ${directory}`;
     const at = open.get(key) ?? openOn(directory);
-    open.set(key, at);
+    if (!open.has(key)) {
+      open.set(key, at);
+      // One that failed hears nothing more, so the next `follow` opens another.
+      at.watcher.on('error', () => {
+        if (open.get(key) !== at) return;
+        open.delete(key);
+        at.watcher.close();
+        changed();
+      });
+    }
     at.names.add(name).add(basename(directory));
     return key;
   }));
