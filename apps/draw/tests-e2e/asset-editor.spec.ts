@@ -56,8 +56,7 @@ test('Add pref asks for a name, a key and a kind, and lands the pref after the s
   const names = await tree(page).getByRole('treeitem').evaluateAll((rows) => rows.map((r) => r.textContent ?? ''));
   const at = names.findIndex((n) => n.startsWith('Grid density'));
   expect(names[at + 1]).toMatch(/^Grid color/);
-  // Focus goes back where the person was working, not to the page.
-  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+  await expect(added).toBeFocused();
 });
 
 test('Remove takes the pref out and selects the row after it', async ({ page }) => {
