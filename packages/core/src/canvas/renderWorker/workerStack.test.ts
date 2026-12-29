@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IdBuffer } from '@weasel-js/renderer';
+import { clientFrameSync, type FrameSync } from './frameSync';
 import type { AnyRenderWorker } from './liveClients';
 import { groupsFor, paintPageRun, paintWorkerRun, readStackIds, sampleStack, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
 import { combinedStatus, type RenderWorkerStatus } from './workerHealth';
@@ -13,6 +14,30 @@ const worker = (answer: IdBuffer | null): StackSurface => ({
 });
 
 describe('readStackIds', () => {
+  it('repaints all surfaces after a busy worker settles, before any ID read', async () => {
+    let settle!: (ok: boolean) => void;
+    let pending: Promise<boolean> | null = new Promise((resolve) => { settle = resolve; });
+    let owed = true;
+    const a = worker(ids(1));
+    const b = worker(ids(2));
+    if (a.by !== 'worker' || !a.client || b.by !== 'worker' || !b.client) throw new Error('expected workers');
+    clientFrameSync.set(a.client, { owesFrame: () => owed, pendingFrame: () => pending } as FrameSync);
+    const events: string[] = [];
+    const readB = vi.spyOn(b.client, 'readIds').mockImplementation(async () => {
+      events.push('read');
+      return ids(3);
+    });
+    const read = readStackIds(() => [a, b], new Map(), RECT, undefined, {
+      ...LOOP,
+      paintNow: () => { events.push('paint'); owed = false; return true; },
+    });
+    expect(readB).not.toHaveBeenCalled();
+    pending = null;
+    settle(true);
+    expect((await read)?.data).toEqual(Uint32Array.of(3));
+    expect(events).toEqual(['paint', 'read']);
+  });
+
   it('fills a pixel the top canvas left empty from the one under it', async () => {
     expect((await readStackIds(() => [worker(ids(5, 6)), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP))!.data)
       .toEqual(Uint32Array.from([5, 7]));

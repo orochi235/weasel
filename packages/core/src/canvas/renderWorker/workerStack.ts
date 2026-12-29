@@ -148,19 +148,19 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
 }
 
 /** Wait out in-flight frames when a page paint could not post to every worker. */
-export function alignStackForRead(
-  surfaces: () => readonly StackSurface[], paintNow: () => boolean,
-): Promise<boolean> | null {
+export function readAlignedStack<T>(
+  surfaces: () => readonly StackSurface[], paintNow: () => boolean, read: () => Promise<T | null>,
+): Promise<T | null> {
   const workers = () => surfaces().flatMap((surface) => {
     if (surface.by !== 'worker' || !surface.client) return [];
     const sync = clientFrameSync.get(surface.client);
     return sync ? [sync] : [];
   });
   const current = workers();
-  if (!current.some((sync) => sync.owesFrame())) return null;
+  if (!current.some((sync) => sync.owesFrame())) return read();
   return Promise.all(current.map((sync) => sync.pendingFrame())).then(() => {
-    if (workers().some((sync) => sync.pendingFrame()) || !paintNow()) return false;
-    return !workers().some((sync) => sync.owesFrame());
+    if (workers().some((sync) => sync.pendingFrame()) || !paintNow()) return null;
+    return workers().some((sync) => sync.owesFrame()) ? null : read();
   });
 }
 
@@ -180,9 +180,13 @@ export async function readStackIds(
   loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): Promise<IdBuffer | null> {
   if (!idFramesReadable(frames.values(), loop)) return null;
-  const aligned = alignStackForRead(surfaces, loop.paintNow);
-  if (aligned && !(await aligned)) return null;
-  const reads = surfaces().map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
+  return readAlignedStack(surfaces, loop.paintNow, () => readIdsFromSurfaces(surfaces(), frames, rect, options));
+}
+
+async function readIdsFromSurfaces(
+  surfaces: readonly StackSurface[], frames: PageFrames, rect: Rect, options?: CanvasIdReadOptions,
+): Promise<IdBuffer | null> {
+  const reads = surfaces.map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
     if (!last || last.renderer.isContextLost()) return null;
