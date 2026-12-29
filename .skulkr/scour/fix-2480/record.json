@@ -1,0 +1,300 @@
+{
+ "run": 2480,
+ "areas": [
+  {
+   "area": "core.core.pages",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts",
+        "packages/core/src/core/scene/declaredFieldSetters.ts",
+        "packages/core/src/core/scene/snapshotShape.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/snapshotShape.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageEdits.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageRunLayout.ts",
+        "packages/core/src/core/pages/pageEdits.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageRunLayout.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageEdits.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Composite edits use final page poses only (scour) — fixed 3038b75cbe",
+       "sha": "3038b75cbe"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Page run origin belongs to the run pose (scour) — fixed f5d1731ec1",
+       "sha": "f5d1731ec1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Validate layout origin before normalization (scour, malformed origins checked with a throwaway test) — fixed 92bfd2fd17",
+       "sha": "92bfd2fd17"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Rehome nested followers when a source changes page indirectly (scour) — fixed 8454b8525e",
+       "sha": "8454b8525e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Keep nested followers on their sources’ page when an ancestor moves (scour) — fixed 8454b8525e",
+       "sha": "8454b8525e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Settle followers of descendants carried by another follower (scour) — fixed 8454b8525e",
+       "sha": "8454b8525e"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Account for rehomed ancestors during import settlement (scour) — fixed 8454b8525e",
+       "sha": "8454b8525e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Measure drawn bounds for page placement (scour) — fixed 9edc25c58a",
+       "sha": "9edc25c58a"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Preserve authored offsets when reparenting derived followers (scour) — fixed 866132b26f",
+       "sha": "866132b26f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Reorder unlocked pages around unchanged locked pages (scour) — fixed 3483bcec57",
+       "sha": "3483bcec57"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Share page metadata validation across saved formats (scour) — fixed 6d22fd737c",
+       "sha": "6d22fd737c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Frame the full extent of overlapping pages (scour) — fixed 11024bbd6b",
+       "sha": "11024bbd6b"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Store page poses in the scene’s coordinate system (scour) — fixed a65d9c6bb4",
+       "sha": "a65d9c6bb4"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Preserve the pasteboard setting when copying a layout (scour) — fixed 604b62f43f",
+       "sha": "604b62f43f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Reserve requested page IDs before minting substitutes (scour) — fixed 20326b95a9",
+       "sha": "20326b95a9"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Preserve explicit initial content IDs shared with logical page IDs (scour) — fixed 20326b95a9",
+       "sha": "20326b95a9"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2480-core.core.pages-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3764,
+       "total": 3764
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3841103000000001,
+     "minutes": 14.433366666666666
+    },
+    {
+     "n": 2,
+     "on": "dc32ff9ca7e827d1043ea574aa979385d851ee55",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/fitViewToPage.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Collapsed viewport reports a page in view (scour) | fixed 55ece50b69",
+       "sha": "55ece50b69"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Default page layer sits above initial content (scour) | fixed 0c2ba4c5ef",
+       "sha": "0c2ba4c5ef"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2480-core.core.pages-b2",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3764,
+       "total": 3764
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.4190958000000001,
+     "minutes": 4.91235
+    }
+   ]
+  }
+ ],
+ "commit": "225472bf745d258587f8f6537d80d0fa3cbf5c84",
+ "on": "main",
+ "started": "2026-12-29T07:49:33.149Z"
+}
