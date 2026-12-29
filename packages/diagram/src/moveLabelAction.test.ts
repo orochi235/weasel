@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose,
+  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose, worldPoseOf,
   type ActionDeps, type InvocationCtx, type OngoingHandle, type Scene,
 } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
@@ -252,6 +252,23 @@ describe('a label inside a group', () => {
     if (turn !== 0) expect(labelUnder(scene as never, { x: drawn.x + box.width / 2 - 1, y: drawn.y })).toBeNull();
   });
 
+
+
+  it.each(['outside', 'shared', 'rotated', 'scaled'])('reads a world anchor after moving a %s frame', (frame) => {
+    const scene = grouped(0);
+    if (frame === 'shared') for (const id of ['a', 'b', 'ab']) scene.move(id as never, 'g' as never);
+    const pose = {
+      ...G, ...(frame === 'rotated' ? { rotation: Math.PI / 4 } : {}),
+      ...(frame === 'scaled' ? { transform: [2, 0, 0, 1] as const } : {}),
+    };
+    scene.setPose('g' as never, pose);
+    const node = scene.get(LABEL as never)!;
+    scene.update(node.id, { data: { ...(node.data as object), diagram: { label: { at: { near: { x: 180, y: 20 } } } } } });
+    const worldX = () => centerOf(worldPoseOf(scene, LABEL as never, 'document')!).x;
+    expect(worldX()).toBeCloseTo(180);
+    scene.setPose('g' as never, { ...pose, x: G.x + 20 });
+    expect(worldX()).toBeCloseTo(180);
+  });
 
   it('moves the hit target with scroll and drags from the drawn label', () => {
     const scene = grouped(0);

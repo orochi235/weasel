@@ -16,7 +16,7 @@
  * derivation that read glyph outlines also records the face generation, since
  * a face landing changes its result with nothing in the scene changed.
  */
-import type { Path } from '@weasel-js/geom';
+import type { Affine, Path } from '@weasel-js/geom';
 import type { InheritedPaint } from './inheritedPaint';
 import { noteOutsideRead, outsideGeneration, withOutsideReads } from './outsideReads';
 import { samePoseValue, snapshotPose } from './poseSnapshot';
@@ -31,6 +31,7 @@ export interface DepRecord<TPose> {
   data: unknown[];
   layers: (string | undefined)[];
   paths: (Path | null | undefined)[];
+  frames: Map<number, Affine | null> | null;
   /** The paint each dependency inherited, {@link UNREAD} where the derivation never asked. */
   inherited: (InheritedPaint | undefined | typeof UNREAD)[];
   /** What each dependency's children resolved to, where the derivation read
@@ -45,7 +46,7 @@ export interface DepRecord<TPose> {
 export const UNREAD: unique symbol = Symbol('unread');
 
 export function emptyDepRecord<TPose>(): DepRecord<TPose> {
-  return { nodes: [], poses: [], data: [], layers: [], paths: [], inherited: [], children: [], outside: null };
+  return { nodes: [], poses: [], data: [], layers: [], paths: [], frames: null, inherited: [], children: [], outside: null };
 }
 
 /** A dependency as the derivation is handed it, noting a read of its path. A
@@ -68,6 +69,12 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
     const path = this.dep.path;
     this.record.paths[this.index] = path;
     return path;
+  }
+
+  get worldToFrame(): Affine | null {
+    const map = this.dep.worldToFrame ?? null;
+    (this.record.frames ??= new Map()).set(this.index, map);
+    return map;
   }
 
   get inherited(): InheritedPaint | undefined {
@@ -106,6 +113,7 @@ function recordDeps<TPose>(
   into.data.length = 0;
   into.layers.length = 0;
   into.paths.length = 0;
+  into.frames?.clear();
   into.inherited.length = 0;
   into.children.length = 0;
   return deps.map((dep, i) => {
@@ -167,6 +175,9 @@ export function sameDepsOf<TPose>(record: DepRecord<TPose>, deps: readonly (Deri
   return true;
 }
 
+const sameFrame = (a: Affine | null, b: Affine | null): boolean =>
+  a === b || (a !== null && b !== null && a.every((value, i) => value === b[i]));
+
 /** Whether `dep` resolves to what `record` took at `i`, its children too where they were read. */
 function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPose> | undefined): boolean {
   if (record.nodes[i] !== (dep === undefined ? undefined : dep.node)) return false;
@@ -175,6 +186,8 @@ function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPo
   if (!samePoseValue(record.poses[i], dep.pose)) return false;
   const path = record.paths[i];
   if (path !== undefined && path !== dep.path) return false;
+  const frame = record.frames?.get(i);
+  if (frame !== undefined && !sameFrame(frame, dep.worldToFrame ?? null)) return false;
   const inherited = record.inherited[i];
   if (inherited !== UNREAD && inherited !== dep.inherited) return false;
   const kids = record.children[i];

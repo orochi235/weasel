@@ -20,6 +20,9 @@ export interface DerivedDep<TPose, TData = unknown, TLayer extends string = stri
    *  it to place something *along* a dependency: a label on a routed edge.
    *  Resolved on first read and memoized on the dependency. */
   readonly path: Path | null;
+  /** Maps world points into the same frame as `pose` and `path` when read by a derivation.
+   *  Omitted or `null` when the lookup supplies no map. */
+  readonly worldToFrame?: Affine | null;
   /** What its `'inherit'` fill and stroke take from its containers, or
    *  `undefined` when it inherits nothing. A dependency built by hand rather
    *  than by the scene may leave it out, and then inherits nothing. */

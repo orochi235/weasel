@@ -15,7 +15,7 @@ import { inheritedPaintIn, type InheritedPaint } from './inheritedPaint';
 import { documentOf, isDocument } from './documentOf';
 import { nodeAsShown, nodeAsStored, shownLookup } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from './nodeMemo';
-import type { Path } from '@weasel-js/geom';
+import type { Affine, Path } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { DerivedDep, DerivePathFn, DerivePoseFn, Node, NodeId, PoseOverrides } from './types';
 
@@ -204,9 +204,9 @@ function depsAsRead<TPose>(
   );
   if (rebase === null) return plain;
   return (id) => {
-    const dep = plain(id);
+    const dep = createSceneDep(source, id, reading, rebase.worldToReader);
     if (dep === undefined) return undefined;
-    const carry = rebase(id);
+    const carry = rebase.carryOf(id);
     if (carry === null) return dep;
     const pose = carry.pose(dep.pose);
     return pose === dep.pose ? dep : new RebasedDep(dep, pose, carry);
@@ -239,6 +239,10 @@ class RebasedDep<TPose> implements DerivedDep<TPose> {
     return this.dep.scene;
   }
 
+  get worldToFrame(): Affine | null {
+    return this.dep.worldToFrame ?? null;
+  }
+
   get path(): Path | null {
     const path = this.dep.path;
     if (path === null) return null;
@@ -255,10 +259,11 @@ function createSceneDep<TPose>(
   source: PoseSource<TPose>,
   id: NodeId,
   reading: Reading,
+  readWorldToFrame?: () => Affine | null,
 ): DerivedDep<TPose> | undefined {
   const node = source.get(id);
   if (node === undefined) return undefined;
-  return new SceneDep(source, node, reading);
+  return new SceneDep(source, node, reading, readWorldToFrame);
 }
 
 /**
@@ -277,6 +282,7 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
     private readonly source: PoseSource<TPose>,
     stored: PosedNode<TPose>,
     private readonly reading: Reading,
+    private readonly readWorldToFrame?: () => Affine | null,
   ) {
     const posed = shownIn(source, stored, reading);
     this.posed = posed;
@@ -302,6 +308,10 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
   get inherited(): InheritedPaint | undefined {
     const { source, reading } = this;
     return inheritedPaintIn(reading === 'effective' ? shownLookup(source) : source, this.posed);
+  }
+
+  get worldToFrame(): Affine | null {
+    return this.readWorldToFrame?.() ?? null;
   }
 
   get scene(): object {

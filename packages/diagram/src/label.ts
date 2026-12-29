@@ -9,6 +9,7 @@
  * data, styling, z-order and selection.
  */
 import type { DerivedDep } from '@weasel-js/core';
+import { carried } from './labelPlace';
 import { diagramLabelOf } from './labelTrait';
 import { frameFor, type FrameOptions } from './layoutFrame';
 import { labelRoute } from './labels/route';
@@ -40,7 +41,10 @@ export function labelDerivePose<TPose>(
     if (edge === undefined || path === null) return null;
 
     const bounds = frame.box(node.pose);
-    const center = labelCenter(labelRoute(edge.node, path), label, { ...bounds, rotation: frame.rotation?.(node.pose) ?? 0 });
+    const placement = typeof label.at === 'object' && label.placed === undefined
+      ? { ...label, at: { ...label.at, near: carried(edge.worldToFrame ?? null, label.at.near) } }
+      : label;
+    const center = labelCenter(labelRoute(edge.node, path), placement, { ...bounds, rotation: frame.rotation?.(node.pose) ?? 0 });
     if (center === null) return null;
 
     return frame.translate(
