@@ -1,10 +1,11 @@
 /** What one drag under `nodeGraph` reports, stage moves and cluster box edits
  *  alike, turned into one edit of the doc. */
+import { getOwn } from '@weasel-js/registry';
 import type { NodeMove } from '../DiagramView';
 import type { ContainerEdit } from '../regionSync';
 import { moveStages } from './edit';
 import type { EditorScene } from './editorMapping';
-import { clusterContents, clusterDepth, clusterParents, moveCluster, moveToCluster, pinEmptyClusters, setClusterBox } from './clusterEdit';
+import { clusterContents, clusterDepth, clusterParents, moveClusterGeometry, moveWireGeometry, moveToCluster, pinEmptyClusters, setClusterBox } from './clusterEdit';
 import type { EffectDoc } from './types';
 import type { Rect } from '@weasel-js/geom';
 
@@ -43,7 +44,7 @@ export function dragEdit(
     touched = true;
     reparent(cluster, edit.parent);
     if (edit.box.width === was.width && edit.box.height === was.height) {
-      next = moveCluster(pinEmptyClusters(next, cluster, boxOf), cluster, { x: edit.box.x - was.x, y: edit.box.y - was.y });
+      next = moveClusterGeometry(pinEmptyClusters(next, cluster, boxOf), cluster, { x: edit.box.x - was.x, y: edit.box.y - was.y });
       const inside = clusterContents(doc, cluster);
       for (const id of [...inside.stages, ...inside.clusters]) carried.add(id);
     } else {
@@ -57,5 +58,20 @@ export function dragEdit(
     next = moveStages(next, moves.map(({ id, x, y }) => ({ id, x, y })));
     touched = true;
   }
-  return touched ? { doc: next, label: resized && moves.length === 0 ? 'Resize group' : 'Move' } : null;
+  return touched ? { doc: carryWires(doc, next), label: resized && moves.length === 0 ? 'Resize group' : 'Move' } : null;
+}
+
+
+function carryWires(before: EffectDoc, after: EffectDoc): EffectDoc {
+  const offset = (id: string) => {
+    const was = getOwn(before.places, id);
+    const now = getOwn(after.places, id);
+    return was && now ? { x: now.x - was.x, y: now.y - was.y } : undefined;
+  };
+  return moveWireGeometry(after, (from, to) => {
+    const a = offset(from);
+    const b = offset(to);
+    if (a === undefined || b === undefined) return undefined;
+    return Math.abs(a.x - b.x) <= 1e-6 && Math.abs(a.y - b.y) <= 1e-6 ? a : undefined;
+  });
 }

@@ -202,27 +202,46 @@ function movedLabel(label: DiagramLabel, by: (p: Vec2) => Vec2): DiagramLabel {
   };
 }
 
+/** Moves the boxes and pinned stages a cluster carries. */
+export function moveClusterGeometry(doc: EffectDoc, id: string, offset: Vec2): EffectDoc {
+  const { stages, clusters } = clusterContents(doc, id);
+  const places = Object.fromEntries(Object.entries(doc.places).map(([s, p]) => [s, stages.has(s) ? shifted(p, offset) : p]));
+  const boxes = doc.clusterBoxes === undefined ? undefined
+    : Object.fromEntries(Object.entries(doc.clusterBoxes).map(([g, b]) => [g, clusters.has(g) ? { ...b, ...shifted(b, offset) } : b]));
+  return { ...doc, places, ...(boxes !== undefined ? { clusterBoxes: boxes } : {}) };
+}
+
+const shifted = (p: Vec2, by: Vec2): Vec2 => ({ x: p.x + by.x, y: p.y + by.y });
+
+/** Translates each wire's authored world-space route and label points by its shared endpoint motion. */
+export function moveWireGeometry(doc: EffectDoc, offsetOf: (from: string, to: string) => Vec2 | undefined): EffectDoc {
+  if (doc.routes === undefined && doc.labels === undefined) return doc;
+  const offsets = new Map<string, Vec2>();
+  for (const { id, from, to } of doc.pipeline.wires) {
+    if (id === undefined) continue;
+    const offset = offsetOf(from.stage, to.stage);
+    if (offset !== undefined && (offset.x !== 0 || offset.y !== 0)) offsets.set(id, offset);
+  }
+  if (offsets.size === 0) return doc;
+  const routes = doc.routes === undefined ? undefined
+    : Object.fromEntries(Object.entries(doc.routes).map(([id, route]) => {
+      const offset = offsets.get(id);
+      return [id, offset === undefined ? route : route.map((point) => shifted(point, offset))];
+    }));
+  const labels = doc.labels === undefined ? undefined
+    : Object.fromEntries(Object.entries(doc.labels).map(([id, label]) => {
+      const offset = offsets.get(id);
+      return [id, offset === undefined ? label : movedLabel(label, (point) => shifted(point, offset))];
+    }));
+  return { ...doc, ...(routes !== undefined ? { routes } : {}), ...(labels !== undefined ? { labels } : {}) };
+}
+
 /**
- * Moves cluster `id` by `offset`: the places of the stages inside it, its box
- * and the boxes inside it, and the routes and `{ near }` label points of wires with both ends inside it,
- * the point a dragged label resets to included.
- * A stage with no place, or an empty cluster with no box, stays where layout puts it.
+ * Moves a cluster's pinned stages and boxes, along with the routes and world-space label points of its inner wires.
+ * A stage with no place or an empty cluster with no box stays where layout puts it.
  */
 export function moveCluster(doc: EffectDoc, id: string, offset: Vec2): EffectDoc {
-  const { stages, clusters } = clusterContents(doc, id);
-  const by = (p: Vec2) => ({ x: p.x + offset.x, y: p.y + offset.y });
-  const places = Object.fromEntries(Object.entries(doc.places).map(([s, p]) => [s, stages.has(s) ? by(p) : p]));
-  const inside = new Set(doc.pipeline.wires.flatMap((w) => (w.id !== undefined && stages.has(w.from.stage) && stages.has(w.to.stage) ? [w.id] : [])));
-  const routes = doc.routes === undefined ? undefined
-    : Object.fromEntries(Object.entries(doc.routes).map(([w, r]) => [w, inside.has(w) ? r.map(by) : r]));
-  const labels = doc.labels === undefined ? undefined
-    : Object.fromEntries(Object.entries(doc.labels).map(([w, l]) => [w, inside.has(w) ? movedLabel(l, by) : l]));
-  const boxes = doc.clusterBoxes === undefined ? undefined
-    : Object.fromEntries(Object.entries(doc.clusterBoxes).map(([g, b]) => [g, clusters.has(g) ? { ...b, ...by(b) } : b]));
-  return {
-    ...doc, places,
-    ...(routes !== undefined ? { routes } : {}),
-    ...(labels !== undefined ? { labels } : {}),
-    ...(boxes !== undefined ? { clusterBoxes: boxes } : {}),
-  };
+  const { stages } = clusterContents(doc, id);
+  return moveWireGeometry(moveClusterGeometry(doc, id, offset), (from, to) =>
+    stages.has(from) && stages.has(to) ? offset : undefined);
 }
