@@ -225,7 +225,7 @@ it('uses the view admission rule for both preview and release', () => {
 });
 
 it.each([
-  ['locked', (scene: ReturnType<typeof setup>['scene']) => scene.update('row' as never, { locked: true })],
+  ['locked', (scene: ReturnType<typeof setup>['scene']) => scene.setLocked('row' as never, true)],
   ['removed', (scene: ReturnType<typeof setup>['scene']) => scene.remove('row' as never)],
   ['moved', (scene: ReturnType<typeof setup>['scene']) => scene.setPose('row' as never, { x: 40, y: 900, width: 320, height: 100 })],
 ] as const)('refreshes a stationary preview when its container is %s', (_change, change) => {
@@ -251,7 +251,7 @@ it('picks the visible extent of a sheared shape', () => {
 
 it('reports a locked shape to the host', () => {
   const { scene, report, carry, ctxAt } = setup();
-  scene.update('free' as never, { locked: true });
+  scene.setLocked('free' as never, true);
   carry(90, 420).onEnd!(ctxAt(90, 420), 'commit');
   expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'free', container: null });
 });
