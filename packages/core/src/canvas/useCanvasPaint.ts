@@ -109,7 +109,10 @@ export function useCanvasPaint(
       flattenTolerance: paintFlattenTolerance,
       layerGroups: groups, shaders: paintShaders, retain, imageMinification, tileBudget,
     } = inputsRef.current;
-    if (w === 0 || h === 0) return false;
+    if (w === 0 || h === 0) {
+      lastFrameRef.current = null;
+      return false;
+    }
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
