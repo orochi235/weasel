@@ -7,7 +7,7 @@
  * resampling corrupts the multi-channel SDF signal.
  */
 
-import { imageLoadCount } from '../textures/imageLoadCount';
+import { imageLoadCount, observeImageLoads } from '../textures/imageLoadCount';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
@@ -103,6 +103,7 @@ export class GLTextureCache {
   /** Whether a registered upload of `source` under `id` leaves a texture to draw: one already made, or one made from
    *  a source with a picture to show. */
   holdsOrCanUpload(id: string, source: TexSource): boolean {
+    if ('naturalWidth' in source) observeImageLoads(source);
     return this.map.has(id) || hasPicture(source);
   }
 

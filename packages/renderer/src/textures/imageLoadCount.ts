@@ -13,6 +13,11 @@ const loadsOf = createPart((image: HTMLImageElement): Loads => {
   return loads;
 });
 
+/** Observe an image even while it has no decoded pixels to count. */
+export function observeImageLoads(image: HTMLImageElement): void {
+  loadsOf(image);
+}
+
 function countOnce(loads: Loads, event: Event): void {
   if (loads.counted === event) return;
   loads.counted = event;
