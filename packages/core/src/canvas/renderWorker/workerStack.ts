@@ -2,6 +2,7 @@
  * The canvases of a `<SceneCanvas worker>` stack and how one frame reaches them: each page run
  * drawn through a renderer of its own, each worker run handed its layers and the frame's view.
  */
+import { clientFrameSync } from './frameSync';
 import { paintedIdOptions } from '../paintedIdOptions';
 import { frameTileHost } from '../tileHosts';
 import { lazyIdCommands } from '../idReadFrame';
@@ -146,6 +147,23 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
   client.sync();
 }
 
+/** Wait out in-flight frames when a page paint could not post to every worker. */
+export function alignStackForRead(
+  surfaces: () => readonly StackSurface[], paintNow: () => boolean,
+): Promise<boolean> | null {
+  const workers = () => surfaces().flatMap((surface) => {
+    if (surface.by !== 'worker' || !surface.client) return [];
+    const sync = clientFrameSync.get(surface.client);
+    return sync ? [sync] : [];
+  });
+  const current = workers();
+  if (!current.some((sync) => sync.owesFrame())) return null;
+  return Promise.all(current.map((sync) => sync.pendingFrame())).then(() => {
+    if (workers().some((sync) => sync.pendingFrame()) || !paintNow()) return false;
+    return !workers().some((sync) => sync.owesFrame());
+  });
+}
+
 /**
  * The ids every canvas of the stack last painted over `rect`, topmost first: a pixel takes the
  * id of the highest canvas that painted one there. Worker canvases answer a round trip later.
@@ -162,6 +180,8 @@ export async function readStackIds(
   loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): Promise<IdBuffer | null> {
   if (!idFramesReadable(frames.values(), loop)) return null;
+  const aligned = alignStackForRead(surfaces, loop.paintNow);
+  if (aligned && !(await aligned)) return null;
   const reads = surfaces().map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
@@ -213,8 +233,7 @@ function release(layer: SnapshotLayer | null): void {
 
 /** Every canvas of the stack composed bottom first, as the page shows it at the call. `null` when any canvas
  *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. Each page canvas is copied
- *  at the call, before any worker answers, so a page frame painted while a worker is busy stays out of the image:
- *  the worker takes the request after the frames already posted to it, the ones the page canvases show. */
+ *  before any worker answers. The caller aligns the stack first if a page paint owes a worker frame. */
 export async function snapshotStack(
   surfaces: readonly StackSurface[], width: number, height: number,
 ): Promise<ImageBitmap | null> {

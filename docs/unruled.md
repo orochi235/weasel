@@ -11711,3 +11711,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-29 (the fixer's call): adding a preference, branch, or alias from the schema toolbar focuses the newly
   selected row. Returning focus to the initiating button after a successful add was the alternative (`apps.draw` D32).
+
+
+## Worker stack reads
+
+- 2026-12-29 (the ruling's direction, scour fix 2504): Stack snapshots and ID reads use one paint across all
+  surfaces. If a page paint left a worker frame owed, a read waits for the workers' in-flight frames, then paints
+  the whole stack before copying any canvas or requesting a worker read. If the stack cannot paint, the read
+  returns null.

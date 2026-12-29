@@ -14,7 +14,7 @@ import type { SceneViewLayers } from '../sceneViewRender';
 import type { FrameTime, FromWorker, ToWorker } from './protocol';
 import { stampOf } from './animationStamp';
 import { createFrameWriter } from './frameWriter';
-import { createFrameSync } from './frameSync';
+import { clientFrameSync, createFrameSync } from './frameSync';
 import { createRequests } from './requests';
 import { createWorkerReads } from './workerReads';
 import {
@@ -275,7 +275,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     throw e;
   }
 
-  return {
+  const client: SceneRenderWorker<TData, TLayer, TPose> = {
     update(next) {
       if (stopped) return;
       const sceneMoved = next.scene !== undefined && next.scene !== inputs.scene;
@@ -308,4 +308,6 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       worker.terminate();
     },
   };
+  clientFrameSync.set(client, frameSync);
+  return client;
 }

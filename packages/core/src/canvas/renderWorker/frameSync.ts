@@ -22,6 +22,8 @@ export interface FrameSync {
   /** The worker took in every animator call numbered up to `n`. */
   taken(n: number): void;
   dispose(): void;
+  owesFrame(): boolean;
+  pendingFrame(): Promise<boolean> | null;
 }
 
 export function createFrameSync(hooks: {
@@ -39,22 +41,23 @@ export function createFrameSync(hooks: {
   /** Calls sent and not yet taken in, oldest first. */
   const sent: WireAnimation[] = [];
   let numbered = 0;
-  let inFlight = false;
+  let inFlight: Promise<boolean> | null = null;
   let owed = false;
 
   /** The frame landed, or will not be answered: either way the next can go, and a lost one may
    *  not have arrived, so the next carries everything. */
   const landed = (ok: boolean) => {
-    inFlight = false;
+    inFlight = null;
     if (stopped()) return;
     if (!ok) frames.lost();
-    if (owed || !ok) { owed = false; due(); }
+    if (!ok) owed = true;
+    if (owed) due();
   };
-  const ask = (msg: FrameMessage) => { acks.ask((id) => post({ ...msg, id }), landed); };
+  const ask = (msg: FrameMessage) => acks.ask((id) => post({ ...msg, id }), landed);
   const send = (msg: FrameMessage) => {
     try {
       try {
-        ask(msg);
+        inFlight = ask(msg);
       } catch (e) {
         // By name: the DOMException class differs between realms.
         if ((e as { name?: unknown } | null)?.name !== 'DataCloneError') throw e;
@@ -63,16 +66,17 @@ export function createFrameSync(hooks: {
         const dropped: string[] = [];
         const kept = cloneablePart(msg, dropped) as FrameMessage;
         for (const path of dropped) warn('a frame value the render worker cannot receive was left out:', path);
-        ask(kept);
+        inFlight = ask(kept);
       }
     } catch (e) {
       // Nothing of the frame arrived, so the next carries everything, the animator calls among it.
       frames.lost();
+      owed = true;
       warn('a frame could not be sent:', e);
       due();
       return;
     }
-    inFlight = true;
+    owed = false;
   };
 
   return {
@@ -92,6 +96,8 @@ export function createFrameSync(hooks: {
       resumedAt = at;
       for (const { op } of unsent.splice(0)) foldAnimationOp(unsent, { op, at });
     },
+    owesFrame: () => owed,
+    pendingFrame: () => inFlight,
     dispose() {
       unsent.length = 0;
       sent.length = 0;
@@ -105,3 +111,6 @@ export function createFrameSync(hooks: {
     },
   };
 }
+
+/** Frame synchronization for stack reads, without adding it to the public client interface. */
+export const clientFrameSync = new WeakMap<object, FrameSync>();
