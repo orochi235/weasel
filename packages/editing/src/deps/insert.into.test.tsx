@@ -104,10 +104,10 @@ it('uses the covering insert layer for root landings and keeps a pinned parentâ€
   render(<DepRegistryProvider><Wire /><Cover /></DepRegistryProvider>);
   const peek = (ends?: { start: { x: number; y: number }; end: { x: number; y: number }; parent: string }) =>
     registry.get('insert')!.peek!(bounds, { kind: 'rect' }, ends);
-  expect(peek()?.layer).toBe('front');
+  expect(peek()).toMatchObject({ parent: null, layer: 'front' });
   layer = 'locked';
   expect(peek()).toBeNull();
   layer = 'missing';
   expect(peek()).toBeNull();
-  expect(peek({ start: { x: 5, y: 5 }, end: { x: 15, y: 15 }, parent })?.layer).toBe('back');
+  expect(peek({ start: { x: 5, y: 5 }, end: { x: 15, y: 15 }, parent })).toMatchObject({ parent, layer: 'back' });
 });

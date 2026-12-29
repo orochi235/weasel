@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
 import { RIGID_POSE_COMPOSITION, composeWorldPose } from './composePose';
-import { scenePoseAdapter } from './scenePoseAdapter';
+import { requireDocumentPose, scenePoseAdapter } from './scenePoseAdapter';
 import { asNodeId } from './types';
 import { createOpRegistry, registerOpFactory } from 'core/ops/registry';
 import { POSE, makeScene, type Data, type Layer } from './testing/makeScene';
@@ -346,5 +346,6 @@ it.each(['add', 'remove'] as const)('keeps children in their frame when restorin
     target.redo();
   } else target.undo();
   expect(target.get(group)?.derivePose).toBeDefined();
-  expect(composeWorldPose(scenePoseAdapter(target), child, target.composition.compose).x).toBe(20);
+  const poses = { ...scenePoseAdapter(target), getPose: (id: string) => requireDocumentPose(target, id) };
+  expect(composeWorldPose(poses, child, target.composition.compose).x).toBe(20);
 });
