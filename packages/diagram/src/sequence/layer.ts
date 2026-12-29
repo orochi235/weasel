@@ -24,7 +24,7 @@ import { createPart } from '@weasel-js/registry';
 import { keyedIndex } from '../keyedIndex';
 import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
-import { sequenceRootOf, type SequenceGeometry } from './trait';
+import { sequencePartOf, sequenceRootOf, type SequenceGeometry } from './trait';
 import { payloadOf } from '../payload';
 import { rectContainsPoint, unionRects, type Rect } from '@weasel-js/geom';
 import { SEQ } from './metrics';
@@ -69,7 +69,8 @@ export interface PlacedSequence {
  * root's parts again, so one locked part holds the whole sequence as it stands.
  */
 export const sequenceLocked = (scene: AnyScene, id: string): boolean =>
-  [id, ...scene.childrenOf(id as never)].some((n) => scene.isLocked(n as never));
+  scene.isLocked(id as never) || scene.childrenOf(id as never).some((child) =>
+    sequencePartOf(scene.get(child)!) !== null && scene.isLocked(child));
 
 /** Every sequence root in `scene` that is neither hidden nor held by a lock on it or any of its parts. */
 export function placedSequences(scene: AnyScene): PlacedSequence[] {

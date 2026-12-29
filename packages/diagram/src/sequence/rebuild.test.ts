@@ -146,3 +146,19 @@ describe('message ids that spell another message\'s part', () => {
     expect(scene.isHidden('seq/msg:m1/cross' as never)).toBe(true);
   });
 });
+
+it.each([1, 2])('reorders lifelines around %i locked annotations and undoes the edit', (count) => {
+  const empty = { ...data, participants: data.participants.slice(0, 2), steps: [], boxes: [] };
+  const scene = sceneOf(empty);
+  const annotations = Array.from({ length: count }, () => {
+    const id = follower(scene, 'nothing', { parent: 'seq' });
+    scene.reorder(id as never, children(scene).indexOf('seq/life:b') + 1);
+    scene.setLocked(id as never, true);
+    return id;
+  }).reverse();
+  const before = [...children(scene)];
+  commitSequence(scene, 'seq', { ...empty, participants: [...empty.participants].reverse() }, 'Move participant');
+  expect(children(scene).slice(0, count + 2)).toEqual(['seq/life:b', ...annotations, 'seq/life:a']);
+  scene.undo();
+  expect(children(scene)).toEqual(before);
+});

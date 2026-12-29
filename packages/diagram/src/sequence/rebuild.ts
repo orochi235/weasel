@@ -125,8 +125,10 @@ export function rebuildParts(scene: AnyScene, id: string, data: SequenceData, [o
     scene.setHidden(at as never, hidden);
   }
   // Left to right, each move brings a later child forward and leaves every earlier place as it ends.
-  order.filter((child) => scene.get(child as never) !== undefined).forEach((child, i) => {
-    if (scene.childrenOf(id as never)[i] !== child) scene.reorder(child as never, i);
+  scene.unlocked(() => {
+    order.filter((child) => scene.get(child as never) !== undefined).forEach((child, i) => {
+      if (scene.childrenOf(id as never)[i] !== child) scene.reorder(child as never, i);
+    });
   });
 
   const still = selected.flatMap((n) => (isPart.has(n) ? kept.get(n) ?? [] : scene.get(n as never) === undefined ? [] : n));
