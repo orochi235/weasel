@@ -6,7 +6,7 @@
  * id, label and group. The source refs it emits
  * are repo-relative, like the rest of the inspector's citations.
  */
-import { Project, type Node, SyntaxKind, type SourceFile } from 'ts-morph';
+import { Project, Node, SyntaxKind, type SourceFile, type Type } from 'ts-morph';
 import { readFileSync } from 'node:fs';
 import { resolve, relative, sep } from 'node:path';
 import type {
@@ -123,6 +123,22 @@ export function typeText(node: Node): string {
   return node.getText();
 }
 
+export function checkedProperties(type: Type, at: Node, useAnnotation = false): readonly PropertyDescriptor[] {
+  return type.getProperties().map((symbol) => {
+    const declaration = symbol.getDeclarations()[0];
+    const annotation = useAnnotation && declaration &&
+      (Node.isPropertySignature(declaration) || Node.isPropertyDeclaration(declaration))
+      ? declaration.getTypeNode()?.getText() : undefined;
+    const doc = declaration ? readJsDoc(declaration) : undefined;
+    return {
+      name: symbol.getName(),
+      type: annotation ?? definedText(symbol.getTypeAtLocation(at), at),
+      optional: symbol.isOptional(),
+      ...(doc ? { doc } : {}),
+    };
+  });
+}
+
 /** Convert a TS interface or type-literal node into PropertyDescriptors. */
 export function propertiesOfTypeNode(typeNode: Node): readonly PropertyDescriptor[] {
   const out: PropertyDescriptor[] = [];
@@ -148,4 +164,11 @@ export function sourceFileOrThrow(project: Project, path: string): SourceFile {
   const sf = project.getSourceFile(path);
   if (!sf) throw new Error(`source file not found in project: ${path}`);
   return sf;
+}
+
+/** A type's text without the `undefined` an optional property's type carries; `?` already says it. */
+function definedText(type: Type, at: Node): string {
+  if (!type.isUnion()) return type.getText(at);
+  const kept = type.getUnionTypes().filter((t) => !t.isUndefined());
+  return kept.length === type.getUnionTypes().length ? type.getText(at) : kept.map((t) => t.getText(at)).join(' | ');
 }

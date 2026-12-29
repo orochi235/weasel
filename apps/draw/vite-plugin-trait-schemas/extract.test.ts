@@ -70,24 +70,29 @@ describe('extractOps', () => {
       '/** @param scale How far to grow. */',
       'export function createFooOp(args: { id: string }, scale = 2, then?: () => void): unknown { return args; }',
     ].join('\n'));
-    expect(extractOps(project, '/repo').createFooOp?.trailingParams).toEqual([
+    const foo = extractOps(project, '/repo').createFooOp;
+    expect(foo?.params).toEqual([expect.objectContaining({ name: 'id', type: 'string' })]);
+    expect(foo?.trailingParams).toEqual([
       { name: 'scale', type: 'number', optional: true, defaultLiteral: '2', doc: 'How far to grow.' },
       { name: 'then', type: '() => void', optional: true },
     ]);
   });
 
-  it('reads the params of an args type written as a type alias', () => {
+  it.each([
+    'type FooArgs = { id: string } & { label?: string };',
+    'interface Base { id: string } interface FooArgs extends Base { label?: string }',
+  ])('reads all argument fields from %s', (declaration) => {
     const project = new Project({ useInMemoryFileSystem: true });
     project.createSourceFile('/repo/packages/core/src/core/ops/index.ts', "export { createFooOp } from './foo';\n");
     project.createSourceFile('/repo/packages/core/src/core/ops/foo.ts', [
-      'export type FooArgs = { id: string; label?: string };',
+      declaration,
       'export function createFooOp(args: FooArgs): unknown { return args; }',
     ].join('\n'));
     const ops = extractOps(project, '/repo');
-    expect(ops.createFooOp?.params).toEqual([
+    expect(ops.createFooOp?.params).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: 'id', type: 'string', optional: false }),
       expect.objectContaining({ name: 'label', type: 'string', optional: true }),
-    ]);
+    ]));
   });
 });
 

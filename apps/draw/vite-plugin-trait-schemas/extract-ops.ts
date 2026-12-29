@@ -14,7 +14,7 @@ import {
 } from 'ts-morph';
 import { resolve } from 'node:path';
 import type { OpFactorySchema, PropertyDescriptor } from '../src/dev/traitSchemas.types.ts';
-import { srcRef, readJsDoc, sourceFileOrThrow, propertiesOfTypeNode } from './extract.ts';
+import { srcRef, readJsDoc, sourceFileOrThrow, checkedProperties } from './extract.ts';
 
 /** The ops barrel, and the directory holding every file it re-exports from. */
 export const OPS_BARREL = 'packages/core/src/core/ops/index.ts';
@@ -49,19 +49,8 @@ function returnTypeOf(fn: FunctionDeclaration): string {
 }
 
 function paramsOf(fn: FunctionDeclaration): readonly PropertyDescriptor[] {
-  const typeNode = fn.getParameters()[0]?.getTypeNode();
-  if (!typeNode || !Node.isTypeReference(typeNode)) return [];
-  // `InsertArgs<TNode>`: follow the name to its declaration, through an import.
-  const symbol = typeNode.getTypeName().getSymbol();
-  const target = symbol?.getAliasedSymbol() ?? symbol;
-  for (const decl of target?.getDeclarations() ?? []) {
-    if (Node.isInterfaceDeclaration(decl)) return propertiesOfTypeNode(decl);
-    if (Node.isTypeAliasDeclaration(decl)) {
-      const aliased = decl.getTypeNode();
-      return aliased && Node.isTypeLiteral(aliased) ? propertiesOfTypeNode(aliased) : [];
-    }
-  }
-  return [];
+  const param = fn.getParameters()[0];
+  return param ? checkedProperties(param.getType(), param, true) : [];
 }
 
 /** Each parameter after the first, as a factory's signature declares it, its doc from the factory's `@param` tag. */
