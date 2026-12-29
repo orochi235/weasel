@@ -45,8 +45,8 @@ export function sceneLayerRank(
   drawn: readonly RenderLayer<unknown>[], layerId: string, surface = drawn,
 ): number | undefined {
   const carrier = sceneCarrierId((id) => surface.some((layer) => layer.id === id), layerId);
-  const at = drawn.findLastIndex((layer) => layer.id === carrier);
-  return at >= 0 ? at : undefined;
+  for (let at = drawn.length - 1; at >= 0; at--) if (drawn[at]?.id === carrier) return at;
+  return undefined;
 }
 
 /** `gate` asked at most once per layer: one pick walk's or area query's snapshot of it, which the next walk takes

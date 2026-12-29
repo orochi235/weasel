@@ -198,7 +198,10 @@ describe('renderTimelineFrames', () => {
 
   it('restores the lap allowance between frames without a checkpoint', async () => {
     const { tl, shown } = tenths(2);
-    const timeline = { ...tl, checkpoint: undefined };
+    const timeline: SteppedTimeline = {
+      seek: tl.seek, time: tl.time, duration: tl.duration, pause: tl.pause, resume: tl.resume, isPaused: tl.isPaused,
+      loop: tl.loop, setLoop: tl.setLoop,
+    };
     const { session } = fakeSession(() => Math.round(shown()));
     const frames = await collect(renderTimelineFrames({
       timeline, fps: 4, from: 1250, to: 1750, includeEnd: true, render: ARGS, session,

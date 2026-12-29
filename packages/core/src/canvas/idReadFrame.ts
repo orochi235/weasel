@@ -4,7 +4,6 @@
  */
 import { drawLayers, reportLayerFailure, type RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { IdFrame } from './useIdReaders';
 import { DEBUG_OVERLAY_ID } from '../debug/createDebugOverlayLayer';
 
 /** `layers` without the debug overlay. Paint with no `pickId` leaves the ids beneath it alone, so leaving the
@@ -29,7 +28,7 @@ export function lazyIdCommands(
   view: Parameters<typeof drawLayers>[4],
   dims: Parameters<typeof drawLayers>[5],
   groups: Parameters<typeof drawLayers>[8],
-): Pick<IdFrame, 'commands' | 'built'> {
+): { commands: () => DrawCommand[]; built: () => boolean } {
   let frozen: DrawCommand[] | undefined;
   return {
     built: () => frozen !== undefined,

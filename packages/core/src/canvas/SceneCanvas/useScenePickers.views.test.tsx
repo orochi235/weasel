@@ -19,7 +19,7 @@ const wrapper = ({ children }: { children: ReactNode }) => <ViewRegistryProvider
 function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => boolean, gate?: object) {
   act(() => {
     registry.attachSurface({
-      view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false, painted: (l: unknown) => l,
+      view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false, painted: () => registry.list().map((reg) => reg.layer),
     } as never);
     registry.register({
       id: 'inset', order: 0, interactive: true, paint: true, held: 'camera',
