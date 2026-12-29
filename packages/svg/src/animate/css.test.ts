@@ -24,6 +24,16 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-opacity')).toBe(' 0% { opacity: 0; animation-timing-function: linear } 100% { opacity: 1 }');
   });
 
+  it('keeps distinct early offsets in a long pass', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.opacity': [{ t: 0, value: 0 }, { t: 100, value: 1 }, { t: 101, value: 0.5 }],
+    }, { duration: 1e12 }));
+    const offsets = [...keyframes(out, 'a-opacity').matchAll(/([\d.e+-]+)% \{/g)].map((m) => Number(m[1]));
+    expect(offsets).toHaveLength(4);
+    expect(offsets[1] * 1e10).toBeCloseTo(100, 8);
+    expect(offsets[2] * 1e10).toBeCloseTo(101, 8);
+  });
+
   it('writes a bounce as a keyframe at each contact and peak, each eased by a quad bezier', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 1 }, { t: 1000, value: 0, easing: 'easeInBounce' }] }));
     const frames = keyframes(out, 'a-opacity');

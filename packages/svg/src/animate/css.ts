@@ -7,7 +7,7 @@ import { lerp } from '@weasel-js/geom';
 import { dimension } from '../properties/propertyLengths';
 import type { SerializeOptions } from '../write/serializeOptions';
 import type { SvgNode } from '../types';
-import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
+import { cssTimingOf, exactPointsOf, numText } from './easing';
 import { lerpFor } from './lerpFor';
 import { frameAt, serializeAnimated, type ClipPlan, type Frame } from './plan';
 
@@ -61,26 +61,40 @@ function exactFramesOf(prop: string, frames: readonly Frame[]): Frame[] {
 function framesOf(prop: string, given: readonly Frame[], duration: number): string {
   // Of several keys at the start, the last is what shows there, and what backwards fill and a seek to 0 show.
   const frames = exactFramesOf(prop, given).filter((f, i, all) => !(f.t <= 0 && (all[i + 1]?.t ?? Infinity) <= 0));
-  const offsets = offsetsOf(frames.map((f) => (f.t / duration) * 100));
+  const offsets = offsetsOf(frames.map((f) => (f.t / duration) * 100), duration);
   return frames.map((f, i) => {
     const next = frames[i + 1];
     const timing = next ? `; animation-timing-function: ${cssTimingOf(next.easing)}` : '';
-    return `${numText(offsets[i])}% { ${prop}: ${cssValue(prop, f.text)}${timing} }`;
+    return `${offsets[i]}% { ${prop}: ${cssValue(prop, f.text)}${timing} }`;
   }).join(' ');
 }
 
-/** The smallest step between keyframes, in percent: two selectors at one offset merge into one. */
-const NUDGE = 0.0001;
-
-/**
- * Percent offsets, as written, with each jump, two keys at one written offset, pulled apart: the later key moves
- * `NUDGE` on, or at 100% the earlier moves `NUDGE` back.
- */
-function offsetsOf(given: readonly number[]): number[] {
-  const out = given.map(rounded);
-  for (let i = 1; i < out.length; i++) if (out[i] <= out[i - 1]) out[i] = rounded(out[i - 1] + NUDGE);
-  for (let i = out.length - 1; i >= 0 && out[i] > 100; i--) out[i] = 100;
-  for (let i = out.length - 2; i >= 0; i--) if (out[i] >= out[i + 1]) out[i] = rounded(out[i + 1] - NUDGE);
+/** Percent offsets, keeping distinct key times and separating keys that share a time. */
+function offsetsOf(given: readonly number[], duration: number): number[] {
+  const digits = Math.min(100, Math.max(4, Math.ceil(Math.log10(duration / 100))));
+  const precision = 10 ** -digits;
+  const round = (v: number): number => Number(v.toFixed(digits));
+  const out: number[] = [];
+  for (let i = 0; i < given.length;) {
+    const at = given[i];
+    let end = i + 1;
+    while (given[end] === at) end++;
+    const previous = given[i - 1] ?? -Infinity;
+    const next = given[end] ?? Infinity;
+    const nearest = Math.min(at - previous, next - at);
+    const rounded = round(at);
+    const base = Math.abs(rounded - at) <= nearest / 1000 ? rounded : at;
+    const count = end - i;
+    const backward = at === 100;
+    const room = backward ? at - previous : next - at;
+    const step = Math.min(precision, room / count / 2);
+    for (let n = 0; n < count; n++) {
+      const distance = backward ? n - count + 1 : n;
+      const offset = base + distance * step;
+      out.push(step === precision && base === rounded ? round(offset) : offset);
+    }
+    i = end;
+  }
   return out;
 }
 
