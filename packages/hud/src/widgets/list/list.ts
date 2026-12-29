@@ -143,6 +143,7 @@ export function createList(opts: ListOptions): ListWidget {
   const mode = listMode(modeInput(opts));
   let disposed = false;
   let hidden = false;
+  let hoverPoint: Extract<HudPointerEvent, { type: 'hovermove' }> | null = null;
   let rows: readonly HudListRow[] = [];
   const nav = createListNav(() => rows, mode, (i) => opts.onActivate?.(rows[i]!.id, i));
   const cuts = createListCuts(
@@ -155,6 +156,9 @@ export function createList(opts: ListOptions): ListWidget {
   );
 
   const hearPointer = (evt: HudPointerEvent) => routePointer(evt, cuts, (e) => nav.pointer(e, view.rowAt));
+  const refreshHover = () => {
+    if (hoverPoint && cuts.dragging === null) hearPointer(hoverPoint);
+  };
   const changed = () => { rev.changed(); subs.emit(); };
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
   const { relayout, reveal, settle, revealDragged } = createListReveal(view, cuts, nav, (i) => rows[i]?.id);
@@ -186,7 +190,12 @@ export function createList(opts: ListOptions): ListWidget {
     accessibleName: opts.accessibleName ?? opts.id,
     accessibleTree: tree,
     setRows(next) { assertLive(); setRowsInner(next); changed(); },
-    setCuts(next) { assertLive(); relayout(() => cuts.set(next)); changed(); },
+    setCuts(next) {
+      assertLive();
+      relayout(() => cuts.set(next));
+      refreshHover();
+      changed();
+    },
     setBounds(b) { assertLive(); relayout(() => view.setBounds(b)); changed(); },
     setHidden(h) {
       assertLive();
@@ -194,6 +203,7 @@ export function createList(opts: ListOptions): ListWidget {
         hidden = h;
         if (h) {
           hearPointer({ type: 'cancel', native: null });
+          hoverPoint = null;
           hearPointer({ type: 'hoverleave', native: null });
         }
       });
@@ -216,13 +226,15 @@ export function createList(opts: ListOptions): ListWidget {
     cursorAt(x, y) { return cuts.movableAt(view.local(x, y), view.measure()) ? 'row-resize' : 'default'; },
     onPointer(evt: HudPointerEvent) {
       if (evt.type === 'wheel') {
+        hoverPoint = { type: 'hovermove', x: evt.x, y: evt.y, native: evt.native };
         if (!view.scrollBy(evt.deltaY)) return;
-        // The rows and bars moved under a still pointer, so both hovers follow the point, as `:hover` does, and a
-        // drag in progress is placed again from its last point.
-        relayout(() => routePointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, cuts, (e) => nav.pointer(e, view.rowAt)));
+        relayout(() => undefined);
+        refreshHover();
         changed();
         return;
       }
+      if (evt.type === 'hovermove') hoverPoint = evt;
+      if (evt.type === 'hoverleave') hoverPoint = null;
       if (evt.type === 'down') nav.pointerFocus();
       // A cut's preview, or a drag ended by a cancel, changes the layout.
       const r = relayout(() => hearPointer(evt));
@@ -232,8 +244,11 @@ export function createList(opts: ListOptions): ListWidget {
       if (r.changed) changed();
     },
     onKey(evt: HudKeyEvent): boolean {
+      const before = view.scrollTop;
       const r = relayout(() => routeKey(evt, rows, cuts, nav));
-      if (r.changed) changed();
+      const scrolled = view.scrollTop !== before;
+      if (scrolled) refreshHover();
+      if (r.changed || scrolled) changed();
       return r.handled;
     },
     onFocusChange(f: boolean, how?: { step?: 'next' | 'prev'; pointer?: boolean }) {

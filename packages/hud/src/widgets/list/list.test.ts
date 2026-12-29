@@ -25,6 +25,31 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('refreshes hover at the pointer after keyboard scrolling or a cut move', () => {
+    const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
+    const check = (withCut: boolean) => {
+      const onCutsChange = vi.fn();
+      const l = createList({
+        id: 'l', x: 0, y: 0, width: 200, rows: more, selectionMode: 'single',
+        ...(withCut ? { cuts: ['b'], onCutsChange } : { height: (rowH + 1) * 2 }),
+      });
+      const bar = measureRowList(
+        { rows: more, cuts: { names: ['b'], editable: true } }, exactly(200, 400), hudMeasureEnv(ctx),
+      ).layout.cuts[0]!;
+      l.onFocusChange!(true);
+      const point = { x: 10, y: withCut ? bar.rect.y + 2 : 5, native: null };
+      l.onPointer({ type: 'hovermove', ...point });
+      if (withCut) l.onPointer({ type: 'down', ...point });
+      l.onKey!(key('End'));
+      if (withCut) l.setCuts(onCutsChange.mock.lastCall![0]);
+      const before = l.draw(ctx);
+      l.onPointer({ type: 'hovermove', ...point });
+      expect.soft(before).toEqual(l.draw(ctx));
+    };
+    check(false);
+    check(true);
+  });
+
   it('leaves scroll at the cut when Tab exits the list', () => {
     const l = createList({
       id: 'l', x: 0, y: 0, width: 200, height: rowH, rows: rows.map((r) => ({ ...r, selected: false })),
