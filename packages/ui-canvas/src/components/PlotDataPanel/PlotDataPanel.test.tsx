@@ -138,7 +138,8 @@ describe('PlotDataPanel', () => {
     render(<Host initial={{ kind: 'xychart', x: { kind: 'range', min: 0, max: 10 }, series: [] }} onChange={onChange} />);
     expect(screen.queryByRole('columnheader', { name: 'Category' })).toBeNull();
     const add = screen.getByRole('button', { name: 'Add row' });
-    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toHaveAccessibleDescription('Add a series first');
     fireEvent.click(add);
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Add series' }));
