@@ -208,3 +208,13 @@ describe('nearestInSpanOf held to a flat', () => {
     expectVecClose(nearestInSpanOf(face, [1.5, 0], [[0, 1], [0, 1]], { within })!, [1.5, 0], 5);
   });
 });
+
+it('finds the crossing of guides just above the rank cutoff', () => {
+  const slope = 2 ** -20 + 2 ** -23 + 2 ** -27;
+  const line = { at: [0, 0], dirs: [[1, 0]] };
+  const tilted = { at: [0, 0.1], dirs: [[1, slope]] };
+  const crossing = intersectFlats(line, tilted);
+  expect(crossing?.dirs).toEqual([]);
+  expectVecClose(crossing!.at, [-0.1 / slope, 0], 7);
+  expectVecClose(nearestOnFlat(tilted, crossing!.at), crossing!.at, 7);
+});
