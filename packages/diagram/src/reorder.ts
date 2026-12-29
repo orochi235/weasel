@@ -9,6 +9,7 @@
 import {
   ActionDisabledReason,
   bodyPredicate,
+  worldToLocal,
   type Action,
   type ActionDeps,
   type Contribution,
@@ -21,14 +22,16 @@ import {
   type TargetPredicate,
   type Vec2,
 } from '@weasel-js/core';
+import { localToWorld } from '@weasel-js/core/engine';
 import { rectContainsPoint, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import { isNoopDrop, moveItems, nearestGap } from '@weasel-js/ui-input';
 import { captureCarried, carriedBy, slideOthers } from './reorderSlide';
+import { REORDER_FRAME, type FramedReorderSlots } from './reorderFrame';
 
 /** The action that drags an item of a sequence to another place in it. */
 export const REORDER_ACTION_ID = 'diagram.reorder';
 
-/** One item of a sequence, in world units. */
+/** One item of a sequence, in the slots' coordinate frame. */
 export interface ReorderItem {
   /** The scene node drawn for it. */
   id: string;
@@ -86,7 +89,7 @@ export interface ReorderOptions {
    * overrides stay after a commit until the scene next changes.
    */
   show?: 'bar' | 'slide';
-  /** Where a drag of `item` stays a reorder, in world units. A move outside it hands the drag off (`'pass'` from
+  /** Where a drag of `item` stays a reorder, in the slots' coordinate frame. A move outside it hands the drag off (`'pass'` from
    *  `OngoingHandle.onMove`) to whatever else would have taken the press, a move for one, and drops this
    *  drag's preview. `null`, or the default, keeps every move a reorder. */
   region?: (deps: ActionDeps, item: ReorderItem, slots: ReorderSlots) => Rect | null;
@@ -136,10 +139,11 @@ interface Held {
 
 function pickAt(slots: ReorderSlots | null, at: Vec2): { from: number; item: ReorderItem } | null {
   if (slots === null) return null;
-  const { items, picked } = slots;
+  const { items, picked, [REORDER_FRAME]: transform } = slots as FramedReorderSlots;
+  const point = transform === undefined ? at : worldToLocal(transform, at.x, at.y);
   const from = items.findIndex((i) => (picked !== undefined
     ? i.id === picked
-    : i.grip !== null && rectContainsPoint(i.grip ?? i.bounds, at.x, at.y)));
+    : point !== null && i.grip !== null && rectContainsPoint(i.grip ?? i.bounds, point.x, point.y)));
   return from < 0 ? null : { from, item: items[from]! };
 }
 
@@ -180,10 +184,18 @@ export function createReorderAction(opts: ReorderOptions): Action {
         const picked = pickAt(slots, start);
         if (slots === null || picked === null) return {};
         const held: Held = { slots, ...picked };
-        const { axis } = slots;
+        const { axis, [REORDER_FRAME]: transform } = slots as FramedReorderSlots;
+        const inFrame = (at: Vec2) => transform === undefined ? at : worldToLocal(transform, at.x, at.y) ?? at;
+        const toWorld = (p: Vec2) => transform === undefined ? p : localToWorld(transform, p.x, p.y);
+        const alongStart = inFrame(start)[axis];
+        const offset = (at: Vec2) => inFrame(at)[axis] - alongStart;
         const region = opts.region?.(ctx.deps, held.item, slots) ?? null;
-        const leaves = (at: Vec2) => region !== null && !rectContainsPoint(region, at.x, at.y);
-        let by = ctx.world[axis] - start[axis];
+        const leaves = (at: Vec2) => {
+          if (region === null) return false;
+          const point = inFrame(at);
+          return !rectContainsPoint(region, point.x, point.y);
+        };
+        let by = offset(ctx.world);
         let open = true;
         const landing = (gap: ReorderGap | null): ReorderMove | null => {
           if (gap === null) return null;
@@ -193,14 +205,14 @@ export function createReorderAction(opts: ReorderOptions): Action {
         let gap = gapAt(held, by);
         let move = landing(gap);
         const track = (at: Vec2) => {
-          by = at[axis] - start[axis];
+          by = offset(at);
           gap = gapAt(held, by);
           move = landing(gap);
         };
         const finish = (endCtx: InvocationCtx, reason: 'commit' | 'cancel'): ReorderMove | null => {
           open = false;
           return reason === 'commit' && !leaves(endCtx.world) && (opts.stands?.(ctx.deps, held.item, slots) ?? true)
-            ? landing(gapAt(held, endCtx.world[axis] - start[axis]))
+            ? landing(gapAt(held, offset(endCtx.world)))
             : null;
         };
 
@@ -219,7 +231,7 @@ export function createReorderAction(opts: ReorderOptions): Action {
                 slide?.drop();
                 return;
               }
-              slide?.show(move.order, endCtx.world[axis] - start[axis]);
+              slide?.show(move.order, offset(endCtx.world));
               const release = slide?.keep();
               try {
                 opts.commit(move, { ...endCtx, deps: ctx.deps });
@@ -232,7 +244,7 @@ export function createReorderAction(opts: ReorderOptions): Action {
         }
 
         const carried = carriedBy(held.item);
-        const poses = ctx.deps.scene === undefined ? null : captureCarried(ctx.deps.scene, held.item, axis);
+        const poses = ctx.deps.scene === undefined ? null : captureCarried(ctx.deps.scene, held.item, axis, transform);
         return {
           kind: 'diagram-reorder',
           onMove(moveCtx: InvocationCtx): void | 'pass' {
@@ -244,7 +256,7 @@ export function createReorderAction(opts: ReorderOptions): Action {
           previewOpaqueIds: () => [...carried],
           overlay(): OngoingOverlay | null {
             if (!open || gap === null) return null;
-            return { kind: 'polyline', points: [gap.a, gap.b], role: move !== null ? 'insert' : 'refused' };
+            return { kind: 'polyline', points: [toWorld(gap.a), toWorld(gap.b)], role: move !== null ? 'insert' : 'refused' };
           },
           onEnd(endCtx, reason): void {
             const move = finish(endCtx, reason);

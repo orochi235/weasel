@@ -18,7 +18,7 @@ import {
 } from '@weasel-js/core';
 import { moveItems, nudgeGap } from '@weasel-js/ui-input';
 import { diagramContainerOf } from './containers/trait';
-import { worldRectOf } from './overlays';
+import { REORDER_FRAME, reorderFrame, type FramedReorderSlots } from './reorderFrame';
 import type { DiagramSceneData } from './dataTypes';
 import { createReorderContribution, createReorderPreset, slotsAlong, type ReorderOptions, type ReorderSlots } from './reorder';
 import { carriedWith, reorderTargetOf, type ReorderTarget } from './reorderModel';
@@ -40,7 +40,15 @@ const sceneOf = (deps: ActionDeps | undefined) => deps?.scene as DiagramScene | 
 function targetAt(deps: ActionDeps | undefined, id: string | null | undefined): ReorderTarget | null {
   const scene = sceneOf(deps);
   if (scene === undefined || id == null) return null;
-  return reorderTargetOf(scene as never, id, (m) => worldRectOf(scene, m));
+  const frames = new Map<string, ReturnType<typeof reorderFrame>>();
+  return reorderTargetOf(scene as never, id, (m, holder) => {
+    let frame = frames.get(holder);
+    if (frame === undefined) {
+      frame = reorderFrame(scene, holder);
+      frames.set(holder, frame);
+    }
+    return frame.boundsOf(m);
+  });
 }
 
 /** The members of the reorderable cluster or container a press at `at` carries
@@ -50,12 +58,16 @@ export function clusterReorderSlots(deps: ActionDeps, at: Vec2): ReorderSlots | 
   const scene = sceneOf(deps);
   const target = targetAt(deps, deps.nodeAtPoint?.(at));
   if (scene === undefined || target === null) return null;
+  const { boundsOf, transform } = reorderFrame(scene, target.parent);
+  if (transform?.toLocal === null) return null;
   const slots = slotsAlong(target.axis, target.members.map((m) => ({
     id: m,
-    bounds: worldRectOf(scene, m) ?? { x: 0, y: 0, width: 0, height: 0 },
+    bounds: boundsOf(m) ?? { x: 0, y: 0, width: 0, height: 0 },
     carries: [...carriedWith(scene as never, m)],
   })));
-  return { ...slots, picked: target.member, sequence: target.parent };
+  const framed: FramedReorderSlots = { ...slots, picked: target.member, sequence: target.parent };
+  if (transform !== undefined && !transform.identity) framed[REORDER_FRAME] = transform;
+  return framed;
 }
 
 const STEPS: readonly { key: string; role: string; axis: 'x' | 'y'; step: -1 | 1 }[] = [
@@ -113,7 +125,7 @@ function containerRegion(deps: ActionDeps, parent: string | undefined) {
   const scene = sceneOf(deps);
   const node = parent === undefined ? undefined : scene?.get(parent as never);
   if (scene === undefined || node === undefined || diagramContainerOf(node)?.role !== 'container') return null;
-  return worldRectOf(scene, parent!);
+  return reorderFrame(scene, node.id).box;
 }
 
 const onBody = bodyPredicate((target) => target === 'selected-body' || target === 'unselected-body');

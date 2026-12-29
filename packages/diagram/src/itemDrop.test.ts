@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createScene, overlaysOf, scenePoseFrame, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, overlaysOf, scenePoseFrame, targetTransformOf, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { localToWorld } from '@weasel-js/core/engine';
+import { clusterReorderSlots } from './clusterReorder';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, type DiagramData, type DiagramSceneData } from './fromData';
 import { createItemDropAction, DIAGRAM_ITEM_CARRY, type ItemDrop } from './itemDrop';
@@ -264,4 +266,30 @@ it('picks a lane header without proposing the lane as its holder', () => {
   const x = lane.x + 2, y = lane.y + 2;
   carry(x, y).onEnd!(ctxAt(x, y), 'commit');
   expect(report.mock.calls[0]?.[0]).toMatchObject({ target: 'lane', container: null });
+});
+
+it.each([
+  { rotation: Math.PI / 2 },
+  { rotation: Math.PI },
+  { transform: [1, 0, 1, 1] as const },
+])('places and outlines a drop in the container frame %#', (pose) => {
+  const { scene, report, carry, ctxAt } = setup();
+  scene.setPose('row' as never, { ...scene.get('row' as never)!.pose, ...pose });
+  const box = scenePoseFrame(scene).world('row' as never) as RectPose;
+  const xf = targetTransformOf(box);
+  const at = localToWorld(xf, 52, 168);
+  const deps = { scene, nodeAtPoint: () => 'r1' } as unknown as InvocationCtx['deps'];
+  expect(clusterReorderSlots(deps, at)?.items.map((item) => item.id)).toEqual(['r1', 'r2', 'r3']);
+  const handle = carry(at.x, at.y);
+  const marks = overlaysOf(handle);
+  const outline = marks.find((o) => o.kind === 'polyline' && o.role === 'target');
+  expect(outline).toMatchObject({ points: expect.arrayContaining([localToWorld(xf, 40, 100)]) });
+  const bar = marks.find((o) => o.kind === 'polyline' && o.role === 'insert');
+  expect(bar?.kind).toBe('polyline');
+  if (bar?.kind !== 'polyline') throw new Error('expected insertion bar');
+  const expected = localToWorld(xf, 40, 140);
+  expect(bar.points[0]?.x).toBeCloseTo(expected.x);
+  expect(bar.points[0]?.y).toBeCloseTo(expected.y);
+  handle.onEnd!(ctxAt(at.x, at.y), 'commit');
+  expect(report.mock.calls[0]?.[0]).toMatchObject({ container: 'row', index: 0 });
 });

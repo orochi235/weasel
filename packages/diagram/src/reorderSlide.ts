@@ -5,9 +5,10 @@
  */
 import {
   composesFrames, composeWorldPose, effectivePose, rebaseLocalPose, sceneViewPoseAdapter,
-  type AnyScene, type NodeId, type PoseAdapter,
+  type AnyScene, type NodeId, type PoseAdapter, type TargetTransform,
 } from '@weasel-js/core';
 import type { ReorderItem, ReorderSlots } from './reorder';
+import { REORDER_FRAME, type FramedReorderSlots } from './reorderFrame';
 import type { Rect } from '@weasel-js/geom';
 
 /** Where an item stands along the axis: its start and its length. */
@@ -36,9 +37,13 @@ export const carriedBy = (item: ReorderItem): readonly string[] => item.carries 
 
 type MovedPose = (delta: number) => unknown | null;
 
-/** Capture the nodes that need their own pose override for this world-axis move. */
-export function captureCarried(scene: AnyScene, item: ReorderItem, axis: ReorderSlots['axis']): Map<NodeId, MovedPose> {
+/** Capture the nodes that need their own pose override for this move along the sequence axis. */
+export function captureCarried(scene: AnyScene, item: ReorderItem, axis: ReorderSlots['axis'], transform?: TargetTransform): Map<NodeId, MovedPose> {
   const { composition } = scene;
+  const direction = axis === 'x' ? 0 : 2;
+  const dx = transform?.toWorld[direction] ?? (axis === 'x' ? 1 : 0);
+  const dy = transform?.toWorld[direction + 1] ?? (axis === 'y' ? 1 : 0);
+  const shift = (pose: Rect, delta: number) => ({ ...pose, x: pose.x + dx * delta, y: pose.y + dy * delta });
   const framed = composesFrames(composition);
   const adapter = sceneViewPoseAdapter(scene);
   const poses = new Map<NodeId, MovedPose>();
@@ -47,13 +52,13 @@ export function captureCarried(scene: AnyScene, item: ReorderItem, axis: Reorder
     if (node === undefined || node.derivePose !== undefined) continue;
     if (!framed) {
       const pose = effectivePose(scene, node) as Rect;
-      poses.set(id, (delta) => ({ ...pose, [axis]: pose[axis] + delta }));
+      poses.set(id, (delta) => shift(pose, delta));
       continue;
     }
     const parent = adapter.getParent(id);
     const world = composeWorldPose(adapter, id, composition.compose) as Rect;
     const local = (pose: Rect) => rebaseLocalPose(adapter, pose, parent, composition.compose, composition.decompose);
-    if (local(world) !== null) poses.set(id, (delta) => local({ ...world, [axis]: world[axis] + delta }));
+    if (local(world) !== null) poses.set(id, (delta) => local(shift(world, delta)));
   }
   if (framed) {
     const moving = new Set(poses.keys());
@@ -76,12 +81,12 @@ function ridesCarriedFrame(adapter: PoseAdapter<unknown>, id: NodeId, moving: Re
 const RELEASE_MS = 500;
 
 /** Slides `slots`' items around `carried` until dropped, or kept past a commit. */
-export function slideOthers(scene: AnyScene, slots: ReorderSlots, carried: string) {
+export function slideOthers(scene: AnyScene, slots: FramedReorderSlots, carried: string) {
   const { axis } = slots;
   const size = axis === 'x' ? 'width' : 'height';
   const ids = slots.items.map((i) => i.id);
   const spans = new Map(slots.items.map((i) => [i.id, { start: i.bounds[axis], size: i.bounds[size] }]));
-  const nodes = slots.items.map((item) => ({ id: item.id, poses: captureCarried(scene, item, axis) }));
+  const nodes = slots.items.map((item) => ({ id: item.id, poses: captureCarried(scene, item, axis, slots[REORDER_FRAME]) }));
   const hold = scene.overrides.hold();
   return {
     /** The items standing in `order`, or as they were for `null`, with the carried one `by` along. */
