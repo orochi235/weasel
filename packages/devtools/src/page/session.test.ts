@@ -135,7 +135,7 @@ describe('devtools session', () => {
     expect(t.trace.since(0).entries).toEqual([]);
     t.panel.send({ type: 'yo', protocol: P });
     t.trace.recordModeSwitch('m', 'a', 'b');
-    t.coords.push({ ts: 1, clientX: 0, clientY: 0, rect: null, view: null, world: { x: 0, y: 0 }, fallback: true });
+    t.coords.push({ ts: 1, clientX: 0, clientY: 0, rect: null, view: null, world: { x: 0, y: 0 }, fallback: true, via: 'fallback' });
     const first = t.result({ type: 'get-trace', cursor: 0, coordCursor: 0 }) as { cursor: number };
     expect(first).toMatchObject({ entries: [{ kind: 'mode', to: 'b' }], cursor: 1, live: null, coords: { cursor: 1 } });
     expect(t.result({ type: 'get-trace', cursor: first.cursor })).toEqual({ entries: [], cursor: 1, live: null });
