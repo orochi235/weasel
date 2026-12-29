@@ -11175,6 +11175,9 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2244): `defineShellConfig` throws on a global whose options are all disabled
   and that does not follow the app. A disabled default beside an enabled option is still accepted, and falls back to
   the nearest enabled one. Publishing the disabled default to stories was the alternative (`forge.shell.frames~b1` D49).
+- 2026-12-29 (the ruling's direction, scour fix 2462): a story capture shows the chosen file's name, or the count
+  when several files are chosen, beside the native file selector button. The label fits the available room with an
+  ellipsis, and an empty file input keeps its native label (`forge.shell.frames~b2` D99).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a video's current frame, or its poster
   until it first plays or seeks, as a canvas's pixels are, and leaves out the controls the video shows live: a copy
   with no source draws them disabled, over a black panel that hides the frame (`forge.shell.frames~b1` D41).

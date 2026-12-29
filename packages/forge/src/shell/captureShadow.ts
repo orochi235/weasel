@@ -4,6 +4,7 @@ import { followingColor, heldStyle, localDisplacement, writeAll } from './captur
 import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
+import { copyFileInput, drawFileInput, fileButtonColor } from './captureFile';
 import { copyMedia } from './captureReplaced';
 import { holdsFixed, keepScroll, keepStuck, type Shown } from './captureScroll';
 import { stickyPseudoOffset } from './captureStickyPseudo';
@@ -81,7 +82,7 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
       fillStandIn(element, box);
       continue;
     }
-    const clone = copyMedia(element, capture.inert) ?? capture.inert.importNode(element, false);
+    const clone = copyFileInput(element, capture.inert) ?? copyMedia(element, capture.inert) ?? capture.inert.importNode(element, false);
     out.append(clone);
     pairs.push([element, clone]);
     copyElement(element, clone, el, capture, holds);
@@ -92,7 +93,15 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
   if ('style' in out) {
     const rule = (selector: string, body: string) => void capture.rules.push(`${selector}{${body}}`);
     const mark = () => `[${MARK}="${markOf(pseudoHost, capture)}"]`;
-    restatePseudos(el, capture.baselines, rule, mark);
+    const file = out.localName === 'fg-file' && el.localName === 'input' ? drawFileInput(el as HTMLInputElement, out as HTMLElement) : null;
+    if (file) {
+      file.setAttribute(FLAT, '');
+      const buttonMark = () => `[${MARK}="${markOf(file, capture)}"]`;
+      restatePseudos(el, capture.baselines, rule, buttonMark);
+      rule(`[${FLAT}]${buttonMark()}::file-selector-button`, `color:${fileButtonColor(el)} !important`);
+    } else {
+      restatePseudos(el, capture.baselines, rule, mark);
+    }
     keepGeneratedPositions(el, capture, holds, rule, mark);
   }
   keepLive(el, out);

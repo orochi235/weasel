@@ -126,3 +126,31 @@ test('a mixed content-box checkbox keeps its padding and the next inline box in 
   expect(picture.at(host, width - 2, 5)).not.toBe('0,255,0');
   expect(picture.at(host.querySelector('i')!, 8, 5)).toBe('0,255,0');
 });
+
+test('a file input capture shows its selection within the space beside the native button', async () => {
+  const host = hostOf('<style>input.sized::file-selector-button{width:80px;margin-inline-end:6px}</style>' +
+    '<input class="sized" type="file"><input class="sized" type="file" multiple><input class="sized" type="file" dir="rtl"><input type="file">');
+  const [single, multiple, rtl, empty] = host.querySelectorAll('input');
+  for (const [input, names] of [
+    [single, ['report.txt']],
+    [multiple, ['one.txt', 'two.txt']],
+    [rtl, ['אבג'.repeat(80) + '.txt']],
+  ] as const) {
+    const files = new DataTransfer();
+    for (const name of names) files.items.add(new File(['content'], name));
+    input!.files = files.files;
+  }
+  expect(getComputedStyle(empty!, '::file-selector-button').width).toMatch(/^\d+(?:\.\d+)?px$/);
+  const markup = (await captureHost(host)).markup;
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
+  const labels = Array.from(doc.querySelectorAll('fg-file > span'));
+  expect(labels.map((label) => label.textContent)).toEqual(['report.txt', '2 files', 'אבג'.repeat(80) + '.txt']);
+  expect(labels[2]?.parentElement?.getAttribute('dir')).toBe('rtl');
+  for (const label of labels) {
+    const style = document.createElement('span').style;
+    style.cssText = label.getAttribute('style') ?? '';
+    expect(style.insetInlineStart).toBe('86px');
+    expect(style.textOverflow).toBe('ellipsis');
+  }
+  expect(doc.querySelectorAll('input[type=file]')).toHaveLength(4);
+});
