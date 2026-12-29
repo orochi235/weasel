@@ -89,7 +89,10 @@ export const textGraphEdge = (format: string) => {
     },
     labelPlacement: {
       lost: `${format} places a connector's label itself; labels' own places were dropped.`,
-      unless: (v, e) => e.label === undefined || e.label === '' || same(authoredLabel(v), LABEL_PLACEMENT),
+      unless: (v, e) => {
+        const { inherited: _origin, ...placement } = authoredLabel(v);
+        return e.label === undefined || e.label === '' || same(placement, LABEL_PLACEMENT);
+      },
     },
   } satisfies SharedLosses<DataEdge>;
 };
