@@ -25,6 +25,12 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('exposes a busy cut in the accessibility tree', () => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['b'], cutBusy: () => true });
+    expect(l.accessibleTree!.read().children!.flatMap((n) => n.children ?? [])
+      .find((n) => n.role === 'separator')).toMatchObject({ busy: true });
+  });
+
   it.each(['Home', 'End'])('reveals the current row on %s after wheeling away', (k) => {
     const l = createList({ id: 'l', x: 0, y: 0, width: 200, height: rowH, rows, selectionMode: 'single' });
     l.onFocusChange!(true);

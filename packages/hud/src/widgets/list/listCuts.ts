@@ -291,6 +291,7 @@ export function createListCuts(
       const range = editable ? cutRangeIn(ids(), shown(), bar.cut, rules) : null;
       return {
         role: 'separator', key, label: bar.labelText || 'Cut', orientation: 'horizontal',
+        ...(bar.spinner ? { busy: true } : {}),
         ...(range ? { range: { now: range.gap, min: range.min, max: range.max } } : {}),
         ...(holds.slot('focused') === bar.slot ? { active: true } : {}),
       };

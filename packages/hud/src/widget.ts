@@ -261,6 +261,8 @@ export interface HudAccessibleNode {
   range?: { now: number; min: number; max: number };
   /** Which way the node runs, written as `aria-orientation`. */
   orientation?: 'horizontal' | 'vertical';
+  /** Whether the node is busy, written as `aria-busy` when true. */
+  busy?: boolean;
   children?: readonly HudAccessibleNode[];
 }
 
