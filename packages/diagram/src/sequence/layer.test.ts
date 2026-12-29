@@ -117,3 +117,16 @@ describe('a press where two sequences overlap', () => {
     expect(pressed(layered.scene, x, y, flipped, 'low')).toMatchObject({ root: 'low', part: 'end', id: 'm', end: 'to' });
   });
 });
+
+it('finds a saved destruction grip whose participant ID was unescaped', () => {
+  const id = 'api/v1';
+  const seq: SequenceData = { participants: [{ id }], steps: [{ kind: 'destroy', participant: id }] };
+  const scene = sceneOf({ id: 'seq', data: seq });
+  const root = scene.get('seq' as never)!;
+  const original = root.data as { diagram: { geometry: ReturnType<typeof geometry> } };
+  const mark = original.diagram.geometry.marks![0]!;
+  scene.update(root.id, { data: { diagram: { ...original.diagram, geometry: {
+    ...original.diagram.geometry, marks: [{ ...mark, id: `destroy:${id}` }],
+  } } } });
+  expect(pressed(scene, ...middle(mark.grip))).toMatchObject({ part: 'mark', id: 'destroy:api%2Fv1' });
+});

@@ -87,8 +87,15 @@ export function shownSequences(scene: AnyScene): PlacedSequence[] {
     const pose = worldOf(node.id) as RectPose;
     const frame = targetTransformOf(pose);
     let nodes: ReadonlyMap<string, string> | undefined;
+    const geometry = root.geometry;
+    const destroys = new Map(root.sequence.participants.map(({ id }) => [`destroy:${id}`, seqPartId('destroy', id)]));
+    const known = new Set(destroys.values());
+    const marks = geometry.marks?.map((mark) => {
+      const id = known.has(mark.id) ? mark.id : destroys.get(mark.id) ?? mark.id;
+      return id === mark.id ? mark : { ...mark, id };
+    });
     out.push({
-      id: node.id, pose, geometry: root.geometry, nodes: () => (nodes ??= partNodesOf(scene, node.id)),
+      id: node.id, pose, geometry: marks === undefined ? geometry : { ...geometry, marks }, nodes: () => (nodes ??= partNodesOf(scene, node.id)),
       toWorld: (x, y) => localToWorld(frame, pose.x + x, pose.y + y),
       toLocal: (point) => {
         const local = worldToLocal(frame, point.x, point.y);
