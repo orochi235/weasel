@@ -80,3 +80,16 @@ it('checks the destination of an output link, including a missing child', () => 
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+it('protects the directory entry of a symlinked Vite root', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'forge-root-'));
+  try {
+    mkdirSync(join(temp, 'site'));
+    mkdirSync(join(temp, 'source'));
+    const root = join(temp, 'site/workshop');
+    symlinkSync(join(temp, 'source'), root);
+    expect(outDirPolicy('site', temp, root, true)).toMatchObject({ ok: false });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
