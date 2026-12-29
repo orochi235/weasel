@@ -36,21 +36,18 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
-## GitHub CI on Linux: the second fix is pushed, its CI result to be read (2026-12-28, msb account)
+## GitHub CI on Linux is green (2026-12-29, msb account)
 
-Pushed at `fb3a850a9b` on 2026-12-28 about 23:15, on Mike's yes, which that push used up. **Next:** `gh run view 52446653149 -R orochi235/weasel` (CI, over an
-hour) and `52446652981` (Visual Regression). A scour push can cancel Visual Regression and start it again on a newer commit; that run counts as well.
-
-- **The number to move:** failing tests in `test:browser` on a push to `main`: 17 at `1ec77f70f8`, 9 of them because `b6f1e3a3b8` had turned font hinting off for
-  every browser test. The commits merged by `fb3a850a9b` give each cause.
-- **Checked before the push:** the whole browser project in the Linux container, 763 of 764 files; the last, `floatSidebar`, read focus too early, and passes
-  since. `lint`, `typecheck`, and the changed tests passed on a Mac.
-- The P2 entry in `docs/TODO.md` closes when a push passes both workflows. The step had been hiding every check after it, so read those too.
-- **Lesson:** a change to the browser project's flags needs the whole project run on Linux, not only the tests it was made for.
+CI (`52446653149`) and Visual Regression (`52446652981`) both passed at `fb3a850a9b`, every step after `test:browser` included; the TODO entry
+is retired. **Lesson:** a change to the browser project's flags needs the whole project run on Linux, not only the tests it was made for.
 
 **Reproducing on Linux:** on studio, `W=5 ~/weasel-ci-linux/tryw.sh <name> [test files…]` applies `patches/<name>.diff` (a diff from `99ce4696d6`, the container's
-`main`) in the container `wl` and runs the browser project; one at a time, as each resets the checkout. `docker update --cpus 1 wl` makes it as slow as GitHub's
-runner; put it back to 5. Remove `wl` and the `weasel-linux` volume once CI passes.
+`main`) in the container `wl` and runs the browser project; one at a time, as each resets the checkout. `wl` and the `weasel-linux` volume can go now that CI passes.
+
+## `blits-three` is done and waits on a blits release (2026-12-29, msb account)
+
+Its `docs/HANDOFF.md` says what is next. The release is Mike's, and must hold blits `018f797e0`, on blits' local `main`. The branch is checked out in
+`~/src/weasel-blits-test`; `.worktrees/blits-three` was deleted on 2026-12-28 about midnight, by what is not known. It retires three TODO entries when it lands.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 
