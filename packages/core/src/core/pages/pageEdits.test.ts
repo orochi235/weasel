@@ -280,3 +280,10 @@ it('reorders pages after a locked page that keeps its slot', () => {
   movePage(scene, 'c', 1);
   expect(placedPagesOf(scene).map((page) => page.id)).toEqual(['a', 'c', 'b']);
 });
+
+it('preserves the pasteboard setting when copying a layout', () => {
+  const { scene } = setup();
+  const layout = { gap: 10, pasteboard: true };
+  setPages(scene, { ...TWO, layout });
+  expect(scene.get(pageRunOf(scene)!)!.pageRun!.pasteboard).toBeUndefined();
+});

@@ -199,8 +199,13 @@ export function writeRunPlaces(scene: AnyScene, run: NodeId, pages: readonly Pag
 
 /** The `pageRun` field for `layout` and `pasteboard`: every stated setting but `origin`. */
 export function runInfo(layout: PageLayoutOptions = {}, pasteboard?: boolean): PageRunInfo {
-  const { origin: _origin, ...rest } = layout;
-  return pasteboard === undefined ? rest : { ...rest, pasteboard };
+  const { direction, gap, align } = layout;
+  return {
+    ...(direction === undefined ? {} : { direction }),
+    ...(gap === undefined ? {} : { gap }),
+    ...(align === undefined ? {} : { align }),
+    ...(pasteboard === undefined ? {} : { pasteboard }),
+  };
 }
 
 /** The `page` field for `page` on node `node`: its id when the node's differs, and its name and meta, when it
