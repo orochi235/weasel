@@ -40,3 +40,20 @@ describe('quadrant targets', () => {
     expect(performance.now() - start).toBeLessThan(4000);
   });
 });
+
+it('offers the ends of a centerline overlap regardless of subdivision', () => {
+  for (const d of [
+    'M0 0 L10 0 L10 10 L4 10 L4 5 L0 5 Z',
+    'M0 0 L10 0 L10 10 L4 10 L4 5 L2 5 L0 5 Z',
+    'M2 5 L0 5 L0 0 L10 0 L10 10 L4 10 L4 5 Z',
+    'M0 0 L10 0 L10 10 L4 10 L4 5 C3 5 1 5 0 5 Z',
+  ]) {
+    const points = createPathSnapIndex([pathFromD(d)]).targets('quadrant');
+    expect(points.filter((p) => p.y === 5).map((p) => p.x).sort((a, b) => a - b)).toEqual([0, 4, 10]);
+  }
+});
+
+it('keeps distinct crossings close in parameter on a long edge', () => {
+  const index = createPathSnapIndex([pathFromD('M-1 -1.0005 L1000000 1000000 L-1000000 0 L0 -1000000 Z')]);
+  expect(index.targets('quadrant').filter(({ x, y }) => Math.hypot(x, y) < 0.001)).toHaveLength(2);
+});

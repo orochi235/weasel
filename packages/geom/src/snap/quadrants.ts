@@ -3,7 +3,6 @@
 import type { Point } from '../paths/cubicMath';
 import { evalSeg, type Seg } from '../booleans/contourSegments';
 import { segmentCrossings } from '../intersect/segmentIntersections';
-import { placeOnSubpath, SAME_STOP } from '../intersect/pathCrossings';
 import type { PathSegment } from '../intersect/pathSegments';
 import { segmentExtremaT } from './segmentFeatures';
 
@@ -49,17 +48,23 @@ function createPointSet(tol: number): (p: Point) => boolean {
   };
 }
 
-/** A set of places on one subpath, taking each once: a joint is one place, whichever of its two segments names it. */
-function createPlaceSet(): (seg: PathSegment, t: number) => boolean {
-  const byIndex = new Map<number, number[]>();
-  return (seg, at) => {
-    const { index, t } = placeOnSubpath(seg, at);
-    const held = byIndex.get(index);
-    if (held?.some((u) => Math.abs(u - t) < SAME_STOP)) return false;
-    if (held) held.push(t);
-    else byIndex.set(index, [t]);
-    return true;
-  };
+/** Only the ends of a continuous overlap are crossings, even when the run wraps around the outline. */
+function centerlinePoints(sub: readonly PathSegment[], line: Seg, axis: 'x' | 'y', offer: (p: Point) => void): void {
+  const on = sub.map(({ pts }) => pts.every((p) => p[axis] === line[0]![axis]));
+  if (on.every(Boolean)) {
+    const box = curveBox(sub);
+    offer({ x: box.x0, y: box.y0 });
+    offer({ x: box.x1, y: box.y1 });
+    return;
+  }
+  for (const [i, { pts }] of sub.entries()) {
+    if (on[i]) {
+      if (!on[(i + sub.length - 1) % sub.length]) offer(pts[0]!);
+      if (!on[(i + 1) % sub.length]) offer(pts[pts.length - 1]!);
+    } else {
+      for (const { x, y } of segmentCrossings(pts, line)) offer({ x, y });
+    }
+  }
 }
 
 /** The compass points of each closed subpath in `segs` about the center of the box its curves reach. */
@@ -75,18 +80,10 @@ export function quadrantPoints(segs: readonly PathSegment[]): Point[] {
   for (const sub of subs.values()) {
     const { x0, y0, x1, y1 } = curveBox(sub);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const newPlace = createPlaceSet();
-    // Two places can still be one point, where the subpath crosses itself or doubles back.
     const newPoint = createPointSet(POINT_ULPS * Number.EPSILON * Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)));
-    const across: Seg[] = [[{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }]];
-    for (const line of across) {
-      for (const s of sub) {
-        for (const h of segmentCrossings(s.pts, line)) {
-          const p = { x: h.x, y: h.y };
-          if (newPlace(s, h.ta) && newPoint(p)) out.push(p);
-        }
-      }
-    }
+    const offer = (p: Point) => { if (newPoint(p)) out.push(p); };
+    centerlinePoints(sub, [{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], 'y', offer);
+    centerlinePoints(sub, [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }], 'x', offer);
   }
   return out;
 }
