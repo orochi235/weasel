@@ -71,6 +71,7 @@
   top: var(--dock-float-y, 0);
   display: flex;
   pointer-events: auto;
+  isolation: isolate;
 }
 
 .floating:not([data-placed]),
