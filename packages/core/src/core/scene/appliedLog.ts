@@ -4,6 +4,7 @@
  * it already did.
  */
 import { appendAll, type Reflection } from '@weasel-js/registry';
+import type { Op } from 'core/ops/types';
 import type { OpMemory } from './opMemory';
 import type { NodeId, RegisteredOp } from './types';
 
@@ -30,7 +31,7 @@ export interface AppliedLogEnv {
 
 export interface AppliedLog {
   /**
-   * Run `fn` as all-or-nothing: if it throws, every kit op it applied is
+   * Run `fn` as all-or-nothing: if it throws, every logged write is
    * reverted, newest first, and every session's selection and the edit's own notes of its writes go back to
    * where they were. A
    * revert that throws is logged and skipped; `fn`'s throw is the one rethrown.
@@ -48,12 +49,15 @@ export interface AppliedLog {
    *  own payload says it replaced. Does nothing outside `atomically`. Its memory hears of it being taken back, as of
    *  any run. */
   logApplied(op: OpMemory, reverted: boolean, restore?: unknown): void;
+  /** Note an already-applied operation whose inverse owns its outside write. */
+  logOutside(op: Op): void;
   /** Whether an `atomically` is open, so a {@link logApplied} would be kept. */
   open(): boolean;
 }
 
 export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
-  let applied: { op: OpMemory; reverted: boolean; restore: unknown }[] | null = null;
+  type Applied = { op: OpMemory; reverted: boolean; restore: unknown } | { outside: Op };
+  let applied: Applied[] | null = null;
 
   return {
     atomically(fn, ownsEntry) {
@@ -76,11 +80,16 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         // back an op is only logged, so the ops before it are still taken back and the selection restored.
         env.unrecorded(() => env.lifted(() => {
           for (let i = log.length - 1; i >= 0; i--) {
-            const { op, reverted, restore } = log[i];
-            const { kind } = op;
-            const payload = restore ?? op.payload;
-            const handler = env.registered.get(kind)!;
+            const entry = log[i]!;
+            const kind = 'outside' in entry ? entry.outside.name ?? '?' : entry.op.kind;
             try {
+              if ('outside' in entry) {
+                entry.outside.invert().apply(undefined);
+                continue;
+              }
+              const { op, reverted, restore } = entry;
+              const payload = restore ?? op.payload;
+              const handler = env.registered.get(kind)!;
               op.running(reverted);
               env.touching(kind, payload);
               if (reverted) handler.apply(payload);
@@ -103,6 +112,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
     logApplied(op, reverted, restore) {
       applied?.push({ op, reverted, restore });
     },
+    logOutside(op) { applied?.push({ outside: op }); },
     open: () => applied !== null,
   };
 }

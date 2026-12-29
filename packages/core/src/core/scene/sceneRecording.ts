@@ -178,7 +178,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     unrecorded: (fn) => mode.during('engine', fn),
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
-    // One savepoint for everything the open edit has collected: its batch's ops and outside writes, its arrivals,
+    // One savepoint for everything the open edit has collected: its batch's entry, its arrivals,
     // its passes' summary.
     savepoint() {
       const restoreBatch = recorder.savepoint();
