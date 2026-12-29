@@ -87,6 +87,13 @@ export function layoutPages(pages: readonly Page[], options: PageLayoutOptions =
   });
 }
 
+/** Laid out from zero, with the run's bounds relative to that layout origin. */
+export function pageRunGeometry(pages: readonly Page[], layout: Omit<PageLayoutOptions, 'origin'>) {
+  const placed = layoutPages(pages, { ...layout, origin: { x: 0, y: 0 } });
+  const bounds = unionRects(placed) ?? { x: 0, y: 0, width: 0, height: 0 };
+  return { placed, bounds };
+}
+
 /** The name page `index` of the page order shows: its own, else "Page" and its place. */
 export function pageName(page: { readonly name?: string | undefined }, index: number): string {
   return page.name ?? `Page ${index + 1}`;

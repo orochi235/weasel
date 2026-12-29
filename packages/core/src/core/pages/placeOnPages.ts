@@ -4,7 +4,7 @@ import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/composePose';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
-import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
+import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
 import { treePreorder } from '../scene/treeOrder';
 import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {
@@ -176,11 +176,12 @@ export function placingOnPageRunWrite<TData, TLayer extends string, TPose, M ext
       return;
     }
     scene.batch('Set page run', () => {
+      const doc = moves ? pagesOf(s) : null;
       write(id, info);
-      if (moves) {
-        const { x, y } = s.get(id)!.pose as RectPose;
+      if (doc !== null) {
         const { pasteboard: _pasteboard, ...layout } = info!;
-        writeRunPlaces(s, id, pagesOf(s)?.pages ?? [], { ...layout, origin: { x, y } });
+        const origin = doc.layout?.origin;
+        writeRunPlaces(s, id, doc.pages, { ...layout, ...(origin === undefined ? {} : { origin }) });
       }
       if (closes) placeOnPages(scene, scene.roots.filter((root) => root !== id));
     });

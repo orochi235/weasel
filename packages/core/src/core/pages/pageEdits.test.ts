@@ -347,3 +347,20 @@ it('keeps the layout origin in the run pose across writes and loads', () => {
     warn.mockRestore();
   }
 });
+
+it.each(['row', 'column'] as const)('frames every page in an overlapping %s and round-trips its layout', (direction) => {
+  const pages = [
+    { id: 'a', width: 50, height: 50 },
+    { id: 'b', width: 100, height: 100 },
+  ];
+  const { scene } = setup({ pages, layout: { direction, gap: -60, origin: { x: 20, y: 30 } } });
+  const before = placedPagesOf(scene);
+  const pose = scene.get(pageRunOf(scene)!)!.pose;
+  expect(pose).toEqual(direction === 'row'
+    ? { x: 10, y: 30, width: 100, height: 100 }
+    : { x: 20, y: 20, width: 100, height: 100 });
+  setPages(scene, pagesOf(scene)!);
+  expect(placedPagesOf(scene)).toEqual(before);
+  resizePage(scene, 'a', { width: 45, height: 45 });
+  expect(placedPagesOf(scene)[0]).toMatchObject({ x: 20, y: 30 });
+});

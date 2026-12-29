@@ -2,7 +2,6 @@
  * Pages as scene nodes: a page run, the root that lays the document's pages
  * out, and one page node under it per page, framing what is on that page.
  */
-import { maxOf } from '@weasel-js/geom';
 import { composeWorldPose } from '../scene/composePose';
 import { sameValue } from '../scene/sameValue';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
@@ -10,7 +9,7 @@ import { insertLayerOf, lowestLayerOf } from '../scene/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
-import { layoutPages, pageLayoutFault, pageMetadataFault } from './pages';
+import { pageLayoutFault, pageMetadataFault, pageRunGeometry } from './pages';
 import { PAGE_RUN_LAYOUT } from './pageRunLayout';
 import { pageClip } from './pageClip';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -25,7 +24,7 @@ export interface PageInfo {
 }
 
 /** What makes a root the page run (`SceneNode.pageRun`): how it lays out its pages, and whether content may
- *  sit outside them. Its `origin` is not stored: the run's own pose is where the pages start. */
+ *  sit outside them. The run's pose frames the pages and determines their layout origin. */
 export interface PageRunInfo extends Omit<PageLayoutOptions, 'origin'> {
   /** Content may sit outside every page, in world space. Default off. */
   readonly pasteboard?: boolean;
@@ -143,9 +142,13 @@ export function pagesOf<TData, TLayer extends string, TPose>(scene: Scene<TData,
   if (run === null) return null;
   const node = s.get(run)!;
   const layout = runInfo(node.pageRun);
-  const { x, y } = node.pose as RectPose;
+  const pages = pageIdsOf(s, run).map((id) => pageFromNode(s, id));
+  const { bounds } = pageRunGeometry(pages, layout);
+  const pose = node.pose as RectPose;
+  const x = pose.x - bounds.x;
+  const y = pose.y - bounds.y;
   return {
-    pages: pageIdsOf(s, run).map((id) => pageFromNode(s, id)),
+    pages,
     layout: x === 0 && y === 0 ? layout : { ...layout, origin: { x, y } },
   };
 }
@@ -163,20 +166,19 @@ export function placedPagesOf<TData, TLayer extends string, TPose>(scene: Scene<
   });
 }
 
-/** The run's own pose: at `origin`, the size of the pages laid out from there. */
+/** The run's box enclosing every page, in world space. */
 export function runPose(pages: readonly Page[], layout: PageLayoutOptions = {}): RectPose {
   const { x, y } = layout.origin ?? { x: 0, y: 0 };
-  const placed = layoutPages(pages, { ...layout, origin: { x, y } });
-  const right = Math.max(x, maxOf(placed, (p) => p.x + p.width));
-  const bottom = Math.max(y, maxOf(placed, (p) => p.y + p.height));
-  return { x, y, width: right - x, height: bottom - y };
+  const { bounds } = pageRunGeometry(pages, layout);
+  return { ...bounds, x: x + bounds.x, y: y + bounds.y };
 }
 
-/** Each page's pose in the run's frame, by id: where `pageRunLayout` places it. An edit writes these itself, so
- *  the pages are in place while the edit is still open, before the run's layout pass has run. */
+/** Each page's pose in the run's frame, written even before its layout pass. */
 export function pagePoses(pages: readonly Page[], layout: PageLayoutOptions = {}): Map<string, RectPose> {
-  return new Map(layoutPages(pages, { ...layout, origin: { x: 0, y: 0 } })
-    .map((p) => [p.id, { x: p.x, y: p.y, width: p.width, height: p.height }]));
+  const { placed, bounds } = pageRunGeometry(pages, layout);
+  return new Map(placed.map((p) => [
+    p.id, { x: p.x - bounds.x, y: p.y - bounds.y, width: p.width, height: p.height },
+  ]));
 }
 
 /** Bring `run`'s page nodes and the run itself to where `layout` places `pages` (`pagePoses`, `runPose`), so the
