@@ -283,11 +283,13 @@ it.each(['reorients', 'redocks', 'moves'] as const)('keeps the grab position whe
     docks: { top: [['view']] },
     floating: { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } },
   };
-  const { rerender } = render(host(offered, initial, onChange));
+  const draw = (layout: ToolbarLayout) => <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={onChange} />;
+  const { container, rerender } = render(draw(initial));
+  container.querySelector('[data-dock-floating=""][data-dock-bar="file"]')!.getBoundingClientRect = () => new DOMRect(300, 200, 100, 30);
   press(handle('File'), [310, 210], [[320, 210], [400, 300]]);
-  rerender(host(offered, change === 'redocks'
+  rerender(draw(change === 'redocks'
     ? start([['view']], [['file']])
-    : { ...initial, floating: { file: { x: 200, y: 100, anchor: null, orientation: change === 'reorients' ? 'vertical' : 'horizontal' } } }, onChange));
+    : { ...initial, floating: { file: { x: 200, y: 100, anchor: null, orientation: change === 'reorients' ? 'vertical' : 'horizontal' } } }));
   release([410, 310]);
   expect(onChange.mock.calls[0]![0].floating.file).toMatchObject({
     x: 400, y: 300, orientation: change === 'moves' ? 'horizontal' : 'vertical',

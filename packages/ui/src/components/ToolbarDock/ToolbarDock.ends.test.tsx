@@ -48,7 +48,7 @@ describe('a row’s far end', () => {
 
     it('splits the open gap by its edges when the bars have unequal lengths', () => {
       const unequal = row([{ id: 'a', at: 150, half: 150, end: false }, { id: 'e', at: 980, half: 20, end: true }]);
-      expect(dropAt(unequal, bar('b'), { x: 525, y: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1 });
+      expect(dropAt(unequal, bar('b'), { x: 600, y: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1 });
       expect(dropAt(unequal, bar('b'), { x: 650, y: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1, end: true });
     });
 

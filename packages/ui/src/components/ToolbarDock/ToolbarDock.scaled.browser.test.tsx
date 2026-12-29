@@ -133,7 +133,11 @@ describe.each(['ltr', 'rtl'] as const)('dock coordinates in %s', (direction) => 
   });
 
   test.each([0.5, 2])('uses dock pixels for tear distance at scale %s', async (scale) => {
-    render(<div style={{ transform: `scale(${scale})`, transformOrigin: '24px 24px', direction }}><Host initial={DOCKED} /></div>);
+    render(
+      <div style={{ position: 'absolute', left: 200, top: 150, width: 320, height: 180, transform: `scale(${scale})`, direction }}>
+        <ToolbarDock docks={docks} bars={bars} layout={DOCKED} movable onLayoutChange={(next) => layouts.push(next)} />
+      </div>,
+    );
     const grab = mid(handle('file'));
     const row = docked('file').getBoundingClientRect();
     const inside = { x: grab.x, y: row.bottom + 20 * scale };
