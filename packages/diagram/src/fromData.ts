@@ -31,7 +31,7 @@ import { DEFAULT_FONT, labelSize, labelStyleOf } from './edgeLabel';
 import { grownBy } from './footprint';
 import { graphOf, labelFollowsLayout, layoutRoomsLabelOf, routeIsAuthored, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
 import { LABEL_PLACEMENT } from './labelTrait';
-import { MIN_FONT_SIZE, asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
+import { MIN_FONT_SIZE, asideFace, ownRowFont, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
 import { layoutOf } from './layoutAction';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutPlan } from './layout';
 import { markSpecs } from './marks';
@@ -40,7 +40,6 @@ import { diagramThemeFrom, themeFont, themeLabelFont, themeLabelStyle } from './
 import { offPageTagLook } from './offPage/tag';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Rect } from '@weasel-js/geom';
-import type { DiagramNode } from './types';
 
 export type { DiagramTextStyle };
 export { DEFAULT_NODE_STYLE };
@@ -87,7 +86,7 @@ function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom
 /** The scene node of slot `row`, the body's `bodyRow`th: its image, else an empty frame for one with an id, else none. */
 function slotData(row: Extract<Row, { kind: 'slot' }>, bodyRow: number, style: NodeStyle): DiagramSceneData | null {
   if (row.image !== undefined) return { image: { ...row.image }, bodyRow };
-  return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME } }, stroke: { paint: { color: style.stroke }, width: 1 } };
+  return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME }, ownStyle: [] }, stroke: { paint: { color: style.stroke }, width: 1 } };
 }
 
 /** A node's box, its rows' text and slots, and its port labels, laid out in `box`. */
@@ -97,7 +96,7 @@ function nodeSpecs(
 ): DiagramSpec[] {
   const { style } = look;
   const textData = (text: string, row: Row | undefined): DiagramSceneData =>
-    ({ text, style: look.text(row), fill: { paint: { color: rowTextColor(row, style) } } });
+    ({ text, style: look.text(row), ...ownRowFont(row && 'style' in row ? row.style : undefined), fill: { paint: { color: rowTextColor(row, style) } } });
   const built = buildBody<DiagramSceneData, 'main', RectPose>(body, box, {
     id: n.id,
     layer: 'main',
@@ -107,6 +106,7 @@ function nodeSpecs(
         ...trait, ...bodyLayoutOf(body, trait, look.measure), ...(n.pinned === true ? { pinned: true } : {}), ...(n.style !== undefined ? { style: n.style } : {}),
         ...(folded(n) ? { folded: n.rows!.slice(1) } : {}),
         ...ownNodeStyle(n.colors),
+        ...(n.colors?.text !== undefined ? { textColor: n.colors.text } : {}),
       },
       fill: { paint: { color: style.fill } },
       stroke: { paint: { color: style.stroke }, ...outlineOf(style, 'body') },
@@ -116,23 +116,10 @@ function nodeSpecs(
       at.row.kind === 'slot'
         ? slotData(at.row, at.index, style)
         : text === '' ? null : { ...textData(text, at.row), bodyRow: at.index, ...(at.row.kind === 'field' ? { bodyField: at.row.label } : {}) },
-    aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
+    aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), ...ownRowFont('style' in at.row ? at.row.style : undefined), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
     portLabel: (text, at) => ({ ...textData(text, undefined), bodyPort: at.port.id }),
   });
-  const specs = built.specs.map((s, k) => ({ ...s, ...(s.id !== undefined ? {} : { id: `${n.id}/${k}` }) }) as DiagramSpec);
-  return n.colors?.text === undefined ? specs : withTextColorHeld(specs, n.id, n.colors.text);
-}
-
-/** `specs`, with `color` on the body `id`'s trait when none of its text rows below a header is painted in it. */
-function withTextColorHeld(specs: DiagramSpec[], id: string, color: string): DiagramSpec[] {
-  const body = specs.find((s) => s.id === id);
-  const trait = body?.data.diagram as DiagramNode | undefined;
-  if (body === undefined || trait === undefined) return specs;
-  const headed = trait.header !== undefined;
-  const held = specs.some(({ data }) => typeof data.text === 'string' && typeof data.bodyRow === 'number'
-    && data.bodyAside !== true && !(headed && data.bodyRow === 0));
-  if (held) return specs;
-  return specs.map((s) => (s === body ? { ...s, data: { ...s.data, diagram: { ...trait, textColor: color } } } : s));
+  return built.specs.map((s, k) => ({ ...s, ...(s.id !== undefined ? {} : { id: `${n.id}/${k}` }) })) as DiagramSpec[];
 }
 
 /** Every spec carries an id — a node's own, `<id>/<k>` for its text,

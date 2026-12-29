@@ -29,7 +29,7 @@ export function ThemePanel({ scene, onClose }: { scene: ChartScene; onClose: () 
         </PropertyGroup>
         <PropertyGroup title="Lanes" pack="one-up">
           <ThemeBox edit={edit} at={['lane', 'header']} name="Header" />
-          {theme.lane.bodies.map((_, i) => <ThemeBox key={i} edit={edit} at={['lane', 'bodies', i]} name={`Lane ${i + 1}`} />)}
+          {theme.lane.bodies.map((_, i) => <ThemeBox key={i} edit={edit} at={['lane', 'bodies', i]} name={`Lane ${i + 1}`} showFill={false} />)}
         </PropertyGroup>
         <PropertyGroup title="Page and text" pack="one-up">
           <ThemeColor edit={edit} path={['page']} label="Page" />

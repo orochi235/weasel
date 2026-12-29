@@ -4,7 +4,8 @@ import type { ReadNode, ReadScene } from './sceneNodes';
 
 type Paint = { paint?: { color?: unknown; opacity?: unknown }; width?: unknown; dash?: unknown };
 type MarkData = {
-  diagram?: { mark?: { d?: unknown }; anchor?: { at: PortAnchor; self: PortAnchor; offset?: { x: number; y: number } } };
+  ownFont?: unknown;
+  diagram?: { ownStyle?: readonly string[]; mark?: { d?: unknown }; anchor?: { at: PortAnchor; self: PortAnchor; offset?: { x: number; y: number } } };
   fill?: Paint; stroke?: Paint; text?: unknown;
   style?: DrawnFace;
 };
@@ -22,7 +23,7 @@ function pathMark(data: MarkData, d: string, nodeStroke: string | undefined): Da
   return {
     d,
     ...(fill !== undefined ? { fill } : {}),
-    ...(stroke !== undefined && (fill !== undefined || stroke !== nodeStroke) ? { stroke } : {}),
+    ...(stroke !== undefined && ((data.diagram?.ownStyle?.includes('stroke') ?? (fill !== undefined || stroke !== nodeStroke))) ? { stroke } : {}),
     ...(stroke !== undefined && typeof width === 'number' && width !== DEFAULT_MARK_STROKE_WIDTH ? { strokeWidth: width } : {}),
     ...(stroke !== undefined && Array.isArray(data.stroke?.dash) ? { dash: data.stroke.dash as number[] } : {}),
     ...(typeof opacity === 'number' ? { opacity } : {}),
@@ -33,11 +34,11 @@ function pathMark(data: MarkData, d: string, nodeStroke: string | undefined): Da
 export interface DrawnFace { fontFamily?: string; fontSize?: number; fontWeight?: number; fontStyle?: string; letterSpacing?: number }
 
 /** What `face` sets apart from `font`, `undefined` for nothing. `ownSize` keeps its size even where `font`'s is the same. */
-export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: string; fontSize: number }, ownSize = false): RowTextStyle | undefined {
+export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: string; fontSize: number }, ownSize = false, ownFamily = false): RowTextStyle | undefined {
   const { fontSize = font.fontSize, fontFamily, fontWeight, fontStyle, letterSpacing } = face ?? {};
   const style: RowTextStyle = {
     ...(ownSize || fontSize !== font.fontSize ? { fontSize } : {}),
-    ...(fontFamily !== undefined && fontFamily !== font.fontFamily ? { fontFamily } : {}),
+    ...(fontFamily !== undefined && (ownFamily || fontFamily !== font.fontFamily) ? { fontFamily } : {}),
     ...(fontWeight !== undefined ? (fontWeight === 700 ? { bold: true } : { weight: fontWeight }) : {}),
     ...(fontStyle === 'italic' ? { italic: true } : {}),
     // To six places, which takes off what multiplying by the size and dividing again adds.
@@ -50,14 +51,14 @@ export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: stri
 function textMark(data: MarkData, text: string, nodeText: string | undefined, theme: DiagramTheme): DataMark {
   const anchor = data.diagram!.anchor!;
   const face = data.style ?? {};
-  const style = rowStyleOf(face, themeFont(theme));
+  const style = rowStyleOf(face, themeFont(theme), false, ownsFamily(data));
   const fill = color(data.fill);
   return {
     text,
     at: anchor.at,
     ...(!sameAnchor(anchor.self, anchor.at) ? { self: anchor.self } : {}),
     ...(anchor.offset !== undefined ? { offset: anchor.offset } : {}),
-    ...(fill !== undefined && fill !== nodeText ? { color: fill } : {}),
+    ...(fill !== undefined && (data.diagram?.ownStyle?.includes('text') ?? fill !== nodeText) ? { color: fill } : {}),
     ...(style !== undefined ? { style } : {}),
   };
 }
@@ -89,3 +90,6 @@ function markIdsOf(scene: ReadScene, node: ReadNode): string[] {
   }
   return [...found].sort(([a], [b]) => a - b).map(([, id]) => id);
 }
+
+export const ownsFamily = (data: { ownFont?: unknown }): boolean =>
+  Array.isArray(data.ownFont) && data.ownFont.includes('family');

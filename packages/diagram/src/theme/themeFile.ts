@@ -26,10 +26,18 @@ const isTrim = (v: unknown): boolean => isPlainObject(v)
   && (v.start === undefined || isTrimAt(v.start)) && (v.end === undefined || isTrimAt(v.end))
   && (v.pace === undefined || v.pace === 'length' || v.pace === 'anchor');
 
+function describeValue(value: unknown): string {
+  if (value === null) return 'null';
+  if (typeof value === 'object') return 'an object';
+  if (typeof value === 'function') return 'a function';
+  if (typeof value === 'string' || typeof value === 'number') return JSON.stringify(value);
+  return typeof value === 'bigint' ? `${value}n` : String(value);
+}
+
 /** The checks one theme gets, each adding what it finds wrong to `errors`, named by its path. A
  *  field the type makes optional is checked when present. */
 function checker(errors: string[]) {
-  const bad = (path: string, v: unknown, what: string) => errors.push(`${path}: ${JSON.stringify(v)} is not ${what}`);
+  const bad = (path: string, v: unknown, what: string) => errors.push(`${path}: ${describeValue(v)} is not ${what}`);
   const color = (path: string, v: unknown) => { if (!isColor(v)) bad(path, v, 'a color'); };
   const optional = (path: string, v: unknown, ok: (v: unknown) => boolean, what: string) => { if (v !== undefined && !ok(v)) bad(path, v, what); };
   const dash = (path: string, v: unknown) => optional(path, v, (d) => Array.isArray(d) && d.every(isLength), 'a dash');

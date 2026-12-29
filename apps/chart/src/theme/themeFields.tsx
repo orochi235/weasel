@@ -24,11 +24,14 @@ const BOX_FIELDS: readonly (readonly [ThemeBoxField, string])[] = [
 const SET_ONLY = new Set<ThemeBoxField>(['header', 'headerText']);
 
 /** A box's fill, stroke, and text colors, and its header's where the theme sets them, labeled after `name`. */
-export function ThemeBox({ edit, at, name }: { edit: ThemeEdit; at: readonly (string | number)[]; name: string }): ReactElement {
+export function ThemeBox({
+  edit, at, name, showFill = true,
+}: { edit: ThemeEdit; at: readonly (string | number)[]; name: string; showFill?: boolean }): ReactElement {
   const path = (field: ThemeBoxField) => [...at, field] as unknown as ThemePath;
   return (
     <>
-      {BOX_FIELDS.filter(([field]) => !SET_ONLY.has(field) || themeValue(edit.theme, path(field)) !== undefined).map(([field, label]) => (
+      {BOX_FIELDS.filter(([field]) => (showFill || field !== 'fill')
+        && (!SET_ONLY.has(field) || themeValue(edit.theme, path(field)) !== undefined)).map(([field, label]) => (
         <ThemeColor key={field} edit={edit} path={path(field)} label={`${name} ${label}`} />
       ))}
     </>

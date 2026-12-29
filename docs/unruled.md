@@ -5102,6 +5102,10 @@ Calls the lanes made without a ruling:
   layout and the route writers already do. A locked shape keeps its old theme colors and size; a sequence with
   any locked part is not drawn again. The alternative, writing through `scene.unlocked`, would treat a theme
   as part of the document rather than an edit of the node.
+- 2026-12-29 (the ruling's direction, scour fix 2503): a theme change remembers in the document the theme
+  baseline of each node whose write it defers, including rows whose body must keep its text face. The next
+  unlocked apply uses that baseline for connector ends and unstamped text. The baselines undo and redo with
+  the theme change. A deferred write leaves the locked node's data alone.
 - Ruled 2026-11-16: a Mermaid flowchart node's `@{ … }` metadata that is not `key: value` pairs throws, naming
   the line, as a kanban card's does; the flowchart had read `shape` alone as a key with an empty value.
 - Ruled 2026-11-16: the Diagram JSON reader refuses a file whose theme object does not check (`diagramThemeErrors`),
@@ -7550,8 +7554,9 @@ Calls the lanes made without a ruling:
   that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
   refusing the new one, were the alternatives (diagram.sequence.authoring D1).
 - 2026-12-23 (the fixer's call): a connector's `ownLine` lists the end markers and trim its data's `colors` set, `null`
-  included, and applying a theme leaves those. Ends with no recorded owner, a diagram type's or an older document's,
-  move to the new theme's only where they still match the theme it was in (`diagram.theme~b2` D6).
+  included, and applying a theme leaves those. A connector drawn from a diagram type also records the markers and
+  dash the type sets (scour fix 2503). Ends with no recorded owner move to the new theme's only where they still
+  match the theme it was in (`diagram.theme~b2` D6).
 ## Audit scour fix 624 (2026-12-09): DOT, draw-style XML, and Mermaid formats
 
 - 2026-12-09 (the fixer's call): DOT export writes a page's name as the root `label`, which Graphviz draws as a title,
@@ -11781,3 +11786,13 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction, scour fix 2495): A range click uses the camera, visible layers, and painted alpha
   of the view that received the press, for select, deep select, and diagram labels. Without a view ID it uses the
   surface.
+
+## Diagram theme application
+
+- 2026-12-29 (scour fix 2503): Applying a theme supplied in code rejects invalid values with a RangeError before
+  writing to the scene. Resolving a missing default role from a theme supplied in code names the theme and role in
+  a RangeError. A document reader still falls back when its saved theme is invalid.
+
+- 2026-12-29 (scour fix 2503): A shape or connector stores its authored text values on its own trait. Text skipped
+  while locked takes the stored value on the next theme apply after it unlocks. A connector's new middle label
+  takes its stored text color and size, and export reads the stored color even when no body row draws it.

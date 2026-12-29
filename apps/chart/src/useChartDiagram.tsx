@@ -2,7 +2,7 @@ import {
   pageIdOf, useDepSource, useTransformFollower, type NodeId, type Contribution, type SelectionApi, type SurfaceContribution, type Tool,
 } from '@weasel-js/core';
 import {
-  STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeStroke, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
+  STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeAppearance, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,
   registerDiagramShape, registerMarkShape, sceneParticipants,
   useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
@@ -66,7 +66,8 @@ export function useChartDiagram(
   const selected = useCallback(() => selection.get() as readonly string[], [selection]);
   const defaultsFrom = useCallback<NonNullable<ConnectActionOptions<ChartPose>['defaultsFrom']>>((source) => {
     const type = chartPageTypeOf(scene, pageIdOf(scene, source.nodeId as NodeId));
-    return { router: type.edge?.router ?? ROUTER, edgeStroke: diagramTypeEdgeStroke(theme, type) };
+    const { stroke: edgeStroke, ...ownership } = diagramTypeEdgeAppearance(theme, type);
+    return { router: type.edge?.router ?? ROUTER, edgeStroke, ...ownership };
   }, [scene, theme]);
   useAutoLayoutCommand(scene, participants);
   // --8<-- [start:ports]

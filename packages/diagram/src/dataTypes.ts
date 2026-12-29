@@ -285,13 +285,15 @@ export type DiagramRouter = 'straight' | 'bezier' | 'orthogonal' | 'avoid';
 export interface DiagramSceneData {
   /** Marks the text child that titles its parent region. */
   regionTitle?: true;
-  diagram?: DiagramNode | DiagramEdge | { label: DiagramLabel } | { anchor: DiagramAnchor } | { mark: DiagramMark } | { offPageTag: OffPageTag };
+  diagram?: DiagramNode | DiagramEdge | { label: DiagramLabel } | { anchor: DiagramAnchor; ownStyle?: readonly 'text'[] } | { mark: DiagramMark; ownStyle?: readonly ('fill' | 'stroke')[] } | { offPageTag: OffPageTag };
   fill?: { paint: { color: string; opacity?: number } };
   stroke?: Stroke;
   /** A body's header band, when it is not drawn in the stroke's paint. */
   headerFill?: { paint: { color: string } };
   text?: string;
   style?: DiagramTextStyle;
+  /** The text face fields named by this row or mark. */
+  ownFont?: readonly 'family'[];
   /** The theme's own size when `style.fontSize` was last set against it: its label size on a connector's label or
    *  an off-page tag, its font size on any other text. A theme change moves the text by the step from it. A container's,
    *  pool's, or lane's title has one size in every theme, and records none. */

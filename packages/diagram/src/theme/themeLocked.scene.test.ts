@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { setDiagramColor, setDiagramFontSize, setDiagramStyle } from './applyTheme';
+import { applyDiagramTheme, setDiagramColor, setDiagramFontSize, setDiagramStyle } from './applyTheme';
+import { DIAGRAM_THEMES } from './themes';
+import { edgeLabelIdOf } from '../edgeLabel';
 import { AB, colorOf, themedScene } from './themeFixture';
 
 type Texted = { fill?: { paint: { color: string } }; style?: { fontSize?: number } };
@@ -31,5 +33,22 @@ describe('a style edit by hand over a locked node', () => {
     expect(textOf(scene, first!).fill!.paint.color).toBe(before);
     expect(textOf(scene, second!).fill!.paint.color).toBe('#00ff00');
     expect(colorOf(scene, 'b', 'stroke')).toBeDefined();
+    scene.setLocked(first as never, false);
+    applyDiagramTheme(scene, DIAGRAM_THEMES.paper!);
+    expect(textOf(scene, first!).fill!.paint.color).toBe('#00ff00');
   });
+});
+
+it('applies an authored connector label style after its label unlocks', () => {
+  const scene = themedScene();
+  const id = edgeLabelIdOf(AB);
+  scene.setLocked(id as never, true);
+  const before = textOf(scene, id);
+  setDiagramColor(scene, [AB], 'text', '#00ff00');
+  setDiagramFontSize(scene, [AB], 30);
+  expect(textOf(scene, id)).toBe(before);
+  scene.setLocked(id as never, false);
+  applyDiagramTheme(scene, DIAGRAM_THEMES.paper!);
+  expect(textOf(scene, id).fill!.paint.color).toBe('#00ff00');
+  expect(textOf(scene, id).style!.fontSize).toBe(30);
 });

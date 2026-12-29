@@ -21,6 +21,7 @@ export interface ReadScene {
 
 export type Paint = { paint?: { color?: unknown }; width?: unknown; dash?: unknown; trim?: unknown; markerStart?: unknown; markerEnd?: unknown };
 export type Data = {
+  ownFont?: unknown;
   diagram?: Record<string, unknown>; image?: unknown; fill?: Paint; stroke?: Paint; headerFill?: Paint; text?: unknown; bodyRow?: unknown; bodyPort?: unknown; bodyField?: unknown; bodyAside?: unknown; style?: DrawnFace;
 };
 

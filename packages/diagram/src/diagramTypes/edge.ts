@@ -1,3 +1,4 @@
+import { ownLineOf } from '../dataColors';
 import type { Stroke } from '@weasel-js/core';
 import { themeEdgeStroke } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
@@ -13,4 +14,9 @@ export function diagramTypeEdgeStroke(theme: DiagramTheme, type: DiagramType): S
     ...rest, ...(start ? { markerStart: start } : {}), ...(end ? { markerEnd: end } : {}),
     ...(type.edge?.dash !== undefined ? { dash: [...type.edge.dash] } : {}),
   };
+}
+
+/** The stroke and line ownership for a new connector of this diagram type. */
+export function diagramTypeEdgeAppearance(theme: DiagramTheme, type: DiagramType) {
+  return { stroke: diagramTypeEdgeStroke(theme, type), ...ownLineOf(type.edge ?? {}) };
 }

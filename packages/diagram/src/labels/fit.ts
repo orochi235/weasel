@@ -4,6 +4,7 @@
  * measured from the words drawn, not the empty box it was added with.
  */
 import { type NodeId, type Op, type SceneEditSummary, type AnyScene } from '@weasel-js/core';
+import { appearanceLocked } from '../appearanceOwner';
 import type { MeasureRowText, RowTextStyle } from '../body';
 import { DEFAULT_FONT, labelSize, labelStyleOf } from '../edgeLabel';
 import { diagramLabelOf } from '../labelTrait';
@@ -33,7 +34,7 @@ export function connectorTextSize(node: { data: unknown; pose: unknown }, measur
  *  locked: a locked node keeps the box it has, so its neighbors dodge that one. */
 function fitSizeOf(scene: AnyScene, id: string, measure?: MeasureRowText): Size | null {
   const node = scene.get(id as NodeId);
-  if (node === undefined || scene.isLocked(id as NodeId)) return null;
+  if (node === undefined || appearanceLocked(scene, node)) return null;
   return connectorTextSize(node, measure);
 }
 

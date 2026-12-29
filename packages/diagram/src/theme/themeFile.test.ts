@@ -78,6 +78,8 @@ describe('theme files', () => {
     { drawing: { d: 'M0 0L1 1', fillRule: 'odd' } }, { drawing: { d: 'M0 0L1 1', fill: 'red' } },
     { drawing: { d: 'M0 0L1 1', fill: { color: 'not-a-color' } } }, { drawing: { d: 'M0 0L1 1', outline: { paint: 'line' } } },
     { drawing: { d: 'M0 0L1 1', outline: { width: 1, paint: 3 } } }, { drawing: { d: 'M0 0L1 1', inset: 'x' } },
+    { drawing: { d: 'M0 0L1 1', fill: { color: '#123456', opacity: 1.5 } } },
+    { drawing: { d: 'M0 0L1 1', fill: { kind: 'chunks', color: '#fff', bg: 'invalid-color' } } },
     { drawing: { d: 'M0 0L1 1', orient: 'up' } },
   ])('refuses a marker holding %j', (fields) => {
     const errors = errorsOf(edited((raw) => { raw.edge.markerEnd = { key: 'arrow', ...fields }; }));

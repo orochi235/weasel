@@ -11,7 +11,7 @@ import type { BodyDivider, DiagramNode, PortSpec } from './types';
 export const dividerRow = (d: BodyDivider): Row => (d.inset === undefined ? { kind: 'divider' } : { kind: 'divider', inset: d.inset });
 
 /** The rows `trait` records that hold no text, by place. */
-function textlessRows(trait: DiagramNode): Map<number, Row> {
+export function textlessRows(trait: DiagramNode): Map<number, Row> {
   return new Map<number, Row>([
     ...(trait.body?.dividers ?? []).map((d) => [d.index, dividerRow(d)] as const),
     ...(trait.fixed?.rows ?? []).map(({ index, row }) => [index, row] as const),

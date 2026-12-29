@@ -146,12 +146,16 @@ function beginEditing(
     const edge = scene.get(edgeId as never);
     if (edge === undefined) return;
     const theme = diagramThemeOf(scene);
+    const trait = diagramEdgeOf(edge);
+    const face = look.style ?? themeLabelStyle(theme);
+    const size = trait?.ownFont?.includes('size') ? trait.textSize : undefined;
+    const color = trait?.ownStyle?.includes('text') ? trait.textColor : undefined;
     const spec = edgeLabelSpec(edgeId, '', {
       id: labelId,
       layer: edge.layer,
-      style: look.style ?? themeLabelStyle(theme),
+      style: size === undefined ? face : { ...face, fontSize: size },
       themeFontSize: themeLabelStyle(theme).fontSize,
-      fill: look.fill ?? roleEdgeStyle(theme, diagramEdgeOf(edge)?.style).label ?? theme.label.fill,
+      fill: color ?? look.fill ?? roleEdgeStyle(theme, trait?.style).label ?? theme.label.fill,
     });
     // In a paged scene, on its edge's page, else in the page run, as a connect places the edge.
     scene.batch('Add label', () => scene.add({ ...spec, parent: followerHome(scene, spec) } as never), textEditJoin(labelId));
