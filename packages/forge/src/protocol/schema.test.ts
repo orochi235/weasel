@@ -292,3 +292,13 @@ it('runs a validator on an object-valued config leaf', () => {
   });
   expect(answerSchema(schema, schema.defaults()).errors).toEqual({ range: ['Start must precede end'] });
 });
+
+it('does not ask enable predicates on hidden rows or their descendants', () => {
+  const enabled = vi.fn(() => { throw new Error('missing settings'); });
+  const schema = f.schema({
+    settings: f.group({ size: f.number(1).enableIf(enabled) }).showIf(() => false).enableIf(enabled),
+    size: f.number(1).showIf(() => false).enableIf(enabled),
+  });
+  expect(answerSchema(schema, {}).hidden).toEqual(['settings', 'size']);
+  expect(enabled).not.toHaveBeenCalled();
+});
