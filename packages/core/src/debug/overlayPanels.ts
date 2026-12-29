@@ -2,6 +2,7 @@
  *  against the canvas, and the rect path every box is drawn with. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { textCommandFromRuns, type TextDrawCommand } from '@weasel-js/renderer';
+import { codePointFloor } from '@weasel-js/registry';
 import { registerCanvasFont } from '@weasel-js/font';
 import type { Dims } from 'core/layers/render';
 import type { DebugSnapshot, DebugTheme, FrameStats } from './types';
@@ -51,7 +52,7 @@ export function panelChars(dims: Dims): number {
 
 /** `text` cut to `max` characters, its tail an ellipsis. */
 function clip(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1))}…`;
+  return text.length <= max ? text : `${text.slice(0, codePointFloor(text, Math.max(0, max - 1)))}…`;
 }
 
 /** `lines` cut to rows of at most `max` characters: a row too long keeps its start. */
