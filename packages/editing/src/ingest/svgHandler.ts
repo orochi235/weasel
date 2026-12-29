@@ -103,7 +103,8 @@ function doctypeEnd(t: string): number {
 }
 
 const defaultMeasure: Measure = async (file) => {
-  const url = URL.createObjectURL(file);
+  const svg = file.type === SVG_MIME ? file : file.slice(0, file.size, SVG_MIME);
+  const url = URL.createObjectURL(svg);
   try {
     const img = new Image();
     img.src = url;
