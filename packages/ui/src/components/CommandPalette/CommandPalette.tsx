@@ -25,7 +25,7 @@ import styles from './CommandPalette.module.css';
  *  own group rather than one being picked as canonical. */
 function ShortcutChips({ item }: { item: ActionItem }) {
   const shortcuts = actionItemShortcuts(item);
-  if (typeof shortcuts === 'string') return <span className={styles.shortcuts}>{shortcuts}</span>;
+  if (typeof shortcuts === 'string') return <span className={styles.shortcutText}>{shortcuts}</span>;
   if (shortcuts.length === 0) return null;
   return (
     <span className={styles.shortcuts}>
@@ -152,11 +152,11 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
       title={hint}
     >
       <span className={styles.label}>{actionItemTitle(item)}</span>
-      {tag !== undefined && <span className={styles.tag}>{tag}</span>}
-      {!enabled && reason && (
-        <span className={styles.reason}>{reason}</span>
-      )}
-      <ShortcutChips item={item} />
+      <span className={styles.details}>
+        {tag !== undefined && <span className={styles.tag}>{tag}</span>}
+        {!enabled && reason && <span className={styles.reason}>{reason}</span>}
+        <ShortcutChips item={item} />
+      </span>
     </li>
   );
 }
