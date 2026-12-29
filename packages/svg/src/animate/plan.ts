@@ -159,7 +159,7 @@ export function clipTimingOf(clip: Clip): ClipTiming {
   let last = 0;
   for (const track of clip.tracks) if (track.kind === 'sampled') for (const k of track.keys) last = Math.max(last, k.t);
   if (clip.duration === null) return { duration: last, passes: 1 };
-  const passes = clip.loop === true ? Infinity : typeof clip.loop === 'number' ? clip.loop : 1;
+  const passes = clip.loop === true ? Infinity : typeof clip.loop === 'number' ? Math.max(1, clip.loop) : 1;
   return { duration: clip.duration ?? last, passes };
 }
 
