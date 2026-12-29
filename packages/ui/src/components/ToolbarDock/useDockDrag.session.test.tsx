@@ -19,6 +19,24 @@ describe('a drag beside a bar drawn as nothing', () => {
   });
 });
 
+describe('pointer geometry', () => {
+  it('packs end bars against the far edge and leaves no slot for a hidden bar', () => {
+    const nil = bar('nil', { render: () => <Hidden /> });
+    setup({ ...start([['file', 'nil', 'view', 'shape']]), atEnd: ['shape'] }, [...bars, nil]);
+    const box = (id: string) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect();
+    expect(box('nil').width).toBe(0);
+    expect(box('view').left).toBe(100);
+    expect(box('shape').right).toBe(800);
+  });
+
+  it('drops into an empty side dock below an occupied top row', () => {
+    const onChange = setup(start([['file', 'view', 'shape']]));
+    press(handle('File'), [50, 15], [[10, 75]]);
+    release([10, 75]);
+    expect(onChange.mock.calls[0]![0].docks.left).toEqual([['file']]);
+  });
+});
+
 describe('the release of a drag', () => {
   it('drops where the pointer is let go, past the last move', () => {
     const onChange = setup(start([['file', 'view'], ['shape']]));
