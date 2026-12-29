@@ -21,28 +21,23 @@ report with it. This branch retires three (clock D42, animator.timeline D45, lab
 | D9, D53, the reset button, the geom entries, `next-lanes`, and the fractional-offset freeze | `main` | landed with hand batch 39 (2026-12-27), its full batch run green at `12416848e1`; not pushed |
 | D45, and event times under an eased remap | `blits-three` | done: every clock and animator test green with property tests on, 40 of the 45 new ones red on the old code |
 | D42 | `blits-three` | done, green in the same run |
-| D51 | `blits-three` | written, **six labkit tests red**: see below |
+| D51 | `blits-three` | done (2026-12-28): the cause and the two fixes are below |
 
-`blits-three` has `main` merged in as of `9559cf2e49`, without conflicts, and no test has run since that merge. It lands only
+`blits-three` has `main` merged in as of `9559cf2e49`, without conflicts, and the clock, labkit clock, and animator tests pass since (2,068, 2026-12-29). It lands only
 after a blits release: it uses `remapStretches`, `historyMs`, `CatchUp`, and `KeyLerps`. **The release is Mike's**, level and time. Then
 raise every `@msb235/blits` range and pin (`grep -rn '"@msb235/blits"' --include=package.json packages`).
 
-## Next: D51's stray frame, in blits first
+## D51's stray frame, fixed 2026-12-28
 
-`catchUp: 'frames'` steps a subject through a frame its run never stopped at. `openTransport` in
-`packages/clock/src/history.ts` checks that a mix follows its transport (`follows`) by seeking to 1 ms and back to 0.
-Afterward the transport's frames read `[0]`, but once played on they read `[0, 1, 10, 20, 30]`. A subject read at every
-frame then steps `[1, 9, 10, 10]` under `'frames'` and `[10, 10, 10]` under `'exact'`. Measured on the fleet, both by `sync`
-and by `runTo`.
+- **Cause:** `openTransport` checked that a mix follows its transport by seeking to 1 ms and back. Under `seek: 'jump'` the tape keeps a
+  jump ahead and plays it again as the clock runs on, which blits means it to (`test/seek-jump.test.ts`).
+- **weasel** (`061e266c33`): the check compares the mix's time with the transport's before and after the first sync, and seeks nowhere.
+- **blits** (`018f797e0` on its `main`, not pushed): a real scrub ahead and back left the same frame, partway through a sync, so
+  `'frames'` now skips a frame that the sync which began it went on past. The agent's call, in blits' `docs/decisions.md`.
+- `a97630bc4e` tests the scrub, and needs that blits. The release the branch waits on must hold it.
 
-- Not known: why the frame comes back. blits' own test "steps on through the frames of the branch a seek back began"
-  (`test/catchup.test.ts`) says a seek back should drop the later frames. The clock differs from it by `seek: 'jump'`, by
-  frames made by a seek and not a sync, and by the `rebase` after `sync(0)`.
-- Start with a blits test: `transport({ history: { ms, tape }, seek: 'jump' })`, `sync(0)`, `rebase()`, `seek(1)`, `seek(0)`,
-  then sync on. If it shows the frame, fix blits, since a live clock scrubbed back and played on would step through the
-  old pass's frames too. If it does not, the fault is in how the clock drives it.
-- The red tests: `heldMixRun.test.ts` (four, whose `live` clock now opens with `'frames'`) and `heldMix.test.tsx` (the two new
-  ones, over a mix that only wraps one). All miss by the size of that one split step.
+**Next:** the blits release (Mike's), then the ranges and pins, then merge `main` in: the branch was 595 commits behind on 2026-12-28.
+The worktree `.worktrees/blits-three` was deleted that night, by what is not known; the branch is checked out in `~/src/weasel-blits-test`.
 
 ## Decided on the way
 
@@ -58,8 +53,8 @@ The first three are in `docs/unruled.md` or the changesets.
 ## Running tests against the unreleased blits
 
 `.onto/tests` sets `CI=1`, which turns alpo's subscription off, and setup's build fails on the unreleased exports before it
-writes a link. So test a commit from `~/src/weasel-blits-test`, a detached checkout that sits beside `~/src/blits` as onto
-needs, and link inside the job. Move it with `git -C ~/src/weasel-blits-test checkout --detach blits-three`:
+writes a link. So test a commit from `~/src/weasel-blits-test`, the branch's checkout, which sits beside `~/src/blits` as onto
+needs, and link inside the job. It is on the branch itself now:
 
 ```sh
 ALPO_BLITS=$HOME/src/blits onto do --task <name> --kind test --expect 4m --timeout 8m --about "<why>" -- bash -c '
