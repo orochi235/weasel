@@ -3,7 +3,7 @@ import { pointerStateOf } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
 import { snapMods } from '@weasel-js/core/engine';
 import type { GestureReaders } from '@weasel-js/core';
-import type { InsertPoint, SnapMods } from '@weasel-js/core/engine';
+import type { InsertPoint, SnapMods, SnapOutcome } from '@weasel-js/core/engine';
 import { landedBounds } from './lands';
 import { insertShape } from './shape';
 import { frameInputs, type InsertFrame, type InsertSession } from './session';
@@ -24,9 +24,9 @@ function behaviorProposer(session: FrameSession, readers: GestureReaders, raw: P
   gctx.pointer = pointerStateOf(raw.pointer, moveCtx);
   gctx.view = readers.view();
   gctx.plane = readers.plane();
-  return (start: InsertPoint, current: InsertPoint, carried = raw.carried) => {
+  return (start: InsertPoint, current: InsertPoint, landings: InsertFrame['landings'], carried = raw.carried) => {
     // The extent the preview draws and the commit stores, measured where the dep would store it.
-    const shape = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld, carried }, raw.points, userRotation, session.place.site);
+    const shape = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld, carried, landings }, raw.points, userRotation, session.place.site);
     const { bounds } = landedBounds(session, shape);
     return { start, current, bounds, pose: bounds };
   };
@@ -53,7 +53,7 @@ function resizeFrame(
   const mods = snapMods(moveCtx);
   const toward = plus(raw.pointer, prev.offset);
   const aimed = session.snap.end(toward, mods);
-  const endHeld = aimed.held;
+  let end = aimed;
   let start = origin;
   let current = aimed.point;
   if (session.behaviors.length > 0) {
@@ -62,14 +62,17 @@ function resizeFrame(
     gctx.current = current;
     let claimed = false;
     for (const b of session.behaviors) {
-      const r = b.onMove?.(gctx, propose(start, current));
+      const r = b.onMove?.(gctx, propose(start, current, resizeLandings(session, start, current, end)));
       if (!r) continue;
       if (r.start && !startHeld && !samePoint(r.start, start)) {
         start = r.start;
         // The end the snap placed turns about the start as it now stands.
-        if (!claimed && !endHeld) current = samePoint(start, origin) ? aimed.point : session.snap.end(toward, mods, start).point;
+        if (!claimed && !end.held) {
+          end = samePoint(start, origin) ? aimed : session.snap.end(toward, mods, start);
+          current = end.point;
+        }
       }
-      if (r.current && !endHeld) {
+      if (r.current && !end.held) {
         current = r.current;
         claimed = true;
       }
@@ -80,7 +83,7 @@ function resizeFrame(
     shaped: { start, current },
     aim: aimed.point,
     offset: prev.offset,
-    landings: landingsAt(session, start, current),
+    landings: resizeLandings(session, start, current, end),
     site: prev.site,
     origin,
     rawStart: prev.rawStart,
@@ -119,30 +122,29 @@ function carryFrame(
   const d = minus(origin, prev.origin);
   const displacement = (start: InsertPoint) => plus(prev.carried, minus(start, prev.shaped.start));
   const size = minus(prev.shaped.current, prev.shaped.start);
+  const landings = (start: InsertPoint) => endpointLandings(
+    session.snap.startLandingAt(start),
+    samePoint(start, prev.shaped.start) ? prev.landings.end : undefined,
+  );
   let start = origin;
   if (session.behaviors.length > 0) {
     const startHeld = session.snap.startHeld();
     const propose = behaviorProposer(session, readers, { ...raw, altHeld: prev.altHeld, carried: prev.carried }, moveCtx, userRotation);
     session.gestureCtx.current = plus(start, size);
     for (const b of session.behaviors) {
-      const r = b.onMove?.(session.gestureCtx, propose(start, plus(start, size), displacement(start)));
+      const r = b.onMove?.(session.gestureCtx, propose(start, plus(start, size), landings(start), displacement(start)));
       if (!r?.start || startHeld) continue;
       start = r.start;
       session.gestureCtx.current = plus(start, size);
     }
   }
   const current = plus(start, size);
-  const stayed = samePoint(start, prev.shaped.start);
   const aim = plus(prev.aim, d);
-  const startLanding = session.snap.landingAt(start);
   return {
     shaped: { start, current },
     aim,
     offset: minus(aim, raw.pointer),
-    landings: {
-      ...(startLanding !== undefined ? { start: startLanding } : {}),
-      ...(stayed && prev.landings.end !== undefined ? { end: prev.landings.end } : {}),
-    },
+    landings: landings(start),
     site,
     origin,
     rawStart,
@@ -160,11 +162,12 @@ export function placeStart(session: Pick<InsertSession, 'snap' | 'startShift'>, 
   return origin;
 }
 
-/** The snap's landings for a start and an end, where they are where it last put them. */
-function landingsAt(session: Pick<InsertSession, 'snap'>, start: InsertPoint, end: InsertPoint): InsertFrame['landings'] {
-  const s = session.snap.landingAt(start);
-  const e = session.snap.landingAt(end);
-  return { ...(s !== undefined ? { start: s } : {}), ...(e !== undefined ? { end: e } : {}) };
+function endpointLandings(start: unknown, end: unknown): InsertFrame['landings'] {
+  return { ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}) };
+}
+
+function resizeLandings(session: FrameSession, start: InsertPoint, current: InsertPoint, end: SnapOutcome): InsertFrame['landings'] {
+  return endpointLandings(session.snap.startLandingAt(start), samePoint(current, end.point) ? end.landing : undefined);
 }
 
 /** A frame's landing for an end at `p` (`insertShape`'s `landingAt`). */

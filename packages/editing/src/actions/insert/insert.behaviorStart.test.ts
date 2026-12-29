@@ -192,6 +192,42 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
     expect(b.y).toBeCloseTo(handed.current.y, 9);
   });
 
+  it.each([true, false])('keeps the end and its exact landing together when a behavior moves the start (%s)', (held) => {
+    const commits: unknown[] = [];
+    const insert: InsertDep = { commit: (_b, _e, ends) => { commits.push(ends); return 'n' as NodeId; } };
+    const snap: SnapDep = {
+      begin: ({ origin }) => ({
+        at: (p) => !origin ? { point: p, held: false, marks: [] } : {
+          point: { x: p.x, y: p.y + origin.y },
+          held: held && origin.y !== 0,
+          landing: origin.y === 0 ? 'original' : 'shifted',
+          marks: [],
+        },
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const s = scope();
+    const at = (x: number, y: number) => {
+      const event = s.ctx(x, y);
+      return { ...event, deps: { ...event.deps, insert, snap } };
+    };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(at(0, 0), {
+      params: { kind: 'line' },
+      behaviors: [
+        { onMove: () => ({ start: { x: 0, y: 10 } }) },
+        { onMove: () => held ? { current: { x: 42, y: 42 } } : { start: { x: 0, y: 0 } } },
+      ],
+    });
+    h.onMove?.(at(30, 20));
+    h.onEnd?.(at(30, 20), 'commit');
+    expect(commits).toMatchObject([{
+      end: { x: 30, y: held ? 30 : 20 },
+      landings: { end: held ? 'shifted' : 'original' },
+    }]);
+  });
+
   it('keeps the carried extent on a stationary release near an end snap', () => {
     const s = scope();
     const snap: SnapDep = {
