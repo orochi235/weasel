@@ -1,0 +1,261 @@
+{
+ "run": 2460,
+ "areas": [
+  {
+   "area": "forge.csf_2",
+   "ledgerCommit": "776bb731756a112a48dc69455a01fea74c137b36",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f1ea8fd3986b74824e80ce2279f3c287308172a9",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx",
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/portSafe.ts",
+        "packages/forge/src/csf/choiceArgs.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx",
+        "packages/forge/src/csf/argsContext.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx",
+        "packages/forge/src/shell/instrumentCache.ts",
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts",
+        "packages/forge/src/csf/unsentMark.ts",
+        "packages/forge/src/route/knobJson.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts",
+        "packages/forge/src/csf/unsentMark.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/argsContext.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/argsContext.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts",
+        "packages/forge/src/csf/unsentMark.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/playSteps.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Explicit story export order (scour) | fixed b25655f54c",
+       "sha": "b25655f54c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Inferred controls for parameterless renders using `useArgs` (scour) | fixed d282e07458",
+       "sha": "d282e07458"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Remount restores callbacks removed by a replacement (scour) | fixed dd029a236a",
+       "sha": "dd029a236a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Pending replacement drops callbacks before the echo (scour) | fixed dd029a236a",
+       "sha": "dd029a236a"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Project isolation disagrees with workshop routing (scour) | fixed 7357941519",
+       "sha": "7357941519"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Linked tuple edits lose callbacks on reload (scour) | fixed 57ad457074",
+       "sha": "57ad457074"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Restored Maps point to stale args (scour) | fixed 946fb1c185",
+       "sha": "946fb1c185"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Moved cyclic rows point to stale peers (scour) | fixed 946fb1c185",
+       "sha": "946fb1c185"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Callback-only records appear as null rows (scour) | fixed 19921fa880",
+       "sha": "19921fa880"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Retained callbacks lose local arg updates (scour) | fixed b19f43cb38",
+       "sha": "b19f43cb38"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Retained no-op writes leave pending echoes (scour) | fixed b19f43cb38",
+       "sha": "b19f43cb38"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] `updateArgs` effects can keep rendering (scour) | fixed b19f43cb38",
+       "sha": "b19f43cb38"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Retained reset handlers miss newly added args (scour) | fixed b19f43cb38",
+       "sha": "b19f43cb38"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Escaping reserved keys breaks shared references (scour) | fixed 7b66f834e1",
+       "sha": "7b66f834e1"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Play-step formatting replaces the original rejection (scour) | fixed e46c63c0df",
+       "sha": "e46c63c0df"
+      },
+      {
+       "id": "D31",
+       "verdict": "question",
+       "line": "[D31] Decorator typing rejects direct `Story()` calls (scour) | question (Should `CsfDecorator` expose a callable `Story`?) The loader already supplies a function, and matching it requires a published type change.",
+       "sha": null
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2460-forge.csf_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 330,
+       "total": 330
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.8488,
+     "minutes": 40.21863333333334
+    }
+   ]
+  }
+ ],
+ "commit": "f1ea8fd3986b74824e80ce2279f3c287308172a9",
+ "on": "main",
+ "started": "2026-12-29T04:52:17.892Z"
+}
