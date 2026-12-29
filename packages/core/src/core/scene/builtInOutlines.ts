@@ -37,9 +37,9 @@ export function derivesPath(node: { dependsOn?: readonly unknown[] | 'children';
 /** The shape kinds the built-in shape painter draws. */
 export const SHAPE_KINDS = new Set(['rect', 'ellipse', 'polygon', 'star']);
 
-/** Whether the path painter claims `node`: a readable pose and a `data.path`. */
+/** Whether the path painter claims `node`: a readable pose and a kit path in `data.path`. */
 export const claimsDataPath = (node: OutlineNode): boolean =>
-  paintsPose(node.pose) && (node.data as { path?: Path } | null)?.path != null;
+  paintsPose(node.pose) && isPathLike((node.data as { path?: unknown } | null)?.path);
 
 /** Whether the shape painter claims `node`: a readable pose and a `data.shape` it draws. */
 export function claimsShape(node: OutlineNode): boolean {

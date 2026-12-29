@@ -12,6 +12,7 @@ import {
   __setFileToDataUriForTests,
   _resetImageHandlerSeamsForTests,
 } from './imageHandler';
+import { ghostBounds } from './ghost';
 import { kitWeaselJsonHandler } from './weaselJsonHandler';
 import { registerContentHandler, runIngest, type IngestCtx } from '@weasel-js/core';
 import { _resetContentHandlersForTests, rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
@@ -83,6 +84,28 @@ describe('kitSvgHandler — default single-node embed', () => {
     expect(extras.src).toBe('data:image/svg+xml;base64,logo.svg');
   });
 
+  it('assigns the SVG MIME before decoding an extension-matched file', async () => {
+    _resetSvgHandlerSeamsForTests();
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:svg');
+    class ImageProbe {
+      naturalWidth = 20;
+      naturalHeight = 10;
+      async decode() {}
+    }
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }));
+    vi.stubGlobal('Image', ImageProbe);
+    try {
+      const file = svgFile('logo.svg', 'application/octet-stream');
+      const resolveSrc = vi.fn(async () => 'data:image/svg+xml;base64,AA');
+      const c = ctx({ resolveSrc });
+      await kitSvgHandler.handle([item(file)], c);
+      expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/svg+xml', size: file.size }));
+      expect(resolveSrc).toHaveBeenCalledWith(file);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('prefers ctx.resolveSrc over the data-URI embed', async () => {
     const c = ctx({ point: { x: 0, y: 0 }, resolveSrc: async () => 'https://cdn/x.svg' });
     await kitSvgHandler.handle([item(svgFile())], c);
@@ -148,6 +171,10 @@ describe('sniffSvgText', () => {
   it('accepts an XML declaration and comments before <svg>', () => {
     expect(sniffSvgText('<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="x">')).toBe(true);
     expect(sniffSvgText('<?xml version="1.0"?>\n<!-- exported -->\n<svg>')).toBe(true);
+  });
+
+  it('accepts processing instructions between other prolog entries', () => {
+    expect(sniffSvgText('<?xml version="1.0"?><!-- note --><?xml-stylesheet href="drawing.css"?><svg/>')).toBe(true);
   });
 
   it('accepts the SVG 1.1 DOCTYPE preamble editors export; rejects HTML doctypes', () => {
@@ -242,6 +269,9 @@ describe('one arrival across kit handlers', () => {
     const c = ctx({ point: { x: 0, y: 0 }, items });
     await runIngest(items, c);
     expect(c.insert.commit).toHaveBeenCalledTimes(1);
+    const [bounds] = c.insert.commit.mock.calls[0];
+    const [ghost] = ghostBounds(items, c, [kitSvgHandler, kitImageHandler]);
+    expect(bounds.x + bounds.width / 2).toBe(ghost.x + ghost.width / 2);
     expect(c.insert.commit.mock.calls[0][1].src).toMatch(/^data:image\/svg\+xml/);
   });
 
@@ -254,7 +284,8 @@ describe('one arrival across kit handlers', () => {
     const c = ctx({ point: { x: 100, y: 100 }, items });
     await runIngest(items, c);
     const xs = c.insert.commit.mock.calls.map(([b]) => b.x + b.width / 2).sort((a, b) => a - b);
-    expect(xs).toEqual([100, 124]);
+    const ghosts = ghostBounds(items, c, [kitSvgHandler, kitImageHandler]);
+    expect(xs).toEqual(ghosts.map((box) => box.x + box.width / 2));
   });
 
   it('inserts an SVG file once when its markup rides beside it as text/plain', async () => {

@@ -242,7 +242,7 @@ export type { PickBroad, PickCandidate } from '../canvas/pickWalk';
 export type { ClipBearing } from '../canvas/ownClip';
 export type { CopyBearing } from '../canvas/copiesAbove';
 export { findMountedCanvas, mountedCanvasRegistry, type MountedCanvas } from '../canvas/mountedCanvases';
-export { arrivalBounds } from '../domains/ingestion/placement';
+export { arrivalBounds, arrivalFileIndex } from '../domains/ingestion/placement';
 
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type { AxisName, AxisRef, Target, VertexColorChannel } from '@weasel-js/animator';

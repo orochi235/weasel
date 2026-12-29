@@ -5,8 +5,9 @@
  * call names here the swept one that makes the same thing.
  */
 import { describe, it, expect } from 'vitest';
+import type { Action } from '@weasel-js/routing';
 import type { FeaturePreset } from '@weasel-js/core';
-import { SWEPT_MODULES, sweepKit } from './kitSweep.fixture';
+import { SWEPT_MODULES, Sweep, sweepKit } from './kitSweep.fixture';
 
 const MAKER = /^(use\w*(Tool|Tools|Contribution)|create\w*(Tool|Contribution|Preset))$/;
 
@@ -75,4 +76,22 @@ describe('the kit binding sweep', () => {
     expect(scrub.map((f) => f.id)).toEqual(['opacityScrub.wheel.coarse', 'opacityScrub.wheel.fine']);
     expect(s.actions.has(scrub[0]!.binding.actionId)).toBe(true);
   });
+});
+
+it('runs the build of a preset with no other roles', () => {
+  const preset: FeaturePreset = { id: 'build-only', build: () => ({}) };
+  const sweep = new Sweep();
+  sweep.module({ preset }, 'test');
+  expect(sweep.built.has(preset)).toBe(true);
+});
+
+it('sweeps an action private to a preset tool', () => {
+  const action: Action = {
+    id: 'private.action', label: 'Private action', defaultBinding: { kind: 'key', key: 'q' },
+    invoker: { timing: 'immediate', run: () => {} },
+  };
+  const withToolActions: FeaturePreset = { id: 'tool-actions', includes: [], toolActions: [action] };
+  const sweep = new Sweep();
+  sweep.module({ withToolActions }, 'test');
+  expect(sweep.found).toEqual([expect.objectContaining({ binding: expect.objectContaining({ spec: action.defaultBinding }) })]);
 });

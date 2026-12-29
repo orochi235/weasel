@@ -29,6 +29,10 @@ import { buildWeaselClipboardText } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';
 import { editPreset } from '../../presets/edit';
 import { ingestPreset } from '../../presets/ingest';
+import { ghostBounds } from '../../ingest/ghost';
+import { kitSvgHandler } from '../../ingest/svgHandler';
+import { kitImageHandler } from '../../ingest/imageHandler';
+import type { IngestItem } from '@weasel-js/routing';
 import { ingestAction } from '../../actions/edit/ingest';
 
 type D = { image?: { src: string } };
@@ -213,6 +217,26 @@ describe('SceneCanvasApi.ingest', () => {
     // Undoable: one batch → a single undo removes the whole import.
     act(() => scene.undo());
     expect(scene.roots).toHaveLength(0);
+  });
+
+  it('lands a raster and an unpacked SVG in their previewed drop slots', async () => {
+    const scene = makeScene();
+    const ref = createRef<SceneCanvasApi>();
+    render(<SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={64} height={64} ref={ref}
+      ingestion={UNPACK_INGESTION} />);
+    const png = pngFile();
+    const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg"><rect width="40" height="30"/></svg>'],
+      'drawing.svg', { type: 'image/svg+xml' });
+    const point = { x: 50, y: 60 };
+    const items: IngestItem[] = [png, svg].map((file) => ({ kind: 'file', mime: file.type, file }));
+    const center = (box: P) => [box.x + box.width / 2, box.y + box.height / 2];
+    const ghosts = ghostBounds(items, { point, viewportWorldRect: () => CLIENT_RECT }, [kitImageHandler, kitSvgHandler]);
+    await act(async () => { ref.current!.ingest([png, svg], point); });
+    await waitFor(() => expect(scene.roots).toHaveLength(2));
+    const nodes = scene.roots.map((id) => scene.get(id)!);
+    const image = nodes.find((node) => node.data.image)!;
+    const shape = nodes.find((node) => !node.data.image)!;
+    expect([center(image.pose), center(shape.pose)]).toEqual(ghosts.map(center));
   });
 
   it('works under a consumer root <ActionsProvider> mounted above SceneCanvas', async () => {

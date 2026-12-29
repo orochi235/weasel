@@ -4,10 +4,6 @@
  *   - `hitTestArea(bounds)` — `hitTestRect`, an indexed pick walk that tests each
  *     node's drawn outline and honors clips, planes, and copies.
  *   - `getSelection` / `setSelection` — passthrough to the kit selection api.
- *
- * Built once per render and stabilized by `useDepSource` (which reads via a
- * ref internally), so callers can pass fresh selection/scene refs without
- * triggering re-registration.
  */
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
@@ -30,7 +26,7 @@ export function areaSelectDep(
    *  Absent, every node is tested at full detail. */
   lodFor?: (view?: PickingView) => ScenePickSourceOptions<unknown>['lod'],
 ): AreaSelectDep {
-  const keep = (ids: NodeId[]): NodeId[] => (reachable ? ids.filter(reachable) : ids);
+  const keep = (ids: NodeId[]): NodeId[] => (reachable ? ids.filter((id) => reachable(id)) : ids);
   return {
     hitTestArea: (bounds, view) =>
       keep(hitTestRect(scene, bounds, regionPickOptions(view, alphaOf, lodFor?.(view)), descriptor)),

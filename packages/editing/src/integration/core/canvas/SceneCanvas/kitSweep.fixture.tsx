@@ -7,6 +7,7 @@
  * every maker the swept modules export.
  */
 import { renderHook } from '@testing-library/react';
+import { getOwn } from '@weasel-js/registry';
 import { actionBindings, type Action, type Contribution, type GestureBinding } from '@weasel-js/routing';
 import * as routing from '@weasel-js/routing';
 import * as core from '@weasel-js/core';
@@ -47,8 +48,8 @@ const isOwner = (v: unknown): v is Owner =>
   isObject(v) && typeof v.id === 'string' && (Array.isArray(v.bindings) || Array.isArray(v.actions) || isObject(v.eligibility));
 const isPreset = (v: unknown): v is core.FeaturePreset =>
   isObject(v) && typeof v.id === 'string' && !('invoker' in v)
-  && ['ambient', 'tools', 'includes', 'contributions', 'moveBehaviors', 'resizeBehaviors', 'chrome', 'pathEdit', 'snapSources']
-    .some((k) => Object.hasOwn(v, k));
+  && !('eligibility' in v) && !('bindings' in v)
+  && Object.keys(PRESET_ROLES).some((role) => Object.hasOwn(v, role));
 
 /** What a preset's `build` is handed: inert pickers and getters, which a build reads only once its products run. */
 const BUILD_CTX = {
@@ -95,7 +96,7 @@ export class Sweep {
     else if (isObject(v)) {
       // A factory's bundle: `{ layer, contribution }` and the like.
       for (const key of ['contribution', 'contributions', 'ambient', 'tool', 'tools']) {
-        if (Object.hasOwn(v, key)) this.value(v[key], `${where}.${key}`);
+        if (Object.hasOwn(v, key)) this.value(getOwn(v, key), `${where}.${key}`);
       }
     }
   }
@@ -119,20 +120,7 @@ export class Sweep {
     if (this.seen.has(p)) return;
     this.seen.add(p);
     const at = `${where}: preset ${p.id}`;
-    (p.actions ?? []).forEach((a) => this.action(a, at));
-    if (p.ambient) {
-      this.owner(p.ambient({}), at);
-      this.owner(p.ambient({ move: { label: 'Move' }, rotate: { rotateLabel: 'Rotate' } }), at);
-    }
-    (p.contributions ?? []).forEach((c) => this.value(c, at));
-    (p.tools ?? []).forEach((t) => this.value(t, at));
-    (p.includes ?? []).forEach((inner) => this.preset(inner, at));
-    if (p.build) {
-      this.built.add(p);
-      const made = p.build(BUILD_CTX);
-      Object.entries(made.tools ?? {}).forEach(([key, t]) => this.value(t, `${at}.build.tools.${key}`));
-      (made.contributions ?? []).forEach((c) => this.value(c, `${at}.build`));
-    }
+    for (const visit of Object.values(PRESET_ROLES)) visit?.(this, p, at);
   }
 
   module(mod: Record<string, unknown>, name: string): void {
@@ -156,6 +144,45 @@ export class Sweep {
     return firstPerId(this.entries.filter((e) => !e.entry.eligibility?.focus));
   }
 }
+
+type PresetVisitor = (sweep: Sweep, preset: core.FeaturePreset, at: string) => void;
+
+const PRESET_ROLES = {
+  actions: (s, p, at) => p.actions?.forEach((action) => s.action(action, at)),
+  toolActions: (s, p, at) => p.toolActions?.forEach((action) => s.action(action, at)),
+  ambient: (s, p, at) => {
+    if (!p.ambient) return;
+    s.owner(p.ambient({}), at);
+    s.owner(p.ambient({ move: { label: 'Move' }, rotate: { rotateLabel: 'Rotate' } }), at);
+  },
+  contributions: (s, p, at) => p.contributions?.forEach((entry) => s.value(entry, at)),
+  tools: (s, p, at) => p.tools?.forEach((tool) => s.value(tool, at)),
+  includes: (s, p, at) => p.includes?.forEach((inner) => s.preset(inner, at)),
+  build: (s, p, at) => {
+    if (!p.build) return;
+    s.built.add(p);
+    const made = p.build(BUILD_CTX);
+    Object.entries(made.tools ?? {}).forEach(([key, tool]) => s.value(tool, `${at}.build.tools.${key}`));
+    made.contributions?.forEach((entry) => s.value(entry, `${at}.build`));
+  },
+  moveBehaviors: null,
+  resizeBehaviors: null,
+  snapSources: null,
+  layers: null,
+  chrome: null,
+  chromeRules: null,
+  pathEdit: null,
+  routing: null,
+  insertNodeFactories: null,
+  insertKinds: null,
+  shapes: null,
+  properties: null,
+  components: null,
+  contentHandlers: null,
+  selection: null,
+  selectionChrome: null,
+  refines: null,
+} satisfies Record<Exclude<keyof core.FeaturePreset, 'id' | 'label'>, PresetVisitor | null>;
 
 /** The built-in tools, which only their hooks make. */
 function builtinTools(s: Sweep, scene: never): void {

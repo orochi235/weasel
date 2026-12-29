@@ -167,6 +167,7 @@ export type { FoldsRigidly, QuantizeRule, SceneOptions, SceneQuantize, UseSceneO
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';
 export type { PlacedSpec } from '../core/scene/worldSave';
 export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core/selection/selectionContract';
+export { useSeedSelection } from '../core/selection/useSeedSelection';
 export { viewerSelection } from '../core/selection/viewerSelection';
 export { KIT_SHAPE_KINDS, SHAPE_KINDS, kitShapeKindsOf, shapeKindInfo, shapeKindsWhere } from '../core/shapeKinds';
 export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere } from '../core/shapeKinds';

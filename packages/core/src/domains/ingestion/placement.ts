@@ -1,7 +1,19 @@
 import type { IngestCtx } from './contentHandlers';
 import type { Rect } from '@weasel-js/geom';
+import { pendingKindOf, type CarriedItem } from '@weasel-js/routing';
 
 const CASCADE_OFFSET_PX = 24;
+
+/** The file's slot among all carried files. Use the caller's next slot for files without arrival identity. */
+export function arrivalFileIndex(items: readonly CarriedItem[] | undefined, file: File | CarriedItem, next: number): number {
+  let index = 0;
+  for (const item of items ?? []) {
+    if ((pendingKindOf(item) ?? item.kind) !== 'file') continue;
+    if (item === file || (item.kind === 'file' && item.file === file)) return index;
+    index++;
+  }
+  return next;
+}
 
 /**
  * Where the kit's handlers put arriving content of a given size: centered on

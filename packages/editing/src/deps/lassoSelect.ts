@@ -24,7 +24,7 @@ export function lassoSelectDep(
    *  Absent, every node is tested at full detail. */
   lodFor?: (view?: PickingView) => ScenePickSourceOptions<unknown>['lod'],
 ): LassoSelectDep {
-  const keep = (ids: NodeId[]): NodeId[] => (reachable ? ids.filter(reachable) : ids);
+  const keep = (ids: NodeId[]): NodeId[] => (reachable ? ids.filter((id) => reachable(id)) : ids);
   return {
     hitTestLasso: (polygon, mode, view) =>
       keep(hitTestLassoPolygon(scene, polygon, mode, regionPickOptions(view, alphaOf, lodFor?.(view)), descriptor)),

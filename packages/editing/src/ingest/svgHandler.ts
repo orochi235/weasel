@@ -22,7 +22,7 @@ import { embedFilesAsImageNodes, type Measure } from './imageHandler';
 
 export const SVG_MIME = 'image/svg+xml';
 /** The SVG MIME as Chromium's async clipboard round-trips a web custom format. */
-const SVG_MIME_WEB = `web ${SVG_MIME}`;
+export const SVG_MIME_WEB = `web ${SVG_MIME}`;
 
 // CSS default object size — what browsers use for replaced content with no
 // intrinsic dimensions (e.g. a viewBox-only SVG in an <img>).
@@ -42,20 +42,21 @@ export function isSvgFileItem(item: IngestItem): boolean {
 
 /**
  * Strict-prefix sniff: could this text be an SVG document? `<svg` (or an XML
- * declaration, then optional whitespace/comments/DOCTYPE, then `<svg`) must
+ * prolog, then `<svg`) must
  * open the document — no mid-document substring scans. Exists because Safari drops both custom MIMEs
  * and `image/svg+xml` from async clipboard writes, leaving `text/plain` as
  * the only surviving flavor of an SVG copy.
  */
 export function sniffSvgText(text: string): boolean {
   let t = text.trimStart();
-  if (t.startsWith('<?xml')) {
-    const end = t.indexOf('?>');
-    if (end < 0) return false;
-    t = t.slice(end + 2);
-  }
   for (;;) {
     t = t.trimStart();
+    if (t.startsWith('<?')) {
+      const end = t.indexOf('?>');
+      if (end < 0) return false;
+      t = t.slice(end + 2);
+      continue;
+    }
     if (t.startsWith('<!--')) {
       const end = t.indexOf('-->');
       if (end < 0) return false;
@@ -102,7 +103,8 @@ function doctypeEnd(t: string): number {
 }
 
 const defaultMeasure: Measure = async (file) => {
-  const url = URL.createObjectURL(file);
+  const svg = file.type === SVG_MIME ? file : file.slice(0, file.size, SVG_MIME);
+  const url = URL.createObjectURL(svg);
   try {
     const img = new Image();
     img.src = url;

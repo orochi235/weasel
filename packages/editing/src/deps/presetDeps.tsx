@@ -4,7 +4,7 @@ import { useLiveOperands } from '@weasel-js/core';
 import { useDepSource } from '@weasel-js/routing/react';
 import { areaSelectDep } from './areaSelect';
 import { createSceneBooleansAdapter } from './sceneLeaves';
-import { useLiveInsertDepSource } from './insert';
+import { useInsertDepReads } from './insert';
 import { lassoSelectDep } from './lassoSelect';
 import { resizePolicyOf, resizePolicyOptions } from './resizePolicy';
 
@@ -20,7 +20,7 @@ export function RegionSelectDeps({ canvas }: PresetComponentProps) {
 
 /** Publishes the `insert` dep, minting into the canvas's scene with its insert factories. */
 export function InsertDeps({ canvas }: PresetComponentProps) {
-  useLiveInsertDepSource(() => ({ scene: canvas.scene(), adapter: canvas.adapter(), factories: canvas.insertNodeFactories() }));
+  useInsertDepReads({ scene: canvas.scene, adapter: canvas.adapter, factories: canvas.insertNodeFactories });
   return null;
 }
 

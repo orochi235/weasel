@@ -6,7 +6,7 @@ import { parseSvg } from '../read/parse';
 import { scalePathEffect, scaleRuns, scaleStroke, scaleTextStyle } from '../geometry/metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
+  arrivalBounds, arrivalFileIndex, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { Scale2 } from '@weasel-js/geom';
@@ -114,7 +114,7 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       const drawnAt = (s: number): RectPose => bounds.drawnAt({ x: zoom.x * s, y: zoom.y * s });
       const scale = fitScale(drawnAt, { width: view.width * VIEWPORT_FIT, height: view.height * VIEWPORT_FIT });
       const union = drawnAt(scale);
-      const box = arrivalBounds(ctx, { width: union.width * scale, height: union.height * scale }, index);
+      const box = arrivalBounds(ctx, { width: union.width * scale, height: union.height * scale }, arrivalFileIndex(ctx.items, file, index));
       const place = (p: SvgDraftPose): SvgDraftPose => ({
         ...p,
         x: box.x + (p.x - union.x) * scale,

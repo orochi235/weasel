@@ -7,7 +7,7 @@
  * live preview and the reported gesture bounds use.
  */
 import { getOwn } from '@weasel-js/registry';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator, StarGenerator } from '@weasel-js/core/engine';
@@ -178,34 +178,65 @@ export function useInsertDepSource(
   adapter: OpsApplier,
   factories?: InsertNodeFactories,
 ): void {
-  const live = useLatest({ scene, adapter, factories });
-  useLiveInsertDepSource(() => live.current);
+  useInsertDepReads({ scene: () => scene, adapter: () => adapter, factories: () => factories });
 }
 
-interface InsertReads {
-  scene: Scene<unknown, string, unknown>;
-  adapter: OpsApplier;
-  factories?: InsertNodeFactories;
+interface InsertDepReads {
+  scene(): Scene<unknown, string, unknown>;
+  adapter(): OpsApplier;
+  factories(): InsertNodeFactories | undefined;
 }
 
-function insertPlacement(registry: ReturnType<typeof useDepRegistry>, readScene: () => InsertReads['scene']) {
+export function useInsertDepReads(reads: InsertDepReads): void {
+  const latest = useLatest(reads);
+  const registry = useDepRegistry();
+  const insertSeqRef = useRef(0);
+  const liveRef = useRef<InsertLive>({ gesture: null });
+  const cache = useMemo(() => ({
+    registry,
+    scenes: new WeakMap<Scene<unknown, string, unknown>, WeakMap<OpsApplier, InsertDep>>(),
+  }), [registry]);
+  useDepSource('insertLive', () => liveRef.current);
+  useDepSource('insert', () => {
+    const sc = latest.current.scene();
+    const ad = latest.current.adapter();
+    let byAdapter = cache.scenes.get(sc);
+    if (!byAdapter) {
+      byAdapter = new WeakMap();
+      cache.scenes.set(sc, byAdapter);
+    }
+    let dep = byAdapter.get(ad);
+    if (!dep) {
+      dep = createInsertDep(sc, ad, () => latest.current.factories(), cache.registry, insertSeqRef);
+      byAdapter.set(ad, dep);
+    }
+    return dep;
+  });
+}
+
+type InsertRegistry = ReturnType<typeof useDepRegistry>;
+
+function insertPlacement(
+  sc: Scene<unknown, string, unknown>,
+  readFactories: InsertDepReads['factories'],
+  registry: InsertRegistry,
+) {
   /** How the camera's world maps into each layer's, for a scene with parallax layers; null for one without. */
-  const planes = (sc: InsertReads['scene']) => {
+  const planes = () => {
     const view = registry.get('view');
     return view ? createLayerPlaneLookup(sc.layers, view.get()) : null;
   };
   /** Where an insert at `at`, in the camera's world, lands: each page is tested where it sits seen from there. */
-  const site = (sc: InsertReads['scene'], at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes(sc)) =>
+  const site = (at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes()) =>
     insertSite(sc, {
       at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
       descriptor: poseDescriptorOf(registry.get('poseDescriptor')),
       ...(parent !== undefined ? { parent } : {}),
       ...(planeOf ? { planeOf } : {}),
     });
-  const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(readScene(), at).layer;
+  const siteLayer: NonNullable<InsertDep['layer']> = (at) => site(at).layer;
   /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
   const nodeFor = (
-    { scene: sc, factories }: InsertReads,
     bounds: Parameters<NonNullable<InsertDep['build']>>[0],
     extras: InsertExtras,
     ends: InsertEnds | undefined,
@@ -217,10 +248,10 @@ function insertPlacement(registry: ReturnType<typeof useDepRegistry>, readScene:
     const edited = ends?.plane ?? null;
     const replay = ends?.replayLanding;
     const pinned = replay?.kind === 'pinned' ? replay.value as LandingConversion : undefined;
-    const planeOf = pinned ? null : planes(sc);
+    const planeOf = pinned ? null : planes();
     const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
     const at = edited ? fromPlane(edited, from) : from;
-    const landing = site(sc, at, ends?.parent, planeOf);
+    const landing = site(at, ends?.parent, planeOf);
     if (landing.refused) return null;
     const { parent, local } = landing;
     if (parent !== null && pinned && pinned.layer !== landing.layer) return null;
@@ -246,7 +277,8 @@ function insertPlacement(registry: ReturnType<typeof useDepRegistry>, readScene:
 
     // Consumer factory wins over the kit default for this kind. It owns the node's
     // data + optional pose; the dep still supplies id/layer/op.
-    const factory = factories ? getOwn(factories as Readonly<Record<string, InsertNodeFactory | undefined>>, kind) : undefined;
+    const factories = readFactories() as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined;
+    const factory = factories ? getOwn(factories, kind) : undefined;
     if (factory) {
       const built = factory(box, extras);
       if (built === null) return null;
@@ -271,68 +303,63 @@ function insertPlacement(registry: ReturnType<typeof useDepRegistry>, readScene:
   return { siteLayer, nodeFor };
 }
 
-export function useLiveInsertDepSource(read: () => InsertReads): void {
-  const reads = useLatest(read);
-  const registry = useDepRegistry();
-  const insertSeqRef = useRef(0);
-  const liveRef = useRef<InsertLive>({ gesture: null });
-  useDepSource('insertLive', () => liveRef.current);
-
-  const dep = useMemo((): InsertDep => {
-    const { siteLayer, nodeFor } = insertPlacement(registry, () => reads.current().scene);
-    const make = (inputs: InsertReads, ...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
-      const [bounds, extras, ends] = args;
-      const made = nodeFor(inputs, bounds, extras, ends, insertSeqRef.current + 1);
-      if (made === null) return null;
-      insertSeqRef.current++;
-      const { batch, inserted, ...node } = made;
-      const id = inputs.scene.mintId();
-      return {
-        id, batch, inserted,
-        ops: [ops.insert({ node: { id, kind: 'mark', ...node } as unknown as { id: string }, label: `Insert ${extras.kind}` })],
-      };
-    };
-    const build: NonNullable<InsertDep['build']> = (...args) => {
-      const made = make(reads.current(), ...args);
-      if (made === null) return null;
-      const { id, ops: built, batch, inserted } = made;
-      return {
-        id, ops: built,
-        ...(batch ? { batch: batch(String(id)) } : {}),
-        ...(inserted ? { inserted: () => inserted(String(id), registry) } : {}),
-      };
-    };
+function createInsertDep(
+  sc: Scene<unknown, string, unknown>,
+  ad: OpsApplier,
+  readFactories: InsertDepReads['factories'],
+  registry: InsertRegistry,
+  insertSeqRef: RefObject<number>,
+): InsertDep {
+  const { siteLayer, nodeFor } = insertPlacement(sc, readFactories, registry);
+  const make = (...args: Parameters<NonNullable<InsertDep['build']>>): ({ id: NodeId; ops: Op[] } & Hooks) | null => {
+    const [bounds, extras, ends] = args;
+    const made = nodeFor(bounds, extras, ends, insertSeqRef.current + 1);
+    if (made === null) return null;
+    insertSeqRef.current++;
+    const { batch, inserted, ...node } = made;
+    const id = sc.mintId();
     return {
-      layer: siteLayer,
-      build,
-      peek(bounds, extras, ends) {
-        const node = nodeFor(reads.current(), bounds, extras, ends, insertSeqRef.current + 1, true);
-        return node && { kind: 'mark', parent: node.parent, layer: node.layer, pose: node.pose, data: node.data };
-      },
-      commit(bounds, extras, ends, select): NodeId | null {
-        const inputs = reads.current();
-        const { scene: sc, adapter: ad } = inputs;
-        const built = make(inputs, bounds, extras, ends);
-        if (built === null) return null;
-        const label = `Insert ${extras.kind}`;
-        const outcome: { applied: void | boolean } = { applied: undefined };
-        const apply = () => { outcome.applied = ad.applyOps([...built.ops, ...createCommitSelectionOps(select, built.id, label)], label); };
-        // An adapter whose `applyOps` keeps its own history records nothing in the batch.
-        if (built.batch) sc.batch(label, apply, built.batch(String(built.id)));
-        else apply();
-        // Inserted only where the scene took it: an adapter that says it applied the batch to the scene is checked
-        // against the scene, and one that records elsewhere and answers nothing is taken at its word.
-        if (outcome.applied === false || (outcome.applied === true && sc.get(built.id) === undefined)) return null;
-        // The node is in: a hook that throws after it (an editor that fails to open) is reported, not read as a
-        // refused insert that would put the old selection back over the new node.
-        try {
-          built.inserted?.(String(built.id), registry);
-        } catch (err) {
-          console.error(`[weasel] insert: the "${extras.kind}" factory's inserted hook threw after the node was inserted.`, err);
-        }
-        return built.id;
-      },
+      id, batch, inserted,
+      ops: [ops.insert({ node: { id, kind: 'mark', ...node } as unknown as { id: string }, label: `Insert ${extras.kind}` })],
     };
-  }, [reads, registry]);
-  useDepSource('insert', () => dep);
+  };
+  const build: NonNullable<InsertDep['build']> = (...args) => {
+    const made = make(...args);
+    if (made === null) return null;
+    const { id, ops: built, batch, inserted } = made;
+    return {
+      id, ops: built,
+      ...(batch ? { batch: batch(String(id)) } : {}),
+      ...(inserted ? { inserted: () => inserted(String(id), registry) } : {}),
+    };
+  };
+  return {
+    layer: siteLayer,
+    build,
+    peek(bounds, extras, ends) {
+      const node = nodeFor(bounds, extras, ends, insertSeqRef.current + 1, true);
+      return node && { kind: 'mark', parent: node.parent, layer: node.layer, pose: node.pose, data: node.data };
+    },
+    commit(bounds, extras, ends, select): NodeId | null {
+      const built = make(bounds, extras, ends);
+      if (built === null) return null;
+      const label = `Insert ${extras.kind}`;
+      const outcome: { applied: void | boolean } = { applied: undefined };
+      const apply = () => { outcome.applied = ad.applyOps([...built.ops, ...createCommitSelectionOps(select, built.id, label)], label); };
+      // An adapter whose `applyOps` keeps its own history records nothing in the batch.
+      if (built.batch) sc.batch(label, apply, built.batch(String(built.id)));
+      else apply();
+      // Inserted only where the scene took it: an adapter that says it applied the batch to the scene is checked
+      // against the scene, and one that records elsewhere and answers nothing is taken at its word.
+      if (outcome.applied === false || (outcome.applied === true && sc.get(built.id) === undefined)) return null;
+      // The node is in: a hook that throws after it (an editor that fails to open) is reported, not read as a
+      // refused insert that would put the old selection back over the new node.
+      try {
+        built.inserted?.(String(built.id), registry);
+      } catch (err) {
+        console.error(`[weasel] insert: the "${extras.kind}" factory's inserted hook threw after the node was inserted.`, err);
+      }
+      return built.id;
+    },
+  };
 }

@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createSelectionStore, intentOf, select, type SelectContext } from '@weasel-js/select';
-import type { SelectionFactory, SelectionOptions, SelectionStore } from '@weasel-js/core/engine';
+import { useSeedSelection, type SelectionFactory, type SelectionOptions, type SelectionStore } from '@weasel-js/core/engine';
 import { modKey } from '@weasel-js/gestures';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { dlog } from '@weasel-js/core';
@@ -115,21 +115,11 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   const [local] = useState(() => createSelectionStore<NodeId>(initial.map(asNodeId)));
   const store = scene ?? local;
 
-  useSyncExternalStore(store.subscribe, () => store.getSelection());
+  const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
+  const snapshot = useCallback(() => store.getSelection(), [store]);
+  const ids = useSyncExternalStore(subscribe, snapshot, snapshot);
+  useSeedSelection(scene, opts.initial, ids);
   const live = useLatest(opts);
-
-  // A store that already holds a selection wins: the hook is joining it, not
-  // resetting it. In an effect, not during render — the store has other
-  // subscribers.
-  // Every store seeded once, so returning to one whose selection was cleared leaves it cleared.
-  const seeded = useRef(new WeakSet<SelectionStore>());
-  useLayoutEffect(() => {
-    if (!scene || seeded.current.has(scene)) return;
-    seeded.current.add(scene);
-    // The `initial` handed with this scene, not the one the hook mounted with.
-    const seed = live.current.initial ?? [];
-    if (seed.length > 0 && scene.getSelection().length === 0) scene.setSelection(seed.map(asNodeId));
-  }, [scene, live]);
 
   return useMemo(() => createSelection(store, () => live.current), [store, live]);
 }
