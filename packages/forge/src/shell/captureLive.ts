@@ -46,7 +46,11 @@ function keepChecked(el: HTMLInputElement, out: HTMLInputElement): void {
  * rest is restated.
  */
 function drawMixed(style: CSSStyleDeclaration, disabled: boolean, out: HTMLInputElement): void {
-  const side = Math.min(parseFloat(style.width), parseFloat(style.height));
+  const contentBox = style.boxSizing === 'content-box';
+  const px = (value: string) => parseFloat(value) || 0;
+  const width = parseFloat(style.width) + (contentBox ? px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth) : 0);
+  const height = parseFloat(style.height) + (contentBox ? px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth) : 0);
+  const side = Math.min(width, height);
   // An unrendered box computes `auto`, and shows nothing.
   if (Number.isNaN(side)) return;
   const accent = style.accentColor && style.accentColor !== 'auto' ? style.accentColor : 'AccentColor';
@@ -54,15 +58,14 @@ function drawMixed(style: CSSStyleDeclaration, disabled: boolean, out: HTMLInput
   const solid = (color: string) => `linear-gradient(${color}, ${color})`;
   const drawn: [string, string][] = [
     ['appearance', 'none'],
-    ['box-sizing', 'border-box'],
     ['width', laidOutPx(style.width)],
     ['height', laidOutPx(style.height)],
     ...['top', 'right', 'bottom', 'left'].map((edge): [string, string] => [`margin-${edge}`, style.getPropertyValue(`margin-${edge}`)]),
-    ['padding', '0'],
-    ['border', '0'],
+    ['border-color', 'transparent'],
     ['border-radius', `${side * 0.15}px`],
     ['background', 'none'],
     ['background-image', `${solid('Canvas')}, ${solid(fill)}`],
+    ['background-origin', 'border-box'],
     ['background-position', 'center'],
     ['background-repeat', 'no-repeat'],
     ['background-size', `${side * 0.54}px ${side * 0.15}px, ${side}px ${side}px`],

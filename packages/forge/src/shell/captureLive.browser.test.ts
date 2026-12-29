@@ -28,7 +28,7 @@ const lightAndShadow = [
 
 test.each(lightAndShadow)('a mixed checkbox in %s keeps the platform\'s look under an appearance rule, enabled or disabled', async (_, mount) => {
   const { host, scope } = mount(
-    '<style>input[type=checkbox]{appearance:auto;accent-color:rgb(200, 0, 0);width:20px;height:20px;margin:5px;padding:4px;background:lime}</style>' +
+    '<style>input[type=checkbox]{appearance:auto;accent-color:rgb(200, 0, 0);box-sizing:border-box;width:20px;height:20px;margin:5px;padding:4px;background:lime}</style>' +
       '<input type="checkbox"><fieldset disabled style="display:inline;border:0;padding:0;margin:0"><input type="checkbox"></fieldset>',
   );
   const [on, off] = Array.from(scope.querySelectorAll('input')) as [HTMLInputElement, HTMLInputElement];
@@ -114,4 +114,15 @@ test('hidden stable gutters keep the live width of a flattened box and a scrolle
   const edge = field.clientLeft;
   expect([picture.at(box, box.offsetWidth - 2, 5), picture.at(field, edge - 2, 10), picture.at(field, edge + 5, 10)])
     .toEqual(['0,255,0', '255,255,255', '255,0,0']);
+});
+
+test('a mixed content-box checkbox keeps its padding and the next inline box in place', async () => {
+  const host = hostOf('<input type="checkbox" style="vertical-align:top;margin:0;box-sizing:content-box;width:20px;height:20px;padding:4px">' +
+    '<i style="display:inline-block;vertical-align:top;width:10px;height:10px;background:lime"></i>');
+  const input = host.querySelector('input')!;
+  input.indeterminate = true;
+  const width = input.offsetWidth;
+  const picture = await pictureOf(host);
+  expect(picture.at(host, width - 2, 5)).not.toBe('0,255,0');
+  expect(picture.at(host.querySelector('i')!, 8, 5)).toBe('0,255,0');
 });

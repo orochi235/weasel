@@ -99,3 +99,12 @@ it('keeps radio selections independent when separate shadow roots are flattened'
     ['', true], ['', false], ['', true], ['', false],
   ]);
 });
+
+it('preserves a mixed checkbox’s content-box padding and border', async () => {
+  const host = hostOf('<input type="checkbox" style="appearance:auto;box-sizing:content-box;width:20px;height:20px;padding:4px;border:2px solid">');
+  host.querySelector('input')!.indeterminate = true;
+  const copy = parse((await captureHost(host)).markup).querySelector('input')!;
+  expect(copy.getAttribute('style')).toContain('box-sizing: content-box');
+  expect(copy.getAttribute('style')).toContain('padding-top: 4px');
+  expect(copy.getAttribute('style')).toContain('border-top-width: 2px');
+});
