@@ -21,6 +21,7 @@ import * as ops from '@weasel-js/core/ops';
 import { buildTurned, clickedPose } from '../uprightBuild';
 import { regionLayoutView } from './regionLayoutView';
 import { layoutEditBlocked } from './layoutLocks';
+import { sceneVerdicts } from './sceneVerdicts';
 
 export type { ContainerBuildOptions };
 
@@ -121,19 +122,12 @@ export function lanesOf(scene: AnyScene, poolId: string): NodeId[] {
     .sort((a, b) => mid(a) - mid(b));
 }
 
-const appendEligibility = new WeakMap<AnyScene, { version: number; pools: Map<string, boolean> }>();
+const appendEligibility = sceneVerdicts();
 
 /** Whether the pool has a layout and an invertible frame, and can arrange the new lane without touching a lock. */
 export function canAddLane(scene: AnyScene, poolId: string, index?: number): boolean {
   if (index !== undefined) return addLaneAllowed(scene, poolId, index);
-  const version = scene.getVersion();
-  let cached = appendEligibility.get(scene);
-  if (cached?.version !== version) appendEligibility.set(scene, cached = { version, pools: new Map() });
-  const known = cached.pools.get(poolId);
-  if (known !== undefined) return known;
-  const allowed = addLaneAllowed(scene, poolId);
-  cached.pools.set(poolId, allowed);
-  return allowed;
+  return appendEligibility(scene, poolId, () => addLaneAllowed(scene, poolId));
 }
 
 function addLaneAllowed(scene: AnyScene, poolId: string, index?: number): boolean {

@@ -34,6 +34,7 @@ import { canAddLane, lanesOf, poolAxisOf } from './containerStencils';
 import { diagramContainerOf } from './trait';
 import { payloadOf } from '../payload';
 import { laneResizeEdit } from './laneResizeFrame';
+import { sceneVerdicts } from './sceneVerdicts';
 
 /** The layer id the lane affordances are composed into. */
 export const LANE_LAYER_ID = 'diagram-lanes';
@@ -92,20 +93,13 @@ function unlockedPools(scene: AnyScene, world = worldPoses(scene)): PoolLanes[] 
 /** Every pool in `scene` that is drawn and not locked. */
 export const poolsOf = (scene: AnyScene): PoolLanes[] => unlockedPools(scene).filter((pool) => !scene.isHidden(pool.id as NodeId));
 
-const resizeEligibility = new WeakMap<AnyScene, { version: number; lanes: Map<string, boolean> }>();
+const resizeLocks = sceneVerdicts();
 
 /** Whether moving the boundary would write a locked pose in the resize or its layout pass. */
 export function laneResizeLocked(scene: AnyScene, pool: PoolLanes, index: number): boolean {
   const lane = pool.lanes[index]!;
-  const version = scene.getVersion();
-  let cached = resizeEligibility.get(scene);
-  if (cached?.version !== version) resizeEligibility.set(scene, cached = { version, lanes: new Map() });
-  const known = cached.lanes.get(lane.id);
-  if (known !== undefined) return known;
   const along = pool.axis === 'x' ? lane.pose.width : lane.pose.height;
-  const blocked = laneResizeEdit(scene, pool, index, along + 1) === null;
-  cached.lanes.set(lane.id, blocked);
-  return blocked;
+  return resizeLocks(scene, lane.id, () => laneResizeEdit(scene, pool, index, along + 1) === null);
 }
 
 /** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, in a
