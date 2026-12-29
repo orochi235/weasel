@@ -184,6 +184,46 @@ describe('drawText — an emoji', () => {
       expect(imageQuad(ctx).uv).toBeCloseTo((SIDE * 4) / 1024);
     });
 
+    it('keeps the visible padding extent when an alpha-biased glyph sharpens', async () => {
+      vi.useFakeTimers();
+      try {
+        __setGlyphRasterizerForTests({
+          faceMetrics: () => ({ ascent: 40, descent: 8 }),
+          rasterize: () => null,
+          rasterizeColor: (_family, _weight, _style, _text, size = 48) => {
+            const side = size / 2 + 16;
+            return { width: side, height: side, rgba: new Uint8ClampedArray(side * side * 4), left: -8, top: side - 8, advance: size };
+          },
+        });
+        const command = { ...scaled(4), colorMatrix: [
+          1, 0, 0, 0, 0,
+          0, 1, 0, 0, 0,
+          0, 0, 1, 0, 0,
+          0, 0, 0, 1, 0.25,
+        ] };
+        const { ctx } = createRecorderCtx();
+        const extent = () => {
+          const verts = stagedVertices(ctx);
+          const xs: number[] = [], ys: number[] = [];
+          for (let i = 0; i < verts.length; i += FLOATS_PER_VERTEX) {
+            xs.push(verts[i]);
+            ys.push(verts[i + 1]);
+          }
+          return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        };
+        resetBakeBudget(1);
+        dispatch(ctx, command);
+        const before = extent();
+        expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(false);
+        await vi.runAllTimersAsync();
+        dispatch(ctx, command);
+        expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(true);
+        expect(extent()).toEqual(before);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('keeps the base bake at its own size', () => {
       scalingRasterizer();
       const { ctx } = createRecorderCtx();

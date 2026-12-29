@@ -1,5 +1,5 @@
 import { isSolidPaint } from '@weasel-js/paint';
-import { DEG_TO_RAD, mat3, rotateAboutPoint } from '@weasel-js/geom';
+import { DEG_TO_RAD, lerp, mat3, rotateAboutPoint } from '@weasel-js/geom';
 import {
   colorPageTextureId, sharpColorPageTextureId, sharperColorGlyph, syncColorPageTexture, syncSharpColorPageTexture,
   DYNAMIC_PAGE_SIZE as PAGE_SIZE,
@@ -39,14 +39,7 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
     ({ slot, tint } = stageColorGlyphs(ctx, atlasId));
   };
 
-  for (const base of group.quads) {
-    const sharp = sharper(ctx, base, toDevice, anisotropy);
-    const q = sharp?.quad ?? base;
-    const id = sharp?.atlasId ?? baseId;
-    if (id !== atlasId) {
-      atlasId = id;
-      restage();
-    }
+  const push = (q: LaidOutQuad): void => {
     if (batch.wouldOverflow(4)) {
       flushBatch(ctx);
       restage();
@@ -67,7 +60,40 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
       leaveUncut(ctx, cut);
       restage();
     }
+  };
+
+  const visiblePadding = ctx.state.colorMatrix[19] > 0;
+  for (const base of group.quads) {
+    const sharp = sharper(ctx, base, toDevice, anisotropy);
+    const id = sharp?.atlasId ?? baseId;
+    if (id !== atlasId) {
+      atlasId = id;
+      restage();
+    }
+    if (sharp && visiblePadding) {
+      for (const quad of preservePadding(base, sharp.quad)) push(quad);
+    } else push(sharp?.quad ?? base);
   }
+}
+
+/** Sample the sharp ink within the old box and use a transparent texel for the rest of that box. */
+function preservePadding(base: LaidOutQuad, sharp: LaidOutQuad): LaidOutQuad[] {
+  const { x0: left, y0: top, x1: right, y1: bottom } = base;
+  const x0 = Math.max(left, sharp.x0), y0 = Math.max(top, sharp.y0);
+  const x1 = Math.min(right, sharp.x1), y1 = Math.min(bottom, sharp.y1);
+  const u = sharp.u0 + 0.5 / PAGE_SIZE, v = sharp.v0 + 0.5 / PAGE_SIZE;
+  const pad = (x0: number, y0: number, x1: number, y1: number): LaidOutQuad =>
+    ({ ...sharp, x0, y0, x1, y1, u0: u, v0: v, u1: u, v1: v });
+  if (x0 >= x1 || y0 >= y1) return [pad(left, top, right, bottom)];
+  const quads: LaidOutQuad[] = [];
+  if (top < y0) quads.push(pad(left, top, right, y0));
+  if (left < x0) quads.push(pad(left, y0, x0, y1));
+  if (x1 < right) quads.push(pad(x1, y0, right, y1));
+  if (y1 < bottom) quads.push(pad(left, y1, right, bottom));
+  const uAt = (x: number) => lerp(sharp.u0, sharp.u1, (x - sharp.x0) / (sharp.x1 - sharp.x0));
+  const vAt = (y: number) => lerp(sharp.v0, sharp.v1, (y - sharp.y0) / (sharp.y1 - sharp.y0));
+  quads.push({ ...sharp, x0, y0, x1, y1, u0: uAt(x0), u1: uAt(x1), v0: vAt(y0), v1: vAt(y1) });
+  return quads;
 }
 
 /**
