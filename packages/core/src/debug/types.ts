@@ -150,11 +150,9 @@ export interface LayerFrameStats {
   /** GL draw calls issued while this layer's commands were dispatched. A
    *  batched run is drawn when it closes, so it counts toward the layer that
    *  closed it. */
-  drawCalls: number | null;
-  /** A separate worker canvas, timed on its own thread. */
-  worker?: true;
+  drawCalls: number;
   /** CPU milliseconds: building the layer's commands plus dispatching them. */
-  ms: number | null;
+  ms: number;
   /** Member command-build costs when this row is a compositing group. */
   members?: readonly { id: string; buildMs: number }[];
 }
@@ -168,6 +166,13 @@ export interface FrameStats {
   /** Some worker draw counts are unavailable. */
   partial?: true;
   layers: LayerFrameStats[];
+  /** Worker runs in stack order, each placed before the page layer at its index. */
+  workers?: readonly {
+    id: string;
+    beforeLayer: number;
+    drawCalls: number | null;
+    ms: number | null;
+  }[];
 }
 
 /** Everything the sink collected, ready for the overlay to draw. */

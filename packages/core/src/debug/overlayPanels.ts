@@ -95,15 +95,23 @@ export function framePanelLines(history: readonly number[], frame: FrameStats | 
   const interval = span > 0 ? span / (history.length - 1) : null;
   // Columns: label, draw-call count, value, unit — every row the same width,
   // so decimals line up down the panel.
-  const rows: [label: string, count: number | null, value: number | null, unit: string][] = [
-    ['fps', null, interval ? 1000 / interval : null, '  '],
-    ['frame', null, interval, 'ms'],
+  const rows: [label: string, count: number | string | null, value: number | null, unit: string][] = [
+    ['fps', '', interval ? 1000 / interval : null, '  '],
+    ['frame', '', interval, 'ms'],
   ];
   if (frame) {
-    rows.push([frame.partial ? 'paint*' : 'paint', frame.drawCalls, frame.paintMs, 'ms']);
-    for (const l of frame.layers) {
-      rows.push([l.worker ? 'worker ' + l.id : l.id, l.drawCalls, l.ms, 'ms']);
-      for (const member of l.members ?? []) rows.push(['  ' + member.id, null, member.buildMs, 'ms']);
+    rows.push(['paint', frame.partial ? String(frame.drawCalls) + '+' : frame.drawCalls, frame.paintMs, 'ms']);
+    const workers = frame.workers ?? [];
+    let next = 0;
+    for (let i = 0; i <= frame.layers.length; i++) {
+      while (workers[next]?.beforeLayer === i) {
+        const worker = workers[next++]!;
+        rows.push(['worker ' + worker.id, worker.drawCalls, worker.ms, 'ms']);
+      }
+      const layer = frame.layers[i];
+      if (!layer) break;
+      rows.push([layer.id, layer.drawCalls, layer.ms, 'ms']);
+      for (const member of layer.members ?? []) rows.push(['  ' + member.id, null, member.buildMs, 'ms']);
     }
   }
   let labelW = 0;
@@ -113,7 +121,7 @@ export function framePanelLines(history: readonly number[], frame: FrameStats | 
   const line = (label: string, count: string, value: string, unit: string) =>
     `${clip(label, labelW).padEnd(labelW)} ${count.padStart(5)} ${value.padStart(7)} ${unit}`;
   const lines = rows.map(([label, count, value, unit]) =>
-    line(label, count === null ? (label.startsWith('worker ') ? '—' : '') : String(count), value === null ? '—' : fixed(value, 7, 2), unit));
+    line(label, count === null ? '—' : String(count), value === null ? '—' : fixed(value, 7, 2), unit));
   if (frame) lines.splice(2, 0, line('', 'draws', 'cpu', '  '));
   return lines;
 }

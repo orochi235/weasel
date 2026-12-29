@@ -16,12 +16,16 @@ export function frameStatsOf(runs: readonly TimedRun[], paintMs: number): FrameS
   let drawCalls = 0;
   const layers: FrameStats['layers'] = [];
   let partial = false;
+  const workers: NonNullable<FrameStats['workers']>[number][] = [];
   for (const run of runs) {
     if ('worker' in run) {
       const { worker, timing } = run;
       if (timing) drawCalls += timing.drawCalls;
       else partial = true;
-      layers.push({ id: worker, worker: true, drawCalls: timing?.drawCalls ?? null, ms: timing ? timing.buildMs + timing.dispatchMs : null });
+      workers.push({
+        id: worker, beforeLayer: layers.length, drawCalls: timing?.drawCalls ?? null,
+        ms: timing ? timing.buildMs + timing.dispatchMs : null,
+      });
       continue;
     }
     const { spans, render } = run;
@@ -30,7 +34,7 @@ export function frameStatsOf(runs: readonly TimedRun[], paintMs: number): FrameS
       layers.push({ id: l.id, drawCalls: render.spans[i]?.drawCalls ?? 0, ms: l.buildMs + (render.spans[i]?.ms ?? 0), ...(l.members ? { members: l.members } : {}) });
     });
   }
-  return { paintMs, drawCalls, layers, ...(partial ? { partial: true } : {}) };
+  return { paintMs, drawCalls, layers, ...(workers.length ? { workers } : {}), ...(partial ? { partial: true } : {}) };
 }
 
 /** How many paint stamps the frame panel's rate is taken over, at most. */
