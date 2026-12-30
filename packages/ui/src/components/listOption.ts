@@ -13,6 +13,10 @@ export type ListOption<T extends OptionKey = string> = {
   disabled?: boolean;
   /** Why the option is disabled, read in the list in place of `description` while `disabled`. */
   disabledReason?: string;
+  /** Makes the row a link: an `<a>` that a click or Enter follows, and that a middle or modified one opens as it opens
+   *  any link. A `Select` or `ComboBox` follows it rather than selecting it, so `onSelectionChange` does not hear of it,
+   *  and `selectedKey` says which row is the open page. */
+  href?: string;
 } & (
   | { label: string | number; textValue?: string }
   | { label: ReactNode; textValue: string }

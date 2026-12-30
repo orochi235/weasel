@@ -284,7 +284,7 @@ function useOptionRows<T extends OptionKey>(options: ReadonlyArray<ComboBoxOptio
     return options.map((o) => (
       <ComboBoxItem
         key={elementKeyFor(o.value)} id={o.value} textValue={textValueOf(o.label, o.textValue) ?? ''} disabled={o.disabled} icon={o.icon}
-        description={o.description} disabledReason={o.disabledReason}
+        description={o.description} disabledReason={o.disabledReason} href={o.href}
       >
         {o.label}
       </ComboBoxItem>

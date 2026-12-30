@@ -14,7 +14,7 @@ const EMPTY_ENTRIES: readonly MenuEntry[] = [];
 
 /** One row in a {@link MenuButton}'s list: a {@link ListOption} whose label is text, since a row is named and typed
  *  against its label, and which draws no glyph. */
-export type MenuButtonItem<T extends string = string> = Omit<ListOption<T>, 'label' | 'icon' | 'textValue'> & {
+export type MenuButtonItem<T extends string = string> = Omit<ListOption<T>, 'label' | 'icon' | 'textValue' | 'href'> & {
   label: string;
   /** Makes the row a link: an `<a>` that goes here when chosen, and that a
    *  middle or modified click opens as it opens any link. */

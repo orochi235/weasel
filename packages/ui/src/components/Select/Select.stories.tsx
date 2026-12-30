@@ -98,6 +98,24 @@ export const LabelBeside: Story = {
   ),
 };
 
+/** Rows that are links: a click follows one, and a cmd- or shift-click opens it in a new tab or window. */
+export const Links: Story = {
+  render: (args) => (
+    <Select {...shared(args)}
+      aria-label="Project"
+      variant="bare"
+      width="fit"
+      popup="below"
+      selectedKey="draw"
+      options={[
+        { value: 'draw', label: 'Draw', href: '#draw' },
+        { value: 'chart', label: 'Chart', href: '#chart' },
+        { value: 'site', label: 'Site', href: '#site' },
+      ]}
+    />
+  ),
+};
+
 /** Titled sections, from `options` entries with their own `title` and
  *  `options`, or from `<SelectSection>` in the children form. */
 export const Sections: Story = {

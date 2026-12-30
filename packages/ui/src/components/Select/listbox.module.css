@@ -19,6 +19,8 @@
   cursor: pointer;
   color: var(--wzl-fg);
   outline: none;
+  /* A row with an `href` is an `<a>`. */
+  text-decoration: none;
 }
 
 .option[data-focused] {
