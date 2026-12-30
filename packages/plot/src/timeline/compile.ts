@@ -61,7 +61,8 @@ export function compileTimeline(
 ): { marks: PlotMark[]; layout: TimelineLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const n = timelineLength(data);
-  const columnWidth = Math.max(1, size.width - 2 * PAD) / Math.max(1, n);
+  const contentWidth = Math.max(1, size.width - 2 * PAD);
+  const columnWidth = contentWidth / Math.max(1, n);
   const inset = insetFor(columnWidth);
   const slots = Array.from({ length: n }, (_, i) => PAD + columnWidth * (i + 0.5));
   const rows = verticalLayout(data, top, size.height, theme.font, measure);
@@ -100,7 +101,7 @@ export function compileTimeline(
     const header = fitted(section.name, x1 - x0 - 2 * headerInset, true);
     texts.push(textMark({ key: `section:${s}:label`, text: section.name, x: (x0 + x1) / 2, y: top + boxHeight / 2, ...header, bold: true, datum: { edit: 'section', section: s } }));
   });
-  if (n > 0) marks.push(ruleMark({ key: 'line', from: { x: PAD, y: lineY }, to: { x: size.width - PAD, y: lineY }, color: theme.axis, width: 2 * rows.scale }));
+  if (n > 0) marks.push(ruleMark({ key: 'line', from: { x: PAD, y: lineY }, to: { x: PAD + contentWidth, y: lineY }, color: theme.axis, width: 2 * rows.scale }));
   appendMarks(marks, boxes);
   slots.forEach((x, i) => marks.push(pointMark({ key: `period:${i}:dot`, x, y: lineY, radius: 4 * rows.scale, color: theme.axis, datum: { period: i } })));
   appendMarks(marks, texts);

@@ -26,6 +26,15 @@ const byKey = (data: TimelineData) => {
 };
 
 describe('compileTimeline', () => {
+  it('spans the timeline slots even when the chart is narrower than its padding', () => {
+    const { marks, layout } = compileTimeline({
+      kind: 'timeline', sections: [{ periods: [{ label: 'One', events: [] }, { label: 'Two', events: [] }] }],
+    }, { width: 12, height: 300 }, PLOT_THEME, measure);
+    const spine = marks.find((m) => m.key === 'line')!.pose;
+    expect(spine.x).toBeLessThan(layout.slots[0]!);
+    expect(spine.x + spine.width).toBeGreaterThan(layout.slots[1]!);
+  });
+
   it('lays periods left to right in equal columns, each label in a box of its section\'s color', () => {
     const { layout, get } = byKey(HISTORY);
     expect(layout.slots).toHaveLength(4);
