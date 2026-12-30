@@ -359,7 +359,7 @@ export class WgpuProgram implements GpuProgram {
   /** The element type the module declares for uniform `name` (`GpuProgram.uniformType`). */
   uniformType(name: string): string | undefined {
     const at = this.resolve(name);
-    return at && at.slot.block.declared(at.member)?.type;
+    return (at && at.slot.block.declared(at.member)?.type) ?? (this.samplerElement(name, 0) ? 'sampler2D' : undefined);
   }
 
   /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no

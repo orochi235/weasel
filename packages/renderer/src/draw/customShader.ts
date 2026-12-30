@@ -47,59 +47,59 @@ function isGpuTexture(value: UniformValue): value is GpuTexture {
  *
  * A value whose type the program's declaration (`uniformType`) refuses throws in dev and is skipped in production.
  */
-export function setUniform(ctx: DrawContext, program: ShaderProgram, name: string, value: UniformValue): void {
+export function setUniform(ctx: DrawContext, program: ShaderProgram, name: string, value: UniformValue): boolean {
   if (isGpuTexture(value)) {
+    if (refused(program, name, 'texture')) return false;
     program.setTexture(name, value);
-    return;
+    return true;
   }
   if (value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Float32Array)
       && 'id' in value && typeof (value as TextureHandle).id === 'string') {
+    if (refused(program, name, 'texture')) return false;
     const handle = value as TextureHandle;
     const entry = getTexture(handle.id);
     if (!entry) {
       if (isDev()) console.warn(`weasel setUniform: TextureHandle "${handle.id}" not registered`);
       program.setTexture(name, null);
-      return;
+      return true;
     }
     program.setTexture(name, uploadTexture(ctx, handle.id, entry));
-    return;
+    return true;
   }
 
   // A kit matrix is in doubles; the GPU wants float32.
   if (value instanceof Float64Array) value = Float32Array.from(value);
 
   if (value instanceof Float32Array) {
-    if (value.length === 9) {
-      setDeclared(program, name, 'mat3', value);
-    } else if (value.length === 16) {
-      setDeclared(program, name, 'mat4', value);
-    } else {
-      if (isDev()) throw new TypeError(`weasel setUniform: Float32Array must be length 9 (mat3) or 16 (mat4), got ${value.length}`);
-    }
-    return;
+    if (value.length === 9) return setDeclared(program, name, 'mat3', value);
+    if (value.length === 16) return setDeclared(program, name, 'mat4', value);
+    if (isDev()) throw new TypeError(`weasel setUniform: Float32Array must be length 9 (mat3) or 16 (mat4), got ${value.length}`);
+    return false;
   }
 
   if (value instanceof Int32Array || value instanceof Uint32Array) {
     const type = INT_VECTORS[value instanceof Int32Array ? 'int' : 'uint'][value.length];
-    if (type) setDeclared(program, name, type, value);
-    else if (isDev()) throw new TypeError(`weasel setUniform: integer array length ${value.length} not supported`);
-    return;
+    if (type) return setDeclared(program, name, type, value);
+    if (isDev()) throw new TypeError(`weasel setUniform: integer array length ${value.length} not supported`);
+    return false;
   }
 
   if (Array.isArray(value)) {
     const arr = value as readonly number[];
     const type = untypedType(program.uniformType?.(name), arr.length);
-    if (type) setDeclared(program, name, type, arr);
-    else if (isDev()) throw new TypeError(`weasel setUniform: array length ${arr.length} not supported`);
-    return;
+    if (type) return setDeclared(program, name, type, arr);
+    if (isDev()) throw new TypeError(`weasel setUniform: array length ${arr.length} not supported`);
+    return false;
   }
 
   if (typeof value === 'number') {
     const type = untypedType(program.uniformType?.(name), 1)!;
-    if (refused(program, name, type)) return;
+    if (refused(program, name, type)) return false;
     if (type === 'float') program.set1f(name, value);
     else program.set(name, type, [value]);
+    return true;
   }
+  return false;
 }
 
 /** The type plain numbers, `n` of them, are written as: the int or uint scalar or vector of that width where the
@@ -118,15 +118,17 @@ const FLOAT_VECTORS: readonly (GpuUniformType | undefined)[] = [undefined, undef
 
 /** Whether the program declares `name` as a type a write as `type` cannot go to: an error in dev, and in production
  *  the write is skipped, as `setUniform`'s other shape errors are. */
-function refused(program: ShaderProgram, name: string, type: GpuUniformType): boolean {
+function refused(program: ShaderProgram, name: string, type: GpuUniformType | 'texture'): boolean {
   const declared = program.uniformType?.(name);
-  if (declared === undefined || uniformTypeAccepts(declared, type)) return false;
+  if (declared === undefined || (type === 'texture' ? declared.startsWith('sampler') : uniformTypeAccepts(declared, type))) return false;
   if (isDev()) throw new TypeError(`weasel setUniform: "${name}" is declared ${declared}, so it cannot be written as ${type}`);
   return true;
 }
 
-function setDeclared(program: ShaderProgram, name: string, type: GpuUniformType, value: readonly number[] | Float32Array | Int32Array | Uint32Array): void {
-  if (!refused(program, name, type)) program.set(name, type, value);
+function setDeclared(program: ShaderProgram, name: string, type: GpuUniformType, value: readonly number[] | Float32Array | Int32Array | Uint32Array): boolean {
+  if (refused(program, name, type)) return false;
+  program.set(name, type, value);
+  return true;
 }
 
 type ArrayValue = readonly number[] | Float32Array | Float64Array | Int32Array | Uint32Array;
@@ -140,14 +142,14 @@ function isArrayValue(value: UniformValue): value is ArrayValue {
  *  that is not a whole number of elements. */
 function setUniformArray(
   program: ShaderProgram, programId: string, name: string, arr: UniformArray, value: ArrayValue, warn: boolean,
-): void {
+): boolean {
   const { type } = arr;
   if (!isUniformType(type)) {
     if (isDev()) {
       console.warn(`weasel setUniform: array uniform "${name}" has type ${type}, which cannot be written as a whole; `
         + `set each element's members by name instead, as "${name}[0].<member>"`);
     }
-    return;
+    return false;
   }
   const n = UNIFORM_COMPONENTS[type];
   if (value.length % n !== 0) {
@@ -157,7 +159,7 @@ function setUniformArray(
         + `numbers; got ${value.length}`,
       );
     }
-    return;
+    return false;
   }
   const capacity = n * arr.size;
   if (value.length > capacity) {
@@ -169,17 +171,20 @@ function setUniformArray(
   }
   if (value.length === capacity) {
     program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
-    return;
+    return true;
   }
   const padded = type.startsWith('i') ? new Int32Array(n * arr.size)
     : type.startsWith('u') ? new Uint32Array(n * arr.size)
     : new Float32Array(n * arr.size);
   padded.set(value);
   program.set(name, type, padded);
+  return true;
 }
 
 /** The caller-supplied uniforms a program holds now, each with the zero that resets it. */
 const uniformDefaults = createPart((_program: ShaderProgram) => new Map<string, UniformValue | null>());
+
+const zeroByWidth = Array.from({ length: 17 }, (_, width) => Array<number>(width).fill(0));
 
 function zeroUniform(value: UniformValue): UniformValue | null {
   if (typeof value === 'number') return 0;
@@ -205,7 +210,9 @@ export function resetOmittedUniforms(
     } else if (zero === null) {
       program.setTexture(name, null);
     } else {
-      setUniform(ctx, program, name, zero);
+      const type = program.uniformType?.(name);
+      if (type !== undefined && isUniformType(type)) program.set(name, type, zeroByWidth[UNIFORM_COMPONENTS[type]]!);
+      else setUniform(ctx, program, name, zero);
     }
     forgetUniform(ctx, program, name);
     previous.delete(name);
@@ -227,9 +234,9 @@ export function setUniforms(
   for (const [name, value] of Object.entries(uniforms)) {
     const arr = program.array(name);
     if (arr && isArrayValue(value)) {
-      setUniformArray(program, programId, name, arr, value, warn);
+      if (!setUniformArray(program, programId, name, arr, value, warn)) continue;
     } else if (program.has(name)) {
-      setUniform(ctx, program, name, value);
+      if (!setUniform(ctx, program, name, value)) continue;
     } else {
       if (warn) warnOnceUniform(programId, name);
       continue;
