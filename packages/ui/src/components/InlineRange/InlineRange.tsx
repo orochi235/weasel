@@ -112,7 +112,9 @@ export const InlineRange = forwardRef(function InlineRange(
   const span = max - min;
   const filled = span > 0 ? ((thumb(value) - min) / span) * 100 : 0;
   const marked = marks !== undefined && marks.length > 0;
+  const { transition, ...styled } = style ?? {};
   const vars = {
+    ...(transition === undefined ? {} : { '--wzl-range-transition': transition === 'none' ? 'opacity 0s' : transition }),
     ...(fill ? { '--slider-fill': `${filled}%`, '--slider-fill-at': fillAt(filled / 100) } : {}),
     ...(marked ? marksStyle(marks) : {}),
   };
@@ -126,8 +128,8 @@ export const InlineRange = forwardRef(function InlineRange(
       value={value}
       min={min}
       max={max}
-      className={[s.range, fill && s.filled, marked && s.marks, className].filter(Boolean).join(' ')}
-      style={{ ...vars, ...style } as CSSProperties}
+      className={[s.range, s.flow, fill && s.filled, marked && s.marks, className].filter(Boolean).join(' ')}
+      style={{ ...vars, ...styled } as CSSProperties}
     />,
   );
 });
