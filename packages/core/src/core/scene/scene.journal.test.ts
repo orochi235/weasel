@@ -391,6 +391,33 @@ describe('Scene — a history listener that writes while a step replays', () => 
     return { ...made, bx, writer };
   };
 
+  it.each(['apply', 'bare', 'registered'] as const)('delivers the %s edit before its observer’s edit', (kind) => {
+    const { scene, x, bx, writer } = setup();
+    const w = writer();
+    w.state.armed = true;
+    scene.history.observe(w.listen);
+    const heard: string[] = [];
+    scene.history.observe((step) => {
+      for (const entry of step.entries) for (const op of entry.applied) {
+        heard.push((op.args as { id?: string } | null)?.id ?? op.name ?? '');
+      }
+    });
+    const pose = { ...POSE, x: 5 };
+    const label = kind === 'registered' ? 'app:move' : 'Move';
+    if (kind === 'apply') {
+      scene.history.apply({ apply: () => { scene.setPose(A, pose); }, invert: () => ({ apply: () => {}, invert: () => { throw new Error('unused'); } }) }, label);
+    } else if (kind === 'bare') {
+      scene.setPose(A, pose);
+    } else {
+      scene.registerOp('app:move', { apply: () => { scene.setPose(A, pose); }, revert: () => { scene.setPose(A, POSE); } });
+      scene.recordOp({ kind: 'app:move', payload: null });
+    }
+    expect(heard).toEqual([kind === 'registered' ? 'app:move' : A, B]);
+    expect(scene.history.undoDepth()).toBe(2);
+    scene.undo();
+    expect([x(), bx()]).toEqual([5, 0]);
+  });
+
   it('a journal cancel: the write is one undoable entry on the stack current after it', () => {
     const { scene, move, x, bx, writer } = setup();
     const journal = scene.history.beginJournal({ label: 'session' });

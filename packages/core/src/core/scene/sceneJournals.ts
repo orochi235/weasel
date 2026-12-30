@@ -54,7 +54,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     },
     recordEntry(ops, label, options) {
       env.refuseUntracked('journal.recordEntry');
-      if (!isTarget() || !env.joinApplied(ops)) raw.recordEntry(ops, label, options);
+      if (!isTarget() || !env.joinApplied(ops)) env.stackChange(() => raw.recordEntry(ops, label, options));
       notify();
     },
     undo() {
@@ -69,7 +69,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     },
     dropRedo() {
       env.refuseInBatch('journal.dropRedo');
-      raw.dropRedo();
+      env.stackChange(() => raw.dropRedo());
       notify();
     },
     canUndo: () => raw.canUndo(),
@@ -99,9 +99,11 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       // Flushes the session's net ops to the parent stack — no apply, but
       // the parent's undo depth changes and listeners read that.
       env.refuseInBatch('journal.commit');
-      open.driving(() => raw.commit(label));
-      open.close(wrapped);
-      open.changed();
+      env.stackChange(() => {
+        open.driving(() => raw.commit(label));
+        open.close(wrapped);
+        open.changed();
+      });
       notify();
     },
     cancel() {

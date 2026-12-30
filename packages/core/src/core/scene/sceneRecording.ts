@@ -80,23 +80,37 @@ export interface SceneRecording {
  *  outermost bracket has closed, whether its step landed or was taken back. */
 function createListenerGate(outside: (fn: () => void) => void) {
   let open = 0;
+  let draining = false;
   const queued: (() => void)[] = [];
   const drain = (): void => {
-    for (let next = queued.shift(); next !== undefined; next = queued.shift()) {
-      try {
-        next();
-      } catch (err) {
-        console.error('weasel: a history listener threw', err);
+    if (open !== 0 || draining || queued.length === 0) return;
+    draining = true;
+    try {
+      for (let i = 0; i < queued.length; i++) {
+        try {
+          queued[i]!();
+        } catch (err) {
+          console.error('weasel: a history listener threw', err);
+        }
       }
+    } finally {
+      queued.length = 0;
+      draining = false;
     }
   };
+  const enter = (): void => { open++; };
+  const leave = (): void => {
+    if (--open === 0) drain();
+  };
   return {
+    enter,
+    leave,
     bracket<T>(fn: () => T): T {
-      open++;
+      enter();
       try {
         return fn();
       } finally {
-        if (--open === 0) drain();
+        leave();
       }
     },
     deliver<A extends unknown[]>(listener: (...args: A) => void, subscribe: (heard: (...args: A) => void) => () => void): () => void {
@@ -104,8 +118,8 @@ function createListenerGate(outside: (fn: () => void) => void) {
       // A notice runs outside the call that caused it, with no session acting.
       const hear = (args: A): void => outside(() => listener(...args));
       const unsubscribe = subscribe((...args) => {
-        if (open === 0) hear(args);
-        else queued.push(() => { if (!off) hear(args); });
+        queued.push(() => { if (!off) hear(args); });
+        drain();
       });
       return () => {
         off = true;
@@ -201,6 +215,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const { atomically, logApplied } = log;
 
   const recorder = createRecorder({
+    historyNotices: gate,
     notifier,
     contentVersion: env.contentVersion,
     mode,
@@ -243,6 +258,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const { history, methods, openJournal, targetJournal, namesNode, clear, adoptJournal } = createSceneHistory({
     engine,
     applying: engineStep,
+    stackChange: gate.bracket,
     causing: outer.causing,
     replay,
     joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),

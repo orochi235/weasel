@@ -19,6 +19,7 @@ import type { NodeId } from './types';
 /** What the recorder needs from the scene it records for. */
 export interface RecorderEnv {
   notifier: Notifier;
+  historyNotices: { enter(): void; leave(): void; bracket<T>(fn: () => T): T };
   /** The notifier's version less the selection's own changes, as `getContentVersion` answers it. */
   contentVersion(): number;
   mode: EditMode;
@@ -277,7 +278,7 @@ function runBatch<T>(
     if (finished.ops.length > 0) {
       // A journal closed beneath the batch takes nothing more; its edits then land where edits go now.
       const at = finished.journal?.isActive() ? finished.journal : env.journal();
-      (at ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
+      env.historyNotices.bracket(() => (at ?? engine).recordEntry(finished.ops, finished.label, finished.entry));
     }
     // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
     // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
@@ -321,8 +322,13 @@ export function createRecorder(env: RecorderEnv): Recorder {
     if (mode.records() && !slot.collecting) {
       // A kit op's handler writes the scene directly; any other kind's may call back into it, and a throw partway
       // takes back what it wrote.
-      if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
-      else log.atomically(() => asOwnOp(() => pushOwn(env, env.makeOp(kind, payload), label)), () => true);
+      env.historyNotices.enter();
+      try {
+        if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
+        else log.atomically(() => asOwnOp(() => pushOwn(env, env.makeOp(kind, payload), label)), () => true);
+      } finally {
+        env.historyNotices.leave();
+      }
     } else {
       env.labeled(label, 'call', () => {
         const into = mode.records() ? slot.collecting!.ops : mode.untracked() ? null : captured;

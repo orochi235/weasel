@@ -8,6 +8,7 @@ function journals() {
   let open: () => Journal | null = () => null;
   const env: SceneHistoryEnv = {
     engine,
+    stackChange: (fn) => fn(),
     applying: (step) => step(),
     causing: (op) => op,
     replay: (step) => step(),
