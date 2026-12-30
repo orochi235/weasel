@@ -11863,3 +11863,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2549): `kit:unnamedEnvelopePose` is reserved for an envelope restored without a
   registered pose derivation. It keeps the stored fallback pose and leaves its children in their original frame
   when the scene is saved and loaded again.
+
+## Audit scour fix 2555 (2026-12-30): loupe regions
+
+- 2026-12-30 (the ruling's direction): the newest declaration for an element names its lens sources. Updating a
+  declaration keeps its place, and removing the newest uncovers the previous one. Rejecting duplicate declarations
+  was the alternative (labkit.loupe.regions~b1 D32, D40).
