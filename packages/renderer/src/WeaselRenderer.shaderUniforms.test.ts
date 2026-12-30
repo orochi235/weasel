@@ -45,6 +45,7 @@ let r: WeaselRenderer;
 beforeEach(() => {
   _resetProgramRegistryForTests();
   rec = createGLRecorder({ activeUniforms: [
+    { name: 'u_flags[0]', type: 35670, size: 2 },
     { name: 'u_ripples[0]', type: 35665, size: 8 },
     { name: 'u_f[0]', type: 5126, size: 4 },
     { name: 'u_floatPair[0]', type: 5126, size: 2 },
@@ -168,6 +169,27 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
     expect(m2[0]).toBe(locationOf(rec, 'u_m[0]'));
     expect(m2[1]).toBe(false);
     expect(one('uniformMatrix4fv')[0]).toBe(locationOf(rec, 'u_m4[0]'));
+  });
+
+  it('rejects a texture handle assigned to a numeric uniform', () => {
+    const h = registerProgram('texture-as-float', { glsl: { frag: frag('uniform float u_a;') } });
+    r.registerProgram(h);
+    expect(() => r.render([shader(h, { u_a: { id: 'test-texture' } })])).toThrow(/declared float.*texture/);
+  });
+
+  it('resets a valid vector write after a rejected scalar write in production', () => {
+    const h = registerProgram('rejected-uniform', { glsl: { frag: frag('uniform vec2 u_offsets[1];') } });
+    r.registerProgram(h);
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      mark();
+      r.render([shader(h, { 'u_offsets[0]': 2 }), shader(h, { 'u_offsets[0]': [3, 4] }), shader(h, {})]);
+      const loc = locationOf(rec, 'u_offsets[0]');
+      const writes = uploads(rec, 'uniform2fv').filter((call) => call.args[0] === loc);
+      expect(writes.map((call) => Array.from(call.args[1] as ArrayLike<number>))).toEqual([[3, 4], [0, 0]]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('preserves fractional boolean array flags in full and padded uploads', () => {
