@@ -98,7 +98,8 @@ it.each(['document', 'open root'])('finds closed-root zones mounted in the %s an
   expect(inner.onDrop).toHaveBeenCalledOnce();
   expect(outer).not.toHaveBeenCalled();
   const cover = document.body.appendChild(document.createElement('div'));
-  Object.assign(cover.style, box(80), { zIndex: '10' });
+  cover.style.cssText = 'position:fixed;left:80px;top:80px;width:40px;height:40px;z-index:10';
+  expect(document.elementFromPoint(100, 100)).toBe(cover);
   dragOnto(view.getByTestId('source'), 100);
   expect(inner.onDrop).toHaveBeenCalledOnce();
   expect(outer).not.toHaveBeenCalled();
