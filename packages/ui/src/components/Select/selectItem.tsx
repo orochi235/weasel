@@ -31,7 +31,7 @@ export function renderOption<T extends OptionKey>(o: ListOption<T>, keyPrefix = 
   return (
     <SelectItem
       key={keyPrefix + elementKeyFor(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={textValueOf(o.label, o.textValue) ?? ''}
-      description={o.description} disabledReason={o.disabledReason}
+      description={o.description} disabledReason={o.disabledReason} href={o.href}
     >
       {o.label}
     </SelectItem>

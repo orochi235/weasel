@@ -231,11 +231,16 @@ function useComboBoxPick<T extends OptionKey>(
   // a revert and a form reset as selection changes, which nobody picked.
   const pickRef = useRef(false);
   const repickRef = useRef<Key | null>(null);
+  // Set while a press follows a link row, which React Aria reports as a selection change though it selects nothing.
+  const followRef = useRef(false);
   // A press selects on its release or its click, within that event's dispatch; it picks only on a row choosing picks.
   const pressing = (e: PointerEvent | MouseEvent) => {
-    pickRef.current = picksOption(stateRef.current, held, rowKeyAt(stateRef.current, e.target));
+    const key = rowKeyAt(stateRef.current, e.target);
+    followRef.current = key !== null && stateRef.current?.selectionManager.isLink(key) === true;
+    pickRef.current = !followRef.current && picksOption(stateRef.current, held, key);
     setTimeout(() => {
       pickRef.current = false;
+      followRef.current = false;
     }, 0);
   };
 
@@ -243,6 +248,7 @@ function useComboBoxPick<T extends OptionKey>(
     const picked = pickRef.current;
     pickRef.current = false;
     repickRef.current = null;
+    if (followRef.current) return;
     if (held) {
       // Put an uncontrolled key back. The state's key is still the one before this change, which React Aria then
       // reports to nobody, since it is the key it shows.
@@ -284,7 +290,7 @@ function useOptionRows<T extends OptionKey>(options: ReadonlyArray<ComboBoxOptio
     return options.map((o) => (
       <ComboBoxItem
         key={elementKeyFor(o.value)} id={o.value} textValue={textValueOf(o.label, o.textValue) ?? ''} disabled={o.disabled} icon={o.icon}
-        description={o.description} disabledReason={o.disabledReason}
+        description={o.description} disabledReason={o.disabledReason} href={o.href}
       >
         {o.label}
       </ComboBoxItem>
