@@ -307,8 +307,8 @@ function solvedAt(
 ): Solved {
   const skip = new Set(opts.skip ?? []);
   const unsatisfied = judge(points, out, constraints, opts);
-  // A residual float32 storage explains, which no move of the coordinates can remove, still settles.
-  const settled = [...worst].every(([i, v]) => v <= judgedAt(opts) || (!!opts.float32 && !unsatisfied.includes(i)));
+  const settled = [...worst].every(([i, v]) => v <= judgedAt(opts)
+    || ((opts.float32 || constraints[i].kind === 'onPath') && !unsatisfied.includes(i)));
   return {
     result: { points: out, converged: settled && unsatisfied.every((i) => skip.has(i)), iterations, unsatisfied },
     settled,

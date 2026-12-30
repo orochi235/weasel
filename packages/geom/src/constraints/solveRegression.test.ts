@@ -8,3 +8,12 @@ it('keeps the stronger still priority when an anchor is also held', () => {
   expect(r.converged).toBe(true);
   expect(r.points[0]).toEqual(p(0, 0));
 });
+
+it('judges an onPath by the drawn curve even if the parameter is still catching up', () => {
+  const r = solveConstraints([p(0, 0), p(0, 0), p(100, 0), p(25, 0)], [
+    { kind: 'onPath', anchor: 0, segment: [1, 2] },
+    { kind: 'coincident', anchors: [0, 3] },
+  ], { locked: new Set([1, 2, 3]), maxIterations: 1 });
+  expect(r.unsatisfied).toEqual([]);
+  expect(r.converged).toBe(true);
+});
