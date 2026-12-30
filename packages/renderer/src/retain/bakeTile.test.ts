@@ -44,6 +44,27 @@ describe('BakedTiles.begin', () => {
   });
 });
 
+describe('a bake interrupted by context loss', () => {
+  it.each(['bake', 'begin', 'draw'] as const)('reports loss during %s', (operation) => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const noop = (): void => {};
+    let usable = true;
+    let loseOnDraw = operation !== 'draw';
+    const tiles = new BakedTiles(new TileTextures(gpu), gpu, () => usable, noop, () => {
+      if (loseOnDraw) usable = false;
+      return {} as never;
+    }, noop, noop);
+    if (operation === 'bake') expect(tiles.bake([], 8)).toBeNull();
+    else if (operation === 'begin') expect(tiles.begin(8)).toBeNull();
+    else {
+      const bake = tiles.begin(8)!;
+      loseOnDraw = true;
+      expect(bake.draw([])).toBe(false);
+      expect(bake.finish()).toBeNull();
+    }
+  });
+});
+
 describe('a bake whose draw context fails to build', () => {
   it('ends every pass it opened', () => {
     const gpu = webglDevice(createGLRecorder().gl);

@@ -11,19 +11,6 @@ import type { GlMat3, Rect } from '@weasel-js/geom';
 /** The frame context that draws into a scratch buffer, `view` the content's world → tile CSS pixels where the caller gave it. */
 type BakeContext = (target: NonNullable<DrawContext['renderTarget']>, view: GlMat3 | undefined, dpr: number) => DrawContext;
 
-/**
- * Draw `commands` into a new tile `size` texels a side. The commands are in the tile's own CSS pixel
- * space, y down, as a frame's are in CSS pixels; `contextFor` builds the frame
- * context that draws into the scratch buffer. The canvas's frame is untouched: bake before `render`.
- */
-export function bakeTile(
-  tiles: TileTextures, gpu: GpuDevice, commands: readonly DrawCommand[], size: number,
-  contextFor: BakeContext, view?: GlMat3, dpr = 1,
-): TileTexture {
-  drawTile(gpu, tiles.scratchFor(size), commands, size, contextFor, true, view, dpr);
-  return tiles.keep(size);
-}
-
 /** Draw `commands` into `scratch`, `size` texels a side, clearing it first when `clear`. */
 function drawTile(
   gpu: GpuDevice, scratch: GpuTarget, commands: readonly DrawCommand[], size: number,
@@ -130,7 +117,8 @@ export class BakedTiles implements RendererTiles {
     return this.offscreen(() => {
       this.beginFrame();
       try {
-        return bakeTile(this.textures, this.gpu, commands, size, this.contextFor, view, dpr);
+        drawTile(this.gpu, this.textures.scratchFor(size), commands, size, this.contextFor, true, view, dpr);
+        return this.usable() ? this.keep(size) : null;
       } finally {
         this.endFrame();
       }
@@ -158,6 +146,10 @@ export class BakedTiles implements RendererTiles {
         throw err;
       }
     });
+    if (!this.usable()) {
+      this.textures.free(scratch);
+      return null;
+    }
     const generation = this.textures.generation;
     let open = true;
     const live = () => open && this.usable() && this.textures.generation === generation;
@@ -171,7 +163,9 @@ export class BakedTiles implements RendererTiles {
         if (!live()) return false;
         try {
           this.offscreen(() => run(scratch, commands, false, part));
-          return true;
+          if (live()) return true;
+          cancel();
+          return false;
         } catch (err) {
           cancel();
           throw err;
@@ -179,13 +173,20 @@ export class BakedTiles implements RendererTiles {
       },
       finish: () => {
         try {
-          return live() ? this.offscreen(() => this.textures.keep(size, scratch)) : null;
+          return live() ? this.offscreen(() => this.keep(size, scratch)) : null;
         } finally {
           cancel();
         }
       },
       cancel,
     };
+  }
+
+  private keep(size: number, scratch?: GpuTarget): TileTexture | null {
+    const tile = this.textures.keep(size, scratch);
+    if (this.usable()) return tile;
+    this.textures.release(tile);
+    return null;
   }
 
   release(tile: TileTexture): void {
