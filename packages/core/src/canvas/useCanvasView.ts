@@ -18,12 +18,14 @@ import type { Rect } from '@weasel-js/geom';
 export interface CameraProps {
   /** Controlled viewport. When supplied, the canvas does not own the value —
    *  the consumer must supply `onViewChange` and re-render with the new
-   *  view. See `View` JSDoc for the camera-position convention. */
+   *  view. Call `stopViewAnimation()` before setting this prop independently during a glide.
+   *  See `View` JSDoc for the camera-position convention. */
   view?: View;
   /** Initial viewport for the uncontrolled path. Default `HOME_VIEW`: the origin at scale 1. */
   defaultView?: View;
   /** Fires whenever the viewport changes — in both controlled and
-   *  uncontrolled modes. */
+   *  uncontrolled modes. In controlled mode, call `stopViewAnimation()` before making a
+   *  separate camera change during a glide. */
   onViewChange?: (next: View) => void;
   /**
    * Optional world-space rect that constrains pan: every write to the view passes through
