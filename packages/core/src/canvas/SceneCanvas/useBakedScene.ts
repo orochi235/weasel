@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadScene } from 'core/scene/scene';
-import { isSerializedScene } from 'core/scene/serialization';
+import type { SavedScene } from 'core/scene/serializedTypes';
 import type { Scene } from 'core/scene/types';
 import type { PoseComposition } from 'core/scene/composePose';
 import type { SceneCanvasSceneProps } from './sceneProps';
@@ -15,10 +15,11 @@ export function useBakedScene<TData, TLayer extends string, TPose>(
   sceneInput: SceneCanvasSceneProps<TData, TLayer, TPose>['scene'],
   composition?: PoseComposition<TPose>,
 ): Scene<TData, TLayer, TPose> {
+  const inputIsLive = 'getVersion' in sceneInput && typeof sceneInput.getVersion === 'function';
   const [bakedScene] = useState<Scene<TData, TLayer, TPose> | null>(
-    () => (isSerializedScene<TData, TLayer, TPose>(sceneInput) ? loadScene(sceneInput, { composition }) : null),
+    () => inputIsLive ? null : loadScene(sceneInput as SavedScene<TData, TLayer, TPose>, { composition }),
   );
-  const live = bakedScene || isSerializedScene<TData, TLayer, TPose>(sceneInput) ? null : (sceneInput as Scene<TData, TLayer, TPose>);
+  const live = inputIsLive && !bakedScene ? sceneInput : null;
   const [lastLive, setLastLive] = useState(live);
   if (live && live !== lastLive) setLastLive(live);
   const ignored = !bakedScene && !live;
