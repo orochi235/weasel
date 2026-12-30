@@ -12,6 +12,17 @@ vi.mock('../drawStream', async (importOriginal) => ({
 }));
 
 describe('BakedTiles.begin', () => {
+  it('restores the canvas when allocating scratch throws', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const textures = new TileTextures(gpu);
+    const restore = vi.fn();
+    const noop = (): void => {};
+    const tiles = new BakedTiles(textures, gpu, () => true, noop, () => ({}) as never, noop, restore);
+    vi.spyOn(gpu, 'createTarget').mockImplementation(() => { throw new Error('out of memory'); });
+    expect(() => tiles.begin(8)).toThrow('out of memory');
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
   it('frees its own scratch buffer when the opening clear throws', () => {
     const gpu = webglDevice(createGLRecorder().gl);
     const textures = new TileTextures(gpu);

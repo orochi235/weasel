@@ -140,24 +140,27 @@ export class BakedTiles implements RendererTiles {
   begin(size: number, view?: GlMat3, dpr = 1): TileBake | null {
     if (!this.usable()) return null;
     const bakeView = view?.slice();
-    const scratch = this.textures.ownScratch(size);
-    const generation = this.textures.generation;
-    let open = true;
-    const live = () => open && this.usable() && this.textures.generation === generation;
-    const run = (commands: readonly DrawCommand[], clear: boolean, part?: Rect) => this.offscreen(() => {
+    const run = (scratch: GpuTarget, commands: readonly DrawCommand[], clear: boolean, part?: Rect) => {
       this.beginFrame();
       try {
         drawTile(this.gpu, scratch, commands, size, this.contextFor, clear, bakeView, dpr, part);
       } finally {
         this.endFrame();
       }
+    };
+    const scratch = this.offscreen(() => {
+      const scratch = this.textures.ownScratch(size);
+      try {
+        run(scratch, [], true);
+        return scratch;
+      } catch (err) {
+        this.textures.free(scratch);
+        throw err;
+      }
     });
-    try {
-      run([], true);
-    } catch (err) {
-      this.textures.free(scratch);
-      throw err;
-    }
+    const generation = this.textures.generation;
+    let open = true;
+    const live = () => open && this.usable() && this.textures.generation === generation;
     const cancel = () => {
       open = false;
       this.textures.free(scratch);
@@ -167,7 +170,7 @@ export class BakedTiles implements RendererTiles {
       draw: (commands, part) => {
         if (!live()) return false;
         try {
-          run(commands, false, part);
+          this.offscreen(() => run(scratch, commands, false, part));
           return true;
         } catch (err) {
           cancel();
