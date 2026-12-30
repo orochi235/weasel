@@ -48,7 +48,8 @@ function adapterBetween<TNode extends { id: string }, TPose>(
       ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
       ...(options.layerRanks ? { layerRanks: options.layerRanks } : {}),
       ...(planeOf ? { planeOf } : {}),
-    }, camera ? meanScale(camera.scale) : undefined)(from, to);
+      ...(camera ? { scale: meanScale(camera.scale) } : {}),
+    })(from, to);
   };
 }
 

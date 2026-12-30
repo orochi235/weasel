@@ -9,7 +9,7 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { PlaneMap } from 'core/viewport/parallax';
 
-type Pose = { x: number; y: number; width: number; height: number };
+type Pose = { x: number; y: number; width: number; height: number; rotation?: number };
 const nodes: Record<string, { id: string; layer: string; pose: Pose }> = {
   a: { id: 'a', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 } },
   b: { id: 'b', layer: 'main', pose: { x: 100, y: 0, width: 10, height: 10 } },

@@ -17,10 +17,9 @@ import { shapeRegion } from './deps/hitTestArea';
 export function centersBetween<TPose>(
   adapter: PickAdapter<TPose>,
   descriptor: PoseDescriptor<TPose>,
-  gates: AdapterPickGates = {},
-  scale?: number,
+  gates: AdapterPickGates & { scale?: number } = {},
 ): (from: string, to: string) => string[] {
-  return centersAmong(() => adapterPickSource(adapter, gates), descriptor, scale);
+  return centersAmong(() => adapterPickSource(adapter, gates), descriptor, gates.scale);
 }
 
 /** {@link centersBetween} over any pick source, so a range passes over what that source's walk
