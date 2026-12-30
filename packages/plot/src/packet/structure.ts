@@ -73,7 +73,8 @@ export function setPacketStart(data: PacketData, field: number, start: number): 
   if (target === undefined) throw new Error(`setPacketStart: the packet holds no field ${field}`);
   const floor = field === 0 ? 0 : packetFieldEnd(data.fields[field - 1]!);
   if (!Number.isInteger(start) || start < floor) throw new Error(`setPacketStart: field ${field} starts at bit ${floor} or later, and ${start} is earlier`);
-  return { ...data, fields: shifted(data.fields, field, start - packetFieldBits(target).first) };
+  const by = start - packetFieldBits(target).first;
+  return by === 0 ? data : { ...data, fields: shifted(data.fields, field, by) };
 }
 
 /** `data` with field `field` written as a count of bits after the field before (`+8`), or as a range. */

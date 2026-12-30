@@ -60,6 +60,7 @@ describe('packet structure', () => {
   it('reads a fractional bit as the bit it falls in, in every edit and every cell', () => {
     const F: PacketData = { kind: 'packet', fields: [{ start: 0.5, end: 2, label: 'f' }, { start: 3.5, end: 7.25, label: 'g' }] };
     expect(setPacketBits(F, 0, 3)).toBe(F);
+    expect(setPacketStart(F, 0, 0)).toBe(F);
     expect(bits(setPacketBits(F, 0, 4))).toEqual(['f:0.5-3', 'g:4.5-8.25']);
     expect(bits(setPacketStart(F, 0, 1))).toEqual(['f:1.5-3', 'g:4.5-8.25']);
     expect(() => setPacketStart(F, 1, 2)).toThrow(/bit 3 or later/);
