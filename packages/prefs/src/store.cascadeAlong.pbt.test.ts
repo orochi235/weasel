@@ -22,11 +22,15 @@ type Asked = Along & { readAt: PrefSelection };
 const gridOf = (w: World): PrefSelection[] => w.selectors.reduce<PrefSelection[]>((all, s) => all.flatMap((at) => [...s.ids, PREF_ELSE].map((id) => ({ ...at, [s.by]: id }))), [{ old: 'x' }]);
 const chainIn = (w: World, by: string, id: string): string[] => (id === PREF_ELSE ? [] : chainOf(selectorsOf(w).find((s) => s.by === by)!, id));
 
+/** Whether the reset reaches the value held at the options `place` names. */
+const reachOf = (w: World, { at: top, cascade }: Along) => (place: Place): boolean => w.selectors.every(({ by }) =>
+  place[by] === top[by] || (cascade.includes(by) && (top[by] === PREF_ELSE || chainIn(w, by, place[by]!).includes(top[by]!))));
+
 /** Reads what a layer held for `g.n`, `alone` in its store or not, less what the reset reaches. */
-function leftReader(w: World, { at: top, cascade }: Along, alone: boolean) {
+function leftReader(w: World, along: Along, alone: boolean) {
+  const { at: top, cascade } = along;
+  const isReached = reachOf(w, along);
   const proposalOf = (by: string, id: string): unknown => w.selectors.find((s) => s.by === by)!.list?.get(id);
-  const isReached = (place: Place): boolean => w.selectors.every(({ by }) =>
-    place[by] === top[by] || (cascade.includes(by) && (top[by] === PREF_ELSE || chainIn(w, by, place[by]!).includes(top[by]!))));
   /** Whether a store of one layer keeps a split by `by` at `place` that is left holding nothing. At the options named it does
    *  where an option of `by` is named too, whose others go on reading what they did. Below them it does only where a list
    *  proposes a value for one out of reach. */
@@ -120,6 +124,21 @@ function checkAlone(w: World, { readAt, ...asked }: Asked): void {
   t.count(wasAtReset ? 'nothing to reset alone' : 'reset alone');
 }
 
+/** In a store of one layer, an option that doesn't follow the one named reads what it did, unless the reset takes the value that
+ *  supplies it. */
+function checkOthers(w: World, asked: Asked): void {
+  const { store, caches } = storeOf(w);
+  const stored = unstamped(own(caches[0]!.entries())['g.n']);
+  if (isByOld(stored) || store.isAuto('g.n')) return;
+  const isReached = reachOf(w, asked);
+  const follows = reachOf(w, { ...asked, cascade: w.selectors.map(({ by }) => by) });
+  const others = gridOf(w).filter((at) => !follows(at as Place) && !isReached(store.origin('g.n', { at }).at as Place));
+  const before = others.map((at) => store.get('g.n', { at }));
+  store.reset('g.n', { at: asked.at, cascade: asked.cascade });
+  others.forEach((at, i) => expect(store.get('g.n', { at }), JSON.stringify({ at, asked, stored, given: w.defaultScope })).toBe(before[i]));
+  if (others.length > 0) t.count(w.defaultScope ? 'others, with defaultScope' : 'others');
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 it('a reset cascading along some selectors takes what the walk leaves out, and no more', async () => {
@@ -132,7 +151,10 @@ it('a reset cascading along some selectors takes what the walk leaves out, and n
   });
   await fc.assert(fc.property(world.chain((w) => fc.tuple(fc.constant(w), asked(w))), ([w, along]) => {
     if (w.layers.length > 1) check(w, along);
-    else if (!w.layers[0]!.readOnly) checkAlone({ ...w, defaultScope: undefined }, along);
+    else if (!w.layers[0]!.readOnly) {
+      checkAlone({ ...w, defaultScope: undefined }, along);
+      checkOthers(w, along);
+    }
   }), runs(1500));
-  for (const what of ['reset in a layer', 'nothing to reset', 'reset alone', 'nothing to reset alone']) t.atLeast(what, 30);
+  for (const what of ['reset in a layer', 'nothing to reset', 'reset alone', 'nothing to reset alone', 'others', 'others, with defaultScope']) t.atLeast(what, 30);
 }, timeoutFor(1500, 60));

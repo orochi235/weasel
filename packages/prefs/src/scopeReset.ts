@@ -220,7 +220,18 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
         if (option !== target && canHold(by, option) && (isWhole || isBelow(chainOf, by, option, top))) visit(option, option !== PREF_ELSE);
       }
     }
-    return isLeftEmpty(out, from, path, target) ? from : out;
+    if (!isLeftEmpty(out, from, path, target)) return out;
+    const left = heldApart(scope, from, path);
+    return same(left, scope) ? scope : left;
+  };
+
+  /** `from` in place of `scope`, an option's split left holding nothing: only at the options the caller named of the selectors held
+   *  apart, since it would stand for their others too, which the reset doesn't reach. */
+  const heldApart = (scope: PrefScope, from: unknown, path: readonly Step[]): unknown => {
+    if (from === PREF_NO_MEMBER || !isBelowOne(path)) return from;
+    const apart = [...new Set([...unmet(path), ...prefStoredSelectors(scope)])].filter(isApart);
+    const there = apart.reduce((value, by) => schemaAt(value, by, askedOf(by), overridesOf, chainOf), from);
+    return apart.reduceRight((inner, by) => withMember({ $by: by, $in: {} }, askedOf(by), inner), there);
   };
 
   /** Whether `scope`, what is left of a split, holds nothing, where its option would read the default rather than follow

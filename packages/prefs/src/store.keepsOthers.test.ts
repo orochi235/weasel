@@ -126,6 +126,16 @@ describe('writing or resetting where a split shares nothing', () => {
     expect(held()).toBeUndefined();
   });
 
+  it("gives no option of a selector held apart what the schema gives the option a cascade empties", () => {
+    const n = number({ default: 99, scopes: [{ selector: 'mode' }, { selector: 'where' }], defaultScope: mode({ light: 74 }) }) as PrefLeaf;
+    const { store } = alone(group({ mode: MODE, n }), { n: mode({ light: where({ 'ui/a': 1 }) }, 1) });
+    const reads = () => ['ui/a', 'core', PREF_ELSE].map((where) => store.get('n', { at: { mode: 'light', where } }));
+    expect(reads()).toEqual([1, 99, 99]);
+    store.reset('n', { at: { mode: PREF_ELSE, where: 'ui' }, cascade: true });
+    expect(reads()).toEqual([74, 99, 99]);
+    expect(store.isAtReset('n', { at: { mode: PREF_ELSE, where: 'ui' }, cascade: true })).toBe(true);
+  });
+
   it('leaves the others alone in one layer of several, storing none of them', () => {
     const n = number({ default: 99, scopes: [{ selector: 'where' }, LIST], defaultScope: where({ ui: 7 }) });
     const { store, held } = make(group({ mode: MODE, n }));
