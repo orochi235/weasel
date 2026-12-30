@@ -1,6 +1,7 @@
 import {
-  anchorsToPath, cornerCuts, hasCorners, isStraightSegment, lerp, pathToAnchors, segmentAt, splitCubicPoints,
-  withinPxRadius, type AnchorSet, type PenAnchor, type PolygonPath, type SegmentHit,
+  anchorsToPath, cornerCuts, cubicPointAt, hasCorners, isStraightSegment, lerp, nearestSegmentT, pathToAnchors,
+  segmentAt, splitCubicPoints,
+  withinPxRadius, type AnchorSet, type PenAnchor, type PolygonPath, type Scale2, type SegmentHit,
 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 
@@ -38,8 +39,23 @@ const trimmedSegments = createPart((path: PolygonPath) => {
     }
     flat += points.length;
   });
-  const open = runs.map(() => false);
-  return { spans, set: { anchors: runs, closed: open } as AnchorSet, outline: anchorsToPath(runs, open) };
+  const outline = anchorsToPath(runs, runs.map(() => false));
+  let screen: { scale: Scale2; runs: PenAnchor[][] } | undefined;
+  return {
+    spans, runs, outline,
+    screenRuns(scale: Scale2) {
+      if (scale.x === 1 && scale.y === 1) return runs;
+      if (screen?.scale.x === scale.x && screen.scale.y === scale.y) return screen.runs;
+      const scaled = (p: { x: number; y: number }) => ({ x: p.x * scale.x, y: p.y * scale.y });
+      const scaledRuns = runs.map((run) => run.map((a) => ({
+        ...scaled(a),
+        ...(a.inHandle ? { inHandle: scaled(a.inHandle) } : {}),
+        ...(a.outHandle ? { outHandle: scaled(a.outHandle) } : {}),
+      })));
+      screen = { scale: { ...scale }, runs: scaledRuns };
+      return scaledRuns;
+    },
+  };
 });
 
 /** The outline portions a segment gesture can edit. */
@@ -47,16 +63,23 @@ export function drawnSegmentOutline(path: PolygonPath): PolygonPath {
   return (hasCorners(path) ? trimmedSegments(path)?.outline : undefined) ?? path;
 }
 
+const UNIT_SCALE = { x: 1, y: 1 };
+
 export function drawnSegmentAt(
   path: PolygonPath, x: number, y: number, options: Parameters<typeof segmentAt>[3],
 ): SegmentHit | null {
   const drawn = hasCorners(path) ? trimmedSegments(path) : null;
   if (!drawn) return segmentAt(pathToAnchors(path) as AnchorSet, x, y, options);
-  const hit = segmentAt(drawn.set, x, y, { ...options, includeNearEnds: true });
+  const { scale = UNIT_SCALE, anchorTolerancePx = options.tolerancePx } = options;
+  const hit = nearestSegmentT(drawn.screenRuns(scale), x * scale.x, y * scale.y);
   if (!hit) return null;
   const { sub, segIdx, start, end, a, b } = drawn.spans[hit.sub]!;
-  const { scale = { x: 1, y: 1 }, anchorTolerancePx = options.tolerancePx } = options;
+  const [from, to] = drawn.runs[hit.sub]!;
+  const point = isStraightSegment(from, to)
+    ? { x: lerp(from.x, to.x, hit.t), y: lerp(from.y, to.y, hit.t) }
+    : cubicPointAt(from, from.outHandle ?? from, to.inHandle ?? to, to, hit.t);
+  if (!withinPxRadius(x - point.x, y - point.y, options.tolerancePx, scale)) return null;
   if (!options.includeNearEnds && (withinPxRadius(x - a.x, y - a.y, anchorTolerancePx, scale)
     || withinPxRadius(x - b.x, y - b.y, anchorTolerancePx, scale))) return null;
-  return { sub, segIdx, t: lerp(start, end, hit.t), x: hit.x, y: hit.y };
+  return { sub, segIdx, t: lerp(start, end, hit.t), ...point };
 }
