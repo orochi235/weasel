@@ -113,11 +113,9 @@ For a `View`, `fitViewToBounds` and `fitViewToPage` compute the fit.
 
 ## Navigation
 
-A bare canvas does not pan or zoom. `presets.view` in `features` (`corePresets.view` in core's own source)
-turns navigation on, and nothing else does:
-the `viewport` prop only configures what that preset mounts, and a development build warns when `viewport`
-is passed without it. (A tool brings the actions it binds, so mounting the hand tool lets a drag pan the view
-under any preset.)
+`presets.view` in `features` (`corePresets.view` in core's own source) enables wheel pan and zoom, pinch,
+zoom keys, edge pan, and the hand tool. Mounting the hand tool alone also enables drag panning.
+The `viewport` prop configures the preset, and a development build warns when it is passed without the preset.
 
 | `viewport` option | Default | What it sets |
 |---|---|---|
