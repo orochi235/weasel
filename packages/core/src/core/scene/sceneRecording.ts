@@ -36,6 +36,7 @@ export interface SceneRecordingEnv {
   selection: Pick<SceneSelection, 'get' | 'set' | 'replace'>;
   /** Call `fn` with every open session's selection, the acting one's included. */
   eachSelection(fn: (selection: Pick<SceneSelection, 'get' | 'replace'>) => void): void;
+  saveViewState(): () => void;
   arrivals: RecorderEnv['arrivals'] & Pick<ArrivalWindow<unknown>, 'runEdit' | 'mark' | 'restore'>;
   /** The adapter an edit pass's ops apply through. */
   passAdapter(): unknown;
@@ -182,10 +183,12 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     // its passes' summary.
     savepoint() {
       const restoreBatch = recorder.savepoint();
+      const restoreViewState = env.saveViewState();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
       return () => {
         restoreBatch();
+        restoreViewState();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
       };

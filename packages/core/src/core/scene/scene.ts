@@ -136,6 +136,7 @@ function sceneSessions(
     store: { invalidateDependents(id: NodeId): void };
   },
   notifier: Notifier,
+  differs: (removed: object, live: object) => boolean,
 ): SessionHost {
   const { state, locks, store } = doc;
   const sessions = createSessionHost({
@@ -148,6 +149,7 @@ function sceneSessions(
       return node === undefined || definesFrame(node);
     },
     whenSettled: notifier.whenSettled,
+    differs,
   });
   sessions.own.selection.subscribe(notifier.notify);
   return sessions;
@@ -204,9 +206,9 @@ function buildScene<TData, TLayer extends string, TPose>(
   const { state, locks, reads } = doc;
   // The notifier calls its subscribers with no session acting; the sessions are made over it, so it reads them late.
   let outside = (fn: () => void): void => fn();
-  const notifier = createNotifier((fn) => outside(fn));
+  const notifier = createNotifier((fn) => outside(fn), () => sessions.forgetGone());
   const mode = createEditMode();
-  const sessions = sceneSessions(doc, notifier);
+  const sessions = sceneSessions(doc, notifier, doc.memory.lineage.differs);
   outside = sessions.outside;
   const composition = options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
   const poseWrites = scenePoseWrites(() => scene, sessions, notifier, mode.untracked, composition, (id) => state.nodes.get(id));
@@ -237,6 +239,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     lifted: locks.lifted,
     selection: sessions.actingSelection,
     eachSelection: (fn) => sessions.each((held) => fn(held.selection)),
+    saveViewState: sessions.savepoint,
     arrivals,
     writePose,
     touched: touches.noteOp,

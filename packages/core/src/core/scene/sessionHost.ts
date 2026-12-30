@@ -24,6 +24,7 @@ export interface SessionStateEnv {
   getNode(id: NodeId): { data?: unknown } | undefined;
   invalidateDependents(id: NodeId): void;
   hasFrame(id: NodeId): boolean;
+  differs(removed: object, live: object): boolean;
   /** Run a change notice once the edit that caused it has landed whole. */
   whenSettled(emit: () => void): void;
 }
@@ -47,7 +48,9 @@ export interface SessionHost {
   /** Drop `gone`, and what is out of reach, from every session's selection. */
   narrow(gone?: ReadonlySet<NodeId>): void;
   /** Forget a removed node's previews and scroll in every session, once the edit removing it lands and if it did. */
-  forget(id: NodeId): void;
+  forget(id: NodeId, removed: object): void;
+  forgetGone(): void;
+  savepoint(): () => void;
   /** Clear every session's previews and scroll, for a document about to be replaced. */
   clearShown(): void;
   /** Keep every session's selection to what the document now holds. */
@@ -95,12 +98,16 @@ export function createSessionHost(env: SessionStateEnv): SessionHost {
   // A session nobody reaches leaves the set once collected, whether or not anything walks the sessions again.
   const collected = new FinalizationRegistry<WeakRef<SessionState>>((ref) => { opened.delete(ref); });
   // Forgotten once the removing edit lands: one that throws or is refused puts the nodes back with their view state.
-  const forgetting = new Set<NodeId>();
+  let forgetting: Map<NodeId, object> | undefined;
   const forgetGone = (): void => {
-    const ids = [...forgetting];
-    forgetting.clear();
-    for (const id of ids) {
-      if (env.getNode(id) === undefined) each((held) => { held.overrides.clear(id); held.scroll.set(id, null); });
+    const removed = forgetting;
+    forgetting = undefined;
+    if (removed === undefined) return;
+    for (const [id, node] of removed) {
+      const live = env.getNode(id);
+      if (live === undefined || env.differs(node, live)) {
+        each((held) => { held.overrides.clear(id); held.scroll.set(id, null); });
+      }
     }
   };
   function each(fn: (state: SessionState) => void): void {
@@ -138,9 +145,14 @@ export function createSessionHost(env: SessionStateEnv): SessionHost {
       replace: (ids) => host.acting().selection.replace(ids),
     },
     narrow: (gone) => each((held) => held.selection.narrow(gone)),
-    forget(id) {
-      forgetting.add(id);
-      env.whenSettled(forgetGone);
+    forget(id, removed) {
+      forgetting ??= new Map();
+      if (!forgetting.has(id)) forgetting.set(id, removed);
+    },
+    forgetGone,
+    savepoint() {
+      const marked = forgetting && new Map(forgetting);
+      return () => { forgetting = marked; };
     },
     clearShown: () => each((held) => { held.overrides.clearAll(); held.scroll.clearAll(); }),
     keepLegal: () => each(({ selection }) => selection.replace(selection.legal(selection.get()))),
