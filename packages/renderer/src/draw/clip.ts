@@ -138,6 +138,30 @@ function stencilTransform(entry: ClipEntry): GlMat3 {
   return entry.hull ? IDENTITY : entry.transform;
 }
 
+/** The geometry chosen by the destination pass, ready to replay in an offscreen pass. */
+export function clipForReplay(ctx: DrawContext, path: Path, transform: GlMat3, entry?: ClipEntry): { path: Path; transform: GlMat3 } {
+  if (entry) {
+    if (entry.rect) return replayRect(entry.rect);
+    return { path: stencilPath(entry), transform: stencilTransform(entry) };
+  }
+
+  const map = hullMap(ctx);
+  if (!map) return { path, transform };
+  if (axisAlignedClipBox(path, transform)) {
+    const snapped = snappedRectOf(path, transform, map);
+    return snapped ? replayRect(snapped.rect) : { path, transform };
+  }
+  const hull = hullOf(path, transform, map);
+  const below = liveHulls(ctx);
+  return hull && (!below || meetHulls(below, hull.set))
+    ? { path: hull.path, transform: IDENTITY }
+    : { path, transform };
+}
+
+function replayRect({ x0, y0, x1, y1 }: ClipBox): { path: Path; transform: GlMat3 } {
+  return { path: { kind: 'rect', x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, transform: IDENTITY };
+}
+
 /** Give every rect, hull and plane clip on the stack its stencil bit, for a
  *  draw neither the CPU cut nor the batch shader reaches. */
 function materializeClips(ctx: DrawContext): void {

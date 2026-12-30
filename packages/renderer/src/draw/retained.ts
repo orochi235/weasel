@@ -15,7 +15,7 @@ import type { RetainedDraw, RetainedPixels } from '../retain/RetainedSurfaces';
 import type { DrawContext } from './drawContext';
 import { compositeOver, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
 import type { GpuTarget } from '../gpu/types';
-import { enterGroupClip } from './clip';
+import { clipForReplay, enterGroupClip } from './clip';
 import { flushBatch } from './flushBatch';
 import { createPart } from '@weasel-js/registry';
 
@@ -112,13 +112,15 @@ export function drawRetainedGroup(
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.
       const window = key.window ?? found.window;
-      const box = contentBox(drawn, ctx.state.transform, clips, scale, ctx.drawnProgramSource);
+      const replay = ctx.clipStack.map((entry) => clipForReplay(ctx, entry.path, entry.transform, entry));
+      if (cmd.clip) replay.push(clipForReplay(ctx, cmd.clip, ctx.state.transform));
+      const box = contentBox(drawn, ctx.state.transform, replay, scale, ctx.drawnProgramSource);
       const draw = store.reserve(id, width, height, boxWithin(box, window), multisample, pans ? { box, window } : undefined);
       if (!draw) return false;
       // Staged geometry belongs to the buffer underneath.
       flushBatch(ctx);
       const sources = new RetainedSources();
-      if (draw.target) drawInto(ctx, drawn, clips, draw.target, draw, dispatch, sources);
+      if (draw.target) drawInto(ctx, drawn, replay, draw.target, draw, dispatch, sources);
       pixels = draw.commit(key, sources);
     }
   } finally {
