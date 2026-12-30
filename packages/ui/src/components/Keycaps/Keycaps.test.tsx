@@ -333,3 +333,11 @@ it.each([['⇧', 'Shift'], ['→', 'Right Arrow'], ['K', 'K']])('announces an op
   expect(getByRole('img', { name: `${name}, optional` })).toBeTruthy();
   expect(container.querySelector('kbd')?.textContent).toBe(label);
 });
+
+it('keeps a key with a modifier-shaped label in its original position', () => {
+  const keys = keyLegendsFromChord('A+B', { labels: { B: 'Alt' } });
+  const { container } = render(<KeySequence keys={keys} />);
+  const caps = [...container.querySelectorAll('kbd')];
+  expect(caps.map((cap) => cap.textContent)).toEqual(['A', 'Alt']);
+  expect(caps[1]?.dataset.kind).toBe('wide');
+});
