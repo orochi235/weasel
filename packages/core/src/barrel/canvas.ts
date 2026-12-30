@@ -225,7 +225,6 @@ export { inkBoxes } from '../canvas/inkBoxes';
 // What a package teaching the canvas a node kind, or shipping a tool for one, builds on:
 // `@weasel-js/text-tools` is one.
 export { nodeMemo, createNodeMemoScope, type NodeMemoScope } from '../core/scene/nodeMemo';
-export { PAINT_SLOT } from '../canvas/nodeShapes/memo';
 export { inkReach, strokeOutsetPerAxis } from '../canvas/nodeShapes/nodePaint';
 export { paintsPose } from '../canvas/nodeShapes/poseBox';
 export { sceneDerivedPathOf, scenePaintedPoseOf } from '../canvas/derivedPath';

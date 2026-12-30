@@ -944,7 +944,6 @@
     "PAGE_CLIP": "const",
     "PAGE_RUN": "const",
     "PAINTED_CURSOR_LAYER_ID": "const",
-    "PAINT_SLOT": "const",
     "PATH_ANCHOR_CHROME_ID": "const",
     "PATH_C": "const",
     "PATH_CMD_LENGTHS": "const",

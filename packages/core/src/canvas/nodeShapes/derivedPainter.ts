@@ -5,7 +5,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { unionBounds } from 'core/geometry/unionBounds';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { derivedPartsOf, resolvePartPaint, type DerivedPart } from 'core/scene/derivedParts';
-import { derivesPath } from './memo';
+import { derivesPath } from 'core/scene/builtInOutlines';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
 import {
@@ -105,7 +105,7 @@ function partCommand(
  * absolute and the pose is typically a zero-sized placeholder, which would
  * collapse a box-relative gradient onto a point.
  *
- * Not memoized on {@link PAINT_SLOT} on purpose: that key is `(node, pose,
+ * The path painter’s memo key is `(node, pose,
  * data)` and cannot see `ctx.derivedPath`, so it would serve one caller's
  * commands to a caller that passed a different path.
  *

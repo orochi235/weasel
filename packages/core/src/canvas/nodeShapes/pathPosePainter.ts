@@ -4,7 +4,6 @@ import type { NodeShapeEntry } from 'canvas/NodeShape';
 import { claimsPathPose } from 'core/scene/builtInOutlines';
 import { unionBounds } from 'core/geometry/unionBounds';
 import { nodeMemo } from 'core/scene/nodeMemo';
-import { PAINT_SLOT } from './memo';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
 import { strokedPosePathBounds } from './strokedBounds';
@@ -13,6 +12,8 @@ type PaintData = { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | nul
 
 const paintOf = (node: { data?: unknown }, inherited: Parameters<typeof pathPaintOf>[1]) =>
   pathPaintOf((node.data ?? {}) as PaintData, inherited);
+
+const PAINT_SLOT = 'shape:paint:path-pose';
 
 // ─── Built-in painters ─────────────────────────────────────────────────
 /** Paints a node whose pose is itself a `Path` — the shape `pathPoseDescriptor`

@@ -11988,3 +11988,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): A single derived part that inherits the node's fill also inherits its authored vertex
   colors. The part has the same anchors and order as the node's derived outline. A joined multipart outline can reverse
   contours or combine them in a union, so its authored color indices carry no per-part mapping (core.canvas.nodeShapes.painters D22).
+
+## Painter memo ownership
+
+- 2026-12-30 (scour fix 2580): Each painter owns its paint memo slot, so two registries can draw the same node with
+  different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
+  entry as their own (core.canvas.nodeShapes.painters D30).

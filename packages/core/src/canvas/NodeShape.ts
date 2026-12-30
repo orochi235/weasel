@@ -26,7 +26,7 @@ import { partsCover, partsStrokeRegions } from './nodeShapes/derivedPainter';
 import {
   dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
-import { derivesPath } from './nodeShapes/memo';
+import { derivesPath } from 'core/scene/builtInOutlines';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
@@ -135,7 +135,7 @@ export function findShapeSilhouette<TData, TPose>(
     return sil && pathThroughPoseFrame(sil.kind === 'rect' ? positiveBox(sil) : sil, pose);
   };
   // `SILHOUETTE_SLOT`'s key is (node, pose, data) and cannot see
-  // `ctx.derivedPath` — the same reason `kit:derived` skips `PAINT_SLOT`.
+  // `ctx.derivedPath` — the same reason `kit:derived` skips the paint memo.
   // Memoizing here would serve one caller's silhouette to a caller that
   // passed a different path. Only an actual path skips it: a scene-backed
   // source answers `null` for every ordinary node, and treating that as a

@@ -758,7 +758,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
       detail), and the cache keys (`contentKeys`, `geometryGeneration`, `silhouetteKey`).
     - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeOverflow`, `findShapeBounds`,
       `findShapeDrawnBounds`, `shapeCoversPoint`.
-    - Helpers for writing one: `nodeMemo` and `PAINT_SLOT`, `paintsPose`, `inkReach`, `strokedBounds`.
+    - Helpers for writing one: `nodeMemo` and `createNodeMemoScope`, `paintsPose`, `inkReach`, `strokedBounds`.
     - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies
       and marks, constraint links, and labkit's marks and lenses.
 - **Inherited paint.** A child's `'inherit'` fill or stroke (`InheritedPaint`, `inheritedPaintOf`,

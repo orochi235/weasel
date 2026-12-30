@@ -8,7 +8,6 @@ import type { RectPose } from 'core/scene/types';
 import { boundsOfPath, pathInPoseBox } from '@weasel-js/geom';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { DERIVED_PAINTER, derivedDrawnBounds } from './derivedPainter';
-import { PAINT_SLOT } from './memo';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveStroke } from '@weasel-js/paint';
 import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
@@ -17,13 +16,14 @@ import { strokedPoseBox } from './strokedBounds';
 
 type PathData = { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null; vertexColors?: number[] };
 
+const PAINT_SLOT = 'shape:paint:path';
+
 // ─── Built-in painters ─────────────────────────────────────────────────
 export const PATH_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:path',
   matches: claimsDataPath,
   // Memoized: a pure function of `(data, pose)`, and `pathInPoseBox`
-  // allocates on every call but the identity (`kind: 'rect'`) branch. See
-  // PAINT_SLOT.
+  // allocates on every call but the identity (`kind: 'rect'`) branch.
   paint: (node, pose, ctx) => ctx?.derivedPath != null
     // A pose override's path stands in for `data.path`, already where it is drawn.
     ? DERIVED_PAINTER.paint(node, pose, ctx)
