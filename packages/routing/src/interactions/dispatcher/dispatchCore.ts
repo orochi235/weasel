@@ -130,6 +130,8 @@ const KEYED = new WeakMap<Event, () => void>();
 // What gives the keys to each keyboard-on dispatcher on a surface, in the order they attached.
 const KEY_TAKERS = new WeakMap<Element, ReadonlyArray<{ take: () => void; holds?: () => boolean }>>();
 
+/** Give the keys to the first keyboard-on dispatcher attached to `surface`, as a press on it would, unless that one
+ *  already holds them. */
 export function takeSurfaceKeys(surface: Element): void {
   const first = KEY_TAKERS.get(surface)?.[0];
   if (first && !first.holds?.()) first.take();

@@ -173,6 +173,7 @@ export type RecordedDrop = RecordedEventFields & {
   type: 'drop'; clientX: number; clientY: number; items: readonly RecordedClipboardItem[];
 };
 
+/** A step of a trackpad pinch, with its position and the scale and rotation the browser reported. */
 export type RecordedPinch = RecordedEventFields & {
   type: (typeof PINCH_TYPES)[number]; clientX: number; clientY: number; scale: number; rotation: number;
 };
