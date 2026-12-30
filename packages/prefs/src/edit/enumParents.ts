@@ -7,8 +7,10 @@ import type { PrefEnum, PrefEnumGroup, PrefEnumOption, PrefLeaf } from '../index
 export type EnumMember = PrefEnumOption | PrefEnumGroup;
 /** What an enum's members are kept in. */
 export type EnumMembers = Partial<Pick<PrefEnum, 'options' | 'groups'>>;
+/** The attribute of an enum that one kind of its members is kept in. */
 export type EnumMembersAttr = keyof EnumMembers;
 
+/** Whether `attr` is an attribute that an enum keeps members in. */
 export const isEnumMembersAttr = (attr: string): attr is EnumMembersAttr => attr === 'options' || attr === 'groups';
 
 /** What became of each value `next` no longer has: the one it was renamed, or `undefined` where its member went. */
