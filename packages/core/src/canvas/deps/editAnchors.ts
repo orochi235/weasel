@@ -49,7 +49,10 @@ export interface OpsApplier {
 }
 
 /** The part of a `PathEditState` the dep reads and writes. */
-export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions'>;
+export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions' | 'getEditTarget'>
+  & Partial<Pick<PathEditState, 'getEditTarget'>>;
+
+const editTargetOf = (state: EditAnchorsStateRef): string => state.getEditTarget?.() ?? state.getStoredId();
 /** The same, with the change notice chrome reading the dep waits on. */
 export type EditAnchorsStateSource = EditAnchorsStateRef & Partial<Pick<PathEditState, 'subscribe'>>;
 
@@ -95,7 +98,7 @@ export function useEditAnchorsDepSource(
     // The path this dep's anchor writes belong to: the one it resolved on, or the one it opened since.
     let ownedId = state.getStoredId();
     const ownsEdit = (live: EditAnchorsStateRef, clearing: boolean): boolean =>
-      ownedId !== '' && live.getEditTarget() === ownedId
+      ownedId !== '' && editTargetOf(live) === ownedId
       && (clearing || live.getStoredId() !== ownedId || live.getEditingId() === ownedId);
     // Anchor selection and the marquee belong to one specific edited node, so never
     // hand them out alongside an empty id.
@@ -119,7 +122,7 @@ export function useEditAnchorsDepSource(
           );
         }
         live.setEditingId(id);
-        ownedId = live.getEditTarget();
+        ownedId = editTargetOf(live);
       },
       selectedAnchors,
       setSelectedAnchors(next: Iterable<number>) {

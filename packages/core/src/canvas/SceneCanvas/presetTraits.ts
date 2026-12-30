@@ -84,7 +84,7 @@ export function presetInsertFactories(
   if (own.length === 0) return consumer;
   const out: Record<string, Factory> = Object.fromEntries(own);
   for (const [kind, factory] of Object.entries(consumer ?? {})) if (factory) setOwn(out, kind, factory);
-  return out;
+  return out as InsertNodeFactories;
 }
 
 const asInstall = (s: NodeShapeEntry<never, never> | PresetNodeShape): PresetNodeShape =>
