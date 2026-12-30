@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { checkPipeline } from './check';
 import { nextClusterId } from './clusterEdit';
 import {
-  addStage, addWire, canWire, ensureWireIds, moveStages, nextStageId, nextWireId,
+  addStage, addWire, canWire, ensureWireIds, inputFed, moveStages, nextStageId, nextWireId,
   reconnectWire, removeStages, removeWires, setLaneOrder, setParam, setWireRoute,
 } from './edit';
 import { nodeGraph } from './nodeGraph';
 import { stageFromType, type EffectStageType } from './stageTypes';
+import { SKIP, w } from './skipFixture';
 import type { EffectDoc, EffectPipeline } from './types';
 
 const src: EffectStageType = { type: 'src', title: 'Source', kind: 'source', outputs: [{ id: 'out', type: 'image' }] };
@@ -210,4 +211,13 @@ it('reserves prefixes of scene child ids when minting stage and wire ids', () =>
   expect(nextStageId(bare.pipeline, 'w1')).toBe('w1-2');
   expect(nextWireId(bare.pipeline)).toBe('w2');
   expect(ensureWireIds(bare).pipeline.wires[0]?.id).toBe('w2');
+});
+
+it('accepts an exclusive branch rejoin but refuses an unrelated second feed', () => {
+  const skip = SKIP.wires[2]!;
+  const kept = SKIP.wires.filter((wire) => wire !== skip);
+  expect(inputFed(SKIP, kept, skip.from, skip.to)).toBe(false);
+  expect(inputFed(SKIP, SKIP.wires, skip.from, skip.to)).toBe(true);
+  const unrelated = w(['src', 'out'], ['mix', 'in']);
+  expect(inputFed(SKIP, kept, unrelated.from, unrelated.to)).toBe(true);
 });

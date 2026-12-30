@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diagramScene } from '../fromData';
 import { outlinePolyline } from '../onOutline';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, type BranchChoice, type BranchNode } from './symbols';
+import { editorScene } from './editorMapping';
 import type { EffectPipeline, EffectStage } from './types';
 
 const P: EffectPipeline = { stages: [], wires: [], types: { bool: { control: true } } };
@@ -112,7 +113,7 @@ describe('more branch symbols', () => {
     expect(at(plain, 'yes').v).toBeLessThan(at(plain, 'no').v);
   });
 
-  it('draws a fork as a dot every exit leaves from, with nothing written inside it', () => {
+  it('draws a chart fork as a dot every exit leaves from, with nothing written inside it', () => {
     const node = branchNode(yesNo, P, 'fork');
     expect(node.lines).toEqual([]);
     expect(at(node, 'yes')).toEqual(at(node, 'no'));
@@ -147,4 +148,19 @@ describe('more branch symbols', () => {
     const names: BranchChoice[] = [...NEW];
     expect(Object.keys(BRANCH_SYMBOLS)).toEqual(expect.arrayContaining(names));
   });
+});
+
+it('separates the exits of an editor fork in every look', () => {
+  for (const look of ['rack', 'lanes', 'nodeGraph'] as const) {
+    const built = editorScene({ places: {}, pipeline: { ...P, stages: [yesNo] } }, look, { branch: 'fork' });
+    const fork = built.data.nodes.find((n) => n.id === yesNo.id)!;
+    expect(at(fork, 'yes')).not.toEqual(at(fork, 'no'));
+  }
+});
+
+it.each(['right', 'down'] as const)('separates step cut labels when drawn %s', (direction) => {
+  const node = branchNode({ ...bands, split: { input: 'x', at: [-1000.5, 2000.5] } }, P, 'step', { direction });
+  const along = direction === 'right' ? (node.width ?? 0) : (node.height ?? 0);
+  const spacing = 0.8 * along / 3;
+  expect(spacing).toBeGreaterThanOrEqual(direction === 'right' ? 39 : 12);
 });

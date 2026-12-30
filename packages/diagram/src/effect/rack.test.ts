@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { diagramScene } from '../fromData';
+import { diagramEdgeOf } from '../edgeTrait';
+import { diagramScene, edgeIdOf } from '../fromData';
 import { slotsAlong } from '../reorder';
 import { PROBLEM_COLOR } from './draw';
 import { mainChain, skipDecisions } from './mainChain';
@@ -405,4 +406,27 @@ describe('rack collapse', () => {
     expect(drawn.data.edges.filter((e) => e.from === 'src' && e.to === 'mix' && e.toPort === 'in')).toHaveLength(2);
     expect(() => diagramScene(drawn.data, drawn.scene)).not.toThrow();
   });
+});
+
+it.each([
+  ['right', 'above'], ['right', 'below'], ['down', 'above'], ['down', 'below'],
+] as const)('routes a main-input shortcut around a stage when flowing %s with side %s', (direction, side) => {
+  const stages = [
+    io('a'), io('b', { params: Array.from({ length: 8 }, (_, i) => ({ label: `param ${i}`, value: '1' })) }),
+    io('c', { inputs: [{ id: 'in', type: 'image', many: true }] }),
+  ];
+  const pipeline = { stages, wires: [w(['a', 'out'], ['b', 'in']), w(['b', 'out'], ['c', 'in']), w(['a', 'out'], ['c', 'in'])] };
+  const { data, scene } = rack(pipeline, { direction, side });
+  const shortcut = data.edges.find((e) => e.from === 'a' && e.to === 'c')!;
+  const specs = diagramScene(data, scene);
+  const box = specs.find((s) => s.id === 'b')!.pose;
+  const path = diagramEdgeOf(specs.find((s) => s.id === edgeIdOf(shortcut))!)!.waypoints;
+  expect(path).toHaveLength(2);
+  const start = direction === 'right' ? box.y : box.x;
+  const end = start + (direction === 'right' ? box.height : box.width);
+  for (const point of path ?? []) {
+    const cross = direction === 'right' ? point.y : point.x;
+    if (side === 'above') expect(cross).toBeGreaterThan(end);
+    else expect(cross).toBeLessThan(start);
+  }
 });

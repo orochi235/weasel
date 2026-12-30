@@ -4,11 +4,13 @@ import type { EditorScene } from './editorMapping';
 import { useEditorPicks } from './editorPicks';
 
 const built = {
-  data: { edges: [{ id: 'w1', from: 's1', to: 's2' }] },
+  color: () => '#000',
+  scene: {},
+  data: { nodes: [], edges: [{ id: 'w1', from: 's1', to: 's2' }] },
   stageOf: (id: string) => (id === 's1' ? id : undefined),
   clusterOf: () => undefined,
   wireOf: (id: string) => (id === 'w1' ? id : undefined),
-} as EditorScene;
+} satisfies EditorScene;
 
 describe('useEditorPicks', () => {
   it('forgets a picked wire once a controlled selection shows a stage', () => {
