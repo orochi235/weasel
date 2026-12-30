@@ -28,6 +28,16 @@ describe('placedPaintThrough', () => {
     }
   });
 
+  it('preserves linear gradient samples under a mild shear', () => {
+    const linear: Paint = {
+      kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops, units: 'local',
+    };
+    const moved = placedPaintThrough(linear, [1, 0, 0.0001, 1, 0, 0]);
+    if (moved.kind !== 'linear-gradient') throw new Error('expected a linear gradient');
+    const { x, y } = moved.to;
+    expect((1.25 * x + 10000 * y) / (x * x + y * y)).toBeCloseTo(0.25, 12);
+  });
+
   it.each<[string, Affine, number]>([
     ['a quarter turn', [0, 1, -1, 0, 0, 0], 135],
     ['a horizontal mirror', [-1, 0, 0, 1, 0, 0], 135],
