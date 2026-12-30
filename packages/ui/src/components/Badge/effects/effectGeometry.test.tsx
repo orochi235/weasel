@@ -287,8 +287,9 @@ describe('rivets', () => {
     }
   });
 
-  it('passes a tangent vertex to reach the diagonal entry', () => {
+  it.each([false, true])('passes a diagonal touch to reach the entry (edge: %o)', (edge) => {
     const vertices: [number, number][] = [[15, 15], [10, 5], [90, 5], [90, 90], [50, 90], [50, 30], [30, 10]];
+    if (edge) vertices.push([18, 18]);
     const found = rivetCenters(draw(Rivets, {}, 100, 100, polygonSampler(vertices, 100, 100)));
     expect(found[0][0]).toBeCloseTo(57);
     expect(found[0][1]).toBeCloseTo(57);

@@ -36,16 +36,20 @@ function cornerEntry(sampler: BaseSampler, boxW: number, boxH: number, cx: numbe
   let best: number | null = null;
   let behind = 0;
   let last = pts[first];
-  let onLine: number | undefined;
+  let onLine: { min: number; max: number } | undefined;
   for (let i = 1; i <= pts.length; i++) {
     const point = pts[(first + i) % pts.length];
     if (!offLine(point.side)) {
-      onLine ??= point.along;
+      onLine = onLine === undefined ? { min: point.along, max: point.along } : {
+        min: Math.min(onLine.min, point.along),
+        max: Math.max(onLine.max, point.along),
+      };
       continue;
     }
     if (Math.sign(last.side) !== Math.sign(point.side)) {
       const t = last.side / (last.side - point.side);
-      const crossing = onLine ?? lerp(last.along, point.along, t);
+      const crossing = onLine === undefined ? lerp(last.along, point.along, t)
+        : last.side > 0 ? onLine.max : onLine.min;
       if (crossing < -3 * BREAK_SIDE) behind++;
       else if (best === null || crossing < best) best = Math.max(0, crossing);
     }
