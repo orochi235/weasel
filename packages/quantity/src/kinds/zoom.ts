@@ -1,4 +1,4 @@
-import { signed, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
+import { signed, spokenMultiplier, type DisplayKind, type Part } from '../kind';
 import { parseNumberIn, unsignedZero } from '../number';
 import { roundToPlaces } from '../places';
 import { percentKind, type PercentDisplay } from './proportion';
@@ -48,7 +48,7 @@ export const zoomKind: DisplayKind<ZoomDisplay> = {
   speak: (value, _d, ctx) => {
     if (!Number.isFinite(value)) return String(value);
     if (zoomAsPercent(value)) return percentKind.speak!(value, ZOOM_PERCENT, ctx);
-    return spokenSign(`${textOf(zoomMultiplier(value, ctx.locale).slice(0, 1))} times`, ctx.locale);
+    return spokenMultiplier(zoomMultiplier(value, ctx.locale)[0]!.value, ctx.locale);
   },
   parse: (text, _d, ctx) => {
     const t = text.trim();

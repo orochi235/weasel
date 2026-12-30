@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { retag, withInfinity, type Tagged } from './quantity';
+import { retag, withInfinity, type InfinityText, type Tagged } from './quantity';
 
 describe('retag', () => {
   it('widens a literal value to number, keeping the shape and the other fields', () => {
@@ -27,6 +27,17 @@ describe('retag', () => {
   });
 });
 
+it('keeps a unit and display supplied by prototype getters when retagging', () => {
+  const display = { kind: 'unit' };
+  class Measured {
+    value = 1;
+    get unit() { return 'mm'; }
+    get display() { return display; }
+  }
+  expect(retag(new Measured(), 2)).toStrictEqual({ value: 2, unit: 'mm', display });
+  expect(retag({ value: 1 }, 2)).toStrictEqual({ value: 2 });
+});
+
 describe('withInfinity', () => {
   it('widens a literal word to any word, and keeps a display that takes any', () => {
     const display = { kind: 'duration', infinity: 'never' } as const;
@@ -35,7 +46,22 @@ describe('withInfinity', () => {
     const never: 'never' = shown.infinity;
     const kind: 'duration' = shown.kind;
     expect([never, kind]).toEqual(['unlimited', 'duration']);
-    const plain: { kind: string; infinity?: string } = withInfinity({ kind: 'decimal' }, 'none');
-    expect(plain.infinity).toBe('none');
+    const plain = withInfinity({ kind: 'decimal' }, 'none');
+    const word: InfinityText = plain.infinity;
+    expect(word).toBe('none');
   });
+});
+
+it('replaces the word on every member of a display union', () => {
+  function replace(display: { kind: 'decimal'; infinity: 'never' } | { kind: 'integer' }) {
+    const shown = withInfinity(display, 'unlimited');
+    if (shown.kind === 'decimal') {
+      // @ts-expect-error The old literal cannot describe the replacement.
+      const old: 'never' = shown.infinity;
+      return old;
+    }
+    return shown.infinity;
+  }
+  expect(replace({ kind: 'decimal', infinity: 'never' })).toBe('unlimited');
+  expect(replace({ kind: 'integer' })).toBe('unlimited');
 });
