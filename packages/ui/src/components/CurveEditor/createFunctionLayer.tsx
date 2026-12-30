@@ -55,7 +55,6 @@ function dragAnchor(
   return {
     onMove(state, model, _e, ctx) {
       const options = live();
-      if (options.interactive === false) return state;
       const i = target.find(state.points);
       if (i === null) return state.activeIndex === null ? state : { ...state, activeIndex: null };
       const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, options === cfg ? rules : anchorRulesFor(options));
@@ -184,6 +183,7 @@ export function buildFunctionLayer(
 
   return {
     id,
+    interactive,
     render,
     hitTest,
     onPointerDown,

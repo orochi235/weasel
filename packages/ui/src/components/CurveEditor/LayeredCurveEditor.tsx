@@ -116,7 +116,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     return view ? watchMenuKeys(view) : undefined;
   }, []);
 
-  const { track, report, begin, settle, committing, arrived, undo, redo } = useLayerHistory(layers);
+  const { track, report, begin, settle, committing, arrived: recordArrival, undo, redo } = useLayerHistory(layers);
 
   // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
   const records = historyEnabled && !hold.refuses;
@@ -137,6 +137,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     ctxFor: makeCtx,
   });
   useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
+  const arrived = useCallback((entry: LayerEntry, prev: unknown) => {
+    recordArrival(entry, prev);
+    if (entry.layer.interactive === false) cancel(entry);
+  }, [recordArrival, cancel]);
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
   useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, presses, cancel]);

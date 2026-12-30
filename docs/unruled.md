@@ -8488,7 +8488,8 @@ Calls the lanes made without a ruling:
   A pointer context menu goes to the topmost layer that hits the pointer.
 
 - 2026-12-22 (the fixer's call): A drag on a built-in curve layer uses the current interaction options on each
-  move. A function layer that becomes noninteractive stops applying movement while the pointer is held.
+  move. A function layer that becomes noninteractive cancels the active edit and restores its starting state.
+  Freezing movement and committing on release would save a draft after the layer stopped accepting edits.
 ## Audit scour fix 946 (2026-12-22)
 
 - 2026-12-22 (the fixer's call): the DOM ItemList adapter accepts an explicit empty message size inside its padding,
