@@ -1,3 +1,6 @@
+import { faceGeneration } from '@weasel-js/font';
+import { textEngineGeneration } from '@weasel-js/text';
+import { refreshTextForLayout } from './textLayout';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
@@ -198,6 +201,7 @@ function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, a
     case 'path':
       return raw(cmd.fill?.paint) || raw(cmd.stroke?.paint) || markerReadsRawPosition(cmd.stroke, lookup, anyPosition);
     case 'text':
+      refreshTextForLayout(cmd);
       return cmd.runs.some((run) => raw(run.fill?.paint) || raw(run.stroke?.paint));
     case 'text-layer':
       return cmd.texts.some((text) => commandPaintReadsRawPosition(text, lookup, anyPosition));
@@ -207,7 +211,10 @@ function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, a
 }
 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
-interface FragmentMemo { holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number }
+interface FragmentMemo {
+  holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number;
+  faces: number; engine: number;
+}
 
 type FragmentMemos = WeakMap<readonly DrawCommand[], FragmentMemo>;
 
@@ -228,15 +235,16 @@ export function holdsRawFragShader(
   const kinds = paintDrawKindRegistry.getVersion();
   const markers = markerGeneration();
   const refill = latestTextRefillIn(cmds);
+  const faces = faceGeneration(), engine = textEngineGeneration();
   const known = memo.get(cmds);
   if (known?.version === version && known.epoch === epoch && known.kinds === kinds
-      && known.markers === markers && known.refill === refill) return known.holds;
+      && known.markers === markers && known.refill === refill && known.faces === faces && known.engine === engine) return known.holds;
   const holds = cmds.some((cmd) => {
     if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch, anyPosition);
     if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id), undefined, anyPosition);
     return commandPaintReadsRawPosition(cmd, lookup, anyPosition);
   });
-  memo.set(cmds, { holds, version, epoch, kinds, markers, refill });
+  memo.set(cmds, { holds, version, epoch, kinds, markers, refill, faces, engine });
   return holds;
 }
 

@@ -16,6 +16,12 @@ const opts: LayoutRunsOptions = {
 };
 const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
 
+/** Refresh the resolved runs before a caller reads their paints or lays them out. */
+export function refreshTextForLayout(cmd: TextDrawCommand): void {
+  refreshRuns(cmd.runs);
+  if (textPaintsStale(cmd.runs)) refreshTextPaints(cmd.runs, () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
+}
+
 /**
  * `cmd` laid out as the renderer draws it, and where its layout's top-left
  * lands: its position plus the `verticalAlign` shift. The layout is the cached
@@ -31,8 +37,7 @@ const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
  * layout across asynchronous work, and copy the result fields first.
  */
 export function laidOutText(cmd: TextDrawCommand, use: 'read' | 'keep' = 'read'): Readonly<LaidOutText> {
-  refreshRuns(cmd.runs);
-  if (textPaintsStale(cmd.runs)) refreshTextPaints(cmd.runs, () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
+  refreshTextForLayout(cmd);
   const laid = cachedLayoutRuns(cmd.runs, layoutOptsOf(cmd), use);
   // Applied at upload time, not baked in: a cached layout that absorbed either
   // offset would gain another one every frame and slide off the page.
