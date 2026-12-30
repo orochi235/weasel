@@ -376,3 +376,15 @@ it('omits a copy that returns an empty box without writing coordinates', () => {
   expect(Array.from(tree.reachOf('g')!)).toEqual([100, 100, 110, 110]);
   expect(tree.childrenMeeting(null, ['g'], { wanted: 1, regions: [{ box: [0, 0, 10, 10] }] })).toEqual([]);
 });
+
+it('filters contained children by their reach tags and whether they paint', () => {
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  source.childrenOf = (id) => id === null ? ['g', 'c', 'empty'] : [];
+  source.parentOf = () => null;
+  source.tagsOf = (id) => id === 'c' ? 2 : 1;
+  const ownBox = source.ownBox;
+  source.ownBox = (id, out, at) => id === 'empty' ? BOX_NONE : ownBox(id, out, at);
+  const tree = createReachTree(source);
+  tree.ensure();
+  expect(tree.childrenMeeting(null, ['g', 'c', 'empty'], { wanted: 1, regions: [{ box: [-1, -1, 20, 20] }] })).toEqual(['g']);
+});

@@ -235,8 +235,13 @@ class Tree implements ReachTree {
     if (rec === undefined || children.length === 0) return children;
     const { slab } = boxes;
     const { data, dim } = slab;
-    // A container wholly in view: every child that paints a wanted tag meets, and the walk culls the rest by node.
-    if (boxWithin(rec.reach, rec.reachTags, data, slab.reachAt(rec), dim, q)) return children;
+    if (boxWithin(rec.reach, rec.reachTags, data, slab.reachAt(rec), dim, q)
+      && sameIds(children, this.source.childrenOf(parent))) {
+      return children.filter((id) => {
+        const child = boxes.recs.get(id);
+        return child === undefined || (child.reach !== BOX_NONE && (child.reachTags & q.wanted) !== 0);
+      });
+    }
     // The index answers for the source's children; for any other list, each child is asked alone.
     if (rec.wide === null || !sameIds(children, this.source.childrenOf(parent))) {
       return children.filter((id) => {
