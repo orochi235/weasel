@@ -91,7 +91,6 @@ let defaultIdCounter = 0;
 const defaultGenerateId = (): NodeId =>
   asNodeId(`n${(defaultIdCounter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
 
-
 /** Build a scene outside React from a flat list of items: one layer named
  *  `'default'`, each item added as a leaf with `pose === data === item`. */
 export function createScene<TItem extends { id: string }>(
@@ -310,7 +309,7 @@ function buildScene<TData, TLayer extends string, TPose>(
   registerLockGuard(scene, locks);
   registerOwnFrame(scene, layoutFrame as never);
 
-  if (options.quantize) recording.passes.setTerminal(quantizePass(scene, options.quantize));
+  if (options.quantize) recording.setTerminalPass(quantizePass(scene, options.quantize));
   const initial = initialNodes(registry, scene);
   if (initial) {
     const specs = quantizedSpecs(assignConstructionIds(initial, generateId), options.quantize, initialDoc, scene.layers);

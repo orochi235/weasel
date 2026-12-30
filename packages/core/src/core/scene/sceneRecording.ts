@@ -9,7 +9,7 @@ import type { OpRegistry } from 'core/ops/registry';
 import { createAppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import type { EditMode } from './editMode';
-import { createEditPasses } from './editPass';
+import { createEditPasses, type EditPasses } from './editPass';
 import { createSceneHistory, type SceneHistoryMethods } from './historyFacade';
 import type { Notifier } from './notifier';
 import type { OpMemoryEnv } from './opMemory';
@@ -58,6 +58,7 @@ export interface SceneRecordingEnv {
 export interface SceneRecording {
   ops: Pick<OpTable, 'register' | 'run'>;
   recorder: Recorder;
+  setTerminalPass: EditPasses['setTerminal'];
   /** Empty the undo stacks, telling history's subscribers, and forget the ids a restored history named. */
   clearHistory(): void;
   /** Forget what the node lineage knows of the document being replaced. */
@@ -256,6 +257,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   return {
     ops,
     recorder,
+    setTerminalPass: passes.setTerminal,
     clearHistory: clear, forgetLineage: lineage.forget, namesNode,
     journalOpen: () => history.openJournals().length > 0,
     methods: {
