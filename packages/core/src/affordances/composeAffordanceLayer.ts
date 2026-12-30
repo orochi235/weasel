@@ -7,6 +7,7 @@ import { worldToScreen } from 'core/viewport/viewTransform';
 import { isRigid, pxExtentIn, targetCorners } from 'core/geometry/targetFrame';
 import type { DebugSink } from '../debug/types';
 import { boundsOfPath, polygonFromPoints, transformPath, type Path, type Rect } from '@weasel-js/geom';
+import { affordanceClaim } from './claim';
 import { annulusCommands } from './annulusPaint';
 import {
   angleOf,
@@ -88,14 +89,12 @@ export function composeAffordanceLayer(
       );
       if (!hit) return null;
       const { cursor } = hit;
-      const { hitKind, strength, claimedKinds } = hit.region;
+      const { hitKind } = hit.region;
       return {
         ...hit.binding,
         ...(hitKind !== undefined ? { kind: hitKind } : {}),
         ...(cursor !== undefined ? { cursor } : {}),
-        ...(strength === 'exclusive'
-          ? { strength, ...(claimedKinds === undefined ? {} : { claimedKinds }) }
-          : strength === undefined ? {} : { strength }),
+        ...affordanceClaim(hit.region),
       };
     },
   };

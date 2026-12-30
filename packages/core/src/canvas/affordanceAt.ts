@@ -9,6 +9,7 @@ import type { ChromeState } from 'core/selection/chromeState';
 import type { EditAnchorsDep } from 'interactions/actions/depSchema';
 import type { View } from 'core/viewport/view';
 import type { AffordanceHit, WorldPoint } from '@weasel-js/routing';
+import { affordanceClaim } from 'affordances/claim';
 import type { Affordance, CommonAffordanceScratch, LayerHit } from 'affordances/types';
 import { hitAffordanceRegions, type AffordanceRegionHit } from 'affordances/hitAffordanceRegions';
 import type { SelectionChrome } from './selectionChrome';
@@ -162,7 +163,7 @@ function toAffordanceHit(hit: AffordanceRegionHit): AffordanceHit {
   return {
     kind: hit.region.hitKind ?? `${hit.affordanceId}:${hit.regionId}`,
     owner: hit.affordanceId,
-    strength: 'shared',
+    ...affordanceClaim(hit.region),
     ...(scratch.targetId !== undefined ? { targetIds: [scratch.targetId] } : {}),
     ...(scratch.anchor !== undefined ? { anchor: scratch.anchor } : {}),
     ...(scratch.fixedPoint !== undefined ? { fixedPoint: scratch.fixedPoint } : {}),
@@ -211,9 +212,7 @@ export function layerAffordance(layerId: string, claim: LayerHit): AffordanceHit
   return {
     kind: claim.kind ?? `layer:${layerId}`,
     owner: layerId,
-    ...(claim.strength === 'exclusive'
-      ? { strength: claim.strength, ...(claim.claimedKinds === undefined ? {} : { claimedKinds: claim.claimedKinds }) }
-      : { strength: 'shared' as const }),
+    ...affordanceClaim(claim),
     ...(claim.floats ? { floats: true } : {}),
     ...(claim.cursor !== undefined ? { cursor: claim.cursor } : {}),
     ...(claim.initialScratch !== undefined ? { payload: claim.initialScratch } : {}),
