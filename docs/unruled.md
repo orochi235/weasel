@@ -633,24 +633,29 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with
   its clipboard's string flavors and files copied during the event, heard on the window in the capture phase. A paste
-  into an editable field or a modal is left out, as the paste channel leaves it, and one whose default no binding
-  prevented by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
+  into an editable field or a modal is left out, as the paste channel leaves it, and one the dispatcher did not
+  mark as taken by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
   use. Replay sends it as a bubbling, cancelable `ClipboardEvent` with a `DataTransfer` of those items. A recording
   holds a pasted file as the `Blob` in memory; `serializeRecording` writes its bytes as base64 and
-  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. OS drops stay out
+  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. A drop taken by the canvas is recorded with its position,
+  modifiers, and transfer data, and is replayed as a drop. Earlier versions refuse recordings with drops
   (`apps.guide-stoat.src.steps.part4_2` D18).
 
 ## Audit scour fix 1979 (2026-12-26): replay holds live input
 
-- 2026-12-26 (the ruling's direction, scour fix 1979): `replayRecording` holds live input off its canvas from before
-  `beforeFirstEvent` until its last cancel and release, rather than letting a live press stop the replay: pointer,
-  wheel, menu, drop and pinch events aimed at the canvas, a move anywhere of a pointer the replay holds, a paste the
-  canvas's dispatcher would take, and every key but one a focused control, a menu or a field owns. It tells its own
-  events apart by dispatching them inside a flag, not by `isTrusted`, so synthetic test input is held too. It starts by
-  dispatching a `blur` at the canvas's window, which ends a live gesture or key held as Replay was pressed, before the
-  baseline loads. A live release off the canvas still reaches the page, so a click on a Stop button works mid-drag, and
-  the dispatcher's window-capture modifier listeners, added before the hold, still hear a live modifier key
-  (`apps.guide-stoat.src.steps.part4_2` D13).
+- 2026-12-26 (the ruling's direction, scour fix 1979, updated 2026-12-30): `replayRecording` holds live input off
+  its canvas from before `beforeFirstEvent` until its last cancel and release. Starting playback ends the surface's
+  live input locally. While held, its dispatcher accepts only input marked for it, and playback takes the keys
+  for that surface before dispatching a key or paste. Window capture holds live pointer input aimed at the canvas
+  and page-owned keys and pastes. Field shortcuts, focused controls, menus, and modals keep their own input. The
+  rest of the page still receives blur and off-canvas pointer releases, so a Stop button works mid-drag. A second
+  replay on the same surface rejects while the first is active (replay D83, D93, D102, D103, D105).
+
+- 2026-12-30 (scour fix 2566): each replay assigns its own pointer IDs to recorded pointers, including default and
+  inherited IDs, releases, and pointer context menus. Keyboard context menus keep their non-pointer identities.
+  Progress callbacks still see the original IDs. Replay marks its events with their destination surface so simultaneous
+  replays can deliver input while live input is held (replay D74, D78).
+
 ## Audit scour fix 1978 (2026-12-26): guide-stoat's sound example
 
 - 2026-12-26 (the ruling's direction, scour fix 1978): step 44's Booked log and the lab's readout show a pattern step
@@ -11966,3 +11971,14 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2564): layout treats ascent or descent supplied alone as an absent
   pair. Outline faces use their ascender in that case, and atlas faces use their base. Mixing one reported metric
   with a default would give the two tiers different interpretations of the same record.
+
+## Audit scour fix 2566 (2026-12-30): replay timing
+
+- Realtime replay stamps input at its recorded deadline, capped at the dispatch clock. Flush replay uses wall-clock
+  deadlines during a touch or pen hold, including when animation frames are suspended.
+
+- Pointer entry, exit, and the last canvas position before a recorded keydown are kept in every profile. Earlier
+  replay versions refuse recordings containing a pointer entry.
+
+- WebKit pinch recordings keep the gesture stream and omit the ctrl-wheel copies that routing suppressed during
+  capture. Replay ends a pinch still in progress at teardown. Earlier versions refuse files with pinch events.

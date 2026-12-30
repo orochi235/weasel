@@ -1,6 +1,6 @@
 # @weasel-js/replay
 
-Records the DOM input a surface receives (pointer, wheel, key and paste events) into a file, with a baseline
+Records the DOM input a surface receives (pointer, wheel, keyboard, clipboard, drop, and WebKit pinch events) into a file, with a baseline
 of the scene and camera to restore first, and replays the file by dispatching the same events again.
 It records input, not scene edits: core's op recorder is a different thing.
 
@@ -39,8 +39,9 @@ release a second button mid-drag, which the browser reports as moves and every p
 | `events-only` | no others |
 
 A paste is heard on the window too, and kept with its clipboard's string flavors and files, copied while the event
-runs, when a binding took it (its default prevented once its dispatch ends); one into an editable field or a modal
-is left out. Replay sends it again as a paste carrying the same clipboard.
+runs, when a binding took it (as marked by the dispatcher); one into an editable field or a modal
+is left out. Replay sends it again as a paste carrying the same clipboard. Canvas drops carry their position and transfer data,
+and WebKit pinches carry their focal point, scale, and rotation. Earlier replay versions reject their new event types.
 
 `replayRecording` runs at recorded pace (`realtime`) or one event a frame (`flush`), and stops when
 its `signal` aborts. While it plays, live input aimed at the canvas is held off it, apart from keys a focused

@@ -1,4 +1,4 @@
-import { pastDragThreshold } from '@weasel-js/gestures';
+import { pastDragThreshold, replayedInputSurface } from '@weasel-js/gestures';
 import { openPointerSession } from '../pointerSession';
 import { offerEscape } from '../pointerSession/escapeTakers';
 
@@ -85,7 +85,7 @@ export function startThresholdDrag(
     if (!activated || !session.active) return false;
     session.cancel();
     return true;
-  });
+  }, replayedInputSurface(e.nativeEvent));
 
   // Below the threshold a release nobody saw is no click: where it came is unknown.
   const session = openPointerSession(origin, e, {

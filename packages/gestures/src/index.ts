@@ -139,7 +139,7 @@ export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';
 export type { ShortcutInput, FormatShortcutOptions, ShortcutLeaderStep, ShortcutParts } from './ui/formatShortcut';
 export { clientScaleOf, shownLayoutOf } from './ui/clientScale';
-export { composedParentOf, isElement, isNode } from './ui/domNode';
+export { composedParentOf, documentOf, isElement, isNode } from './ui/domNode';
 export { containsComposed, flatParentOf } from './ui/composedTree';
 export { inModalOver } from './ui/modal';
 export { IDENTITY_LINEAR, accumulatedTransformOf, composeLinear, elementTransformOf } from './ui/elementTransform';
@@ -187,6 +187,8 @@ export { onPointerEnd } from './ui/pointerEnd';
 export { isMissedRelease, reportsButtons } from './ui/missedRelease';
 export { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from './ui/nativeMenus';
 export type { ClientPoint, NativeMenus } from './ui/nativeMenus';
-export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, menuOwnsKeys, textOwnsChord } from './ui/keyOwner';
+export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, keyOwner, menuOwnsKeys, textOwnsChord } from './ui/keyOwner';
 
 export { eventTaken, takeEvent } from './ui/eventTaken';
+
+export { markReplayedInput, replayedInputSurface } from './ui/replayedInput';
