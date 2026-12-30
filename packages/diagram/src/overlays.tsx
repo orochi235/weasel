@@ -107,7 +107,7 @@ export function useOverlayPlacement(
     const canvas = canvasRef.current;
     if (canvas == null) return;
     const stop = canvas.subscribeFrame(placeAll);
-    const unwatch = watchResize(elements.current.values(), placeAll);
+    const unwatch = watchResize(elements.current.values(), placeAll, { box: 'border-box' });
     return () => {
       stop();
       unwatch();
