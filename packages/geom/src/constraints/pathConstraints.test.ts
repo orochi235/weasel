@@ -474,3 +474,18 @@ it.each([2, 3])('keeps a constraint on an implicit subpath start when moving anc
   const result = constrainPathEdit(path, edit.path, constraints, edit.origins);
   expect(result.constraints).toEqual(constraints);
 });
+
+it('preserves a tangent handle when a solve closes a cubic with coincident controls', () => {
+  const path = pathFromD('M0 0 C3 5 7 5 10 0 C10 0 0 0 0 0 Z M20 0 L30 0') as PolygonPath;
+  const constraints: PathConstraint[] = [{ kind: 'tangent', anchor: 0 }, { kind: 'fixed', anchor: 1 }];
+  const points = pathAnchorPoints(path);
+  const result = solvePathConstraints(path, constraints, { reference: [undefined, { x: 0, y: 0 }] });
+  expect(result.converged).toBe(true);
+  expect(unsatisfiedPathConstraints([result.path], constraints)).toEqual([]);
+  expect(pathAnchorPoints(result.path)[0].inHandle).toEqual({ x: 0, y: 0 });
+  expect(pathAnchorPoints(result.path).slice(2)).toEqual(points.slice(2));
+  const tracked = editAnchorSetTracked(path, (set) => translateAnchorBy(set, 1, -10, 0))!;
+  expect(tracked.origins).toHaveLength(tracked.path.coords.length / 2);
+  expect(anchorsBefore(path, tracked.path, tracked.origins)).toEqual([0, 1, 2, 3]);
+  expect(pathAnchorPoints(tracked.path)[0].inHandle).toEqual({ x: 0, y: 0 });
+});

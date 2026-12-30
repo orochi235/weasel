@@ -11830,3 +11830,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): `withAnchorPoints` throws a RangeError when an open endpoint
   receives a handle on a side with no segment. A lone open anchor has two unused sides (D100).
+
+- 2026-12-30 (the ruling's direction): A closing curve whose endpoints and authored controls all store
+  at the seam uses a quadratic command to keep the handles. The coincident cubic marker continues to
+  read as a straight closing edge (D101).

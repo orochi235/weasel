@@ -81,7 +81,7 @@ export function anchorPointIndices(path: PolygonPath): number[] {
 
 /** For each point `anchorsToPath` writes for `set`, the closing edges it `spelled` out as curves: the flat index of
  *  the anchor it belongs to, times 3, plus 0 for the anchor's own point, 1 for its in handle, and 2 for its out handle. */
-function writtenFrom(set: AnchorSet, spelled: readonly boolean[]): Float32Array | Float64Array {
+function writtenFrom(set: AnchorSet, encoding: ReturnType<typeof writeAnchors>['encoding']): Float32Array | Float64Array {
   let flat = 0;
   const coded = set.anchors.map((sub) => sub.map((a) => {
     const k = 3 * flat++;
@@ -91,7 +91,7 @@ function writtenFrom(set: AnchorSet, spelled: readonly boolean[]): Float32Array 
       ...(a.outHandle ? { outHandle: at(k + 2) } : {}),
     };
   }));
-  return worldCoords(writeAnchors(coded, set.closed, undefined, spelled).path);
+  return worldCoords(writeAnchors(coded, set.closed, undefined, encoding).path);
 }
 
 /** The nearest anchor of `sub` from `i`, stepping by `step`, that the path before the edit
@@ -231,7 +231,7 @@ export function writeTrackedAnchors(
   set.anchors.reduce((first, sub) => { firsts.add(first); return first + sub.length; }, 0);
   const written = new Set<number>();
   const out = writeAnchors(set.anchors, set.closed, path);
-  const origins = Array.from(writtenFrom(set, out.spelled).filter((_, i) => i % 2 === 0), (code) => {
+  const origins = Array.from(writtenFrom(set, out.encoding).filter((_, i) => i % 2 === 0), (code) => {
     const anchor = Math.floor(code / 3);
     if (code % 3 === 0) {
       // An anchor's point written a second time ends its subpath's closing curve.

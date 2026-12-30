@@ -87,7 +87,7 @@ export function readCubicContours(path: Path, opts: CubicContoursOptions & { kee
       const at = (offset: number) => ({ x: coords[ci + offset]!, y: coords[ci + offset + 1]! });
       const end = at(cmd === PATH_C ? 4 : 2);
       if (end.x === sx && end.y === sy
-        && isSpelledClosingEdge({ x: px, y: py }, end, at(0), at(cmd === PATH_C ? 2 : 0))) return;
+        && isSpelledClosingEdge({ x: px, y: py }, end, at(0), at(cmd === PATH_C ? 2 : 0), cmd)) return;
     }
     switch (cmd) {
       case PATH_M:

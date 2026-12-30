@@ -4,7 +4,7 @@
 
 import { forEachSegment, PATH_C, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
-import type { PenAnchor } from './anchors';
+import { isSpelledClosingEdge, type PenAnchor } from './anchors';
 import { PathBuilder } from './builder';
 import { flatAnchorIndices } from './cornerCarry';
 import { compactCorners, withoutCorners, type CornerSpec } from './cornerSpec';
@@ -34,25 +34,31 @@ export function anchorsToPath(
  * on its first after the curve into it, where a reader would otherwise fold the
  * two into one anchor. Given `spelled`, those subpaths and only those are.
  */
+interface ClosingEncoding {
+  spelled: readonly boolean[];
+  quadratic: readonly boolean[];
+}
+
 export function writeAnchors(
   anchors: PenAnchor[][],
   closed: boolean[],
   like?: PolygonPath,
-  spelled?: readonly boolean[],
-): { path: PolygonPath; spelled: boolean[] } {
-  if (spelled) return { path: encodeAnchors(anchors, closed, like, spelled), spelled: [...spelled] };
-  const path = encodeAnchors(anchors, closed, like, []);
-  const folds = unwantedFolds(anchors, closed, path);
-  return folds.some(Boolean)
-    ? { path: encodeAnchors(anchors, closed, like, folds), spelled: folds }
-    : { path, spelled: folds };
+  encoding?: ClosingEncoding,
+): { path: PolygonPath; encoding: ClosingEncoding } {
+  if (encoding) return { path: encodeAnchors(anchors, closed, like, encoding), encoding };
+  const path = encodeAnchors(anchors, closed, like, { spelled: [], quadratic: [] });
+  const closing = closingEncoding(anchors, closed, path);
+  return {
+    path: closing.spelled.some(Boolean) || closing.quadratic.some(Boolean) ? encodeAnchors(anchors, closed, like, closing) : path,
+    encoding: closing,
+  };
 }
 
 function encodeAnchors(
   anchors: PenAnchor[][],
   closed: boolean[],
   like: PolygonPath | undefined,
-  spelled: readonly boolean[],
+  { spelled, quadratic }: ClosingEncoding,
 ): PolygonPath {
   const b = new PathBuilder();
   if (like?.origin) b.setOrigin(like.origin.x, like.origin.y);
@@ -80,7 +86,10 @@ function encodeAnchors(
       if (hasHandle || spelled[s]) {
         const c1 = last.outHandle ?? { x: last.x, y: last.y };
         const c2 = first.inHandle ?? { x: first.x, y: first.y };
-        b.curveTo(c1.x, c1.y, c2.x, c2.y, first.x, first.y);
+        if (quadratic[s]) {
+          const control = first.inHandle ?? c1;
+          b.quadTo(control.x, control.y, first.x, first.y);
+        } else b.curveTo(c1.x, c1.y, c2.x, c2.y, first.x, first.y);
       }
       b.close();
     }
@@ -93,26 +102,29 @@ function encodeAnchors(
   return corners ? { ...base, corners } : base;
 }
 
-/** Per subpath of `anchors`, whether `built` closes it straight after a curve that ends, as read, on its first
- *  point: `pathToAnchors` would fold that curve's end, the subpath's last anchor, into its first. */
-function unwantedFolds(anchors: PenAnchor[][], closed: boolean[], built: PolygonPath): boolean[] {
-  const ends: boolean[] = [];
+function closingEncoding(anchors: PenAnchor[][], closed: boolean[], built: PolygonPath): ClosingEncoding {
+  const ends: { folds: boolean; marker: boolean }[] = [];
   const coords = worldCoords(built);
-  let sx = 0, sy = 0, ex = 0, ey = 0, curve = false;
-  forEachSegment(built.commands, coords, (cmd, ci) => {
-    if (cmd === PATH_Z) { ends.push(curve && ex === sx && ey === sy); return; }
+  let sx = 0, sy = 0, ex = 0, ey = 0, curve = false, marker = false;
+  forEachSegment(built.commands, coords, (cmd, ci, px, py) => {
+    if (cmd === PATH_Z) { ends.push({ folds: curve && ex === sx && ey === sy, marker }); return; }
     if (cmd === PATH_M) { sx = coords[ci]; sy = coords[ci + 1]; }
     const n = cmd === PATH_C ? 4 : cmd === PATH_Q ? 2 : 0;
     ex = coords[ci + n]; ey = coords[ci + n + 1];
     curve = n > 0;
+    marker = cmd === PATH_C && isSpelledClosingEdge({ x: px, y: py }, { x: sx, y: sy },
+      { x: coords[ci], y: coords[ci + 1] }, { x: coords[ci + 2], y: coords[ci + 3] }, cmd);
   }, { x: 0, y: 0 });
   let z = 0;
-  return anchors.map((sub, s) => {
-    if (sub.length === 0 || !closed[s]) return false;
-    const folds = ends[z++] ?? false;
-    const last = sub[sub.length - 1];
-    return folds && sub.length >= 2 && last.outHandle == null && sub[0].inHandle == null;
+  const spelled: boolean[] = [], quadratic: boolean[] = [];
+  anchors.forEach((sub, s) => {
+    if (sub.length === 0 || !closed[s]) return;
+    const end = ends[z++];
+    const hasHandle = sub[sub.length - 1].outHandle != null || sub[0].inHandle != null;
+    spelled[s] = !!end?.folds && sub.length >= 2 && !hasHandle;
+    quadratic[s] = hasHandle && !!end?.folds && end.marker;
   });
+  return { spelled, quadratic };
 }
 
 /** Each anchor's corner spec at the flat index a reader of `built` gives it: a last anchor
