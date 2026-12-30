@@ -14,7 +14,8 @@ import { attachKeys, type KeyAttachment } from './keyAttachment';
 export interface KeyStateAttachOptions {
   /** Ignore presses whose target is an input, textarea or contenteditable
    *  element. Their releases are always taken, and hold no modifier the poll did
-   *  not already have. Default `true`. */
+   *  not already have. An attachment outside a closed shadow root cannot see
+   *  editable targets inside it and takes their presses. Default `true`. */
   skipInEditable?: boolean;
   /** `KeyboardEvent.code`s the poll owns, so Space and the arrows stop
    *  scrolling the page: a press of one that the poll takes has its keydown's

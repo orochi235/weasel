@@ -372,8 +372,10 @@ not routing: it sees every key whether or not a binding claims it. Key bindings 
 | `attach(target, options?)` | Listen on `window` or an element whose subtree has focus. Returns the detach, which also releases. |
 
 `KeyStateAttachOptions`: `skipInEditable` (default `true`) ignores presses in a text input, textarea, or
-contenteditable element, though their releases are always taken; `preventDefault` lists codes whose keydown and keyup
-have their default prevented, so Space and the arrows stop scrolling the page.
+contenteditable element, though their releases are always taken. An attachment outside a closed shadow root cannot
+see editable targets inside it and takes their presses. To keep those presses out of the poll, attach it to an
+element outside the component’s event path. `preventDefault` lists codes whose keydown and tracked keyup have their
+default prevented, so Space and the arrows stop scrolling the page.
 
 **Everything is released when the keyups can no longer arrive:** the window blurs, the document hides, or focus
 leaves an element target. The modifier flags every key event carries override the modifier keys seen going down, so
