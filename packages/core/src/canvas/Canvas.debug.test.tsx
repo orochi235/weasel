@@ -5,6 +5,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import { viewportDragPanAction } from 'interactions/actions/defaults/viewportDragPan';
 import { CanvasView } from './CanvasView';
 import { useOptionalViewRegistry, ViewRegistryProvider, type ViewRegistry } from './viewRegistry';
 import { debugSinkFrom } from './drawEnvelope';
@@ -146,8 +148,16 @@ describe('<Canvas> debug overlay', () => {
       kind: 'group', clip: { kind: 'polygon' }, children: [{ kind: 'path', path: { x: 10, y: 10, width: 10, height: 10 } }],
     });
 
-    const debug = registryRef.current!.get('inset')!.target.deps?.().debug;
-    debug?.recordViewport('pan', view, { ...view, x: -20 }, undefined, {});
+    const deps = registryRef.current!.get('inset')!.target.deps?.();
+    const start = { x: 15, y: 15 };
+    const current = { x: 35, y: 15 };
+    const press = { deps, world: start } as InvocationCtx;
+    const drag = { ...press, world: current, drag: { start, current, delta: { x: 20, y: 0 } } };
+    const gesture = (viewportDragPanAction.invoker as OngoingInvoker).start(press) as OngoingHandle;
+    act(() => {
+      gesture.onMove?.(drag);
+      gesture.onEnd?.(drag, 'commit');
+    });
     const panned = sinkRef.current!.snapshot();
     expect(panned.viewport).toBeNull();
     expect(panned.views?.[0]?.records.viewport).toMatchObject({ kind: 'pan', size: { width: 140, height: 120 } });

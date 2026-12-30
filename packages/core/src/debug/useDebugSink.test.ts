@@ -112,15 +112,20 @@ describe('useDebugSink across a change of flags', () => {
     expect(result.current.frameStats).toBe(true);
   });
 
-  it('forgets the viewport record of a feature turned off, so turning it back on shows none', () => {
+  it('drops retained debug data when flags turn off and on between paints', () => {
+    const enabled: DebugFlags = { viewport: true, snap: true, fps: true };
     const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags }) => useDebugSink(debug), {
-      initialProps: { debug: { viewport: true } as DebugFlags },
+      initialProps: { debug: enabled },
     });
-    const { sink } = result.current;
-    sink!.recordViewport('pan', view, moved);
+    const sink = result.current.sink!;
+    sink.beginFrame();
+    sink.recordViewport('pan', view, moved);
+    sink.recordSnapCandidate({ x: 10, y: 0 }, true);
+    sink.recordFrame({ drawCalls: 1, paintMs: 2, layers: [] });
+    sink.endFrame?.();
     rerender({ debug: { layers: true } });
-    rerender({ debug: { viewport: true } });
-    expect(sink!.snapshot().viewport).toBeNull();
+    rerender({ debug: enabled });
+    expect(sink.snapshot()).toMatchObject({ viewport: null, snap: [], frame: null, paints: [] });
   });
 
   it('keeps a held sink through a full disable and re-enable', () => {
