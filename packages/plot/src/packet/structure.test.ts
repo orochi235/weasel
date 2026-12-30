@@ -63,6 +63,9 @@ describe('packet structure', () => {
     expect(table.insert!(full, [], 1)).toBe(full);
     const gapped = { ...full, fields: [{ ...full.fields[0]!, end: 4079 }, full.fields[1]!] };
     expect(movePacketField(gapped, 1, 0).fields[1]!.end).toBe(4095);
+    const overflow = { ...data, fields: [{ start: 0, end: 7, label: 'first' }, { start: 8, end: 5000, label: 'second' }] };
+    expect(() => movePacketField(overflow, 1, 0)).toThrow(RangeError);
+    expect(table.move!(overflow, [], 1, 0)).toBe(overflow);
   });
 
   it('sets how a field is written and the row width', () => {

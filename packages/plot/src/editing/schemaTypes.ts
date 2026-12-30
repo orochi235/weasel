@@ -34,6 +34,10 @@ export interface PlotField<D extends PlotData = PlotData> {
   set(data: D, value: PlotValue): D;
 }
 
+type RemovesRow<D extends PlotData> = {
+  test(data: D, scope: PlotScope, row: number, value: PlotValue): boolean;
+}['test'];
+
 /** One column of a table. */
 export interface PlotColumn<D extends PlotData = PlotData> {
   key: string;
@@ -50,7 +54,7 @@ export interface PlotColumn<D extends PlotData = PlotData> {
   set(data: D, scope: PlotScope, row: number, value: PlotValue): D;
   /** Whether a successful set removes the row from this table, possibly moving it to another table.
    *  A host tracking rows treats the edit as a removal of `row`. */
-  takesRowOut?: boolean | ((data: D, scope: PlotScope, row: number, value: PlotValue) => boolean);
+  takesRowOut?: boolean | RemovesRow<D>;
 }
 
 /** A collection a chart holds: slices, series, tasks, links. Each missing edit is one the collection does not allow. */

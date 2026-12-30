@@ -66,8 +66,10 @@ function sidesOf(area: ConvexArea): Sides {
 }
 
 function segmentProjection(area: ConvexArea, axis: 'x' | 'y'): (p: PlotPoint) => PlotPoint {
-  const ends = area.reduce(([a, b], p) => [p[axis] < a[axis] ? p : a, p[axis] > b[axis] ? p : b], [area[0]!, area[0]!] as const);
-  const [a, b] = ends;
+  const [a, b] = area.reduce<[PlotPoint, PlotPoint]>(
+    ([lo, hi], p) => [p[axis] < lo[axis] ? p : lo, p[axis] > hi[axis] ? p : hi],
+    [area[0]!, area[0]!],
+  );
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   if (length === 0) return () => a;
   const dx = (b.x - a.x) / length;
