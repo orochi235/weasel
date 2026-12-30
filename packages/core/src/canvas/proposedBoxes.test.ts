@@ -7,7 +7,7 @@ import { asNodeId as id, type RectPose } from 'core/scene/types';
 import { buildSceneLayers } from './buildSceneLayer';
 import { sceneToAdapter } from './sceneAdapter';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
-import type { NodePaintCtx } from './NodeShape';
+import type { NodePaintCtx, SceneViewDrawOne } from './NodeShape';
 import { drawOne } from './tiledView.fixture';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -15,7 +15,7 @@ const DIMS = { width: 400, height: 300, dpr: 1 };
 
 /** The boxes proposing `node`, under a group at (100, 0), opens; `toPose` as the slot has it. */
 function boxesOf(
-  node: Partial<ProposedNode>, toPose?: (n: { id: string; pose: RectPose }) => RectPose, { storedHidden = false, painter = drawOne } = {},
+  node: Partial<ProposedNode>, toPose?: (n: { id: string; pose: RectPose }) => RectPose, { storedHidden = false, painter = drawOne }: { storedHidden?: boolean; painter?: SceneViewDrawOne<null, 'main', RectPose> } = {},
 ) {
   const scene = createScene<null, 'main', RectPose>({
     systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION,
@@ -34,8 +34,8 @@ function boxesOf(
 
 describe('proposedBoxes', () => {
   it('covers coarse paint extending outside the full detail shape', () => {
-    const painter = (node: never, pose: RectPose, view: typeof VIEW, ctx?: NodePaintCtx) =>
-      drawOne(node, ctx?.rung === 'box' ? { ...pose, width: 100 } : pose, view);
+    const painter = (node: unknown, pose: RectPose, _view: typeof VIEW, ctx?: NodePaintCtx) =>
+      drawOne(node, ctx?.rung === 'box' ? { ...pose, width: 100 } : pose);
     const lod = [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 100 }];
     expect(boxesOf({ lod }, undefined, { painter })).toEqual([[99, -1, 201, 11]]);
   });
