@@ -33,7 +33,12 @@ function copyLiveState(src: Element, dst: Element): void {
       break;
     case 'select': {
       const d = dst as HTMLSelectElement;
-      Array.from((src as HTMLSelectElement).options, (o, i) => { if (d.options[i]) d.options[i].selected = o.selected; });
+      const s = src as HTMLSelectElement;
+      if (s.multiple) {
+        Array.from(s.options).forEach((option, i) => { d.options.item(i)!.selected = option.selected; });
+      } else {
+        d.selectedIndex = s.selectedIndex;
+      }
       break;
     }
     case 'canvas': {

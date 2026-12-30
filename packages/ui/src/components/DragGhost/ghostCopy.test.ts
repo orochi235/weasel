@@ -30,3 +30,11 @@ describe('ghostCopy', () => {
     copy.remove();
   });
 });
+
+it('preserves a single select with no selected option', () => {
+  const select = document.createElement('select');
+  select.add(new Option('A'));
+  select.add(new Option('B'));
+  select.selectedIndex = -1;
+  expect(ghostCopy(select).selectedIndex).toBe(-1);
+});
