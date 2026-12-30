@@ -167,7 +167,7 @@ export interface ReaderOptions extends DrawnBoundsOptions {
   readonly planeOf?: ((layer: string) => PlaneMap | null) | null;
 }
 
-function scaleInPlane(opts: ReaderOptions, layer: string): number | Scale2 | undefined {
+export function scaleInPlane(opts: ReaderOptions, layer: string): number | Scale2 | undefined {
   const plane = opts.planeOf?.(layer);
   if (!plane || !opts.scale) return opts.scale;
   const scale = typeof opts.scale === 'number' ? { x: opts.scale, y: opts.scale } : opts.scale;

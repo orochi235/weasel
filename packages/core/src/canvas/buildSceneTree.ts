@@ -12,7 +12,7 @@ import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, 
 import { ownCopiesOf, type CopyBearing } from './copiesAbove';
 import type { LodWalk } from './lod/lodWalk';
 import type { LodPick } from './lod/lodState';
-import { crossFaded, fadeShares, underAlpha } from './lod/fade';
+import { crossFaded, pushFading } from './lod/fade';
 
 /** The scene-tree reading surface `buildSceneTree` walks. A `SceneCanvasAdapter` is one. */
 export interface HierarchicalAdapter<TNode, TPose> {
@@ -171,22 +171,6 @@ function paintAt<TNode, TPose>(
   return pick?.fade === undefined ? to : crossFaded(drawOne(node, pose, view, pick.fade.from.rung), to, pick.fade.t, pick.fade.oldOnTop);
 }
 
-/** A node whose change of rung adds or removes what it holds: both drawings, the new over the old, or the old over the new
- *  after a change turned back. The new one is what is hit already, so the old carries `pickId`, the node's own,
- *  throughout, or none where the node is going; drawn on top, it carries none either, so it hides none of the new
- *  drawing's ids. `visit` draws the node at a rung, its pixels named by what it is handed or, for undefined, as they would be. */
-function pushFading(
-  buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick, { from, t, oldOnTop }: NonNullable<LodPick['fade']>, pickId: number | null | undefined,
-  visit: (pickId: number | null | undefined, at: LodPick, outgoing: boolean) => void,
-): void {
-  const gone = to.rung === 'none';
-  const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
-  const drawOld = () => underAlpha(buckets, old, () => visit(gone || oldOnTop ? null : pickId, from, true));
-  const drawNew = () => underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }, false));
-  if (oldOnTop) { drawNew(); drawOld(); }
-  else { drawOld(); drawNew(); }
-}
-
 const NO_IDS: readonly string[] = [];
 
 /** The children of `node` its rung draws as part of it, less any that has since moved to another parent. */
@@ -228,6 +212,7 @@ export interface SceneTreeOptions<TNode, TPose> {
   camera?: View | null;
   /** The painters a `clip: 'outline'` container is outlined by. Default `defaultNodeShapes`. */
   shapes?: NodeShapes;
+  clipOf?: (node: TNode, pose: TPose, scale: number) => Path | null;
   /** A visibility index: a subtree it says cannot paint in the view is not walked at all, so it
    *  emits no painter, no clip and no wrapper group. Copies are walked whole. */
   prune?: SubtreeCullFor;
@@ -267,7 +252,7 @@ export function buildSceneTree<
   view: View,
   options: SceneTreeOptions<TNode, TPose> = {},
 ): DrawCommand[] {
-  const { forLayer, leave, derivedPathOf, culled, drawnPose, camera = view, shapes, prune, lod, flagsOf } = options;
+  const { forLayer, leave, derivedPathOf, culled, drawnPose, camera = view, shapes, prune, lod, flagsOf, clipOf } = options;
   const layers = adapter.getLayers();
   // A hidden layer gets no bucket, and a node with no bucket is not painted.
   const buckets = new Map<string, DrawCommand[]>();
@@ -297,7 +282,9 @@ export function buildSceneTree<
     outgoing: boolean,
   ): void {
     if (children.length === 0) return;
-    const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
+    const scale = meanScale(v.scale);
+    const clip = clipOf ? clipOf(node, drawn, scale)
+      : ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, scale);
     const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
     const ownClips = ownClip ? [...ancestorClips, ownClip] : ancestorClips;
     // An envelope's children share its own parent's frame.

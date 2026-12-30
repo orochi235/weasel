@@ -9,7 +9,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Rect } from '@weasel-js/geom';
+import { boundsOfPath, type Path, type Rect } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { createScene } from 'core/scene/scene';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import type { RectPose } from 'core/scene/types';
+import { ContentLevels } from './contentLevels';
+import { ownClipOf } from './ownClip';
 import { AUTO_POSE_DESCRIPTOR as descriptor } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from 'core/scene/drawnParts';
@@ -23,7 +29,7 @@ import { sceneContentBounds } from './contentBounds';
 import { drawnBoundsScene } from './derivedPath';
 import { drawnAabbOf, contentBoxes, type DrawnBoundsScene } from './drawnBounds';
 import { createLodState, type LodState } from './lod/lodState';
-import { defaultPaintBounds } from './defaultDrawOne';
+import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
 import { modelLocked, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
 import { rungsNow } from './lod/rungsNow';
 import { pickWalk, scenePickSource, type PickQuery, type PickSource } from './pickWalk';
@@ -342,4 +348,30 @@ describe('bounds', () => {
     }), runs(RUNS));
     expectCounted(seen, 'copies left out', 'members', 'drawn off the stored pose');
   }, timeoutFor(RUNS, 60));
+});
+
+
+it('agrees on a computed outline clip under a turned parent', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION });
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const group = scene.add({ kind: 'group', layer: 'main', pose: { ...box, rotation: Math.PI / 2 }, data: {} });
+  const clipper = scene.add({
+    kind: 'mark', layer: 'main', parent: group, pose: box, data: {}, clip: 'outline',
+    dependsOn: [group], derivePath: () => ({ kind: 'rect', x: 2, y: 3, width: 4, height: 2 }),
+  });
+  scene.add({ kind: 'mark', layer: 'main', parent: clipper, pose: box, data: {} });
+
+  const source = scenePickSource(scene);
+  const container = scene.get(clipper)!;
+  const pose = source.poseOf(container);
+  const picked = ownClipOf(container, pose, () => source.derivedPathOf?.(container, pose))!;
+  const bounds = boundsOfPath(picked);
+
+  const clips = (commands: readonly DrawCommand[]): Path[] => commands.flatMap((cmd) =>
+    cmd.kind !== 'group' ? [] : [...(cmd.clip ? [cmd.clip] : []), ...clips(cmd.children)]);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  expect(clips(buildSceneViewCommands(scene, view, defaultDrawOne)).map(boundsOfPath)).toEqual([bounds]);
+  const world = worldPoses(scene);
+  const levels = new ContentLevels(scene, (node) => world(node.id) ?? node.pose, {});
+  expect(levels.clipOf(clipper)?.box).toEqual({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
 });

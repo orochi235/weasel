@@ -290,15 +290,24 @@ export function withDerivedPaths<TData, TLayer extends string, TPose>(
   drawOne: SceneViewDrawOne<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): SceneViewDrawOne<TData, TLayer, TPose> {
+  const pathOf = scenePaintPathOf(scene, toPose);
+  return (node, pose, view, ctx) => showsComputedPath(scene, node)
+    ? drawOne(node, pose, view, { ...ctx, derivedPath: pathOf(node, pose) })
+    : drawOne(node, pose, view, ctx);
+}
+
+export function scenePaintPathOf<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  toPose?: ToPose<TData, TLayer, TPose>,
+): (node: Node<TData, TLayer, TPose>, pose: TPose) => Path | null {
   const derivedPathOf = sceneDerivedPathOf(scene, toPose);
   const ownPoseOf = composesFrames(scene.composition) ? shownLocalPoseOf(scene, toPose) : null;
-  return (node, pose, view, ctx) => {
-    if (!showsComputedPath(scene, node)) return drawOne(node, pose, view, ctx);
+  return (node, pose) => {
     let path = derivedPathOf(node, pose);
     if (path !== null && ownPoseOf !== null && scene.overrides.read(node.id)?.path === undefined) {
       path = withoutInheritedFrame(path, pose, ownPoseOf(node));
     }
-    return drawOne(node, pose, view, { ...ctx, derivedPath: path });
+    return path;
   };
 }
 

@@ -181,6 +181,7 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
 
   const drawn = buildSceneTree(adapter, drawOne, ctx.view, {
     derivedPathOf: slot.derivedPathOf,
+    clipOf: slot.clipOf,
     flagsOf: slot.flagsOf?.(),
     drawnPose: slot.drawnPose,
     shapes: ctx.shapes,

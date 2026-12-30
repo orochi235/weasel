@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
 import { defaultDrawOne } from './defaultDrawOne';
+import { ownClipOf } from './ownClip';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { scenePickSource } from './pickWalk';
 import { drawnBoundsScene, sceneDepLookup } from './derivedPath';
@@ -169,4 +170,19 @@ it('keeps a computed path turned when its parent cancels the pose rotation', () 
   expect(paths(slot.drawOne(node, painted, VIEW))).not.toEqual([WORLD_LINE]);
   expect(scenePickSource(scene).poseOf(node).rotation).toBeCloseTo(Math.PI / 2);
   expect(drawnBoundsOf(drawnBoundsScene(scene), child, painted).rotation).toBeCloseTo(Math.PI / 2);
+});
+
+function clips(cmds: readonly DrawCommand[]): Path[] {
+  return cmds.flatMap((cmd) => cmd.kind !== 'group' ? [] : [...(cmd.clip ? [cmd.clip] : []), ...clips(cmd.children)]);
+}
+
+it('clips to the container shape shown by a data override', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const clipper = scene.add({ kind: 'mark', layer: 'main', pose: rect(0, 0), data: { shape: 'rect' }, clip: 'outline' });
+  scene.add({ kind: 'mark', layer: 'main', parent: clipper, pose: rect(0, 0), data: {} });
+  scene.overrides.set(clipper, { data: () => ({ shape: 'ellipse' }) });
+  const node = scene.get(clipper)!;
+  expect(clips(buildSceneViewCommands(scene, VIEW, defaultDrawOne))).toEqual([
+    ownClipOf({ ...node, data: { shape: 'ellipse' } } as typeof node, node.pose),
+  ]);
 });
