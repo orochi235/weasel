@@ -124,6 +124,13 @@ describe('translucent tiles stack as the plane does', () => {
     expect(shapes.length).toBe(MAX_CHUNKS);
   });
 
+  it.each(['hatch', 'crosshatch', 'dots'] as const)('uses opacity independently of color space for %s', (kind) => {
+    const tile = { kind, size: 8, lineWidth: 8 * Math.SQRT1_2, radius: 8 };
+    const shapes = (color: string) => tileGeometry({ ...tile, color }).shapes.map((shape) => shape.kind);
+    expect(shapes('color(display-p3 1 0 0)')).toEqual(shapes('#f00'));
+    expect(shapes('color(display-p3 1 0 0 / 0.5)')).toEqual(shapes('rgba(255,0,0,0.5)'));
+  });
+
   it('fills an opaque hatch wider than the tile with one rect', () => {
     expect(tileGeometry({ kind: 'crosshatch', color: '#000', size: 4, lineWidth: 1e9 }).shapes)
       .toEqual(Array.from({ length: 2 }, () => ({ kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: '#000' })));

@@ -11988,3 +11988,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, renderer.patterns D60): image readiness publishes pattern textures before public
   listeners run, so an immediate redraw sees the decoded picture. Keeping a shared queue would let listener order
   decide whether that redraw sees the picture.
+- 2026-12-30 (the ruling's direction, renderer.patterns D58): absolute CSS colors with a readable alpha use the same
+  pattern geometry in the rasterizer and SVG writer, even when the paint parser cannot convert their color space.
+  Colors that require context keep their separate shapes.

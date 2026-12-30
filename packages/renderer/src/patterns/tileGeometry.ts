@@ -7,7 +7,7 @@
  * serializer would let the raster and vector forms drift apart silently.
  */
 
-import { tryParseColor, type TilePatternSpec } from '@weasel-js/paint';
+import { tryParseColorAlpha, type TilePatternSpec } from '@weasel-js/paint';
 import { MAX_TILE_SIZE } from './rasterizeTile';
 
 /** One primitive within a pattern tile, in tile-local coordinates. */
@@ -163,8 +163,7 @@ function wraps(c: number, r: number, s: number, limit = Infinity): number[] {
 /** Whether `color` hides what it is drawn over, so copies of a shape stacked on one point look like one. A color
  *  the paint package cannot read counts as translucent. */
 function isOpaque(color: string): boolean {
-  const rgba = tryParseColor(color);
-  return rgba !== null && rgba[3] >= 1;
+  return tryParseColorAlpha(color) === 1;
 }
 
 /** Every copy of one family of diagonals reaching into the tile: those where `x + y` (forward, `/`) or `x - y`

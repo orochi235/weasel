@@ -102,6 +102,7 @@ export {
   parseColor,
   parseColorBytes,
   tryParseColor,
+  tryParseColorAlpha,
   normalizeHex,
   tryNormalizeHex,
   hexToRgba,

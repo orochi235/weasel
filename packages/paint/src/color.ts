@@ -39,6 +39,27 @@ export function tryParseColor(input: string): readonly [number, number, number, 
   return readColor(input);
 }
 
+/** Alpha of an absolute CSS color, or null when the color needs context or cannot be parsed. */
+export function tryParseColorAlpha(input: string): number | null {
+  const parsed = readColor(input);
+  if (parsed !== null) return parsed[3];
+  const text = normalizeCssColorText(input).trim().toLowerCase();
+  const lch = unwrapFn(text, 'lch');
+  let body = lch ?? unwrapFn(text, 'lab');
+  if (body === null) {
+    const color = unwrapFn(text, 'color');
+    const space = color?.match(/^(?:display-p3(?:-linear)?|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)\s+/);
+    if (!color || !space) return null;
+    body = color.slice(space[0].length);
+  }
+  const channels = splitChannels(body);
+  if (!channels || channels.legacy) return null;
+  const [first, second, third] = channels.rgb;
+  if (parseChannel(first, 1) === null || parseChannel(second, 1) === null
+    || (lch === null ? parseChannel(third, 1) : parseHue(third)) === null) return null;
+  return parseAlpha(channels.alpha);
+}
+
 /** Failures are cached too, as null: a solid of `var(--accent)` is read on every frame. */
 function readColor(input: string): readonly [number, number, number, number] | null {
   const cached = CACHE.get(input);
