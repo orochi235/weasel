@@ -1,6 +1,6 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { isMeshGradientPaint, meshFromStops, meshStops, seedMeshPatch, type MeshGradientPaint } from './meshPaint';
-import { bakeMesh, meshBounds } from './bake';
+import { meshBounds } from './bake';
 import { patchPoints } from './surface';
 import { colorSampler, sampleColorRamp, type ColorRamp, type Paint } from '@weasel-js/paint';
 
@@ -55,14 +55,16 @@ describe('meshFromStops', () => {
   });
 
   it('preserves the interior blend of a clipped OKLCH span', () => {
-    const ramp: ColorRamp = { interpolate: 'oklch', stops: [{ offset: -1, color: 'red' }, { offset: 1, color: 'blue' }] };
+    const ramp: ColorRamp = { interpolate: 'oklch', stops: [{ offset: -1, color: 'blue' }, { offset: 1, color: 'yellow' }] };
     const mesh = meshFromStops(ramp);
-    const size = 257;
-    const { pixels } = bakeMesh(mesh.patches, mesh.interpolate, size)!;
+    const blend = colorSampler({ ...ramp, stops: meshStops(mesh) });
     const read = colorSampler(ramp);
-    for (let x = 0; x < size; x += 8) {
-      const offset = 4 * (128 * size + x);
-      read(x / (size - 1)).forEach((channel, i) => expect(Math.abs(pixels[offset + i] - Math.round(255 * channel))).toBeLessThanOrEqual(2));
+    for (let x = 0; x <= 256; x++) {
+      const t = x / 256;
+      const actual = blend(t);
+      read(t).forEach((channel, i) => {
+        expect(Math.abs(Math.round(255 * actual[i]) - Math.round(255 * channel))).toBeLessThanOrEqual(1);
+      });
     }
   });
 

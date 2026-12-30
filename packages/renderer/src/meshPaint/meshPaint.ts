@@ -142,9 +142,9 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
  * A ramp as a mesh: one full-height band per gap between neighboring
  * stops, colored left to right, and a band in the end color from 0 to the
  * first stop and from the last to 1, as a ramp pads. A stop outside 0..1 is
- * replaced by the ramp's color at the edge it lies past. The bands blend in
- * the ramp's `interpolate`, so a horizontal gradient survives the switch
- * unchanged unless it goes the longer way around or eases: a mesh holds neither
+ * replaced by the ramp's color at the edge it lies past. A clipped perceptual
+ * span can add bands to preserve its visible blend. The bands blend in the
+ * ramp's `interpolate`. A mesh holds neither
  * a `hue` nor an `ease`, and blends the shorter way, evenly. A zero-width gap is
  * a hard break and gets no band, and a ramp with no stops is transparent.
  */
