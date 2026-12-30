@@ -37,8 +37,8 @@ const SIDE_STEP = 64;
  * reaches `window`.
  *
  * Effects that do not say how far they reach may depend on where in the
- * buffer they run, so they run over the drawing buffer, and a composite that
- * changes what lies outside its group over all of `window`.
+ * buffer they run, so their input stays the drawing buffer. A composite that
+ * changes pixels outside the group applies separately over the parent window.
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
@@ -46,15 +46,10 @@ export function effectsWindow(
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
-  let rect: Rect;
-  if (Number.isFinite(reach)) {
-    const read = growRect(window, Math.ceil(reach));
-    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
-    rect = boxWithin(box, read);
-  } else {
-    rect = { x: 0, y: 0, width, height };
-    if (!coversWindow) return rect;
-  }
+  if (!Number.isFinite(reach)) return { x: 0, y: 0, width, height };
+  const read = growRect(window, Math.ceil(reach));
+  const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
+  const rect = boxWithin(box, read);
   if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
   if (coversWindow) {
     const combined = unionRects([window, rect])!;
@@ -145,8 +140,10 @@ export function drawGroupWithEffects(
   const parentTarget = ctx.renderTarget ?? null;
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
   const passes = runnableEffects(ctx, cmd);
+  const effects = passes.map(({ effect }) => effect);
+  const window = parentTarget?.window ?? { x: 0, y: 0, width, height };
   const rect = effectsWindow(
-    { ...cmd, effects: passes.map(({ effect }) => effect) }, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
+    { ...cmd, effects }, ctx.state.transform, window,
     width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource,
   );
   if (!rect) return;
@@ -229,13 +226,14 @@ export function drawGroupWithEffects(
     if (composite) {
       const stencil = clipTest(ctx.clipDepth);
       const blend = isOwnComposite(cmd.composite) ? blendFactorsOf(cmd.composite!) : undefined;
+      const coverage = blend && !leavesUncovered(cmd.composite!) && !Number.isFinite(effectsReach(effects)) ? window : rect;
       // What the operator leaves of the parent is read from the parent as it stood before the color lands.
-      backdrop = ids && own.target.ids && blend ? copyBackdrop(ctx, targets, composite, rect) : null;
+      backdrop = ids && own.target.ids && blend ? copyBackdrop(ctx, targets, composite, coverage) : null;
       // The color alone: the ids composite next, from the group's own.
-      compositeOver(ctx, composite, front.target.color!, rect, composited, { stencil, blend, ids: false });
+      compositeOver(ctx, composite, front.target.color!, coverage, composited, { stencil, blend, ids: false }, rect);
       if (ids && own.target.ids) {
         const operator = blend && backdrop ? { blend, backdrop: backdrop.target.color! } : undefined;
-        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil, operator);
+        compositeIds(ctx, ids, front.target.color!, own.target.ids, coverage, composited, groupId, stencil, operator, rect);
       }
     }
   } finally {

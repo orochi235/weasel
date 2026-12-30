@@ -48,13 +48,17 @@ export const COMPOSITE_FRAG_SRC = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_source;
+uniform vec4 u_sourceUv;
 uniform float u_alpha;
 uniform mat4 u_colorMatrix;
 uniform vec4 u_colorBias;
 out vec4 outColor;
 
 void main() {
-  vec4 src = texture(u_source, v_uv);
+  vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y) * u_sourceUv.xy + u_sourceUv.zw;
+  uv.y = 1.0 - uv.y;
+  bool inside = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
+  vec4 src = inside ? texture(u_source, uv) : vec4(0.0);
   // Undo premultiplication before the color matrix, which is defined on
   // straight alpha, then put it back for the blend.
   float a = src.a;

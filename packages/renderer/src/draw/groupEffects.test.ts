@@ -39,10 +39,10 @@ describe('effectsWindow', () => {
       .toEqual(BUFFER);
   });
 
-  it('covers the enclosing window when an unknown-reach effect clears outside its group', () => {
+  it('keeps the drawing buffer as the input when an unknown-reach effect clears outside its group', () => {
     const window = { x: -20, y: -10, width: 100, height: 80 };
     expect(at({ composite: 'copy', effects: vignette({ amount: 1 }) }, window))
-      .toEqual({ x: -20, y: -10, width: 420, height: 310 });
+      .toEqual(BUFFER);
   });
 
   it('includes offscreen input when a blurred source-in group reaches the drawing', () => {

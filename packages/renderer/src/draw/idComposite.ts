@@ -33,7 +33,7 @@ export interface IdOperator {
  */
 export function compositeIds(
   ctx: DrawContext, ids: IdFrame, color: GpuTexture, own: GpuTexture, rect: Rect,
-  composite: GroupMapping, groupId: number, stencil: GpuStencilState | null, operator: IdOperator | undefined,
+  composite: GroupMapping, groupId: number, stencil: GpuStencilState | null, operator: IdOperator | undefined, source: Rect = rect,
 ): void {
   const program = ids.composite;
   const claims = groupId !== NO_PICK_ID;
@@ -53,7 +53,7 @@ export function compositeIds(
   } else {
     program.set4f('u_blendSource', 0, 0, 0, 0);
   }
-  compositeOver(ctx, program, color, rect, operator ? composite : composeMapping(ids.owed, composite), { stencil, colorWrite: false, ids: true, blend: null });
+  compositeOver(ctx, program, color, rect, operator ? composite : composeMapping(ids.owed, composite), { stencil, colorWrite: false, ids: true, blend: null }, source);
 }
 
 /** A blend factor as `c0 + ca * a + cd * d` of the group's alpha `a` and the parent's `d`. */
@@ -96,6 +96,7 @@ export const ID_COMPOSITE_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_source;
+uniform vec4 u_sourceUv;
 uniform sampler2D u_ids;
 uniform sampler2D u_parent;
 uniform vec2 u_resolution;
@@ -118,13 +119,16 @@ float owedAlpha(vec3 rgb, float a) {
 bool shows(float a) { return a > 0.0 && a >= u_groupId.a; }
 
 void main() {
-  vec4 src = texture(u_source, v_uv);
+  vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y) * u_sourceUv.xy + u_sourceUv.zw;
+  uv.y = 1.0 - uv.y;
+  bool inside = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
+  vec4 src = inside ? texture(u_source, uv) : vec4(0.0);
   vec4 parent = texture(u_parent, v_uv);
   vec3 rgb = src.rgb / (src.a > 0.0 ? src.a : 1.0);
   vec4 mapped = clamp(u_colorMatrix * vec4(rgb, src.a) + u_colorBias, 0.0, 1.0);
   // Where nothing was painted claims nothing, as the color composite paints nothing there.
   float a = src.a > 0.0 ? mapped.a * u_alpha : 0.0;
-  vec4 inner = texelFetch(u_ids, ivec2(v_uv * u_resolution), 0);
+  vec4 inner = inside ? texelFetch(u_ids, ivec2(uv * u_resolution), 0) : vec4(0.0);
   vec4 claim = inner.a > 0.5 ? inner : u_groupId.r >= 0.0 ? vec4(u_groupId.rgb, 1.0) : vec4(0.0);
   if (u_blendSource.w > 0.5) {
     // Each factor is c0 + ca * a + cd * d, of the group's alpha a and the parent's d.
@@ -149,7 +153,7 @@ export function createIdComposite(gpu: GpuDevice): ShaderProgram {
     { glsl: { vert: EFFECT_VERT_SRC, frag: ID_COMPOSITE_FRAG }, wgsl: ID_COMPOSITE_WGSL }, { ids: false },
   );
   program.lookupUniforms([
-    'u_source', 'u_ids', 'u_parent', 'u_resolution', 'u_alpha', 'u_colorMatrix', 'u_colorBias', 'u_groupId',
+    'u_source', 'u_sourceUv', 'u_ids', 'u_parent', 'u_resolution', 'u_alpha', 'u_colorMatrix', 'u_colorBias', 'u_groupId',
     'u_blendSource', 'u_blendDest', 'u_owed', 'u_owedTail',
   ]);
   program.lookupAttributes(['a_position', 'a_uv']);
