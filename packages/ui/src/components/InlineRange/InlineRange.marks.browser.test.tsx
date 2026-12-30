@@ -90,11 +90,11 @@ describe('InlineRange flow', () => {
     '--wzl-range-fill': 'rgb(255, 0, 0)', '--wzl-range-rest': 'rgb(0, 0, 255)', '--wzl-range-mark': 'rgb(255, 0, 255)',
   } as CSSProperties;
 
-  function mount(flow: Flow) {
+  function mount(flow: Flow, style = paint, className?: string) {
     const { container } = render(
       <div data-flow style={flow}>
-        <div style={{ padding: 8 }}><InlineRange aria-label="At" value={25} style={paint} onChange={() => {}} /></div>
-        <div style={{ padding: 8 }}><InlineRange aria-label="Marked" value={75} marks={[0.25]} style={paint} onChange={() => {}} /></div>
+        <div style={{ padding: 8 }}><InlineRange aria-label="At" value={25} style={style} className={className} onChange={() => {}} /></div>
+        <div style={{ padding: 8 }}><InlineRange aria-label="Marked" value={75} marks={[0.25]} style={style} className={className} onChange={() => {}} /></div>
       </div>,
     );
     const [at, marked] = container.querySelectorAll('input');
@@ -159,4 +159,32 @@ describe('InlineRange flow', () => {
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     await expectFollows(at, marked);
   });
+  test.each(['inline transition', 'class transition', 'hidden'])('keeps following CSS direction with %s', async (mode) => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = '.range-without-transition { transition: none; }';
+    try {
+      const { root, at, marked } = mount(
+        { direction: 'ltr', writingMode: 'horizontal-tb' },
+        mode === 'inline transition' ? { ...paint, transition: 'none' } : paint,
+        mode === 'class transition' ? 'range-without-transition' : undefined,
+      );
+      const frames = async () => {
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      };
+      if (mode === 'hidden') {
+        root.style.display = 'none';
+        await frames();
+      }
+      root.style.direction = 'rtl';
+      await frames();
+      if (mode === 'hidden') {
+        root.style.display = '';
+        await frames();
+      }
+      await expectFollows(at, marked);
+    } finally {
+      sheet.remove();
+    }
+  });
+
 });

@@ -258,3 +258,27 @@ describe('an anchor added at an existing anchor\'s x with no gap to keep', () =>
     expect(pressOnCurve(steep, 0, { x: 0.49, y: 0.5 }, range, rules)).toBeNull();
   });
 });
+
+it.each([false, true])('maintains descending order for pointer and keyboard edits (strict: %s)', (strict) => {
+  const rules = anchorRulesFor({ domain: '1d', constrain: strict ? 'function' : 'none', endpoints: 'pinned-x', xClamp: [0.2, 0.8] });
+  const descending = state([1, 0.5, 0]);
+  const inserted = { x: 0.75, y: 0.5 };
+  expect(withAnchorMoved(descending, 1, inserted, inverted, rules).points[1]).toEqual(inserted);
+  expect(withAnchorNudged(descending, 1, { dx: -1, dy: 0 }, inverted, rules)?.points[1].x).toBeGreaterThan(0.5);
+  expect(pressOnCurve(descending, 0, inserted, inverted, rules)?.next.points.map((p) => p.x)).toEqual([1, 0.75, 0.5, 0]);
+  expect(withEmptyInsert(descending, inserted, inverted, rules)?.points.map((p) => p.x)).toEqual([1, 0.75, 0.5, 0]);
+});
+
+it('keeps strict anchors apart when their configured gap is zero', () => {
+  const rules = anchorRulesFor({ constrain: 'function', xClamp: [0.5, 0.5] });
+  const first = withAnchorMoved(state([0, 0.4, 0.6, 1]), 1, { x: 0.5, y: 0.6 }, inverted, rules);
+  const next = withAnchorMoved(first, 2, { x: 0.5, y: 0.7 }, inverted, rules);
+  expect(next.points.map((p) => p.x)).toEqual([0, 0.5, 0.6, 1]);
+});
+
+it('never sends an arrow nudge backward to reach its new bounds', () => {
+  const rules = anchorRulesFor({ xClamp: [0.5, 1] });
+  const before = state([0.4]);
+  expect(withAnchorNudged(before, 0, { dx: 1, dy: 0 }, inverted, rules)).toBeNull();
+  expect(withAnchorNudged(before, 0, { dx: -1, dy: 0 }, inverted, rules)?.points[0].x).toBeGreaterThan(0.4);
+});
