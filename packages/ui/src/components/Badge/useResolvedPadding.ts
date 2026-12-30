@@ -1,3 +1,4 @@
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { useLatest, useListenOn } from '@weasel-js/react';
 import { varReference } from './paddingSides';
@@ -69,10 +70,10 @@ export function useResolvedPadding(
   const [resolved, setResolved] = useState<Read>(() => ({
     vars: new Map(), keywords: new Map(), writingMode: 'horizontal-tb', direction: 'ltr', decorationBreak: undefined,
   }));
-  const values = [padding, ...KEYS.flatMap((key) => [style?.[key], override?.[key]])];
+  const values = [padding, ...KEYS.flatMap((key) => [style && getOwn(style, key), override && getOwn(override, key)])];
   const refs = values.filter((value): value is string => varReference(value) !== null);
   const hasKeywords = values.some((value) => paddingKeyword(value) !== undefined);
-  const readMode = layout || LOGICAL.some((key) => style?.[key] !== undefined || override?.[key] !== undefined);
+  const readMode = layout || LOGICAL.some((key) => (style && getOwn(style, key) !== undefined) || (override && getOwn(override, key) !== undefined));
   const read = useLatest(() => {
     const el = root.current;
     if (!el) return;
@@ -117,7 +118,10 @@ export function useResolvedPadding(
   const resolve = (source: CSSProperties | undefined) => {
     if (!source || (!hasKeywords && refs.length === 0)) return source;
     const own = { ...source };
-    for (const key of KEYS) if (own[key] !== undefined) own[key] = sub(key, own[key]) as never;
+    for (const key of KEYS) {
+      const value = getOwn(own, key);
+      if (value !== undefined) setOwn(own, key, sub(key, value));
+    }
     return own;
   };
   return { padding: sub('padding', padding), style: resolve(style), override: resolve(override), writingMode, direction, decorationBreak };
@@ -133,7 +137,8 @@ function readKeywords(el: HTMLElement, style: CSSStyleDeclaration, values: reado
   const save = (word: string, source: CSSStyleDeclaration | undefined) => {
     if (!source) return;
     for (const key of KEYS) {
-      const value = source[key].trim();
+      const property = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      const value = source.getPropertyValue(property).trim();
       if (value) result.set(`${word}:${key}`, value);
     }
   };

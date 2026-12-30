@@ -125,7 +125,8 @@ class StereoSeat extends Component<StereoSeatProps> {
     const frame = this.props.frame.current;
     if (!focused?.isConnected || !frame?.contains(focused)) return;
     const scope = frame.getRootNode() as Document | ShadowRoot;
-    if (!scope.activeElement || scope.activeElement === frame.ownerDocument.body) {
+    const doc = frame.ownerDocument;
+    if (!scope.activeElement && (!doc.activeElement || doc.activeElement === doc.body) || scope.activeElement === doc.body) {
       focused.focus({ preventScroll: true });
     }
   }
