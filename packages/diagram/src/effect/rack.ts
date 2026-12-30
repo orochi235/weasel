@@ -211,8 +211,7 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
     const ports = portsOf(stage, line, wires, frame, near, far);
     const node = boxNode(stage, { showParams: options.showParams !== false, rowPorts: false, ports, run: options });
     const room = roomFor(frame, ports);
-    // One port per edge fits the box diagramScene sizes anyway; leave that in charge.
-    if (room <= 2 * SIDE_PORT_GAP) return node;
+    if (room <= SIDE_PORT_GAP || (!down && room <= 2 * SIDE_PORT_GAP)) return node;
     return down ? { ...node, height: Math.max(node.height ?? 0, room) } : { ...node, width: room };
   });
 
