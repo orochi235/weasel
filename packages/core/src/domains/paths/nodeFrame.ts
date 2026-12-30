@@ -121,7 +121,7 @@ export function drawnNodeOf<S extends FramedNode>(
 
 /** Node `id` of `scene` at the pose `reading` sees, in world, or undefined when missing. Read `'shown'`, its data is
  *  the shown data too, an override's included (`nodeAsShown`), as painting and picking read it; `'document'` reads
- *  the stored data. Never commit what a `'shown'` read gives. */
+ *  the stored data. A geometry override is read separately through `sceneOverridePathAt`. */
 export function shownNodeOf(
   scene: Scene<unknown, string, unknown>,
   id: string,

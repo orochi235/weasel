@@ -18,7 +18,8 @@ import { createCommitSelectionOps } from 'interactions/actions/defaultCommitAdap
 import { locksOf, type EditAnchorsParams } from 'interactions/actions/edit-anchors/params';
 import type { Scene, NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
-import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, pathThroughPoseFrame, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { sceneOverridePathAt } from 'canvas/derivedPath';
 import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
 import { classifyPathStorage, formInUse, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
@@ -200,6 +201,7 @@ function pathAccess(
   | 'finishEdit'
   | 'store' | 'storedPose' | 'quantized'
 > {
+  let overridePathAt: ReturnType<typeof sceneOverridePathAt<unknown, string, unknown>> | undefined;
   // The ops committing an edit writes and the nodes they delete, or null when there is no node or an extension
   // cannot finish the edit.
   const frameOps = (
@@ -234,7 +236,13 @@ function pathAccess(
       formInUse(shownNodeOf(sc, id, 'document'), extensions, nodeShapesOf(sc))?.representation ?? null,
     getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
     getOutlinePath(id: string): PolygonPath | null {
-      return resolveEditablePathOf(shownNodeOf(sc, id), nodeShapesOf(sc));
+      const node = shownNodeOf(sc, id);
+      if (node && sc.overrides.read(node.id)?.path !== undefined) {
+        overridePathAt ??= sceneOverridePathAt(sc);
+        const override = overridePathAt(node, node.pose);
+        if (override !== undefined) return asPolygonPath(pathThroughPoseFrame(override, node.pose));
+      }
+      return resolveEditablePathOf(node, nodeShapesOf(sc));
     },
     getStorageKind(id: string): 'pose' | 'data' | null {
       const node = sc.get(id as NodeId);

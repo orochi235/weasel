@@ -60,7 +60,7 @@ function shownLocalPoseOf<TData, TLayer extends string, TPose>(
  * pose it is painted at. Where the scene composes frames that pose is the world one, and the
  * override's path, given in the node's own box, is carried there. Without `pose`, the local box.
  */
-function sceneOverridePathAt<TData, TLayer extends string, TPose>(
+export function sceneOverridePathAt<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: ToPose<TData, TLayer, TPose>,
 ): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | undefined {
