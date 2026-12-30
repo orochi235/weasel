@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { createNestedHitTester } from './nestedHit';
-import { composeRectPose } from 'core/scene/composePose';
+import { composeRectPose, RIGID_POSE_COMPOSITION } from 'core/scene/composePose';
+import { PathBuilder } from '@weasel-js/geom';
+import { solid } from '@weasel-js/paint';
+import { createScene } from 'core/scene/scene';
+import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from 'core/scene/types';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
+import { pickWalk, scenePickSource } from 'canvas/pickWalk';
+import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 
 interface Node {
@@ -214,12 +221,12 @@ describe('createNestedHitTester', () => {
         }
       });
 
-      it('keeps a container on a hidden layer in the chain of a child on a shown one', () => {
+      it('skips a container on a hidden layer when its child is visible', () => {
         const t = over([{ id: 'base', visible: true }, { id: 'top', visible: false }], [
           { id: 'g', parent: null, layer: 'top', pose: box(0, 0), isGroup: true },
           { id: 'leaf', parent: 'g', layer: 'base', pose: box(0, 0) },
         ]);
-        expect(t.pickOutermost({ x: 5, y: 5 })).toBe('g');
+        expect(t.pickOutermost({ x: 5, y: 5 })).toBe('leaf');
         expect(t.pickBest({ x: 5, y: 5 }, true, ['g'])).toBe('leaf');
       });
     });
@@ -241,3 +248,63 @@ describe('createNestedHitTester', () => {
     });
   });
 });
+
+describe('picking a drawn subtree', () => {
+  it.each([
+    ['envelopes', 'leaf', 16, 5],
+    ['hidden parent layers', 'visible-child', 45, 5],
+    ['derived strokes', 'line', 83, 15],
+    ['turned boxes', 'turned', 119, 18],
+    ['child copies', 'copied', 163, 5],
+    ['annotation layers', 'under-note', 185, 5],
+    ['ancestor clips', 'under-clip', 229, 5],
+  ] as const)('matches the scene point picker for %s', (_rule, want, x, y) => {
+    const scene = pickingScene();
+    const t = createNestedHitTester({
+      getNode: (id) => scene.get(asNodeId(id)),
+      getNodes: () => [...scene.renderOrderNodes()],
+      getPose: (id) => scene.get(asNodeId(id))!.pose,
+      getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
+      getLayers: () => scene.layers,
+    }, { composePose: RIGID_POSE_COMPOSITION.compose, isGroup: (_id, node) => node?.kind === 'group' });
+    const reference = scenePickSource(scene);
+    const query = scenePointQuery(AUTO_POSE_DESCRIPTOR, true, 0);
+    const point = { x, y };
+    const hit = pickWalk(reference, { ...query(x, y, { x: 1, y: 1 }), includeGroups: false }).at(-1) ?? null;
+    expect(hit).toBe(want);
+    expect(t.pickBest(point, true, [])).toBe(hit);
+    if (want === 'visible-child') expect(t.pickOutermost(point)).toBe(hit);
+  });
+});
+
+function pickingScene() {
+  const scene = createScene<unknown, 'base' | 'hidden' | 'note', RectPose>({
+    systemLayers: [{ id: 'hidden', visible: false }, { id: 'base' }, { id: 'note', annotation: true }],
+    composition: RIGID_POSE_COMPOSITION,
+  });
+  const mark = (id: string, x: number, width = 10, parent?: NodeId) => scene.add({
+    kind: 'mark', id: asNodeId(id), layer: 'base', pose: { x, y: 0, width, height: 10 },
+    data: { shape: 'rect', fill: { paint: solid('#ff0000') } }, ...(parent === undefined ? {} : { parent }),
+  });
+  const group = (id: string, x: number, fields: Partial<AddNodeSpec<unknown, 'base' | 'hidden' | 'note', RectPose>> = {}) =>
+    scene.add({ kind: 'group', id: asNodeId(id), layer: 'base', pose: { x, y: 0, width: 10, height: 10 }, data: null, ...fields });
+  const envelope = group('envelope', 100, { dependsOn: 'children', derivePose: () => null });
+  const leaf = mark('leaf', 11, 10, envelope);
+  const hidden = group('hidden', 40, { layer: 'hidden' });
+  mark('visible-child', 0, 10, hidden);
+  scene.add({
+    kind: 'mark', id: asNodeId('line'), layer: 'base', pose: { x: 0, y: 0, width: 0, height: 0 },
+    data: { stroke: { paint: solid('#ff0000'), width: 4 } }, dependsOn: [leaf],
+    derivePath: () => new PathBuilder().setOpenFill('none').moveTo(70, 14).lineTo(95, 14).build(),
+  });
+  const turned = mark('turned', 100, 40);
+  scene.setPose(turned, { ...scene.get(turned)!.pose, rotation: Math.PI / 2 });
+  const copies = group('copies', 140, { copiesFromPose: () => [[1, 0, 0, 1, 20, 0]] });
+  mark('copied', 0, 10, copies);
+  mark('under-note', 180);
+  scene.add({ kind: 'mark', id: asNodeId('annotation'), layer: 'note', pose: { x: 180, y: 0, width: 10, height: 10 }, data: { shape: 'rect', fill: { paint: solid('#ff0000') } } });
+  mark('under-clip', 225);
+  const clipped = group('clipped', 210, { clip: 'outline' });
+  mark('over-clip', 15, 10, clipped);
+  return scene;
+}

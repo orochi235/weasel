@@ -58,13 +58,13 @@ export { createScrollOffsets, scrolledFrames, viewPoseAdapter } from 'core/scene
 export type { SceneScroll, ScrollOffsets, ScrollSource } from 'core/scene/scrollOffsets';
 export { carriedDescendants, heldInFrame, sceneCarrySource } from 'core/scene/carryDescendants';
 export type { CarrySource } from 'core/scene/carryDescendants';
-export { createNestedHitTester } from 'core/scene/nestedHit';
+export { createNestedHitTester } from 'canvas/nestedHit';
 export { unionOfChildrenVia } from 'core/scene/unionOfChildren';
 export type {
   NestedHitAdapter,
   NestedHitOptions,
   NestedHitTester,
-} from 'core/scene/nestedHit';
+} from 'canvas/nestedHit';
 
 // ─── Groups: union the bounds of a node set ─────────────────────────────────
 export { unionBounds, unionAabb, axisAlignedBounds, positiveBox } from '../core/geometry/unionBounds';
