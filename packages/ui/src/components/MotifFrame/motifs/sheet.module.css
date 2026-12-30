@@ -24,13 +24,6 @@
 
 .title {
   overflow-wrap: anywhere;
-  font-family: var(--_s-title-font);
-  font-weight: var(--_s-title-weight);
-  font-size: var(--_s-title-size);
-  line-height: var(--wzl-leading-snug);
-  letter-spacing: var(--_s-title-tracking);
-  text-transform: var(--_s-title-case);
-  color: var(--_s-title-color);
   padding: var(--_s-title-inset, 0);
   margin: 0;
   margin-block-end: var(--wzl-prop-panel-title-gap, 8px);
@@ -63,4 +56,14 @@
   composes: actions from './actions.module.css';
   display: flex;
   margin-inline-start: auto;
+}
+
+.text {
+  font-family: var(--_s-title-font);
+  font-weight: var(--_s-title-weight);
+  font-size: var(--_s-title-size);
+  line-height: var(--wzl-leading-snug);
+  letter-spacing: var(--_s-title-tracking);
+  text-transform: var(--_s-title-case);
+  color: var(--_s-title-color);
 }

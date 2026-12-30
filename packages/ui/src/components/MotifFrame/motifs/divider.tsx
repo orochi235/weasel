@@ -23,7 +23,7 @@ export function divider(): Motif<Record<string, never>> {
               {leading}
               {drawn(title) ? (
                 <Heading className={s.heading} aria-labelledby={drawn(inline) ? titleId : undefined}>
-                  <span id={titleId}>{title}</span>
+                  <span id={titleId} className={s.text}>{title}</span>
                   {inline}
                 </Heading>
               ) : (
