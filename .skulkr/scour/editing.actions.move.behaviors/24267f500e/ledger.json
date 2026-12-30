@@ -4,6 +4,7 @@
  "files": [
   "packages/editing/src/actions/move/action.ts",
   "packages/editing/src/actions/move/behaviors/clampMove.ts",
+  "packages/editing/src/actions/move/behaviors/draggedRoots.ts",
   "packages/editing/src/actions/move/behaviors/index.ts",
   "packages/editing/src/actions/move/behaviors/layoutDrop.ts",
   "packages/editing/src/actions/move/behaviors/pageDrop.ts",
@@ -1211,7 +1212,7 @@
  },
  "lines": 754,
  "firstArea": "editing.actions.move_1",
- "reviewAt": "62927c601c9372539c6408f14051059ed950646e",
+ "reviewAt": "82dea4e886e7da456708da4479e80012bdf6d507",
  "fixMoves": [
   {
    "run": 633,
@@ -1225,6 +1226,13 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+   "changed": true
+  },
+  {
+   "run": 2151,
+   "after": 7,
+   "from": "62927c601c9372539c6408f14051059ed950646e",
+   "to": "82dea4e886e7da456708da4479e80012bdf6d507",
    "changed": true
   }
  ],

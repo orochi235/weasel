@@ -1,11 +1,11 @@
 # ui.components.ToolbarDock: saturation
 
-Repeated blind reviews of the area `ui.components.ToolbarDock` (14 files, 1548 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.ToolbarDock` (13 files, 1548 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D27 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report ui.components.ToolbarDock` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D48 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr ledger report ui.components.ToolbarDock` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |       13 |   3 |       40 |  13 |   8 |       49.2 |    9.2 |    11.5% | $0.34 |    $0.05 |     1.8 |
 |   9 | codex  |       12 |   1 |       41 |  11 |   9 |       47.0 |    6.0 |     8.5% | $0.33 |    $0.06 |     1.4 |
 |  10 | codex  |       12 |   2 |       43 |  13 |   6 |       55.7 |   12.7 |     9.8% | $0.35 |    $0.06 |     1.5 |
+|  11 | codex  |        7 |   7 |       50 |  20 |   6 |       80.3 |   30.3 |    14.9% | $0.49 |    $0.06 |     3.6 |
+|  12 | codex  |        7 |   4 |       54 |  21 |   9 |       76.5 |   22.5 |    14.5% | $0.49 |    $0.07 |     3.8 |
+|  13 | codex  |        6 |   5 |       59 |  26 |   8 |       98.0 |   39.0 |    17.7% | $0.49 |    $0.07 |     3.2 |
+|  14 | codex  |       11 |   7 |       66 |  30 |  11 |      104.0 |   38.0 |    18.8% | $0.50 |    $0.07 |     3.7 |
+|  15 | codex  |        9 |   5 |       71 |  34 |  10 |      124.9 |   53.9 |    20.4% | $0.46 |    $0.07 |     3.8 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       17 |       21.8 |    4.8 |     6.1% |       – |
-| all sources | Chao2     |        10 |       43 |       10.0 |   12.7 |     9.8% |       – |
+| codex       | Chao2     |         5 |       28 |       72.1 |   44.1 |    47.9% |       – |
+| all sources | Chao2     |        15 |       71 |       15.0 |   53.9 |    20.4% |       – |
 
 ## Defects
 
@@ -85,3 +90,31 @@ Each source's column counts the occasions that found the defect.
 | D41 | Empty docks on perpendicular edges have overlapping drop strips at the corners, so a drop there can go to the wrong dock | packages/ui/src/components/ToolbarDock/dockTear.ts:121 (emptyDropAt)                           |     9 |     1 | low      |
 | D42 | The first drag frame cannot drop onto an empty dock strip                                                                | packages/ui/src/components/ToolbarDock/dockPointer.ts:82 (barRun)                              |    10 |     1 | medium   |
 | D43 | Scrolling between press and lift offsets the floating toolbar's placement                                                | packages/ui/src/components/ToolbarDock/dockPointer.ts:70 (barRun)                              |    10 |     1 | low      |
+| D44 | A tall dock keeps a toolbar docked beyond the advertised tear distance                                                   | packages/ui/src/components/ToolbarDock/dockTear.ts:175 (tearStep)                              |    11 |     1 | medium   |
+| D45 | Hiding a toolbar during a drag can change its saved placement                                                            | packages/ui/src/components/ToolbarDock/dockTear.ts:177 (tearStep)                              |    11 |     3 | medium   |
+| D46 | An unrelated pointer click can be swallowed after a toolbar drag                                                         | packages/ui/src/components/ToolbarDock/dockPointer.ts:135 (barRun)                             |    11 |     3 | medium   |
+| D47 | Floating toolbar descendants can paint above a toolbar with a higher stack order                                         | packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:67 (.floating)                   |    11 |     2 | medium   |
+| D48 | Keyboard moves can focus a nested dock's handle                                                                          | packages/ui/src/components/ToolbarDock/useDockDrag.ts:94 (useDockDrag)                         |    11 |     5 | medium   |
+| D49 | Pointer drops miss dock rows in a vertically mirrored workspace                                                          | packages/ui/src/components/ToolbarDock/dockDrop.ts:167 (dropAt)                                |    11 |     1 | low      |
+| D50 | The geometry harness gives a hidden toolbar a full pointer slot                                                          | packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx:41 (box)                        |    11 |     1 | low      |
+| D51 | A dock with no layout callback still offers active-looking move grips                                                    | packages/ui/src/components/ToolbarDock/ToolbarDock.tsx:139 (ToolbarDock)                       |    12 |     1 | low      |
+| D52 | Keyboard announcements can describe a move the controlled host rejected                                                  | packages/ui/src/components/ToolbarDock/useDockDrag.ts:140 (useDockDrag)                        |    12 |     1 | low      |
+| D53 | Adjacent empty dock strips both claim the pointer coordinate at their shared boundary                                    | packages/ui/src/components/ToolbarDock/dockTear.ts:145 (emptyDropAt)                           |    12 |     1 | low      |
+| D54 | The shared dock harness gives far-end bars start-packed geometry                                                         | packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx:40 (box)                        |    12 |     1 | low      |
+| D55 | Dragging across the tear threshold behaves differently under zoom                                                        | packages/ui/src/components/ToolbarDock/dockTear.ts:179 (tearStep)                              |    13 |     1 | medium   |
+| D56 | A drag can relocate a toolbar back to its obsolete floating position                                                     | packages/ui/src/components/ToolbarDock/dockPointer.ts:116 (barRun)                             |    13 |     1 | medium   |
+| D57 | A bar that loses float permission mid-drag stays floating until the pointer moves again                                  | packages/ui/src/components/ToolbarDock/dockPointer.ts:138 (barRun)                             |    13 |     2 | medium   |
+| D58 | A drop marker can jump to an earlier wrap line                                                                           | packages/ui/src/components/ToolbarDock/dockDrop.ts:227 (rowMark)                               |    13 |     1 | low      |
+| D59 | Unequal toolbar widths shift the drop boundary away from the middle of the open gap                                      | packages/ui/src/components/ToolbarDock/dockDrop.ts:185 (dropAt)                                |    13 |     2 | medium   |
+| D60 | A mirrored dock reverses the meaning of a pointer insertion                                                              | packages/ui/src/components/ToolbarDock/dockDrop.ts:150 (measureDocks)                          |    14 |     1 | medium   |
+| D61 | Empty-dock strips overlap in a short dock                                                                                | packages/ui/src/components/ToolbarDock/floatingLayer.tsx:59 (stripAt)                          |    14 |     2 | medium   |
+| D62 | Repeating a keyboard move after a host reset produces no new live announcement                                           | packages/ui/src/components/ToolbarDock/useDockDrag.ts:140 (useDockDrag)                        |    14 |     1 | low      |
+| D63 | A toolbar hidden in the DOM still creates a gap and a drop slot                                                          | packages/ui/src/components/ToolbarDock/dockDrop.ts:71 (isDrawn)                                |    14 |     1 | medium   |
+| D64 | Floating placement can shrink the bar against the right edge                                                             | packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:67 (.floating)                   |    14 |     1 | medium   |
+| D65 | Touch dragging a custom span handle can scroll instead of moving the toolbar                                             | packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:45 (.root)                       |    14 |     1 | medium   |
+| D66 | A wrapped side row uses its dock's direction instead of its own to group its lines                                       | packages/ui/src/components/ToolbarDock/dockDrop.ts:144 (measureDocks)                          |    14 |     1 | low      |
+| D67 | A torn-off toolbar snaps back to its source throughout a valid drop preview                                              | packages/ui/src/components/ToolbarDock/dockTear.ts:185 (tearStep)                              |    15 |     1 | medium   |
+| D68 | Alt+Enter advertises a return to dock for a floating-only toolbar                                                        | packages/ui/src/components/ToolbarDock/dockContext.ts:51 (useDockHandle)                       |    15 |     1 | low      |
+| D69 | The test harness makes every empty dock drop strip a point at the origin                                                 | packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx:34 (box)                        |    15 |     1 | low      |
+| D70 | Tearing a bar off a squeezed row lets neighboring bars shift under the pointer                                           | packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:87 (.hold)                       |    15 |     1 | medium   |
+| D71 | Hidden toolbars in a same-origin iframe still count as drawn                                                             | packages/ui/src/components/ToolbarDock/dockDrop.ts:72 (isDrawn)                                |    15 |     1 | low      |

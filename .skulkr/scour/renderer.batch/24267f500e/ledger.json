@@ -95,6 +95,42 @@
    "at": "2026-12-22T16:54:52.723Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4439419,
+   "minutes": 2.2252333333333336,
+   "at": "2026-12-26T18:15:48.000Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4521151,
+   "minutes": 2.8617999999999997,
+   "at": "2026-12-26T18:18:46.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.456747,
+   "minutes": 2.9970499999999998,
+   "at": "2026-12-26T18:21:50.938Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -267,6 +303,79 @@
      8
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "Hull clipping drops a visible edge beyond device pixel 16384",
+   "where": "packages/renderer/src/batchHull.ts:350 (planesOf)",
+   "severity": "low",
+   "scenario": "On a WebGL implementation that supports a 20000×256 drawing buffer, render a single-sampled 1000×256 shared-canvas tile at device x=17000. Clip an opaque batched rect with a closed polygon whose vertical right edge is at tile-local x=400 and whose other sides extend beyond the tile. The right edge misses the origin-packing square. The tile midpoint at x=17500 lies outside it, so the plane rejects the whole tile, including pixels at x=17000–17399 that the stencil would keep.",
+   "fix": [
+    "packages/renderer/src/draw/clip.ts",
+    "packages/renderer/src/batchHull.ts"
+   ],
+   "size": "function",
+   "cause": "origin-packing bounds used as viewport bounds",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Snapping a collinear polygon can turn a zero-area clip into visible pixels",
+   "where": "packages/renderer/src/batchHull.ts:162 (buildHull)",
+   "severity": "low",
+   "scenario": "A group clips a filled child with a closed straight-edge path whose corners map to window coordinates (0, 0), (10, 9.98046875) and (30, 29.94140625). These exact coordinates lie on one line. Snapping gives (0, 0), (10, 10) and (30, 29.9375). The shader keeps pixel center (5.5, 5.5) because the new edge along y = x has an inward normal pointing toward +x and wins the tie. The zero-area source path should hide the child entirely.",
+   "fix": [
+    "packages/renderer/src/batchHull.ts"
+   ],
+   "size": "function",
+   "cause": "area classified only after snapping",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A convex polygon touching the clip along an edge can be reported as nonempty",
+   "where": "packages/renderer/src/batchClip.ts:203 (cutConvexPolygon)",
+   "severity": "low",
+   "scenario": "Use the documented convex-polygon helper with the vertices (0, 0), (2, 0), (2, 1), (2, 2), (0, 2) and a clip box from (2, 0) to (4, 2). Each of the three vertices at x = 2 survives all four passes, so the helper returns 3 for a line segment. Its documented empty-result signal is a count below 3, and a caller using that check would emit a degenerate triangle.",
+   "fix": [
+    "packages/renderer/src/batchClip.ts"
+   ],
+   "size": "function",
+   "cause": "vertex count used as a substitute for positive area",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -290,13 +399,20 @@
  },
  "lines": 862,
  "firstArea": "renderer.part1_2",
- "reviewAt": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+ "reviewAt": "dbcde636ac96812fcf1fc3f9ea6c2fd4a83a3f9e",
  "fixMoves": [
   {
    "run": 711,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  },
+  {
+   "run": 1021,
+   "after": 8,
+   "from": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": true
   }
  ],
@@ -305,6 +421,12 @@
    "after": 5,
    "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
    "to": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+   "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "dbcde636ac96812fcf1fc3f9ea6c2fd4a83a3f9e",
    "kept": 1
   }
  ]

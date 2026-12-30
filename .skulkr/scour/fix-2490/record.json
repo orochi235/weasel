@@ -1,0 +1,409 @@
+{
+ "run": 2490,
+ "areas": [
+  {
+   "area": "ui.components.GradientEditor",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+     "defects": [
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+        "packages/ui/src/components/GradientEditor/GradientEditor.tsx",
+        "packages/ui/src/components/GradientEditor/useTrackEdit.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+        "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+        "packages/ui/src/components/GradientEditor/useTrackEdit.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/stopColors.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/stopColors.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/stopColors.ts",
+        "packages/ui/src/components/GradientEditor/useStopSelection.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/GradientEditor/handleOverlay.tsx"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/ramp.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Switch after a color pick clears the paint (scour) | fixed 6f1b870ca7",
+       "sha": "6f1b870ca7"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Out-of-range slider announcements (scour) | fixed ecfbed3541",
+       "sha": "ecfbed3541"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Insertion overwrites an applied color pick (scour) | fixed 76b3e57df9",
+       "sha": "76b3e57df9"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Add stop is unavailable for a one-stop gradient (scour) | fixed ccaf601424",
+       "sha": "ccaf601424"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Rounded and sorted stops misdirect focus (scour) | fixed deeaa66d47",
+       "sha": "deeaa66d47"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Canonicalized colors lose insertion focus (scour) | fixed deeaa66d47",
+       "sha": "deeaa66d47"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Deferred selection crosses paint owners (scour) | fixed ce3c1034a9",
+       "sha": "ce3c1034a9"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] A stop press carries into a replacement paint (scour) | fixed ce3c1034a9",
+       "sha": "ce3c1034a9"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Delayed removal overrides newer controlled selection (scour) | fixed 782affb294",
+       "sha": "782affb294"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Stop faces disagree with the ramp’s unreadable-color fallback (scour) | fixed 13e0406929",
+       "sha": "13e0406929"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] An unreadable stop affects insertion in a readable span (scour) | fixed 6f3d93cd31",
+       "sha": "6f3d93cd31"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] An implicit offset breaks nearest-color fallback (scour) | fixed 6f3d93cd31",
+       "sha": "6f3d93cd31"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Conic angles jump across a turn (scour) | fixed f6f880a3ca",
+       "sha": "f6f880a3ca"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] A press moves a handle outside its hit area (scour) | fixed a1bac10d6a",
+       "sha": "a1bac10d6a"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Implicit stops borrow another stop’s offset (scour) | fixed 9d92891fc6",
+       "sha": "9d92891fc6"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2490-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 52674 tests failed, in 2 of 5147 test files",
+      "files": 57,
+      "testFiles": {
+       "failed": 2,
+       "passed": 5145,
+       "total": 5147
+      },
+      "failedFiles": [
+       "packages/ui/src/components/MeshEditor/MeshEditor.test.tsx",
+       "packages/ui/src/components/Slider/Slider.stories.test.tsx"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.417138210526316,
+     "minutes": 37.69042105263158
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Bar",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+     "defects": [
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Resizing drops bar focus (scour) | fixed be2de59c2d",
+       "sha": "be2de59c2d"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] Folded cells lose resize observation (scour) | fixed 6ba4981305",
+       "sha": "6ba4981305"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2490-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 52674 tests failed, in 2 of 5147 test files",
+      "files": 57,
+      "testFiles": {
+       "failed": 2,
+       "passed": 5145,
+       "total": 5147
+      },
+      "failedFiles": [
+       "packages/ui/src/components/MeshEditor/MeshEditor.test.tsx",
+       "packages/ui/src/components/Slider/Slider.stories.test.tsx"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.32228509473684214,
+     "minutes": 5.025389473684211
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Select_2",
+   "ledgerCommit": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Select/Select.tsx",
+        "packages/ui/src/components/listOption.ts",
+        "packages/ui/src/components/Select/optionLabels.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Rich Select labels can omit keyboard-search text (scour) | fixed c04c7424c3",
+       "sha": "c04c7424c3"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2490-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 52674 tests failed, in 2 of 5147 test files",
+      "files": 57,
+      "testFiles": {
+       "failed": 2,
+       "passed": 5145,
+       "total": 5147
+      },
+      "failedFiles": [
+       "packages/ui/src/components/MeshEditor/MeshEditor.test.tsx",
+       "packages/ui/src/components/Slider/Slider.stories.test.tsx"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.16114254736842107,
+     "minutes": 2.5126947368421053
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Slider.readouts",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/stackAlong.ts",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Inward readouts overlap the track (scour) | fixed 2a6c96dca2",
+       "sha": "2a6c96dca2"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2490-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 52674 tests failed, in 2 of 5147 test files",
+      "files": 57,
+      "testFiles": {
+       "failed": 2,
+       "passed": 5145,
+       "total": 5147
+      },
+      "failedFiles": [
+       "packages/ui/src/components/MeshEditor/MeshEditor.test.tsx",
+       "packages/ui/src/components/Slider/Slider.stories.test.tsx"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.16114254736842107,
+     "minutes": 2.5126947368421053
+    }
+   ]
+  }
+ ],
+ "commit": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T17:08:41.505Z",
+ "finished": "2026-12-29T18:39:33.580Z",
+ "landing": "main merged ffd2d4b359 by hand",
+ "landedAt": "2026-12-29T21:36:39.000Z"
+}

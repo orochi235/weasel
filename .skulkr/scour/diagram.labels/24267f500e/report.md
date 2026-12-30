@@ -1,11 +1,11 @@
 # diagram.labels: saturation
 
-Repeated blind reviews of the area `diagram.labels` (16 files, 2419 lines) at the frozen commit
+Repeated blind reviews of the area `diagram.labels` (17 files, 2419 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.58). The next defect should cost about $0.17. `skulkr scour report diagram.labels` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.25. `skulkr ledger report diagram.labels` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        8 |   4 |       15 |   7 |   6 |       18.3 |    3.3 |    19.6% | $0.37 |    $0.09 |     1.6 |
 |   6 | codex  |        8 |   2 |       17 |   8 |   3 |       25.9 |    8.9 |    21.1% | $0.37 |    $0.10 |     1.5 |
 |   7 | codex  |       12 |   1 |       18 |   4 |   6 |       19.1 |    1.1 |     5.9% | $0.40 |    $0.12 |     1.8 |
+|   8 | codex  |       15 |  15 |       33 |  19 |   6 |       59.3 |   26.3 |    29.0% | $0.82 |    $0.09 |     5.7 |
+|   9 | codex  |       12 |   1 |       34 |   9 |  17 |       36.1 |    2.1 |     8.5% | $0.69 |    $0.11 |     5.1 |
+|  10 | codex  |       16 |   3 |       37 |   8 |  12 |       39.4 |    2.4 |     6.8% | $0.70 |    $0.12 |     3.7 |
+|  11 | codex  |        9 |   4 |       41 |  12 |  11 |       47.0 |    6.0 |    10.5% | $0.56 |    $0.12 |     3.3 |
+|  12 | codex  |       10 |   1 |       42 |  12 |  11 |       48.0 |    6.0 |     9.6% | $0.60 |    $0.13 |     3.7 |
 
 ## Estimates
 
@@ -30,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       17 |       18.3 |    1.3 |     5.7% |       – |
-| all sources | Chao2     |         8 |       18 |        7.0 |    1.4 |     6.4% |       – |
+| codex       | Chao2     |         5 |       24 |       29.1 |    5.1 |     9.8% |       – |
+| all sources | Chao2     |        13 |       42 |       12.0 |    6.6 |     9.8% |       – |
 
 ## Defects
 
@@ -59,3 +64,27 @@ Each source's column counts the occasions that found the defect.
 | D18 | Cyclic parent references hang buildGraph                                                                                                                                                                       | packages/diagram/src/graph.ts:276 (outermostRegions)         |     7 |     1 | low      |
 | D19 | A drag can grab a label through a locked label drawn over it                                                                                                                                                   | packages/diagram/src/labelDragLayer.ts:140 (draggableAt)     |     – |     0 | medium   |
 | D20 | Nested edge labels put their drag hitboxes in the parent frame                                                                                                                                                 | packages/diagram/src/labelDragLayer.ts:103 (shownLabels)     |     – |     0 | medium   |
+| D21 | Closing one diagram can take away another diagram's held-over picture                                                                                                                                          | packages/diagram/src/imageRelease.ts:68 (releaseHeldImage)   |     8 |     5 | medium   |
+| D22 | A carried item can propose a container that the view's drop rules refuse                                                                                                                                       | packages/diagram/src/itemDropTarget.ts:75 (itemDropTargetAt) |     8 |     2 | medium   |
+| D23 | Palette drops can miss a transformed target                                                                                                                                                                    | packages/diagram/src/itemDropTarget.ts:74 (itemDropTargetAt) |     8 |     4 | medium   |
+| D24 | A per-edge midpoint placement loses the diagram's label offset                                                                                                                                                 | packages/diagram/src/fromData.ts:68 (labelRoomOf)            |     8 |     3 | medium   |
+| D25 | Rebuilding a routed data diagram drops the wire positions used to seed layout                                                                                                                                  | packages/diagram/src/fromData.ts:76 (graphEdgeOf)            |     8 |     4 | medium   |
+| D26 | A grouped label projects its world anchor against a parent-local route                                                                                                                                         | packages/diagram/src/label.ts:43 (labelDerivePose)           |     8 |     5 | medium   |
+| D27 | Label hit targets stay at the document position when a parent scrolls                                                                                                                                          | packages/diagram/src/labelDragLayer.ts:104 (shownLabels)     |     8 |     5 | medium   |
+| D28 | Reset label can restore the diagram-wide placement instead of the one the edge had                                                                                                                             | packages/diagram/src/labelCommands.ts:23 (draggedLabels)     |     8 |     2 | medium   |
+| D29 | History followers miss undo and redo in an open scene journal                                                                                                                                                  | packages/diagram/src/historySteps.ts:7 (afterHistoryStep)    |     8 |     3 | medium   |
+| D30 | The drop outline for a turned container follows its bounding box                                                                                                                                               | packages/diagram/src/itemDropTarget.ts:95 (outlineOf)        |     8 |     5 | medium   |
+| D31 | A split connector draws its destination label on the source page                                                                                                                                               | packages/diagram/src/label.ts:43 (labelDerivePose)           |     8 |     3 | medium   |
+| D32 | Dragging an end label in DiagramView edits the middle label                                                                                                                                                    | packages/diagram/src/labelDragLayer.ts:168 (draggableAt)     |     8 |     2 | medium   |
+| D33 | A lane header reports its pool as the item drop target                                                                                                                                                         | packages/diagram/src/itemDropTarget.ts:78 (itemDropTargetAt) |     8 |     4 | medium   |
+| D34 | Live layout reserves the unturned dimensions of a rotated edge label                                                                                                                                           | packages/diagram/src/graph.ts:212 (buildGraph)               |     8 |     3 | medium   |
+| D35 | A turned label can overlap its wire despite a positive clearance                                                                                                                                               | packages/diagram/src/label.ts:42 (labelDerivePose)           |     8 |     1 | low      |
+| D36 | Layout reserves label space beside the undrawn span of a split connector                                                                                                                                       | packages/diagram/src/graph.ts:365 (layoutRoomsLabelOf)       |     9 |     2 | medium   |
+| D37 | A reused explicit edge ID silently drops a distinct route                                                                                                                                                      | packages/diagram/src/fromData.ts:197 (mainSpecs)             |    10 |     2 | medium   |
+| D38 | A layout plan erases persisted route hints even when it supplies no route                                                                                                                                      | packages/diagram/src/fromData.ts:226 (mainSpecs)             |    10 |     1 | medium   |
+| D39 | Inserting a row can show a different slot's old image                                                                                                                                                          | packages/diagram/src/fromData.ts:123 (nodeSpecs)             |    10 |     1 | low      |
+| D40 | Data diagrams drop explicitly named empty-string ports                                                                                                                                                         | packages/diagram/src/fromData.ts:81 (graphEdgeOf)            |    11 |     1 | low      |
+| D41 | A label drag keeps editing against the old edge after the label is reattached                                                                                                                                  | packages/diagram/src/labelPlace.ts:55 (labelPlaceOf)         |    11 |     1 | medium   |
+| D42 | Reorderable item drops use the world axis instead of the container's axis                                                                                                                                      | packages/diagram/src/itemDropTarget.ts:53 (placeAmong)       |    11 |     1 | medium   |
+| D43 | Locked shapes disappear from item drop reports                                                                                                                                                                 | packages/diagram/src/itemDropTarget.ts:74 (itemDropTargetAt) |    11 |     1 | medium   |
+| D44 | Carried-item preview retains a target or verdict after the scene changes                                                                                                                                       | packages/diagram/src/itemDrop.ts:128 (createItemDropAction)  |    12 |     1 | medium   |
