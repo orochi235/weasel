@@ -1,7 +1,7 @@
 import type { EffectModule } from '../bases/types';
 import { finiteOr } from '@weasel-js/registry';
 import { clampParam } from '../shapes/params';
-import { bumpBreaks, bumpWobble, nearestBump } from './bumps';
+import { BUMP_ANGLES, bumpStations, bumpBreaks, bumpWobble, nearestBump } from './bumps';
 import { rangeBreaks, rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `puffs` takes as `params`. */
@@ -39,6 +39,13 @@ const Puffs: EffectModule<BadgePuffsEffectParams> = {
   breaksAt: ({ params, phase, totalCss }) => {
     const count = puffCount({ ...DEFAULTS, ...params }, totalCss);
     return [...bumpBreaks(totalCss, count, phase, () => 0), ...rangeBreaks(totalCss, params.range)];
+  },
+  stationsAt: ({ params, phase, totalCss }, spacing) => {
+    const count = puffCount(params, totalCss);
+    const step = totalCss / count;
+    if (spacing <= step / 12) return [];
+    const offsets = BUMP_ANGLES.map((angle) => step * (angle / Math.PI - 0.5));
+    return bumpStations(totalCss, count, phase + 0.5, () => offsets, (s) => rangeMask(s, totalCss, params.range) === 1);
   },
   defaults: DEFAULTS,
 };

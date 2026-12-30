@@ -79,7 +79,7 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
   const offsetMods = (effects ?? []).flatMap((eff) => {
     const mod = registryEntry(EFFECTS, eff.type);
     if (!mod?.offsetAt) return [];
-    return [{ offsetAt: mod.offsetAt, breaksAt: mod.breaksAt, ctx: { params: effectParams(eff), phase, totalCss, perimeterAt: base.perimeterAt } }];
+    return [{ offsetAt: mod.offsetAt, breaksAt: mod.breaksAt, stationsAt: mod.stationsAt, ctx: { params: effectParams(eff), phase, totalCss, perimeterAt: base.perimeterAt } }];
   });
   if (offsetMods.length === 0 && bloatCss === 0) return null;
   const limit = inwardLimit(base, box);
@@ -103,7 +103,11 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
     return { pt, dx, dy };
   };
   const breaks = sortedBreaks([...base.breaks, ...offsetMods.flatMap((m) => m.breaksAt?.(m.ctx) ?? [])], totalCss);
-  return { at, breaks };
+  const stations = sortedBreaks([
+    ...base.stations ?? [],
+    ...offsetMods.flatMap((m) => m.stationsAt?.(m.ctx, totalCss / SAMPLES) ?? []),
+  ], totalCss);
+  return { at, breaks, stations };
 }
 
 /**
@@ -118,7 +122,7 @@ export function inwardReach(base: BaseSampler, effects: readonly BadgeEffectSpec
   const moved = displacer(base, effects, bloatCss, 0, box);
   if (!moved) return 0;
   let reach = 0;
-  for (const s of stationsOf({ totalCss: base.totalCss, breaks: moved.breaks }, SAMPLES)) {
+  for (const s of stationsOf({ totalCss: base.totalCss, breaks: moved.breaks, stations: moved.stations }, SAMPLES)) {
     const { pt, dx, dy } = moved.at(s);
     const far = Math.hypot(dx, dy);
     if (far <= reach) continue;
@@ -147,7 +151,7 @@ export function composeOutline(
     const { pt, dx, dy } = moved.at(wrapPositive(sCss, totalCss));
     return { x: pt.x + dx * sx, y: pt.y + dy * sy };
   };
-  const stations = stationsOf({ totalCss, breaks: moved.breaks }, SAMPLES);
+  const stations = stationsOf({ totalCss, breaks: moved.breaks, stations: moved.stations }, SAMPLES);
   const raw = stations.map(rawXY);
   const moves = stations.map((s) => {
     const { dx, dy } = moved.at(s);
@@ -181,7 +185,7 @@ export function composeOutline(
     return { x: pt.x, y: pt.y, nx: ty / tl, ny: -tx / tl };
   };
   const bodyPath = closedPath((s) => warpedXY(s), stations);
-  return { bodyPath, perimeterAt, totalCss, breaks };
+  return { bodyPath, perimeterAt, totalCss, breaks, stations: moved.stations };
 }
 
 /** How many points a focus ring reads the outline it keeps its distance from at, beside the outline's breaks. */

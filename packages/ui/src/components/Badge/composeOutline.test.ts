@@ -137,3 +137,19 @@ function crossings(poly: readonly Pt[]): number {
   }
   return count;
 }
+
+describe('curved badge effects on a long straight edge', () => {
+  it('draws the peak of a puff between uniform outline stations', () => {
+    const box = { width: 1770, height: 30 };
+    const base = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+    const outline = composeOutline(base, [{ type: 'puffs', params: { bumpWidth: 6 } }], 0, box, 0);
+    expect(outline.bodyPath).toMatch(/-33\.333/);
+  });
+
+  it('draws the steep shoulders of a narrow scallop', () => {
+    const box = { width: 580, height: 20 };
+    const base = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+    const outline = composeOutline(base, [{ type: 'scallops', params: { scallopRadius: 1, scallopSpacing: 10 } }], 0, box, 0);
+    expect(outline.bodyPath).toMatch(/-2\.5(?: |L)/);
+  });
+});
