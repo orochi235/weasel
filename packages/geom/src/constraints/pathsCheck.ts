@@ -9,7 +9,7 @@ import { unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './ch
 import { conflictingConstraints, type ConflictingConstraintsOptions } from './conflicts';
 import { orientedMaps, orientOnPath } from './orient';
 import { nextAnchorsOver, pathAnchorPoints } from './pathConstraints';
-import { constraintFits, type PathConstraint } from './types';
+import { constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
 /** Options for {@link unsatisfiedPathConstraints}. */
 export type UnsatisfiedPathConstraintsOptions = Pick<UnsatisfiedConstraintsOptions, 'axisAngle' | 'axisAngles' | 'projections'>;
@@ -63,10 +63,17 @@ function preparePathConstraints(
   const own = paths.map(pathAnchorPoints);
   const next = nextAnchorsOver(paths);
   const oriented = constraints.map((c) => orientOnPath(c, next));
+  const first = new Map<PolygonPath, number>();
+  const anchorOf: number[] = [];
+  paths.forEach((path, i) => {
+    const base = first.get(path) ?? anchorOf.length;
+    first.set(path, base);
+    own[i].forEach((_, j) => anchorOf.push(base + j));
+  });
   const cannotApply: PathConstraint = { kind: 'fixed', anchor: -1 };
   return {
     points: own.flat(),
-    constraints: oriented.map((o) => o?.constraint ?? cannotApply),
+    constraints: oriented.map((o) => o && mapConstraintAnchors(o.constraint, (a) => anchorOf[a]) || cannotApply),
     options: {
       ...opts,
       ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),

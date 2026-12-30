@@ -73,3 +73,11 @@ it('diagnoses a stored path using its rounding, projections, and drawn segment d
     undefined, { scale: { x: 1, y: 1 }, offset: { x: 10, y: 0 } },
   ]] })).toEqual([5, 6]);
 });
+
+it('counts rounding once when two views read the same stored coordinate', () => {
+  const path = new PathBuilder().setOrigin(0, 0).moveTo(0, 1e6).lineTo(10, 1e6).build() as PolygonPath;
+  const constraints: PathConstraint[] = [{ kind: 'coincident', anchors: [0, 2] }];
+  const opts = { projections: [[undefined, { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0.05 } }]] };
+  expect(unsatisfiedPathConstraints([path, path], constraints, opts)).toEqual([0]);
+  expect(unsatisfiedPathConstraints([path, { ...path }], constraints, opts)).toEqual([]);
+});
