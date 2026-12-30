@@ -51,7 +51,7 @@ it.each(['batch', 'untracked', 'ops'] as const)('reports listener writes separat
   const change = () => scene.setPose(C, to);
   if (via === 'batch') scene.batch('Arrange', change);
   else if (via === 'untracked') scene.untracked(change);
-  else scene.applyBatch([createSetPoseOp({ id: C, from, to })], 'Arrange', { adapter: scene });
+  else scene.applyBatch([createSetPoseOp({ id: C, from, to })], 'Arrange', scene);
   expect(reports).toHaveLength(2);
   expect(reports[0]).toEqual(expect.arrayContaining([expect.objectContaining({ id: child, origin: 'layout' })]));
   expect(reports[1]).toMatchObject([{ id: loose, origin: 'call', label: 'setPose' }]);
