@@ -46,7 +46,7 @@ export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[
 function recordBatch(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): Recorder | null {
   const recorder = createRecorder(sc);
   for (const op of ops) {
-    if (!op.name && op.sessionOnly) continue;
+    if (op.sessionOnly) continue;
     if (!recordedOn(recorder, sc, op)) return null;
   }
   return recorder;

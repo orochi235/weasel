@@ -165,6 +165,19 @@ describe('writtenBy and ops it cannot copy', () => {
     expect(beside.at).toBe(80);
   });
 
+  it('leaves out a registered session-only op that writes outside the scene', () => {
+    const registry = createOpRegistry();
+    const { beside, move } = guide();
+    const name = 'host.moveGuide';
+    const op = { ...move(140), name, sessionOnly: true };
+    registry.register(name, () => op);
+    const sc = scene(registry);
+    const from = sc.get(asNodeId('a'))!.pose;
+    const to = { ...from, x: 4 };
+    expect(writtenBy(sc as never, [op, createSetPoseOp({ id: 'a', from, to })])?.get('a')?.pose).toEqual(to);
+    expect(beside.at).toBe(80);
+  });
+
   it('leaves out an anonymous sessionOnly op without applying it', () => {
     const sc = scene();
     const { beside, move } = guide();
