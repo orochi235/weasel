@@ -128,7 +128,7 @@ const notchedPath = fc.record({
 export const anyPath: fc.Arbitrary<Path> = fc.oneof(rectPath, polygonPath, notchedPath);
 
 /** A stroke of any shape the tessellator draws, markers left out: a world or `{ px }` width, caps, joins, a miter
- *  limit, alignment, a dash, per-vertex widths, and a nib. */
+ *  limit, alignment, a dash with phase, trim, per-vertex widths, and a nib. */
 const anchorWidth = fc.double({ min: 0, max: 30, noNaN: true });
 
 export const stroke: fc.Arbitrary<Stroke> = fc.record({
@@ -141,6 +141,12 @@ export const stroke: fc.Arbitrary<Stroke> = fc.record({
   miterLimit: fc.option(fc.double({ min: 1, max: 20, noNaN: true }), { nil: undefined }),
   align: fc.constantFrom('center', 'inner', 'outer'),
   dash: fc.option(fc.array(fc.double({ min: 0.5, max: 20, noNaN: true }), { minLength: 2, maxLength: 4 }), { nil: undefined }),
+  dashOffset: fc.option(eighth(40), { nil: undefined }),
+  trim: fc.option(fc.record({
+    start: fc.option(spread(0, 0.5), { nil: undefined }),
+    end: fc.option(spread(0.5, 1), { nil: undefined }),
+    pace: fc.constantFrom('length', 'anchor'),
+  }), { nil: undefined }),
   vertexWidths: fc.option(fc.array(fc.oneof(anchorWidth, fc.record({ left: anchorWidth, right: anchorWidth })), { minLength: 1, maxLength: 7 }), { nil: undefined }),
   nib: fc.option(fc.record({ angle: fc.double({ min: -4, max: 4, noNaN: true }), ratio: fc.double({ min: 0, max: 1, noNaN: true }) }), { nil: undefined }),
 }, { requiredKeys: ['width'] }) as fc.Arbitrary<Stroke>;
