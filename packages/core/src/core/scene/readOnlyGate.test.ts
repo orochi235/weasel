@@ -32,7 +32,7 @@ const HISTORY_OPEN = [
   'serialize', 'allForwardOps', 'nextEntryId',
 ];
 
-const JOURNAL_OPEN = ['entries', 'observe', 'getVersion', 'subscribe', 'isActive', 'commit', 'cancel', 'suspend'];
+const JOURNAL_OPEN = ['entries', 'observe', 'observeJournal', 'getVersion', 'subscribe', 'isActive', 'commit', 'cancel', 'suspend'];
 
 const methodsOf = (o: object): string[] =>
   Object.getOwnPropertyNames(o).filter((k) => typeof (o as Record<string, unknown>)[k] === 'function');
