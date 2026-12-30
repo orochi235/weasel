@@ -6,7 +6,7 @@ export const MAX_TILE_SIZE = 2048;
 /** Draw one tile, `size` rounded to whole pixels and held to {@link MAX_TILE_SIZE}, and hand back its pixels, or `null` where no
  *  `OffscreenCanvas` 2D context can be had, `size` holds no whole pixel, or the pixels cannot be exported. */
 export function rasterizeTile(opts: TilePatternOptions): ImageBitmap | null {
-  const result = tryRasterizeTile(opts);
+  const result = tryRasterizeTile(opts, true);
   return result === 'unavailable' ? null : result;
 }
 
@@ -20,7 +20,9 @@ function refusePromise(drawn: unknown): void {
 }
 
 /** {@link rasterizeTile}, telling a failure that may pass (`'unavailable'`) from one that cannot (`null`). */
-export function tryRasterizeTile(opts: TilePatternOptions): ImageBitmap | null | 'unavailable' {
+export function tryRasterizeTile(
+  opts: TilePatternOptions, checkOrigin = false,
+): ImageBitmap | null | 'unavailable' {
   if (!Number.isFinite(opts.size)) return null;
   const size = Math.min(Math.round(opts.size), MAX_TILE_SIZE);
   if (!(size >= 1)) return null;
@@ -36,8 +38,10 @@ export function tryRasterizeTile(opts: TilePatternOptions): ImageBitmap | null |
   if (!oc) return 'unavailable';
   refusePromise(opts.draw(oc, size));
   try {
+    if (checkOrigin) oc.getImageData(0, 0, 1, 1);
     return off.transferToImageBitmap();
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'SecurityError') return null;
     return 'unavailable';
   }
 }

@@ -43,6 +43,10 @@ function makeOffCtx(calls: OffCall[], paints: OffPaint[]): CanvasRenderingContex
     rec(fn, () => { paints.push({ fn, color: style[color], lineWidth: style.lineWidth }); });
   const ctx = {
     setLineDash: rec('setLineDash'),
+    getImageData: vi.fn((x: number, y: number, width: number, height: number) => {
+      calls.push({ fn: 'getImageData', args: [x, y, width, height] });
+      return { width, height, data: new Uint8ClampedArray(width * height * 4), colorSpace: 'srgb' };
+    }),
     beginPath: rec('beginPath'),
     moveTo: rec('moveTo'),
     lineTo: rec('lineTo'),

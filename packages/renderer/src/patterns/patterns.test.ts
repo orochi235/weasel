@@ -45,6 +45,18 @@ describe('createTilePattern', () => {
     expect(fake.last).toMatchObject({ width: 8, height: 8 });
   });
 
+  it('refuses a tile whose callback tainted the canvas', () => {
+    const handle = createTilePattern({
+      size: 4,
+      draw: (ctx) => {
+        vi.spyOn(ctx, 'getImageData').mockImplementation(() => {
+          throw new DOMException('tainted canvas', 'SecurityError');
+        });
+      },
+    });
+    expect(handle).toBeNull();
+  });
+
   it('returns a TextureHandle ({ id: string }) on success', () => {
     const handle = createTilePattern({ size: 4, draw: () => {} });
     expect(handle).not.toBeNull();

@@ -17,7 +17,7 @@ export interface TilePatternOptions {
   size: number;
   /** Paint one tile at integer-pixel coordinates `(0, 0) .. (size, size)`. The tile is taken as soon as this returns,
    *  so await anything it draws, an image's decode say, before the call: one that returns a promise throws a
-   *  `TypeError`. */
+   *  `TypeError`. Images from another origin require CORS. */
   draw: (oc: OffscreenCanvasRenderingContext2D, size: number) => void;
 }
 
