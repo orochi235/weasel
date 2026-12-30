@@ -199,3 +199,11 @@ it('reads hour 24 in the active localized clock and honors explicit ISO syntax',
   expect(parseAs('2026-01-01T24:00', display, options)).toBe(start + 86400);
   expect(parseAs('2026-01-01 24:00Z', display, options)).toBe(start + 86400);
 });
+
+it('preserves a parsed instant when the tag counts in minutes', () => {
+  const display = quantity.instant({ iso: 'second', timeZone: 'UTC' });
+  for (const text of ['1970-01-01 00:00:02', '1969-12-31 23:59:58']) {
+    const value = parseAs(text, display, { unit: 'min' });
+    expect(present(quantity.tag(value, display, 'min')).text).toBe(text);
+  }
+});

@@ -108,6 +108,23 @@ function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): numb
   return (d.origin ?? 0) + timesWhole(value, msPer(unit));
 }
 
+/** Convert into tagged units while preserving the millisecond bucket Date reads. */
+function valueAtEpoch(ms: number, d: InstantDisplay, unit: Unit | undefined): number {
+  const origin = d.origin ?? 0;
+  const per = msPer(unit);
+  const value = (ms - origin) / per;
+  const bucket = Math.trunc(ms);
+  const actual = epochMs(value, d, unit);
+  if (Math.trunc(actual) === bucket) return value;
+  // TimeClip truncates toward zero. Correct the inverse in tagged units before trying the bucket's midpoint.
+  const middle = bucket + Math.sign(bucket) * 0.5;
+  const direction = Math.sign(middle - actual);
+  const corrected = value + (ms - actual) / per + direction * Math.abs(value) * Number.EPSILON;
+  if (Math.trunc(epochMs(corrected, d, unit)) === bucket) return corrected;
+  const inside = (bucket - origin + Math.sign(bucket) * 0.5) / per;
+  return Math.trunc(epochMs(inside, d, unit)) === bucket ? inside : value;
+}
+
 /** A proleptic Gregorian year as ISO 8601 writes it: 1 BC is `0000`, and past 0–9999 a sign and six digits, as `Date` does. */
 function isoYear(year: number): string {
   if (year >= 0 && year <= 9999) return String(year).padStart(4, '0');
@@ -184,7 +201,7 @@ export const instantKind: DisplayKind<InstantDisplay> = {
   parse: (text, d, ctx) => {
     const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone ?? viewerZone(), origin: d.origin ?? 0 };
     const ms = instantMsOf(text, reading, ctx.locale);
-    return Number.isNaN(ms) ? beyondDates(text, d, ctx.unit) : (ms - reading.origin) / msPer(ctx.unit);
+    return Number.isNaN(ms) ? beyondDates(text, d, ctx.unit) : valueAtEpoch(ms, d, ctx.unit);
   },
 };
 
