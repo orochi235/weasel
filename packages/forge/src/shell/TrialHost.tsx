@@ -85,12 +85,22 @@ function useScanSoon(vars: RefObject<CssVarsWatch | null>): () => void {
   }, [vars]);
 }
 
+function auditStory(host: HTMLElement, fault: string | null): Promise<A11yOutcome> | A11yOutcome {
+  return fault === null ? auditElement(host, { page: false }) : { ok: false, message: fault };
+}
+
 /**
  * One story's box in the workshop document: what a frame document was, as an element. It applies the globals to
  * itself, keeps its CSS variable overrides on itself, contains fixed-position descendants and portals, reports its
  * vars and audits to the trial's frame registry, and unmounts its content while out of view unless something holds it shown.
  */
-export function TrialHost({ layout, setup, config, children, hostRef, onRendered, ready = true, copy, storyGlobals }: TrialHostProps) {
+export function TrialHost(props: TrialHostProps) {
+  return <TrialHostContent {...props} />;
+}
+
+export function TrialHostContent({
+  layout, setup, config, children, hostRef, onRendered, ready = true, copy, storyGlobals, storyFault,
+}: TrialHostProps & { storyFault?: RefObject<string | null> }) {
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
   const globals = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], storyGlobals, copy?.globals);
@@ -137,7 +147,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
         const stillThere = await whenRevealed();
         const outcome: A11yOutcome =
           stillThere && host.isConnected
-            ? await auditElement(host, { page: false })
+            ? await auditStory(host, storyFault?.current ?? null)
             : { ok: false, message: 'The story went away' };
         // Only while this connection is the trial's: an audit outlasting a story swap must not land on the next story.
         if (trialId && connected) frames?.reportA11y(trialId, outcome);
@@ -157,7 +167,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
       varsRef.current = null;
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
-  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest]);
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest, storyFault]);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.
