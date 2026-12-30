@@ -255,3 +255,16 @@ it.each([
   lay(canvas, rect(0, 0, 200, 200));
   expect(bitmapAt(placementOf(canvas, null), x, y)).toEqual({ x: 0, y: 0 });
 });
+
+it.each([0, 100])('reports an empty rotated bitmap at content width %s', (width) => {
+  const canvas = canvasIn(document.body, 100, 100);
+  canvas.style.transform = 'matrix(0.6, 0.8, -0.8, 0.6, 0, 0)';
+  canvas.style.padding = '10px';
+  fitStyle(canvas, 'none', width === 0 ? 'center' : '120px 0px');
+  lay(canvas, rect(0, 0, 120, 120), width + 20, 120);
+  Object.defineProperties(canvas, {
+    clientWidth: { value: width + 20 },
+    clientHeight: { value: 120 },
+  });
+  expect(placementOf(canvas, null).box).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+});

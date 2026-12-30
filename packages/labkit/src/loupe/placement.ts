@@ -238,6 +238,7 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
     const placed = uprightPlacement(image, natural);
     const shown = shownOf(fit, r, natural);
     if (shown === null) return placed;
+    if (!(shown.width > 0 && shown.height > 0)) return NOWHERE;
     const kx = image.width / natural.width;
     const ky = image.height / natural.height;
     const box = {
@@ -250,7 +251,10 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
   }
   // Bitmap px → content px → the canvas's border-box px → its document's client px → the host's → host px.
   const own = contentOf(canvas);
-  const size = own.width > 0 && own.height > 0 ? own : { ...own, width: r.width, height: r.height };
+  const size = {
+    width: canvas.offsetWidth > 0 ? own.width : r.width,
+    height: canvas.offsetHeight > 0 ? own.height : r.height,
+  };
   const fit = fittedRect(canvas, size, natural);
   const toHost = [
     shift(-(hb?.left ?? 0), -(hb?.top ?? 0)),
@@ -270,6 +274,7 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
   if (!toBitmap) return NOWHERE;
   const whole = { x: 0, y: 0, ...natural };
   const shown = shownOf(fit, size, natural) ?? whole;
+  if (!(shown.width > 0 && shown.height > 0)) return NOWHERE;
   const upright = isUpright(fromBitmap) ? boundsThrough(fromBitmap, whole) : null;
   return { toBitmap, natural, shown, upright, box: boundsThrough(fromBitmap, shown) };
 }
@@ -286,8 +291,8 @@ function shownOf(
     fit.y >= 0 &&
     fit.x + fit.width <= content.width &&
     fit.y + fit.height <= content.height;
-  if (inside) return null;
   if (!(fit.width > 0 && fit.height > 0)) return { x: 0, y: 0, width: 0, height: 0 };
+  if (inside) return null;
   const kx = natural.width / fit.width;
   const ky = natural.height / fit.height;
   return intersect(
