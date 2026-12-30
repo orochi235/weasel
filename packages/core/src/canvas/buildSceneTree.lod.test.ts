@@ -5,6 +5,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import type { LodWalk } from './lod/lodWalk';
+import { overChildren } from './overChildren';
 
 type Pose = { x: number; y: number; width: number; height: number };
 type TNode = {
@@ -130,4 +131,24 @@ describe('a rung that skips children', () => {
     const full = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, { culled });
     expect(painted(full)).toEqual([]);
   });
+});
+
+it.each([false, true])('records only the destination over-children paint during a fade (oldOnTop=%s)', (oldOnTop) => {
+  const nodes: TNode[] = [
+    { id: 'g', layer: 'a', kind: 'group', parent: null, pose: box },
+    { id: 'leaf', layer: 'a', kind: 'mark', parent: 'g', pose: box },
+  ];
+  const records: string[] = [];
+  const lod: LodWalk<TNode, Pose> = {
+    pick: (node) => node.id === 'g'
+      ? { rung: 'full', skip: false, fade: { from: { rung: 'summary', skip: true, keeps: () => ['leaf'] }, t: 0.5, oldOnTop } }
+      : null,
+    paintedOver: (id) => records.push(id),
+    end: () => {},
+  };
+  buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), (node, pose, view, rung) => {
+    const commands = drawOne(node, pose, view, rung);
+    return rung === 'summary' || node.id === 'leaf' ? [overChildren(commands)] : commands;
+  }, VIEW, { lod });
+  expect(records).toEqual(['leaf']);
 });
