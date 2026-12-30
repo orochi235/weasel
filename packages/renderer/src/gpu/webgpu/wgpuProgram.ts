@@ -60,13 +60,13 @@ export class WgpuProgram implements GpuProgram {
   readonly pipelines = new Map<string, PipelineSlot>();
   /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does, with the promise
    *  of its scopes, which resolves once the GPU has answered (a refusal included) and never rejects. */
-  readonly unsettled = new Map<GPURenderPipeline, Promise<void>>();
+  readonly unsettled = new Map<GPURenderPipeline, Promise<boolean | undefined>>();
   /** The GPU refused the module: a draw with it would void every command
    *  submitted beside it. */
   refused = false;
   /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `waits`
    *  makes the pipelines the trial asks for and gives the GPU answers still outstanding, none once all are in. */
-  private trial: { readonly waits: () => Promise<void>[] } | null = null;
+  private trial: { readonly waits: () => Promise<unknown>[] } | null = null;
   private deleted = false;
   /** Resolved once the trial is replaced or ended, or the program deleted, so a `settled()` waiting on answers that no
    *  longer matter looks again. */
@@ -87,17 +87,6 @@ export class WgpuProgram implements GpuProgram {
 
   constructor(host: WgpuProgramHost, readonly code: string) {
     const device = host.device;
-    this.module = device.createShaderModule({ code });
-    this.compilation = this.module.getCompilationInfo().then((info) => {
-      this.compiled = true;
-      const errors = info.messages.filter((m) => m.type === 'error');
-      if (errors.length > 0) {
-        this.refused = true;
-        const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
-        this.failure = new ShaderCompileError('link', log);
-        if (!this.trial) console.error(`weasel: a WGSL program failed to compile:\n${log}`);
-      }
-    }, () => { this.compiled = true; });
     this.entries = reflectEntries(code);
     const reflection = reflectWgsl(code, host);
     const groups: Binding[][] = [[], []];
@@ -144,10 +133,21 @@ export class WgpuProgram implements GpuProgram {
     this.targetHeight = code.includes(HULL_COVERAGE_WGSL)
       ? this.members.get('u_targetHeight')?.find((m) => m.slot.group === 0) ?? null
       : null;
+    this.module = device.createShaderModule({ code });
+    this.compilation = this.module.getCompilationInfo().then((info) => {
+      this.compiled = true;
+      const errors = info.messages.filter((m) => m.type === 'error');
+      if (errors.length > 0) {
+        this.refused = true;
+        const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
+        this.failure = new ShaderCompileError('link', log);
+        if (!this.trial) console.error(`weasel: a WGSL program failed to compile:\n${log}`);
+      }
+    }, () => { this.compiled = true; });
   }
 
   /** Hold the program in a trial giving `waits`, or end its trial with `null`. */
-  holdInTrial(waits: (() => Promise<void>[]) | null): void {
+  holdInTrial(waits: (() => Promise<unknown>[]) | null): void {
     this.trial = waits && { waits };
     this.interrupt();
   }
@@ -239,7 +239,7 @@ export class WgpuProgram implements GpuProgram {
   /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, for every
    *  pipeline made from it so far, and in trial for those its predecessor draws with too. */
   ready(): boolean {
-    return this.compiled && this.trialAnswers().length === 0 && (this.failure !== null || this.unsettled.size === 0);
+    return this.compiled && this.unsettled.size === 0 && this.trialAnswers().length === 0;
   }
 
   /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
@@ -250,18 +250,20 @@ export class WgpuProgram implements GpuProgram {
 
   /** Await compilation, then, for a program in trial, every pipeline answer the trial depends on, its predecessor's
    *  still unanswered included, so a refusal rejects here rather than after success was reported. Awaited, never
-   *  polled, and with no frame drawn; the wait ends early once the trial ends or the program is deleted. */
+   *  polled, and with no frame drawn. A trial ended while waiting resolves, and removal during a held trial
+   *  still reports its failure. */
   async settled(): Promise<void> {
-    while (!this.deleted) {
+    const heldInTrial = this.trial !== null;
+    while (!this.deleted && (!heldInTrial || this.trial !== null)) {
       const waits = this.compiled ? this.trialAnswers() : [this.compilation];
       if (waits.length === 0) break;
       await Promise.race([Promise.all(waits), this.interruption.promise]);
     }
-    this.settle();
+    if (!heldInTrial || this.trial !== null) this.settle();
   }
 
   /** The GPU answers a trial still waits on: none outside one, or once the program has failed. */
-  private trialAnswers(): Promise<void>[] {
+  private trialAnswers(): Promise<unknown>[] {
     return this.trial && !this.failure ? this.trial.waits() : [];
   }
 

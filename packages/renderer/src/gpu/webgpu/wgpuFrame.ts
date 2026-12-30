@@ -139,7 +139,7 @@ export class Frame implements ResourceHost {
    *  `pass` never holds an ended encoder. */
   outsidePass(encode: (encoder: GPUCommandEncoder) => void): void {
     const open = this.pass;
-    if (open) this.close(open);
+    open?.encoder.end();
     this.encoding++;
     try {
       encode(this.commands());

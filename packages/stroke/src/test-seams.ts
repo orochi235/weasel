@@ -5,3 +5,4 @@
  */
 
 export { _resetMarkersForTests } from './strokeMarkers';
+export { strokeRunsForTest } from './tessellate/stroke';

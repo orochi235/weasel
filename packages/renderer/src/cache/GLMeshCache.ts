@@ -1,3 +1,4 @@
+import { allocateBuffers } from '../gpu/allocateBuffers';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import { POSITION_ATTRIBUTE_LOCATION } from '../shaders/ShaderProgram';
 import type { GpuBuffer, GpuDevice, GpuGeometry, GpuVertexBufferLayout } from '../gpu/types';
@@ -191,16 +192,10 @@ export class GLMeshCache {
 
   private upload(mesh: Mesh, attribute?: MeshAttribute): { handle: GLMeshHandle; resources: MeshResources } {
     const gpu = this.gpu;
-    const buffers: GpuBuffer[] = [];
-    const allocate = <K extends GpuBuffer['kind']>(kind: K, data: ArrayBufferView): GpuBuffer<K> => {
-      const buffer = gpu.createBuffer(kind, data, 'static');
-      buffers.push(buffer);
-      return buffer;
-    };
-    try {
-      const vbo = allocate('vertex', mesh.vertices);
-      const extra = attribute ? allocate('vertex', attribute.data) : undefined;
-      const ibo = allocate('index', mesh.indices);
+    return allocateBuffers(gpu, (allocate) => {
+      const vbo = allocate('vertex', mesh.vertices, 'static');
+      const extra = attribute ? allocate('vertex', attribute.data, 'static') : undefined;
+      const ibo = allocate('index', mesh.indices, 'static');
       const vertexBuffers: GpuVertexBufferLayout[] = [
         { buffer: vbo, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
       ];
@@ -226,10 +221,7 @@ export class GLMeshCache {
         },
         resources: { geometry, vbo, ibo, ...(extra ? { extra } : {}) },
       };
-    } catch (error) {
-      for (const buffer of buffers) gpu.deleteBuffer(buffer);
-      throw error;
-    }
+    });
   }
 }
 

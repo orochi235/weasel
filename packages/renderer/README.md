@@ -97,6 +97,9 @@ fn fragment(in: Varyings) -> vec4f {
   `uv` included; GLSL keeps its bottom-left ones.
 - Shader programs and paint kinds compile modules with their own `@vertex` entry point as written.
   Effects supply `fn effect(in: EffectVaryings) -> vec4f` and use the kit’s entry points.
+- For `registerProgram` and `registerPaintDrawKind`, a module that declares its
+  own `@vertex` entry point is compiled as supplied. `registerEffect` takes an
+  `effect` function, and the kit always supplies the effect entry points.
 
 ## Text and images
 

@@ -70,7 +70,7 @@ export type {
   LaidOutCell,
   PlacedGlyph,
 } from './layout/layoutRuns';
-export { paintRuns } from './layout/paintRuns';
+export { glyphOutlineD, paintRuns } from './layout/paintRuns';
 export { inkCellsOf, inkedUnits, inksCell, type InkCells } from './layout/inkCells';
 export { outlineReach, ruleReaches, type InkReach } from './layout/inkReach';
 export { QUAD_STRIDE } from './layout/glyphQuads';

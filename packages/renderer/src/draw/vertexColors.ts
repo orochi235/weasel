@@ -1,3 +1,4 @@
+import { allocateBuffers } from '../gpu/allocateBuffers';
 import { anchorSlot, type Mesh } from '@weasel-js/geom/tessellate';
 import type { Paint } from '@weasel-js/paint';
 import type { GLMeshHandle } from '../cache/GLMeshCache';
@@ -69,17 +70,19 @@ export function withVertexColors(
   const location = prog.attribute('a_vertexColor');
   if (location === undefined) return { geometry: handle.geometry, made: null };
   const gpu = ctx.gpu;
-  const colors = gpu.createBuffer('vertex', expandAnchorColors(perAnchor, handle), 'dynamic');
-  const geometry = gpu.createGeometry({
-    vertexBuffers: [
-      { buffer: handle.vertices, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
-      { buffer: colors, stride: 0, attributes: [{ location, components: 4, offset: 0 }] },
-      ...(extra && handle.extra ? [{ buffer: handle.extra, stride: 0, attributes: [{ ...extra, offset: 0 }] }] : []),
-    ],
-    indexBuffer: handle.indices,
-    indexFormat: 'uint32',
+  return allocateBuffers(gpu, (allocate) => {
+    const colors = allocate('vertex', expandAnchorColors(perAnchor, handle), 'dynamic');
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [
+        { buffer: handle.vertices, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
+        { buffer: colors, stride: 0, attributes: [{ location, components: 4, offset: 0 }] },
+        ...(extra && handle.extra ? [{ buffer: handle.extra, stride: 0, attributes: [{ ...extra, offset: 0 }] }] : []),
+      ],
+      indexBuffer: handle.indices,
+      indexFormat: 'uint32',
+    });
+    return { geometry, made: { geometry, colors } };
   });
-  return { geometry, made: { geometry, colors } };
 }
 
 export function releaseVertexColors(ctx: DrawContext, { made }: VertexColorGeometry): void {

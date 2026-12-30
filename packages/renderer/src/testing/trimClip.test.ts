@@ -14,13 +14,14 @@ beforeAll(() => {
     const set = {
       enable: (cap: number) => { stencil.set(cap, true); },
       disable: (cap: number) => { stencil.set(cap, false); },
+      stencilMask: (mask: number) => { stencil.set(gl.STENCIL_WRITEMASK, mask); },
       stencilFunc: (compare: number) => { stencil.set(gl.STENCIL_FUNC, compare); },
       stencilOp: (_fail: number, _depthFail: number, pass: number) => { stencil.set(gl.STENCIL_PASS_DEPTH_PASS, pass); },
     };
     return new Proxy(gl, {
       get(target, prop) {
         if (prop === 'getExtension') return (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null);
-        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : stencil.get(parameter));
+        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : stencil.get(parameter) ?? gl.getParameter(parameter));
         if (Object.hasOwn(set, prop)) return Reflect.get(set, prop);
         return Reflect.get(target, prop);
       },
@@ -116,4 +117,41 @@ it('reports a wrong pixel inside a stroke, beside a triangle’s diagonal or a b
   expect(off(line, 50, 40)).toEqual([]);
   // The first segment's end edge runs down x = 100 to y = 60, under the second segment.
   expect(off(pathFromD('M0 50 L100 50 L100 150'), 100, 56)).toEqual(['100.5,56.5']);
+});
+
+it('watches a program already in use and restores the draw methods between frames', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.useProgram(program);
+  const first = watchDraws(gl, [program]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  first.stop();
+  expect([...first.programs]).toEqual([program]);
+  expect(Object.hasOwn(gl, 'drawArrays')).toBe(false);
+  const second = watchDraws(gl, [program]);
+  expect(second.programs.size).toBe(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  second.stop();
+  expect([...second.programs]).toEqual([program]);
+});
+
+it('counts parity draws only while stencil writes are enabled', () => {
+  const gl = document.createElement('canvas').getContext('webgl2', { stencil: true, preserveDrawingBuffer: true })!;
+  const drawn = watchDraws(gl, []);
+  gl.enable(gl.STENCIL_TEST);
+  gl.stencilFunc(gl.ALWAYS, 0, 0xff);
+  gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+  gl.stencilMask(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  expect(drawn.parityMarks).toBe(0);
+  gl.stencilMask(1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  expect(drawn.parityMarks).toBe(1);
+  drawn.stop();
+});
+
+it('rejects a sided polygon whose trim requires the alignment cut', () => {
+  const path = pathFromD('M10 10 L70 10 L50 40 Z');
+  expect(() => edgesOf(path, { width: 4, align: 'inner', paint: { color: '#fff' }, trim: { end: 0.5 } }))
+    .toThrow('ribbon shader');
 });

@@ -14,7 +14,7 @@ import { meshBatching } from '../draw/batch';
 import { expect, it } from 'vitest';
 import { countPathAnchors, mat3, pathContainsPoint, pathDistanceToPoint, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
+import { clipRibbon, clipWindow, ribbonAligns, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
 import { resolveStrokeLengths } from '../strokeLengths';
 import { coverageEdges, type ConvexPolygon } from './coverageEdges';
 import { trimRibbonPolygons } from './trimRibbonPolygons';
@@ -38,6 +38,7 @@ interface Frame {
   reused: number;
   /** How many draws marked an even-odd fill's parity in the stencil. */
   parityMarks: number;
+  earlierDraws: readonly { programs: number; parityMarks: number }[];
 }
 
 /** `commands` as the last of `frames` renders of them leaves the canvas. With `clip`, no run takes a ribbon past the
@@ -56,11 +57,22 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
     try {
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
-      const drawn = watchDraws(gl, [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored))));
-      for (let i = 0; i < frames; i++) r.render(commands);
+      const programs = [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored)));
+      const earlierDraws = [];
+      let draws = { programs: 0, parityMarks: 0 };
+      for (let i = 0; i < frames; i++) {
+        const drawn = watchDraws(gl, programs);
+        try {
+          r.render(commands);
+        } finally {
+          drawn.stop();
+        }
+        draws = { programs: drawn.programs.size, parityMarks: drawn.parityMarks };
+        if (i < frames - 1) earlierDraws.push(draws);
+      }
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { px, programs: drawn.programs.size, reused: r.lastFrameStats().retained.composited, parityMarks: drawn.parityMarks };
+      return { px, ...draws, earlierDraws, reused: r.lastFrameStats().retained.composited };
     } finally {
       meshBatching.maxVerticesInRun = maxVerticesInRun;
       r.dispose();
@@ -108,8 +120,15 @@ function trianglesOf(mesh: Mesh | null | undefined): ConvexPolygon[] {
   return out;
 }
 
+function comparisonRibbon(path: Path, stroke: Parameters<typeof clipRibbon>[1], opts: Parameters<typeof clipRibbon>[2]) {
+  if ((stroke.align ?? 'center') !== 'center' && !ribbonAligns(path, stroke, opts?.metric)) {
+    throw new Error('trim comparison requires a stroke that the renderer can trim in its ribbon shader');
+  }
+  return clipRibbon(path, stroke, opts);
+}
+
 /** The edges of what each build of `stroke` along `path` covers, as x0, y0, x1, y1, on
- *  screen under `view`, built in `metric` where one is given. */
+ *  screen under `view`, built in `metric` where one is given. Accepts strokes the renderer can clip in its ribbon shader. */
 export function edgesOf(
   path: Path, stroke: CommandStroke, insets: { start?: number; end?: number } = {},
   metric?: StrokeMetric, view: Affine = [1, 0, 0, 1, 0, 0], seam?: number,
@@ -117,7 +136,7 @@ export function edgesOf(
   const resolved = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
   const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
-  const ribbon = clipRibbon(path, untrimmed, opts);
+  const ribbon = comparisonRibbon(path, untrimmed, opts);
   const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined, { x: 1, y: 1 }));
   const rebuilt = trianglesOf(tessellateStroke(path, { ...untrimmed, trim }, opts));
   const clipped = window ? [...trimRibbonPolygons(ribbon, window.ranges), ...trianglesOf(window.ends)] : [];
@@ -129,8 +148,8 @@ export function edgesOf(
 
 function bandsOf(path: Path, stroke: CommandStroke, trim: StrokeTrim, view: Affine = [1, 0, 0, 1, 0, 0]): CutBand[] {
   const { cmd, spaces } = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
-  const ribbon = clipRibbon(path, cmd.stroke, { flattenTolerance: TOLERANCE, metric: spaces.ribbon?.metric });
-  return trimCutBands(path, trim, ribbon, view);
+  const ribbon = comparisonRibbon(path, cmd.stroke, { flattenTolerance: TOLERANCE, metric: spaces.ribbon?.metric });
+  return trimCutBands(path, { ...cmd.stroke, trim }, ribbon, view, TOLERANCE);
 }
 
 function fromEdges(edges: number[], x: number, y: number): number {
@@ -381,7 +400,8 @@ export function stencilCases(antialias: boolean): void {
         expect(clipped.parityMarks, `fills through the stencil, ${JSON.stringify(trim)}`).toBe(parityFills);
         expect(rebuilt.parityMarks, `reference fills through the stencil, ${JSON.stringify(trim)}`).toBe(parityFills);
         expect(rebuilt.programs).toBe(0);
-        expect(clipped.programs, JSON.stringify(trim)).toBe(1);
+        expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
+        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
         expect(inked(clipped.px)).toBeGreaterThan(0);
         for (const [x, y] of probes) {
           const alpha = ((H - 1 - y) * W + x) * 4 + 3;

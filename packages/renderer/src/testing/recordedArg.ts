@@ -31,8 +31,13 @@ const HANDLE_KEYS: ReadonlySet<string> = new Set(['device', 'view', 'resolveTarg
  * the one it passed, and every GPU object in it by identity. What a value is follows from the member holding it, not
  * from its class: a caller's own class may be a dictionary, and a fake's plain object a GPU object.
  */
-export function recordedDescriptor<T extends RecordedDescriptor>(desc: T): T {
-  return copied(desc, new Map()) as T;
+export function recordedDescriptor(desc: GPUBufferDescriptor): GPUBufferDescriptor;
+export function recordedDescriptor(desc: GPUTextureDescriptor): GPUTextureDescriptor;
+export function recordedDescriptor(desc: GPURenderPassDescriptor): GPURenderPassDescriptor;
+export function recordedDescriptor(desc: GPUCanvasConfiguration): GPUCanvasConfiguration;
+export function recordedDescriptor(desc: GPUTextureViewDescriptor): GPUTextureViewDescriptor;
+export function recordedDescriptor(desc: RecordedDescriptor): RecordedDescriptor {
+  return copied(desc, new Map()) as RecordedDescriptor;
 }
 
 /** `value` copied, `seen` holding the copy of each dictionary met so far, since a class may refer back to itself. */

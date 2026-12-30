@@ -21,6 +21,29 @@ function tainted() {
 
 const image = (side: number) => ({ source: { width: side, height: side } as ImageData, premultiply: true });
 
+it('rasterizes a registered SVG element before handing it to the GPU queue', () => {
+  const fake = fakeGpuDevice();
+  const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  const source = document.createElement('img');
+  source.src = 'data:image/svg+xml,%3Csvg%3E';
+  Object.defineProperties(source, { naturalWidth: { value: 16 }, naturalHeight: { value: 8 } });
+  const drawImage = vi.fn();
+  const copy = vi.spyOn(fake.device.queue, 'copyExternalImageToTexture');
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as never);
+  try {
+    gpu.createTexture('rgba8', SAMPLING, { source, premultiply: true });
+    expect(drawImage).toHaveBeenCalledWith(source, 0, 0, 16, 8);
+    expect(copy).toHaveBeenCalledWith(
+      { source: expect.any(HTMLCanvasElement) },
+      expect.objectContaining({ premultipliedAlpha: true }),
+      [16, 8],
+    );
+  } finally {
+    getContext.mockRestore();
+    gpu.dispose();
+  }
+});
+
 describe('a WebGPU texture upload that throws', () => {
   it('destroys the texture it made for a first upload at once', () => {
     const { fake, gpu } = tainted();
