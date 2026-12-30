@@ -66,6 +66,7 @@ export function RouteOpener() {
   // The entry a history move left, until the effect replays the swaps it crossed. A move between two entries naming
   // one story fires no hashchange, so it is heard here.
   const moved = useRef<RouteEntry | null>(null);
+  const historyFrom = useRef<RouteEntry | null>(null);
   const [moves, setMoves] = useState(0);
   const left = useRef(readRouteEntry());
   const swapped = useRef(new Map<string, Omit<Shown, 'was'>>());
@@ -83,7 +84,7 @@ export function RouteOpener() {
       if (last.current.route === readRoute()) last.current = { ...last.current, entry: readRouteEntry() };
     };
     const entry = readRouteEntry();
-    const leaving = moved.current;
+    const leaving = moved.current?.step !== entry.step ? moved.current : null;
     moved.current = null;
     left.current = entry;
     const from = last.current;
@@ -94,7 +95,10 @@ export function RouteOpener() {
       swapped.current.set(trial.was, { id, story });
       Object.assign(trial, { id, story });
     };
-    if (leaving) source.current ??= trialOf(from, shown)?.id ?? null;
+    if (leaving) {
+      historyFrom.current ??= leaving;
+      source.current ??= trialOf({ ...from, entry: leaving }, shown)?.id ?? null;
+    }
     const replayed = leaving ? replaySwaps(lab, shown, leaving, entry, follow) : undefined;
     arrived(replayed);
     const reached = readRoute();
@@ -105,6 +109,8 @@ export function RouteOpener() {
     if (route !== reached) return;
     const sourceId = source.current ?? trialOf(from, shown)?.id;
     source.current = null;
+    const historyEntry = historyFrom.current;
+    historyFrom.current = null;
     // Leaving every route ends the one handled, so coming back to it (Forward, or the hash typed again) opens it anew.
     if (route === null) {
       handled.current = null;
@@ -113,7 +119,9 @@ export function RouteOpener() {
     if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
     handled.current = route;
     const crossed = crossesInPlace(from.entry, last.current.entry);
-    const named = crossed ? shown.find((trial) => trial.was === from.entry.trial) : undefined;
+    const named = historyEntry && crossesInPlace(historyEntry, entry)
+      ? shown.find((trial) => trial.was === historyEntry.trial)
+      : undefined;
     if (named ? named.story === route : shown.some((trial) => trial.story === route)) return;
     const target =
       named ??
