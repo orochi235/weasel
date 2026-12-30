@@ -148,10 +148,12 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
 ): DrawCommand[] {
   const byId = new Map<string, GhostNode<TNode, TPose>>();
   let anyFaded = false;
+  let anyPath = false;
   // The walk asks for a node only after the list it is in, so the lists fill the map.
   const listed = (ghosts: readonly GhostNode<TNode, TPose>[]): string[] => ghosts.map((g) => {
     byId.set(g.node.id, g);
     if (g.alpha !== undefined) anyFaded = true;
+    if (g.path !== undefined) anyPath = true;
     return g.node.id;
   });
   const adapter: HierarchicalAdapter<TNode, TPose> = {
@@ -177,19 +179,21 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
   }
 
   const drawOne = (node: TNode, pose: TPose, view: View, rung?: string): DrawCommand[] => {
-    const ghost = byId.get(node.id)!;
+    const ghost = anyFaded || anyPath ? byId.get(node.id) : undefined;
     const paintCtx = ctx.paintCtx(view, ctx.dpr, rung);
-    const own = ghost.path ? { ...paintCtx, derivedPath: carryBoxPath(ghost.path, ghost.pathPose, pose) } : paintCtx;
+    const own = ghost?.path ? { ...paintCtx, derivedPath: carryBoxPath(ghost.path, ghost.pathPose, pose) } : paintCtx;
     const cmds = slot.drawOne(node, pose, view, inheritsPaint(node) ? { ...own, inherited: inheritedPaintOf(node, above(node)) } : own);
-    return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (anyFaded ? ghost.alpha ?? 1 : 1));
+    return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (ghost?.alpha ?? 1));
   };
 
+  const pathAt = (node: TNode, pose: TPose): Path | undefined => {
+    const ghost = anyPath ? byId.get(node.id) : undefined;
+    return ghost?.path && carryBoxPath(ghost.path, ghost.pathPose, pose);
+  };
+  const clipOf = slot.clipOf;
   const drawn = buildSceneTree(adapter, drawOne, ctx.view, {
-    derivedPathOf: (node, pose) => {
-      const ghost = byId.get(node.id)!;
-      return ghost.path ? carryBoxPath(ghost.path, ghost.pathPose, pose) : slot.derivedPathOf?.(node, pose) ?? null;
-    },
-    clipOf: slot.clipOf,
+    derivedPathOf: (node, pose) => pathAt(node, pose) ?? slot.derivedPathOf?.(node, pose) ?? null,
+    clipOf: clipOf && ((node, pose, scale) => clipOf(node, pose, scale, pathAt(node, pose))),
     flagsOf: slot.flagsOf?.(),
     drawnPose: slot.drawnPose,
     shapes: ctx.shapes,
