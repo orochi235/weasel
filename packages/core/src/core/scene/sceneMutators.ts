@@ -32,6 +32,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   noteArranged(ids: readonly string[]): void;
   setParent(id: string, parentId: string | null): void;
   /** One undo step when called bare; inside a batch it joins that batch. */
+  /** Reorder one named child among its siblings, respecting its lock. */
+  placeChild?(id: string, index: number): void;
   setChildOrder(parentId: string | null, ids: string[]): void;
   setData(id: string, data: TData): void;
   setLayer(id: string, layer: TLayer): void;
@@ -136,6 +138,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
     noteArranged: arrangedNoteOf(scene),
     setParent: (id, parentId) => scene.move(asNodeId(id), parentId == null ? null : asNodeId(parentId)),
+    placeChild: (id, index) => scene.reorder(asNodeId(id), index),
     setChildOrder: (parentId, ids) => setChildOrder(scene, parentId, ids, getChildren),
     setData: (id, data) => scene.update(asNodeId(id), { data }),
     setLayer: (id, layer) => scene.setLayer(asNodeId(id), layer),

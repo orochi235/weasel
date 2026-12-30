@@ -8,6 +8,7 @@ interface ReparentAdapter extends OrderedReader {
   getParent?(id: string): string | null;
   setParent(id: string, parentId: string | null): void;
   /** Sibling-order write, paired with `getChildren`. */
+  placeChild?(id: string, index: number): void;
   setChildOrder(parentId: string | null, ids: string[]): void;
 }
 
@@ -49,8 +50,11 @@ function placeAt(
   const resolved = resolveSlot(next, slot);
   const to = resolved === undefined ? next.length : Math.max(0, Math.min(resolved, next.length));
   if (from === to) return false;
-  next.splice(to, 0, id);
-  a.setChildOrder(parentId, next);
+  if (a.placeChild) a.placeChild(id, to);
+  else {
+    next.splice(to, 0, id);
+    a.setChildOrder(parentId, next);
+  }
   return true;
 }
 

@@ -263,6 +263,13 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       update(id, { parent: parent === null ? null : asNodeId(parent) });
       narrow();
     },
+    placeChild(id, index) {
+      const { parent } = requireNode(id);
+      guard(id);
+      const order = getChildren(parent).filter((child) => child !== id);
+      order.splice(slotIndex(index, order.length), 0, id);
+      orders.set(parent, order);
+    },
     setChildOrder(parent, ids) {
       const held = getChildren(parent);
       const front = new Set(ids);
