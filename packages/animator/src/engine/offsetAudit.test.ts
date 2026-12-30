@@ -44,3 +44,14 @@ it.each([0, 0.009])('settles a lightly damped rotation coast by reach at speed %
   h.at(0);
   expect(h.animator.isActive()).toBe(speed !== 0);
 });
+
+it.each([false, true])('uses target coordinates for quaternion velocity (steered: %s)', (steered) => {
+  const h = clocked();
+  const target = box(xTurn, undefined, rotation);
+  const v = [0, d, -d, 0];
+  const coast = h.animator.physics({ target, to: null, velocity: steered ? [0, 0, 0, 0] : v });
+  if (steered) coast.setVelocity(v);
+  h.at(0.01);
+  expect(target.read()[1]! * 1e5).toBeCloseTo(d, 3);
+  expect(target.read()[2]! * 1e5).toBeCloseTo(-d, 3);
+});

@@ -2,7 +2,7 @@ import { stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
 import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
-import { applyOffset, isZeroOffset, offsetBetween, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
+import { applyOffset, isZeroOffset, offsetBetween, offsetVelocity, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { showingOfMove, velocityFor } from './carried';
@@ -88,7 +88,7 @@ function startVoices(
  *  destination as `s` stored it, which its setter may have rounded. */
 function place<R>(
   ctx: AnimationContext, s: TargetState, to: unknown, given: number[] | null,
-  begin: (start: number[], move: number[]) => R,
+  begin: (start: number[], move: number[], base: number[], from: number[]) => R,
 ): R & { dest: number[] | null } {
   const ax = s.axes;
   const before = ax.to(s.get());
@@ -99,7 +99,7 @@ function place<R>(
   const start = offsetBetween(ax, given ?? committed, dest ?? committed);
   const move = dest ? offsetBetween(ax, before, dest) : zeroOffset(ax);
   ctx.seedClock();
-  return { ...begin(start, move), dest };
+  return { ...begin(start, move, dest ?? committed, given ?? committed), dest };
 }
 
 /** Folds into the move the share of it a released hold kept, so a later destination's shift
@@ -162,9 +162,11 @@ export function startOffsetPhysics<T>(
   const { replaces, carried, starts } = !interrupted && o.cancelKey != null && interrupts
     ? claimKey(ctx, s as never, o.cancelKey, seed, velocity) : { replaces: undefined, carried: velocity, starts: velocity };
   s.handoff?.release();
-  const placed = place(ctx, s as never, o.to, given, (start, move) => startVoices(
+  const placed = place(ctx, s as never, o.to, given, (start, move, base, from) => startVoices(
     ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold, tag: o.cancelKey },
-    move, start, carried ?? new Array<number>(ax.count).fill(0), o.to == null, replaces,
+    move, start, carried == null ? new Array<number>(ax.count).fill(0)
+      : o.velocity === undefined ? carried : offsetVelocity(ax, applyOffset(ax, base, move), carried, from),
+    o.to == null, replaces,
   ));
   dest = placed.dest;
   const { voices, behind } = placed;
@@ -272,7 +274,7 @@ export function startOffsetPhysics<T>(
       if (left) return;
       steered += 1;
       still = false;
-      voices.push(axesFor(ax, v, 'setVelocity'));
+      voices.push(offsetVelocity(ax, dest ?? takeUp(s), axesFor(ax, v, 'setVelocity')));
       waits.moved();
     },
   };

@@ -308,6 +308,21 @@ export function velocityOver(
   return out;
 }
 
+/** A target-space derivative expressed over the fixed base of its offset. */
+export function offsetVelocity(
+  axes: TargetAxes<unknown>, base: readonly number[], velocity: readonly number[], from?: readonly number[],
+): number[] {
+  const out = velocity.slice();
+  for (const at of rotationBlocks(axes) ?? []) {
+    mul(velocity, at, conj(base, at), 0, out, at);
+    if (!from) continue;
+    let dot = 0;
+    for (let i = at; i < at + 4; i++) dot += from[i]! * base[i]!;
+    if (dot < 0) for (let i = at; i < at + 4; i++) out[i] = -out[i]!;
+  }
+  return out;
+}
+
 /** The derivative of scaling `a` by `ws`, including changes in each rotation's axis. */
 export function scaleVelocityBy(
   axes: TargetAxes<unknown>, a: readonly number[], v: readonly number[], ws: readonly number[],
