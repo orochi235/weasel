@@ -153,12 +153,13 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
     const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : chosen;
     const stencilSamples = stencil && chosen > 0 ? allocatedSamples(gl, stencil, chosen) : 1;
     const fbo = framebuffer(gl, made);
-    if (!fbo || !(color ?? colorRb) || (desc.ids && !ids) || (desc.stencil && !stencil) || gl.isContextLost()) {
+    const complete = fbo !== null && (color ?? colorRb) !== null && (!desc.ids || ids !== null) && (!desc.stencil || stencil !== null);
+    if (complete) attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
+    if (!complete || gl.isContextLost()) {
       free(gl, cache, made);
       return { kind: 'target', width, height, samples, fbo: null, color: null, ids: null,
         renderbuffers: [], resolved: null, bytes: 0 };
     }
-    attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
     // The color and ids textures are counted with every mip level they hold.
     const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
     return {
