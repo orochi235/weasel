@@ -1,3 +1,4 @@
+import { noteFitProperty } from './fitMutations';
 import { useLayoutEffect, useState } from 'react';
 import { observeLaidOut } from '@weasel-js/react';
 
@@ -173,6 +174,7 @@ export class ScaleStage implements FitScale {
     if (prev && prev.el !== el) this.releaseExternal(prev.el);
     if (this.host && !this.host.contains(el) && !this.external.has(el)) {
       this.external.add(el);
+      noteFitProperty(el, this.property);
       el.style.setProperty(this.property, String(this.scale ?? 1));
     }
     this.dirty.add(id);
@@ -255,11 +257,15 @@ export class ScaleStage implements FitScale {
   private write(): void {
     const el = this.host;
     if (!el) return;
+    noteFitProperty(el, this.property);
     if (this.scale === null) el.style.removeProperty(this.property);
     else el.style.setProperty(this.property, String(this.scale));
     // An external member can inherit a different scope's scale, even when this scope has nothing to shrink.
     const value = String(this.scale ?? 1);
-    for (const member of this.external) member.style.setProperty(this.property, value);
+    for (const member of this.external) {
+      noteFitProperty(member, this.property);
+      member.style.setProperty(this.property, value);
+    }
   }
 
   private clearPublishedScale(): void {

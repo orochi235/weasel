@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { useFitMutations } from './fitMutations';
 import { useScaleStage, type FitScale, type FitScaleOptions } from './fitScale';
 import { forgetRoom, outgrewRoom, roomSize, lineChanged, overflowsAlong, prepareRoom, releaseRoom, settleSpent, type FitAxis, type FitRoom } from './fitRoom';
 import { useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
@@ -282,25 +283,7 @@ export function useFitScope(
     refit(el);
   }, [still, el, refit]);
 
-  useLayoutEffect(() => {
-    if (!el || depth < 1) return;
-    const observer = new MutationObserver((records) => {
-      const moved = moves.current;
-      if (moved && records.every(moved)) return;
-      flushSync(() => refit(el));
-    });
-    observer.observe(el, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributeFilter: ['hidden', 'class'],
-    });
-    mutations.current = observer;
-    return () => {
-      observer.disconnect();
-      mutations.current = null;
-    };
-  }, [el, depth, refit, moves]);
+  useFitMutations(el, depth, mutations, moves, refit);
 
   useRoomObserver(el, axis, depth, roomRef, shouldStep, recheck, waits, setOwn, overflows);
 

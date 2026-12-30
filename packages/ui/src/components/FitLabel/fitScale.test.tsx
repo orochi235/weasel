@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { FitScope, useFitScale, useFitScope } from './FitLabel';
+import { FitLabel, FitScope, useFitScale, useFitScope } from './FitLabel';
 import { ScaleStage, sharedScale, type ScaleFit } from './fitScale';
 
 describe('sharedScale', () => {
@@ -159,6 +159,26 @@ describe('useFitScope with a scale stage', () => {
     render(<><Probe /><Plain><Probe /></Plain><Scope min={0.6}><Plain><Probe /></Plain></Scope></>);
     expect(seen.slice(0, 3)).toEqual([false, false, true]);
   });
+});
+
+it('leaves an outer scope settled when its nested scale stage publishes a fit', async () => {
+  const overflows = vi.fn(() => false);
+  function Outer({ scale }: { scale: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref, { overflows });
+    return <div ref={ref}><FitScope value={fit}>
+      <Scope min={0.6}>
+        <FitLabel forms={['Tracking', 'Track']} />
+        <Member fit={{ scale, shared: true }} heard={() => {}} />
+      </Scope>
+    </FitScope></div>;
+  }
+  const { getByTestId, rerender } = render(<Outer scale={0.8} />);
+  await act(async () => {});
+  const calls = overflows.mock.calls.length;
+  await act(async () => rerender(<Outer scale={0.7} />));
+  expect(scaleOf(getByTestId('scope'))).toBe('0.7');
+  expect(overflows).toHaveBeenCalledTimes(calls);
 });
 
 describe('ScaleStage', () => {

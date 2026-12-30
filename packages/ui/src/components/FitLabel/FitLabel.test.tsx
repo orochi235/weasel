@@ -289,3 +289,20 @@ it('refits changed hidden forms in a scope that ignores moves', () => {
   rerender(<Room full="Fit selection" />);
   expect(container.textContent).toBe('Fit selection');
 });
+
+it('refits when inline display changes inside a fixed room', async () => {
+  const overflows = (el: HTMLElement) => el.querySelector('i')?.style.display !== 'none' && el.textContent === 'Tracking';
+  function Room({ show }: { show: boolean }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref, { overflows });
+    return <div ref={ref}><i style={{ display: show ? 'inline' : 'none' }} />
+      <FitScope value={fit}><FitLabel forms={['Tracking', 'Track']} /></FitScope>
+    </div>;
+  }
+  const { container, rerender } = render(<Room show={false} />);
+  expect(container.textContent).toBe('Tracking');
+  await act(async () => rerender(<Room show />));
+  expect(container.textContent).toBe('Track');
+  await act(async () => rerender(<Room show={false} />));
+  expect(container.textContent).toBe('Tracking');
+});
