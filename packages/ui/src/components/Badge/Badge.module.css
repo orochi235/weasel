@@ -394,11 +394,11 @@ a.badge:hover,
 
 /* END GENERATED stance rules: badge */
 
-.powerline:dir(rtl) {
+.powerline[data-direction='rtl'] {
   --_badge-inset-left: var(--badge-inset-right, 0px);
   --_badge-inset-right: var(--badge-inset-left, 0px);
 }
 
-.powerline:dir(rtl) > .deco {
+.powerline[data-direction='rtl'] > .deco {
   transform: scaleX(-1);
 }
