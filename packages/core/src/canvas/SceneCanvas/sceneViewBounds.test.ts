@@ -7,6 +7,12 @@ const at = (x: number, y: number, scale = 1): View => ({ x, y, scale: { x: scale
 const CONTENT = { x: 0, y: 0, width: 50, height: 50 };
 
 describe('contentReach', () => {
+  it('measures the margin at the requested scale during a combined pan and zoom', () => {
+    const content = { x: 0, y: 0, width: 100, height: 100 };
+    const reach = contentReach(content, 20, at(0, 0), DIMS, at(80, 0, 2));
+    expect(reach && reach.x + reach.width).toBe(110);
+  });
+
   it('grows the content by the margin in screen pixels, so less world the further in the view is zoomed', () => {
     expect(contentReach(CONTENT, 20, at(0, 0), DIMS)).toEqual({ x: -20, y: -20, width: 120, height: 120 });
     expect(contentReach(CONTENT, 20, at(0, 0, 4), DIMS)).toEqual({ x: -5, y: -5, width: 60, height: 60 });
