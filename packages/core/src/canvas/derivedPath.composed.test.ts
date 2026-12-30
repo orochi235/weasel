@@ -144,3 +144,14 @@ describe('a pose override path on a node nested in a translated container', () =
     expect(box.rotation).toBeCloseTo(Math.PI / 2);
   });
 });
+
+it('carries an absolute pose override path into the painted box', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose> });
+  const leaf = scene.add({ kind: 'mark', layer: 'main', pose: rect(0.5, 0), data: {} });
+  scene.overrides.set(leaf, { path: linePath({ x: 0.5, y: 0 }, { x: 10.5, y: 10 }) });
+  const slot = wireSceneSlotToScene({ drawOne: (_node, _pose, _view, ctx) => {
+    expect(ctx?.derivedPath).toEqual(linePath({ x: 1, y: 0 }, { x: 11, y: 10 }));
+    return [];
+  } }, scene);
+  slot.drawOne(scene.get(leaf)!, rect(1, 0), VIEW);
+});

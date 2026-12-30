@@ -65,7 +65,6 @@ function sceneOverridePathAt<TData, TLayer extends string, TPose>(
   toPose?: ToPose<TData, TLayer, TPose>,
 ): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | undefined {
   const overridePathOf = sceneOverridePathOf(scene, toPose);
-  if (!composesFrames(scene.composition)) return overridePathOf;
   const ownPoseOf = shownLocalPoseOf(scene, toPose);
   return (node, pose) => {
     const path = overridePathOf(node);
