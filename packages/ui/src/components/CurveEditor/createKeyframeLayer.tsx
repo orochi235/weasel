@@ -131,13 +131,18 @@ function FocusFollow({ state, children }: { state: KeyframeLayerState; children:
 }
 
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
-  const track = trackGestureTarget(pressed.keys, segment, (key, index) => index >= 1 && bezierOf(key) !== null);
+  let removedHandleAt: number | null = null;
+  const track = trackGestureTarget(pressed.keys, segment, (key, index) => {
+    if (index < 1) return false;
+    if (bezierOf(key) !== null) return true;
+    removedHandleAt = index;
+    return false;
+  });
   const from = (pressed.drag as Extract<KeyframeDrag, { kind: 'handle' }>).bezier;
   let moved = false;
   const end = (state: KeyframeLayerState): KeyframeLayerState => {
-    const settled = lostDrag(state);
-    const selected = state.selectedSegment;
-    return selected !== null && selected >= 1 && state.keys[selected] ? { ...settled, selectedSegment: selected } : settled;
+    if (!state.drag || removedHandleAt === null) return lostDrag(state);
+    return { ...state, selectedSegment: removedHandleAt, drag: null };
   };
   return {
     onMove(state, model, _, ctx) {

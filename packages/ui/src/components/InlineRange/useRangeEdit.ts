@@ -20,7 +20,7 @@ export interface RangeEditProps {
 
 /**
  * The edit protocol over a native range. The value to draw, a ref callback for the input, and `mutes`, whether an
- * `input` or `change` event belongs to a canceled press, so the caller's own handlers skip it. `thumb` is where the
+ *  native event belongs to a canceled or held press, so the caller's own handlers skip it. `thumb` is where the
  * native thumb draws a value, so an edit that ends where the thumb began cancels rather than commits; one that began
  * while `unset` commits there, and puts nothing back, and a click or a value key that leaves the thumb where it is
  * commits it there too.
