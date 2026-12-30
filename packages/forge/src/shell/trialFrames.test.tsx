@@ -225,6 +225,24 @@ describe('A11yPanel', () => {
     expect(screen.getByRole('button', { name: 'Re-check' })).toHaveProperty('disabled', false);
   });
 
+  it('announces audit progress and the completed tally in the same status region', async () => {
+    const frames = createTrialFrames();
+    frames.connect('t1', { send: vi.fn(), audit: async () => {
+      frames.reportA11y('t1', { ok: true, report });
+      return { ok: true, report };
+    } });
+    panel(frames);
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Running axe…');
+    await flush();
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('1 violations');
+    fireEvent.click(screen.getByRole('button', { name: 'Re-check' }));
+    expect(status).toHaveTextContent('Running axe…');
+    await flush();
+    expect(status).toHaveTextContent('1 violations');
+  });
+
   it('keeps Re-check focusable and ignores repeat activation during an audit', async () => {
     const frames = createTrialFrames();
     let finish: (() => void) | undefined;

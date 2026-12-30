@@ -139,6 +139,16 @@ export function A11yPanel() {
   return <TrialA11y key={trialId} trialId={trialId} />;
 }
 
+function AuditStatus({ connected, outcome, running }: { connected: boolean; outcome: A11yOutcome | null; running: boolean }) {
+  const report = outcome?.ok ? outcome.report : null;
+  const tally = report ? `${report.violations.length} violations · ${report.incomplete.length} to review · ${report.passes} passes` : null;
+  return (
+    <p className={tally && !running ? `fg-a11y__tally ${num.numeric}` : 'fg-a11y__note'} role="status">
+      {!connected ? 'No frame is connected.' : running ? 'Running axe…' : outcome ? tally : 'Not checked yet.'}
+    </p>
+  );
+}
+
 function TrialA11y({ trialId }: { trialId: string }) {
   const frame = useTrialFrame(trialId);
   const [inFlight, setInFlight] = useState(0);
@@ -209,8 +219,7 @@ function TrialA11y({ trialId }: { trialId: string }) {
           {running ? 'Checking…' : 'Re-check'}
         </Button>
       </div>
-      {!audit ? <p className="fg-a11y__note">No frame is connected.</p> : null}
-      {audit && !outcome ? <p className="fg-a11y__note">{running ? 'Running axe…' : 'Not checked yet.'}</p> : null}
+      <AuditStatus connected={audit !== null} outcome={outcome} running={running} />
       {outcome && !outcome.ok ? (
         <p className="fg-a11y__note" role="alert">
           axe could not run: {outcome.message}
@@ -218,10 +227,6 @@ function TrialA11y({ trialId }: { trialId: string }) {
       ) : null}
       {outcome?.ok ? (
         <>
-          <p className={`fg-a11y__tally ${num.numeric}`}>
-            {outcome.report.violations.length} violations · {outcome.report.incomplete.length} to review ·{' '}
-            {outcome.report.passes} passes
-          </p>
           <Findings title="Violations" group="violations" findings={outcome.report.violations} point={point} />
           <Findings title="Needs review" group="incomplete" findings={outcome.report.incomplete} point={point} />
         </>
