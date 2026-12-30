@@ -130,3 +130,16 @@ describe('childrenVersion', () => {
     expect(s.childrenVersion(asNodeId('nowhere'))).toBeGreaterThan(0);
   });
 });
+
+it('advances a removed container’s own version and advances it again on undo', () => {
+  const { s, a } = twoGroups();
+  const before = s.childrenVersion(a);
+  const children = [...s.childrenOf(a)];
+  s.remove(a);
+  expect(s.childrenOf(a)).toEqual([]);
+  const absent = s.childrenVersion(a);
+  expect(absent).toBeGreaterThan(before);
+  s.undo();
+  expect(s.childrenOf(a)).toEqual(children);
+  expect(s.childrenVersion(a)).toBeGreaterThan(absent);
+});
