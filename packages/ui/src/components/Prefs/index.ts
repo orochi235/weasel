@@ -5,6 +5,7 @@ export {
   type LeafRenderer,
   type LeafContext,
 } from './PrefsForm';
+export type { EditsWrittenTo } from '../../editTarget';
 export { pathWithin, useSelectedRow, type PrefMarks, type PrefSelectHow, type SelectionRoot } from './selection';
 export type { PrefSplitProps, SplitCtx, SplitOn } from './splitRows';
 export type { FormNotes, PrefPlaceProps } from './useFormNotes';
