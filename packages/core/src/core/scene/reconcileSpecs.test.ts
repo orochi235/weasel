@@ -16,6 +16,14 @@ const sceneOf = (specs: Spec[]) =>
 const ids = (s: ReturnType<typeof sceneOf>) => [...s.renderOrder()];
 
 describe('reconcileSpecs', () => {
+  it('preserves live sibling order when the specs only drop a sibling', () => {
+    const prev = [box('a', 0), box('b', 0), box('c', 0)];
+    const scene = sceneOf(prev);
+    scene.reorder(id('c'), 0);
+    reconcileSpecs(scene, prev, [prev[0]!, prev[2]!]);
+    expect(ids(scene)).toEqual(['c', 'a']);
+  });
+
   it('adds, removes and updates by id', () => {
     const prev = [box('a', 0), box('b', 0)];
     const scene = sceneOf(prev);

@@ -144,8 +144,10 @@ function reorderToSpecs<TData, TLayer extends string, TPose>(
   next: readonly AddNodeSpec<TData, TLayer, TPose>[],
 ): void {
   const before = childLists(prev);
+  const nextIds = new Set(next.map((spec) => spec.id!));
   for (const [parent, wanted] of childLists(next)) {
-    if (same(wanted, before.get(parent))) continue;
+    const surviving = before.get(parent)?.filter((id) => nextIds.has(id));
+    if (same(wanted, surviving)) continue;
     const named = new Set(wanted);
     const siblings = parent === null ? scene.roots : scene.childrenOf(parent);
     const slots = siblings.flatMap((id, i) => (named.has(id) ? [i] : []));
