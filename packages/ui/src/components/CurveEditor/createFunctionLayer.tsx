@@ -109,10 +109,10 @@ export function buildFunctionLayer(
   }
 
   function hitTest(state: FunctionLayerState, plot: PlotPoint, ctx: LayerCtx) {
-    const hit = interactive ? functionHitAt(state.points, plot, ctx, look, curveTakesPresses ? interpolation : null) : null;
-    // A curve press that would do nothing leaves the press to the layers below.
-    if (hit?.kind === 'curve' && !curvePress(state, (hit.payload as { segIdx: number }).segIdx, ctx.toModel(plot), ctx)) return null;
-    return hit;
+    if (!interactive) return null;
+    const model = ctx.toModel(plot);
+    return functionHitAt(state.points, plot, ctx, look, curveTakesPresses ? interpolation : null,
+      (segment) => curvePress(state, segment, model, ctx) !== null);
   }
 
   /** Make the anchor at `index` active and drag it. */

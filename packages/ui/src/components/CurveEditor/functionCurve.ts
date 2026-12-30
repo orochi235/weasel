@@ -48,12 +48,13 @@ export function functionHitAt(
   ctx: Pick<LayerCtx, 'toPlot' | 'kitSettings'>,
   shown: Pick<AnchorLook, 'endpoints' | 'hideNonInteractive'>,
   curve: InterpolationMode | null,
+  accepts?: (segIdx: number) => boolean,
 ): LayerHit | null {
   const plotAnchors = points.map((p, i) => (isHiddenAnchor(points, i, shown.endpoints, shown.hideNonInteractive) ? FAR : ctx.toPlot(p)));
   const a = hitTestAnchor(plotAnchors, plot, ctx.kitSettings?.get('targets.curveAnchorSnapPx') ?? ANCHOR_SNAP_PX);
   if (a) return { kind: 'anchor', payload: { index: a.index } };
   if (curve) {
-    const c = hitTestCurve(segmentSamples(points, curve, ctx), plot, ctx.kitSettings?.get('targets.functionCurveHitPx') ?? CURVE_HIT_PX);
+    const c = hitTestCurve(segmentSamples(points, curve, ctx), plot, ctx.kitSettings?.get('targets.functionCurveHitPx') ?? CURVE_HIT_PX, accepts);
     if (c) return { kind: 'curve', payload: { segIdx: c.segIdx, t: c.t } };
   }
   return null;
