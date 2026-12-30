@@ -49,6 +49,8 @@ export interface PathEditState {
   getEditingId(): string;
   /** The stored id, or the host's, whether or not `PathEditSource` lets it stand; `''` when none. */
   getStoredId(): string;
+  /** The path new writes belong to, including a request the host is applying asynchronously. */
+  getEditTarget(): string;
   /** `getEditingId()` as the set the selection overlay skips. */
   getEditingIds(): ReadonlySet<string>;
   setEditingId(id: string | null): void;
@@ -154,6 +156,7 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
   return {
     getEditingId,
     getStoredId,
+    getEditTarget: target,
     getEditingIds() {
       const id = getEditingId();
       if (!id) return NO_IDS;
@@ -163,12 +166,15 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
     setEditingId(id) {
       const host = source.host?.();
       const changes = next(id) !== target();
-      // Anchor indices only mean something relative to one path; a host owning them is told so.
-      if (changes) hostAnchors()?.setSelectedAnchors(NO_ANCHORS);
       if (host) {
+        const previous = asked;
         asked = next(id);
+        if (host.setEditingId(id) === false) {
+          asked = previous;
+          return;
+        }
+        if (changes) hostAnchors()?.setSelectedAnchors(NO_ANCHORS);
         settle();
-        host.setEditingId(id);
         return;
       }
       if (!changes) return;

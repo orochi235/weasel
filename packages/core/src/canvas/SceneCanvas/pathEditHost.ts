@@ -9,8 +9,8 @@ import type { PolygonPath } from '@weasel-js/geom';
 export interface PathEditHost {
   /** The node whose anchors are editable now, or null for none. */
   editingId(): string | null;
-  /** The canvas asking to open `id` for editing, or with null to close the open one. */
-  setEditingId(id: string | null): void;
+  /** Request to open `id` for editing, or close with null. Return false to decline a request. */
+  setEditingId(id: string | null): void | false;
   /**
    * The selected anchors of the open path, as flat anchor indices, for a host that owns the
    * anchor selection too, so it can seed one and show what is selected. Give both or neither;

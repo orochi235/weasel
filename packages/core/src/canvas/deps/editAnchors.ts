@@ -95,7 +95,8 @@ export function useEditAnchorsDepSource(
     // The path this dep's anchor writes belong to: the one it resolved on, or the one it opened since.
     let ownedId = state.getStoredId();
     const ownsEdit = (live: EditAnchorsStateRef, clearing: boolean): boolean =>
-      ownedId !== '' && live.getStoredId() === ownedId && (clearing || live.getEditingId() === ownedId);
+      ownedId !== '' && live.getEditTarget() === ownedId
+      && (clearing || live.getStoredId() !== ownedId || live.getEditingId() === ownedId);
     // Anchor selection and the marquee belong to one specific edited node, so never
     // hand them out alongside an empty id.
     const selectedAnchors = effectiveId ? state.getSelectedAnchors() : EMPTY_ANCHOR_SELECTION;
@@ -116,13 +117,9 @@ export function useEditAnchorsDepSource(
             next || null,
             next ? 'enter' : 'exit',
           );
-          // Anchor indices only mean something relative to one path.
-          live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-          live.setSelectedMark(null);
-          live.setMarquee(null);
         }
         live.setEditingId(id);
-        ownedId = next;
+        ownedId = live.getEditTarget();
       },
       selectedAnchors,
       setSelectedAnchors(next: Iterable<number>) {
@@ -142,7 +139,7 @@ export function useEditAnchorsDepSource(
         const live = stateRef.current;
         if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId())));
+        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, ownedId)));
       },
       extensions: state.getExtensions(),
       shapes: nodeShapesOf(sc),

@@ -74,6 +74,7 @@ describe('dep sources after an abandoned render', () => {
     const ext = (): EditAnchorsStateRef => ({
       getEditingId: () => '',
       getStoredId: () => '',
+      getEditTarget: () => '',
       setEditingId: vi.fn(),
       getSelectedAnchors: () => new Set(),
       setSelectedAnchors: vi.fn(),
