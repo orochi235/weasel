@@ -34,17 +34,24 @@ export function orderPresets(listed: readonly FeaturePreset[]): { ordered: Featu
   const ordered: FeaturePreset[] = [];
   const placed = new Set<string>();
   // Presets being placed: a refiner among them would be pushed after the preset it has to go ahead of.
-  const open = new Set<string>();
-  const place = (p: FeaturePreset): void => {
+  const open = new Map<string, number>();
+  const place = (p: FeaturePreset, refinements = 0): void => {
     if (placed.has(p.id)) return;
     placed.add(p.id);
-    open.add(p.id);
-    for (const inner of p.includes ?? []) if (!refines(p.id, inner.id)) place(inner);
+    open.set(p.id, refinements);
+    for (const inner of p.includes ?? []) {
+      if (refines(p.id, inner.id)) continue;
+      const depth = open.get(inner.id);
+      if (depth !== undefined && depth < refinements) {
+        throw new Error(`[SceneCanvas] preset "${p.id}" includes "${inner.id}", but their refinement order cannot place it first.`);
+      }
+      place(inner, refinements);
+    }
     for (const r of refiners.get(p.id) ?? []) {
       if (open.has(r.id)) {
         throw new Error(`[SceneCanvas] preset "${r.id}" refines "${p.id}", but \`includes\` places "${p.id}" ahead of it; a preset cannot refine one it needs placed first.`);
       }
-      place(r);
+      place(r, refinements + 1);
     }
     open.delete(p.id);
     ordered.push(p);
