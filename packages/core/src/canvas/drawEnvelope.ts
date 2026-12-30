@@ -6,6 +6,7 @@
  * answers for view zero in every view. A layer drawn by a bare consumer may
  * get plain data, so each reader has an "unwired" answer rather than throwing.
  */
+import { createPart } from '@weasel-js/registry';
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import type { GesturePreviewSource } from './gestureBounds';
@@ -14,11 +15,15 @@ import type { DebugSink } from '../debug/types';
 import { viewKeyOf, type LodState } from './lod/lodState';
 import type { CanvasSurfaceHelpers, CanvasViewHelpers } from './useViewHelpers';
 
+/** One reader per sink, so a view's draws and hit-tests are handed the same `getDebug`. */
+const readerOf = createPart((sink: DebugSink) => () => sink);
+const NO_DEBUG = (): null => null;
+
 export function viewEnvelope(
   outer: unknown, helpers: CanvasViewHelpers<unknown>, viewId: string, placement?: DebugViewPlacement,
 ): object {
   const sink = debugInView(debugSinkFrom(outer), viewId, placement);
-  return { ...(outer as object), ...helpers, viewId, getDebug: () => sink };
+  return { ...(outer as object), ...helpers, viewId, getDebug: sink ? readerOf(sink) : NO_DEBUG };
 }
 
 type PartialEnvelope = Partial<CanvasViewHelpers<unknown>>;
