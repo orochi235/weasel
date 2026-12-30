@@ -2,6 +2,7 @@ import {
   forwardRef, useState,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
+import { mergeProps } from 'react-aria/mergeProps';
 import s from './Badge.module.css';
 import { SHAPES, type BadgeShapeParams } from './shapes';
 import { withDefaults } from './shapes/params';
@@ -252,8 +253,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   };
 
   const commonProps = {
-    ...domProps,
-    ...own,
+    ...mergeProps(own ?? {}, domProps),
+    ...Object.fromEntries(Object.entries(own ?? {}).filter(([key]) => !key.startsWith('on'))),
     ...appearance,
     role: split ? domProps.role : focusAttrs.role,
     className: cls,
