@@ -136,7 +136,7 @@ it('watches a program already in use and restores the draw methods between frame
 });
 
 it('counts parity draws only while stencil writes are enabled', () => {
-  const gl = document.createElement('canvas').getContext('webgl2')!;
+  const gl = document.createElement('canvas').getContext('webgl2', { stencil: true, preserveDrawingBuffer: true })!;
   const drawn = watchDraws(gl, []);
   gl.enable(gl.STENCIL_TEST);
   gl.stencilFunc(gl.ALWAYS, 0, 0xff);
