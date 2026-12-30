@@ -56,8 +56,8 @@ export const PORT_AFFORDANCE_KIND = `layer:${PORT_LAYER_ID}` as const;
 export interface ParticipantPose<TPose> {
   node: DiagramNodeLike;
   pose: TPose;
-  /** Not drawn: on a hidden layer, or hidden on its own or by an ancestor.
-   *  `sceneParticipants` answers it from the scene's `nodeGates`. */
+  /** Whether the scene skips drawing this participant, including under a consuming ancestor.
+   *  `sceneParticipants` reads this from `nodeGates.parts`. */
   hidden?: boolean;
   /** Out of reach: locked, or on a locked layer. */
   locked?: boolean;
