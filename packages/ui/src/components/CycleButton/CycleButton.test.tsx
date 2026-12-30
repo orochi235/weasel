@@ -227,3 +227,14 @@ function keyboardFocus(el: HTMLElement) {
   fireEvent.keyDown(document.body, { key: 'Tab' });
   act(() => el.focus());
 }
+
+it('rotates through each distinct value in both directions', () => {
+  const options = [...COLOR_MODE_OPTIONS.slice(0, 2), ...COLOR_MODE_OPTIONS];
+  const onChange = vi.fn();
+  renderWithIcons(<CycleButton value="light" onChange={onChange} options={options} aria-label="Theme" />);
+  const button = screen.getByRole('button', { name: 'Theme: Light — click for Dark' });
+  fireEvent.click(button);
+  expect(onChange).toHaveBeenLastCalledWith('dark');
+  fireEvent.click(button, { shiftKey: true });
+  expect(onChange).toHaveBeenLastCalledWith('auto');
+});

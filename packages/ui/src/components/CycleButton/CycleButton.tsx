@@ -32,7 +32,7 @@ export type CycleButtonProps<T extends string = string> = Omit<
 > & {
   value: T;
   onChange: (next: T) => void;
-  /** The rotation, in order. */
+  /** The rotation, in order. Each distinct value is one stop, defined by its first option. */
   options: readonly CycleButtonOption<T>[];
   /** What is being switched, leading the accessible name and tooltip
    *  (`Theme: Auto — click for Light`). */
@@ -47,7 +47,7 @@ export type CycleButtonProps<T extends string = string> = Omit<
 };
 
 function CycleButtonInner<T extends string = string>(
-  { value, onChange, options, 'aria-label': ariaLabel, size, variant = 'ghost', allowUnlistedValue = false, onClick, ...rest }: CycleButtonProps<T>,
+  { value, onChange, options: givenOptions, 'aria-label': ariaLabel, size, variant = 'ghost', allowUnlistedValue = false, onClick, ...rest }: CycleButtonProps<T>,
   ref: Ref<HTMLButtonElement>,
 ): ReactElement {
   const resolved = useControlSize(size, 'sm');
@@ -57,6 +57,12 @@ function CycleButtonInner<T extends string = string>(
   const selfNamed = !!rest.id && labelledBy?.split(/\s+/).includes(rest.id);
   const labelText = useLabelledByText(buttonRef, selfNamed ? undefined : labelledBy);
   const appendState = !!labelText && !!labelledBy;
+  const seen = new Set<T>();
+  const options = givenOptions.filter(({ value }) => {
+    if (seen.has(value)) return false;
+    seen.add(value);
+    return true;
+  });
   const count = options.length;
   const index = options.findIndex((o) => o.value === value);
   useEffect(() => {
