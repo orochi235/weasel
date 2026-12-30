@@ -56,8 +56,11 @@ export function createFrameSync(hooks: {
   const send = (msg: FrameMessage, onTiming?: (timing: WorkerFrameTiming) => void) => {
     const ask = (frame: FrameMessage) => {
       acks.ask((id) => post({ ...frame, id }), (ack) => {
-        if (ack?.timing) onTiming?.(ack.timing);
-        landed(ack);
+        try {
+          if (ack?.timing) onTiming?.(ack.timing);
+        } finally {
+          landed(ack);
+        }
       });
     };
     try {
