@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { PATH_L, PATH_M, type Path, type PolygonPath } from '@weasel-js/geom';
-import { derivedPose, type PosedNode, type PoseSource } from './effectivePose';
+import { derivedPose, documentPose, type PosedNode, type PoseSource } from './effectivePose';
+import { createScene } from './scene';
 import { resolveDerivedPath } from './derivedPath';
 import { deriveRecorded, emptyDepRecord, sameDeps } from './depMemo';
 import type { DerivedDep, NodeId, RectPose } from './types';
@@ -187,4 +188,20 @@ describe('a derivation memo — a dependency’s children', () => {
     state.kids = [childWith({ path: segment(box(0, 0), box(1, 1)) })];
     expect(sameDeps(record, [id('p')], () => parent)).toBe(false);
   });
+});
+
+it('reruns a dependency reading the flags of an ordinary group’s children', () => {
+  const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const spec = { layer: 'main' as const, pose: box(0, 0), data: null };
+  const group = scene.add({ ...spec, kind: 'group' });
+  const child = scene.add({ ...spec, kind: 'mark', parent: group });
+  const reader = scene.add({
+    ...spec, kind: 'mark', dependsOn: [group],
+    derivePose: (_node, [dep]) => box(dep?.children?.filter((c) => c?.node.locked !== true).length ?? 0, 0),
+  });
+  expect(documentPose(scene, scene.get(reader)!).x).toBe(1);
+  scene.setLocked(child, true);
+  expect(documentPose(scene, scene.get(reader)!).x).toBe(0);
+  scene.undo();
+  expect(documentPose(scene, scene.get(reader)!).x).toBe(1);
 });
