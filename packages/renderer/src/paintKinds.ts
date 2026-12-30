@@ -28,26 +28,25 @@ const PROGRAMS_HELD = new Map<Registrant<PaintDrawKind>, Map<string, () => void>
  *  or one registered outside any kind (`registerProgram`) with other source. */
 function holdPrograms(registration: Registrant<PaintDrawKind>): void {
   const entry = registration.value;
-  const declaredPrograms = Object.entries(entry.programs ?? {});
-  // Every source is checked before any is registered, so a throw leaves no program behind.
-  for (const [id, declared] of declaredPrograms) {
+  const programs = Object.entries(entry.programs ?? {}).map(([id, declared]) => {
     if (!declared.glsl && !declared.wgsl) {
       throw new Error(`weasel registerPaintDrawKind: kind "${entry.id}" declares program "${id}" with no source.`);
     }
-  }
-  for (const [id, declared] of declaredPrograms) {
+    return { id, declared, source: paintProgramSource(declared) };
+  });
+  for (const { id, declared, source } of programs) {
     for (const { value: held } of PROGRAMS_HELD.keys()) {
       const theirs = held.id === entry.id || !held.programs ? undefined : getOwn(held.programs, id);
       if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
     }
     const have = programSourceRegistry.get(id);
-    if (have && !sameProgramSource(have, paintProgramSource(declared)) && programHasOtherHolders(id, programHolds(id))) {
+    if (have && !sameProgramSource(have, source) && programHasOtherHolders(id, programHolds(id))) {
       throw new ExtensionConflictError('shader program', id);
     }
   }
   const releases = PROGRAMS_HELD.get(registration) ?? new Map<string, () => void>();
-  for (const [id, declared] of declaredPrograms) {
-    const release = programSourceRegistry.register(id, paintProgramSource(declared), { replace: true });
+  for (const { id, source } of programs) {
+    const release = programSourceRegistry.register(id, source, { replace: true });
     releases.get(id)?.();
     releases.set(id, release);
   }
