@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { documentOf } from './documentOf';
 import { documentPose, effectivePose } from './effectivePose';
-import { nodeAsShown, nodeAsStored } from './nodeAsShown';
+import { nodeAsShown, nodeAsStored, nodesAsShown, shownGateSource } from './nodeAsShown';
 import { createScene } from './scene';
 import { asNodeId, type RectPose } from './types';
 
@@ -70,4 +70,17 @@ describe('nodeAsStored', () => {
     expect(moved).toEqual({ id: ID, data: { label: 'a' }, pose: { x: 5 } });
     expect('hidden' in moved).toBe(false);
   });
+});
+
+it('restores shown nodes when reading them in bulk through the document', () => {
+  const scene = createScene({ systemLayers: [{ id: 'main' }] });
+  const stored = { id: ID, layer: 'main', data: { label: 'stored' } };
+  scene.overrides.set(ID, { data: () => ({ label: 'draft' }), hidden: true });
+  const document = documentOf(scene);
+  const nodes = [stored];
+  const shown = nodesAsShown(scene.overrides, nodes);
+  expect(shown[0]).toMatchObject({ data: { label: 'draft' }, hidden: true });
+  expect(nodesAsShown(document.overrides, nodes)).toBe(nodes);
+  expect(nodesAsShown(document.overrides, shown)[0]).toBe(stored);
+  expect(shownGateSource({ overrides: document.overrides, get: () => shown[0] }).get(ID)).toBe(stored);
 });
