@@ -294,7 +294,8 @@ export interface LayoutStrategy<TPose> {
   ): ContainerBounds;
 
   /** Optional: what this container does about a child of its own that was
-   *  released outside every layout container. Returning ops replaces the
+   *  released without an accepting layout target, including inside its own
+   *  body or over a container that rejects the drop. Returning ops replaces the
    *  free-space commit — put the child back in its slot, reflow the gap
    *  closed — and an empty array leaves the container unchanged, which snaps
    *  the child home because the drag only ever wrote previews. `null` lets
