@@ -116,3 +116,11 @@ it('parses percentages at their exact decimal scale', () => {
     expect(parseAs(`${text}%`, display)).toBe(Number(`${text}e-2`));
   }
 });
+
+it('reads an explicit superscript plus in scientific notation', () => {
+  const display = quantity.scientific();
+  expect(parseAs('1.23 × 10⁺⁶', display)).toBe(1230000);
+  expect(parseAs('10⁺⁶', display)).toBe(1000000);
+  expect(parseAs('−1.23 × 10⁺⁶', display)).toBe(-1230000);
+  expect(parseAs('10⁺⁻⁶', display)).toBeNaN();
+});
