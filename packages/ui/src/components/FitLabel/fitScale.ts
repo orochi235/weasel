@@ -58,6 +58,7 @@ interface Watch {
 }
 
 interface Entry {
+  id: string;
   el: HTMLElement;
   watched: readonly Watch[];
   measure: () => ScaleFit | null;
@@ -152,6 +153,7 @@ export class ScaleStage implements FitScale {
     for (const w of prev?.watched ?? []) if (!watched.includes(w)) this.releaseRoom(id, w.el);
     let last: T | null = null;
     const entry: Entry = {
+      id,
       el,
       watched,
       measure,
@@ -232,6 +234,7 @@ export class ScaleStage implements FitScale {
       }
     }
     waiting.forEach((m, i) => {
+      if (this.members.get(m.id) !== m) return;
       const fit = fits[i];
       // A member that can no longer be measured, as when it is hidden, holds the shared scale no longer.
       if (fit) m.hear(fit);

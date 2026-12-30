@@ -287,3 +287,13 @@ describe('ScaleStage', () => {
     expect(published()).toBe('1');
   });
 });
+
+it('skips a fit if another member removed its recipient during delivery', () => {
+  const stage = new ScaleStage('--test-scale', 0.6);
+  const measure = () => ({ scale: 0.8, shared: true });
+  const onFit = vi.fn();
+  stage.join('a', { el: document.createElement('span'), measure, onFit: () => stage.leave('b') });
+  stage.join('b', { el: document.createElement('span'), measure, onFit });
+  stage.flush();
+  expect(onFit).not.toHaveBeenCalled();
+});
