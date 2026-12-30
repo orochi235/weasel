@@ -124,3 +124,21 @@ it('reads an explicit superscript plus in scientific notation', () => {
   expect(parseAs('−1.23 × 10⁺⁶', display)).toBe(-1230000);
   expect(parseAs('10⁺⁻⁶', display)).toBeNaN();
 });
+
+it('reads fractions around constant spellings that expand in lowercase', () => {
+  const display = quantity.fraction({ of: { symbol: 'İ', value: 6, spoken: 'I' } });
+  expect(parseAs('İ/2', display)).toBe(3);
+  expect(parseAs('2İ', display)).toBe(12);
+  expect(parseAs('İ 2', display)).toBe(12);
+  expect(parseAs('i̇/2', display)).toBe(3);
+});
+
+it('reads scientific coefficients before a constant spelled e', () => {
+  for (const of of ['e', { symbol: 'E', value: Math.E, spoken: 'e' }] as const) {
+    const display = quantity.fraction({ of });
+    expect(parseAs('1e-3e', display)).toBe(0.001 * Math.E);
+    expect(parseAs('1e3E', display)).toBe(1000 * Math.E);
+    expect(parseAs('1e-3e/2', display)).toBe(0.001 * Math.E / 2);
+    expect(parseAs('1.e3', display)).toBe(1000);
+  }
+});
