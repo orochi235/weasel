@@ -118,8 +118,9 @@ export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
       const kind = kindOf(index);
       const edge = kind === 'control' ? controlEdge(patch.points, index) : undefined;
       // Two points of one patch are never copies of each other, however close they sit.
-      const twin = kind === 'interior' ? undefined : handles.find((h) => h.kind === kind && !h.refs.some((r) => r.patch === p)
-        && (edge ? h.edge && edgeMatch(h.edge, edge, tol) : same(h.at, at)));
+      const twin = kind === 'interior' ? undefined : handles.find((h) => h.kind === kind
+        && (edge ? h.edge && edgeMatch(h.edge, edge, tol) : same(h.at, at))
+        && !h.refs.some((r) => r.patch === p));
       if (twin) twin.refs.push({ patch: p, index });
       else handles.push({ id: `${p}:${index}`, kind, at, refs: [{ patch: p, index }], edge });
     });
@@ -197,7 +198,7 @@ export function moveMeshHandle(
   const patches = patchesOf(mesh);
   const tolerance = handle.kind === 'corner' ? toleranceOf(patches.filter(isValidPatch)) : undefined;
   const normalized = normalizedControls(patches, handle, carriedRefs(patches, handle), tolerance);
-  const aligned = new Map(normalized.map((ref) => [pointKey(ref), ref.at]));
+  const aligned = normalized.length ? new Map(normalized.map((ref) => [pointKey(ref), ref.at])) : undefined;
   const placed = new Map<string, MeshPoint>();
   for (const { patch, index } of handle.refs) {
     placed.set(`${patch}:${index}`, to);
@@ -217,12 +218,12 @@ export function moveMeshHandle(
       for (const i of carried) {
         const key = `${patch}:${i}`;
         if (placed.has(key)) continue;
-        const from = aligned.get(key) ?? points[i];
+        const from = aligned?.get(key) ?? points[i];
         placed.set(key, { x: from.x + dx, y: from.y + dy });
       }
     }
   }
-  for (const [key, at] of aligned) if (!placed.has(key)) placed.set(key, at);
+  if (aligned) for (const [key, at] of aligned) if (!placed.has(key)) placed.set(key, at);
   return {
     ...mesh,
     patches: patches.map((patch, p) => (isValidPatch(patch) ? {
