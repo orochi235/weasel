@@ -41,6 +41,12 @@ type Point = (source: 'hover' | 'focus', item: Item | null) => void;
 
 const sameTarget = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((s, i) => s === b[i]);
 
+function sameItem(a: Item | null, b: Item | null): boolean {
+  if (!a || !b) return a === b;
+  return a.group === b.group && a.finding === b.finding &&
+    (a.target && b.target ? sameTarget(a.target, b.target) : a.target === b.target);
+}
+
 /** The nodes `item` names in `outcome`, or null when that report does not list it. */
 function resolveItem(outcome: A11yOutcome | null, item: Item | null): readonly A11yNode[] | null {
   if (!item || !outcome?.ok) return null;
@@ -171,6 +177,7 @@ function TrialA11y({ trialId }: { trialId: string }) {
     (source, item) =>
       setPointedState((prev) => {
         const base = prev.send === send ? prev.pointed : NOTHING_POINTED;
+        if (source === 'hover' && sameItem(base.hover, item)) return prev;
         const next: Pointed =
           source === 'hover'
             ? { ...base, hover: item, latest: item ? 'hover' : base.latest }

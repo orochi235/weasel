@@ -331,6 +331,16 @@ describe('A11yPanel', () => {
       return { frames, send, highlights };
     }
 
+    it('keeps the newer keyboard highlight when the pointer moves within a row', async () => {
+      const { highlights } = await pointable();
+      const selector = screen.getByText('#no-alt');
+      const row = selector.closest('li')!;
+      fireEvent.mouseOver(row);
+      act(() => screen.getByRole('button', { name: 'Highlight #b' }).focus());
+      fireEvent.mouseOver(selector, { relatedTarget: row });
+      expect(highlights().at(-1)).toEqual({ type: 'a11y.highlight', targets: [['#b']] });
+    });
+
     it('keeps the focused row highlighted after the pointer leaves the findings', async () => {
       const { highlights } = await pointable();
       act(() => screen.getByRole('button', { name: 'Highlight #b' }).focus());
