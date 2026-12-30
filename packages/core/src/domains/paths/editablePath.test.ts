@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints, rectPath, type PolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, pathInWorld, polygonFromPoints, rectPath, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import {
   classifyPathStorage, liveAnchorMarkers, liveDrawnPath, liveEditablePath, pathEditPathOf, resolveEditablePathOf, storeEditablePath,
@@ -98,6 +98,16 @@ describe('a rectangle path', () => {
     expect(stored.pose).toMatchObject({ x: 90, y: 50, width: 30, height: 10 });
     expect(coords(resolveEditablePathOf(stored))).toEqual([90, 50, 120, 50, 120, 60, 100, 60]);
   });
+
+  it.each([[0, 10, 40, 20, 0], [20, 0, 40, 20, 0], [-20, 10, 40, 20, 0], [20, 10, -40, 20, 0.4]])(
+    'edits the painted rectangle corners in order (%s, %s, %s, %s, %s)',
+    (storedWidth, storedHeight, width, height, rotation) => {
+      const pose = { x: 100, y: 50, width, height, rotation };
+      const path = rectPath(0, 0, storedWidth, storedHeight);
+      const fitted = asPolygonPath(pathInWorld(path, pose));
+      expect(worldCoords(resolveEditablePathOf({ pose, data: { path } })!)).toEqual(worldCoords(fitted));
+    },
+  );
 
   it('is left a rect by reading it', () => {
     resolveEditablePathOf(node);

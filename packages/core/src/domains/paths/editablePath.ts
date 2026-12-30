@@ -44,7 +44,7 @@ function drawsPoseAlone(node: EditableShape, shapes: NodeShapes | undefined): bo
 
 /** Resolve where a node's editable polygon lives. Returns null when the
  *  node has neither a polygon pose nor a polygon or rect on `data.path`.
- *  A rect comes back as the polygon it draws. `shapes` is the painter
+ *  A rect stays a rect until it is fitted to the pose. `shapes` is the painter
  *  registry of the scene holding `node` (`nodeShapesOf(scene)`), which
  *  says whether a bare rect pose is drawn as that rect; every function
  *  over this one takes it the same way, and a read and its store must
@@ -52,23 +52,18 @@ function drawsPoseAlone(node: EditableShape, shapes: NodeShapes | undefined): bo
 export function classifyPathStorage(
   node: EditableShape | undefined | null,
   shapes?: NodeShapes,
-): { kind: 'pose' } | { kind: 'data'; pose: RectPose; data: { path: PolygonPath } } | null {
+): { kind: 'pose' } | { kind: 'data'; pose: RectPose; data: { path: Path } } | null {
   if (!node) return null;
   const pose = node.pose as { kind?: string } | undefined;
   if (pose?.kind === 'polygon') return { kind: 'pose' };
   if (isRectPose(node.pose) && drawsPoseAlone(node, shapes)) {
     const { width, height } = node.pose;
-    return { kind: 'data', pose: node.pose, data: { ...(node.data as object), path: asPolygonPath(rectPath(0, 0, width, height)) } };
+    return { kind: 'data', pose: node.pose, data: { ...(node.data as object), path: rectPath(0, 0, width, height) } };
   }
   const data = node.data as { path?: Path } | null;
   const kind = (data?.path as { kind?: string } | undefined)?.kind;
   if (!data?.path || (kind !== 'polygon' && kind !== 'rect') || !isRectPose(node.pose)) return null;
-  const path = asPolygonPath(data.path);
-  return {
-    kind: 'data',
-    pose: node.pose,
-    data: (path === data.path ? data : { ...data, path }) as { path: PolygonPath },
-  };
+  return { kind: 'data', pose: node.pose, data: data as { path: Path } };
 }
 
 /** Whether `node` has a path that path edit can show anchors for. */
@@ -90,7 +85,7 @@ export function resolveEditablePathOf(
   if (storage.kind === 'pose') return (node as { pose: PolygonPath }).pose;
   // data.path: translate to the pose origin AND bake `pose.rotation`, so anchors render on
   // the rotated contour the renderer draws.
-  return pathInWorld(storage.data.path, storage.pose) as PolygonPath;
+  return asPolygonPath(pathInWorld(storage.data.path, storage.pose));
 }
 
 /**
