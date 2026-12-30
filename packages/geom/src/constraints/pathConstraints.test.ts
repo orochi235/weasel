@@ -487,5 +487,6 @@ it('preserves a tangent handle when a solve closes a cubic with coincident contr
   const tracked = editAnchorSetTracked(path, (set) => translateAnchorBy(set, 1, -10, 0))!;
   expect(tracked.origins).toHaveLength(tracked.path.coords.length / 2);
   expect(anchorsBefore(path, tracked.path, tracked.origins)).toEqual([0, 1, 2, 3]);
+  expect(tracked.origins[4]?.a).toBe(5);
   expect(pathAnchorPoints(tracked.path)[0].inHandle).toEqual({ x: 0, y: 0 });
 });

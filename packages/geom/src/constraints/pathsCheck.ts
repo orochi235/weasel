@@ -64,16 +64,21 @@ function preparePathConstraints(
   const next = nextAnchorsOver(paths);
   const oriented = constraints.map((c) => orientOnPath(c, next));
   const first = new Map<PolygonPath, number>();
-  const anchorOf: number[] = [];
+  const aliases = new Map<number, number>();
+  let offset = 0;
   paths.forEach((path, i) => {
-    const base = first.get(path) ?? anchorOf.length;
-    first.set(path, base);
-    own[i].forEach((_, j) => anchorOf.push(base + j));
+    const base = first.get(path);
+    if (base === undefined) first.set(path, offset);
+    else own[i].forEach((_, j) => { aliases.set(offset + j, base + j); });
+    offset += own[i].length;
   });
   const cannotApply: PathConstraint = { kind: 'fixed', anchor: -1 };
   return {
     points: own.flat(),
-    constraints: oriented.map((o) => o && mapConstraintAnchors(o.constraint, (a) => anchorOf[a]) || cannotApply),
+    constraints: oriented.map((o) => {
+      if (!o) return cannotApply;
+      return aliases.size === 0 ? o.constraint : mapConstraintAnchors(o.constraint, (a) => aliases.get(a) ?? a) ?? cannotApply;
+    }),
     options: {
       ...opts,
       ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),

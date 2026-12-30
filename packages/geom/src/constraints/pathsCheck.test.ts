@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints } from './check';
+import { constrainPathsEdit } from './pathsEdit';
 import { pathAnchorPoints } from './pathConstraints';
 import { conflictingPathConstraints, constraintFitsPaths, unsatisfiedPathConstraints } from './pathsCheck';
 import type { PathConstraint } from './types';
@@ -68,18 +69,25 @@ it('diagnoses a stored path using its rounding, projections, and drawn segment d
     { kind: 'fixed', anchor: 4 },
     { kind: 'onPath', anchor: 4, segment: [3, 2] },
     { kind: 'onPath', anchor: 4, segment: [1, 2] },
+    { kind: 'fixed', anchor: 2 },
+    { kind: 'fixed', anchor: 3 },
     { kind: 'coincident', anchors: [4, 4] },
-  ], { projections: [undefined, undefined, undefined, undefined, undefined, undefined, [
+  ], { projections: [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, [
     undefined, { scale: { x: 1, y: 1 }, offset: { x: 10, y: 0 } },
-  ]] })).toEqual([5, 6]);
+  ]] })).toEqual([5, 8]);
 });
 
 it('counts rounding once when two views read the same stored coordinate', () => {
   const path = new PathBuilder().setOrigin(0, 0).moveTo(0, 1e6).lineTo(10, 1e6).build() as PolygonPath;
   const constraints: PathConstraint[] = [{ kind: 'coincident', anchors: [0, 2] }];
-  const opts = { projections: [[undefined, { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0.05 } }]] };
+  const projection = { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0.05 } };
+  const opts = { projections: [[undefined, projection]] };
   expect(unsatisfiedPathConstraints([path, path], constraints, opts)).toEqual([0]);
   expect(unsatisfiedPathConstraints([path, { ...path }], constraints, opts)).toEqual([]);
+  const result = constrainPathsEdit([{ before: path, after: path, constraints: [], locked: true }], [
+    { paths: [0, 0], constraint: constraints[0], projections: [null, projection] },
+  ]);
+  expect(result.links[0].satisfied).toBe(false);
 });
 
 it('finds the on-path parameter allowed by anisotropic storage rounding', () => {
