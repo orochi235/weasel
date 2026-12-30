@@ -167,3 +167,17 @@ it('keeps exact relative boundaries when converting tagged values', () => {
     expect(quantity.nextChangeFor(minutes, -sign / 60)).toBeLessThan(1e-8);
   }
 });
+
+it('keeps native digits in unit names and reads native digits in numeric terms', () => {
+  for (const [locale, five, two, three] of [
+    ['ar-EG', '٥', '٢', '٣'],
+    ['en-US-u-nu-mathbold', '𝟓', '𝟐', '𝟑'],
+  ]) {
+    const name = `و${two}`;
+    const cm = `س${two}`;
+    const display = quantity.unit(name, { accepts: { [cm]: 10 } });
+    expect(present(5, display, { locale }).text).toBe(five + name);
+    expect(parseAs(five + name, display, { locale })).toBe(5);
+    expect(parseAs(five + name + three + cm, display, { locale })).toBe(35);
+  }
+});
