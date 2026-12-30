@@ -142,3 +142,9 @@ it('reads scientific coefficients before a constant spelled e', () => {
     expect(parseAs('1.e3', display)).toBe(1000);
   }
 });
+
+it('types ISO and localized instant options as exclusive', () => {
+  // @ts-expect-error ISO output has no localized fields.
+  const stored = quantity.instant({ iso: 'date', fields: { hour: '2-digit' }, timeZone: 'UTC' });
+  expect(present(0, stored).text).toBe('1970-01-01');
+});

@@ -11882,3 +11882,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): scene history prefixes names of ops recorded through an adapter with
   `adapter:` and reserves that prefix for adapter factories. Older unprefixed names still resolve through
   scene handlers first (D33).
+
+## Audit scour fix 2561 (2026-12-30): quantity kinds and formatting
+
+- 2026-12-30 (the ruling's direction): `InstantOptions` accepts ISO formatting or localized fields. Stored displays
+  carrying both continue to use ISO.

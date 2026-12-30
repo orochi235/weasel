@@ -55,13 +55,18 @@ export function secondsPer(unit: Unit | undefined): number {
  * in (1900, or the origin's year if earlier, to forty years past now); outside
  * them it is NaN, so that form does not read back far from the origin.
  */
-export type InstantDisplay = {
-  kind: 'instant';
-  /** Which fields show, as `Intl.DateTimeFormat` takes them: `{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }`.
-   *  Default `{ dateStyle: 'medium', timeStyle: 'short' }`. Ignored with `iso`. */
+export type InstantDisplay = { kind: 'instant' } & InstantOptions;
+
+/** Formatting options for an instant in localized fields or ISO form. */
+export type InstantOptions = ({
+  /** Which fields show, as `Intl.DateTimeFormat` takes them. Default `{ dateStyle: 'medium', timeStyle: 'short' }`. */
   fields?: InstantFields;
-  /** Written as ISO 8601 with a space, to the date, the minute or the second: `2026-11-26 14:32`. */
-  iso?: 'date' | 'minute' | 'second';
+  iso?: never;
+} | {
+  fields?: never;
+  /** Written as ISO 8601 with a space, to the date, minute, or second: `2026-11-26 14:32`. */
+  iso: 'date' | 'minute' | 'second';
+}) & {
   /** IANA time zone. Default the viewer's. */
   timeZone?: string;
   /** Where the value counts from, in Unix epoch milliseconds. Default 0, the epoch itself. */
@@ -94,7 +99,7 @@ export type InstantComponentFields = InstantSharedFields
 export type InstantFields = InstantStyleFields | InstantComponentFields;
 
 /** An {@link InstantDisplay}. */
-export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisplay {
+export function instant(options: InstantOptions = {}): InstantDisplay {
   return { kind: 'instant', ...options };
 }
 
