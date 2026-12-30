@@ -103,7 +103,9 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
       if (id === undefined || wire === undefined || c.port === undefined) return null;
       const moved = { stage: c.node, port: untapped(c.port) };
       const [from, to] = c.end === 'from' ? [moved, wire.to] : [wire.from, moved];
-      return canWire(d.pipeline, from, to) && !fed(d.pipeline, from, to, id) ? reconnectWire(d, id, c.end, moved) : null;
+      if (!canWire(d.pipeline, from, to) || fed(d.pipeline, from, to, id)) return null;
+      const next = reconnectWire(d, id, c.end, moved);
+      return next === d ? null : next;
     }),
     onEditRoute: (c: RouteChange) => commit('Edit route', (d, b) => {
       const id = b.wireOf(c.edge);

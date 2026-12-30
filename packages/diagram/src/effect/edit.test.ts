@@ -65,6 +65,12 @@ describe('edit', () => {
     expect(r.pipeline.wires[1]!.from).toEqual(ref('b', 'out'));
   });
 
+  it('keeps the document and routes when reconnecting to the same port', () => {
+    const d = setWireRoute(built(), 'w2', [{ x: 2, y: 3 }]);
+    const wire = d.pipeline.wires.find((w) => w.id === 'w2')!;
+    expect(reconnectWire(d, 'w2', 'to', wire.to)).toBe(d);
+  });
+
   it('reconnectWire drops the reconnected wire\'s hand-set route and keeps the others\'', () => {
     let d = setWireRoute(built(), 'w2', [{ x: 5, y: 5 }]);
     d = setWireRoute(d, 'w1', [{ x: 1, y: 1 }]);

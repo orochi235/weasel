@@ -108,6 +108,7 @@ export function removeWires(doc: EffectDoc, ids: readonly string[]): EffectDoc {
 
 /** An id-less wire is never matched: run `ensureWireIds` first. */
 export function reconnectWire(doc: EffectDoc, id: string, end: 'from' | 'to', to: { stage: string; port: string }): EffectDoc {
+  if (!doc.pipeline.wires.some((w) => w.id === id && !sameRef(end === 'from' ? w.from : w.to, to))) return doc;
   return pruneRoutes(withPipeline(doc, {
     wires: doc.pipeline.wires.map((w) => (w.id === id ? { ...w, [end]: { stage: to.stage, port: to.port } } : w)),
   }), [id]);
