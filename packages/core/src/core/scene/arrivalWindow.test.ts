@@ -221,3 +221,29 @@ it.each([false, true])('reports only placements that move a node (%s)', (moveB) 
     expect(reflow).not.toHaveBeenCalled();
   }
 });
+
+it.each(['node', 'layer'])('keeps %s removal reflow unlocked through nested batches', (kind) => {
+  for (const depth of [0, 1, 2]) {
+    const scene = createScene<null, 'base' | 'upper', Pose>({ systemLayers: [{ id: 'base' }] });
+    scene.addLayer({ id: 'upper', name: 'Upper' });
+    const box = scene.add({ kind: 'group', layer: 'base', pose: POSE, data: null });
+    const stays = scene.add({ kind: 'mark', layer: 'base', pose: POSE, data: null, parent: box, locked: true });
+    const leaves = scene.add({ kind: 'mark', layer: 'upper', pose: POSE, data: null, parent: box });
+    scene.history.clear();
+    scene.setArrivalHandler((_arrivals, changed) => changed.has(box) ? new Map([[stays, PLACED]]) : new Map());
+    const remove = () => kind === 'layer' ? scene.removeLayer('upper') : scene.unlocked(() => scene.remove(leaves));
+    const batch = (remaining: number): void => {
+      if (remaining === 0) remove();
+      else scene.batch('Remove', () => batch(remaining - 1));
+    };
+    batch(depth);
+    expect(scene.get(leaves)).toBeUndefined();
+    expect(scene.get(stays)?.pose).toEqual(PLACED);
+    expect(scene.undo()).toBe(true);
+    expect(scene.get(leaves)).toBeDefined();
+    expect(scene.get(stays)?.pose).toEqual(POSE);
+    expect(scene.redo()).toBe(true);
+    expect(scene.get(leaves)).toBeUndefined();
+    expect(scene.get(stays)?.pose).toEqual(PLACED);
+  }
+});

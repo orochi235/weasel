@@ -206,7 +206,10 @@ function buildScene<TData, TLayer extends string, TPose>(
   outside = sessions.outside;
   const composition = options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
   const poseWrites = scenePoseWrites(() => scene, sessions, notifier, mode.untracked, composition, (id) => state.nodes.get(id));
-  const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
+  const writePose = (id: string, pose: unknown): void => {
+    // The arrival window has already checked the locks for every placement.
+    locks.lifted(() => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose)));
+  };
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
   const arrivals = createArrivalWindow<TData, TLayer, TPose>({
@@ -216,6 +219,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     recordsBareEdits: () => !mode.open(),
     writePose,
     refuses: (id) => !locks.isLifted() && locks.isLocked(id),
+    locksLifted: locks.isLifted,
     outside: sessions.outside,
   });
 

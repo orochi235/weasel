@@ -28,6 +28,7 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   writePose(id: string, pose: unknown): void;
   /** Whether a write to `id` would run into a lock right now. */
   refuses(id: NodeId): boolean;
+  locksLifted(): boolean;
   /** Run a call out to a listener with no session acting (`SessionHost.outside`). */
   outside?(fn: () => void): void;
 }
@@ -85,6 +86,7 @@ interface ArrivalNotes {
   readonly departures: Map<NodeId, NodeId[]>;
   readonly changed: Set<NodeId>;
   readonly before: Map<NodeId, unknown>;
+  readonly unlocked: Set<NodeId>;
 }
 
 export type ArrivalMark = readonly ArrivalNotes[];
@@ -93,12 +95,12 @@ const copyLists = (map: ReadonlyMap<NodeId, NodeId[]>): Map<NodeId, NodeId[]> =>
   new Map([...map].map(([key, ids]) => [key, [...ids]]));
 
 const emptyNotes = (): ArrivalNotes => ({
-  arrivals: new Map(), departures: new Map(), changed: new Set(), before: new Map(),
+  arrivals: new Map(), departures: new Map(), changed: new Set(), before: new Map(), unlocked: new Set(),
 });
 
 const copyNotes = (notes: ArrivalNotes): ArrivalNotes => ({
   arrivals: copyLists(notes.arrivals), departures: copyLists(notes.departures),
-  changed: new Set(notes.changed), before: new Map(notes.before),
+  changed: new Set(notes.changed), before: new Map(notes.before), unlocked: new Set(notes.unlocked),
 });
 
 /** Of the ids noted per container, those the landed edit bears out: still
@@ -222,10 +224,18 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     for (const [id, to] of poses) {
       const node = nodes.get(id);
       if (!node || samePoseValue(node.pose, to)) continue;
-      if (env.refuses(id)) throw new SceneArrivalRefused(landed, touched, id);
+      if (env.refuses(id) && !unlockedBy(pending, id)) throw new SceneArrivalRefused(landed, touched, id);
       out.push({ id, from: node.pose, to });
     }
     return out;
+  }
+
+  function unlockedBy(notes: ArrivalNotes, id: NodeId): boolean {
+    if (notes.unlocked.size === 0) return false;
+    for (let at: NodeId | null = id; at !== null; at = nodes.get(at)?.parent ?? null) {
+      if (notes.unlocked.has(at)) return true;
+    }
+    return false;
   }
 
   function mark(): ArrivalMark | null {
@@ -241,6 +251,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   function change(id: NodeId): ArrivalNotes {
     const owner = enclosing.find((notes) => notes.changed.has(id) || notes.arrivals.has(id)) ?? current!;
     owner.changed.add(id);
+    if (env.locksLifted()) owner.unlocked.add(id);
     if (!owner.before.has(id)) {
       const node = nodes.get(id);
       if (node !== undefined) owner.before.set(id, node.pose);
@@ -278,6 +289,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
         current.departures.delete(id);
         current.changed.delete(id);
         current.before.delete(id);
+        current.unlocked.delete(id);
       }
     },
     handlerInstalled: () => installed !== null,
