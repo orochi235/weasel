@@ -11,6 +11,7 @@
 import type { Op } from 'core/ops/types';
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import { NODE_FLAG_KINDS } from './nodeFlags';
+import { getOwn } from '@weasel-js/registry';
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { NodeId } from './types';
 
@@ -133,29 +134,25 @@ const summaryOf = (c: Collecting): SceneEditSummary => ({
   docChanged: new Set(c.docChanged),
 });
 
-const copyOf = (c: Collecting): Collecting => ({
-  born: new Set(c.born),
-  added: new Set(c.added),
-  removed: new Set(c.removed),
-  posed: new Set(c.posed),
-  poseAnchors: new Map(c.poseAnchors),
-  reparented: new Set(c.reparented),
-  reordered: new Set(c.reordered),
-  dataChanged: new Set(c.dataChanged),
-  fieldsChanged: new Set(c.fieldsChanged),
-  docChanged: new Set(c.docChanged),
-});
+function copyOf(from: Readonly<Collecting>): Collecting {
+  const copy = emptyCollecting();
+  refill(copy, from);
+  return copy;
+}
 
-/** Refill `into` with `from`'s ids, so every holder of `into` sees the restored summary. */
+type Collection = Set<string> | Map<NodeId, ResizeAnchor>;
+
+/** Refill in place so every holder of the open summary sees the restored fields. */
 function refill(into: Collecting, from: Readonly<Collecting>): void {
-  const pairs: [Set<unknown>, ReadonlySet<unknown>][] = [
-    [into.born, from.born], [into.added, from.added], [into.removed, from.removed], [into.posed, from.posed],
-    [into.reparented, from.reparented], [into.reordered, from.reordered], [into.dataChanged, from.dataChanged],
-    [into.fieldsChanged, from.fieldsChanged], [into.docChanged, from.docChanged],
-  ];
-  for (const [set, src] of pairs) {
-    set.clear();
-    for (const v of src) set.add(v);
+  for (const [key, target] of Object.entries(into) as [string, Collection][]) {
+    const source = getOwn(from as unknown as Record<string, Collection>, key);
+    if (target instanceof Map && source instanceof Map) {
+      target.clear();
+      for (const [id, anchor] of source) target.set(id, anchor);
+    } else if (target instanceof Set && source instanceof Set) {
+      target.clear();
+      for (const value of source) target.add(value);
+    }
   }
 }
 
