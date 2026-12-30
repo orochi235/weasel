@@ -193,7 +193,7 @@ export function useCanvasPaint(
     } finally {
       debugFrame?.close();
     }
-  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, repaint, viewRef, stackRef, detached, canvasRef]);
+  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, repaint, viewRef, stackRef, detached, canvasRef, lastFrameRef, layerCacheRef]);
   useInsertionEffect(() => {
     paintRef.current = paint;
   });

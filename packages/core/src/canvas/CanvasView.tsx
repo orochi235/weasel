@@ -279,7 +279,7 @@ export function CanvasView(props: CanvasViewProps): null {
     },
   }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt, reclamp,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
-       layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps]);
+       layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps, debugRoot]);
 
   useViewRegistrationEffects(registry, registration);
   return null;
