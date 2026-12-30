@@ -1,8 +1,8 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { isMeshGradientPaint, meshFromStops, meshStops, seedMeshPatch, type MeshGradientPaint } from './meshPaint';
-import { meshBounds } from './bake';
+import { bakeMesh, meshBounds } from './bake';
 import { patchPoints } from './surface';
-import { sampleColorRamp, type ColorRamp, type Paint } from '@weasel-js/paint';
+import { colorSampler, sampleColorRamp, type ColorRamp, type Paint } from '@weasel-js/paint';
 
 describe('meshFromStops', () => {
   it('preserves an unresolved CSS color when seeding a mesh', () => {
@@ -51,6 +51,18 @@ describe('meshFromStops', () => {
       expect(mesh.patches).toHaveLength(1);
       expect(mesh.patches[0].colors[0]).toBe(sampleColorRamp(ramp, 0));
       expect(mesh.patches[0].colors[1]).toBe('#0000ffff');
+    }
+  });
+
+  it('preserves the interior blend of a clipped OKLCH span', () => {
+    const ramp: ColorRamp = { interpolate: 'oklch', stops: [{ offset: -1, color: 'red' }, { offset: 1, color: 'blue' }] };
+    const mesh = meshFromStops(ramp);
+    const size = 257;
+    const { pixels } = bakeMesh(mesh.patches, mesh.interpolate, size)!;
+    const read = colorSampler(ramp);
+    for (let x = 0; x < size; x += 8) {
+      const offset = 4 * (128 * size + x);
+      read(x / (size - 1)).forEach((channel, i) => expect(Math.abs(pixels[offset + i] - Math.round(255 * channel))).toBeLessThanOrEqual(2));
     }
   });
 

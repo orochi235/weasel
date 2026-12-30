@@ -19,7 +19,7 @@ import { isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './sur
 import { MESH_FRAG_SRC, MESH_PROGRAM_ID, MESH_VERT_SRC } from './meshShader';
 import { MESH_WGSL } from '../gpu/webgpu/wgsl/meshPaint';
 import { escapeAttr } from '@weasel-js/registry';
-import { meshRampEdgeColor } from './meshRampEdge';
+import { meshRampEdgeColor, meshRampInteriorStops } from './meshRampEdge';
 
 export type { MeshPatch, MeshPoint } from './surface';
 
@@ -165,6 +165,11 @@ export function meshFromStops(ramp: ColorRamp): MeshGradientPaint {
     const last = sorted[sorted.length - 1];
     const color = last.offset > 1 ? meshRampEdgeColor(ramp, sorted, 1) : last.color;
     inside.push({ offset: 1, color });
+  }
+  const extra = meshRampInteriorStops(ramp, sorted);
+  if (extra.length > 0) {
+    inside.push(...extra);
+    inside.sort((a, b) => a.offset - b.offset);
   }
   const patches: MeshPatch[] = [];
   for (let i = 0; i < inside.length - 1; i++) {
