@@ -221,6 +221,20 @@ export interface SceneTreeOptions<TNode, TPose> {
   lod?: LodWalk<TNode, TPose>;
 }
 
+function prepareLayers(
+  layers: ReturnType<HierarchicalAdapter<unknown, unknown>['getLayers']>,
+  view: View,
+  { camera = view, prune, forLayer, leave }: Pick<SceneTreeOptions<unknown, unknown>, 'camera' | 'prune' | 'forLayer' | 'leave'>,
+) {
+  const buckets = new Map<string, DrawCommand[]>();
+  for (const layer of layers) if (layer.visible) buckets.set(layer.id, []);
+  const planes = camera === null ? null : createLayerPlaneLookup(layers, camera);
+  const planeViews = planeViewsOf(layers, view, camera);
+  const keep = prune ? pruneFor(prune, layers, forLayer, leave, (layer) => planeViews?.get(layer) ?? view) : null;
+  const carry: Carriers = { clip: clipCarrier(planes), copy: copyCarrier(planes) };
+  return { buckets, planes, planeViews, keep, carry };
+}
+
 /**
  * Walk the adapter's scene tree once and emit each node's own paint into the bucket for
  * **that node's own `layer`** — not its parent's. What of each node is drawn is `drawnParts`'
@@ -252,18 +266,11 @@ export function buildSceneTree<
   view: View,
   options: SceneTreeOptions<TNode, TPose> = {},
 ): DrawCommand[] {
-  const { forLayer, leave, derivedPathOf, culled, drawnPose, camera = view, shapes, prune, lod, flagsOf, clipOf } = options;
+  const { forLayer, leave, derivedPathOf, culled, drawnPose, shapes, lod, flagsOf, clipOf } = options;
   const layers = adapter.getLayers();
-  // A hidden layer gets no bucket, and a node with no bucket is not painted.
-  const buckets = new Map<string, DrawCommand[]>();
-  for (const l of layers) if (l.visible) buckets.set(l.id, []);
-  const planes = camera === null ? null : createLayerPlaneLookup(layers, camera);
-  const planeViews = planeViewsOf(layers, view, camera);
-  const keep = prune ? pruneFor(prune, layers, forLayer, leave, (layer) => planeViews?.get(layer) ?? view) : null;
-
+  const { buckets, planes, planeViews, keep, carry } = prepareLayers(layers, view, options);
   const compose = adapter.composePose?.bind(adapter);
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
-  const carry: Carriers = { clip: clipCarrier(planes), copy: copyCarrier(planes) };
 
   /** The children `node` draws, as authored and under each copy it draws. Its clip and its copies are computed from
    *  `drawn`, as its paint is, and only where there are children to take them: most nodes walked are leaves. */
@@ -348,13 +355,13 @@ export function buildSceneTree<
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as, outgoing);
-    const standInCopies = bucket && (parts & DRAWS_STAND_IN) !== 0 ? ownCopiesOf(node as CopyBearing<TPose>, drawn) : [];
-    if (bucket) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
+    const standInCopies = bucket && (parts & DRAWS_STAND_IN) !== 0 ? ownCopiesOf(node as CopyBearing<TPose>, drawn) : null;
+    if (bucket && standInCopies) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
     if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null, outgoing);
 
     if (bucket && over.length > 0) {
-      pushStandInCopies(bucket, standInCopies, over, pickId, ancestorClips, node.layer, carry);
+      if (standInCopies) pushStandInCopies(bucket, standInCopies, over, pickId, ancestorClips, node.layer, carry);
       bucket.push(wrap(over));
       if (!outgoing) lod?.paintedOver?.(id, over);
     }
