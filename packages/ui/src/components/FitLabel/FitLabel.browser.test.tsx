@@ -259,3 +259,22 @@ test('measures full forms when a scope first appears from a hidden ancestor', as
   rerender(<Room hidden={false} />);
   await expect.poll(() => el.style.getPropertyValue('--fit-natural')).toBe('120px');
 });
+
+test('clears a spent custom room when only its height grows', async () => {
+  const overflows = (el: HTMLElement) => el.clientHeight < 60;
+  function Room({ height }: { height: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref, { overflows });
+    return <div style={{ width: 120, height }}>
+      <div ref={ref} style={{ height: '100%' }} data-testid="curve">
+        <FitScope value={fit}><FitLabel forms={['Tracking', 'Track']} /></FitScope>
+      </div>
+    </div>;
+  }
+  const { rerender } = render(<Room height={30} />);
+  const el = screen.getByTestId('curve');
+  expect(el).toHaveAttribute('data-fit-spent');
+  rerender(<Room height={80} />);
+  await expect.poll(() => el.hasAttribute('data-fit-spent')).toBe(false);
+  expect(el.textContent).toBe('Tracking');
+});

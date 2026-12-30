@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useScaleStage, type FitScale, type FitScaleOptions } from './fitScale';
-import { clientSizeAlong, forgetRoom, lineChanged, overflowsAlong, prepareRoom, releaseRoom, settleSpent, type FitAxis, type FitRoom } from './fitRoom';
+import { forgetRoom, outgrewRoom, roomSize, lineChanged, overflowsAlong, prepareRoom, releaseRoom, settleSpent, type FitAxis, type FitRoom } from './fitRoom';
 import { useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 
 /**
@@ -126,7 +126,7 @@ function useRoomObserver(
         return;
       }
       const at = room.steppedAt;
-      if (depth >= 2 && at !== null && clientSizeAlong(el, axis) > at + 0.5 && !waits()) {
+      if (depth >= 2 && at !== null && outgrewRoom(el, at, axis) && !waits()) {
         room.steppedAt = null;
         flushSync(() => setOwn(0));
       } else if (depth >= 2 && shouldStep()) {
@@ -147,7 +147,7 @@ function useRoomObserver(
  * so does a web font finishing loading.
  *
  * The room runs along the element's inline axis, or with `axis: 'block'` along
- * its block axis, as a column's does: every size here is the one along it.
+ * its block axis, as a column's does.
  *
  * Only the element is measured, never its parent, so its box has to take the
  * shape of its room whatever forms it shows: it fills the room, or it is
@@ -165,7 +165,7 @@ function useRoomObserver(
  *
  * Once every label is at its last form and the element still overflows, it
  * carries `data-fit-spent`, for a layout to give it more room, until it grows
- * wider than it was with that room.
+ * past its size with that room along the fit axis, or along either axis with a custom overflow predicate.
  *
  * Given `scale`, the scope also runs a scale stage: members that
  * join it through {@link useFitScale} each fit a form to their own room by
@@ -193,6 +193,7 @@ export function useFitScope(
     axis?: FitAxis;
   } = {},
 ): FitScopeValue {
+  const both = overflowsOption !== undefined;
   const overflows = useLatest(overflowsOption ?? ((el: HTMLElement) => overflowsAlong(el, axis)));
   const moves = useLatest(movesOption);
   const quiet = useRef({ still, owed: false });
@@ -229,11 +230,11 @@ export function useFitScope(
   /** Whether the element overflows and a label has a shorter form left; records the room if so. */
   const shouldStep = useCallback((): boolean => {
     if (!el || ownRef.current >= depth - 1 || !overflows.current(el)) return false;
-    roomRef.current.steppedAt = clientSizeAlong(el, axis);
+    roomRef.current.steppedAt = roomSize(el, axis, both);
     // Stepped while `still`, it may have counted lengths of an earlier step.
     waits();
     return true;
-  }, [el, axis, depth, overflows, waits]);
+  }, [el, axis, both, depth, overflows, waits]);
 
   const mutations = useRef<MutationObserver | null>(null);
   const fittedFor = useRef({ labels, el: null as HTMLElement | null, own, step, axis, predicate: overflowsOption });
@@ -260,8 +261,8 @@ export function useFitScope(
     // The full forms are the ones shown, an outer scope's step included.
     prepareRoom(el, room, depth, step === 0, axis);
     if (shouldStep()) setOwn(own + 1);
-    else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current, axis);
-  }, [el, axis, depth, labels, own, step, check, shouldStep, overflows, overflowsOption, moves, waits]);
+    else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current, axis, both);
+  }, [el, axis, both, depth, labels, own, step, check, shouldStep, overflows, overflowsOption, moves, waits]);
 
   // Labels set in a fallback font may have stepped further than the face that loads needs, with no change in
   // the room to say so.
