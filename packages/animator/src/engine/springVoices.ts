@@ -15,6 +15,7 @@ export interface SpringVoicesOptions {
   mass: number;
   /** Where the spring lands: within this of nothing left and this slow, or a coast once this slow. */
   threshold: number;
+  moveAtStart: boolean;
   /** Where the move's voice runs, behind the target's holds. */
   behind: Behind;
   /** The animation's `cancelKey`, which its voices are tagged with. */
@@ -66,8 +67,8 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
   /** No offset, and no velocity. */
   const rest = (): number[] => zeroOffset(ax);
   const still = (): number[] => new Array<number>(n).fill(0);
-  const moving = { id: -1 };
-  const resting = { id: -1 };
+  const moving = { id: -1, settle: o.threshold };
+  const resting = { id: -1, settle: o.threshold };
   let first = true;
   let coasting = false;
 
@@ -80,18 +81,22 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     else bump(s, delta, sign);
   };
   /** Voices sharing a destination split its threshold so their sum lands within it. */
-  const settleFor = (v: typeof moving, to: number[] | null): number =>
-    to !== null && (v === moving ? resting : moving).id >= 0 ? o.threshold / 2 : o.threshold;
+  const paired = (v: typeof moving): boolean =>
+    v === moving ? resting.id >= 0 : moving.id >= 0 || (first && o.moveAtStart);
+  const half = o.threshold / 2;
   const splitBudget = (v: typeof moving): void => {
+    if (v.settle === half) return;
     const m = of(v);
-    codec.recue(v.id, m.value, m.velocity, rest(), o.threshold / 2);
+    codec.recue(v.id, m.value, m.velocity, rest(), half);
+    v.settle = half;
   };
   const cue = (
-    v: { id: number }, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
+    v: typeof moving, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
   ): void => {
+    v.settle = to !== null && paired(v) ? half : o.threshold;
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
-      codec.recue(v.id, from.slice(), velocity.slice(), to, settleFor(v, to));
+      codec.recue(v.id, from.slice(), velocity.slice(), to, v.settle);
       // Taken out as it was and counted in as it is now.
       adjust(v, was, -1);
       adjust(v, from, 1);
@@ -102,7 +107,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: settleFor(v, to), tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: v.settle, tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
     }));
     adjust(v, from, 1);
   };
@@ -121,7 +126,8 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const m = codec.own(moving.id)!;
     adjust(moving, m.value, -1);
     cue(resting, from, velocity, to, replaces);
-    codec.recue(moving.id, m.value, m.velocity, rest(), settleFor(moving, rest()));
+    moving.settle = half;
+    codec.recue(moving.id, m.value, m.velocity, rest(), half);
     adjust(moving, m.value, 1);
   };
 

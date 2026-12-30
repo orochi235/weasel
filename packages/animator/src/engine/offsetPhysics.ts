@@ -70,15 +70,15 @@ function restWaits(
  *  voice the move, and the rest of `start`, with `velocity`, on top. The rest is cued first: with
  *  `replaces` it takes over the key's voices on the target, the move not among them. */
 function startVoices(
-  ctx: AnimationContext, s: TargetState, o: Omit<SpringVoicesOptions, 'behind'>,
+  ctx: AnimationContext, s: TargetState, o: Omit<SpringVoicesOptions, 'behind' | 'moveAtStart'>,
   move: Along, start: Along, velocity: Along, coast: boolean, replaces: string | undefined,
 ): { voices: SpringVoices; behind: Behind } {
   const behind = goBehind(s, {
     own: () => voices.moved(), left: () => voices.moved(), leaving: () => voices.leaving(), share: new Array<number>(move.length).fill(1), tag: o.tag,
   });
-  const voices = createSpringVoices(ctx.codec, s, { ...o, behind });
   const top = restOffset(s.axes, start, move);
   const moves = !isZeroOffset(s.axes, move);
+  const voices = createSpringVoices(ctx.codec, s, { ...o, behind, moveAtStart: moves });
   if (replaces !== undefined || !moves || !isZeroOffset(s.axes, top) || any(velocity)) voices.rest(top, velocity, coast, replaces);
   if (moves) voices.move(move);
   return { voices, behind };
