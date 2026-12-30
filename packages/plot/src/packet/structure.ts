@@ -4,8 +4,22 @@
  */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import { packetFieldBits, packetFieldEnd } from './bits';
-import { PACKET_MAX_BITS_PER_ROW } from './compile';
+import { PACKET_MAX_BIT, PACKET_MAX_BITS_PER_ROW } from './compile';
 import type { PacketData, PacketField } from './types';
+
+export class PacketOverflowError extends RangeError {}
+
+function editedPacket(data: PacketData, fields: PacketField[], previous: (index: number) => PacketField | undefined): PacketData {
+  fields.forEach((field, index) => {
+    const end = packetFieldBits(field).last;
+    if (end <= PACKET_MAX_BIT) return;
+    const before = previous(index);
+    if (before === undefined || end > packetFieldBits(before).last) {
+      throw new PacketOverflowError(`Packet field "${field.label}" ends past bit ${PACKET_MAX_BIT}`);
+    }
+  });
+  return { ...data, fields };
+}
 
 const width = (f: PacketField): number => packetFieldBits(f).count;
 
@@ -29,7 +43,8 @@ export function insertPacketField(data: PacketData, at: number, field?: PacketFi
     throw new Error(`insertPacketField: a field at ${at} starts at bit ${packetFieldBits(after).first} or earlier, and ${field.start} is later`);
   }
   const room = width(next);
-  return { ...data, fields: insertAt(shifted(data.fields, at, room), at, next, 'insertPacketField') };
+  const fields = insertAt(shifted(data.fields, at, room), at, next, 'insertPacketField');
+  return editedPacket(data, fields, (i) => i === at ? undefined : data.fields[i < at ? i : i - 1]);
 }
 
 /** `data` without field `field`, the fields after it moved back by its width. Throws on a field it does not hold. */
@@ -51,7 +66,7 @@ export function movePacketField(data: PacketData, from: number, to: number): Pac
     end = start + width(g) - 1;
     return { ...g, start, end };
   });
-  return { ...data, fields };
+  return editedPacket(data, fields, (i) => moved[i]);
 }
 
 /** `data` with field `field` `bits` wide, a whole number at least 1, counted as drawn, from the bit its start falls in;
@@ -63,7 +78,8 @@ export function setPacketBits(data: PacketData, field: number, bits: number): Pa
   const by = bits - width(target);
   if (by === 0) return data;
   const { first } = packetFieldBits(target);
-  return { ...data, fields: shifted(updateAt(data.fields, field, (f) => ({ ...f, end: first + bits - 1 }), 'setPacketBits'), field + 1, by) };
+  const fields = shifted(updateAt(data.fields, field, (f) => ({ ...f, end: first + bits - 1 }), 'setPacketBits'), field + 1, by);
+  return editedPacket(data, fields, (i) => data.fields[i]);
 }
 
 /** `data` with field `field` drawn from bit `start`, the fields after it moved along with it. Throws on a start
@@ -74,7 +90,7 @@ export function setPacketStart(data: PacketData, field: number, start: number): 
   const floor = field === 0 ? 0 : packetFieldEnd(data.fields[field - 1]!);
   if (!Number.isInteger(start) || start < floor) throw new Error(`setPacketStart: field ${field} starts at bit ${floor} or later, and ${start} is earlier`);
   const by = start - packetFieldBits(target).first;
-  return by === 0 ? data : { ...data, fields: shifted(data.fields, field, by) };
+  return by === 0 ? data : editedPacket(data, shifted(data.fields, field, by), (i) => data.fields[i]);
 }
 
 /** `data` with field `field` written as a count of bits after the field before (`+8`), or as a range. */

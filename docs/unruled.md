@@ -10157,6 +10157,12 @@ Calls the lanes made without a ruling:
   apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
   paint throws (core.canvas.part4 D25).
 
+## Audit scour fix 2575 (2026-12-30): plot packet edits
+
+- 2026-12-30 (the ruling's direction): packet insert, move, resize, and start edits throw a RangeError if an inserted
+  field ends past bit 4095 or an existing field's end advances past that limit. The table leaves the packet unchanged
+  when it encounters this error. Imported fields already past the limit can keep their ends or shrink (plot.marks D43, D47).
+
 ## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
 
 - 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point

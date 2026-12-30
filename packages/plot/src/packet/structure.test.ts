@@ -47,6 +47,24 @@ describe('packet structure', () => {
     expect(() => setPacketBits(P, 0, 0)).toThrow(/at least 1/);
   });
 
+  it('refuses added overflow per field and permits repair of imported overflow', () => {
+    const data: PacketData = { kind: 'packet', fields: [
+      { start: 0, end: 5000, label: 'a' }, { start: 4088, end: 4095, label: 'b' },
+    ] };
+    const table = packetSchema.tables[0]!;
+    const count = table.columns(data, [])[2]!;
+    expect(() => setPacketBits(data, 1, 16)).toThrow(RangeError);
+    expect(count.set(data, [], 1, 16)).toBe(data);
+    expect(setPacketBits(data, 0, 4999).fields[0]!.end).toBe(4998);
+    const full = { ...data, fields: [{ ...data.fields[0]!, end: 4087 }, data.fields[1]!] };
+    expect(() => insertPacketField(full, 1)).toThrow(RangeError);
+    expect(() => insertPacketField(full, 2)).toThrow(RangeError);
+    expect(() => setPacketStart(full, 1, 4089)).toThrow(RangeError);
+    expect(table.insert!(full, [], 1)).toBe(full);
+    const gapped = { ...full, fields: [{ ...full.fields[0]!, end: 4079 }, full.fields[1]!] };
+    expect(movePacketField(gapped, 1, 0).fields[1]!.end).toBe(4095);
+  });
+
   it('sets how a field is written and the row width', () => {
     expect(setPacketRelative(P, 1, true).fields[1]).toEqual({ start: 8, end: 15, label: 'b', relative: true });
     expect(setPacketRelative(setPacketRelative(P, 1, true), 1, false)).toEqual(P);
