@@ -7,8 +7,8 @@
   "packages/renderer/src/meshPaint/index.ts",
   "packages/renderer/src/meshPaint/meshPaint.ts",
   "packages/renderer/src/meshPaint/meshShader.ts",
-  "packages/renderer/src/meshPaint/surface.ts",
-  "packages/renderer/src/paintKindTypes.ts"
+  "packages/renderer/src/meshPaint/patchRaster.ts",
+  "packages/renderer/src/meshPaint/surface.ts"
  ],
  "occasions": [
   {
@@ -110,6 +110,78 @@
    "at": "2026-12-22T16:05:19.306Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5656204,
+   "minutes": 3.2715666666666667,
+   "at": "2026-12-26T17:28:14.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.575781,
+   "minutes": 3.341683333333333,
+   "at": "2026-12-26T17:31:38.012Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.44218749999999996,
+   "minutes": 2.519016666666667,
+   "at": "2026-12-26T17:34:17.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4714684,
+   "minutes": 2.5368333333333335,
+   "at": "2026-12-26T17:37:09.480Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.45467769999999996,
+   "minutes": 2.6839333333333335,
+   "at": "2026-12-26T17:40:19.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5186767,
+   "minutes": 2.63285,
+   "at": "2026-12-26T17:43:13.543Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -488,7 +560,7 @@
    "id": "D17",
    "claim": "Binding after resource release creates a cache that cannot be released.",
    "where": "packages/renderer/src/meshPaint/meshPaint.ts:211 (cacheFor)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Release a paint resource lifetime and bind again using the same context, as the mesh teardown test does. The late onRelease registration runs immediately, while the new cache is still empty. cacheFor then publishes that cache and stores a texture in it. Any subsequent release is idempotent and leaves the texture allocated, while further draws hit the cache that escaped teardown.",
    "fix": [
     "packages/renderer/src/paintKinds.ts",
@@ -500,11 +572,13 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    15
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     15
     ]
    }
   },
@@ -1105,6 +1179,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D44"
    }
   },
   {
@@ -1147,6 +1225,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D45"
    }
   },
   {
@@ -1189,6 +1271,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D46"
    }
   },
   {
@@ -1230,6 +1316,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D47"
    }
   },
   {
@@ -1273,6 +1363,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D48"
    }
   },
   {
@@ -1314,6 +1408,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D49"
    }
   },
   {
@@ -1356,6 +1454,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D50"
    }
   },
   {
@@ -1394,6 +1496,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D51"
    }
   },
   {
@@ -1420,6 +1526,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D52"
    }
   },
   {
@@ -1445,6 +1555,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D53"
    }
   },
   {
@@ -1469,6 +1583,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D54"
    }
   },
   {
@@ -1489,6 +1607,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D55"
    }
   },
   {
@@ -1515,6 +1637,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D56"
    }
   },
   {
@@ -1538,6 +1664,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D57"
    }
   },
   {
@@ -1563,6 +1693,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D58"
    }
   },
   {
@@ -1586,6 +1720,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D59"
    }
   },
   {
@@ -1613,6 +1751,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D60"
    }
   },
   {
@@ -1636,6 +1778,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D61"
    }
   },
   {
@@ -1659,6 +1805,10 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D62"
    }
   },
   {
@@ -1678,6 +1828,466 @@
     "id": "D42",
     "sightings": [
      10
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D63"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The mesh patch type accepts point lists that its public evaluator cannot read",
+   "where": "packages/renderer/src/meshPaint/surface.ts:31 (MeshPatch)",
+   "severity": "low",
+   "scenario": "A caller assembling a patch from a dynamic array can omit the two closing edge controls and pass the resulting ten-point MeshPatch to evalPatch or patchBounds. Both calls typecheck, but their Coons evaluation reads the missing controls and throws. The declared patch shape should enforce the documented twelve- or sixteen-point contract, or the evaluators should check it before use.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded point array in a fixed-layout type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D66",
+    "sightings": [
+     11,
+     12,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A narrow mesh patch disappears even when it spans several output pixels",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:141 (fillTriangle)",
+   "severity": "medium",
+   "scenario": "Bake a mesh with an underlying 2047-unit-wide rectangle and a contrasting straight patch from x=100.25 to x=100.75 across it. The 2048-texel bake samples at integer paint-space x coordinates, so the narrow patch never claims a texel. At 8× zoom its four-device-pixel stripe is entirely absent, since the bake is capped at 2048 texels.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ],
+   "size": "design",
+   "cause": "center-only sampling of a resolution-capped mesh",
+   "confidence": "sure",
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D67",
+    "sightings": [
+     11,
+     14
+    ]
+   },
+   "firstOccasion": 12
+  },
+  {
+   "id": "D60",
+   "claim": "Translucent mesh patches lose the color on the other side of a shared edge",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:51 (SplitTexels.paint)",
+   "severity": "medium",
+   "scenario": "Bake two adjacent rectangular patches with distinct half-transparent colors and a shared edge through a texel center. Each patch paints opposite sides, but the bake emits only the side covered by the last patch. Reversing the patch order changes that seam texel even though the patch interiors do not overlap. The texel should resolve the contributions from both sides of the edge.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ],
+   "size": "design",
+   "cause": "single-side resolve of split texels",
+   "confidence": "sure",
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   },
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D68",
+    "sightings": [
+     12,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "firstOccasion": 11
+  },
+  {
+   "id": "D61",
+   "claim": "An abutting mesh patch bleeds its color into its neighbor when their seam falls exactly on texel centers",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:48 (SplitTexels.paint)",
+   "severity": "medium",
+   "scenario": "Bake two flat patches side by side, opaque red on the left and opaque blue on the right, with their shared edge at one quarter of the width on a 257-side bake. The seam lies on a texel center. On the last patch's write the entire seam texel becomes blue, despite the two sides being stored separately. Bilinear sampling then blends blue into the red side across one whole texel interval. Reversing patch order puts the bleed on the blue side even though the interiors are disjoint.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshShader.ts",
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "design",
+   "cause": "one side represents a split texel for all sample positions",
+   "confidence": "sure",
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D70",
+    "sightings": [
+     13
+    ]
+   },
+   "firstOccasion": 10
+  },
+  {
+   "id": "D62",
+   "claim": "Tensor patch documentation leaves the interior axes reversed for callers using u and v",
+   "where": "packages/renderer/src/meshPaint/surface.ts:23 (MeshPatch)",
+   "severity": "low",
+   "scenario": "An author builds a tensor patch using the documented corner walk and reads the interior pairs as (u,v), the ordering that tensorNet documents for its control net. Putting a pull at (1,2) in points[13] applies it at (2,1) in the evaluated surface. The PDF order used by surface.test.ts is correct for PDF's [v][u] indexing, so the public point-list description needs to name the axes explicitly.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "line",
+   "cause": "undocumented PDF axis order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D71",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Mesh bake cleanup retains the first frame that draws a mesh",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:233 (cacheFor)",
+   "severity": "low",
+   "scenario": "Draw a mesh for the first time in a renderer's ID frame, then discard that frame and draw normally. The lifetime's cleanup closes over the entire first PaintBindContext and its frame-bound accessors, keeping the DrawContext and its ID frame reachable until renderer release. Texture cleanup only needs the GPU deletion function and the lifetime handle.",
+   "size": "line",
+   "cause": "cleanup captures a frame-scoped context",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A collapsed patch introduces colors into the converted gradient",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:181 (meshStops)",
+   "severity": "medium",
+   "scenario": "Add a collapsed blue patch along x=2..3 to a solid red patch covering x=0..1, then switch the mesh to a linear gradient with withPaintKind. The renderer skips the collapsed patch, but meshStops uses its corners both to place the red stops and to add blue stops. The resulting gradient contains a red-to-blue transition even though the source only showed red. An unreadable corner color can likewise enter the new ramp from a patch the renderer skipped.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/paint-kinds/src/meshKind.ts"
+   ],
+   "size": "function",
+   "cause": "geometric validation substitutes for the renderer's drawable-patch filter",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Clipping an OKLCH ramp to the mesh box changes its interior blend",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:158 (meshFromStops)",
+   "severity": "medium",
+   "scenario": "Convert a horizontal OKLCH ramp with red at -1 and blue at 1, using the default shorter hue direction and no easing. The source interpolates the original OKLCH chroma and maps each sample into sRGB. The mesh stores the already gamut-mapped and byte-rounded magenta at 0 as a fresh endpoint, then interpolates from its reduced chroma to blue. The box edge matches the sampled color, but the rest of the band follows a different chroma trajectory.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "design",
+   "cause": "gamut-mapped edge samples reused as interpolation endpoints",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Disjoint narrow wedges can double-composite at a shared tip",
+   "where": "packages/renderer/src/meshPaint/patchRaster.ts:101 (PatchRaster.compositePatch)",
+   "severity": "low",
+   "scenario": "Bake two half-alpha straight-sided patches whose corner walks are [(0,0),(1,0.125),(2,0.375),(1,0.25)] and [(0,0),(1,0.25),(2,0.625),(1,0.375)], with another patch at [1,2] × [1,2] keeping the overall bake box square. The first two patches meet without overlapping. At the texel centered on (0,0), both wedges miss all four side directions and assign their fallback to the same side. The second patch composites over the first on that side and the tip texel becomes roughly 75% opaque, giving a dark bump where adjacent half-alpha patches should stay at 50%.",
+   "size": "design",
+   "cause": "fallback direction treated as actual side coverage",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "Converting a mesh to a ramp brings back colors that were occluded by patches painted over them",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:191 (meshStops)",
+   "severity": "medium",
+   "scenario": "Stack a flat opaque blue square patch over a flat opaque red patch with the same points. The mesh is solid blue. Switching to a linear gradient collects red and blue at both offsets in patch order. The last stop at 0 is blue and the first stop at 1 is red, giving a blue-to-red transition through the box instead of the blue across the mesh's top.",
+   "size": "design",
+   "cause": "corner collection ignores patch compositing order and occlusion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Dragging an endpoint can split straight edges that share the same outline",
+   "where": "packages/renderer/src/meshPaint/handles.ts:97 (meshHandles)",
+   "severity": "medium",
+   "scenario": "Two neighboring rectangles have the same straight shared edge. One stores controls at one-third and two-thirds of that edge, and the other stores them at one-quarter and three-quarters. Both outlines coincide when drawn. Drag their shared endpoint perpendicular to the seam in MeshHandles. The endpoint is welded, but each patch carries only its own near control, so the two curves diverge and leave a gap or overlap. The editor promises that dragging a shared handle keeps the seam together.",
+   "fix": [
+    "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "handle welding assumes matching geometry uses identical cubic controls",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A color list from a document can pass mesh validation and then throw during drawing",
+   "where": "packages/renderer/src/meshPaint/surface.ts:72 (isValidPatch)",
+   "severity": "medium",
+   "scenario": "Open a stored mesh with twelve valid points and four colors where one color is null. isValidPatch checks the color count and accepts the patch. meshBounds passes null to tryParseColor, which calls trim and throws during binding. The bad patch should be skipped so other patches can render, as they do when a corner contains an unreadable string.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "function",
+   "cause": "string color consumer relies on a geometry-and-count validator for document data",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Reflecting a bounds mesh can reuse a bake made for the unreflected mesh",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:261 (ensureBake)",
+   "severity": "medium",
+   "scenario": "Draw a bounds-relative red-to-blue mesh on a 100-pixel-wide shape, then resize through the opposite edge to width -100. The shape and path painters pass that signed pose to pathCommand and commandFill. toLocalUnits reflects the points, but both copies use the same source paint key and bake bucket. The shader samples the cached texels left-to-right through the new bounding box, so the reflected shape keeps the old color direction. With a cold cache it reflects the colors as expected.",
+   "size": "function",
+   "cause": "bake cache key omits the direction of the pose's axes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Converting an offset ramp to a mesh can throw when a stop color is a CSS variable",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:158 (meshFromStops)",
+   "severity": "medium",
+   "scenario": "Convert a CSS ramp with stops `var(--accent)` at -0.2 and blue at 0.8. The conversion throws while baking the color at zero. Move the first stop to zero and the same color is carried into the result without a throw. The mesh renderer already handles unreadable color strings by skipping the patch and warning, so the conversion should also handle an unresolved color without aborting.",
+   "size": "function",
+   "cause": "boundary sampling parses every stop with a throwing parser",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Ramp conversion includes colors from rows below the mesh's top",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:191 (meshStops)",
+   "severity": "medium",
+   "scenario": "Switch a two-row rectangular mesh to a linear gradient. Give the upper patch red at both top corners and green at both bottom corners, and join a lower patch to that green edge. The lower patch contributes green at both ends of the converted ramp, even though the mesh's top is red throughout. The conversion should read the mesh's top, as documented.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "design",
+   "cause": "each patch's first edge treated as an exterior top edge",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Raising mesh alpha with a color matrix can turn gray into white",
+   "where": "packages/renderer/src/meshPaint/meshShader.ts:59 (MESH_FRAG_SRC main)",
+   "severity": "low",
+   "scenario": "Draw a uniform gray mesh with corner colors `#80808001` and a group color matrix that leaves RGB alone and replaces alpha with 1. Each premultiplied RGB channel rounds to byte 1 in the bake, as does alpha. The shader divides those equal bytes and sends white into the matrix, so the result is opaque white. Raising alpha should reveal the original gray. The WGSL shader reads the same quantized premultiplied data.",
+   "fix": [
+    "packages/renderer/src/meshPaint/patchRaster.ts",
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/meshPaint/meshPaint.ts",
+    "packages/renderer/src/meshPaint/meshShader.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts"
+   ],
+   "size": "design",
+   "cause": "straight color recovered after 8-bit premultiplication has discarded channel information",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Switching a solid paint whose color is a CSS variable to a mesh throws before the change is applied",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:78 (shifted)",
+   "severity": "low",
+   "scenario": "Supply `PaintInput` with a solid whose color is `var(--accent)` and offer the registered mesh kind. The solid's CSS swatch can resolve the variable. Choosing Mesh passes the original color token to the kind's seed, where `parseColor` throws and the change never reaches `onChange`. The switch needs a resolved color or a supported fallback.",
+   "size": "function",
+   "cause": "seed assumes a CSS token is CPU-parseable",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "The mesh type guard narrows to a mesh paint with a patch list even when the patch list is missing",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:51 (isMeshGradientPaint)",
+   "severity": "low",
+   "scenario": "Pass the imported mesh shape without a patch list that packages/paint-kinds/src/meshKind.test.ts already exercises. In the guard's true branch, a consumer can read `fill.patches.length` without an optional check and TypeScript accepts it. The guard returns true on the kind alone, so the read throws even though this document shape is supported elsewhere as an empty mesh.",
+   "fix": [
+    "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "discriminator check narrows an unchecked required field",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
@@ -1703,7 +2313,7 @@
  },
  "lines": 912,
  "firstArea": "renderer.part1_6",
- "reviewAt": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
+ "reviewAt": "40139b0fbd437993dccbbe0eae32f1c49162c89b",
  "fixMoves": [
   {
    "run": 382,
@@ -1717,6 +2327,20 @@
    "after": 9,
    "from": "23de64dd1aba1931c14c81da60527fef2cd92f06",
    "to": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
+   "changed": true
+  },
+  {
+   "run": 1410,
+   "after": 9,
+   "from": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
+   "to": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "changed": true
+  },
+  {
+   "run": 1735,
+   "after": 9,
+   "from": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "to": "40139b0fbd437993dccbbe0eae32f1c49162c89b",
    "changed": true
   }
  ],

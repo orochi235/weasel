@@ -219,6 +219,54 @@
    "at": "2026-12-26T03:14:51.837Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.49485349999999995,
+   "minutes": 3.20195,
+   "at": "2026-12-26T18:18:45.287Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6313898,
+   "minutes": 3.3903333333333334,
+   "at": "2026-12-26T18:22:13.070Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5583257,
+   "minutes": 2.9327,
+   "at": "2026-12-26T18:25:18.270Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4564148,
+   "minutes": 2.7364166666666665,
+   "at": "2026-12-26T18:28:10.278Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -904,12 +952,14 @@
    "firstOccasion": 14,
    "sightings": [
     14,
-    17
+    17,
+    19
    ],
    "sources": {
     "codex": [
      14,
-     17
+     17,
+     19
     ]
    }
   },
@@ -1015,6 +1065,122 @@
      17
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "Layout qualifiers injected by the fragment wrapper can be rewritten by the shader's own macros",
+   "where": "packages/renderer/src/shaders/idOutput.ts:123 (wrappableFrag)",
+   "severity": "medium",
+   "scenario": "Register a GLSL fragment with `#define location tileLocation` before an unqualified `out vec4 color;` and an ordinary `main` that writes it. The original shader is valid, but the injected qualifier preprocesses to `layout(tileLocation = 0)` and the program fails to compile. Registration should preserve the valid color program and add the kit outputs without expanding their qualifiers through user macros.",
+   "fix": [
+    "packages/renderer/src/shaders/glslSource.ts"
+   ],
+   "size": "function",
+   "cause": "layout insertion ignores macros active at the insertion point",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An empty macro before an output qualifier can disable shader wrapping",
+   "where": "packages/renderer/src/shaders/glslSource.ts:156 (expandTokens)",
+   "severity": "low",
+   "scenario": "Define `EMPTY` with an empty body, `OUT` as `out`, and `DECLARE` as `EMPTY OUT vec4 color;`. Use `DECLARE` at global scope and `OUT` again in a helper's output parameter. The global output starts the expansion of `DECLARE`, but only the vanished `EMPTY` gets marked first. The wrapper then sees the shared spelling of `out` and gives up, so the shader loses kit color and ID output even though inserting the layout before `DECLARE` would work.",
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts"
+   ],
+   "size": "function",
+   "cause": "first-token marker is lost when a leading expansion is empty",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A __LINE__ read in shader code makes the shader unwrappable, disabling group color and picking",
+   "where": "packages/renderer/src/shaders/glslSource.ts:291 (scanGlsl)",
+   "severity": "low",
+   "scenario": "Register a fragment built from generated GLSL that uses `float(__LINE__)` to seed a visual diagnostic or a procedural pattern in its main. Its ordinary single color output and entry point are both explicit. The predefined macro leaves an unknown token and scanGlsl rejects the entire scan, so GlProgram uses the raw shader. A draw in a half-opacity group stays opaque and contributes no ID. The line-number expression does not affect where either wrapper needs to edit the source.",
+   "size": "function",
+   "cause": "position-dependent macros are rejected even in ordinary expressions",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The documented uniform upload table gives the wrong GL calls for untyped integer values",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:22 (ShaderUniform)",
+   "severity": "low",
+   "scenario": "In the custom shader shape exercised by WeaselRenderer.shaderUniforms.test.ts, pass `u_n: 7` for `uniform int u_n` and `u_cell: [3, 4]` for `uniform ivec2 u_cell`. The table says these use `uniform1f` and `uniform2fv`, calls that would fail for the declared uniforms. The renderer uses `uniform1iv` and `uniform2iv` based on the reflected types. The public table should describe how the declared type affects these inputs.",
+   "size": "line",
+   "cause": "the table omits declared-type dispatch for numbers and tuples",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Renaming a macro-spelled entry point rewrites one of two identical macro definitions, making the redefinition invalid so the shader fails to compile",
+   "where": "packages/renderer/src/shaders/idOutput.ts:120 (wrappableFrag)",
+   "severity": "low",
+   "scenario": "Register a fragment whose assembled source has two identical `#define ENTRY main` directives before `void ENTRY() { fragColor = vec4(1.0); }`. The scanner's current macro points to the second definition, so the wrapper rewrites only the second replacement list. The driver then rejects the differing redefinition where the original pair was valid.",
+   "fix": [
+    "packages/renderer/src/shaders/glslSource.ts"
+   ],
+   "size": "function",
+   "cause": "expansion provenance keeps only the latest spelling of an identical definition",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1038,7 +1204,7 @@
  },
  "lines": 914,
  "firstArea": "renderer.shaders_2",
- "reviewAt": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+ "reviewAt": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
  "fixMoves": [
   {
    "run": 716,
@@ -1062,6 +1228,12 @@
    "to": "b29dd6e748351ba8dbbe419b7d3bd3ddd952c42b",
    "kept": 0.959,
    "gained": 1
+  },
+  {
+   "after": 18,
+   "from": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "to": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
+   "kept": 1
   }
  ],
  "spotFixes": [

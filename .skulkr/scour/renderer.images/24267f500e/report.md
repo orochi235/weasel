@@ -1,11 +1,11 @@
 # renderer.images: saturation
 
-Repeated blind reviews of the area `renderer.images` (12 files, 994 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.images` (14 files, 994 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: D78 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.33. `skulkr ledger report renderer.images` rewrites this file from the ledger.
+Stopped: D89 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr ledger report renderer.images` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,17 +32,22 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  15 | codex  |        6 |   1 |       44 |  26 |   4 |      122.9 |   78.9 |    28.0% | $0.41 |    $0.12 |     2.1 |
 |  16 | codex  |        7 |   2 |       46 |  27 |   4 |      131.4 |   85.4 |    27.0% | $0.41 |    $0.12 |     2.0 |
 |  17 | codex  |        7 |   7 |       52 |  33 |   4 |      180.1 |  128.1 |    31.3% | $0.43 |    $0.11 |     2.5 |
-|  18 | codex  |        6 |   4 |       56 |  35 |   6 |      152.4 |   96.4 |    31.2% | $0.45 |    $0.11 |     3.2 |
-|  19 | codex  |        9 |   5 |       61 |  38 |   7 |      158.7 |   97.7 |    31.6% | $0.41 |    $0.11 |     2.6 |
-|  20 | codex  |        7 |   2 |       63 |  37 |  10 |      128.0 |   65.0 |    29.0% | $0.45 |    $0.11 |     2.8 |
-|  21 | codex  |        6 |   0 |       63 |  34 |  12 |      108.9 |   45.9 |    25.5% | $0.41 |    $0.12 |     2.5 |
-|  22 | codex  |        5 |   5 |       68 |  39 |  12 |      128.5 |   60.5 |    28.3% | $0.44 |    $0.12 |     2.8 |
-|  23 | codex  |        7 |   4 |       72 |  40 |  15 |      123.0 |   51.0 |    27.4% | $0.49 |    $0.12 |     3.5 |
-|  24 | codex  |        4 |   2 |       74 |  40 |  17 |      119.1 |   45.1 |    26.6% | $0.44 |    $0.12 |     2.9 |
-|  25 | codex  |        4 |   2 |       76 |  42 |  15 |      132.4 |   56.4 |    27.4% | $0.38 |    $0.12 |     2.2 |
-|  26 | codex  |        6 |   0 |       76 |  39 |  17 |      119.0 |   43.0 |    24.5% | $0.38 |    $0.13 |     2.8 |
-|  27 | codex  |        5 |   2 |       78 |  40 |  17 |      123.3 |   45.3 |    24.4% | $0.43 |    $0.13 |     2.7 |
-|  28 | codex  |        6 |   1 |       79 |  39 |  17 |      122.1 |   43.1 |    22.9% | $0.41 |    $0.13 |     2.6 |
+|  18 | codex  |        6 |   4 |       55 |  34 |   6 |      146.0 |   91.0 |    30.6% | $0.45 |    $0.12 |     3.2 |
+|  19 | codex  |        9 |   5 |       60 |  37 |   7 |      152.6 |   92.6 |    31.0% | $0.41 |    $0.11 |     2.6 |
+|  20 | codex  |        7 |   2 |       62 |  36 |  10 |      123.6 |   61.6 |    28.4% | $0.45 |    $0.12 |     2.8 |
+|  21 | codex  |        6 |   0 |       62 |  34 |  11 |      112.0 |   50.0 |    25.9% | $0.41 |    $0.12 |     2.5 |
+|  22 | codex  |        5 |   5 |       67 |  39 |  11 |      133.0 |   66.0 |    28.8% | $0.44 |    $0.12 |     2.8 |
+|  23 | codex  |        7 |   4 |       71 |  40 |  14 |      125.7 |   54.7 |    27.9% | $0.49 |    $0.12 |     3.5 |
+|  24 | codex  |        4 |   2 |       73 |  40 |  16 |      120.9 |   47.9 |    27.0% | $0.44 |    $0.12 |     2.9 |
+|  25 | codex  |        4 |   2 |       75 |  42 |  14 |      135.5 |   60.5 |    27.8% | $0.38 |    $0.13 |     2.2 |
+|  26 | codex  |        6 |   0 |       75 |  39 |  16 |      120.7 |   45.7 |    24.8% | $0.38 |    $0.13 |     2.8 |
+|  27 | codex  |        5 |   2 |       77 |  40 |  16 |      125.1 |   48.1 |    24.7% | $0.43 |    $0.13 |     2.7 |
+|  28 | codex  |        6 |   1 |       78 |  39 |  16 |      123.8 |   45.8 |    23.2% | $0.41 |    $0.14 |     2.6 |
+|  29 | codex  |        3 |   3 |       81 |  42 |  16 |      134.2 |   53.2 |    24.6% | $0.42 |    $0.14 |     1.9 |
+|  30 | codex  |        6 |   2 |       83 |  41 |  19 |      125.8 |   42.8 |    23.2% | $0.48 |    $0.14 |     2.5 |
+|  31 | codex  |        4 |   1 |       84 |  41 |  18 |      129.2 |   45.2 |    22.8% | $0.42 |    $0.14 |     2.0 |
+|  32 | codex  |        4 |   1 |       85 |  42 |  17 |      135.3 |   50.3 |    22.9% | $0.42 |    $0.15 |     2.2 |
+|  33 | codex  |        4 |   2 |       87 |  44 |  17 |      142.2 |   55.2 |    23.5% | $0.48 |    $0.15 |     2.6 |
 
 ## Estimates
 
@@ -51,8 +56,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       16 |       18.1 |    2.1 |    10.4% |       – |
-| all sources | Chao2     |        29 |       81 |       28.0 |   47.7 |    23.8% |       – |
+| codex       | Chao2     |         5 |        9 |       13.0 |    4.0 |    22.7% |       – |
+| all sources | Chao2     |        34 |       89 |       33.0 |   60.4 |    24.3% |       – |
 
 ## Defects
 
@@ -123,7 +128,7 @@ Each source's column counts the occasions that found the defect.
 | D61 | A headless SVG raster can stay at its regrown size indefinitely                                                                                                                    | packages/renderer/src/images/vectorRaster.ts:131 (floorIdle)                                                                    |    17 |     1 | low      |
 | D62 | Abandoning a load can close a bitmap its loader is about to return to the cache                                                                                                    | packages/renderer/src/images/imageCache.ts:346 (forget)                                                                         |    18 |     1 | medium   |
 | D63 | A rejected SVG raster lets another failed size retry without a replacement                                                                                                         | packages/renderer/src/images/vectorRaster.ts:85 (landVectorRaster)                                                              |    18 |     2 | low      |
-| D64 | Replacing one alias inherits the draw protection of another alias                                                                                                                  | packages/renderer/src/images/imageCache.ts:185 (maybeReraster), packages/renderer/src/images/imageCache.ts:244 (adoptBitmapSrc) |    18 |     2 | medium   |
+| D64 | Replacing one alias inherits the draw protection of another alias                                                                                                                  | packages/renderer/src/images/imageCache.ts:185 (maybeReraster), packages/renderer/src/images/imageCache.ts:244 (adoptBitmapSrc) |    18 |     3 | medium   |
 | D65 | Releasing a loaded alias can leave a runtime bitmap name ready with no pixels                                                                                                      | packages/renderer/src/images/bitmapHolds.ts:77 (closeDropped)                                                                   |    18 |     1 | medium   |
 | D66 | An unrelated pending load delays GPU cleanup past the release of the last export hold                                                                                              | packages/renderer/src/images/bitmapHolds.ts:102 (holdImageBitmaps)                                                              |    19 |     2 | medium   |
 | D67 | Correcting an SVG raster to a texture cap can discard the resolution another view still needs                                                                                      | packages/renderer/src/images/vectorRaster.ts:160 (rasterTarget)                                                                 |    19 |     1 | low      |
@@ -148,3 +153,12 @@ Each source's column counts the occasions that found the defect.
 | D86 | Releasing a runtime name can remove budget protection from another source using its bitmap                                                                                         | packages/renderer/src/images/imageCache.ts:330 (forget)                                                                         |    27 |     1 | low      |
 | D87 | A renderer that opens while an SVG re-rasterization is in flight can receive a bitmap too large for it to upload                                                                   | packages/renderer/src/images/vectorRaster.ts:94 (landVectorRaster)                                                              |    27 |     2 | medium   |
 | D88 | A mismatched SVG raster is treated as exact when only one dimension matches                                                                                                        | packages/renderer/src/images/vectorRaster.ts:56 (landedScale)                                                                   |    28 |     1 | medium   |
+| D89 | Failure eviction can discard a more recently read failed source before one read less recently                                                                                      | packages/renderer/src/images/failedImages.ts:39 (addFailure)                                                                    |    29 |     5 | low      |
+| D90 | A failed substitute raster size blocks a known better answer from being requested                                                                                                  | packages/renderer/src/images/vectorRaster.ts:178 (rasterTarget)                                                                 |    29 |     5 | medium   |
+| D91 | An SVG raster over the renderer's texture limit is returned and can reach WebGL before its smaller replacement lands                                                               | packages/renderer/src/images/imageCache.ts:223 (getImageBitmap)                                                                 |    29 |     2 | medium   |
+| D92 | Split quads can violate the coordinate types in clampedPieces' return value                                                                                                        | packages/renderer/src/images/clampedPieces.ts:30 (clampedPieces)                                                                |    30 |     3 | low      |
+| D93 | A deferred close retires a visible bitmap name without requesting a redraw                                                                                                         | packages/renderer/src/images/bitmapHolds.ts:53 (closeOnceUnheld)                                                                |    30 |     1 | medium   |
+| D94 | Budget eviction of a loaded alias can retire a runtime bitmap name that is still live                                                                                              | packages/renderer/src/images/imageBudget.ts:38 (nextToDrop)                                                                     |    31 |     1 | medium   |
+| D95 | A raster covering the requested pixel dimensions can be rejected as too small                                                                                                      | packages/renderer/src/images/vectorRaster.ts:87 (servesBetter)                                                                  |    32 |     1 | medium   |
+| D96 | SVG URLs whose extension is percent-encoded are not recognized as vector sources, so they bypass vector decoding                                                                   | packages/renderer/src/images/imageLoader.ts:28 (isVectorImageSrc)                                                               |    33 |     1 | low      |
+| D97 | Exported clamped image margins use base-level edge colors where the renderer samples mipmaps, so the export differs from the render                                                | packages/renderer/src/images/clampedPieces.ts:14 (clampedSpans)                                                                 |    33 |     1 | low      |

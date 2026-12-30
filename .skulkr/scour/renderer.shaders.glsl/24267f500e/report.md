@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.shaders.glsl` (14 files, 914 lines)
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.48. `skulkr scour report renderer.shaders.glsl` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.44, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.44. `skulkr ledger report renderer.shaders.glsl` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,11 +28,15 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        6 |   2 |       15 |   7 |   6 |       18.7 |    3.7 |    23.9% | $0.31 |    $0.50 |     1.2 |
 |  12 | codex  |        7 |   2 |       17 |   7 |   6 |       20.7 |    3.7 |    18.9% | $0.34 |    $0.46 |     1.7 |
 |  13 | codex  |        7 |   3 |       20 |   9 |   6 |       26.2 |    6.2 |    20.8% | $0.41 |    $0.42 |     1.8 |
-|  14 | codex  |        6 |   6 |       26 |  15 |   6 |       43.4 |   17.4 |    31.4% | $0.43 |    $0.34 |     2.6 |
-|  15 | codex  |        7 |   3 |       29 |  14 |  10 |       38.1 |    9.1 |    24.4% | $0.45 |    $0.32 |     2.7 |
-|  16 | codex  |        7 |   1 |       30 |  14 |   7 |       43.1 |   13.1 |    22.6% | $0.57 |    $0.33 |     3.7 |
-|  17 | codex  |        5 |   1 |       31 |  13 |   9 |       39.8 |    8.8 |    19.0% | $0.43 |    $0.33 |     2.2 |
-|  18 | codex  |        4 |   0 |       31 |  13 |   9 |       39.9 |    8.9 |    17.9% | $0.40 |    $0.34 |     2.2 |
+|  14 | codex  |        6 |   6 |       25 |  14 |   6 |       40.2 |   15.2 |    29.9% | $0.43 |    $0.35 |     2.6 |
+|  15 | codex  |        7 |   3 |       28 |  13 |  10 |       35.9 |    7.9 |    23.0% | $0.45 |    $0.33 |     2.7 |
+|  16 | codex  |        7 |   1 |       29 |  13 |   7 |       40.3 |   11.3 |    21.3% | $0.57 |    $0.34 |     3.7 |
+|  17 | codex  |        5 |   1 |       30 |  13 |   8 |       39.9 |    9.9 |    19.8% | $0.43 |    $0.34 |     2.2 |
+|  18 | codex  |        4 |   0 |       30 |  13 |   8 |       40.0 |   10.0 |    18.6% | $0.40 |    $0.35 |     2.2 |
+|  19 | codex  |        3 |   2 |       32 |  15 |   8 |       45.3 |   13.3 |    21.1% | $0.49 |    $0.35 |     3.2 |
+|  20 | codex  |        3 |   2 |       34 |  16 |   9 |       47.5 |   13.5 |    21.6% | $0.63 |    $0.34 |     3.4 |
+|  21 | codex  |        3 |   1 |       35 |  16 |   9 |       48.5 |   13.5 |    20.8% | $0.56 |    $0.35 |     2.9 |
+|  22 | codex  |        3 |   0 |       35 |  14 |  11 |       43.5 |    8.5 |    17.1% | $0.46 |    $0.36 |     2.7 |
 
 ## Estimates
 
@@ -41,8 +45,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        19 |       33 |       18.0 |   82.0 |    71.3% |       – |
-| claude × codex | Chapman   |         – |       31 |      115.0 |   84.0 |        – |       0 |
+| codex          | Chao2     |         4 |        5 |        5.1 |    0.1 |     3.0% |       – |
+| all sources    | Chao2     |        23 |       37 |       22.0 |   94.0 |    71.8% |       – |
+| claude × codex | Chapman   |         – |       35 |      131.0 |   96.0 |        – |       0 |
 
 ## Defects
 
@@ -78,9 +83,14 @@ Each source's column counts the occasions that found the defect.
 | D26 | Macro-generated fragment declarations are not recognized, silently dropping group color and picking                                                                   | packages/renderer/src/shaders/idOutput.ts:54 (entryPoints), packages/renderer/src/shaders/idOutput.ts:65 (colorOutput)  |    14 |      0 |     4 | medium   |
 | D27 | An irrelevant extension macro can disable both fragment wrappers                                                                                                      | packages/renderer/src/shaders/glslSource.ts:102 (glslInteger)                                                           |    14 |      0 |     1 | low      |
 | D28 | Unwrapped custom shaders can have their own user uniforms overwritten by group setup                                                                                  | packages/renderer/src/shaders/kitColor.ts:55 (setKitColor), packages/renderer/src/shaders/kitUniforms.ts:7 (kitUniform) |    14 |      0 |     4 | low      |
-| D29 | Conic gradient sampling is undefined on the vertical line through its center                                                                                          | packages/renderer/src/shaders/gradFill.ts:58 (GRAD_PAINT_GLSL shadePaint)                                               |    14 |      0 |     2 | low      |
+| D29 | Conic gradient sampling is undefined on the vertical line through its center                                                                                          | packages/renderer/src/shaders/gradFill.ts:58 (GRAD_PAINT_GLSL shadePaint)                                               |    14 |      0 |     3 | low      |
 | D30 | An unsigned preprocessor condition is evaluated wrongly, so the wrapper can rename the inactive entry point                                                           | packages/renderer/src/shaders/glslSource.ts:91 (glslInteger)                                                            |    15 |      0 |     1 | medium   |
 | D31 | The documented whole-module WGSL vertex override makes the program fail to draw                                                                                       | packages/renderer/src/shaders/registerProgram.ts:71 (ProgramSource)                                                     |    15 |      0 |     2 | low      |
 | D32 | The registration docs promise an immediate exception for a backend mismatch that only comes up during lazy drawing                                                    | packages/renderer/src/shaders/registerProgram.ts:176 (registerProgram)                                                  |    15 |      0 |     2 | low      |
 | D33 | Instanced glyph coverage uses the horizontal device scale for both axes, so coverage is wrong when the vertical scale differs                                         | packages/renderer/src/shaders/glyphLayer.ts:99 (glyphLayerVertSrc)                                                      |    16 |      0 |     1 | low      |
 | D34 | Function-like macros in GLSL preprocessor conditionals are not evaluated, which disables shader wrapping                                                              | packages/renderer/src/shaders/glslSource.ts:68 (expand)                                                                 |    17 |      0 |     1 | medium   |
+| D35 | Layout qualifiers injected by the fragment wrapper can be rewritten by the shader's own macros                                                                        | packages/renderer/src/shaders/idOutput.ts:123 (wrappableFrag)                                                           |    19 |      0 |     4 | medium   |
+| D36 | An empty macro before an output qualifier can disable shader wrapping                                                                                                 | packages/renderer/src/shaders/glslSource.ts:156 (expandTokens)                                                          |    19 |      0 |     2 | low      |
+| D37 | A __LINE__ read in shader code makes the shader unwrappable, disabling group color and picking                                                                        | packages/renderer/src/shaders/glslSource.ts:291 (scanGlsl)                                                              |    20 |      0 |     2 | low      |
+| D38 | The documented uniform upload table gives the wrong GL calls for untyped integer values                                                                               | packages/renderer/src/shaders/registerProgram.ts:22 (ShaderUniform)                                                     |    20 |      0 |     2 | low      |
+| D39 | Renaming a macro-spelled entry point rewrites one of two identical macro definitions, making the redefinition invalid so the shader fails to compile                  | packages/renderer/src/shaders/idOutput.ts:120 (wrappableFrag)                                                           |    21 |      0 |     1 | low      |

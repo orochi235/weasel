@@ -1,0 +1,607 @@
+{
+ "run": 2588,
+ "areas": [
+  {
+   "area": "renderer.part1_5",
+   "ledgerCommit": "3d5bd2e39ae0321934c8853984eb746c0c203a9d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/markerCommands.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/markerCommands.test.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/mesh.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Disabled marker outline resolves paint (scour) | fixed `8b0a889f7a`",
+       "sha": "de47c8f2ae"
+      },
+      {
+       "id": "D11",
+       "verdict": "question",
+       "line": "[D11] Placed screen-sized marker outline snaps twice (scour) | question (Still open. The placed command needs to retain the marker’s original scale bucket when the stroke resolves.)",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Renderer subpaths lack API descriptions (scour) | fixed `4e67d93c23`",
+       "sha": "74db51b2b0"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Mesh colors clip before the four-corner blend (scour) | fixed `e1ce5bb151`. Local median OKLCh bake times at 64, 256, and 1024 texels were 2.72 → 2.44 ms, 5.21 → 5.18 ms, and 54.21 → 46.43 ms. RGB medians were 2.25 → 2.25 ms, 4.50 → 4.43 ms, and 43.59 → 44.58 ms.",
+       "sha": "cecb9483e2"
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] A curved boundary cracks where one patch meets two (scour) | question (Still open. The bake still subdivides each patch independently and needs a shared boundary tessellation.)",
+       "sha": null
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2588-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6150,
+       "total": 6150
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.30747182500000003,
+     "minutes": 4.260185416666666
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.paint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/vertexColors.ts",
+        "packages/renderer/src/draw/clippedTrim.ts",
+        "packages/paint/src/paint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Missing vertex colors turn gradient strokes white (scour) | question (Still open. Partial colors need one compositing path that mixes both sources and applies stencil coverage, opacity, and group color once.)",
+       "sha": null
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2588-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6150,
+       "total": 6150
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/triangleCut.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/pathPaint.ts",
+        "packages/renderer/src/draw/clippedTrim.ts",
+        "packages/renderer/src/shaders/pathFill.ts",
+        "packages/renderer/src/draw/batch.ts",
+        "packages/paint/src/paint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Triangle cuts expose seams in aligned strokes (scour) | question (Still open. Progressive Float32 clipping remains in both triangle and convex cuts. Shared intersections and junctions need a common construction.)",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "duplicate",
+       "line": "[D25] Missing vertex colors turn outlined text white (scour) | duplicate of [renderer.draw.paint D26]. Outlined glyphs reach the same stroke pipeline and need the same compositing fix.",
+       "sha": null
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2588-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6150,
+       "total": 6150
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.10249060833333334,
+     "minutes": 1.4200618055555556
+    }
+   ]
+  },
+  {
+   "area": "renderer.images",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+     "defects": [
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/bitmapNames.ts",
+        "packages/renderer/src/images/imageReady.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/bitmapNames.ts",
+        "packages/renderer/src/images/bitmapHolds.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/clampedPieces.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/failedImages.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageLoader.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Oversized cached SVG reaches texture upload (scour) | fixed `0ffcfbef3d`",
+       "sha": "9f7d67daac"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Rounded raster covering the request is rejected (scour) | fixed `1a08897065`",
+       "sha": "89e949bfb3"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Failed substitute blocks the original raster request (scour) | fixed `b15bf72887`",
+       "sha": "8193ed489a"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Deferred bitmap retirement misses redraw (scour) | fixed `5e37100ed5`",
+       "sha": "06382e4c3e"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Budget eviction retires a live runtime bitmap name (scour) | fixed `75843fcc46`",
+       "sha": "da4f75b8fe"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Clamped pieces falsely preserve narrowed coordinates (scour) | fixed `4cf6fc22f6`. The public return type change is marked major.",
+       "sha": "f7c95c4520"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Failure eviction follows completion order (scour) | fixed `e1778637bc`. Resource-cost: eviction sorts remembered failures by last read when the cache exceeds its target.",
+       "sha": "e55eec6e27"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Percent-encoded SVG extensions bypass vector decoding (scour) | fixed `a95797e479`",
+       "sha": "7232cd270c"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2588-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6150,
+       "total": 6150
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8199248666666668,
+     "minutes": 11.360494444444445
+    }
+   ]
+  },
+  {
+   "area": "renderer.meshPaint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts",
+        "packages/paint-kinds/src/meshKind.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MeshEditor/MeshHandles.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Seeding a mesh from a CSS variable throws (scour) | fixed `8195f4d549`",
+       "sha": "dba8a32194"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Converting an offset ramp with a CSS variable throws (scour) | fixed `8195f4d549`",
+       "sha": "dba8a32194"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Clipping changes the visible OKLCh blend (scour) | fixed `525a6ea95c`. Resource-cost: clipped perceptual ramps can produce additional patches, increasing bake work with the number of samples.",
+       "sha": "8656aa9f26"
+      },
+      {
+       "id": "D64",
+       "verdict": "question",
+       "line": "[D64] Collapsed patches contribute gradient stops (scour) | question (Still open. The shared conversion fix needs to use the renderer’s drawable-patch filter before finding the visible top outline.)",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "question",
+       "line": "[D67] Occluded patches contribute gradient stops (scour) | question (Still open. The visible-top sweep needs to composite overlapping patches in paint order.)",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "question",
+       "line": "[D72] Lower rows contribute gradient stops (scour) | question (Still open. The visible-top sweep needs to select the exposed edge over each horizontal span.)",
+       "sha": null
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Mesh cleanup retains the first draw frame (scour) | fixed `34d3307fc5`",
+       "sha": "c39fda4e66"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Reflected mesh reuses an unreflected bake (scour) | fixed `0fe3f88ffb`",
+       "sha": "b04b1d997e"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Null document corner color throws during drawing (scour) | fixed `f3532f8ddd`",
+       "sha": "0f8da0b843"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Dragging separates coincident straight edges (scour) | fixed `3b2841314a`. Resource-cost: handle queries and moves compare the edges attached to the moved handle and normalize differing controls where they share a straight seam.",
+       "sha": "aa872ff083"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2588-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6150,
+       "total": 6150
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7174342583333334,
+     "minutes": 9.940432638888888
+    }
+   ]
+  },
+  {
+   "area": "renderer.shaders.glsl",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/idOutput.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Empty macro expansion prevents wrapping (scour) | fixed `86963d894a`",
+       "sha": "ba9bab59eb"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Entry-point rewrite breaks identical macro redefinitions (scour) | fixed `86963d894a`",
+       "sha": "ba9bab59eb"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] User macro rewrites injected layout qualifier (scour) | fixed `86963d894a`",
+       "sha": "ba9bab59eb"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Reading `__LINE__` prevents shader wrapping (scour) | fixed `0eb9b0f31b`",
+       "sha": "54e8242275"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Uniform upload table omits integer dispatch (scour) | fixed `4a7a1768d7`",
+       "sha": "a6041687ea"
+      }
+     ],
+     "commits": 34,
+     "branch": "scour2588-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6150,
+       "total": 6150
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5124530416666667,
+     "minutes": 7.100309027777778
+    }
+   ]
+  }
+ ],
+ "commit": "2b1be5bc218fad458e7b5d14073ebccfe6038c2d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T20:32:43.441Z"
+}
