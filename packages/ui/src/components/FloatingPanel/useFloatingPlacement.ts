@@ -20,7 +20,7 @@ export interface FloatingPlacementOptions {
   /** The floating box itself. */
   panelRef: RefObject<HTMLElement | null>;
   /** The box it floats over. Default: the panel's offset parent, else its parent. One that is not the offset parent is
-   *  measured where it sits in it, again whenever either box resizes. */
+   *  measured relative to it whenever either box moves or resizes. */
   containerRef?: RefObject<HTMLElement | null>;
   /** Where it rests. Controlled: a drag reports its result through `onPlacementChange` and moves nothing itself. */
   placement: FloatingPlacement;
