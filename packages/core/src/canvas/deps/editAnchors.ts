@@ -49,7 +49,7 @@ export interface OpsApplier {
 }
 
 /** The part of a `PathEditState` the dep reads and writes. */
-export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions'>;
+export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions' | 'reconcileHost'>;
 /** The same, with the change notice chrome reading the dep waits on. */
 export type EditAnchorsStateSource = EditAnchorsStateRef & Partial<Pick<PathEditState, 'subscribe'>>;
 
@@ -116,10 +116,6 @@ export function useEditAnchorsDepSource(
             next || null,
             next ? 'enter' : 'exit',
           );
-          // Anchor indices only mean something relative to one path.
-          live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-          live.setSelectedMark(null);
-          live.setMarquee(null);
         }
         live.setEditingId(id);
         ownedId = next;

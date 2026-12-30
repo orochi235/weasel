@@ -12207,3 +12207,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2595): The snapshot codec preserves signed and unsigned 64-bit typed
   arrays with decimal strings under the `i64` and `u64` tags. Malformed entries read as zero. Bare and boxed bigint
   values remain outside the JSON codec's scalar types (core.core~b2 D41).
+
+## Path-edit opening requests
+
+- 2026-12-30 (the ruling's direction): Anchor selection, marks, and marquee follow the id the path-edit host
+  reports. An opening request can carry an initial anchor selection, which takes effect when the host opens the
+  requested path. A refusal leaves the current path's state intact, and an intervening target change discards
+  the pending request.
