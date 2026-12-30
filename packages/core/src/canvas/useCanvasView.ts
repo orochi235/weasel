@@ -118,14 +118,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     return thunk ? normalizeView(thunk()) : viewRef.current;
   }, [live]);
 
-  const listeners = useRef<Emitter<[View]>>(createEmitter());
-  const lastObserved = useRef<View | null>(null);
-  const emitView = useCallback((view: View) => {
-    if (listeners.current.size === 0) return;
-    lastObserved.current = snapshotView(view);
-    listeners.current.emit(view);
-  }, []);
-
+  const { listenersRef, lastObservedRef, emitView, clearSubscribers } = useCameraSubscribers();
   const write = useCallback((next: View, imperative: boolean): void => {
     const {
       controlled, derived, onViewChange: forward, onWrite: tap, viewBounds: bounds, dims: size, requestRedraw: redraw,
@@ -162,16 +155,16 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
   const setViewFromInput = useCallback((next: View) => { write(next, false); }, [write]);
 
   const subscribeView = useCallback((fn: (v: View) => void) => {
-    if (listeners.current.size === 0) lastObserved.current = snapshotView(getView());
-    return listeners.current.subscribe(fn);
-  }, [getView]);
+    if (listenersRef.current.size === 0) lastObservedRef.current = snapshotView(getView());
+    return listenersRef.current.subscribe(fn);
+  }, [getView, listenersRef, lastObservedRef]);
 
   const announceDerived = useCallback(() => {
-    if (listeners.current.size === 0) return;
+    if (listenersRef.current.size === 0) return;
     const next = getView();
-    const last = lastObserved.current;
+    const last = lastObservedRef.current;
     if (!last || !sameView(last, next)) emitView(next);
-  }, [getView, emitView]);
+  }, [getView, emitView, listenersRef, lastObservedRef]);
 
   const controlledMovedRef = useRef(false);
   // A closure over this render's prop, not a ref read: the owner calls it
@@ -186,10 +179,6 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     controlledMovedRef.current = false;
     emitView(viewRef.current);
   }, [emitView]);
-  const clearSubscribers = useCallback(() => {
-    listeners.current = createEmitter();
-    lastObserved.current = null;
-  }, []);
   const writable = useCallback(
     (): boolean => !live.current.controlled || live.current.onViewChange !== undefined,
     [live],
@@ -220,6 +209,21 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
     viewRef, controlled: controlledView, setView, setViewFromInput, getView, subscribeView,
     adoptControlled, announceControlled, announceDerived, clearSubscribers, reclamp, writable,
   };
+}
+
+function useCameraSubscribers() {
+  const listenersRef = useRef<Emitter<[View]>>(createEmitter());
+  const lastObservedRef = useRef<View | null>(null);
+  const emitView = useCallback((view: View) => {
+    if (listenersRef.current.size === 0) return;
+    lastObservedRef.current = snapshotView(view);
+    listenersRef.current.emit(view);
+  }, []);
+  const clearSubscribers = useCallback(() => {
+    listenersRef.current = createEmitter();
+    lastObservedRef.current = null;
+  }, []);
+  return { listenersRef, lastObservedRef, emitView, clearSubscribers };
 }
 
 function snapshotView(view: View): View {
