@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { boxesMeet, createPlaneScheme, TilePyramid, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
-import { asNodeId } from 'core/scene/types';
+import { asNodeId, type Node } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { defaultPaintBounds } from '../defaultDrawOne';
+import type { PaintBoundsFn } from '../paintCull';
 import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createSceneTileSources } from './tileDamage';
 
@@ -134,15 +135,26 @@ describe('a tiled scene layer\'s damage', () => {
   it('measures pixel damage beyond a fixed extension that covers it at the reference scale', () => {
     const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 20, height: 20 }, data: fill });
-    const { damage } = createSceneTileSources(scene, (_node, pose, view) => {
+    const bounds: PaintBoundsFn<Node<typeof fill, 'main', RectPose>, RectPose> = (_node, pose, view) => {
       const margin = Math.max(150, 8 / view.scale.x);
       return { ...pose, width: pose.width + margin };
-    })('main');
+    };
+    bounds.boundsShrinkWithZoom = true;
+    const { damage } = createSceneTileSources(scene, bounds)('main');
     damage.since();
     scene.setPose(id, { x: 0, y: 20, width: 20, height: 20 });
     const boxes = damage.since();
     expect(boxes).not.toBe('all');
     for (const box of boxes as Float64Array[]) expect(box[2]! + 64 * damage.reachPx!(box)).toBeGreaterThanOrEqual(532);
+  });
+
+  it('stales every tile for bounds that read the scale without declaring that they shrink with zoom', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 20, height: 20 }, data: fill });
+    const { damage } = createSceneTileSources(scene, (_node, pose, view) => ({ ...pose, width: pose.width * view.scale.x }))('main');
+    damage.since();
+    scene.setPose(id, { x: 0, y: 20, width: 20, height: 20 });
+    expect(damage.since()).toBe('all');
   });
 
   it('grows a screen-sized stroke\'s reach by how far a copy magnifies it, nested copies multiplied', () => {
