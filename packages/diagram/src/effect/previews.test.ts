@@ -41,7 +41,7 @@ describe('showPreviews', () => {
         const spec = byId(specs, id);
         expect(spec, `${id} on ${look.name}`).toBeDefined();
         expect(spec!.pose, `${id} on ${look.name}`).toMatchObject({ width: PREVIEW_SIZE, height: PREVIEW_SIZE });
-        expect(spec!.data.diagram).toEqual({ mark: { d: SLOT_FRAME } });
+        expect(spec!.data.diagram).toEqual({ mark: { d: SLOT_FRAME }, ownStyle: [] });
       }
     }
   });
