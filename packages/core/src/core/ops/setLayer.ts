@@ -4,7 +4,7 @@ import { writeWithRollback } from './writeWithRollback';
 
 interface SetLayerAdapter {
   setLayer(id: string, layer: string): void;
-  getNode?(id: string): { layer: unknown } | undefined;
+  getNode?(id: string): { layer: unknown; parent?: string | null } | undefined;
   getChildren?(parentId: string | null): readonly string[];
 }
 
@@ -49,6 +49,13 @@ function layersUnder(a: SetLayerAdapter, id: string): HeldLayer[] {
   return out;
 }
 
+function stillUnder(a: SetLayerAdapter, root: string, parent: string | null | undefined): boolean {
+  for (let at = parent; at !== null; at = a.getNode?.(at)?.parent) {
+    if (at === undefined || at === root) return true;
+  }
+  return false;
+}
+
 /** Op: set a node's `layer` tag, inverting back to what it replaced (see `Prior`), its descendants' own layers
  *  included. `coalesceKey` defaults to `setLayer:${id}` so successive layer changes to the same node
  *  merge into one undo entry within the history's coalesce window. Pass an
@@ -72,7 +79,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
       const replaced = (a.getNode?.(id)?.layer ?? prior) as string;
       const live = layersUnder(a, id);
       const layers = self.laidOut ?? restore;
-      const liveDescendants = new Set(live.map((d) => d.id));
+      const liveDescendants = layers && a.getChildren && a.getNode ? new Set(live.map((d) => d.id)) : undefined;
       let restored = false;
       writeWithRollback((onRollback) => {
         a.setLayer(id, to);
@@ -86,7 +93,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
         for (const d of layers ?? []) {
           const node = a.getNode?.(d.id);
           if (a.getNode && (!node || node.layer === d.layer)) continue;
-          if (a.getChildren && a.getNode && !liveDescendants.has(d.id)) continue;
+          if (!(liveDescendants?.has(d.id) ?? stillUnder(a, id, node?.parent))) continue;
           a.setLayer(d.id, d.layer);
           restored = true;
         }
