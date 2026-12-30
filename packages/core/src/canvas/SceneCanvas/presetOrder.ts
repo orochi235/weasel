@@ -5,7 +5,8 @@ import { refinesRelation, type RefinesRelation } from './presetMerge';
  * `listed` in the order their actions register: each preset after what it includes and ahead of the presets it
  * `refines` and what those include, ties kept in the order given. Where the two disagree, as for a preset that
  * includes one it refines, `refines` wins: an include its includer refines is not placed ahead of it. A refine cycle
- * throws, and so does a refinement no placement can honor.
+ * throws, and so does a refinement no placement can honor. A preset also goes ahead of what a preset it refines
+ * includes; where that alone puts it ahead of something its own includes need first, it still goes ahead.
  */
 export function orderPresets(listed: readonly FeaturePreset[]): { ordered: FeaturePreset[]; refines: RefinesRelation } {
   // Each preset's id and the ids of every preset that includes it, at any depth: what a refinement of it can name.
@@ -31,31 +32,49 @@ export function orderPresets(listed: readonly FeaturePreset[]): { ordered: Featu
   const looped = listed.filter((p) => refines(p.id, p.id)).map((p) => `"${p.id}"`);
   if (looped.length > 0) throw new Error(`[SceneCanvas] presets ${looped.join(', ')} refine each other in a cycle; a preset cannot refine one that refines it.`);
 
+  rejectImpossible(listed, refiners, refines);
+
   const ordered: FeaturePreset[] = [];
   const placed = new Set<string>();
   // Presets being placed: a refiner among them would be pushed after the preset it has to go ahead of.
-  const open = new Map<string, number>();
-  const place = (p: FeaturePreset, refinements = 0): void => {
+  const open = new Set<string>();
+  const place = (p: FeaturePreset): void => {
     if (placed.has(p.id)) return;
     placed.add(p.id);
-    open.set(p.id, refinements);
-    for (const inner of p.includes ?? []) {
-      if (refines(p.id, inner.id)) continue;
-      const depth = open.get(inner.id);
-      if (depth !== undefined && depth < refinements) {
-        throw new Error(`[SceneCanvas] preset "${p.id}" includes "${inner.id}", but their refinement order cannot place it first.`);
-      }
-      place(inner, refinements);
-    }
+    open.add(p.id);
+    for (const inner of p.includes ?? []) if (!refines(p.id, inner.id)) place(inner);
     for (const r of refiners.get(p.id) ?? []) {
-      if (open.has(r.id)) {
-        throw new Error(`[SceneCanvas] preset "${r.id}" refines "${p.id}", but \`includes\` places "${p.id}" ahead of it; a preset cannot refine one it needs placed first.`);
-      }
-      place(r, refinements + 1);
+      if (open.has(r.id)) throw unplaceable(r.id, p.id);
+      place(r);
     }
     open.delete(p.id);
     ordered.push(p);
   };
   for (const p of listed) place(p);
   return { ordered, refines };
+}
+
+/** Throws for a preset that names another in `refines` and has to be placed behind it, whatever order they are given in. */
+function rejectImpossible(
+  listed: readonly FeaturePreset[], refiners: ReadonlyMap<string, readonly FeaturePreset[]>, refines: RefinesRelation,
+): void {
+  // Only refinements that name the preset itself: one that reaches it through a bundle is no contradiction.
+  const naming = (p: FeaturePreset) => (refiners.get(p.id) ?? []).filter((r) => r.refines?.includes(p.id));
+  const ahead = (p: FeaturePreset) => [...(p.includes ?? []).filter((inner) => !refines(p.id, inner.id)), ...naming(p)];
+  for (const p of listed) {
+    for (const r of naming(p)) {
+      const seen = new Set<string>();
+      const stack = [r];
+      while (stack.length > 0) {
+        for (const next of ahead(stack.pop()!)) {
+          if (next.id === p.id) throw unplaceable(r.id, p.id);
+          if (!seen.has(next.id)) { seen.add(next.id); stack.push(next); }
+        }
+      }
+    }
+  }
+}
+
+function unplaceable(refiner: string, refined: string): Error {
+  return new Error(`[SceneCanvas] preset "${refiner}" refines "${refined}", but \`includes\` places "${refined}" ahead of it; a preset cannot refine one it needs placed first.`);
 }
