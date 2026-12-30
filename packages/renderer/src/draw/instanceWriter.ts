@@ -38,7 +38,3 @@ export class InstanceWriter {
     this.data = grown;
   }
 }
-
-/** `u_fieldScale` for a span; slots it gives no atlas keep whatever a previous draw wrote, which nothing reads. */
-const FIELD_SCALES = new Float32Array(2 * BATCH_TEXTURE_SLOTS);
-const MODEL = new Float64Array(9);

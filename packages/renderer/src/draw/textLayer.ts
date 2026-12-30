@@ -320,6 +320,10 @@ function addProbes(probes: AreaProbe[], fieldScale: readonly [number, number], q
   }
 }
 
+/** `u_fieldScale` for a span; slots it gives no atlas keep whatever a previous draw wrote, which nothing reads. */
+const FIELD_SCALES = new Float32Array(2 * BATCH_TEXTURE_SLOTS);
+const MODEL = new Float64Array(9);
+
 export function drawTextLayer(ctx: DrawContext, cmd: TextLayerDrawCommand): void {
   const layers = ctx.textLayers;
   if (layers === undefined || ctx.glyphLayerProgram === undefined || !drawLayer(ctx, layers.layerFor(ctx, cmd.texts))) {
