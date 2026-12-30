@@ -220,8 +220,23 @@ function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint):
 // context restore — never trade textures, and the lifetime's end frees them.
 
 /** The paint a pose-frame copy was made from. A copy is rebuilt whenever its
- *  node's pose changes, and bakes the same texels as its source. */
+ *  node's pose changes, and bakes the same texels as copies with the same axis directions. */
 const BAKE_SOURCE = new WeakMap<object, object>();
+const REFLECTED_BAKE_SOURCES = {
+  x: new WeakMap<object, object>(),
+  y: new WeakMap<object, object>(),
+  xy: new WeakMap<object, object>(),
+};
+
+function bakeSourceFor(fill: Paint, box: Rect): object {
+  if (box.width >= 0 && box.height >= 0) return fill;
+  const sources = box.width < 0
+    ? (box.height < 0 ? REFLECTED_BAKE_SOURCES.xy : REFLECTED_BAKE_SOURCES.x)
+    : REFLECTED_BAKE_SOURCES.y;
+  let key = sources.get(fill);
+  if (!key) sources.set(fill, (key = {}));
+  return key;
+}
 
 interface MeshTextures {
   color: PaintTexture;
@@ -319,7 +334,7 @@ export const meshDrawKind: PaintDrawKind = {
       })),
       units: 'local' as const,
     });
-    BAKE_SOURCE.set(posed, fill);
+    BAKE_SOURCE.set(posed, bakeSourceFor(fill, box));
     return posed;
   },
   toBoundsUnits: (fill, box: Rect) => {
