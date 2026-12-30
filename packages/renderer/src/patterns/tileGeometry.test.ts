@@ -17,8 +17,11 @@ function covers(shape: TileShape, x: number, y: number): boolean {
       return Math.hypot(x - shape.cx, y - shape.cy) <= shape.r;
     case 'rect':
       return x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
-    default:
-      throw new Error(`no coverage test for ${shape.kind}`);
+    case 'ellipse': {
+      const dx = x - shape.cx, dy = y - shape.cy;
+      const cos = Math.cos(shape.rotation), sin = Math.sin(shape.rotation);
+      return Math.hypot((dx * cos + dy * sin) / shape.rx, (dy * cos - dx * sin) / shape.ry) <= 1;
+    }
   }
 }
 
@@ -217,18 +220,24 @@ describe('dots wider than half the tile', () => {
 
   it('draws a chunk wider than the tile again at every period it reaches', () => {
     const s = 10;
-    const shapes = tileGeometry({ kind: 'chunks', color: 'red', size: s, chunkSize: 20, density: 50 }).shapes
-      .filter((e) => e.kind === 'ellipse');
+    // Translucent, since an opaque chunk covering the tile would be the only shape.
+    const all = tileGeometry({ kind: 'chunks', color: 'rgba(255,0,0,0.5)', size: s, chunkSize: 20, density: 50 }).shapes;
+    const shapes = all.filter((e) => e.kind === 'ellipse');
     const at = new Set(shapes.map((e) => `${e.cx},${e.cy}`));
+    const covering = new Set<string>();
     let farthest = 0;
     for (const e of shapes) {
       const reach = Math.max(e.rx, e.ry);
       for (const o of [-2 * s, -s, s, 2 * s]) {
         const x = e.cx + o;
-        if (x - reach < s && x + reach > 0) expect(at.has(`${x},${e.cy}`)).toBe(true);
+        if (!(x - reach < s && x + reach > 0) || at.has(`${x},${e.cy}`)) continue;
+        // The only copy not drawn as an ellipse is one covering the tile, drawn as its rect.
+        for (const [px, py] of [[0, 0], [s, 0], [0, s], [s, s]]) expect(covers({ ...e, cx: x }, px, py)).toBe(true);
+        covering.add(`${x},${e.cy}`);
       }
       farthest = Math.max(farthest, Math.abs(e.cx - s / 2));
     }
+    expect(all.filter((e) => e.kind === 'rect')).toHaveLength(covering.size);
     // Past one and a half tiles from the middle is a copy two periods out.
     expect(farthest).toBeGreaterThan(1.5 * s);
   });
