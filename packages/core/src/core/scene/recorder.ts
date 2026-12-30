@@ -64,7 +64,7 @@ export interface Recorder {
   edit<T>(label: string, touchesLayout: boolean, fn: () => T): T;
   batch<T>(label: string, fn: () => T, options?: SceneBatchOptions): T;
   untracked<T>(fn: () => T): T;
-  /** Whether an edit made now would join an open `batch`'s entry. */
+  /** Whether an edit made now belongs to an enclosing edit. */
   joins(): boolean;
   /** Whether an outermost `batch` is open and collecting its entry, whatever drives the edit made now. */
   collecting(): boolean;
@@ -361,15 +361,23 @@ export function createRecorder(env: RecorderEnv): Recorder {
       slot.held.push(moves);
       return true;
     }),
-    joins: () => mode.records() && slot.collecting !== null,
+    joins: () => mode.open() && !mode.untracked(),
     collecting: () => slot.collecting !== null,
     pendingOps: () => slot.collecting?.ops ?? [],
-    join: (ops, adapter) => void joinBatch(env, slot.collecting!, ops, adapter),
+    join(ops, adapter) {
+      if (runningOp === 0 && mode.records() && slot.collecting !== null) {
+        joinBatch(env, slot.collecting, ops, adapter);
+        return;
+      }
+      log.atomically(() => applyCapturing(log, ops, adapter, runningOp > 0 ? null : captured), () => false);
+    },
     joinApplied(ops) {
-      if (slot.collecting === null) return false;
+      if (!mode.open() || mode.untracked()) return false;
+      const into = runningOp > 0 ? null : mode.records() ? slot.collecting?.ops : captured;
       for (const op of ops) {
-        if (!(op.replayMemory instanceof OpMemory)) log.logOutside(op);
-        appendAll(slot.collecting.ops, asRecorded(op));
+        const own = op.replayMemory instanceof OpMemory;
+        if (!own && runningOp === 0) log.logOutside(op);
+        if (into) appendAll(into, own ? [op] : asRecorded(op));
       }
       return true;
     },

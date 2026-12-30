@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryStep, SerializedOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
+import { createSetDataOp } from 'core/ops/setData';
 import { createOpRegistry } from 'core/ops/registry';
 import { createScene } from './scene';
 import { asNodeId } from './types';
@@ -323,6 +324,29 @@ describe('Scene.replay', () => {
     expect(() => receiver.replay([...ops, { name: 'app:refuse', args: null }])).toThrow('refused');
     expect(receiver.get(id)?.data.fill).toBe('blue');
     expect(receiver.renderOrder()).toEqual([other, id]);
+  });
+
+  it('joins applyBatch calls to the registered edit already running', () => {
+    const scene = make();
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    scene.history.clear();
+    const set = (from: string, to: string) => scene.applyBatch([
+      createSetDataOp({ id, from: { fill: from }, to: { fill: to } }),
+    ], 'Set fill', { setData: (_id: string, data: Data) => { scene.update(id, { data }); } });
+    scene.registerOp('app:fill', { apply: () => { set('red', 'blue'); }, revert: () => { set('blue', 'red'); } });
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    const edit = { name: 'app:fill', args: null };
+    expect(() => scene.replay([edit, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(scene.get(id)?.data.fill).toBe('red');
+    expect(scene.history.undoDepth()).toBe(0);
+    scene.recordOp({ kind: edit.name, payload: edit.args });
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(scene.get(id)?.data.fill).toBe('red');
+    expect(scene.history.redoDepth()).toBe(1);
+    scene.redo();
+    expect(scene.get(id)?.data.fill).toBe('blue');
+    expect(scene.history.undoDepth()).toBe(1);
   });
 
   it('records a scene subscriber edit after a refused replay', () => {

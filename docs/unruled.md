@@ -12100,3 +12100,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2586): Intersect picks use each part's own filled area and any painted stroke regions. A
   container clip must leave paint in the selection region. A painter without usable ink geometry keeps its outline
   fallback, including a node that paints nothing (`core.canvas.deps_1` D12, D13, D14, D17).
+
+
+## Nested application during a scene edit
+
+- 2026-12-30 (scour fix 2586): Nested application joins the running registered edit or history step. Its writes
+  can be rolled back with that step and create no history entry of their own. Refusing nested application was the
+  alternative (`core.core.scene.recording` D59).
