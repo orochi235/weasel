@@ -3,7 +3,7 @@ import type { PickBroad, PickCandidate, PickQuery } from 'canvas/pickWalk';
 import { findNodeShape, findShapeSilhouette, mayOverflow, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { poseContains, poseContainsRotated } from './poseGeometry';
+import { poseContainsInFrame, poseContainsRotated } from './poseGeometry';
 
 /** The point query `<SceneCanvas>`'s default pick asks: a world point with
  *  `pickTolerancePx` of screen slop, refined to the painter's ink when
@@ -39,7 +39,7 @@ export function scenePointQuery<TPose>(
         const slop = { ...tolerance, px: tolerance.px + (ink?.outsetPx ?? 0), reach: ink?.outset ?? 0 };
         const descriptor = descriptorOf?.(n) ?? d;
         const admitted = derived
-          ? poseContains(derived, px, py, slop, descriptor)
+          ? poseContainsInFrame(derived, px, py, slop, descriptor, pose)
           : poseContainsRotated(pose, px, py, slop, descriptor);
         // Ink past the box, as overflowing text's, is for the silhouette alone to judge.
         if (!admitted) {
