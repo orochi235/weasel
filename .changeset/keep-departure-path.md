@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 Removal reports expose the last shown override path, and departure ghosts keep that shape as they animate.

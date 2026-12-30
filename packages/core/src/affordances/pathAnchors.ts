@@ -132,7 +132,7 @@ export function createPathAnchorAffordances(
     shape: { kind: 'point', x, y, hitRadiusPx: hitRadius },
     hitKind,
     // Read at the press, for the one region it lands on.
-    bind: (): AffordanceBinding => ({ initialScratch: { ...scratch, targetId, ...pathPress(getAnchorState, targetId) } }),
+    bind: (): AffordanceBinding => ({ initialScratch: { ...scratch, ...pathPress(getAnchorState, targetId) } }),
   });
 
   const anchors: Affordance = {

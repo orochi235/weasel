@@ -144,7 +144,7 @@ export function anchorMarkerCommands(
       }
       markersInOrder.push({
         kind: 'path',
-        path: shape ? shape(at, style.anchorSizePx, ...neighbors(screen, isClosed, i)) : squarePath(at.x, at.y, style.anchorSizePx),
+        path: shape ? shape(at, style.anchorSizePx, ...neighbors(screen, closed[s], i)) : squarePath(at.x, at.y, style.anchorSizePx),
         fill: { paint: { kind: 'solid', color: isSelected ? style.anchorFillSelected : style.anchorFill } },
         stroke: { paint: { kind: 'solid', color: style.anchorStroke }, width: 1 },
       });
