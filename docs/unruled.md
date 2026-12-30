@@ -11933,3 +11933,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2562): A 1D or function-constrained curve keeps its existing x direction when editing
   anchors. Descending and ascending lists are both supported. A function-constrained move cannot land on a
   neighboring x even when its configured gap is zero.
+
+## Keyframe focus after a nudge
+
+- 2026-12-30 (scour fix 2562): A reordered key keeps focus when the next key list confirms its identity or accepts
+  the proposed key object. If an owner normalizes or copies the result, the proposed index is used only when the
+  original key is gone, the list length is unchanged, and the owner selects that index. Otherwise focus stays.

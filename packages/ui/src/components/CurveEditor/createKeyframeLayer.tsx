@@ -7,7 +7,8 @@
  * its anchors. Here the keys are exact and the easing approximates between
  * them, so the two do not share curve maths.
  */
-import { useLayoutEffect, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { deepEqual } from '@weasel-js/registry';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { snapRadiusPx as kitSnapRadiusPx } from '../../snap';
@@ -84,54 +85,48 @@ function modelMove(e: KeyboardEvent, ctx: LayerCtx): { dx: number; dy: number } 
 
 const keyPoint = (k: { t: number; value: number }) => ({ x: k.t, y: k.value });
 
-/** Where focus goes once a nudge re-sorts a key: from `keyEl` to the mark at `index`, where the plot draws the key at
- *  `at` as proposed; `drawn` is how the layer's keys were drawn at the nudge. */
 interface FocusTarget {
   keyEl: Element;
+  before: KeyframeLayerState['keys'];
+  original: KeyframeLayerState['keys'][number];
+  proposed: KeyframeLayerState['keys'][number];
   index: number;
-  at: { x: number; y: number };
-  drawn: string;
 }
 
-/** Where the key marks beside `keyEl` are drawn, in order, as one string to compare. */
-function marksDrawn(keyEl: Element): string {
-  const marks = keyEl.parentNode?.querySelectorAll('[data-keyframe-index]') ?? [];
-  return [...marks].map((el) => `${el.getAttribute('x')},${el.getAttribute('y')}`).join(' ');
+const pendingFocus = new WeakMap<Element, FocusTarget>();
+
+function acceptedIndex({ before, original, proposed, index }: FocusTarget, state: KeyframeLayerState): number {
+  const { keys, selectedKey } = state;
+  if (original.id !== undefined) return keys.findIndex((key) => key.id === original.id);
+  const placed = keys.indexOf(proposed);
+  if (placed !== -1) return placed;
+  if (keys.some((key) => deepEqual(key, original))) return -1;
+  return keys.length === before.length && selectedKey === index ? index : -1;
 }
 
-/**
- * Settles `target` against the marks as drawn now, reporting whether it is done with, and only while the old mark
- * still has focus. Focus moves to the mark at its index once the owner has taken the edit: the keys are drawn otherwise
- * than at the nudge and that mark is the selected one, though the owner rounded or clamped where it landed; or, for an
- * owner that keeps its own selection, the mark sits where the nudge put the key. Marks are keyed by index, so an owner
- * that declines the edit draws the keys as they were and focus stays.
- */
-function settleFocus({ keyEl, index, at, drawn }: FocusTarget): boolean {
-  if (keyEl.ownerDocument.activeElement !== keyEl) return true;
-  const el = keyEl.parentNode?.querySelector<SVGElement>(`[data-keyframe-index="${index}"]`);
-  if (!el) return false;
-  const taken = el.getAttribute('aria-current') === 'true' && marksDrawn(keyEl) !== drawn;
-  const cx = Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2;
-  const cy = Number(el.getAttribute('y')) + Number(el.getAttribute('height')) / 2;
-  const placed = Math.abs(cx - at.x) < 1e-6 && Math.abs(cy - at.y) < 1e-6;
-  if (!taken && !placed) return false;
-  el.focus();
-  return true;
-}
-
-/**
- * Where focus goes once the move a nudge committed is drawn. One slot serves every layer: only one mark has focus, and
- * a layer rebuilt by that commit, given a fresh `step` object say, must still settle it.
- */
-let pendingFocus: FocusTarget | null = null;
-
-/** Settles {@link pendingFocus} in the commit that draws a keyframe layer's marks, before any later event can reach the
- *  old mark; drops it once settled or once focus has left. */
-function FocusFollow(): null {
+function FocusFollow({ state, children }: { state: KeyframeLayerState; children: ReactNode }) {
+  const ref = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
-    if (pendingFocus && settleFocus(pendingFocus)) pendingFocus = null;
+    const group = ref.current?.parentElement;
+    if (group) return () => { pendingFocus.delete(group); };
+  }, []);
+  useLayoutEffect(() => {
+    const group = ref.current?.parentElement;
+    const request = group && pendingFocus.get(group);
+    if (!group || !request) return;
+    if (request.keyEl.ownerDocument.activeElement !== request.keyEl) {
+      pendingFocus.delete(group);
+      return;
+    }
+    if (deepEqual(state.keys, request.before)) return;
+    pendingFocus.delete(group);
+    const at = acceptedIndex(request, state);
+    if (at >= 0) group.querySelector<SVGElement>(`[data-keyframe-index="${at}"]`)?.focus();
   });
-  return null;
+  return <g ref={ref} onBlur={() => {
+    const group = ref.current?.parentElement;
+    if (group) pendingFocus.delete(group);
+  }}>{children}</g>;
 }
 
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
@@ -223,7 +218,7 @@ export function buildKeyframeLayer(
   };
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
-    return <>{keyframeMarks(state, ctx, looks)}<FocusFollow /></>;
+    return <FocusFollow state={state}>{keyframeMarks(state, ctx, looks)}</FocusFollow>;
   }
 
   function onPointerDown(
@@ -234,6 +229,8 @@ export function buildKeyframeLayer(
     extra: EmptyDownArgs<KeyframeLayerState>,
   ): LayerGesture<KeyframeLayerState> | void {
     if (!isPrimaryPress(e)) return;
+    const group = (e.target as Element | null)?.closest?.('[data-layer-id]');
+    if (group) pendingFocus.delete(group);
     if (hit.kind === 'handle') {
       const bezier = activeBezier(state);
       const segment = state.selectedSegment;
@@ -276,9 +273,11 @@ export function buildKeyframeLayer(
     const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
     if (!moved) return;
     // Set before the commit, which may draw the move at once.
-    pendingFocus = moved.selectedKey === index
-      ? null
-      : { keyEl, index: moved.selectedKey, at: ctx.toPlot(keyPoint(moved.keys[moved.selectedKey])), drawn: marksDrawn(keyEl) };
+    if (moved.selectedKey !== index) {
+      pendingFocus.set(extra.group, {
+        keyEl, before: state.keys, original: k, index: moved.selectedKey, proposed: moved.keys[moved.selectedKey],
+      });
+    }
     extra.commit({ ...state, ...moved, drag: null });
   }
 
@@ -288,6 +287,7 @@ export function buildKeyframeLayer(
     ctx: LayerCtx,
     extra: KeyDownArgs<KeyframeLayerState>,
   ): void {
+    pendingFocus.delete(extra.group);
     const target = keyTargetIn(e, extra.group);
     if (!target) return;
     const move = modelMove(e, ctx);
