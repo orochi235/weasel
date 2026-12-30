@@ -186,7 +186,9 @@ function upload(gl: WebGL2RenderingContext, storage: GlStorage, data: GpuTexture
     if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     try {
       if (data.bitmapAlpha === (premultiply ? 'premultiplied' : 'straight')) send(data.source);
-      else withFlagHonoringSource(data.source, send);
+      else withFlagHonoringSource(data.source, send,
+        (width, height) => gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, texels, gl.UNSIGNED_BYTE, null),
+        (tile, x, y) => gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, texels, gl.UNSIGNED_BYTE, tile));
     } finally {
       // Put back even on a throw: it would premultiply every later upload too.
       if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
