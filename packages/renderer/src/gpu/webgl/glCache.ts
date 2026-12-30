@@ -36,6 +36,7 @@ export class GlCache {
 
   /** `MAX_TEXTURE_SIZE`, read at the first upload: `undefined` where it is unread, `null` where the context reports
    *  nothing usable. */
+  private attributeLimit: number | undefined;
   private textureLimit: number | null | undefined;
   private anisotropyInfo: { parameter: number; max: number } | null | undefined;
 
@@ -59,8 +60,18 @@ export class GlCache {
     return this.textureLimit;
   }
 
+  resetAttributeConstants(): void {
+    const gl = this.gl;
+    if (this.attributeLimit === undefined) {
+      const limit: unknown = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+      this.attributeLimit = typeof limit === 'number' ? limit : 0;
+    }
+    for (let i = 0; i < this.attributeLimit; i++) gl.vertexAttrib4f(i, 0, 0, 0, 1);
+  }
+
   /** Forget the context's limits, which a restored context may report differently. */
   forgetLimits(): void {
+    this.attributeLimit = undefined;
     this.textureLimit = undefined;
     this.anisotropyInfo = undefined;
   }

@@ -112,6 +112,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.clearStencil(0);
     gl.colorMask(true, true, true, true);
     gl.bindVertexArray(null);
+    this.cache.resetAttributeConstants();
     this.cache.assume({ blend: PREMULTIPLIED, colorMask: true, vao: null });
   }
 
