@@ -8,7 +8,7 @@
  * region also takes a node by the stroke painted along that outline.
  */
 import type { Node, Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPaths, growRect, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { transformPoint, growRect, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
@@ -27,7 +27,7 @@ import {
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depSchema';
-import { findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
+import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
 import { gateSnapshot } from '../sceneLayerPaint';
 import {
@@ -156,7 +156,7 @@ export function regionPickQuery(
   // Null for a node that draws nothing, which has no box to test: `boundsOfPath` would put one at the origin.
   const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
     const g = poseDescriptorForNode(descriptor, node);
-    const box = derived ? boundsOfPaths([derived]) : regionBoundsOf(node, pose, g);
+    const box = derived ? derivedWorldBounds(derived, pose) : regionBoundsOf(node, pose, g);
     const overflow = includeOverflow
       ? findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...sized })
       : null;

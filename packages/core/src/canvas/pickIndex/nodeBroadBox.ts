@@ -11,7 +11,7 @@
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
-import { findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
+import { derivedWorldBounds, findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { regionBoundsOf } from 'core/geometry/regionHit';
@@ -83,7 +83,8 @@ export function nodeBroadBox(
   out[0] = out[1] = Infinity;
   out[2] = out[3] = -Infinity;
   if (derived) {
-    grow(out, boundsOfPath(derived), outset);
+    const box = derivedWorldBounds(derived, pose);
+    if (box) grow(out, box, outsetInWorld(pose, outset));
   } else {
     const own = poseDescriptorForNode(descriptor, node);
     if (descriptor === AUTO_POSE_DESCRIPTOR && own === descriptor && isRectPose(pose) && poseFrameOf(pose) === null) {

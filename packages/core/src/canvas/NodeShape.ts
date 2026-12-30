@@ -13,7 +13,7 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import { boundsOfPath, boundsOfPaths, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
@@ -219,6 +219,11 @@ export function overflowMeeting<TData, TPose>(
 
 const boxesTouch = (a: Bounds, b: Bounds): boolean =>
   a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/** World bounds of a derived path in the frame its painter uses. */
+export function derivedWorldBounds(path: Path, pose: unknown) {
+  return boundsOfPaths([pathThroughPoseFrame(path, pose)]);
+}
 
 /** How far in world ink reaching `outset` past a silhouette in `pose`'s own frame can reach past its box there: no less,
  *  since a frame that stretches carries the ink with it. */
