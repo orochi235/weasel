@@ -1519,3 +1519,5 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 ## Load failures
 
 - **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
