@@ -102,8 +102,8 @@ function beginPointerDrag(
 /** Options for `useDragHandle`. */
 export interface DragHandleOptions {
   /** Makes the ghost that follows the pointer, in place of a copy of the source. The hook mounts it and centers it on
-   *  the pointer: it sets `position: fixed`, `left: 0`, `top: 0`, `margin: 0`, `pointer-events: none`, and `transform`
-   *  on the element's style, and the `inert` and `aria-hidden` attributes. It never hides a drop
+   *  the pointer: it sets `position: fixed`, `left: 0`, `top: 0`, `margin: 0`, `pointer-events: none`, `transform`,
+   *  `transform-origin: center center`, and `translate: none` on the element's style, and the `inert` and `aria-hidden` attributes. It never hides a drop
    *  zone, whatever `pointer-events` its descendants set. */
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
 }

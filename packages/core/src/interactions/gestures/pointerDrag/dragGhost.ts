@@ -31,11 +31,10 @@ export function defaultGhost(source: HTMLElement, payload: DragPayload, seat: Fi
   clone.style.width = `${edges.width / Math.abs(seat.scale.x)}px`;
   clone.style.height = `${edges.height / Math.abs(seat.scale.y)}px`;
   // The source's own are in the size already, and would move the copy off the pointer.
-  Object.assign(clone.style, { rotate: 'none', scale: 'none', translate: 'none', zoom: '1' });
+  Object.assign(clone.style, { rotate: 'none', scale: 'none', zoom: '1' });
   clone.style.opacity = '0.85';
   clone.style.zIndex = 'var(--wzl-z-drag, 10000)';
   clone.style.transition = 'none';
-  clone.style.transformOrigin = 'center center';
   clone.style.fontFamily = (doc.defaultView ?? window).getComputedStyle(source).fontFamily;
   if (payload.ids.length > 1) {
     const badge = doc.createElement('div');
@@ -59,7 +58,9 @@ export function defaultGhost(source: HTMLElement, payload: DragPayload, seat: Fi
  *  origin that takes no focus or place in the accessibility tree. `inert` also keeps hit-testing off descendants that
  *  set `pointer-events` back, so the drop zone under them is found. */
 export function mountGhost(ghost: HTMLElement, host: HTMLElement): void {
-  Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none' });
+  Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none',
+    transformOrigin: 'center center', translate: 'none',
+  });
   ghost.setAttribute('inert', '');
   ghost.setAttribute('aria-hidden', 'true');
   host.appendChild(ghost);

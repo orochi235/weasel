@@ -83,3 +83,14 @@ it.each<[string, CSSProperties, CSSProperties, number, number]>([
   expect(parseFloat(ghost.style.height)).toBeCloseTo(height, 1);
   expectCentered(ghost, 120, 90);
 });
+
+it('centers a custom ghost with its own transform origin and translation', () => {
+  const ghost = drag({}, { ghost: () => {
+    const el = plainDiv();
+    Object.assign(el.style, {
+      width: '100px', height: '100px', transformOrigin: 'left top', translate: '20px 10px',
+    });
+    return el;
+  } });
+  expectCentered(ghost, 120, 90);
+});
