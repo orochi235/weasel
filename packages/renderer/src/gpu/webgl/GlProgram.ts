@@ -262,8 +262,7 @@ export class GlProgram implements GpuProgram {
   location(name: string): WebGLUniformLocation | undefined {
     this.settle();
     if (!this.locations.authorized(name)) return undefined;
-    const location = this.locations.find(this.host.gl, this.handle, name);
-    return location ?? (name.endsWith('[0]') ? this.locations.find(this.host.gl, this.handle, name.slice(0, -3)) : undefined);
+    return this.locations.find(this.host.gl, this.handle, name);
   }
 
   private at(name: string): WebGLUniformLocation | undefined {
