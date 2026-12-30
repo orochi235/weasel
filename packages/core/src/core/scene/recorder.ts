@@ -87,10 +87,7 @@ export interface Recorder {
   savepoint(): () => void;
   /** Run `step`, and answer with the kit ops applied during it. */
   capturing<T>(step: () => T): { result: T; ops: Op[] };
-  /** Run `fn` as a history engine's step: the ops it applies may re-enter
-   *  scene mutation methods, which apply but do not record. The caller
-   *  notifies once after. */
-  engineDriven<T>(fn: () => T): T;
+
 }
 
 /** Hand a bare call's op to the open journal, else the engine, which applies it itself: that is
@@ -378,6 +375,5 @@ export function createRecorder(env: RecorderEnv): Recorder {
         captured = enclosing;
       }
     },
-    engineDriven: (fn) => mode.during('engine', () => notifier.muted(fn)),
   };
 }

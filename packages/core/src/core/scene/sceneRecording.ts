@@ -222,20 +222,15 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     writePose: env.writePose,
     labeled: poseWrites.labeled, label: poseWrites.label, unlabel: poseWrites.unlabel,
   });
-  const { record, engineDriven } = recorder;
+  const { record } = recorder;
 
-  /** Run `step` as an engine's, all or nothing: the rollback of one that throws runs inside the step's 'engine' mode
-   *  and notifier hold too, so a revert that writes through scene methods records nothing, and a removed node's view
-   *  state is forgotten only once the rollback has decided whether it stays gone. */
-  const engineStep = (step: () => void): void => gate.bracket(() => engineDriven(() => atomically(step, () => true)));
+  const atomicEngineStep = (step: () => void): void => mode.during('engine', () => atomically(step, () => true));
+  const engineStep = (step: () => void): void => notifier.muted(() => gate.bracket(() => atomicEngineStep(step)));
 
-  /** Run an engine step that replays recorded ops — undo, redo, goto, a
-   *  journal stepping. The engine inverts whole ops when one throws; this
-   *  also reverts the scene writes of the op that threw partway. Another
-   *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
+  /** Replay with the notification hold outside the replay, lock, and recording scopes. */
   function replay(step: () => void, fresh = false): void {
-    // Its listeners hear once its pose writes are no longer reported as the replay's.
-    gate.bracket(() => poseWrites.replaying(() => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
+    notifier.muted(() => gate.bracket(() => poseWrites.replaying(() => atomicEngineStep(() =>
+      lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step)))))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };

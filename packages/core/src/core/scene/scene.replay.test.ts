@@ -256,6 +256,24 @@ describe('Scene.replay', () => {
     expect(b.canUndo()).toBe(true);
   });
 
+  it('records a scene subscriber edit after a refused replay', () => {
+    const scene = make();
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    scene.history.clear();
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    const off = scene.subscribe(() => {
+      off();
+      scene.setPose(id, box(7));
+    });
+    expect(() => scene.replay([
+      { name: 'kit:setPose', args: { id, from: box(0), to: box(3) } },
+      { name: 'app:refuse', args: null },
+    ])).toThrow('refused');
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(scene.get(id)?.pose).toEqual(box(0));
+  });
+
   it.each(['app:title', 'revert:app:title'])('restores the receiver title after a refused %s', (name) => {
     const scene = make();
     let title = 'Reviewed';
