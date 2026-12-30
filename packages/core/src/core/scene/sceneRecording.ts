@@ -143,7 +143,10 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     // Only a replay is logged: a first apply is recorded by the entry it
     // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
     // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
-    preimage: (kind, payload, forward) => (!mode.records() && log.open() ? env.preimage(kind, payload, forward) : undefined),
+    preimage(kind, payload, forward, handler) {
+      if (mode.records() || !log.open()) return undefined;
+      return handler.preimage ? handler.preimage(payload, forward) : env.preimage(kind, payload, forward);
+    },
     applied: (op, reverted, restore) => { if (!mode.records()) logApplied(op, reverted, restore); },
   });
 

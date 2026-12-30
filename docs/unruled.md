@@ -792,8 +792,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   to the other half of its payload: a field, a node's parent and index, a layer, a layer record, a document value, and
   the receiver's own copies of the nodes a removal took. Each op has one owner taking it back, the applied log for the
   scene's own kinds. A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
-  still writes last. A consumer's registered kind is taken back by its own `revert` over its payload, which the scene
-  cannot read a preimage for (`core.core.scene.recording` D33, D40).
+  still writes last. A consumer's registered kind may supply a live rollback payload through `preimage`. With no
+  preimage it uses the original payload (`core.core.scene.recording` D33, D40, D61).
 
 ## Audit scour fix 1917 (2026-12-26): history replay
 

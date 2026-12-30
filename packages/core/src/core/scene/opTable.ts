@@ -19,7 +19,7 @@ export interface OpTableEnv {
   memory: OpMemoryEnv;
   /** What an op built by {@link OpTable.op} is about to replace, read before it runs `forward`: the payload to take
    *  it back with, or `undefined` for its own. */
-  preimage(kind: string, payload: unknown, forward: boolean): unknown;
+  preimage(kind: string, payload: unknown, forward: boolean, handler: RegisteredOp<unknown>): unknown;
   /** Called after an op built by {@link OpTable.op} has applied, with the
    *  direction it ran in and what {@link preimage} read before it ran. */
   applied(memory: OpMemory, reverted: boolean, restore: unknown): void;
@@ -99,7 +99,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
     const { kind, payload } = memory;
     const handler = requireHandler(kind);
     if (env.skips(memory, forward)) return 'noop';
-    const restore = env.preimage(kind, payload, forward);
+    const restore = env.preimage(kind, payload, forward, handler);
     memory.running(forward);
     env.touching(kind, payload);
     if (forward) handler.apply(payload);

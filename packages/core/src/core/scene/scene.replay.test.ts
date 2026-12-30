@@ -256,6 +256,22 @@ describe('Scene.replay', () => {
     expect(b.canUndo()).toBe(true);
   });
 
+  it.each(['app:title', 'revert:app:title'])('restores the receiver title after a refused %s', (name) => {
+    const scene = make();
+    let title = 'Reviewed';
+    scene.registerOp<{ from: string; to: string }>('app:title', {
+      apply: ({ to }) => { title = to; },
+      revert: ({ from }) => { title = from; },
+      preimage: (payload, forward) => forward ? { ...payload, from: title } : { ...payload, to: title },
+    });
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([
+      { name, args: { from: 'Draft', to: 'Published' } },
+      { name: 'app:refuse', args: null },
+    ])).toThrow('refused');
+    expect(title).toBe('Reviewed');
+  });
+
   it("takes a refused peer undo back to what the receiver held, not to the payload's other half", () => {
     const b = make();
     const a = b.add({ kind: 'mark', layer: 'main', pose: box(7), data: { fill: 'reviewed' }, id: asNodeId('a') });
