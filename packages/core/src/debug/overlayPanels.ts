@@ -142,7 +142,7 @@ function layerRows(layers: DebugSnapshot['layers'], width: number, measure: Meas
   return layers.flatMap(({ id, index, space }) => {
     const prefix = `[${index}]`;
     if (measure(prefix) > width) return [];
-    const label = fitLabel(id, width - measure(prefix + ' '), measure);
+    const label = fitLabel(id, width, (text) => measure(`${prefix} ${text}`));
     const short = label ? `${prefix} ${label}` : prefix;
     const full = `${prefix} ${id} (${space})`;
     return [textRow(measure(full) <= width ? full : short, measure)];
