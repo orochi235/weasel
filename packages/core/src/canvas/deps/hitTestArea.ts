@@ -153,6 +153,7 @@ function pathOfRegion(r: SelectRegion): Path {
     kind: 'polygon',
     commands: Uint8Array.from([...r.verts.map((_, i) => i === 0 ? PATH_M : PATH_L), PATH_Z]),
     coords: Float32Array.from(r.coords),
+    fillRule: 'evenodd',
   };
 }
 

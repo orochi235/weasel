@@ -69,7 +69,7 @@ describe('hitTestRect — a derived node', () => {
     scene.batch('Populate', () => {
       for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'default', pose: box(1000 + i, 1000), data: {} });
     });
-    const area = { x: -8, y: 100, width: 4, height: 4 };
+    const area = { x: -12, y: 100, width: 5, height: 4 };
     expect(hitTestRect(scene, area)).toContain('edge');
     expect(hitTestRect(scene, area)).toContain('edge');
   });
