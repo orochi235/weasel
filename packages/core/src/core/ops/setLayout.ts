@@ -25,6 +25,7 @@ interface SetLayoutAdapter<TPose> {
 export interface LaidOutPose {
   id: string;
   pose: unknown;
+  parent?: string | null;
 }
 
 /** Arguments to {@link createSetLayoutOp}: swap container `id`'s layout
@@ -90,7 +91,10 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       // batch it settles after the op returns and the scene records it, so
       // nothing reads as moved here.
       const ids = arrangeable(a, id);
-      const before = ids.map((nid) => ({ id: nid, pose: a.getNode!(nid)?.pose }));
+      const before = ids.map((nid) => {
+        const node = a.getNode!(nid);
+        return { id: nid, pose: node?.pose, parent: node?.parent };
+      });
       const setPose = a.setLayoutPose ?? a.setPose;
       const holder = a.getNode?.(id);
       const replaced = holder ? (holder.layout ?? null) as LayoutRef<TPose> : prior;
@@ -101,6 +105,7 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
         for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;
+          if (r.parent !== undefined && node?.parent !== undefined && r.parent !== node.parent) continue;
           const was = node?.pose;
           setPose.call(a, r.id, r.pose);
           if (node) onRollback(() => setPose.call(a, r.id, was));
@@ -109,7 +114,7 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       const moved = before.filter((b) => b.pose !== undefined && !sameValue(a.getNode!(b.id)?.pose, b.pose));
       if (moved.length > 0) {
         argsForSerial.moved = moved;
-        argsForSerial.laidOut = moved.map((m) => ({ id: m.id, pose: a.getNode!(m.id)?.pose }));
+        argsForSerial.laidOut = moved.map((m) => ({ id: m.id, pose: a.getNode!(m.id)?.pose, parent: m.parent }));
       } else {
         delete argsForSerial.moved;
         delete argsForSerial.laidOut;

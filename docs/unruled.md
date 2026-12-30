@@ -12344,3 +12344,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   surfaces. If a page paint left a worker frame owed, a read waits for the workers' in-flight frames, then paints
   the whole stack before copying any canvas or requesting a worker read. If the stack cannot paint, the read
   returns null.
+## Replaying relayer and layout changes
+
+- 2026-12-30 (scour fix 2578): a relayer restores layers only within its live subtree, and layout replay restores a local
+  pose only in its recorded parent frame. Restoring by node ID alone could overwrite an independent reparent
+  (core.core.ops_2 D34, D39).

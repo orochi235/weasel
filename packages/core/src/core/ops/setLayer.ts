@@ -70,6 +70,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
       const under = layersUnder(a, id, a.getNode?.(id)?.layer);
       if (under.length > 0) self.held = under;
       else delete self.held;
+      const liveDescendants = new Set(layersUnder(a, id, undefined).map((d) => d.id));
       let restored = false;
       writeWithRollback((onRollback) => {
         a.setLayer(id, to);
@@ -80,6 +81,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
         for (const d of restore ?? []) {
           const node = a.getNode?.(d.id);
           if (a.getNode && (!node || node.layer === d.layer)) continue;
+          if (a.getChildren && a.getNode && !liveDescendants.has(d.id)) continue;
           a.setLayer(d.id, d.layer);
           restored = true;
         }
