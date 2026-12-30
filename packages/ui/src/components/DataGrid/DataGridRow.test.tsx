@@ -316,3 +316,16 @@ it('leaves clicks on shadow controls to the controls while plain shadow content 
   expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
   expect(onExpandedChange).toHaveBeenCalledWith(new Set(['a']));
 });
+
+it.each<{ content: ReactNode }>([{ content: [] }, { content: [null, false] }, { content: <></> }])(
+  'shows no detail row for empty React content $content', ({ content }) => {
+    for (const explicit of [false, true]) {
+      const { container, unmount } = render(
+        <DataGrid rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
+          defaultExpandedIds={['a']} renderDetail={() => content} rowExpandable={explicit ? () => true : undefined} />,
+      );
+      expect(container.querySelector('[data-detail-of]')).toBeNull();
+      expect(screen.queryAllByRole('button', { name: 'Show details' })).toHaveLength(explicit ? ROWS.length : 0);
+      unmount();
+    }
+});

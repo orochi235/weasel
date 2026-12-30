@@ -76,7 +76,7 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   /**
    * Content for a full-width detail row under `row`, shown while the row is
    * expanded. Setting it adds a leading disclosure column. Return `null`,
-   * `undefined`, `false`, or `''` for no detail row.
+   * `undefined`, a boolean, an empty string, or an array or fragment with no content for no detail row.
    */
   renderDetail?: (row: Row) => ReactNode;
   /** Which rows offer the disclosure. Default: every row `renderDetail` draws something for, which then renders

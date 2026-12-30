@@ -1,5 +1,6 @@
 import { type MouseEvent, type ReactNode } from 'react';
 import { CONTROL_SELECTOR, isElement } from '@weasel-js/gestures';
+import { drawsNothing } from '../../drawsNothing';
 import type { ReorderDragHandlers } from '../../useReorderDragList';
 import { Disclosure } from '../Disclosure';
 import type { ControlHold } from '../Disabled/controlHold';
@@ -67,8 +68,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const isDragging = drag?.state.draggedIds?.includes(row.id) ?? false;
   const side = drag ? props.drop : undefined;
   const content = detail && (detail.expandable === undefined || (detail.expandable && detail.expanded)) ? detail.render(row) : null;
-  // What React draws as nothing, so `cond && <X/>` opens no empty row.
-  const draws = content != null && typeof content !== 'boolean' && content !== '';
+  const draws = !drawsNothing(content);
   const expandable = detail?.expandable ?? draws;
   // The disclosure reports what is drawn, even while an open request is waiting for content.
   const hasDetail = expandable && !!detail?.expanded && draws;
