@@ -223,3 +223,28 @@ describe('watchThemeOf', () => {
     host.remove();
   });
 });
+
+it('watches ancestors and stylesheets in the element’s document', async () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const doc = frame.contentDocument!;
+  const wrapper = doc.createElement('div');
+  const canvas = doc.createElement('canvas');
+  const sheet = doc.createElement('style');
+  wrapper.append(canvas);
+  doc.body.append(wrapper);
+  doc.head.append(sheet);
+  const changed = vi.fn();
+  const stop = watchThemeOf(() => canvas, changed);
+  try {
+    wrapper.className = 'dark';
+    await Promise.resolve();
+    expect(changed).toHaveBeenCalledTimes(1);
+    sheet.textContent = '.dark { --wzl-accent: red }';
+    await Promise.resolve();
+    expect(changed).toHaveBeenCalledTimes(2);
+  } finally {
+    stop();
+    frame.remove();
+  }
+});
