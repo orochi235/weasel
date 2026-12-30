@@ -21,7 +21,7 @@ interface DataGridGhostProps {
  * left empty.
  */
 export function DataGridGhost({ ghost, from, rows, layout }: DataGridGhostProps) {
-  const widths = useHeaderWidths(from, layout);
+  const { widths, width } = useTableWidths(from, layout);
   const body = useRef<HTMLTableSectionElement>(null);
   const liveRows = useLatest(rows);
   const dragged = ghost.ids.join('\n');
@@ -29,7 +29,7 @@ export function DataGridGhost({ ghost, from, rows, layout }: DataGridGhostProps)
     body.current?.replaceChildren(...liveRows.current().map(ghostRow));
   }, [liveRows, dragged, layout]);
   return (
-    <DragGhost at={ghost} from={from}>
+    <DragGhost at={{ ...ghost, width }} from={from}>
       <table className={`${s.table} ${s.ghostTable}`}>
         <colgroup>
           {/* Each width is measured off the live grid, known only at runtime. */}
@@ -59,16 +59,22 @@ function headerCells(table: HTMLTableElement): HTMLTableCellElement[] {
   return Array.from(table.tHead?.rows[0]?.cells ?? []);
 }
 
-/** The widths of `table`'s header cells, read again whenever one of them resizes or `layout` changes. */
-function useHeaderWidths(table: HTMLTableElement, layout: string): number[] {
-  const [widths, setWidths] = useState(() => headerCells(table).map((c) => c.offsetWidth));
+function measureTable(table: HTMLTableElement) {
+  return {
+    widths: headerCells(table).map((cell) => cell.offsetWidth),
+    width: table.getBoundingClientRect().width,
+  };
+}
+
+function useTableWidths(table: HTMLTableElement, layout: string) {
+  const [size, setSize] = useState(() => measureTable(table));
   useLayoutEffect(() => {
-    const read = () => setWidths((was) => {
-      const now = headerCells(table).map((c) => c.offsetWidth);
-      return sameList(was, now) ? was : now;
-    });
+    const read = () => {
+      const next = measureTable(table);
+      setSize((prev) => prev.width === next.width && sameList(prev.widths, next.widths) ? prev : next);
+    };
     read();
-    return watchResize(headerCells(table), read, { box: 'border-box' });
+    return watchResize([table, ...headerCells(table)], read, { box: 'border-box' });
   }, [table, layout]);
-  return widths;
+  return size;
 }
