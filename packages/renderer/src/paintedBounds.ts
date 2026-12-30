@@ -93,17 +93,14 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, look
  */
 function shaderBox(cmd: ShaderDrawCommand, lookup: ProgramLookup): ScreenBox | null {
   const src = lookup(cmd.program.id);
-  if (!src || !glslBounded(src.glsl) || !wgslBounded(src.wgsl)) return null;
+  if (!src || programHasOwnVertex(src) || programReadsRawPosition(src)) return null;
   const { x, y, width: w, height: h } = cmd.bounds;
   return { minX: Math.min(x, x + w), minY: Math.min(y, y + h), maxX: Math.max(x, x + w), maxY: Math.max(y, y + h) };
 }
 
-function glslBounded(glsl: ShaderSource | undefined): boolean {
-  return !glsl || (glsl.vert === undefined && !glslRawFragPosition(glsl, false));
-}
-
-function wgslBounded(wgsl: ShaderSource | undefined): boolean {
-  return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl, false));
+export function programHasOwnVertex(src: ProgramSource): boolean {
+  return src.glsl?.vert !== undefined || src.wgsl?.vert !== undefined
+    || (src.wgsl !== undefined && declaresEntryPoints(src.wgsl.frag));
 }
 
 /** An unrecognized read must stay in the original buffer's coordinate system. */

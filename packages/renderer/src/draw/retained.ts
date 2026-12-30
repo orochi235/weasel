@@ -5,6 +5,7 @@ import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
 import type { RetainedClip, RetainedKey } from '../retain/retainedKey';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import { boxTree, cullToTile } from '../retain/tileCull';
+import { holdsSurfaceVertex } from '../retain/surfaceVertex';
 import { movesWithView } from '../retain/movesWithView';
 import { latestTextRefillIn } from '../textBounds';
 import { holdsRawFragShader } from '../paintedBounds';
@@ -60,7 +61,9 @@ export function drawRetainedGroup(
   if (!store || !width || !height) return false;
   const inScratch = drawingRetained(ctx).depth > 0;
   // A shader reading raw gl_FragCoord would restart its pattern at each tile of the surface.
-  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) || holdsRawFragShader(cmd.children, ctx.drawnProgramSource, ctx.drawnProgramEpoch)) {
+  if (inScratch || isOwnComposite(cmd.composite) || readsBackdrop(cmd.children) ||
+    holdsRawFragShader(cmd.children, ctx.drawnProgramSource, ctx.drawnProgramEpoch) ||
+    holdsSurfaceVertex(cmd.children, ownsSurface, ctx.drawnProgramSource, ctx.drawnProgramEpoch)) {
     store.decline();
     return false;
   }
