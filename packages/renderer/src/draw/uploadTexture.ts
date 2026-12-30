@@ -17,8 +17,9 @@ export function uploadRegistered(
 ): boolean {
   const uploaded = ctx.textureCache.uploadRegistered(id, source, wrap, size);
   const displayed = uploaded ? ctx.textureCache.sourceUnder(id) : undefined;
-  const shown = source === displayed ? ctx.textureCache.shownUnder(id) : undefined;
-  ctx.retainedSources?.addRegistered(id, source, shown, displayed, size);
+  if (ctx.retainedSources) {
+    ctx.retainedSources.addRegistered(id, source, ctx.textureCache.shownUnder(id), displayed, size);
+  }
   return uploaded;
 }
 

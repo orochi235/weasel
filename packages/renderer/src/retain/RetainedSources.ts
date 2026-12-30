@@ -33,14 +33,15 @@ export class RetainedSources {
 
   /** Whether drawing them now would leave other pixels: a bitmap closed or collected draws nothing, and an image
    *  element may have loaded another picture. The texture registry reports a registered source's going. */
-  stale(): boolean {
+  stale(shownUnder?: (id: string) => string | undefined): boolean {
     for (const ref of this.bitmaps.keys()) {
       const bitmap = ref.deref() as ImageBitmap | undefined;
       if (bitmap === undefined || closed(bitmap)) return true;
     }
-    for (const { ref, shown } of this.registered.values()) {
+    for (const [id, { ref, shown }] of this.registered) {
       const source = ref.deref() as ImageTexSource | undefined;
-      if (source !== undefined && showsOther(source, shown)) return true;
+      if (source !== undefined && 'naturalWidth' in source
+        && (showsOther(source, shown) || (shownUnder && shownUnder(id) !== shown))) return true;
     }
     return false;
   }

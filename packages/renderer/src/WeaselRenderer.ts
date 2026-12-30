@@ -77,7 +77,8 @@ export class WeaselRenderer {
     try {
       this.effectTargets = new EffectTargets(this.gpu);
       this.programs = new CustomPrograms(this.gpu);
-      this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
+      this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET,
+        (id) => this.res.textureCache.shownUnder(id));
       this.tileTextures = new TileTextures(this.gpu);
       this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
         () => {

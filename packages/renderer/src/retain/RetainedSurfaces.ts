@@ -110,7 +110,7 @@ export class RetainedSurfaces {
   redrawn = 0;
   declined = 0;
 
-  constructor(gpu: GpuDevice, budget: number) {
+  constructor(gpu: GpuDevice, budget: number, private readonly shownUnder?: (id: string) => string | undefined) {
     this.gpu = gpu;
     this.budget = budget;
     const samples = gpu.limits.samples;
@@ -165,7 +165,7 @@ export class RetainedSurfaces {
     const buffer = { x: 0, y: 0, width, height };
     const surface = this.surfaces.get(id);
     if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)
-      || surface.sources.stale()) {
+      || surface.sources.stale(this.shownUnder)) {
       return { kind: 'redraw', window: buffer };
     }
     const at = [key.transform[6], key.transform[7]] as const;
