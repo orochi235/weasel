@@ -73,6 +73,7 @@ export const RULES = [
   ['packages/text-dom/src', 'Text'],
   // Reached through core's type re-exports of the sibling types its signatures name.
   ['packages/prefs-kernel/src', 'Extension points'],
+  ['packages/prefs-schema/src', 'Extension points'],
   ['packages/animator/src', 'Rendering'],
   ['packages/modes/src', 'Tools & gestures'],
   ['packages/select/src', 'Selection & actions'],
