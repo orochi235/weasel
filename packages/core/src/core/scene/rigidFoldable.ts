@@ -1,3 +1,4 @@
+import { RIGID_POSE_COMPOSITION } from './composePose';
 import { frameSpecOf, specsById, type PlacedSpec } from './worldSave';
 
 const isNumber = (v: unknown): boolean => typeof v === 'number' && !Number.isNaN(v);
@@ -15,7 +16,7 @@ const isRect = (p: unknown): boolean => {
  * throws instead, saying to pass the composition.
  */
 export function foldable<T extends PlacedSpec<unknown>>(specs: T[], composition: unknown): T[] {
-  if (composition) return specs;
+  if (composition !== undefined && composition !== RIGID_POSE_COMPOSITION) return specs;
   const byId = specsById(specs);
   for (const s of specs) {
     const frame = frameSpecOf(s, byId);

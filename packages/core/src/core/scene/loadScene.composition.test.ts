@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
+import { RIGID_POSE_COMPOSITION } from './composePose';
 import { UNION_OF_CHILDREN } from './kitRegistry';
 import { createScene, loadScene, type LoadSceneOptions } from './scene';
 import type { NodeId, RectPose } from './types';
@@ -23,6 +24,11 @@ function saved(nested: boolean) {
 describe('loadScene without a composition', () => {
   it('refuses a nested pose the default composition cannot fold, and says to pass one', () => {
     expect(() => loadScene(saved(true))).toThrow(/node "c".*not a rect.*composition/s);
+  });
+
+  it('refuses the same nested pose with the rigid composition selected explicitly', () => {
+    expect(() => loadScene(saved(true) as never, { composition: RIGID_POSE_COMPOSITION }))
+      .toThrow(/node "c".*not a rect.*composition/s);
   });
 
   it('is refused by loadState into a scene on the default composition, which is left as it was', () => {
