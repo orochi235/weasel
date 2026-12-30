@@ -1,4 +1,5 @@
 import '@weasel-js/theme/tokens.css';
+
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
@@ -231,21 +232,80 @@ test('the original key keeps its spoken name when the bank abbreviates its legen
   return expect(findByRole('img', { name: 'Up Arrow' })).resolves.toHaveTextContent('I');
 });
 
-test('the browser resolves absolute and variable font sizes in a themed root', () => {
+test.each([
+  ['medium', 'medium'],
+  ['var(--test-key-size, small)', 'small'],
+])('the browser resolves font-size %s in a themed root', (fontSize, referenceSize) => {
   const root = document.documentElement;
   const previous = root.style.fontSize;
   root.style.fontSize = '24px';
   try {
     const { container } = render(
       <div style={{ fontSize: 30 }}>
-        <span style={{ fontSize: 'medium' }} /><KeyCap label="M" style={{ fontSize: 'medium' }} />
-        <span style={{ fontSize: 'small' }} /><KeyCap label="S" style={{ fontSize: 'var(--test-key-size, small)' }} />
+        <span style={{ fontSize: referenceSize }} /><KeyCap label="K" style={{ fontSize }} />
       </div>,
     );
-    for (const key of container.querySelectorAll('kbd')) {
-      expect(fontPx(key)).toBe(fontPx(key.previousElementSibling!));
-    }
+    const key = container.querySelector('kbd')!;
+    expect(fontPx(key)).toBe(fontPx(key.previousElementSibling!));
   } finally {
     root.style.fontSize = previous;
+  }
+});
+
+test.each([
+  ['small caps', 'Home', { fontVariantCaps: 'small-caps' }],
+  ['uppercase', 'Home', { textTransform: 'uppercase' }],
+  ['word spacing', 'Page Up', { wordSpacing: '12px' }],
+] as const)('fits text with %s using its rendered width', async (_, label, typography) => {
+  const style = { fontFamily: 'Arial', fontSize: 20, height: 60, ...typography };
+  const tree = (width: number) => <KeyBank minScale={0.1}><KeyCap label={label} style={{ ...style, width }} /></KeyBank>;
+  const { container, rerender } = render(tree(300));
+  const drawnWidth = () => {
+    const key = container.querySelector('kbd')!;
+    const text = document.createTreeWalker(key, NodeFilter.SHOW_TEXT).nextNode()!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getBoundingClientRect().width;
+  };
+  const natural = drawnWidth();
+  const width = Math.floor(natural * 0.89);
+  rerender(tree(width + 2));
+  await vi.waitFor(() => expect(scaleOf(container)).toBeCloseTo(width / natural, 1));
+  expect(drawnWidth()).toBeLessThanOrEqual(width + 0.1);
+});
+
+test('a line-height-only change refits a mounted fixed key', async () => {
+  const tree = (lineHeight: number) => (
+    <KeyBank minScale={0.1}><KeyCap label="A" style={{ width: 44, height: 22, fontSize: 13, lineHeight }} /></KeyBank>
+  );
+  const { container, rerender } = render(tree(1));
+  expect(scaleOf(container)).toBe(1);
+  rerender(tree(2));
+  await vi.waitFor(() => expect(scaleOf(container)).toBeCloseTo(19 / 26, 2));
+});
+
+test('fits the face selected by font stretch', async () => {
+  const family = 'Keycap width test';
+  const condensed = new URL('../../../../theme/fonts/oswald-latin-variable.woff2', import.meta.url);
+  const wide = new URL('../../../../theme/fonts/noto-sans-mono-extracondensed.woff2', import.meta.url);
+  const faces = [
+    new FontFace(family, `url(${condensed})`, { stretch: 'normal' }),
+    new FontFace(family, `url(${wide})`, { stretch: 'expanded' }),
+  ];
+  try {
+    for (const face of faces) document.fonts.add(await face.load());
+    const label = 'iiiiiiiiii';
+    const tree = (fontStretch: 'normal' | 'expanded') => (
+      <KeyBank minScale={0.1}>
+        <KeyCap label={label} style={{ width: 85, height: 60, fontSize: 24, fontFamily: family, fontStretch }} />
+      </KeyBank>
+    );
+    const { container, rerender } = render(tree('normal'));
+    expect(scaleOf(container)).toBe(1);
+    rerender(tree('expanded'));
+    await vi.waitFor(() => expect(scaleOf(container)).toBeLessThan(0.95));
+    expect(legendOf(container.querySelector('kbd')!).getBoundingClientRect().width).toBeLessThanOrEqual(83.5);
+  } finally {
+    for (const face of faces) document.fonts.delete(face);
   }
 });

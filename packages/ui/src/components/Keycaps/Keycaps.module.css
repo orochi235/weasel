@@ -133,22 +133,24 @@
   font-size: var(--key-font-size);
   font-weight: var(--wzl-font-weight-bold);
   line-height: 1;
-  /* A single-line legend stays on one line, as the bank's fit measured it; a two-line one opts back in below. */
   white-space: nowrap;
 }
 
-/* A two-line legend, as keycaps print Pg / Up: centered, tight enough for both
-   lines to fit a short key. Bottom-aligned so its first line's baseline cannot
-   make a line box taller than the key. */
 .key[data-wrapped] {
-  white-space: pre;
-  text-align: center;
-  line-height: var(--key-wrap-line-height);
   vertical-align: bottom;
 }
 
 .legend {
   zoom: var(--key-legend-scale, 1);
+}
+
+.wrappedLegend {
+  white-space: pre;
+  text-align: center;
+}
+
+.key:not([data-line-height]) .wrappedLegend {
+  line-height: var(--key-wrap-line-height);
 }
 
 /* A symbol legend drawn as an icon, a little larger than the letters beside it
@@ -169,20 +171,23 @@
   white-space: nowrap;
 }
 
-/* The key's legend at its unshrunk size, unseen, for a KeyBank to watch: its box changes with the type the key
-   inherits and not with the bank's scale. Generated content stays out of copied text, and scaling the box to nothing
-   leaves no overflow to scroll to while its own size stays observable. */
+/* Generated content keeps the unscaled forms out of copied text. The clip keeps them out of scroll bounds. */
 .typeProbe {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: clip;
   visibility: hidden;
-  line-height: 1;
-  white-space: pre;
-  transform: scale(0);
+  user-select: none;
 }
 
-.typeProbe::before {
+.typeForm {
+  display: block;
+  width: max-content;
+}
+
+.typeForm::before {
   content: attr(data-legend);
 }
 

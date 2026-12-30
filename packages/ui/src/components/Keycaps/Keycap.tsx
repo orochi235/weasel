@@ -80,7 +80,7 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
   const probe = useRef<HTMLSpanElement>(null);
   const kind = inferKeycapKind(label, modifier);
   const sized = style?.width !== undefined;
-  const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
+  const look = JSON.stringify([kind, font, className, style, inverted, variant]);
   const fit = useLegendFit(ref, probe, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
   const resolvedStyle = {
     ...style,
@@ -90,6 +90,8 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
   const keyName = name ?? getOwn(LEGEND_NAMES, label) ?? getOwn(LEGEND_NAMES, fit.label)
     ?? (fit.label !== label ? label : undefined);
   const spoken = inverted ? `${keyName ?? label}, optional` : keyName;
+  const textName = spoken !== fit.label ? spoken : undefined;
+  const legendClass = fit.wrapped ? `${s.legend} ${s.wrappedLegend}` : s.legend;
   return (
     <kbd
       ref={ref}
@@ -101,19 +103,26 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
       data-variant={variant === 'default' ? undefined : variant}
       data-inverted={inverted || undefined}
       data-wrapped={fit.wrapped || undefined}
+      data-line-height={style?.lineHeight != null || undefined}
       style={resolvedStyle}
     >
       {fit.icon ? (
-        <span className={s.legend}>
+        <span className={legendClass}>
           <Icon name={fit.icon} className={s.legendIcon} aria-label={spoken} />
           <span className={s.legendText} aria-hidden={spoken ? true : undefined}>{fit.label}</span>
         </span>
       ) : (
-        <span className={s.legend} role={spoken && spoken !== fit.label ? 'img' : undefined} aria-label={spoken && spoken !== fit.label ? spoken : undefined}>
+        <span className={legendClass} role={textName ? 'img' : undefined} aria-label={textName}>
           {fit.label}
         </span>
       )}
-      {fit.measured && <span ref={probe} className={s.typeProbe} data-legend={label} aria-hidden />}
+      {fit.measured && (
+        <span ref={probe} className={s.typeProbe} aria-hidden>
+          {fit.forms.map((form, i) => (
+            <span key={i} className={form.includes('\n') ? `${s.typeForm} ${s.wrappedLegend}` : s.typeForm} data-legend={form} />
+          ))}
+        </span>
+      )}
     </kbd>
   );
 }

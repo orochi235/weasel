@@ -14,6 +14,8 @@ export interface ScaleMember<T extends ScaleFit> {
   /** An element whose size follows the member's type and not the shared scale: a change in it measures the member
    *  again, as one in `el`'s box does. */
   readonly probe?: HTMLElement;
+  /** Additional boxes that independently affect the fit. */
+  readonly probes?: readonly HTMLElement[];
   /** Reads the member's room and fits a form to it, or returns null where nothing can be measured. Runs beside
    *  every other waiting member's, before any of them hears its fit, so a pass lays the page out once. */
   readonly measure: () => T | null;
@@ -137,9 +139,10 @@ export class ScaleStage implements FitScale {
     this.host = null;
   }
 
-  join<T extends ScaleFit>(id: string, { el, probe, measure, onFit, same = sameFit }: ScaleMember<T>): void {
+  join<T extends ScaleFit>(id: string, { el, probe, probes = [], measure, onFit, same = sameFit }: ScaleMember<T>): void {
     const prev = this.members.get(id);
-    const watched = (probe ? [el, probe] : [el]).map((e) => prev?.watched.find((w) => w.el === e) ?? this.watch(id, e));
+    const elements = probe ? [el, probe, ...probes] : [el, ...probes];
+    const watched = elements.map((e) => prev?.watched.find((w) => w.el === e) ?? this.watch(id, e));
     for (const w of prev?.watched ?? []) if (!watched.includes(w)) this.releaseRoom(id, w.el);
     let last: T | null = null;
     const entry: Entry = {
