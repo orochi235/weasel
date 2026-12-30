@@ -152,6 +152,21 @@ describe('dispatcherInsertBounds', () => {
   });
 });
 
+it('bounds a rotated copy of a diagonal insert by its drawn line', () => {
+  const c = Math.SQRT1_2;
+  const handle: OngoingHandle = {
+    overlay: () => ({
+      kind: 'insertPreview', shape: 'line', bounds: { x: 0, y: 0, width: 10, height: 10 },
+      extras: { a: { x: 0, y: 0 }, b: { x: 10, y: 10 } },
+      copies: [[c, c, -c, c, 30, 0]],
+    }),
+  };
+  const [, copy] = dispatcherInsertBounds(makeDispatcher([handle]));
+  expect(copy?.x).toBeCloseTo(30);
+  expect(copy?.width).toBeCloseTo(0);
+  expect(copy?.height).toBeCloseTo(10 * Math.SQRT2);
+});
+
 describe('createGestureSource', () => {
   it('reads the dispatcher through the getter, so a later instance still counts', () => {
     let dispatcher: Dispatcher | null = null;
