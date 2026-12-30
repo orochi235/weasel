@@ -63,3 +63,16 @@ it('speaks the minus sign in the readout language', () => {
   expect(present(-1, quantity.integer(), locale).spoken).toBe('moins 1');
   expect(present(-1500, quantity.compact(), locale).spoken).toMatch(/^moins /);
 });
+
+it('speaks a custom unit without spoken names by its symbol', () => {
+  const release = quantity.registerUnit({ name: 'widget', symbol: { text: 'wdg', aliases: ['widgets'] } });
+  try {
+    for (const name of ['widget', 'wdg', 'widgets']) {
+      expect(present(12, quantity.unit(name)).spoken).toBe('12 wdg');
+    }
+    expect(present(2, quantity.unit('em')).spoken).toBe('2 em');
+    expect(present(2, quantity.unit('unknown')).spoken).toBe('2 unknown');
+  } finally {
+    release();
+  }
+});

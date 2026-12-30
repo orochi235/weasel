@@ -16,7 +16,8 @@ export function speakUnit(
   locale: string,
   options: SpeakOptions = {},
 ): string {
-  return speakAs(value, name === undefined ? undefined : catalogUnit(name), name, locale, options);
+  if (name === undefined) return speakAs(value, undefined, undefined, locale, options);
+  return speakAs(value, catalogUnit(name), unitSymbol(name).text, locale, options);
 }
 
 /** How {@link speakUnit} reads a value. */
