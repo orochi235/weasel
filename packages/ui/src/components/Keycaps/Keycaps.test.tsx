@@ -327,3 +327,9 @@ describe('KeySequence', () => {
     }
   });
 });
+
+it.each([['⇧', 'Shift'], ['→', 'Right Arrow'], ['K', 'K']])('announces an optional %s key', (label, name) => {
+  const { container, getByRole } = renderWithIcons(<KeyCap label={label} inverted />);
+  expect(getByRole('img', { name: `${name}, optional` })).toBeTruthy();
+  expect(container.querySelector('kbd')?.textContent).toBe(label);
+});
