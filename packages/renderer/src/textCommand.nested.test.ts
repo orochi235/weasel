@@ -125,7 +125,7 @@ describe('a text laid out while another shapes', () => {
   });
 });
 
-it.each([[{ text: 'New text' }], HEADING])('draws the refill when shaping writes new runs', (...runs) => {
+it.each([{ runs: [{ text: 'New text' }] }, { runs: HEADING }])('draws the refill when shaping writes new runs', ({ runs }) => {
   const cmd = textCommandFromRuns(0, 0, [{ text: 'Old' }], STYLE);
   let refilled = false;
   during = (of) => {
