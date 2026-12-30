@@ -62,7 +62,8 @@ export interface PaintedCursorState {
   active(): boolean;
   /** What the layer should draw this frame, or null for none. */
   current(): PaintedCursorFrame | null;
-  /** Run `fn` whenever the answer to `current()` may have changed. */
+  /** Run `fn` when what `current()` draws may have changed: glyph, mark, angle, size, world radius, or position.
+   *  A fallback-only change is stored without a call. Read `current()` afresh when you need the fallback. */
   subscribe(fn: () => void): () => void;
 }
 
