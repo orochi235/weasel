@@ -9,9 +9,9 @@
 import { type DrawCommand } from '@weasel-js/renderer';
 import { type CommandStroke, type CommandFill, type VertexWidth } from '@weasel-js/paint';
 import { subscribeToSources, type RenderLayer } from 'core/layers/render';
-import { paintOverrideSources, type PaintOverrides } from 'canvas/paintOverrides';
+import { paintOverrideSources, pathColorsOrBase, type PaintOverrides } from 'canvas/paintOverrides';
 import { type Path, countPathAnchors } from '@weasel-js/geom';
-import type { TrimOverride } from '@weasel-js/animator';
+import type { TrimOverride, VertexColorChannel } from '@weasel-js/animator';
 import { overrideTrim } from 'canvas/trimOverrides';
 import { isDev } from '@weasel-js/react';
 
@@ -67,17 +67,19 @@ export interface CreatePathLayerOptions<T> extends PaintOverrides {
 /** `base` with the per-anchor arrays that validated, and a trim override's edges. */
 function strokeWith(
   base: CommandStroke,
-  vertexColors: readonly number[] | null,
+  vertexColors: readonly number[] | undefined,
   vertexWidths: VertexWidth[] | null,
   override: TrimOverride | undefined,
 ): CommandStroke {
   const trim = overrideTrim(base.trim, override);
-  return {
+  const stroke = {
     ...base,
-    ...(vertexColors != null ? { vertexColors: vertexColors as number[] } : {}),
+    ...(vertexColors !== undefined ? { vertexColors: vertexColors as number[] } : {}),
     ...(vertexWidths != null ? { vertexWidths } : {}),
     ...(trim !== undefined ? { trim } : {}),
   };
+  if (vertexColors === undefined && base.vertexColors !== undefined) delete stroke.vertexColors;
+  return stroke;
 }
 
 /** The id overrides key `node` by: its string `id` where it has one, else its index. A token is opaque, so
@@ -101,8 +103,21 @@ export function createPathLayer<T>(opts: CreatePathLayerOptions<T>): RenderLayer
   let meeting = new Set<string>();
   const dev = isDev();
   const warnOnce = (key: string, message: string): void => {
+    if (!meeting.has(key) && !warned.has(key)) console.warn(message);
     meeting.add(key);
-    if (!warned.has(key)) console.warn(message);
+  };
+  const validPalette = (
+    nodeId: string, channel: VertexColorChannel, colors: readonly number[] | undefined, expected: number,
+    base?: readonly number[],
+  ): readonly number[] | undefined => {
+    const valid = pathColorsOrBase(colors, expected, base);
+    if (dev && colors !== undefined && valid !== colors) {
+      warnOnce(
+        `${nodeId}:${channel}`,
+        `[createPathLayer ${id}] node ${nodeId}: ${channel} vertexColors length ${colors.length}, expected ${expected}; dropping`,
+      );
+    }
+    return valid;
   };
   const sources = paintOverrideSources({ colorOverrides, trimOverrides });
 
@@ -119,54 +134,24 @@ export function createPathLayer<T>(opts: CreatePathLayerOptions<T>): RenderLayer
         const path = getPath(node);
         const fillFromHook = getFill?.(node);
         const strokeFromHook = getStroke?.(node);
-        const baseVColors = getVertexColors?.(node);
-        const baseStrokeVColors = getStrokeVertexColors?.(node);
         const strokeVWidths = getStrokeVertexWidths?.(node);
-
         const nodeId = tokenId(node, idx);
-        const tMs = colorOverrides ? now() : 0;
-
-        const vColors = colorOverrides
-          ? colorOverrides.resolve(nodeId, 'fill', baseVColors ?? undefined, tMs)
-          : baseVColors;
-        const strokeVColors = colorOverrides
-          ? colorOverrides.resolve(nodeId, 'stroke', baseStrokeVColors ?? undefined, tMs)
-          : baseStrokeVColors;
-
-        const nodeKey = nodeId;
         const anchorCount = countPathAnchors(path);
         const expectedLen = 4 * anchorCount;
+        const tMs = colorOverrides ? now() : 0;
 
-        let useVColors: readonly number[] | null = null;
-        if (vColors != null) {
-          if (vColors.length === expectedLen) {
-            useVColors = vColors;
-          } else if (dev) {
-            warnOnce(
-              `${nodeKey}:fill`,
-              `[createPathLayer ${id}] node ${nodeKey}: fill vertexColors length ${vColors.length}, expected ${expectedLen}; dropping`,
-            );
-          }
-        }
+        const baseFillColors = validPalette(nodeId, 'fill', getVertexColors?.(node) ?? undefined, expectedLen);
+        const hookStrokeColors = getStrokeVertexColors?.(node) ?? undefined;
+        const baseStrokeColors = validPalette(nodeId, 'stroke', hookStrokeColors, expectedLen)
+          ?? validPalette(nodeId, 'stroke', strokeFromHook?.vertexColors, expectedLen);
+        const useVColors = colorOverrides
+          ? validPalette(nodeId, 'fill', colorOverrides.resolve(nodeId, 'fill', baseFillColors, tMs), expectedLen, baseFillColors)
+          : baseFillColors;
+        const useStrokeVColors = colorOverrides
+          ? validPalette(nodeId, 'stroke', colorOverrides.resolve(nodeId, 'stroke', baseStrokeColors, tMs), expectedLen, baseStrokeColors)
+          : baseStrokeColors;
 
-        let useStrokeVColors: readonly number[] | null = null;
-        if (strokeVColors != null) {
-          if (strokeVColors.length === expectedLen) {
-            useStrokeVColors = strokeVColors;
-          } else if (dev) {
-            warnOnce(
-              `${nodeKey}:stroke`,
-              `[createPathLayer ${id}] node ${nodeKey}: stroke vertexColors length ${strokeVColors.length}, expected ${expectedLen}; dropping`,
-            );
-          }
-        }
-
-        // Synthesize placeholder only when colors validate (useVColors != null),
-        // not on any raw hook return. Mismatched-length arrays drop both the
-        // colors and placeholder so the dev signal (console warning) isn't duplicated.
-        const fill: CommandFill | undefined =
-          fillFromHook != null ? fillFromHook
-          : (useVColors != null ? PLACEHOLDER_FILL : undefined);
+        const fill = fillFromHook ?? (useVColors !== undefined ? PLACEHOLDER_FILL : undefined);
 
         let useStrokeVWidths: VertexWidth[] | null = null;
         if (strokeVWidths != null) {
@@ -174,8 +159,8 @@ export function createPathLayer<T>(opts: CreatePathLayerOptions<T>): RenderLayer
             useStrokeVWidths = strokeVWidths;
           } else if (dev) {
             warnOnce(
-              `${nodeKey}:strokeWidths`,
-              `[createPathLayer ${id}] node ${nodeKey}: stroke vertexWidths length ${strokeVWidths.length}, expected ${anchorCount}; dropping`,
+              `${nodeId}:strokeWidths`,
+              `[createPathLayer ${id}] node ${nodeId}: stroke vertexWidths length ${strokeVWidths.length}, expected ${anchorCount}; dropping`,
             );
           }
         }

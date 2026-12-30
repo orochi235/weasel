@@ -190,6 +190,37 @@ describe('createPathLayer color overrides', () => {
   const view = { x: 0, y: 0, scale: { x: 1, y: 1 } } as any;
   const size = { width: 100, height: 100, dpr: 1 };
 
+  it('passes the stroke descriptor palette to a function override', () => {
+    const registry = createColorOverrideRegistry();
+    registry.set('tri', 'stroke', (base) => base.map((value, i) => i % 4 === 3 ? value / 2 : value));
+    const layer = createPathLayer({
+      getNodes: () => [{ id: 'tri' }],
+      getPath: () => triangle,
+      getStroke: () => ({ paint: { color: '#fff' }, width: 2, vertexColors: baseFillColors }),
+      colorOverrides: registry,
+    });
+    expect(layer.draw(undefined, view, size)[0]).toMatchObject({
+      stroke: { vertexColors: baseFillColors.map((value, i) => i % 4 === 3 ? value / 2 : value) },
+    });
+  });
+
+  it('keeps both base palettes when fixed overrides have stale lengths', () => {
+    const registry = createColorOverrideRegistry();
+    registry.set('tri', 'fill', [1, 1, 1, 1]);
+    registry.set('tri', 'stroke', [1, 1, 1, 1]);
+    const layer = createPathLayer({
+      getNodes: () => [{ id: 'tri' }],
+      getPath: () => triangle,
+      getVertexColors: () => baseFillColors,
+      getStrokeVertexColors: () => baseFillColors,
+      colorOverrides: registry,
+    });
+    expect(layer.draw(undefined, view, size)[0]).toMatchObject({
+      vertexColors: baseFillColors,
+      stroke: { vertexColors: baseFillColors },
+    });
+  });
+
   it('falls back to the consumer accessor when no override is registered', () => {
     const layer = createPathLayer({
       getNodes: () => [{ id: 'tri' }],
