@@ -39,6 +39,7 @@ export function eighth(limit = 200): fc.Arbitrary<number> {
 /** A number in `[min, max]` on a 1/64 grid, or on a finer power of two where the range is under 1 wide, so it always
  *  holds many: spread evenly across the range, where `fc.double` crowds its ends and zero. */
 export function spread(min: number, max: number): fc.Arbitrary<number> {
+  if (min === max) return fc.constant(min);
   const grid = 64 * 2 ** Math.max(0, Math.ceil(-Math.log2(max - min)));
   return fc.noBias(fc.integer({ min: Math.ceil(min * grid), max: Math.floor(max * grid) })).map((n) => n / grid);
 }
