@@ -105,6 +105,15 @@ test.each(cases)('$dir, $container, the $end control $way: $key', async ({ dir, 
   expect(formEl().querySelectorAll('*')).toHaveLength(drawn);
 });
 
+test('Tab goes on from beside a row drawn again as another element since', async () => {
+  const { path } = await take('a form with stops around it', 'removed', 'middle');
+  const rest = ROWS.filter((each) => each !== path);
+  act(() => give({ schema: schemaOf(rest.slice(-1), false) }));
+  act(() => give({ schema: schemaOf(rest, false) }));
+  await userEvent.keyboard(KEYS.Tab);
+  await vi.waitFor(() => expect(rowOf(document.activeElement)).toBe(ROWS[ROWS.indexOf(path) + 1]));
+});
+
 test('a Tab that something else takes leaves focus on the form, and the next one goes on from the same place', async () => {
   let isTaken = true;
   const { picked, beside } = await take('a form with stops around it', 'locked', 'middle', (e) => { if (isTaken) e.preventDefault(); });

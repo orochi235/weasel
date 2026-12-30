@@ -25,8 +25,9 @@ interface Held {
   el: HTMLElement;
   /** The row it was in. */
   path: string | null;
-  /** What the form draws ahead of that row, or of the control where it is in none, the nearest first: rows, and the controls in no row. */
-  before: readonly Element[];
+  /** What the form draws ahead of that row, or of the control where it is in none, the nearest first: rows, and the controls in
+   *  no row. A row is known by its path too, since the update may draw it as another element. */
+  before: readonly { el: Element; path: string | null }[];
   off: boolean;
   /** It was on a name in the row's note, which this update may put another name in. */
   left: boolean;
@@ -35,20 +36,22 @@ interface Held {
 const isPast = (el: Element, from: Element): boolean => (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 /** What `form` draws ahead of `el`, the nearest first: its rows, and the controls in none. */
-const aheadOf = (form: Element, el: Element): Element[] =>
+const aheadOf = (form: Element, el: Element): Held['before'] =>
   [...form.querySelectorAll(`${ROW}, ${CONTROLS}`)].filter((each) => {
     const row = each.parentElement?.closest(ROW);
     return isPast(el, each) && !each.contains(el) && !(row && form.contains(row) && !row.contains(el));
-  }).reverse();
+  }).map((each) => ({ el: each, path: each.matches(ROW) ? each.getAttribute(PATH_ATTR) : null })).reverse();
 
 /** Where in `form` the control of `place` stood: the element drawn there, and the side of it that Tab goes on from. */
 function besideOf(form: HTMLElement, { el, path, before, left }: Held, isBack: boolean): Beside {
-  const row = path === null ? undefined : rowsOf(form).find((each) => each.getAttribute(PATH_ATTR) === path);
+  const rows = new Map(rowsOf(form).reverse().map((each) => [each.getAttribute(PATH_ATTR), each]));
+  const row = path === null ? undefined : rows.get(path);
   const side = isBack ? 'before' : 'after';
   // Shift+Tab goes to another field of the row, but never into one with nothing left to edit.
   if (!left && form.contains(el)) return { at: isBack && row && !controlOf(row) ? row : el, side };
   if (row) return { at: row, side };
-  return { at: before.find((each) => form.contains(each)), side: 'after' };
+  const ahead = before.map((each) => (form.contains(each.el) ? each.el : each.path === null ? undefined : rows.get(each.path)));
+  return { at: ahead.find((each) => each !== undefined), side: 'after' };
 }
 
 /** What holds focus while a Tab from the root is handled: an element where the control of `place` stood. */
