@@ -66,6 +66,14 @@ describe('a group with a background and a border', () => {
     expect(defaultPaintBounds(group({ fill: BG }), BOX, VIEW)).toBeNull();
   });
 
+  it.each([0, { px: 0 }])('counts only clipped child content with a zero-width border (%j)', (width) => {
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const g = scene.add({ kind: 'group', layer: 'main', clip: 'outline', pose: BOX, data: { border: { ...BORDER, width } } });
+    const child = { x: 20, y: 30, width: 10, height: 10 };
+    scene.add({ kind: 'mark', layer: 'main', parent: g, pose: child, data: { fill: BG } });
+    expect(drawnBoundsOf(scene, g, BOX)).toEqual(child);
+  });
+
   it('counts its border in its drawn box', () => {
     const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const g = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: { border: BORDER } });
