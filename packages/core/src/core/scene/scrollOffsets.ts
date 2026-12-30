@@ -18,7 +18,7 @@ export interface ScrollOffsets {
   /** How far `id`'s content is scrolled, or `undefined` when it is not. */
   get(id: NodeId): ScrollOffset | undefined;
   /** Scroll `id`'s content to `offset`. `null`, or an offset of zero on every
-   *  axis, unscrolls it. Throws a `RangeError` on an axis that is not finite. */
+   *  axis, unscrolls it. Throws a `RangeError` on an axis that is not finite or when the live node has no frame. */
   set(id: NodeId, offset: ScrollOffset | null): void;
   /** The scrolled containers. */
   ids(): IterableIterator<NodeId>;
@@ -40,7 +40,10 @@ export interface SceneScroll {
 
 /** Build an empty {@link ScrollOffsets}. `announce` runs its subscribers' notice: at once by default, or, for a
  *  scene's, once the edit that made the change has landed whole, as a preview's notice is. */
-export function createScrollOffsets(announce: (emit: () => void) => void = (emit) => emit()): ScrollOffsets {
+export function createScrollOffsets(
+  announce: (emit: () => void) => void = (emit) => emit(),
+  hasFrame: (id: NodeId) => boolean = () => true,
+): ScrollOffsets {
   const offsets = new Map<NodeId, ScrollOffset>();
   const listeners = createEmitter();
   let generation = 0;
@@ -49,7 +52,7 @@ export function createScrollOffsets(announce: (emit: () => void) => void = (emit
     announce(listeners.emit);
   };
   return {
-    get: (id) => offsets.get(id),
+    get: (id) => hasFrame(id) ? offsets.get(id) : undefined,
     set(id, offset) {
       if (offset !== null && ![offset.x, offset.y, offset.z ?? 0].every(Number.isFinite)) {
         throw new RangeError(`scroll: offset ${JSON.stringify(offset)} for "${id}" is not finite on every axis`);
@@ -59,13 +62,16 @@ export function createScrollOffsets(announce: (emit: () => void) => void = (emit
         if (held === undefined) return;
         offsets.delete(id);
       } else {
+        if (!hasFrame(id)) throw new RangeError(`scroll: "${id}" does not define a frame`);
         if (held !== undefined && held.x === offset.x && held.y === offset.y && (held.z ?? 0) === (offset.z ?? 0)) return;
         // Read by name, not spread: a point class keeps its coordinates on getters a spread does not copy.
         offsets.set(id, offset.z === undefined ? { x: offset.x, y: offset.y } : { x: offset.x, y: offset.y, z: offset.z });
       }
       changed();
     },
-    ids: () => offsets.keys(),
+    *ids() {
+      for (const id of offsets.keys()) if (hasFrame(id)) yield id;
+    },
     clearAll() {
       if (offsets.size === 0) return;
       offsets.clear();

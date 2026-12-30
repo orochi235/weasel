@@ -11867,3 +11867,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30: A scene always holds at least one layer. Removing the last layer is refused, and loading refuses an
   empty stack.
+
+## Scroll for nodes without a frame
+
+- 2026-12-30: A scene refuses a nonzero scroll offset on a live node that derives its frame from its children.
+  Clearing is always allowed. If a node loses its frame, its offset is hidden while it has no frame.

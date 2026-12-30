@@ -131,7 +131,7 @@ export function createScene(options: unknown): Scene<unknown, string, unknown> {
  *  in `toJSON` or history. The scene's own selection changing is a scene change to every subscriber. */
 function sceneSessions(
   doc: {
-    state: { nodes: ReadonlyMap<NodeId, { parent: NodeId | null; data?: unknown }> };
+    state: { nodes: ReadonlyMap<NodeId, { parent: NodeId | null; data?: unknown; dependsOn?: unknown; derivePose?: unknown }> };
     locks: { reachable(ids: readonly NodeId[]): readonly NodeId[] };
     store: { invalidateDependents(id: NodeId): void };
   },
@@ -143,6 +143,10 @@ function sceneSessions(
     parentOf: (id) => state.nodes.get(id)?.parent,
     getNode: (id) => state.nodes.get(id),
     invalidateDependents: store.invalidateDependents,
+    hasFrame: (id) => {
+      const node = state.nodes.get(id);
+      return node === undefined || definesFrame(node);
+    },
     whenSettled: notifier.whenSettled,
   });
   sessions.own.selection.subscribe(notifier.notify);

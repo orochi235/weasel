@@ -23,6 +23,7 @@ export interface SessionStateEnv {
   parentOf(id: NodeId): NodeId | null | undefined;
   getNode(id: NodeId): { data?: unknown } | undefined;
   invalidateDependents(id: NodeId): void;
+  hasFrame(id: NodeId): boolean;
   /** Run a change notice once the edit that caused it has landed whole. */
   whenSettled(emit: () => void): void;
 }
@@ -65,7 +66,7 @@ function createSessionState(
   return {
     selection: createSceneSelection(env.reachable, env.parentOf, announce ?? outside),
     overrides: createSceneOverrides<unknown, unknown>(env.getNode, env.invalidateDependents, settled),
-    scroll: createScrollOffsets(settled),
+    scroll: createScrollOffsets(settled, env.hasFrame),
   };
 }
 
