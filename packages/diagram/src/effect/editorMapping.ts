@@ -1,11 +1,13 @@
 import { getOwn } from '@weasel-js/registry';
+import { nestClusters } from '../clusterTree';
 import type { DataContainer } from '../dataTypes';
 import { edgeIdOf } from '../fromData';
-import { drawableWires, exitLabel, wireEdgeId, type EffectLookResult } from './draw';
+import { drawableWires, wireEdgeId, type EffectLookResult } from './draw';
 import { ensureWireIds } from './edit';
 import { lanes, type LanesOptions } from './lanes';
 import { nodeGraph, type NodeGraphOptions } from './nodeGraph';
 import { rack, type RackOptions } from './rack';
+import { withEditorPorts } from './symbolParts';
 import type { EffectDoc } from './types';
 
 /** The looks an editor draws a doc in. */
@@ -46,14 +48,22 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
   options?: EditorLookOptions[L],
 ): EditorScene {
   const drawn = drawLook(doc, look, options);
-  const stages = new Set(doc.pipeline.stages.map((s) => s.id));
-  const clusters = new Set((doc.pipeline.clusters ?? []).map((g) => g.id));
+  const docStages = new Set(doc.pipeline.stages.map((s) => s.id));
+  const nodes = new Set(drawn.data.nodes.map((n) => n.id));
+  const stages = new Set([...nodes].filter((id) => docStages.has(id)));
+  const clusters = new Set(look === 'nodeGraph'
+    ? drawn.data.containers?.map((c) => c.id)
+    : nestClusters(drawn.data.clusters ?? [], (id) => nodes.has(id)).map((c) => c.id));
   // Every edge a look draws for one wire carries that wire's `wireEdgeId`, and
   // an edge it made in place of several carries an id of its own, so the
   // mapping goes by id and never guesses from an edge's ends.
   const ids = ensureWireIds(doc).pipeline.wires.map((w) => w.id!);
   const drawable = new Map(drawableWires(doc.pipeline).map((d) => [wireEdgeId(d), d]));
-  const wires = new Map([...drawable].map(([edge, d]) => [edge, ids[d.index]!]));
+  const wires = new Map(drawn.data.edges.flatMap((edge) => {
+    const key = edgeIdOf(edge);
+    const wire = drawable.get(key);
+    return wire === undefined ? [] : [[key, ids[wire.index]!] as const];
+  }));
   // Only `nodeGraph` draws hand-set routes; `rack` and `lanes` route their own wires.
   const routes = look === 'nodeGraph' ? doc.routes : undefined;
   const { labels } = doc;
@@ -62,7 +72,7 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
     const route = id === undefined || routes === undefined ? undefined : getOwn(routes, id);
     const label = id === undefined || labels === undefined ? undefined : getOwn(labels, id);
     // A look leaves off a label it found no clear place for; one its author placed is drawn where they put it.
-    const text = label !== undefined && e.label === undefined ? exitLabel(drawable.get(edgeIdOf(e))!) : undefined;
+    const text = label !== undefined && e.label === undefined ? drawn.withheldLabels?.get(edgeIdOf(e)) : undefined;
     return {
       ...e,
       ...(text !== undefined ? { label: text } : {}),
@@ -80,13 +90,13 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
 }
 
 function drawLook(doc: EffectDoc, look: EditorLook, options: EditorLookOptions[EditorLook] | undefined): EffectLookResult {
-  if (look === 'rack') return rack(doc.pipeline, options as EditorLookOptions['rack'] | undefined);
+  if (look === 'rack') return rack(doc.pipeline, withEditorPorts((options as EditorLookOptions['rack'] | undefined) ?? {}));
   if (look === 'lanes') {
     const opts = options as LanesOptions | undefined;
     const order = doc.laneOrder ?? opts?.lanes;
-    return lanes(doc.pipeline, { ...opts, ...(order !== undefined ? { lanes: order } : {}) });
+    return lanes(doc.pipeline, withEditorPorts({ ...opts, ...(order !== undefined ? { lanes: order } : {}) }));
   }
-  const drawn = nodeGraph(doc.pipeline, options as NodeGraphOptions | undefined);
+  const drawn = nodeGraph(doc.pipeline, withEditorPorts((options as NodeGraphOptions | undefined) ?? {}));
   const nodes = drawn.data.nodes.map((n) => {
     const at = getOwn(doc.places, n.id);
     return at === undefined ? n : { ...n, at: { x: at.x, y: at.y }, pinned: true };

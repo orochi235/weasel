@@ -71,26 +71,34 @@ export function wireEnds(specs: readonly DiagramSpec[], edge: string): [Vec2, Ve
  *  are still where they were. An
  *  edge's own waypoints win over the route a look worked out (`routed`), as
  *  for any `DataEdge`; under `lanes`, every label the look placed is placed
- *  again for the routes now drawn. `specs` itself when no route holds. */
+ *  again for the routes and authored label placements now drawn. */
 export function applyLookRoutes(
   specs: readonly DiagramSpec[], doc: EffectDoc, look: EditorLook, built: EditorScene,
 ): readonly DiagramSpec[] {
   const routes = look === 'nodeGraph' ? undefined : doc.lookRoutes?.[look];
-  if (routes === undefined) return specs;
+  const authored = look === 'lanes' && built.data.edges.some(
+    (e) => e.labelPlacement !== undefined && !(typeof e.labelPlacement.at === 'object' && e.labelPlacement.at.laidOut),
+  );
+  if (routes === undefined && !authored) return specs;
   let held = false;
   const edges = built.data.edges.map((e) => {
     const id = edgeIdOf(e);
     const wire = built.wireOf(id);
-    const route = wire === undefined ? undefined : getOwn(routes, wire);
+    const route = wire === undefined || routes === undefined ? undefined : getOwn(routes, wire);
     const ends = route === undefined ? undefined : wireEnds(specs, id);
     if (route === undefined || ends === undefined || !near(ends[0], route.ends[0]) || !near(ends[1], route.ends[1])) return e;
     held = true;
     return { ...e, waypoints: route.waypoints };
   });
-  if (!held) return specs;
+  if (!held && !authored) return specs;
   // Lanes placed its labels for the routes it worked out; a wire that now runs
   // elsewhere keeps none of those places, so they are found again on the
   // scene as it is drawn now.
   const data = { ...built.data, edges };
-  return diagramScene(look === 'lanes' ? { ...data, edges: placeLaneLabels(data, built.scene).edges } : data, built.scene);
+  if (look !== 'lanes') return diagramScene(data, built.scene);
+  const restored = edges.map((edge) => {
+    const label = built.withheldLabels?.get(edgeIdOf(edge));
+    return label === undefined || edge.label !== undefined ? edge : { ...edge, label };
+  });
+  return diagramScene({ ...data, edges: placeLaneLabels({ ...data, edges: restored }, built.scene).edges }, built.scene);
 }

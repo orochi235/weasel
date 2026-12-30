@@ -146,7 +146,7 @@ describe('paintRun, where a look draws no decision', () => {
     expect(specs.some((s) => s.id === 'q')).toBe(false);
     const stroke = (run: EffectRun) => {
       const painted = paintRun(skipping, specs, run, drawn.exits);
-      const arc = painted.find((s) => (s.data as { diagram?: { from?: { port?: string } } }).diagram?.from?.port === '~skip-out')!;
+      const arc = painted.find((s) => (s.data as { diagram?: { from?: { port?: string } } }).diagram?.from?.port?.startsWith('~bypass:'))!;
       return opacity(arc, 'stroke');
     };
     const all = { src: {}, blur: {}, mix: {} };

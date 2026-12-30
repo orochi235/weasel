@@ -6,6 +6,7 @@ import {
 } from './draw';
 import { chainLinks } from './chainEdit';
 import { mainChain, skipDecisions, type Skip } from './mainChain';
+import { hasEditorPorts, withEditorPorts } from './symbolParts';
 import { branchNode, type BranchChoice } from './symbols';
 import type { EffectPipeline, EffectPort, EffectStage } from './types';
 
@@ -34,12 +35,15 @@ export interface RackOptions extends RunRowOptions, LookThemeOptions {
   collapseSkips?: boolean;
 }
 
-const SKIP_OUT = '~skip-out';
-const SKIP_IN = '~skip-in';
 const TAP = '~tap:';
+const BYPASS = '~bypass:';
 
-/** The port a rack edge's end stands for: a tap on a main output's side edge is that output. */
-export const untapped = (port: string): string => (port.startsWith(TAP) ? port.slice(TAP.length) : port);
+/** The logical port behind a rack's synthetic port. */
+export function untapped(port: string): string {
+  if (port.startsWith(TAP)) return port.slice(TAP.length);
+  if (port.startsWith(BYPASS)) return port.slice(port.indexOf(':', BYPASS.length) + 1);
+  return port;
+}
 
 /** One wire the rack draws: a pipeline wire, or one made by collapsing a decision. */
 interface RackWire {
@@ -123,8 +127,8 @@ function rackWires(pipeline: EffectPipeline, skips: readonly Skip[]): RackWire[]
     });
     wires.push({
       id: `${RESERVED_ID_PREFIX}skip:${s.into.index}:${s.skip.index}`,
-      from: { stage: s.into.wire.from.stage, port: SKIP_OUT },
-      to: { stage: s.skip.wire.to.stage, port: SKIP_IN },
+      from: s.into.wire.from,
+      to: s.skip.wire.to,
       type: s.skip.type,
       problem: s.into.problem || s.skip.problem,
       label: `${s.decision.title}: ${exitLabel(s.skip)!}`,
@@ -135,16 +139,22 @@ function rackWires(pipeline: EffectPipeline, skips: readonly Skip[]): RackWire[]
   return wires;
 }
 
-/** Moves the start of a wire from a main output to a side input further down the line, past at least one stage, to
- *  a tap on its stage's side edge, so the wire runs beside the stages between rather than through them. A decision
- *  draws its own ports, so `boxed` keeps its wires where they are. */
-function tapped(wires: readonly RackWire[], line: Line, boxed: (stage: string) => boolean): RackWire[] {
-  return wires.map((w) => {
+/** Edges that pass other stages leave the main signal's ports clear. */
+function routedWires(wires: readonly RackWire[], line: Line, boxed: (stage: string) => boolean): RackWire[] {
+  return wires.map((w, index) => {
     const from = line.at.get(w.from.stage);
     const to = line.at.get(w.to.stage);
-    const across = from !== undefined && to !== undefined && to - from > 1 && !w.arc && boxed(w.from.stage)
-      && w.from.port === line.mainOut.get(w.from.stage) && w.to.port !== line.mainIn.get(w.to.stage);
-    return across ? { ...w, from: { stage: w.from.stage, port: TAP + w.from.port }, exit: w.exit ?? w.from } : w;
+    const separated = from !== undefined && to !== undefined && Math.abs(to - from) > 1;
+    const mainOutput = w.from.port === line.mainOut.get(w.from.stage);
+    const mainInput = w.to.port === line.mainIn.get(w.to.stage);
+    if (w.arc || (separated && mainInput)) {
+      const port = (end: RackWire['from']) => ({ ...end, port: `${BYPASS}${index}:${end.port}` });
+      return { ...w, from: port(w.from), to: port(w.to), exit: w.exit ?? w.from };
+    }
+    if (separated && to > from && mainOutput && boxed(w.from.stage)) {
+      return { ...w, from: { stage: w.from.stage, port: TAP + w.from.port }, exit: w.exit ?? w.from };
+    }
+    return w;
   });
 }
 
@@ -153,8 +163,16 @@ function lineOf(pipeline: EffectPipeline, ordered: readonly string[], chain: rea
   return { at: new Map(chain.map((id, i) => [id, i])), mainIn, mainOut };
 }
 
-/** `near` and `far` are where across the box the edge facing the side stages
- *  and the one facing away sit. */
+function bypassPortsOf(stage: EffectStage, wires: readonly RackWire[], frame: Frame, far: number): PortSpec[] {
+  const bypasses = wires.flatMap((w) => [w.from, w.to].flatMap((end) => {
+    if (end.stage !== stage.id || !end.port.startsWith(BYPASS)) return [];
+    const port = portOn(stage, untapped(end.port));
+    return port === undefined ? [] : [{ ...port, id: end.port }];
+  }));
+  return spreadAt(frame, bypasses, far);
+}
+
+/** Place a box stage’s ports relative to the hung side. */
 function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], frame: Frame, near: number, far: number): PortSpec[] {
   if (!line.at.has(stage.id)) return [...spreadAt(frame, stage.outputs ?? [], far), ...spreadAt(frame, stage.inputs ?? [], near)];
   const typed = (p: EffectPort, anchor: PortAnchor): PortSpec => ({ id: p.id, type: p.type, at: anchor });
@@ -172,13 +190,6 @@ function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], fra
   const taps = new Set(wires.flatMap((w) => (w.from.stage === stage.id && w.from.port.startsWith(TAP) ? [w.from.port] : [])));
   if (main !== undefined) for (const id of taps) side.push({ ...main, id });
   out.push(...spreadAt(frame, side, near));
-  // An arc's ends carry what it carries: what the collapsed decision took in,
-  // which is the type of the input its skip lands on (`skipDecisions`).
-  const arc = (id: string, along: number, w: RackWire | undefined) => {
-    if (w !== undefined) out.push({ id, at: frame.anchor(along, far), ...(w.type !== undefined ? { type: w.type } : {}) });
-  };
-  arc(SKIP_OUT, 0.75, wires.find((w) => w.arc && w.from.stage === stage.id));
-  arc(SKIP_IN, 0.25, wires.find((w) => w.arc && w.to.stage === stage.id));
   return out;
 }
 
@@ -186,6 +197,7 @@ function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], fra
  *  order, and whatever feeds a stage from the side hung beside it. */
 export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   assertNoReservedIds(pipeline, 'rack');
+  const branchOptions = hasEditorPorts(options) ? withEditorPorts : <T extends object>(value: T) => value;
   const theme = options.theme ?? LOOK_THEME;
   const color = typeColors(pipeline, options.colors, theme.series);
   const down = options.direction === 'down';
@@ -202,17 +214,24 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   const chain = ordered.filter((id) => !gone.has(id));
   const line = lineOf(pipeline, ordered, chain);
   const decisions = new Set(stages.filter((st) => kindOf(st) === 'decision').map((st) => st.id));
-  const wires = tapped(rackWires(pipeline, skips), line, (id) => !decisions.has(id));
+  const wires = routedWires(rackWires(pipeline, skips), line, (id) => !decisions.has(id));
 
   const kept = stages.filter((s) => !gone.has(s.id));
   const flow = { direction: down ? 'down' : 'right', controlSide: down ? (below ? 'right' : 'left') : (below ? 'bottom' : 'top') } as const;
   const nodes = kept.map((stage) => {
-    if (kindOf(stage) === 'decision') return { id: stage.id, ...branchNode(stage, pipeline, options.branch, { ...flow, style: stageStyle(stage, theme) }) };
-    const ports = portsOf(stage, line, wires, frame, near, far);
+    const bypasses = bypassPortsOf(stage, wires, frame, far);
+    if (kindOf(stage) === 'decision') {
+      const node = branchNode(stage, pipeline, options.branch, branchOptions({ ...flow, style: stageStyle(stage, theme) }));
+      if (bypasses.length === 0) return { id: stage.id, ...node };
+      const ports = [...node.ports ?? [], ...bypasses];
+      const room = roomFor(frame, ports);
+      const size = down ? { height: Math.max(node.height ?? 0, room) } : { width: Math.max(node.width ?? 0, room) };
+      return { id: stage.id, ...node, ...size, ports };
+    }
+    const ports = [...portsOf(stage, line, wires, frame, near, far), ...bypasses];
     const node = boxNode(stage, { showParams: options.showParams !== false, rowPorts: false, ports, run: options });
     const room = roomFor(frame, ports);
-    // One port per edge fits the box diagramScene sizes anyway; leave that in charge.
-    if (room <= 2 * SIDE_PORT_GAP) return node;
+    if (room <= SIDE_PORT_GAP || (!down && room <= 2 * SIDE_PORT_GAP)) return node;
     return down ? { ...node, height: Math.max(node.height ?? 0, room) } : { ...node, width: room };
   });
 
@@ -220,8 +239,8 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   const edges = wires.map((wire) => {
     const to = byId.get(wire.to.stage);
     const sideInput = to !== undefined && kindOf(to) !== 'decision' && !wire.arc
-      && wire.to.port !== line.mainIn.get(wire.to.stage) && line.at.has(wire.to.stage);
-    const label = wire.label ?? (sideInput ? portOn(to, wire.to.port)?.label ?? wire.to.port : undefined);
+      && untapped(wire.to.port) !== line.mainIn.get(wire.to.stage) && line.at.has(wire.to.stage);
+    const label = wire.label ?? (sideInput ? portOn(to, untapped(wire.to.port))?.label ?? untapped(wire.to.port) : undefined);
     return {
       edge: wireEdge(wire.from, wire.to, label, wire.id),
       style: wireStyle(color(wire.type), wire.arc === true || isControl(pipeline, wire.type), wire.problem),
