@@ -625,6 +625,12 @@ describe('intersect takes a node by the stroke it paints', () => {
     expect(hitTestRect(outer, at(115))).toEqual(['n']);
   });
 
+  it('misses the unpainted edge between dashes', () => {
+    const stroke = { ...wide, cap: 'butt', dash: [10, 1000] };
+    const scene = sceneOf({ pose: box, data: { shape: 'rect', fill: null, stroke } });
+    expect(hitTestRect(scene, { x: 98, y: 45, width: 4, height: 10 })).toEqual([]);
+  });
+
   it('sizes a stroke in screen pixels at the view\'s scale', () => {
     const scene = sceneOf({ pose: box, data: { shape: 'rect', fill: null, stroke: { ...wide, width: { px: 20 } } } });
     const seen = (x: number, scale: number) => hitTestRect(scene, at(x), undefined, undefined, { scale });
@@ -649,6 +655,16 @@ describe('intersect takes a node by the stroke it paints', () => {
       { id: 'g', kind: 'group', layer: 'default', pose: box, data: { stroke: wide }, clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width, height: 100 }) });
     expect(hitTestRect(clipped(100), at(105))).toEqual([]);
     expect(hitTestRect(clipped(110), at(105))).toEqual(['n']);
+  });
+
+  it('does not select the hollow interior of a part beside a filled part', () => {
+    const derivePath = () => pathFromParts([
+      { path: { kind: 'rect', x: 150, y: 0, width: 10, height: 10 }, fill: solid('#ff0000') },
+      { path: { kind: 'rect', ...box }, stroke: wide },
+    ]);
+    const dep = { id: 'dep', kind: 'mark', layer: 'default', pose: { ...box, x: 900 }, data: {} };
+    const scene = sceneOf({ pose: box, data: {}, dependsOn: ['dep'], derivePath }, dep);
+    expect(hitTestLassoPolygon(scene, [{ x: 30, y: 30 }, { x: 60, y: 30 }, { x: 60, y: 60 }], 'intersect')).toEqual([]);
   });
 
   it('of each part of a derived path, in that part\'s own stroke', () => {

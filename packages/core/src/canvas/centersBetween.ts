@@ -95,7 +95,7 @@ function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<
       const ink = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
         poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, desc), box));
       const meets = (path: Path) => boundsOfPaths([pathIntersect(clip, path)]) !== null;
-      return (ink.filled() && meets(ink.outline())) || ink.stroke().some(meets);
+      return ink.meets(meets, () => meets(ink.outline()));
     },
     inPlane: (map) => boxQuery(boxes, descriptor, { ...frame, plane: map, scale: scale === undefined ? undefined : scale / meanScale(map.scale) }),
     ...(authored === undefined ? {} : {
