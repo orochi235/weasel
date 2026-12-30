@@ -357,8 +357,10 @@ export type CloneBehavior<TPose> = ActionBehavior<TPose, GroupTransform, CloneBe
 /** What a clone behavior's `onEnd` is told. */
 export interface CloneEnd<TPose = unknown> extends BehaviorEnd {
   /** The ops that make the copies, select them, and put each copied root under
-   *  `parentId`: at its pose in `poses`, in world, or where the drag left it
-   *  when it has none there. Keyed by the original's id. For a behavior that
+   *  `parentId`: at its pose in `poses`, or where the drag left it when it has
+   *  none there. Poses are keyed by the original's id and use the destination
+   *  layer's world plane. Convert poses from `ctx.origin` or `ctx.current`
+   *  when the destination and edited layers have different parallax. For a behavior that
    *  claims the commit to drop the copies into a container. `null` when a copy
    *  would land in a singular frame, where it cannot keep its place. */
   copyOps(placement: { parentId: string | null; poses: ReadonlyMap<string, TPose> }): Op[] | null;

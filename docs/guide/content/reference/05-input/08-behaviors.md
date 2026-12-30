@@ -193,8 +193,10 @@ Rules that bite:
 `CloneBehavior<TPose>` is told the originals: the selected roots as `draggedIds`, with `origin` and `current`
 holding the world pose of each node a copy is placed from. `CloneBehaviorResult<TPose>` is
 `Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>`, its `poses` keyed by the original's id. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
-ops that make the copies, select them, and put each copied root under `parentId` at its world pose in `poses`, or
-where the drag left it; `null` when a copy would land in a singular frame. A behavior claims the commit with
+ops that make the copies, select them, and put each copied root under `parentId` at its pose in `poses`, or where
+the drag left it. Supply poses in the destination layer’s world plane. Convert poses from `ctx.origin` or
+`ctx.current` when the destination and edited layers have different parallax. The helper returns `null` when
+a copy would land in a singular frame. A behavior claims the commit with
 these to drop the copies into a container. The clone's commit is labeled `'Clone'` and is never transient.
 
 ### Resize
