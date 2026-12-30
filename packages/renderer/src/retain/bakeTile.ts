@@ -1,6 +1,7 @@
 import type { DrawCommand } from '../DrawCommand';
 import { canDrawTileOverlay, readsTileBackdrop, type DrawContext } from '../draw';
 import { holdsRawFragShader } from '../paintedBounds';
+import type { DrawnPrograms } from '../draw/drawContext';
 import { drawInPass, drawStream } from '../drawStream';
 import { windowProjection } from '../draw/effects';
 import type { GpuDevice, GpuTarget } from '../gpu/types';
@@ -63,7 +64,7 @@ export interface TileBake {
 /** Whether commands can be cached in world-space tiles. */
 export function canBakeTiles(
   commands: readonly DrawCommand[],
-  programs: Pick<DrawContext, 'ensureProgram' | 'drawnProgramSource' | 'drawnProgramEpoch'> = {},
+  programs: DrawnPrograms = {},
 ): boolean {
   return !readsTileBackdrop(commands, programs) &&
     !holdsRawFragShader(commands, programs.drawnProgramSource, programs.drawnProgramEpoch, true);
@@ -104,7 +105,7 @@ export class BakedTiles implements RendererTiles {
     private readonly endFrame: () => void,
     /** Bind the canvas again: a caller sharing the context may clear or draw before the next frame. */
     private readonly restoreCanvas: () => void,
-    private readonly programs: () => Pick<DrawContext, 'ensureProgram' | 'drawnProgramSource' | 'drawnProgramEpoch'> = () => ({}),
+    private readonly programs: () => DrawnPrograms = () => ({}),
   ) {}
 
   /** Run `step`, which binds buffers of its own, and leave the canvas bound whether it returns or throws. */

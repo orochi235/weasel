@@ -2,7 +2,7 @@ import type { DrawCommand, GroupDrawCommand } from './DrawCommand';
 import { mat3 } from '@weasel-js/geom';
 import { getMesh } from './cache/cache';
 import { isOwnComposite } from './effects/compositeOp';
-import type { DrawContext } from './draw/drawContext';
+import type { DrawContext, DrawnPrograms } from './draw/drawContext';
 import { drawShader } from './draw/customShader';
 import { enterGroupClip, leaveClip, flushForOwnDraw, MAX_GROUP_CLIPS } from './draw/clip';
 import { drawGroupWithEffects, hasRunnableEffect } from './draw/groupEffects';
@@ -28,14 +28,14 @@ export function dispatch(ctx: DrawContext, cmd: DrawCommand): void {
 
 /** Whether `cmd` draws into a buffer of its own before joining its parent. Effects whose programs are all missing
  *  do not make it: such a group paints straight through, as one with no effects would. */
-function ownsSurface(ctx: Pick<DrawContext, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
+function ownsSurface(ctx: Pick<DrawnPrograms, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
   return cmd.isolate === true || isOwnComposite(cmd.composite)
     || hasRunnableEffect(ctx, cmd);
 }
 
 /** Whether commands composite against pixels outside their own surfaces. */
 export function readsTileBackdrop(
-  commands: readonly DrawCommand[], ctx: Pick<DrawContext, 'ensureProgram'> = {},
+  commands: readonly DrawCommand[], ctx: Pick<DrawnPrograms, 'ensureProgram'> = {},
 ): boolean {
   return commands.some((cmd) => cmd.kind === 'group' &&
     (isOwnComposite(cmd.composite) || (!ownsSurface(ctx, cmd) && readsTileBackdrop(cmd.children, ctx))));
@@ -43,13 +43,13 @@ export function readsTileBackdrop(
 
 /** Whether a layer can be drawn through one additional clip without changing its backdrop. */
 export function canDrawTileOverlay(
-  commands: readonly DrawCommand[], ctx: Pick<DrawContext, 'ensureProgram'> = {},
+  commands: readonly DrawCommand[], ctx: Pick<DrawnPrograms, 'ensureProgram'> = {},
 ): boolean {
   return !readsTileBackdrop(commands, ctx) && fitsClipDepth(commands, ctx, 1);
 }
 
 function fitsClipDepth(
-  commands: readonly DrawCommand[], ctx: Pick<DrawContext, 'ensureProgram'>, depth: number,
+  commands: readonly DrawCommand[], ctx: Pick<DrawnPrograms, 'ensureProgram'>, depth: number,
 ): boolean {
   return commands.every((cmd) => {
     if (cmd.kind !== 'group') return true;
