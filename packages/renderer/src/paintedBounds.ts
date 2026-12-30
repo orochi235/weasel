@@ -1,4 +1,4 @@
-import { getOwn } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
@@ -204,8 +204,11 @@ function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, a
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
 interface FragmentMemo { holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number }
 
-const anyFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
-const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
+type FragmentMemos = WeakMap<readonly DrawCommand[], FragmentMemo>;
+
+/** A lookup's verdicts, kept apart by which reads of the position count. */
+const fragMemosOf = createPart((_lookup: ProgramLookup): { raw: FragmentMemos; any: FragmentMemos } =>
+  ({ raw: new WeakMap(), any: new WeakMap() }));
 
 /**
  * Whether a custom shader in `cmds`, at any depth, reads its fragment's position without the frag origin, in either
@@ -215,17 +218,12 @@ const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], 
 export function holdsRawFragShader(
   cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0, anyPosition = false,
 ): boolean {
-  const memos = anyPosition ? anyFragMemos : rawFragMemos;
-  let rawFragMemo = memos.get(lookup);
-  if (!rawFragMemo) {
-    rawFragMemo = new WeakMap();
-    memos.set(lookup, rawFragMemo);
-  }
+  const memo = fragMemosOf(lookup)[anyPosition ? 'any' : 'raw'];
   const version = programSourceRegistry.getVersion();
   const kinds = paintDrawKindRegistry.getVersion();
   const markers = markerGeneration();
   const refill = latestTextRefillIn(cmds);
-  const known = rawFragMemo.get(cmds);
+  const known = memo.get(cmds);
   if (known?.version === version && known.epoch === epoch && known.kinds === kinds
       && known.markers === markers && known.refill === refill) return known.holds;
   const holds = cmds.some((cmd) => {
@@ -233,7 +231,7 @@ export function holdsRawFragShader(
     if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id), undefined, anyPosition);
     return commandPaintReadsRawPosition(cmd, lookup, anyPosition);
   });
-  rawFragMemo.set(cmds, { holds, version, epoch, kinds, markers, refill });
+  memo.set(cmds, { holds, version, epoch, kinds, markers, refill });
   return holds;
 }
 
