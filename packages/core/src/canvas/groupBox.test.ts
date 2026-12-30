@@ -11,7 +11,7 @@ import type { View } from 'core/viewport/view';
 import { solid } from '@weasel-js/paint';
 import { buildSceneTree } from './buildSceneTree';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
-import { drawnBoundsOf } from './drawnBounds';
+import { drawnBoundsOf, ownDrawnBoundsOf } from './drawnBounds';
 import { pickWalk, scenePickSource } from './pickWalk';
 import { sceneToAdapter } from './sceneAdapter';
 
@@ -71,7 +71,7 @@ describe('a group with a background and a border', () => {
     const g = scene.add({ kind: 'group', layer: 'main', clip: 'outline', pose: BOX, data: { border: { ...BORDER, width } } });
     const child = { x: 20, y: 30, width: 10, height: 10 };
     scene.add({ kind: 'mark', layer: 'main', parent: g, pose: child, data: { fill: BG } });
-    expect(drawnBoundsOf(scene, g, BOX)).toEqual(child);
+    expect(ownDrawnBoundsOf(scene, g, BOX, true)).toBeNull();
   });
 
   it('counts its border in its drawn box', () => {
