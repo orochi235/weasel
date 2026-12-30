@@ -375,6 +375,7 @@ export interface GpuDevice {
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): boolean;
 
   /** Copy the bottom-left `width × height` of `source` into single-sampled `dest` at `x, y`.
+   *  Truncates coordinates and dimensions toward zero before clipping to the targets.
    *  Supports either a multisampled resolve or a single-sampled color copy between distinct targets.
    *  A multisampled source's color is undefined until a pass clears it. Call outside a pass. */
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void;

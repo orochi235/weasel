@@ -1,3 +1,4 @@
+import { truncateRect } from './scissor';
 import type { GpuTarget } from './types';
 
 export function checkResolveTarget(source: GpuTarget, dest: GpuTarget): void {
@@ -19,8 +20,9 @@ export interface ResolveExtent {
  *  clips it, or `null` where it copies no pixel, which both backends treat as no operation at all. */
 export function clipResolve(
   source: { readonly width: number; readonly height: number }, dest: { readonly width: number; readonly height: number },
-  width: number, height: number, x: number, y: number,
+  copyWidth: number, copyHeight: number, destX: number, destY: number,
 ): ResolveExtent | null {
+  const { x, y, width, height } = truncateRect({ x: destX, y: destY, width: copyWidth, height: copyHeight });
   const sx = Math.max(0, -x);
   const sy = Math.max(0, -y);
   const w = Math.min(width, source.width, dest.width - x) - sx;
