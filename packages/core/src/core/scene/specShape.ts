@@ -27,12 +27,13 @@ export function reconcileShape<TData, TLayer extends string, TPose>(
 ): void {
   const previous = specShape(before);
   const next = specShape(after);
+  const live: Partial<Record<typeof fields[number], unknown>> = node;
   const from: Record<string, unknown> = {};
   const to: Record<string, unknown> = {};
   for (const field of fields) {
     const value = getOwn(next, field);
     if (getOwn(previous, field) === value) continue;
-    setOwn(from, field, getOwn(node, field));
+    setOwn(from, field, getOwn(live, field));
     setOwn(to, field, value);
   }
   if (Object.keys(to).length) scene.recordOp<ShapeChange>({ kind: op, payload: { id: node.id, from, to } });
