@@ -45,6 +45,8 @@ describe('annulusCommands strokes the outline of what it fills', () => {
     ['a corner on the ellipse', [0, 0, cornerX, cornerY], 2],
     ['a corner past the ellipse by rounding', [0, 0, cornerX * (1 + 1e-15), cornerY * (1 + 1e-15)], 2],
     ['a cut beside the ellipse', [150, 0, 200, 20], 1],
+    ['a vertical cut with no width', [0, -200, 0, 200], 1],
+    ['a horizontal cut with no height', [-200, 0, 200, 0], 1],
     ['a cut of no size', [0, 0, 0, 0], 1],
     ['a cut over all of it', [-200, -200, 200, 200], 0],
   ])('%s', (_name, cut, count) => {

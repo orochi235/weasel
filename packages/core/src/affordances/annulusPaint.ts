@@ -45,13 +45,14 @@ export function annulusCommands(
     const a = (2 * Math.PI * i) / count;
     ellipse.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
   }
+  const hasCut = cut.r > cut.l && cut.b > cut.t;
   const out: DrawCommand[] = [];
   if (fill) {
-    const pieces = ringPieces(ellipse, cut);
+    const pieces = hasCut ? ringPieces(ellipse, cut) : [ellipse];
     if (pieces.length > 0) out.push({ kind: 'path', path: polygonOf(pieces, toScreen), fill });
   }
   if (stroke) {
-    const contours = ringContours(ellipse, cut);
+    const contours = hasCut ? ringContours(ellipse, cut) : [ellipse];
     if (contours.length > 0) out.push({ kind: 'path', path: polygonOf(contours, toScreen), stroke });
   }
   return out;
@@ -91,7 +92,7 @@ function clip(poly: Pt[], axis: 'x' | 'y', v: number, below: boolean): Pt[] {
 function ringContours(ellipse: Pt[], cut: Cut): Pt[][] {
   const { runs, whole } = runsOutside(ellipse, cut);
   if (!whole) return runs.map((run) => [...run, ...cornersBetween(run[run.length - 1]!, run[0]!, cut)]);
-  const holed = cut.r > cut.l && cut.b > cut.t && holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
+  const holed = holds(ellipse, { x: (cut.l + cut.r) / 2, y: (cut.t + cut.b) / 2 });
   return holed ? [ellipse, cornersOf(cut).reverse()] : [ellipse];
 }
 
