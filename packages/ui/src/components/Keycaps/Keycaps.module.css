@@ -130,7 +130,7 @@
   /* --key-legend-scale is set by a KeyBank, or by a key printing two lines. */
   --key-wrap-line-height: 0.85;
   --key-legend-icon-scale: 1.25;
-  font-size: calc(var(--key-font-size) * var(--key-legend-scale, 1));
+  font-size: var(--key-font-size);
   font-weight: var(--wzl-font-weight-bold);
   line-height: 1;
   /* A single-line legend stays on one line, as the bank's fit measured it; a two-line one opts back in below. */
@@ -147,10 +147,14 @@
   vertical-align: bottom;
 }
 
+.legend {
+  zoom: var(--key-legend-scale, 1);
+}
+
 /* A symbol legend drawn as an icon, a little larger than the letters beside it
    so its strokes stay whole at legend sizes. */
 .legendIcon {
-  flex: none;
+  display: block;
   width: calc(1em * var(--key-legend-icon-scale));
   height: calc(1em * var(--key-legend-icon-scale));
 }
@@ -167,14 +171,12 @@
 
 /* The key's legend at its unshrunk size, unseen, for a KeyBank to watch: its box changes with the type the key
    inherits and not with the bank's scale. Generated content stays out of copied text, and scaling the box to nothing
-   leaves no overflow to scroll to while its own size stays observable. The size is rounded because dividing the scale
-   back out misses by a float's error at some scales, and the probe then resizes with the bank's scale after all. */
+   leaves no overflow to scroll to while its own size stays observable. */
 .typeProbe {
   position: absolute;
   top: 0;
   left: 0;
   visibility: hidden;
-  font-size: round(100% / var(--key-legend-scale, 1), 0.01px);
   line-height: 1;
   white-space: pre;
   transform: scale(0);

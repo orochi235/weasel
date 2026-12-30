@@ -1,8 +1,8 @@
-import { useContext, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useContext, useId, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { IconRef } from '@weasel-js/icons';
 import { useIconRegistry } from '@weasel-js/icons/react';
 import { legendIconIn } from './legendIcons';
-import { measureLegend, samePick, type LegendPick, type TrackingRead } from './legendMeasure';
+import { measureLegend, samePick, type LegendPick } from './legendMeasure';
 import { KeyBankContext } from './keyBankContext';
 import { clampScale, KEY_SPELLINGS, spellingsOf } from './legendFit';
 
@@ -33,7 +33,6 @@ export function useLegendFit(
   const bank = useContext(KeyBankContext);
   const scale = bank?.scale ?? null;
   const id = useId();
-  const tracking = useRef<TrackingRead | null>(null);
   const [fit, setFit] = useState<Fit | null>(null);
   const wrap = wrapOverride ?? bank?.wrap ?? false;
   const spellings = bank?.spellings ?? KEY_SPELLINGS;
@@ -50,7 +49,7 @@ export function useLegendFit(
     scale.join(id, {
       el: kbd,
       probe: probe.current ?? undefined,
-      measure: () => measureLegend(kbd, label, { spellings, wrap, minScale: scale.min, isIcon: (form) => !!legendIconIn(registry, form), tracking }),
+      measure: () => measureLegend(kbd, label, { spellings, wrap, minScale: scale.min, isIcon: (form) => !!legendIconIn(registry, form) }),
       onFit: (pick) => setFit({ ...pick, for: label }),
       same: samePick,
     });

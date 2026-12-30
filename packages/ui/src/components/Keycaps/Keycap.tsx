@@ -4,7 +4,6 @@ import s from './Keycaps.module.css';
 import { MODIFIER_LABELS } from '@weasel-js/gestures';
 import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
-import { scalableFontSize } from './scalableFontSize';
 import { LEGEND_NAMES } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
 
@@ -83,10 +82,8 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
   const sized = style?.width !== undefined;
   const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
   const fit = useLegendFit(ref, probe, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
-  const { fontSize, ...ownStyle } = style ?? {};
   const resolvedStyle = {
-    ...ownStyle,
-    ...(fontSize !== undefined && { '--key-font-size': scalableFontSize(fontSize) }),
+    ...style,
     ...(fit.scale !== undefined && { '--key-legend-scale': String(fit.scale) }),
     ...(font && { fontFamily: font }),
   } as CSSProperties;
@@ -107,13 +104,15 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
       style={resolvedStyle}
     >
       {fit.icon ? (
-        <>
+        <span className={s.legend}>
           <Icon name={fit.icon} className={s.legendIcon} aria-label={spoken} />
           <span className={s.legendText} aria-hidden={spoken ? true : undefined}>{fit.label}</span>
-        </>
-      ) : spoken && spoken !== fit.label ? (
-        <span role="img" aria-label={spoken}>{fit.label}</span>
-      ) : fit.label}
+        </span>
+      ) : (
+        <span className={s.legend} role={spoken && spoken !== fit.label ? 'img' : undefined} aria-label={spoken && spoken !== fit.label ? spoken : undefined}>
+          {fit.label}
+        </span>
+      )}
       {fit.measured && <span ref={probe} className={s.typeProbe} data-legend={label} aria-hidden />}
     </kbd>
   );
