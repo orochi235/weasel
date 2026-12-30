@@ -113,20 +113,22 @@ function useFramePool(from: WarmFrom, framed: boolean, changes: StoryChanges | u
 }
 
 /** What the workshop shows when the index is empty, naming the globs it was built from. */
-function NoStories({ stories }: { stories: readonly string[] }) {
+function NoStories({ stories, title }: { stories: readonly string[]; title: string }) {
   return (
-    <div className="fg-empty">
-      <p className="fg-empty__title">No stories found</p>
-      {stories.length > 0 ? (
-        <ul className="fg-empty__globs" aria-label="Story globs">
-          {stories.map((glob) => (
-            <li key={glob}>
-              <code>{glob}</code>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    <LabShell title={title} documentTitle={title} bar={false}>
+      <div className="fg-empty">
+        <p className="fg-empty__title">No stories found</p>
+        {stories.length > 0 ? (
+          <ul className="fg-empty__globs" aria-label="Story globs">
+            {stories.map((glob) => (
+              <li key={glob}>
+                <code>{glob}</code>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </LabShell>
   );
 }
 
@@ -205,11 +207,7 @@ export function Workshop(props: WorkshopProps) {
   );
   const [menus, setMenus] = useState<LabMenus>();
   const first = index[0];
-  if (!first) return (
-    <LabShell title={title} documentTitle={title} bar={false}>
-      <NoStories stories={stories} />
-    </LabShell>
-  );
+  if (!first) return <NoStories stories={stories} title={title} />;
   return (
     <CssVarsStateContext.Provider value={cssVars}>
     <LibrariesContext.Provider value={libraries}>
