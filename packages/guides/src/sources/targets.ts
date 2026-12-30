@@ -1,4 +1,4 @@
-import { nodeGates, type Bounds, type NodeId, type SceneNode, type SnapCollect, type AnyScene } from '@weasel-js/core';
+import { nodeGates, shownGateSource, type Bounds, type NodeId, type SceneNode, type SnapCollect, type AnyScene } from '@weasel-js/core';
 import { subtreeOf } from '../subtree';
 
 /** Which nodes may be targets; one that fails offers no lines or gaps. */
@@ -40,7 +40,7 @@ function excludedOf(scene: AnyScene, exclude: readonly string[]): Set<NodeId> {
  *  targets: it never moves the scope. */
 function targetIds(scene: AnyScene, q: TargetQuery): readonly NodeId[] {
   const excluded = excludedOf(scene, q.exclude);
-  const gates = nodeGates(scene);
+  const gates = nodeGates(shownGateSource(scene));
   return scopeOf(scene, q).filter((id) => !excluded.has(id) && !gates.hidden(id));
 }
 
@@ -80,16 +80,17 @@ export function targetBoxes(q: SnapCollect, scene: AnyScene, filter?: TargetFilt
 export function cachedPerScene<T>(
   derive: (boxes: readonly Bounds[]) => T, filter?: TargetFilter,
 ): (q: SnapCollect) => T | null {
-  let targets: { scene: AnyScene; version: number; scope: string; ids: readonly NodeId[] } | null = null;
+  let targets: { scene: AnyScene; version: number; overrides: number; scope: string; ids: readonly NodeId[] } | null = null;
   let key: { ids: readonly NodeId[]; passed: string; drawnBox: SnapCollect['drawnBox']; drawn: number | undefined } | null = null;
   let value: T | null = null;
   return (q) => {
     const scene = q.scene;
     if (!scene) return null;
     const version = scene.getVersion();
+    const overrides = scene.overrides.getGeneration();
     const scope = `${q.exclude.join('\n')}\0${(q.ids ?? []).join('\n')}\0${q.parent ?? ''}`;
-    if (targets === null || targets.scene !== scene || targets.version !== version || targets.scope !== scope) {
-      targets = { scene, version, scope, ids: targetIds(scene, q) };
+    if (targets === null || targets.scene !== scene || targets.version !== version || targets.overrides !== overrides || targets.scope !== scope) {
+      targets = { scene, version, overrides, scope, ids: targetIds(scene, q) };
     }
     const ids = filter ? passing(scene, targets.ids, filter) : targets.ids;
     const passed = filter ? ids.join('\n') : '';

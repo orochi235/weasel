@@ -60,7 +60,7 @@ export { resolveDerivedPath, sceneDepLookup } from '../canvas/derivedPath';
 export type { PathDerivingNode } from '../core/scene/derivedPath';
 export { NO_INK_EXTENTS, inkExtentsBetween, insetBox, outsetBox } from '../core/geometry/inkExtents';
 export { leadUnder, remapRotatedLeaf } from '../core/geometry/poseDescriptor';
-export { edgeAspect, movedEdges } from '../interactions/gestures/resizeHandles';
+export { canLockAspect, edgeAspect, movedEdges } from '../interactions/gestures/resizeHandles';
 export { localToWorld, worldDeltaToLocal } from '../core/geometry/targetFrame';
 export { isFollower, keepOnPage, landedRootOf, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
 export { frameAtOrAbove } from '../core/scene/composePose';

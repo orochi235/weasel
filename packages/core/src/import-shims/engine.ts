@@ -108,7 +108,7 @@ export { insertLayerOf } from '../core/scene/insertLayer';
 export { UNION_OF_CHILDREN, unionOfChildren } from '../core/scene/kitRegistry';
 export type { AddLayerSpec, LayerRecord, LayerRecordBase, SceneLayerMembers, SystemLayerRecord, SystemLayerSpec, UserLayerRecord } from '../core/scene/layerTypes';
 export type { LayoutFrame, LayoutMove } from '../core/scene/layoutTypes';
-export { nodeAsShown, nodesAsShown, shownLookup } from '../core/scene/nodeAsShown';
+export { nodeAsShown, nodesAsShown, shownGateSource, shownLookup } from '../core/scene/nodeAsShown';
 export type { ShownDataSource, ShownOverridesSource } from '../core/scene/nodeAsShown';
 export type { NodeFnFieldName, NodeFnKeys, NodeFnOpKey, RecordedFn } from '../core/scene/nodeFnFields';
 export type { Bivariant, ClipFromPoseFn, CopiesFromPoseFn, DerivePathFn, DerivePoseFn, DerivedDep } from '../core/scene/nodeFnTypes';
@@ -237,7 +237,7 @@ export { useActionSet, useStandardDeps } from '../interactions/actions/useAction
 export type { StandardDeps } from '../interactions/actions/useActionSet';
 export type { GestureContext, GestureContextBase, InsertGestureContext, LassoSelectGestureContext, PointerState, ResizeGestureContext } from '../interactions/gestures/contexts';
 export type { GestureFrames } from '../interactions/gestures/frames';
-export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, cornerResizeHandles, edgeAspect, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
+export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, canLockAspect, cornerResizeHandles, edgeAspect, fixedCornerOf, handlePoint, hitCornerHandle, isCornerHandle, movedEdges, resizeHandlesFor } from '../interactions/gestures/resizeHandles';
 export type { CornerAnchor, CornerEdge, CornerHandle, HandleEdge, ResizeHandleAnchor, ResizeHandleLayout } from '../interactions/gestures/resizeHandles';
 export { AUTO_ORIGIN_PROJECTION, RECT_ORIGIN_PROJECTION } from '../interactions/gestures/shared/originProjection';
 export type { OriginProjection } from '../interactions/gestures/shared/originProjection';
