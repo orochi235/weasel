@@ -37,9 +37,10 @@ vi.mock('../textLayout', () => ({
 const { TextLayers } = await import('./textLayer');
 const { noteTextRefill } = await import('../textBounds');
 
-function countingGpu() {
+function countingGpu(maxBufferSize?: number) {
   const live = new Set<object>();
   const gpu = {
+    limits: { maxBufferSize },
     createBuffer: (_kind: string, data: Float32Array) => { const b = { data: data.slice() }; live.add(b); return b; },
     deleteBuffer: (b: object) => live.delete(b),
     createGeometry: () => { const g = {}; live.add(g); return g; },
@@ -246,5 +247,24 @@ it('releases partial uploads when a later text span fails and can retry', () => 
   make.mockRestore();
   expect(layers.layerFor({} as DrawContext, texts).spans.length).toBeGreaterThan(1);
   layers.dispose();
+  expect(live.size).toBe(0);
+});
+
+it('splits a single glyph group at the device buffer limit', () => {
+  const instanceBytes = GLYPH_INSTANCE_FLOATS * Float32Array.BYTES_PER_ELEMENT;
+  const { gpu, live } = countingGpu(2 * instanceBytes);
+  const layers = new TextLayers(gpu);
+  try {
+    const glyph = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0];
+    const quads = new Float32Array(Array.from({ length: 5 }, () => glyph).flat());
+    const cmd = { ...text('a'), runs: [{ ...text('a').runs[0], family: 'a', quads }] };
+    const layer = layers.layerFor({} as DrawContext, [cmd]);
+    expect(layer.spans.map(({ count }) => count)).toEqual([2, 2, 1]);
+    for (const { buffer, count } of layer.spans) {
+      expect(buffer).toMatchObject({ data: { byteLength: count * instanceBytes } });
+    }
+  } finally {
+    layers.dispose();
+  }
   expect(live.size).toBe(0);
 });

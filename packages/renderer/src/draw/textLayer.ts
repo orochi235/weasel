@@ -198,6 +198,8 @@ export class TextLayers {
   }
 
   private buildSpans(ctx: DrawContext, texts: readonly TextDrawCommand[], layer: Layer): Layer {
+    const maxInstances = Math.floor((this.gpu.limits.maxBufferSize ?? Infinity) / (GLYPH_INSTANCE_FLOATS * 4));
+    if (maxInstances < 1) return this.fallBack(layer);
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];
     let origin: readonly [number, number] | null = null;
@@ -233,23 +235,29 @@ export class TextLayers {
         if (!fieldScale) continue;
         const id = canvas ? dynamicPageTextureId(group.page) : textureCacheKey(group.family, group.weight, group.style);
         let slot = atlases.findIndex((a) => a.id === id);
-        if (slot < 0) {
-          if (atlases.length === ATLAS_SLOTS) close();
-          // A copy: the paint cache pools its groups and may hand this one to another painting.
-          const { source, page, family, weight, style } = group;
-          atlases.push({ id, fieldScale, group: { source, page, family, weight, style } });
-          slot = atlases.length - 1;
-        }
+        if (slot < 0 && atlases.length === ATLAS_SLOTS) close();
+        const { source, page, family, weight, style } = group;
+        const atlas = slot < 0 ? { id, fieldScale, group: { source, page, family, weight, style } } : atlases[slot];
+        if (slot < 0) slot = atlases.push(atlas) - 1;
         const tanItalic = group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0;
         addProbes(layer.probes, fieldScale, group.quadData, tanItalic);
         const color = parseColor(isSolidPaint(fill) ? fill.color : '#000');
         const opacity = isSolidPaint(fill) ? fill.opacity ?? 1 : 1;
-        out.group(
-          group.quadData, dx - origin[0], dy - origin[1],
-          color[0], color[1], color[2], color[3] * opacity,
-          packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF) + (group.synthetic.bold ? GLYPH_BOLD_FLAG : 0),
-          tanItalic,
-        );
+        const quads = group.quadData;
+        for (let start = 0; start < quads.length;) {
+          if (out.count === maxInstances) {
+            close();
+            slot = atlases.push(atlas) - 1;
+          }
+          const end = Math.min(quads.length, start + (maxInstances - out.count) * QUAD_STRIDE);
+          out.group(
+            quads, start, end, dx - origin[0], dy - origin[1],
+            color[0], color[1], color[2], color[3] * opacity,
+            packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF) + (group.synthetic.bold ? GLYPH_BOLD_FLAG : 0),
+            tanItalic,
+          );
+          start = end;
+        }
       }
     }
     close();
@@ -317,14 +325,14 @@ class InstanceWriter {
   count = 0;
 
   group(
-    quads: ArrayLike<number>, ox: number, oy: number, r: number, g: number, b: number, a: number,
+    quads: ArrayLike<number>, start: number, end: number, ox: number, oy: number, r: number, g: number, b: number, a: number,
     packed: number, tanItalic: number,
   ): void {
-    const n = quads.length / QUAD_STRIDE;
+    const n = (end - start) / QUAD_STRIDE;
     this.reserve(this.count + n);
     let i = this.count * GLYPH_INSTANCE_FLOATS;
     const d = this.data;
-    for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
+    for (let at = start; at < end; at += QUAD_STRIDE) {
       const [cos, sin] = glyphTurn(quads[at + 10]);
       const baseline = quads[at + 8], pen = quads[at + 9];
       const x = pen + ox, y = baseline + oy;

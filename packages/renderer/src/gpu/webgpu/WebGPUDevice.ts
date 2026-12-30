@@ -52,6 +52,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   ) {
     this.limits = {
       maxAnisotropy: res.WEBGPU_MAX_ANISOTROPY,
+      maxBufferSize: device.limits.maxBufferSize,
       maxRenderTargetSize: device.limits.maxTextureDimension2D,
       maxTextureSize: device.limits.maxTextureDimension2D, samples: antialias ? 4 : 0, stencil: true, horizontalTieUp: false,
     };

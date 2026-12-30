@@ -267,6 +267,8 @@ export interface GpuProgramOptions {
 
 /** What a device reports of itself and its canvas target. */
 export interface GpuLimits {
+  /** Largest buffer allocation in bytes, where the backend reports a limit. */
+  readonly maxBufferSize?: number;
   /** `MAX_TEXTURE_SIZE`, as the backend reports it; `undefined` where it
    *  reports nothing usable. */
   readonly maxTextureSize: number | undefined;
