@@ -1,7 +1,7 @@
 /** What a copy captures and where a paste lands it. */
 import { describe, expect, it } from 'vitest';
 import { linePath } from '@weasel-js/geom';
-import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/composePose';
 import { parseSnapshot, stringifySnapshot } from 'core/persistence/codec';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose, Scene } from 'core/scene/types';
@@ -58,8 +58,10 @@ describe('pasting at a drop point', () => {
 });
 
 describe('pasting onto a page', () => {
-  it('keeps a subtree together when pasting it into a container on a page', () => {
-    const scene: S = createScene({ systemLayers: [{ id: 'main' }] });
+  it('keeps a world-space subtree together when pasting it into a container on a page', () => {
+    const scene = createScene<D, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION,
+    });
     const run = createPageRun(scene, [{ id: 'page', width: 100, height: 100 }], { layer: 'main' });
     const target = scene.add({
       kind: 'group', layer: 'main', parent: scene.childrenOf(run)[0]!, pose: rect(0), data: { label: 'target' },
