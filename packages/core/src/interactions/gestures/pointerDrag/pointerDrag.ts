@@ -3,7 +3,7 @@ import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { composedParentOf, nearestPortalHost, isElement, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, type PointerSessionCancelReason, swallowNextClick, swallowRelease } from '@weasel-js/routing';
-import { defaultGhost, mountGhost, positionGhost, sizeDefaultGhost, type MountedGhost } from './dragGhost';
+import { defaultGhost, drawnEdges, mountGhost, positionGhost, sizeDefaultGhost, type MountedGhost } from './dragGhost';
 import { type DropZone, findZone, holdDropZoneRoots, zoneCall } from './dropZones';
 
 /** Payload carried by an in-flight pointer drag — `kind` routes to drop zones, `ids` lists the dragged items. */
@@ -51,6 +51,7 @@ function beginPointerDrag(
   if (activeDrag) return null;
   const doc = source.ownerDocument;
   const host = nearestPortalHost(source) ?? doc.body;
+  const edges = createGhost ? null : drawnEdges(source);
   const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload);
   if (!session.active || activeDrag) return null;
   let mounted: MountedGhost | undefined;
@@ -61,7 +62,7 @@ function beginPointerDrag(
       return null;
     }
     const seat = mounted.seat();
-    if (!createGhost) sizeDefaultGhost(ghost, source, seat);
+    if (edges) sizeDefaultGhost(ghost, edges, seat);
     positionGhost(ghost, seat, startX, startY);
   } catch (error) {
     if (mounted) mounted.remove();

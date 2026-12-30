@@ -5,7 +5,7 @@ import {
 import type { DragPayload } from './pointerDrag';
 
 /** The lengths `el`'s own edges are drawn at, in client px. A turned element's client box is larger than either. */
-function drawnEdges(el: HTMLElement): { width: number; height: number } {
+export function drawnEdges(el: HTMLElement): { width: number; height: number } {
   const rect = el.getBoundingClientRect();
   const { width, height } = shownLayoutOf(el, rect);
   const [a, b, c, d] = accumulatedTransformOf(el);
@@ -57,8 +57,9 @@ export interface MountedGhost {
   remove(): void;
 }
 
-export function sizeDefaultGhost(ghost: HTMLElement, source: HTMLElement, seat: GhostSeat): void {
-  const { width, height } = drawnEdges(source);
+export function sizeDefaultGhost(
+  ghost: HTMLElement, { width, height }: ReturnType<typeof drawnEdges>, seat: GhostSeat,
+): void {
   ghost.style.width = `${width / Math.abs(seat.scale.x)}px`;
   ghost.style.height = `${height / Math.abs(seat.scale.y)}px`;
 }
