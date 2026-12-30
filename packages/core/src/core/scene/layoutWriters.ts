@@ -11,6 +11,7 @@ interface LayoutWrites {
   bracket<T>(fn: () => T): T;
   /** Take `ids`, containers the open edit's writes have arranged, out of what its own layouts are to arrange. */
   noteArranged(ids: readonly NodeId[]): void;
+  handlerInstalled(): boolean;
 }
 
 const layoutWrites = new WeakMap<object, LayoutWrites>();
@@ -32,4 +33,9 @@ export function layoutWriterOf<TPose>(scene: { setPose(id: NodeId, pose: TPose):
   const writes = layoutWrites.get(documentScene(scene));
   const write = (id: string, pose: TPose): void => scene.setPose(asNodeId(id), pose);
   return writes === undefined ? write : (id, pose) => writes.bracket(() => write(id, pose));
+}
+
+
+export function hasCustomArrivals(scene: object): boolean {
+  return layoutWrites.get(documentScene(scene))?.handlerInstalled() ?? false;
 }

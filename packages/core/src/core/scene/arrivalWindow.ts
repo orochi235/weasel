@@ -17,7 +17,7 @@ import type { LayoutMove, Node, NodeId, SceneArrivalHandler } from './types';
 
 /** What the window needs from the scene it serves. */
 export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
-  nodes: Map<NodeId, Node<TData, TLayer, TPose>>;
+  nodes: Pick<ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>, 'get' | 'has'>;
   /** The pass over the scene's declared layouts, which settles arrivals once
    *  a container has declared one. An installed handler takes its place. */
   layoutPass: SceneArrivalHandler<TPose>;
@@ -107,7 +107,7 @@ const copyNotes = (notes: ArrivalNotes): ArrivalNotes => ({
  *  under it when `joined`, gone from it otherwise. A container that is itself
  *  gone is left out. */
 function heldMoves(
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null }>,
+  nodes: Pick<ReadonlyMap<NodeId, { parent: NodeId | null }>, 'get' | 'has'>,
   noted: ReadonlyMap<NodeId, NodeId[]>,
   joined: boolean,
 ): Map<NodeId, NodeId[]> {
@@ -181,7 +181,7 @@ function runArrivalEdit(
 }
 
 function unlockedBy(
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null }>, unlocked: ReadonlySet<NodeId>, id: NodeId,
+  nodes: Pick<ReadonlyMap<NodeId, { parent: NodeId | null }>, 'get' | 'has'>, unlocked: ReadonlySet<NodeId>, id: NodeId,
 ): boolean {
   if (unlocked.size === 0) return false;
   for (let at: NodeId | null = id; at !== null; at = nodes.get(at)?.parent ?? null) {
@@ -192,7 +192,7 @@ function unlockedBy(
 
 function settleNotes<TPose>(
   pending: ArrivalNotes,
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; pose: TPose }>,
+  nodes: Pick<ReadonlyMap<NodeId, { parent: NodeId | null; pose: TPose }>, 'get' | 'has'>,
   handler: SceneArrivalHandler<TPose>,
   refuses: (id: NodeId) => boolean,
 ): ArrangedPose[] {

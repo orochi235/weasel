@@ -5,6 +5,8 @@ import { asNodeId, type RectPose } from 'core/scene/types';
 import type { LayoutStrategy } from '../../layout/types';
 import { createHistory } from './createHistory';
 import { defaultOpRegistry } from './registry';
+import { createSetPoseOp } from './setPose';
+import { writtenBy } from './writtenBy';
 import { createSetLayoutOp } from './setLayout';
 
 /** Children stacked top to bottom in child order, each 10 tall and as wide as the container; `free` places none. */
@@ -81,4 +83,16 @@ describe('createSetLayoutOp in a direct op history', () => {
     scene.undo();
     expect(scene.get(B)!.pose).toEqual(LOOSE);
   });
+});
+
+it.each([false, true])('predicts the settled child pose with an existing layout: %s', (existing) => {
+  const scene = sceneWith(existing ? strategy() : undefined);
+  const ops = existing
+    ? [createSetPoseOp({ id: B, from: LOOSE, to: { ...LOOSE, x: 80 } })]
+    : [createSetLayoutOp({ id: C, from: null, to: 'stack' })];
+  const predicted = writtenBy(scene as never, ops)?.get(B);
+  expect(scene.get(B)?.pose).toEqual(LOOSE);
+  scene.applyBatch(ops, 'Lay out', sceneMutators(scene));
+  expect(scene.get(B)?.pose).not.toEqual(LOOSE);
+  expect(predicted).toMatchObject({ pose: scene.get(B)?.pose, posed: true });
 });

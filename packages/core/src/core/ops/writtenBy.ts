@@ -13,6 +13,7 @@ import { slotIndex } from '../scene/treeOrder';
 import { parentMisfit, relayerMisfit, relayeredSubtree, validatePlacement } from '../scene/treeRules';
 import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
 import type { ArrangeArgs } from './arrange';
+import { stagedLayouts } from './stagedLayouts';
 import type { Op } from './types';
 
 /** A node's pose, data, and parent, as a batch of ops leaves them. `pose` is stored in `parent`'s frame. */
@@ -52,7 +53,7 @@ function recordBatch(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): R
     if (op.sessionOnly) continue;
     if (!recordedOn(recorder, sc, op)) return null;
   }
-  return recorder;
+  return recorder.settle() ? recorder : null;
 }
 
 /** The document's node and child lookups after a batch, with its written poses and data quantized. */
@@ -95,7 +96,8 @@ export function writesLocked(sc: Scene<unknown, string, unknown>, ops: readonly 
     if (recorder.metLock()) return true;
     if (!read) return false;
   }
-  return false;
+  recorder.settle();
+  return recorder.metLock();
 }
 
 /** Apply a copy of `op` to `recorder`. False when it cannot be read that way, or the scene would refuse it. */
@@ -202,6 +204,7 @@ function lockWatch(gates: GateSource & Pick<Scene<unknown, string, unknown>, 'la
 
 function createRecorder(sc: Scene<unknown, string, unknown>) {
   const { staged, orders, getNode, getChildren, requireNode, update, unlink, parentOf } = stagedTree(sc);
+  const layouts = stagedLayouts(sc, getNode, getChildren);
   const writes = new Set<string>();
   const posed = new Set<string>();
   const anchors = new Map<string, ResizeAnchor>();
@@ -218,6 +221,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     posed.add(id);
     if (sameValue(node.pose, pose)) return;
     refuseTiltedPage('setPose', id, pose, node);
+    layouts.pose(node, pose);
     update(id, { pose });
     writes.add(id);
     if (options?.anchor === undefined) anchors.delete(id);
@@ -233,6 +237,10 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     const going = new Set(closure);
     if (closure.some((id) => getChildren(id).some((child) => !going.has(child)))) throw new Error('writtenBy: cannot remove a node and leave its child');
     closure.forEach(guard);
+    for (const removed of closure) {
+      const node = getNode(removed);
+      if (node?.parent && !going.has(node.parent)) layouts.move(node.id, node.parent, null);
+    }
     for (const removed of closure) {
       const node = getNode(removed);
       if (node) unlink(removed, node.parent);
@@ -255,7 +263,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     resolveLayout,
     setPose,
     setLayoutPose: (id, pose) => setPose(id, pose),
-    noteArranged: () => {},
+    noteArranged: layouts.arranged,
     setData(id, data) {
       guard(id);
       update(id, { data });
@@ -267,6 +275,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       if (parent !== null) guard(parent);
       const misfit = parentMisfit(reads, id, node.layer, parent);
       if (misfit) throw new Error(`writtenBy: cannot move "${id}" under "${parent}" (${misfit})`);
+      layouts.move(node.id, node.parent, parent === null ? null : asNodeId(parent));
       unlink(id, node.parent);
       orders.set(parent, [...getChildren(parent), id]);
       update(id, { parent: parent === null ? null : asNodeId(parent) });
@@ -274,6 +283,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     },
     placeChild(id, index) {
       const { parent } = requireNode(id);
+      layouts.change(parent);
       guard(id);
       const order = getChildren(parent).filter((child) => child !== id);
       order.splice(slotIndex(index, order.length), 0, id);
@@ -285,6 +295,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       if (front.size !== ids.length || ids.some((id) => !held.includes(id))) throw new Error('Invalid child order');
       const order = [...ids, ...held.filter((id) => !front.has(id))];
       if (stayingChildren(held, order, locked) === null) meetLock();
+      if (!sameValue(held, order)) layouts.change(parent === null ? null : asNodeId(parent));
       orders.set(parent, order);
     },
     setLayer(id, layer) {
@@ -312,6 +323,9 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       guard(id);
       const resolved = typeof layout === 'string' ? resolveLayout(layout) : layout;
       if (resolved === undefined) throw new Error('Unknown layout');
+      const node = requireNode(id);
+      if ((node.layout ?? null) === resolved) return;
+      layouts.change(node.id, true);
       update(id, { layout: resolved ?? undefined });
     },
     setHidden: (id, hidden) => { update(id, { hidden }); narrow(); },
@@ -325,6 +339,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       if (!isPageStructure(node)) guardLayer(node.layer);
       if (parent !== null) guard(parent);
       if (validatePlacement(reads, node.id, node)) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
+      layouts.move(asNodeId(node.id), null, parent === null ? null : asNodeId(parent));
       const order = getChildren(parent);
       order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);
       orders.set(parent, order);
@@ -332,5 +347,21 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     },
   };
   const written = () => quantizedWrites(sc, { writes, posed, anchors }, getNode, gates);
-  return { adapter, written, metLock, getNode, update, orders };
+  const settle = (): boolean => {
+    try {
+      for (const { id, to } of layouts.settle()) {
+        guard(id);
+        const node = requireNode(id);
+        refuseTiltedPage('setPose', id, to, node);
+        update(id, { pose: to });
+        writes.add(id);
+        posed.add(id);
+        anchors.delete(id);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  return { adapter, written, metLock, settle, getNode, update, orders };
 }
