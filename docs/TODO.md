@@ -799,7 +799,8 @@ these entries are what is left of them.
   `translated-state.cc`). Calling that closure jumps to address 0. `~/.local/state/weasel-vm-crash/repro.js` crashes Node
   24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` puts every
   worker's handles in one process's table. Next: measure the suite on teitou under `vmForks`, a table per worker, against
-  `vmThreads` (time and memory), and report the bug to V8. Closes when a run keeps each process under 2^23 handles and 20 full
+  `vmThreads` (time and memory). No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
+  the handle read as unsigned that no longer crashes, and a crash on V8's main. Closes when a run keeps each process under 2^23 handles and 20 full
   fleet runs in a row on teitou print no `weasel: vitest-crashed`; `scripts/lib/crash-core.mjs` goes with it.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
