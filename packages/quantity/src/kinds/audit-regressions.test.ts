@@ -207,3 +207,15 @@ it('preserves a parsed instant when the tag counts in minutes', () => {
     expect(present(quantity.tag(value, display, 'min')).text).toBe(text);
   }
 });
+
+it('wakes across the instant boundary in origin-relative units', () => {
+  const origin = Date.UTC(2026, 0, 1);
+  const display = quantity.instant({ iso: 'second', timeZone: 'UTC', origin });
+  for (const [unit, scale] of [['ms', 1], ['s', 1000]] as const) {
+    const from = quantity.tag((-origin - 500) / scale, display, unit);
+    const rate = 1 / scale;
+    const wait = quantity.nextChangeFor(from, rate);
+    expect(wait).toBeCloseTo(499, 2);
+    expect(present(quantity.retag(from, from.value + rate * wait)).text).toBe('1970-01-01 00:00:00');
+  }
+});

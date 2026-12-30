@@ -193,7 +193,9 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     const dir = rate > 0 ? 1 : -1;
     const textAt = instantTextAt(d, ctx.locale);
     const scan = instantChangeMs(ms, dir, textAt, d.timeZone ?? viewerZone(), wallStep(ms, d, ctx.locale));
-    const waited = Math.abs(scan.at - ms) / (Math.abs(rate) * per);
+    const travel = Math.abs(scan.at - ms) / per;
+    const slack = scan.changed ? 4 * Number.EPSILON * Math.max(Math.abs(value), travel) : 0;
+    const waited = (travel + slack) / Math.abs(rate);
     // Text that held for the whole scan, such as an era's or a fixed zone name, turns at most rarely and holds once
     // it turns, which a search finds.
     return scan.changed ? waited : waited + searchedChange(textOfValue, value + (scan.at - ms) / per, rate);
