@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { NumberField } from './NumberField';
 import { UnitField } from './UnitField';
 
 afterEach(cleanup);
@@ -91,4 +92,22 @@ describe('UnitField steppers named after native labels', () => {
     expect(label.id).not.toBe('');
     expect(name('Increase Width').getAttribute('aria-labelledby')).toContain(label.id);
   });
+});
+
+it.each([
+  <UnitField key="unit" value={1} onChange={() => {}} steppers aria-labelledby="heading" aria-label="Dimension" />,
+  <NumberField key="number" defaultValue={1} aria-labelledby="heading" aria-label="Dimension" />,
+])('follows a referenced stepper label as it comes and goes', async (field) => {
+  render(field);
+  expect(screen.getByRole('button', { name: 'Increase Dimension' })).toBeTruthy();
+  const heading = document.createElement('span');
+  heading.id = 'heading';
+  heading.textContent = 'Width';
+  document.body.appendChild(heading);
+  try {
+    expect(await screen.findByRole('button', { name: 'Increase Width' })).toBeTruthy();
+  } finally {
+    heading.remove();
+  }
+  expect(await screen.findByRole('button', { name: 'Increase Dimension' })).toBeTruthy();
 });

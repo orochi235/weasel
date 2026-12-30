@@ -361,6 +361,15 @@ describe('perforation placement', () => {
     for (const gap of gaps(pts)) expect(gap).toBeGreaterThan(12);
   });
 
+  it('keeps the requested pitch when only a straight edge is visible', () => {
+    for (const phase of [0, 0.2, 0.5, 0.8]) {
+      const c = draw(Perforations, { holeRadius: 5, holeSpacing: 10, range: [0.05, 0.28] }, 60, 30, undefined, phase);
+      const pts = centers(c, 60, 30);
+      expect(pts.length).toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < pts.length; i++) expect(pts[i][0] - pts[i - 1][0]).toBeCloseTo(10);
+    }
+  });
+
   it('keeps neighbors apart round a tight corner, wherever they have crawled', () => {
     const counts = new Set<number>();
     for (let phase = 0; phase < 1; phase += 0.1) {
