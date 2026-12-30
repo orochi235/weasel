@@ -36,9 +36,11 @@ export function sheet(): Motif<Record<string, never>> {
       );
       return (
         <div {...withMotifClass(root, s.sheet)}>
-          {head}
-          {note}
-          {body}
+          <div className={s.surface}>
+            {head}
+            {note}
+            {body}
+          </div>
         </div>
       );
     },

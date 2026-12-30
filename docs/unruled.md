@@ -11950,3 +11950,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction, scour fix 2577): solid badges choose black or white ink with the shared
   relative-luminance contrast rule. This supersedes the OKLab lightness threshold from scour fix 418.
+
+## Sheet frame paint
+
+- 2026-12-30 (the ruling's direction, scour fix 2577): a sheet paints and blurs up to its used border box,
+  including when the border is disabled. Its paint layer leaves fixed descendants in the surrounding stacking order.

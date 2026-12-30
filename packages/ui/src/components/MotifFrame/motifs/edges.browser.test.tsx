@@ -69,8 +69,10 @@ it('blurs a panel out to its border edge', () => {
     </div>,
   );
   const style = getComputedStyle(group('Edge'), '::before');
-  expect(style.top).toBe('-4px');
-  expect(style.left).toBe('-4px');
+  expect(style.top).toBe('0px');
+  expect(style.bottom).toBe('0px');
+  expect(style.left).toBe('0px');
+  expect(style.right).toBe('0px');
 });
 
 it('sets a well’s title as a label without setting the titles of wells inside it', () => {
