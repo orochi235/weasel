@@ -75,8 +75,8 @@ it('cancels restoration when the lease moves to a refused canvas', async () => {
 it.each(['release', 'move'] as const)('cancels a device notification on %s', async (end) => {
   vi.resetModules();
   const { leaseCanvasRenderer } = await import('./canvasRenderer');
-  const device = Promise.withResolvers<GPUDevice | null>();
-  vi.mocked(requestRendererDevice).mockReturnValue(device.promise);
+  const device = Promise.resolve(null);
+  vi.mocked(requestRendererDevice).mockReturnValue(device);
   const canvas = canvasWith(() => null);
   const lease = leaseCanvasRenderer();
   const restored = vi.fn();
@@ -85,8 +85,7 @@ it.each(['release', 'move'] as const)('cancels a device notification on %s', asy
   expect(lease.bind(canvas, size, webgpu)).toBeNull();
   if (end === 'release') lease.release();
   else expect(lease.bind(canvasWith(() => gl), size)?.backend).toBe('webgl2');
-  device.resolve(null);
-  await device.promise;
+  await device;
   await Promise.resolve();
   expect(restored).not.toHaveBeenCalled();
   lease.release();
