@@ -1,3 +1,4 @@
+import { conflictingConstraints } from './conflicts';
 import { expect, it } from 'vitest';
 import type { PathConstraint } from './types';
 import { solveConstraints } from './solve';
@@ -44,4 +45,12 @@ it.each([0, 1])('restarts a tangent seen through a flattened projection on axis 
   expect(r.converged).toBe(true);
   expect(r.points[0].inHandle).toEqual(points[0].inHandle);
   expect(solveConstraints(points, constraints, { projections, locked: new Set([0]) }).converged).toBe(false);
+});
+
+it('finds overlapping length tolerances even when least squares misses one', () => {
+  const points = [p(0, 0), p(100, 0)];
+  const lengths = (last: number): PathConstraint[] => [100, 100, last].map((length) => ({ kind: 'length', segment: [0, 1], length }));
+  expect(solveConstraints(points, lengths(100.0018)).converged).toBe(true);
+  expect(conflictingConstraints(points, lengths(100.0018))).toEqual([]);
+  expect(conflictingConstraints(points, lengths(100.0021))).toEqual([1, 2]);
 });

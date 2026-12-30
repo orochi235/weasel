@@ -1,3 +1,4 @@
+import { Excess } from './excess';
 /**
  * A damped Gauss-Newton solve for anchor constraints: from the state an edit
  * left, the smallest weighted move of the anchors and handles that makes
@@ -12,7 +13,7 @@
  */
 
 import {
-  CONSTRAINT_TOLERANCE, collapsedBy, residualSize, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions,
+  CONSTRAINT_TOLERANCE, collapsedBy, constraintRoundingAt, residualSize, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions,
 } from './check';
 import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef } from './points';
 import { residualRows } from './residuals';
@@ -169,13 +170,13 @@ function solveWith(
   const active = constraints.flatMap((c, i) => (!skip.has(i) && constraintApplies(c, points) ? [i] : []));
   if (!active.some((i) => solved.result.unsatisfied.includes(i))) return solved;
   for (const group of constraintGroups(constraints, active)) {
-    for (const restart of [solveTurned, solveDisplaced]) {
+    for (const restart of [solveTurned, solveDisplaced, solveWithinTolerance]) {
       const failing = new Set(solved.result.unsatisfied);
       if (!group.some((i) => failing.has(i))) break;
       // Held only by collapsing reads as holding to the step, so it stops there as surely as at a stationary point.
       const stuck = group.some((i) => solved.stalled.has(i) || (failing.has(i) && (solved.worst.get(i) ?? 0) <= judgedAt(opts)));
-      if (!stuck) break;
-      const again = restart(points, constraints, group, solved.result.points, opts, tiers);
+      if (!stuck && restart !== solveWithinTolerance) continue;
+      const again = restart(points, constraints, group, solved.result.points, opts, tiers, solved.worst);
       if (!again) continue;
       if (!closer(missOf(group, new Set(again.result.unsatisfied), again.worst), missOf(group, failing, solved.worst))) continue;
       const own = new Set(group.flatMap((i) => constraintAnchors(constraints[i])));
@@ -229,6 +230,28 @@ function solveDisplaced(
   return solveFrom(points, constraints, { ...opts, skip: allBut(constraints, group) }, tiers, from, start.params, start.offsets);
 }
 
+/** Try a tolerance-feasible point after the ordinary residual objective leaves a group failing. */
+function solveWithinTolerance(
+  points: readonly ConstraintPoint[], constraints: readonly PathConstraint[], group: readonly number[],
+  out: readonly ConstraintPoint[], opts: SolveConstraintsOptions, tiers: Tiers,
+  worst: ReadonlyMap<number, number>,
+): Solved | null {
+  const tolerance = judgedAt(opts);
+  const slack = constraintRoundingAt(out, constraints, group, opts);
+  const bound = group.reduce((sum, i) => {
+    const r = slack.get(i);
+    return sum + (tolerance + (r ? Math.hypot(...r) : 0)) ** 2;
+  }, 0);
+  if (group.reduce((sum, i) => sum + (worst.get(i) ?? 0) ** 2, 0) > bound) return null;
+  const start = pack(out);
+  const handleOffsets = new Map<number, number>();
+  for (let i = 2 * points.length; i < start.length; i++) handleOffsets.set(i, start[i]);
+  const excess = new Excess(tolerance * (1 - 1e-6), slack);
+  const attempt = solveFrom(points, constraints, { ...opts, skip: allBut(constraints, group) },
+    tiers, new Map(out.entries()), undefined, handleOffsets, excess);
+  return attempt.result.converged ? attempt : null;
+}
+
 /** Solve from `points`, or from `moved`'s positions for the anchors it names, each `onPath` from `params`' parameter where it gives one. */
 function solveFrom(
   points: readonly ConstraintPoint[],
@@ -238,6 +261,7 @@ function solveFrom(
   moved?: ReadonlyMap<number, { x: number; y: number }>,
   params?: ReadonlyMap<number, number>,
   offsets?: ReadonlyMap<number, number>,
+  excess?: Excess,
 ): Solved {
   const { tolerance = 1e-7 } = opts;
   const skip = new Set(opts.skip ?? []);
@@ -254,7 +278,7 @@ function solveFrom(
     const sys = buildSystem(points, constraints, indices, pinned, opts, tiers);
     const y = new Float64Array(sys.size);
     y.set(x.subarray(0, start.length));
-    const done = settle(sys, y, points, opts, params);
+    const done = settle(sys, y, points, opts, params, excess);
     for (const row of sys.rows) worst.set(row.index, residualSize(done.residuals, row.at, residualRows(row.c)));
     for (const i of indices) {
       if (done.stalled) stalled.add(i);

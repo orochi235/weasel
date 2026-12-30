@@ -161,6 +161,21 @@ export function unsatisfiedConstraints(
   return out;
 }
 
+export function constraintRoundingAt(
+  points: readonly ConstraintPoint[], constraints: readonly PathConstraint[],
+  indices: readonly number[], opts: UnsatisfiedConstraintsOptions,
+): ReadonlyMap<number, Float64Array> {
+  if (!opts.float32) return new Map();
+  const measure = residualMeasurement(points, storedRounding(points, opts.storedFrom));
+  return new Map(indices.flatMap((i) => {
+    const c = constraints[i];
+    if (c.kind === 'fixed' || !constraintApplies(c, points)) return [];
+    const frame = frameAt(opts.axisAngles?.[i] ?? opts.axisAngle);
+    const { slack } = measure(c, { frame, count: points.length, maps: opts.projections?.[i] });
+    return [[i, slack.slice()]];
+  }));
+}
+
 function residualMeasurement(points: readonly ConstraintPoint[], rounding?: (v: number) => number) {
   const packed = pack(points);
   const x = new Float64Array(packed.length + 1);

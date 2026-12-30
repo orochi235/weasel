@@ -3,6 +3,7 @@
  * constraints solved, how freely each coordinate moves, and the steps that settle them.
  */
 
+import type { Excess } from './excess';
 import type { ConstraintPoint } from './points';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
@@ -47,19 +48,37 @@ export interface System {
   size: number;
 }
 
-function residualsOf(sys: System, x: Float64Array): Float64Array {
+function residualsOf(sys: System, x: Float64Array, excess?: Excess): Float64Array {
   const r = new Float64Array(sys.m);
-  for (const row of sys.rows) writeResiduals(row.c, x, row.space, r, row.at, undefined, row.param);
+  for (const row of sys.rows) {
+    writeResiduals(row.c, x, row.space, r, row.at, undefined, row.param);
+    if (!excess) continue;
+    const rows = residualRows(row.c);
+    const clipped = excess.at(r, row.at, rows, row.index);
+    r[row.at] = clipped.x;
+    if (rows === 2) r[row.at + 1] = clipped.y;
+  }
   return r;
 }
 
 /** Load the analytic Jacobian at `x` into the normal system. */
-function loadJacobian(sys: System, x: Float64Array): void {
+function loadJacobian(sys: System, x: Float64Array, excess?: Excess): void {
   const { normal } = sys;
   normal.clear();
   const scratch = new Float64Array(2);
   for (const row of sys.rows) {
-    writeResiduals(row.c, x, row.space, scratch, 0, (k, v, d) => normal.add(row.at + k, v, d), row.param);
+    if (!excess) {
+      writeResiduals(row.c, x, row.space, scratch, 0, (k, v, d) => normal.add(row.at + k, v, d), row.param);
+      continue;
+    }
+    const rows = residualRows(row.c);
+    const derivatives: (readonly [number, number, number])[] = [];
+    writeResiduals(row.c, x, row.space, scratch, 0, (k, v, d) => { derivatives.push([k, v, d]); }, row.param);
+    const { xx, xy, yx, yy } = excess.at(scratch, 0, rows, row.index);
+    for (const [k, v, d] of derivatives) {
+      normal.add(row.at, v, d * (k === 0 ? xx : xy));
+      if (rows === 2) normal.add(row.at + 1, v, d * (k === 0 ? yx : yy));
+    }
   }
 }
 
@@ -305,7 +324,14 @@ export function settle(
   points: readonly ConstraintPoint[],
   opts: SolveConstraintsOptions,
   params?: ReadonlyMap<number, number>,
+  excess?: Excess,
 ): Settled {
+  if (excess) {
+    for (const row of sys.rows) {
+      if (row.c.kind === 'onPath') y[row.param] = nearestParam(row.c, y, points.length, row.space.maps);
+    }
+    return iterate(sys, y, opts, excess);
+  }
   const sliding = startOnPaths(sys, y, points.length, opts, params);
   const done = iterate(sys, y, opts);
   return { ...done, iterations: sliding + done.iterations };
@@ -313,14 +339,15 @@ export function settle(
 
 /** The damped steps from `y`, taken in place until every row holds or none helps. */
 function iterate(
-  sys: System, y: Float64Array, { maxIterations = 100, tolerance = 1e-7 }: SolveConstraintsOptions,
+  sys: System, y: Float64Array, { maxIterations = 100, tolerance = 1e-7 }: SolveConstraintsOptions, excess?: Excess,
 ): Settled {
-  let r = residualsOf(sys, y);
+  const stopping = excess ? Number.EPSILON : tolerance;
+  let r = residualsOf(sys, y, excess);
   let lambda = 1e-6;
   let iterations = 0;
-  while (!(worstOf(sys, r) <= tolerance) && iterations < maxIterations && lambda < 1e12) {
+  while (!(worstOf(sys, r) <= stopping) && iterations < maxIterations && lambda < 1e12) {
     iterations++;
-    loadJacobian(sys, y);
+    loadJacobian(sys, y, excess);
     const before = sumSq(r);
     for (; lambda < 1e12; lambda *= 10) {
       const delta = stepOf(sys, y, r, lambda);
@@ -329,7 +356,7 @@ function iterate(
       for (const row of sys.rows) {
         if (row.param >= 0) next[row.param] = Math.min(1, Math.max(0, next[row.param]));
       }
-      const rn = residualsOf(sys, next);
+      const rn = residualsOf(sys, next, excess);
       if (sumSq(rn) < before) {
         y.set(next);
         r = rn;
@@ -338,5 +365,5 @@ function iterate(
       }
     }
   }
-  return { iterations, residuals: r, stalled: !(worstOf(sys, r) <= tolerance) };
+  return { iterations, residuals: excess ? residualsOf(sys, y) : r, stalled: !(worstOf(sys, r) <= stopping) };
 }
