@@ -106,8 +106,8 @@ export function pathEditPathOf(
  *  null where path edit edits the drawn path instead. */
 export function formInUse(
   node: EditableShape | undefined | null,
-  extensions: readonly PathEditExtension[],
-  shapes: NodeShapes | undefined,
+  extensions: readonly PathEditExtension[] = [],
+  shapes?: NodeShapes,
 ): { representation: PathRepresentation; form: PathForm; editPath: PolygonPath; drawnPath: PolygonPath } | null {
   const held = representationOf(extensions, node?.data);
   const path = held && resolveEditablePathOf(node, shapes);
