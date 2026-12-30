@@ -90,7 +90,7 @@ const samePoint = (a: Pt, b: Pt): boolean => a.x === b.x && a.y === b.y;
 
 /** A polyline of 2..6 points, open or closed, maybe measured from an origin or starting at an implicit (0, 0), and
  *  maybe ending in a cubic. No segment has zero length, the first from an implicit start and the closing one included. */
-export const polygonPath: fc.Arbitrary<Path> = fc.record({
+export const polygonPath: fc.Arbitrary<PolygonPath> = fc.record({
   pts: fc.array(point(), { minLength: 2, maxLength: 6 }),
   closed: fc.boolean(),
   implicitStart: fc.boolean(),
@@ -105,13 +105,15 @@ export const polygonPath: fc.Arbitrary<Path> = fc.record({
 })
   .map(({ pts, closed, origin, curve, implicitStart }) => {
     const b = new PathBuilder();
-    if (origin) b.setOrigin(origin.x, origin.y);
+    if (implicitStart) b.setOrigin(0, 0);
+    else if (origin) b.setOrigin(origin.x, origin.y);
     if (implicitStart) b.lineTo(pts[0]!.x, pts[0]!.y);
     else b.moveTo(pts[0]!.x, pts[0]!.y);
     for (const p of pts.slice(1)) b.lineTo(p.x, p.y);
     if (curve) b.curveTo(curve[0].x, curve[0].y, curve[1].x, curve[1].y, curve[2].x, curve[2].y);
     if (closed) b.close();
-    return b.build();
+    const path = b.build();
+    return implicitStart && origin ? { ...path, origin } : path;
   });
 
 const notchedPath = fc.record({
