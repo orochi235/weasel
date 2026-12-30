@@ -51,17 +51,23 @@ export interface AppliedLog {
   logApplied(op: OpMemory, reverted: boolean, restore?: unknown): void;
   /** Note an already-applied operation whose inverse owns its outside write. */
   logOutside(op: Op): void;
+  /** Remember a replay marker before it changes, so a refused step can restore it. */
+  logSkip(op: OpMemory): void;
   /** Whether an `atomically` is open, so a {@link logApplied} would be kept. */
   open(): boolean;
 }
 
 export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
   type Applied = { op: OpMemory; reverted: boolean; restore: unknown } | { outside: Op };
+  type Skip = { op: OpMemory; skipped: OpMemory['skipped'] };
   let applied: Applied[] | null = null;
+  let skips: Skip[] | null = null;
 
   return {
     atomically(fn, ownsEntry) {
       const outer = applied;
+      const outerSkips = skips;
+      const skipLog: Skip[] = [];
       const log: NonNullable<typeof applied> = [];
       const selectionsBefore: (() => void)[] = [];
       env.eachSelection((selection) => {
@@ -70,12 +76,17 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
       });
       const restoreNotes = env.savepoint();
       applied = log;
+      skips = skipLog;
       try {
         const result = fn();
-        if (outer && !ownsEntry()) appendAll(outer, log);
+        if (outer && !ownsEntry()) {
+          appendAll(outer, log);
+          appendAll(outerSkips!, skipLog);
+        }
         return result;
       } catch (err) {
         applied = null;
+        skips = null;
         // Best-effort, as the history engine unwinds a failed step: the caller sees the first throw, and one taking
         // back an op is only logged, so the ops before it are still taken back and the selection restored.
         env.unrecorded(() => env.lifted(() => {
@@ -101,18 +112,24 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
             }
           }
         }));
+        for (let i = skipLog.length - 1; i >= 0; i--) {
+          const { op, skipped } = skipLog[i]!;
+          op.skipped = skipped;
+        }
         for (const restore of selectionsBefore) restore();
         restoreNotes();
         if (log.length > 0) env.notify();
         throw err;
       } finally {
         applied = outer;
+        skips = outerSkips;
       }
     },
     logApplied(op, reverted, restore) {
       applied?.push({ op, reverted, restore });
     },
     logOutside(op) { applied?.push({ outside: op }); },
+    logSkip(op) { skips?.push({ op, skipped: op.skipped }); },
     open: () => applied !== null,
   };
 }

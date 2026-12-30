@@ -38,7 +38,7 @@ export interface StaleReplay {
   fromPeer<T>(step: () => T): T;
   /** Whether replaying the op `memory` is of is skipped: it does not fit the scene, as when a node it names is gone, or
    *  it inverts one that was skipped. Always false outside `during`, and in `fromPeer` throws where it would skip. */
-  skips(memory: OpMemory, forward: boolean): boolean;
+  skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean;
 }
 
 export function createStaleReplay<TData, TLayer extends string, TPose>(
@@ -119,7 +119,7 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
     }
   }
 
-  function skips(memory: OpMemory, forward: boolean): boolean {
+  function skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean {
     if (replaying === null) return false;
     if (replaying === 'peer') {
       const unfit = misfit(memory, forward);
@@ -128,10 +128,12 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       throw unfit.membership ? new SceneMembershipError(message) : new Error(message);
     }
     if (memory.skipped === !forward) {
+      logSkip(memory);
       memory.skipped = undefined;
       return true;
     }
     if (misfit(memory, forward) === null) return false;
+    logSkip(memory);
     memory.skipped = forward;
     return true;
   }

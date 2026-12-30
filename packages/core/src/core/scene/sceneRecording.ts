@@ -137,7 +137,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const ops = createOpTable({
     driven: mode.open,
     replayAlone: (step) => { replay(step); notify(); },
-    skips: stale.skips, memory: env.memory, touched: env.touched, touching: env.touching,
+    skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
     // Only a replay is logged: a first apply is recorded by the entry it
     // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
     // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
