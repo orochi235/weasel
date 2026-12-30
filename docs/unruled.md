@@ -11825,3 +11825,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
 - 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
   Data edges store each end's placement override separately from the middle label (D32).
+
+## Audit scour fix 2527 (2026-12-30): geom constraints
+
+- 2026-12-30 (the ruling's direction): `withAnchorPoints` throws a RangeError when an open endpoint
+  receives a handle on a side with no segment. A lone open anchor has two unused sides (D100).

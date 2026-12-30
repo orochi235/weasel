@@ -450,3 +450,13 @@ describe('remapConstraints through an edit that copies an anchor', () => {
     expect(remapConstraints(constraints, before, turned.path, marked).constraints).toEqual([]);
   });
 });
+
+it('rejects handles on open sides that have no segment', () => {
+  const path = pathFromD('M0 0 L10 0 M20 0') as PolygonPath;
+  const points = pathAnchorPoints(path);
+  for (const [anchor, side] of [[0, 'inHandle'], [1, 'outHandle'], [2, 'inHandle'], [2, 'outHandle']] as const) {
+    const to = points.map((point, i) => i === anchor ? { ...point, [side]: { x: 5, y: 5 } } : point);
+    expect(() => withAnchorPoints(path, points, to)).toThrow(RangeError);
+  }
+  expect(solvePathConstraints(path, [{ kind: 'length', segment: [0, 1], length: 20 }]).converged).toBe(true);
+});
