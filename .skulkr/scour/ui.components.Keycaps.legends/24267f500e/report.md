@@ -1,11 +1,11 @@
 # ui.components.Keycaps.legends: saturation
 
-Repeated blind reviews of the area `ui.components.Keycaps.legends` (20 files, 1005 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Keycaps.legends` (21 files, 1005 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.17. `skulkr scour report ui.components.Keycaps.legends` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D51 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr ledger report ui.components.Keycaps.legends` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        6 |   2 |       38 |  23 |   4 |       95.9 |   57.9 |    31.8% | $0.36 |    $0.08 |     1.9 |
 |   9 | codex  |        8 |   2 |       40 |  23 |   6 |       79.2 |   39.2 |    28.0% | $0.32 |    $0.09 |     1.7 |
 |  10 | codex  |        6 |   2 |       42 |  25 |   6 |       88.9 |   46.9 |    28.6% | $0.32 |    $0.09 |     1.5 |
+|  11 | codex  |        6 |   6 |       48 |  31 |   6 |      120.8 |   72.8 |    33.5% | $0.39 |    $0.09 |     4.2 |
+|  12 | codex  |        7 |   6 |       54 |  36 |   7 |      138.9 |   84.9 |    36.2% | $0.39 |    $0.08 |     4.4 |
+|  13 | codex  |        7 |   5 |       59 |  39 |   9 |      137.0 |   78.0 |    36.5% | $0.45 |    $0.09 |     4.6 |
+|  14 | codex  |        8 |   3 |       62 |  39 |  10 |      132.6 |   70.6 |    33.8% | $0.44 |    $0.09 |     4.0 |
+|  15 | codex  |       10 |   2 |       64 |  36 |  14 |      107.2 |   43.2 |    28.2% | $0.48 |    $0.09 |     4.6 |
+|  16 | codex  |        6 |   1 |       65 |  35 |  14 |      106.0 |   41.0 |    26.2% | $0.43 |    $0.10 |     4.3 |
 
 ## Estimates
 
@@ -33,7 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        11 |       42 |       10.0 |   47.3 |    28.4% |       – |
+| codex       | Chao2     |         6 |       23 |       28.2 |    5.2 |    17.2% |       – |
+| all sources | Chao2     |        17 |       65 |       16.0 |   41.2 |    26.0% |       – |
 
 ## Defects
 
@@ -83,3 +90,26 @@ Each source's column counts the occasions that found the defect.
 | D40 | Releasing Command clears non-modifier keys that are still physically held                                                                                                                                         | packages/ui/src/components/Keycaps/useHeldKeys.ts:38 (useHeldKeys)                         |     9 |     1 | low      |
 | D41 | A key starting with a plus loses its plus in a formatted shortcut                                                                                                                                                 | packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts:11 (keyLegendsFromFormatted) |    10 |     1 | low      |
 | D42 | Two-line legends can soft-wrap beyond the lines the fitter measured                                                                                                                                               | packages/ui/src/components/Keycaps/Keycaps.module.css:122 (.key[data-wrapped])             |    10 |     1 | low      |
+| D43 | A key loses its spoken symbol name when its legend is shortened                                                                                                                                                   | packages/ui/src/components/Keycaps/Keycap.tsx:93 (KeyCap)                                  |    11 |     2 | medium   |
+| D44 | Fixed keys can overflow when their font uses small caps                                                                                                                                                           | packages/ui/src/components/Keycaps/legendMeasure.ts:71 (readRoom)                          |    11 |     1 | low      |
+| D45 | Fixed keys ignore word spacing when fitting multiword labels                                                                                                                                                      | packages/ui/src/components/Keycaps/legendMeasure.ts:104 (fitForm)                          |    11 |     2 | medium   |
+| D46 | A focused control removed from the target can leave keys lit                                                                                                                                                      | packages/ui/src/components/Keycaps/useHeldKeys.ts:52 (useHeldKeys)                         |    11 |     4 | medium   |
+| D47 | Moving between slotted controls clears keys still held inside the target                                                                                                                                          | packages/ui/src/components/Keycaps/useHeldKeys.ts:46 (useHeldKeys)                         |    11 |     1 | low      |
+| D48 | Valid CSS font-size values can invalidate the legend font size                                                                                                                                                    | packages/ui/src/components/Keycaps/scalableFontSize.ts:13 (scalableFontSize)               |    11 |     2 | low      |
+| D49 | Relative tracking can make a key bank shrink further than its legends need                                                                                                                                        | packages/ui/src/components/Keycaps/legendMeasure.ts:37 (readTracking)                      |    12 |     2 | medium   |
+| D50 | Optional shortcut keys are exposed as required to screen-reader users                                                                                                                                             | packages/ui/src/components/Keycaps/Keycaps.tsx:67 (KeySequence)                            |    12 |     3 | medium   |
+| D51 | A keycap's medium font size follows a theme's root size instead of the browser keyword                                                                                                                            | packages/ui/src/components/Keycaps/scalableFontSize.ts:6 (scalableFontSize)                |    12 |     5 | medium   |
+| D52 | The fitter measures lowercase letters when a style prints them uppercase                                                                                                                                          | packages/ui/src/components/Keycaps/legendMeasure.ts:83 (fitForms)                          |    12 |     2 | medium   |
+| D53 | A literal nonbreaking-space key disappears from a chord                                                                                                                                                           | packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:21 (chordParts)                  |    12 |     1 | low      |
+| D54 | A macOS shortcut can split a modifier-shaped grapheme into two keys                                                                                                                                               | packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts:30 (keyLegendsFromFormatted) |    12 |     2 | low      |
+| D55 | A non-modifier key with a modifier-shaped custom legend is moved ahead of other keys in a sequence                                                                                                                | packages/ui/src/components/Keycaps/Keycaps.tsx:48 (KeySequence)                            |    13 |     2 | medium   |
+| D56 | Keycaps with a width override can still shrink below that width as flex items                                                                                                                                     | packages/ui/src/components/Keycaps/Keycaps.module.css:200 (.key[data-sized])               |    13 |     1 | low      |
+| D57 | KeyBank fits legends with custom line heights as though they had the default line heights                                                                                                                         | packages/ui/src/components/Keycaps/legendMeasure.ts:75 (readRoom)                          |    13 |     1 | low      |
+| D58 | A modifier alias in a chord can discard the supplied label for the actual key                                                                                                                                     | packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:44 (keyLegendsFromChord)         |    13 |     3 | low      |
+| D59 | The story's relabeling turns an explicitly non-modifier key into a modifier                                                                                                                                       | packages/ui/src/components/Keycaps/keycapLegends.story.ts:24 (relabelKeys)                 |    13 |     1 | low      |
+| D60 | A Space in the middle of a chord consumes the next key                                                                                                                                                            | packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:16 (chordParts)                  |    14 |     3 | low      |
+| D61 | A formatted Windows shortcut loses the boundary before a combining-mark key                                                                                                                                       | packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts:12 (spelledParts)            |    14 |     1 | medium   |
+| D62 | A portaled key shrinks its bank but does not receive the shared scale                                                                                                                                             | packages/ui/src/components/Keycaps/useLegendFit.ts:49 (useLegendFit)                       |    14 |     2 | medium   |
+| D63 | Two-line inline keycaps align by their first line instead of their bottom edge                                                                                                                                    | packages/ui/src/components/Keycaps/Keycaps.module.css:133 (.key[data-wrapped])             |    15 |     1 | low      |
+| D64 | Story platform changes can retain the previous platform's spoken name                                                                                                                                             | packages/ui/src/components/Keycaps/keycapLegends.story.ts:24 (relabelKeys)                 |    15 |     1 | low      |
+| D65 | The fitter measures condensed and expanded fonts at their default width, so the computed legend fit is wrong                                                                                                      | packages/ui/src/components/Keycaps/legendMeasure.ts:71 (readRoom)                          |    16 |     1 | medium   |

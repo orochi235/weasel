@@ -1,0 +1,380 @@
+{
+ "run": 2556,
+ "areas": [
+  {
+   "area": "ui.components.Keycaps.legends",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "567e69698c448817c239199faf8ef5356cb275e9",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycaps.module.css"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycaps.module.css",
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/legendMeasure.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/Keycaps.module.css",
+        "packages/ui/src/components/Keycaps/scalableFontSize.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/Keycaps.module.css",
+        "packages/ui/src/components/Keycaps/scalableFontSize.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/Keycaps.module.css"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/Keycap.tsx",
+        "packages/ui/src/components/Keycaps/legendMeasure.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/legendMeasure.ts",
+        "packages/ui/src/components/Keycaps/Keycap.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyLegendsFromMods.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Shortened legends lose their spoken key name (scour) — fixed `9cb3999806`",
+       "sha": "0fb0aaf577"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Wrapped inline keycaps sit below their neighbors (scour) — fixed `d659ea5133`",
+       "sha": "302cee9e80"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Fixed-width keycaps shrink in crowded flex rows (scour) — fixed `5c90525f82`",
+       "sha": "3eaa9ba3eb"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Screen readers announce optional keys as required (scour) — fixed `8d7588c8da`",
+       "sha": "16f7e49f6e"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Relative letter spacing makes banks shrink too far (scour) — fixed `b7ee35759e`",
+       "sha": "1642c90a1e"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] The `medium` font size follows the themed root size (scour) — fixed `b7ee35759e`",
+       "sha": "1642c90a1e"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] CSS variables with font-size keywords can invalidate legend sizing (scour) — fixed `b7ee35759e`",
+       "sha": "1642c90a1e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Fitting ignores small caps (scour) — fixed `1cf8074c60`",
+       "sha": "c42d652b93"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Fitting ignores font stretch (scour) — fixed `1cf8074c60`",
+       "sha": "c42d652b93"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Fitting ignores custom line heights and line-height changes (scour) — fixed `1cf8074c60`",
+       "sha": "c42d652b93"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Fitting ignores text transformations (scour) — fixed `1cf8074c60`",
+       "sha": "c42d652b93"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Fitting ignores word spacing (scour) — fixed `1cf8074c60`",
+       "sha": "c42d652b93"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A Space key in the middle of a chord consumes the next key (scour) — fixed `2164b7f0bd`",
+       "sha": "f4b53d09d4"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Literal nonbreaking spaces disappear from chords (scour) — fixed `2164b7f0bd`",
+       "sha": "f4b53d09d4"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Modifier aliases discard custom labels (scour) — fixed `61a939afef`",
+       "sha": "ff5fda8e17"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Modifier-shaped labels reorder ordinary keys (scour) — fixed `7ded0b36c9`",
+       "sha": "88566f9784"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2556-ui.components.Keycaps.legends-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Transport/Transport.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9818019,
+     "minutes": 11.153733333333333
+    },
+    {
+     "n": 2,
+     "on": "39901c835026904375981b85166c0980ae454dd0",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/useHeldKeys.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/useHeldKeys.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Keycaps/useLegendFit.ts",
+        "packages/ui/src/components/Keycaps/keyBankContext.ts",
+        "packages/ui/src/components/Keycaps/KeyBank.tsx",
+        "packages/ui/src/components/FitLabel/fitScale.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Story relabeling of explicitly regular keys (scour) | fixed 2fd2149833",
+       "sha": "2fd2149833"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Stale spoken names after a platform change (scour) | fixed 2fd2149833",
+       "sha": "2fd2149833"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Windows shortcut boundary before a combining mark (scour) | fixed da57b5269d",
+       "sha": "da57b5269d"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] macOS modifier-shaped grapheme split (scour) | fixed da57b5269d",
+       "sha": "da57b5269d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Held keys cleared between slotted controls (scour) | fixed 65baa38758",
+       "sha": "65baa38758"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Key release missed after focused control removal (scour) | fixed 6b70605f46",
+       "sha": "6b70605f46"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Portaled keys missing their bank’s scale (scour) | fixed a32a19fb24",
+       "sha": "a32a19fb24"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2556-ui.components.Keycaps.legends-b2",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Transport/Transport.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.5419955,
+     "minutes": 6.514483333333334
+    }
+   ]
+  }
+ ],
+ "commit": "567e69698c448817c239199faf8ef5356cb275e9",
+ "on": "main",
+ "started": "2026-12-30T10:11:52.059Z"
+}
