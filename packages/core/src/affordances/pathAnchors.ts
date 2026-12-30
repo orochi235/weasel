@@ -5,6 +5,9 @@ import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceS
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
+import { representationOf } from 'domains/paths/pathRepresentation';
+import { drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
+import { hasCorners } from '@weasel-js/geom';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
 import { SEGMENT_HIT_PX } from 'interactions/actions/defaults/segmentUnder';
@@ -191,15 +194,19 @@ export function createPathAnchorAffordances(
   const segments: Affordance = {
     id: PATH_ANCHOR_CHROME_ID,
     regions(state) {
-      const editingId = getAnchorState()?.editingId ?? null;
+      const anchorState = getAnchorState();
+      const editingId = anchorState?.editingId ?? null;
       if (editingId === null) return [];
       const edited = editablePaths(state).find(({ id }) => id === editingId);
       if (!edited) return [];
-      const outline = getAnchorState()?.getOutline?.(editingId) as PolygonPath | null | undefined;
+      const outline = anchorState?.getOutline?.(editingId) as PolygonPath | null | undefined;
+      const represented = representationOf(anchorState?.extensions, anchorState?.getNode?.(editingId)?.data);
+      const segmentPath = !represented && hasCorners(edited.path) ? drawnSegmentOutline(edited.path)
+        : outline?.kind === 'polygon' ? outline : edited.path;
       return [{
         id: `${editingId}:segment`,
         targetId: null,
-        shape: { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: segmentHitRadius },
+        shape: { kind: 'outline', path: segmentPath, hitRadiusPx: segmentHitRadius },
         hitKind: 'segment',
         bind: (): AffordanceBinding => ({ initialScratch: pathPress(getAnchorState, editingId) }),
       }];

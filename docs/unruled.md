@@ -12077,3 +12077,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): A parent or layer changed by the specs takes precedence over a live
   placement that would make that change illegal. An unchanged layer survives wherever the planned parent permits it.
+
+## Segment presses at rounded corners
+
+- 2026-12-30 (the ruling's direction): A rounded corner's arc takes no segment press. The adjoining segments
+  accept presses along their drawn spans and keep their authored numbering. Assigning an arc to the nearest
+  segment would let a press bend geometry other than the arc the user touched.
