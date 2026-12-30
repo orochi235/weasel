@@ -130,6 +130,18 @@ export function rungsNodeCanShow(node: LadderNode, shapes: NodeShapes | undefine
 
 const GROUP_RUNGS = ['full', 'box', 'none'] as const;
 
+const fadingRungs = createPart((ladder: Ladder): readonly string[] =>
+  [...new Set(['full', 'box', ...ladder.rungs.map((rung) => rung.id)])]);
+
+/** Every rung that can paint during a fade, including rungs removed from the node's current thresholds. */
+export function rungsNodeCanFadeFrom(node: LadderNode, shapes: NodeShapes | undefined): readonly string[] | null {
+  const ladders = anyLadderIn(shapes);
+  if (node.lod === undefined && !collapses(node) && !ladders) return null;
+  const ladder = ladders ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
+  if (node.lod !== undefined ? node.lod.length === 0 : ladder ? ladder.rungs.length === 0 : !collapses(node)) return null;
+  return ladder ? fadingRungs(ladder) : GROUP_RUNGS;
+}
+
 /** The longest side of `pose`'s box in world units, or `Infinity` for a pose with none. */
 export function poseSizeOf(pose: unknown): number {
   if (isRectPose(pose)) return Math.max(Math.abs(pose.width), Math.abs(pose.height));

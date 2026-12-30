@@ -21,7 +21,7 @@ import type { PaintBoundsFn } from '../paintCull';
 import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlotWiring';
 import { effectiveShapes, nodeShapesOf } from '../nodeShapeRegistry';
-import { rungsNodeCanShow } from '../lod/lodWalk';
+import { rungsNodeCanFadeFrom, rungsNodeCanShow } from '../lod/lodWalk';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SubtreeCullFor } from '../buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
@@ -138,7 +138,7 @@ class SceneVisibility {
   }
 
   private source(octaves: ReadonlyMap<string, View>): ReachSource {
-    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf, { crossPlaneCopies: true });
+    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf, { crossPlaneCopies: true, fadingRungs: true });
   }
 
 
@@ -151,8 +151,9 @@ class SceneVisibility {
 export function sceneReachSource(
   scene: AnyScene, paintBounds: PaintBoundsFn<AnyNode, unknown>, toPose: ToPose | undefined,
   octaves: ReadonlyMap<string, View>, tagOf: (layer: string) => number,
-  { crossPlaneCopies = false }: { crossPlaneCopies?: boolean } = {},
+  { crossPlaneCopies = false, fadingRungs = false }: { crossPlaneCopies?: boolean; fadingRungs?: boolean } = {},
 ): ReachSource {
+  const rungsOf = fadingRungs ? rungsNodeCanFadeFrom : rungsNodeCanShow;
   const otherPlanes = crossPlaneCopies ? otherPlaneTags(scene, tagOf) : null;
   const reachBounds = paintBounds === defaultPaintBounds ? defaultReachBounds : paintBounds;
   const bounds = sceneCullPaintBounds(scene, reachBounds, shownLookup(scene), toPose);
@@ -212,7 +213,7 @@ export function sceneReachSource(
       asked = node;
       askedPose = drawn;
       askedView = probeOf(view);
-      const rungs = rungsNodeCanShow(node, effectiveShapes(nodeShapesOf(scene)));
+      const rungs = rungsOf(node, effectiveShapes(nodeShapesOf(scene)));
       const kind = rungs === null ? writeBounds(boundsAt(undefined), poseFrameOf(drawn), out, at)
         : overRungs(rungs, poseFrameOf(drawn), out, at, boundsAt);
       // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
