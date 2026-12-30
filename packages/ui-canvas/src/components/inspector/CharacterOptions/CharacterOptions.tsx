@@ -10,6 +10,7 @@
 import {
   isSolidPaint, paintWithColor, resolveFill, resolveScreenLength, rgbaToHex, tryParseColor, type ScreenLength,
 } from '@weasel-js/paint';
+import { composedParentOf } from '@weasel-js/gestures';
 import { MIXED } from '@weasel-js/registry';
 import { numericWeight, SCRIPT_METRICS, scriptMetricsFor } from '@weasel-js/text';
 import { CHARACTER_OPTIONS } from './characterSchema';
@@ -36,8 +37,14 @@ const CHROME_CLASS = 'wzl-character-options';
 /** Give a text editor and its character bar the same chrome owner. */
 export function useCharacterChrome(): { owner: string; isEditorChrome: (el: Element) => boolean } {
   const owner = `${CHROME_CLASS}-${useId()}`;
-  const isEditorChrome = useCallback((el: Element) =>
-    el.closest(`.${CHROME_CLASS}`)?.classList.contains(owner) === true || isOwnedOverlay(el, owner), [owner]);
+  const isEditorChrome = useCallback((el: Element) => {
+    for (let at: Element | null = el; at; at = composedParentOf(at)) {
+      if (at.classList.contains(CHROME_CLASS)) {
+        return at.classList.contains(owner) || isOwnedOverlay(el, owner);
+      }
+    }
+    return isOwnedOverlay(el, owner);
+  }, [owner]);
   return { owner, isEditorChrome };
 }
 

@@ -1,3 +1,4 @@
+import { drawnParentOf } from '../drawnParentOf';
 import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 
 /** The owners in scope, space-separated, nearest last; empty where none is. */
@@ -43,5 +44,9 @@ export function useOverlayMark(): OverlayMark {
 
 /** Is `el` inside a kit overlay opened below an `OverlayOwner` naming `owner`? */
 export function isOwnedOverlay(el: Element, owner: string): boolean {
-  return el.closest(`[data-weasel-overlay-owner~="${owner.replace(/["\\]/g, '\\$&')}"]`) !== null;
+  const selector = `[data-weasel-overlay-owner~="${owner.replace(/["\\]/g, '\\$&')}"]`;
+  for (let at: Element | null = el; at; at = drawnParentOf(at)) {
+    if (at.matches(selector)) return true;
+  }
+  return false;
 }
