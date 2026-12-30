@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ReactNode, useRef } from 'react';
 import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
 import { PointerContextProvider, createPointerStore } from '@weasel-js/routing/react';
@@ -239,6 +239,65 @@ describe('usePublishPointer', () => {
     expect(store.get()).toEqual({ world: { x: 150, y: 4 }, viewId: null });
   });
 
+  it('clears a publisher removed by a subscriber during publication', () => {
+    const store = createPointerStore();
+    const el = document.body.appendChild(document.createElement('div'));
+    const stop = publishFrom(store, el, 'a');
+    const off = store.subscribe(() => { if (store.get()) stop(); });
+    moveAt(el, 20, 40);
+    expect(store.get()).toBeNull();
+    off();
+    el.remove();
+  });
+
+  it('keeps the owner of a nested move during teardown', () => {
+    const store = createPointerStore();
+    const a = document.body.appendChild(document.createElement('div'));
+    const b = document.body.appendChild(document.createElement('div'));
+    const stopA = publishFrom(store, a, 'a');
+    const stopB = publishFrom(store, b, 'b');
+    moveAt(a, 20, 40);
+    const off = store.subscribe(() => { if (!store.get()) moveAt(b, 4, 8); });
+    stopA();
+    expect(store.get()?.viewId).toBe('b');
+    off();
+    stopB();
+    expect(store.get()).toBeNull();
+    a.remove();
+    b.remove();
+  });
+
+  it('clears an adopted publisher on the first read and notifies in a microtask', async () => {
+    const store = createPointerStore();
+    const el = document.body.appendChild(document.createElement('div'));
+    const stop = publishFrom(store, el, 'a');
+    moveAt(el, 20, 40);
+    const seen = vi.fn();
+    const off = store.subscribe(seen);
+    document.implementation.createHTMLDocument().body.append(el);
+    expect(store.getDropPoint()).toBeNull();
+    expect(seen).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(seen).toHaveBeenCalledOnce();
+    off();
+    stop();
+  });
+
+  it('follows the release of a hold already active when a publisher joins', () => {
+    const store = createPointerStore();
+    const el = document.body.appendChild(document.createElement('div'));
+    const original = publishFrom(createPointerStore(), el, 'original');
+    fireEvent.pointerDown(el, { pointerId: 1, buttons: 1 });
+    const joined = publishFrom(store, el, 'joined');
+    moveAt(document.body, 20, 40, 1);
+    expect(store.get()?.viewId).toBe('joined');
+    fireEvent.pointerUp(document.body, { pointerId: 1 });
+    expect(store.get()).toBeNull();
+    joined();
+    original();
+    el.remove();
+  });
+
   it('leaves alone what a subscriber wrote while it published (D26)', () => {
     const { store, a } = mount();
     const host = { world: { x: 0, y: 0 }, viewId: 'host' };
@@ -386,8 +445,13 @@ describe('usePublishPointer', () => {
     const store = createPointerStore();
     const stops = [publishFrom(store, inner, 'inner')];
     if (outer) stops.push(publishFrom(store, host, 'host'));
+    Object.defineProperty(inner.getRootNode(), 'elementFromPoint', { value: () => inner });
+    const seen: unknown[] = [];
+    const off = store.subscribe(() => { seen.push(store.get()?.viewId); });
     composedAt('pointermove', inner, 20, 40);
     expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'inner' });
+    expect(seen).toEqual(['inner']);
+    off();
     for (const stop of stops) stop();
     host.remove();
   });
