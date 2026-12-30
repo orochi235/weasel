@@ -21,9 +21,24 @@ interface PlacedPaints {
   kinds?: number;
 }
 
-/** What each run list's paints were placed from, for lists whose placing can change with the runs left alone: a box
- *  measured while a face loads, or a paint whose kind has not landed or is replaced. */
-const placedOf = new WeakMap<readonly ResolvedRun[], PlacedPaints>();
+interface TextSource {
+  resolve: () => readonly ResolvedRun[];
+  fitted: boolean;
+  generation: string;
+}
+
+interface TextRefresh {
+  source?: TextSource;
+  paints?: PlacedPaints;
+  busy?: boolean;
+}
+
+const refreshOf = new WeakMap<readonly ResolvedRun[], TextRefresh>();
+
+export function rememberTextSource(runs: readonly ResolvedRun[], source: TextSource | undefined): void {
+  if (source) refreshOf.set(runs, { source });
+  else refreshOf.delete(runs);
+}
 
 const isSolid = (paint: Paint | null | undefined): boolean => paint == null || isSolidPaint(paint);
 const converts = (paint: Paint | null | undefined): boolean => paint != null && isRegisteredPaintKind(paint);
@@ -83,49 +98,84 @@ export function placeTextPaints(runs: ResolvedRun[], place: PaintPlace, layout: 
     run.fill = fill;
     if (stroke !== run.stroke) run.stroke = stroke;
   });
-  if (placed.faces !== undefined || placed.kinds !== undefined) placedOf.set(runs, placed);
-  else placedOf.delete(runs);
-}
-
-/** Note that `runs` hold no paint {@link placeTextPaints} placed, whatever they held before. */
-export function forgetTextPaints(runs: readonly ResolvedRun[]): void {
-  placedOf.delete(runs);
-}
-
-/** Give what is noted of `from` to `to`, the list its runs were moved to. */
-export function moveTextPaints(from: readonly ResolvedRun[], to: readonly ResolvedRun[]): void {
-  const placed = placedOf.get(from);
-  if (placed === undefined) placedOf.delete(to);
-  else {
-    placedOf.delete(from);
-    placedOf.set(to, placed);
+  if (placed.faces !== undefined || placed.kinds !== undefined || refreshOf.get(runs)?.source?.fitted) {
+    const record = refreshOf.get(runs) ?? {};
+    record.paints = placed;
+    refreshOf.set(runs, record);
   }
 }
 
-/** Whether the paints of `runs` would be placed otherwise now; see {@link refreshTextPaints}. */
-export function textPaintsStale(runs: readonly ResolvedRun[]): boolean {
-  const placed = placedOf.get(runs);
-  if (placed === undefined) return false;
-  return (placed.faces !== undefined && placed.faces !== outlineGeneration())
-    || (placed.kinds !== undefined && placed.kinds !== paintDrawKindRegistry.getVersion());
+/** Give the refresh record to the runs array receiving the staged text. */
+export function moveTextRefresh(from: readonly ResolvedRun[], to: readonly ResolvedRun[]): void {
+  const record = refreshOf.get(from);
+  refreshOf.delete(from);
+  if (record) refreshOf.set(to, record);
+  else refreshOf.delete(to);
 }
 
-/** Place the paints of `runs` again, against the faces and paint kinds registered now. Forgets what the text caches hold
- *  for the runs, so call it before laying them out. */
-export function refreshTextPaints(runs: readonly ResolvedRun[], layout: () => LaidOutRuns): void {
-  const placed = placedOf.get(runs);
-  if (placed === undefined) return;
-  const faces = outlineGeneration(), kinds = paintDrawKindRegistry.getVersion();
-  const box = boxAt(placed.place, layout);
-  // Resolved whole before any is written: a tile registering tells subscribers, who may draw these runs.
-  const paints = placed.originals.map((p) => placedPaint(p, box));
-  evictRunsForRefill(runs);
-  runs.forEach((run, i) => {
-    const { fill, stroke } = paints[i];
-    run.fill = fill;
-    // Only the paint: a refit may have sized the stroke since.
-    if (stroke !== run.stroke) run.stroke = stroke && run.stroke ? { ...run.stroke, paint: stroke.paint } : stroke;
-  });
-  if (placed.faces !== undefined) placed.faces = faces;
-  if (placed.kinds !== undefined) placed.kinds = kinds;
+/** Publish a complete refresh only if its source is still the command's current text. */
+export function refreshTextRuns(cmd: TextDrawCommand, layout: (cmd: TextDrawCommand, runs: TextDrawCommand['runs']) => LaidOutRuns): boolean {
+  const runs = cmd.runs;
+  const record = refreshOf.get(runs);
+  if (!record || record.busy) return false;
+  const { source, paints } = record;
+  const faces = source || paints?.faces !== undefined ? outlineGeneration() : undefined;
+  const kinds = paints?.kinds === undefined ? undefined : paintDrawKindRegistry.getVersion();
+  const resolve = source !== undefined && source.generation !== faces;
+  const place = paints !== undefined && (paints.faces !== undefined && paints.faces !== faces || paints.kinds !== kinds);
+  if (!resolve && !place) return false;
+  record.busy = true;
+  try {
+    const fresh = resolve ? source.resolve() : undefined;
+    const staged = runs.map((run, i) => {
+      const next = { ...run };
+      if (fresh) {
+        takeFaceFields(next, fresh[i]);
+        if (source?.fitted) takeFitFields(next, fresh[i]);
+      }
+      return next;
+    });
+    const originals = paints && fresh && source?.fitted
+      ? paints.originals.map(({ fill, stroke }, i) => ({ fill, stroke: fitStroke(stroke, fresh[i].stroke) }))
+      : paints?.originals;
+    if (paints && originals && (place || fresh && source?.fitted)) {
+      const box = boxAt(paints.place, () => layout(cmd, staged));
+      staged.forEach((run, i) => Object.assign(run, placedPaint(originals[i], box)));
+    }
+    if (cmd.runs !== runs || refreshOf.get(runs) !== record) return false;
+    evictRunsForRefill(runs);
+    staged.forEach((run, i) => { runs[i] = run; });
+    if (source && faces !== undefined) source.generation = faces;
+    if (paints) {
+      if (originals) paints.originals = originals;
+      if (paints.faces !== undefined) paints.faces = faces;
+      if (paints.kinds !== undefined) paints.kinds = kinds;
+    }
+    return true;
+  } finally {
+    record.busy = false;
+  }
+}
+
+function takeFaceFields(run: ResolvedRun, from: ResolvedRun): void {
+  run.text = from.text;
+  run.fontSize = from.fontSize;
+  run.baselineShift = from.baselineShift;
+  if (from.srcMap) run.srcMap = from.srcMap; else delete run.srcMap;
+  if (from.sizeMap) run.sizeMap = from.sizeMap; else delete run.sizeMap;
+  if (from.fontFeatures) run.fontFeatures = from.fontFeatures; else delete run.fontFeatures;
+  if (from.strutSize !== undefined) run.strutSize = from.strutSize; else delete run.strutSize;
+}
+
+function takeFitFields(run: ResolvedRun, from: ResolvedRun): void {
+  run.letterSpacing = from.letterSpacing;
+  run.stroke = fitStroke(run.stroke, from.stroke);
+}
+
+function fitStroke(stroke: ResolvedRun['stroke'], fitted: ResolvedRun['stroke']): ResolvedRun['stroke'] {
+  if (!stroke || !fitted) return stroke;
+  const next = { ...stroke, width: fitted.width };
+  if (fitted.dash) next.dash = fitted.dash; else delete next.dash;
+  if (fitted.dashOffset !== undefined) next.dashOffset = fitted.dashOffset; else delete next.dashOffset;
+  return next;
 }

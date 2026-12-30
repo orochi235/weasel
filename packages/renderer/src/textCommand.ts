@@ -25,9 +25,9 @@ import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
 import { createPart } from '@weasel-js/registry';
 import { ownStyle } from './textInputs';
-import { moveAuthoredRuns, rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
+import { rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
 import { outlineGeneration } from './cache/outlineGeneration';
-import { forgetTextPaints, moveTextPaints, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
+import { moveTextRefresh, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
 
 /** The styles builds in progress resolve into, by nesting depth: resolving runs asks the shaper, which may build a
  *  command of its own. */
@@ -99,7 +99,6 @@ function fillFromRuns(
   }
   // Most text is solid, and a refill every frame allocates nothing for it here.
   if (paintsNeedPlacing(cmd.runs)) placeRunPaints(cmd);
-  else forgetTextPaints(cmd.runs);
   return cmd;
 }
 
@@ -156,8 +155,7 @@ function publish(staged: TextDrawCommand, cmd: TextDrawCommand): void {
   }
   to.length = count;
   from.length = held;
-  moveAuthoredRuns(from, to);
-  moveTextPaints(from, to);
+  moveTextRefresh(from, to);
   cmd.x = staged.x;
   cmd.y = staged.y;
   cmd.align = staged.align;

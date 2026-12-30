@@ -2,9 +2,8 @@ import {
   DEFAULT_TEXT_STYLE, cachedLayoutRuns, layoutRuns, verticalAlignOffset, type LaidOutRuns, type LayoutRunsOptions,
 } from '@weasel-js/text';
 import type { TextDrawCommand } from './DrawCommand';
-import { refreshTextPaints, textPaintsStale } from './textPaints';
-import { refreshRuns } from './textRuns';
-import { textRefillOf } from './textBounds';
+import { refreshTextRuns } from './textPaints';
+import { noteTextRefill, textRefillOf } from './textBounds';
 
 /** Where a command's layout lands. */
 export interface LaidOutText { laid: LaidOutRuns; dx: number; dy: number }
@@ -20,8 +19,11 @@ const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
 
 /** Refresh the resolved runs before a caller reads their paints or lays them out. */
 export function refreshTextForLayout(cmd: TextDrawCommand): void {
-  refreshRuns(cmd.runs);
-  if (textPaintsStale(cmd.runs)) refreshTextPaints(cmd.runs, () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
+  if (refreshTextRuns(cmd, layoutForRefresh)) noteTextRefill(cmd);
+}
+
+function layoutForRefresh(cmd: TextDrawCommand, runs: TextDrawCommand['runs']): LaidOutRuns {
+  return layoutRuns(runs, layoutOptsOf(cmd));
 }
 
 /**
