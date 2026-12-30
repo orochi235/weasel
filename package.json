@@ -96,6 +96,7 @@
     "check:audio-worklet": "node packages/audio/scripts/gen-worklet.mjs --check",
     "load-failures": "node scripts/load-failures.mjs",
     "push-stable": "node scripts/push-stable.mjs",
+    "stable-checkout": "node scripts/stable-checkout.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:proto-index": "node scripts/check-proto-index.mjs",
     "checks:gate": "node scripts/checks-gate.mjs",

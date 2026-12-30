@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { pushTested, unnameableShell } from './landing.mjs';
+import { holdAt, pushTested, unnameableShell } from './landing.mjs';
 
 describe('the unnameable half of a landing', () => {
   it('names each changed workspace once, and nothing outside one', () => {
@@ -64,5 +64,18 @@ describe('pushing what passed', () => {
     git('branch', '-f', 'stable');
     expect(() => pushTested(git)).toThrow('has 1 commit(s) stable lacks');
     expect(pushed()).toBe(bump);
+  });
+
+  it('keeps a worktree at stable, made the first time, as stable moves', () => {
+    const at = join(dir, 'work', '.worktrees', 'stable');
+    git('branch', '-f', 'stable');
+    expect(holdAt(git, at)).toContain('moved');
+    expect(holdAt(git, at)).toContain('is at');
+    const tested = commit(git, 'tested');
+    git('branch', '-f', 'stable');
+    commit(git, 'untested');
+    expect(holdAt(git, at)).toContain('moved');
+    expect(gitAt(at)('rev-parse', 'HEAD')).toBe(tested);
+    expect(gitAt(at)('branch', '--show-current')).toBe('');
   });
 });
