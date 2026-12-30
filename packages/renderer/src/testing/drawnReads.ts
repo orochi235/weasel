@@ -64,6 +64,11 @@ export function windowOf({ name, args }: GLCall, readIndices: (offset: number, s
   }
 }
 
+/** Whether a draw can fetch a vertex, including where its indices are unknown. */
+export function readsVertices({ vertices }: DrawnWindow): boolean {
+  return vertices === undefined || anyWithin(vertices, 0, Infinity);
+}
+
 /** Whether `elements` has one from `low` to `high`. */
 function anyWithin(elements: Elements, low: number, high: number): boolean {
   if ('first' in elements) return Math.max(low, elements.first) <= Math.min(high, elements.first + elements.count - 1);
@@ -82,7 +87,6 @@ export const readsAny = ({ offset, step, bytes, elements }: AttributeRead, from:
  */
 export function attributeReads(layout: RecordedLayout, buffer: object, window: DrawnWindow): AttributeRead[] | undefined {
   const { vertices, instances } = window;
-  if (vertices && !anyWithin(vertices, 0, Infinity)) return [];
   const reads: AttributeRead[] = [];
   for (const [index, pointer] of layout.pointers) {
     if (pointer.buffer !== buffer || !layout.enabled.has(index)) continue;

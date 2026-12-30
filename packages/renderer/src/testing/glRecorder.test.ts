@@ -553,3 +553,11 @@ describe('a link', () => {
     expect(gl.getParameter(gl.CURRENT_PROGRAM), 'a deleted program is not used again').toBeNull();
   });
 });
+
+it('records no vertex reads for an indexed draw made entirely of restart markers', () => {
+  const { gl, calls } = createGLRecorder();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0xffff, 0xffff]), gl.STATIC_DRAW);
+  gl.drawElements(gl.TRIANGLES, 2, gl.UNSIGNED_SHORT, 0);
+  expect(recordedDraw(calls.at(-1)!)).toBeUndefined();
+});
