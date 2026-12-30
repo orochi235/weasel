@@ -148,3 +148,24 @@ test('a mirrored canvas in an iframe mirrored by its ancestor reads the shown ba
   expect(r.lensPx).toEqual(opaque(BANDS[0] as [number, number, number]));
   expect(r.captured).toEqual(opaque(BANDS[0] as [number, number, number]));
 });
+
+test('an untransformed fractional iframe does not stretch its client coordinates', async () => {
+  const { outOfFrame } = await import('./elementMap');
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;left:0;top:0;width:300.4px;height:100px;border:0';
+  document.body.append(frame);
+  expect(outOfFrame(frame, 299, 50)?.x).toBeCloseTo(299, 2);
+});
+
+test('upright and mirrored placements agree on fractional content geometry', async () => {
+  const { placementOf } = await import('./placement');
+  const canvas = bands(
+    document,
+    'position:fixed;left:0;top:0;width:200.4px;height:100px;border:0.5px solid black',
+  );
+  const upright = placementOf(canvas, null).box;
+  canvas.style.transform = 'scaleX(-1)';
+  const mirrored = placementOf(canvas, null).box;
+  expect(mirrored.x).toBeCloseTo(upright.x, 2);
+  expect(mirrored.width).toBeCloseTo(upright.width, 2);
+});

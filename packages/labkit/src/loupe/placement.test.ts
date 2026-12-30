@@ -114,8 +114,7 @@ function framed(left: number, top: number, border: number, at: DOMRect) {
   const frame = document.createElement('iframe');
   document.body.append(frame);
   lay(frame, rect(left, top, 300 + 2 * border, 200 + 2 * border));
-  Object.defineProperty(frame, 'clientLeft', { value: border });
-  Object.defineProperty(frame, 'clientTop', { value: border });
+  frame.style.border = `${border}px solid black`;
   const doc = frame.contentDocument as Document;
   const canvas = canvasIn(doc.body);
   lay(canvas, at);

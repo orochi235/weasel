@@ -11,3 +11,4 @@ export type {
 export { keySpecKeycaps } from './interactions/actions/actionShortcuts';
 export { routedEntries } from './contributions/routedEntries';
 export type { EntrySlot, EntrySources } from './contributions/routedEntries';
+export { insetOf } from './viewport/clientToCanvas';

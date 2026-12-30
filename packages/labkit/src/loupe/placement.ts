@@ -178,7 +178,7 @@ export function frameContentMap(frame: HTMLIFrameElement): Affine | null {
   if (!isDrawn(frame)) return null;
   const map = elementMapOf(frame);
   if (!map) return null;
-  const offset = contentOf(frame);
+  const offset = contentOf(frame, map);
   return composeAffine(linear(map.m, map.left, map.top), shift(offset.x, offset.y));
 }
 
@@ -250,17 +250,13 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
     return { ...placed, shown, box };
   }
   // Bitmap px → content px → the canvas's border-box px → its document's client px → the host's → host px.
-  const own = contentOf(canvas);
-  const size = {
-    width: canvas.offsetWidth > 0 ? own.width : r.width,
-    height: canvas.offsetHeight > 0 ? own.height : r.height,
-  };
+  const size = contentOf(canvas, map);
   const fit = fittedRect(canvas, size, natural);
   const toHost = [
     shift(-(hb?.left ?? 0), -(hb?.top ?? 0)),
     frames,
     linear(map.m, map.left, map.top),
-    shift(own.x, own.y),
+    shift(size.x, size.y),
   ].reduceRight<Affine>((m, step) => composeAffine(step, m), shift(0, 0));
   const fromHost = composeAffine(stretch(1 / hs.x, 1 / hs.y), toHost);
   const fromBitmap = composeAffine(

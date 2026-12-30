@@ -10,6 +10,7 @@ function frameAt(
   parent: ParentNode = document.body,
 ) {
   const frame = document.createElement('iframe');
+  frame.style.border = '0';
   parent.append(frame);
   vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(box.left, box.top, box.width, box.height),
