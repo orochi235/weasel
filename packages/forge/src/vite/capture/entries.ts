@@ -17,7 +17,7 @@ ${body(`mountCapture({
   index,
   importers,
   setup,
-  labTheme: config.labTheme,
+  look: { labTheme: config.labTheme, useLabTheme: config.useLabTheme },
   libraries: config.libraries,
   dependencies: () => import('virtual:forge/deps.js').then((m) => m.default),
 });`)}`;

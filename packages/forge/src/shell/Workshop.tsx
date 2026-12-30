@@ -37,7 +37,7 @@ import { GlobalsToolbar, LabGlobals } from './GlobalsToolbar';
 import { GlobalsMenus } from './globalsMenu';
 import type { StoryChanges } from './storyChanges';
 import { GlobalDeclarationsContext, StoryGlobalsContext, TrialThemeContext } from './StoryGlobalsContext';
-import { LAB_DENSITY } from './labDensity';
+import { useLabLook } from './labLook';
 import { RouteKnobs } from './RouteKnobs';
 import { RouteOpener } from './RouteOpener';
 import { createRouteSync, RouteSyncContext } from './routeSync';
@@ -177,8 +177,7 @@ export function Workshop(props: WorkshopProps) {
   const [labValues, setLabValues] = useState<StoryGlobals>(() =>
     followApp(declarations, labGlobals(declarations, undefined, UNOPENED_CHROME), UNOPENED_CHROME),
   );
-  const themeFor = config?.labTheme;
-  const labTheme = useMemo(() => themeFor?.(labValues), [themeFor, labValues]);
+  const look = useLabLook(config, labValues);
   const [infoOpen, setInfoOpen] = useState(false);
   const reportLabValues = useCallback(
     (next: StoryGlobals) => setLabValues((prev) => (stableStringify(prev) === stableStringify(next) ? prev : next)),
@@ -223,8 +222,8 @@ export function Workshop(props: WorkshopProps) {
               <Lab
                 title={title}
                 documentTitle={title}
-                density={LAB_DENSITY}
-                {...(labTheme ? { theme: labTheme } : {})}
+                density={look.density}
+                {...(look.theme ? { theme: look.theme } : {})}
                 instruments={instruments}
                 opening={[readRoute() ?? first.id]}
                 storageKey={storageKey ?? 'weaselforge'}
