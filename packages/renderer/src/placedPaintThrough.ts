@@ -1,5 +1,5 @@
 /** A paint placed in coordinates, taken through a matrix with the geometry it fills. */
-import { isPatternPaint, type Paint } from '@weasel-js/paint';
+import { isPatternPaint, placedStops, type GradStop, type Paint } from '@weasel-js/paint';
 import { isNonUniform, transformPoint, uniformScaleOf, type Affine } from '@weasel-js/geom';
 import type { MeshGradientPaint } from './meshPaint/meshPaint';
 
@@ -41,12 +41,44 @@ export function placedPaintThrough(
     return { ...fill, center: at(fill.center), radius: fill.radius * scale };
   }
   if (fill.kind === 'conic-gradient') {
-    if (!similar || m[0] * m[3] - m[1] * m[2] < 0) {
-      onWarn?.('a conic gradient under a skew, a non-uniform scale or a mirror keeps its sweep as drawn, turned to where its start lands');
-    }
-    return { ...fill, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
+    if (!similar) onWarn?.('a conic gradient under a skew or non-uniform scale keeps its angular spacing, turned to where its start lands');
+    const stops = m[0] * m[3] - m[1] * m[2] < 0 ? reflectedStops(fill.stops) : fill.stops;
+    return { ...fill, stops, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
   }
   return fill;
+}
+
+function reflectedStops(stops: GradStop[]): GradStop[] {
+  const ordered = placedStops(stops);
+  return ordered.reverse().map(({ color, offset }, i) => {
+    const ease = reverseEase(ordered[i - 1]?.ease);
+    return { color, offset: 1 - offset, ...(ease === undefined ? {} : { ease }) };
+  });
+}
+
+function reverseEase(ease: GradStop['ease']): GradStop['ease'] {
+  if (ease === undefined) return undefined;
+  if (typeof ease === 'string') {
+    if (ease === 'ease-in') return 'ease-out';
+    if (ease === 'ease-out') return 'ease-in';
+    if (ease === 'ease') return { bezier: [0.75, 0, 0.75, 0.9] };
+    if (ease.startsWith('easeIn') && !ease.startsWith('easeInOut')) return ease.replace('easeIn', 'easeOut') as typeof ease;
+    if (ease.startsWith('easeOut')) return ease.replace('easeOut', 'easeIn') as typeof ease;
+    return ease;
+  }
+  if (ease.bezier) {
+    const [x1, y1, x2, y2] = ease.bezier;
+    return { bezier: [1 - x2, 1 - y2, 1 - x1, 1 - y1] };
+  }
+  if (ease.linear) {
+    return { linear: [...ease.linear].reverse().map((point) => {
+      if (typeof point === 'number') return 1 - point;
+      const [output, from, to] = point;
+      return to === undefined ? [1 - output, 1 - from] : [1 - output, 1 - to, 1 - from];
+    }) };
+  }
+  const { steps, jump } = ease;
+  return { steps, jump: jump === 'start' ? 'end' : jump === 'both' || jump === 'none' ? jump : 'start' };
 }
 
 /** How far `m` turns the ray at `angle`, in radians. */

@@ -11997,3 +11997,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, renderer.patterns D67): during a frame, eviction prefers tiles unused in the
   current and prior frames. If all eligible tiles are active, it evicts the most recently used one. Growing the cache
   to the size of the frame's working set was the alternative.
+- 2026-12-30 (the ruling's direction, renderer.patterns D62): reflecting a conic gradient reverses its sweep.
+  Skew and nonuniform scale still approximate its angular spacing and report the approximation.
