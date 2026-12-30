@@ -258,8 +258,7 @@ function pathAccess(
       const live = anchorSelection();
       const from = live.getEditingId() === id ? [...live.getSelectedAnchors()] : [];
       const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, anchors ? [...anchors] : from, label);
-      ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
-      return true;
+      return ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label) !== false;
     },
     editOps,
     editedShapes,

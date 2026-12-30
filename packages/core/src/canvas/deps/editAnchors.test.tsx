@@ -35,7 +35,7 @@ describe('useEditAnchorsDepSource', () => {
       update: updateMock,
     } as unknown as Scene<unknown, string, unknown>;
     const sel = { current: ['poly'] as NodeId[], set: () => {} } as unknown as SelectionApi;
-    const applyOps = vi.fn((ops: { apply(a: unknown): void }[], _label?: string) => {
+    const applyOps = vi.fn((ops: { apply(a: unknown): void }[], _label?: string): boolean | void => {
       for (const op of ops) op.apply({ setPose: () => {} });
     });
     const adapter = { applyOps };
@@ -67,6 +67,9 @@ describe('useEditAnchorsDepSource', () => {
     dep.applyEdit('poly', { ...polyPath }, 'Edit anchors');
     expect(applyOps).toHaveBeenCalledTimes(1);
     expect(applyOps.mock.calls[0][1]).toBe('Edit anchors');
+
+    applyOps.mockReturnValueOnce(false);
+    expect(dep.applyEdit('poly', { ...polyPath }, 'Refused edit')).toBe(false);
 
     // setEditingId(null) clears.
     act(() => { dep.setEditingId(null); });
