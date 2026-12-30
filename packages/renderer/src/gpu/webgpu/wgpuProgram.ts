@@ -250,14 +250,16 @@ export class WgpuProgram implements GpuProgram {
 
   /** Await compilation, then, for a program in trial, every pipeline answer the trial depends on, its predecessor's
    *  still unanswered included, so a refusal rejects here rather than after success was reported. Awaited, never
-   *  polled, and with no frame drawn; the wait ends early once the trial ends or the program is deleted. */
+   *  polled, and with no frame drawn. A trial ended while waiting resolves, and removal during a held trial
+   *  still reports its failure. */
   async settled(): Promise<void> {
-    while (!this.deleted) {
+    const heldInTrial = this.trial !== null;
+    while (!this.deleted && (!heldInTrial || this.trial !== null)) {
       const waits = this.compiled ? this.trialAnswers() : [this.compilation];
       if (waits.length === 0) break;
       await Promise.race([Promise.all(waits), this.interruption.promise]);
     }
-    this.settle();
+    if (!heldInTrial || this.trial !== null) this.settle();
   }
 
   /** The GPU answers a trial still waits on: none outside one, or once the program has failed. */

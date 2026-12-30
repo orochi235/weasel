@@ -234,7 +234,8 @@ export interface GpuProgram {
   /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. A
    *  program held in trial (`GpuDevice.holdInTrial`) also waits for the GPU's answer in every state its predecessor
    *  draws in, the predecessor's own unanswered ones included, so a refusal there rejects here; that wait needs no
-   *  frame drawn, and ends early if the trial ends or the program is deleted. */
+   *  frame drawn. Ending the trial resolves the wait. Deleting the program while its trial is held still reports
+   *  its failure. */
   settled(): Promise<void>;
 }
 
