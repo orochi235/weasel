@@ -98,7 +98,9 @@ interface OpenRequest {
   anchors: ReadonlySet<number>;
 }
 
-function createPathEditTarget(source: PathEditSource, reset: () => void, notify: () => void) {
+function createPathEditTarget(
+  source: PathEditSource, reset: () => void, anchorsChanged: (anchors: ReadonlySet<number>) => boolean, notify: () => void,
+) {
   let ownId = '';
   let current = '';
   let requested: OpenRequest | null = null;
@@ -120,36 +122,37 @@ function createPathEditTarget(source: PathEditSource, reset: () => void, notify:
       seed = undefined;
       reset();
     }
-    if (requested && !asking) {
-      if (host && requested.id === id) {
-        if (hostAnchors()) seed = requested.anchors;
-        else selected = requested.anchors;
+    if (requested) {
+      if (!host || (requested.id !== id && requested.from !== id)) {
         requested = null;
-      } else if (!host || requested.from !== id) {
+      } else if (!asking && requested.id === id) {
+        seed = requested.anchors;
         requested = null;
       }
     }
     return id;
   };
-  const flush = (): void => {
-    getId();
-    const anchors = seed;
-    seed = undefined;
-    if (anchors !== undefined) hostAnchors()?.setSelectedAnchors(anchors);
-  };
   const getAnchors = (): ReadonlySet<number> => {
     getId();
     return seed ?? hostAnchors()?.selectedAnchors() ?? selected;
   };
-  const setAnchors = (anchors: ReadonlySet<number>): void => {
+  const setAnchors = (anchors: ReadonlySet<number>, announce = true): void => {
     getId();
     seed = undefined;
+    const dropsMark = anchorsChanged(anchors);
     const owner = hostAnchors();
-    if (owner) owner.setSelectedAnchors(anchors);
-    else {
+    if (owner) {
+      owner.setSelectedAnchors(anchors);
+      if (dropsMark && announce) notify();
+    } else {
       selected = anchors;
-      notify();
+      if (announce) notify();
     }
+  };
+  const flush = (): void => {
+    getId();
+    const anchors = seed;
+    if (anchors !== undefined) setAnchors(anchors, anchors.size !== 0);
   };
   return {
     getId, flush, getAnchors, setAnchors,
@@ -196,10 +199,16 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
   let extensions = source.extensions ?? NO_EXTENSIONS;
   const changed = createEmitter();
   const notify = changed.emit;
-  const target = createPathEditTarget(source, () => {
+  const reset = (): void => {
     marquee = null;
     selectedMark = null;
-  }, notify);
+  };
+  const anchorsChanged = (anchors: ReadonlySet<number>): boolean => {
+    if (anchors.size === 0 || selectedMark === null) return false;
+    selectedMark = null;
+    return true;
+  };
+  const target = createPathEditTarget(source, reset, anchorsChanged, notify);
   const getStoredId = target.getId;
   const getEditingId = (): string => {
     const id = getStoredId();
@@ -219,18 +228,11 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
       return idSet;
     },
     setEditingId(id, opening) {
-      if (getStoredId() === (id ?? '') && opening?.anchors.size) selectedMark = null;
       target.setId(id, opening?.anchors);
     },
     reconcileHost: target.flush,
     getSelectedAnchors: target.getAnchors,
-    setSelectedAnchors(next) {
-      getStoredId();
-      const dropsMark = next.size > 0 && selectedMark !== null;
-      if (dropsMark) selectedMark = null;
-      target.setAnchors(next);
-      if (dropsMark && source.host?.()?.setSelectedAnchors) notify();
-    },
+    setSelectedAnchors: target.setAnchors,
     getMarquee: () => { getStoredId(); return marquee; },
     setMarquee(rect) {
       target.flush();
@@ -241,11 +243,11 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
     setSelectedMark(mark) {
       target.flush();
       const dropsAnchors = mark !== null && target.getAnchors().size > 0;
-      if (dropsAnchors) target.setAnchors(NO_ANCHORS);
       const same = mark?.owner === selectedMark?.owner && mark?.index === selectedMark?.index
         && deepEqual(mark?.identity, selectedMark?.identity);
       if (same && !dropsAnchors) return;
       selectedMark = mark;
+      if (dropsAnchors) target.setAnchors(NO_ANCHORS, false);
       notify();
     },
     getExtensions: () => extensions,
