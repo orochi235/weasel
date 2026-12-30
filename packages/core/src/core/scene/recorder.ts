@@ -15,6 +15,7 @@ import type { EditPasses } from './editPass';
 import { OpMemory } from './opMemory';
 import type { Notifier } from './notifier';
 import type { NodeId } from './types';
+import { runUntracked, writeSettled } from './untrackedEdit';
 
 /** What the recorder needs from the scene it records for. */
 export interface RecorderEnv {
@@ -109,10 +110,14 @@ function pushOwn(env: RecorderEnv, op: Op, label: string): void {
   }
 }
 
-/** End the coalescing run on the engine and on the open journal alike. */
-function sealAll(env: RecorderEnv): void {
-  env.engine.seal();
-  env.journal()?.seal();
+function recordBare(env: RecorderEnv, kind: string, payload: unknown, label: string): void {
+  env.historyNotices.enter();
+  try {
+    if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
+    else env.log.atomically(() => pushOwn(env, env.makeOp(kind, payload), label), () => true);
+  } finally {
+    env.historyNotices.leave();
+  }
 }
 
 /** What an entry records for `op`: the ops it names as caused, as a push records them, else itself. */
@@ -175,40 +180,6 @@ function batchSavepoint(into: Collecting | null): () => void {
   if (into === null) return NOTHING_TO_RESTORE;
   const ops = into.ops.length;
   return () => { into.ops.length = ops; };
-}
-
-/** Write the poses a settle decided, keeping each in `settled`. */
-function writeSettled(env: Pick<RecorderEnv, 'writePose'>, poses: readonly ArrangedPose[], settled: ArrangedPose[]): void {
-  for (const p of poses) {
-    settled.push(p);
-    env.writePose(p.id, p.to);
-  }
-}
-
-/** `Recorder.untracked`. Its arrivals settle in a window of its own, nested over an enclosing edit's, so what it
- *  arranges is settled here, unrecorded, and a throw leaves the enclosing window as it was. `hold` takes what it
- *  settled, to report once an enclosing batch lands, and answers false to have it reported now. */
-function runUntracked<T>(env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPose[]) => boolean): T {
-  const { notifier, mode, log, arrivals } = env;
-  const versionBefore = notifier.version();
-  const enclosing = arrivals.nest();
-  const ownsArrivals = enclosing !== null || arrivals.open(true);
-  const settled = ownsArrivals ? [] as ArrangedPose[] : null;
-  let landed = false;
-  return notifier.deferred(() => mode.during('untracked', () => {
-    const result = log.atomically(() => {
-      const out = fn();
-      if (settled !== null) writeSettled(env, arrivals.settle(), settled);
-      return out;
-    }, () => false);
-    landed = true;
-    return result;
-  }), () => {
-    if (enclosing !== null) arrivals.unnest(enclosing, landed);
-    else if (ownsArrivals) arrivals.abandon();
-    if (notifier.version() !== versionBefore) sealAll(env);
-    if (landed && settled !== null && !hold(settled)) arrivals.emitReflow(settled);
-  });
 }
 
 /** Where the outermost open batch collects, shared by the recorder and `runBatch`. */
@@ -327,15 +298,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
     if (mode.records() && !slot.collecting && passes.any()) return void batch(label, () => record(kind, payload, label), {}, true);
     passes.note(kind, payload);
     if (mode.records() && !slot.collecting) {
-      // A kit op's handler writes the scene directly; any other kind's may call back into it, and a throw partway
-      // takes back what it wrote.
-      env.historyNotices.enter();
-      try {
-        if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
-        else log.atomically(() => pushOwn(env, env.makeOp(kind, payload), label), () => true);
-      } finally {
-        env.historyNotices.leave();
-      }
+      recordBare(env, kind, payload, label);
     } else {
       env.labeled(label, 'call', () => {
         const into = mode.records() ? slot.collecting!.ops : mode.untracked() ? null : captured;
