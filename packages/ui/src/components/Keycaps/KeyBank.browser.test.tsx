@@ -190,6 +190,7 @@ test.each(['0.8em', '8px'])('a bank scales inherited %s tracking with the legend
   const { container } = render(
     <KeyBank minScale={0.1}><KeyCap label="Home" style={{ width: 30, letterSpacing }} /></KeyBank>,
   );
+  const initialScale = scaleOf(container);
   await document.fonts.ready;
   const kbd = container.querySelector('kbd')!;
   const legend = legendOf(kbd);
@@ -205,7 +206,9 @@ test.each(['0.8em', '8px'])('a bank scales inherited %s tracking with the legend
   expect(kbd.scrollWidth).toBeLessThanOrEqual(kbd.clientWidth);
   const width = legend.getBoundingClientRect().width;
   kbd.style.setProperty('--key-legend-scale', '1');
-  expect(width).toBeCloseTo(legend.getBoundingClientRect().width * scaleOf(container), 1);
+  const naturalWidth = legend.getBoundingClientRect().width;
+  expect(width).toBeCloseTo(naturalWidth * scaleOf(container), 1);
+  expect(initialScale).toBeCloseTo(kbd.clientWidth / naturalWidth, 2);
   window.removeEventListener('error', onError);
   expect(loops).toEqual([]);
 });

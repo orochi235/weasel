@@ -77,7 +77,8 @@ describe('KeyCap', () => {
 
   it('leaves a lettered legend as plain text', () => {
     const kbd = renderWithIcons(<KeyCap label="Esc" />).container.querySelector('kbd')!;
-    expect(kbd.innerHTML).toBe('Esc');
+    expect(kbd.textContent).toBe('Esc');
+    expect(kbd.querySelector('svg, [role], [aria-label]')).toBeNull();
   });
 
   it('has a spoken name for every symbol it draws as an icon', async () => {
