@@ -80,8 +80,9 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, callbacks
     const n = typed.text.trim() === '' ? Number.NaN : reads(typed.text);
     if (Number.isNaN(n)) return;
     typed.edit ??= begin();
-    typed.edit?.input(n);
-    previewed.current = true;
+    if (!typed.edit?.open) return;
+    previewed.current = callbacks.onInput !== undefined;
+    typed.edit.input(n);
   };
   /** Commits `n` as what `from`, now over, came to: nothing where it began there. */
   const commit = (from: Pick<Typing, 'edit' | 'at' | 'asked'>, n: number, ahead = false): void => {
