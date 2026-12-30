@@ -11,7 +11,7 @@
  * it unless a runtime name refers to it, so a bitmap taken from the cache is valid only until the cache drops it.
  */
 
-import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
+import { carryLatestDraw, maxImageTextureSide, releaseImageSource } from '../cache/GLImageCache';
 import {
   _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps,
   type BitmapLoad,
@@ -159,9 +159,9 @@ function startLoad(src: string): void {
   ).finally(inFlight.settle);
 }
 
-function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize): void {
+function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize, side: number): void {
   if (v.pending !== undefined) return;
-  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass);
+  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass, side);
   if (target === undefined) return;
 
   const inFlight = v.pending = beginBitmapLoad();
@@ -217,12 +217,16 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     entry.readAt = ++reads;
     if (entry.status === 'error') noteFailedRead(src, reads);
     else if (entry.failureReads) recordFailureRead(reads, entry.failureReads);
-    if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
+    if (drawnAt && entry.vector) {
+      const side = maxImageTextureSide();
+      maybeReraster(src, entry, entry.vector, drawnAt, side);
+      const current = cache.get(src);
+      const bitmap = current?.bitmap;
+      return current?.vector && bitmap && exceedsVectorRasterCap(bitmap, side) ? undefined : bitmap;
+    }
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
-  const current = cache.get(src);
-  const bitmap = current?.bitmap;
-  return drawnAt && current?.vector && bitmap && exceedsVectorRasterCap(bitmap) ? undefined : bitmap;
+  return cache.get(src)?.bitmap;
 }
 
 /**
