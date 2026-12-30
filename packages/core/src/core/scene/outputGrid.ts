@@ -162,11 +162,11 @@ export function quantizedShape<TData, TPose>(
 export function drawnPoseOf<TData, TPose>(
   scene: SceneLike<TData, TPose>,
 ): ((node: { data: TData }, pose: TPose) => TPose) | undefined {
-  const drawn = scene.quantize?.drawn;
-  if (!drawn) return undefined;
+  const rule = scene.quantize;
+  if (!rule?.drawn) return undefined;
   return (node, pose) => {
     const grid = outputGridOf(scene);
-    return grid ? drawn({ data: node.data, pose }, grid) : pose;
+    return grid ? rule.drawn?.({ data: node.data, pose }, grid) ?? pose : pose;
   };
 }
 

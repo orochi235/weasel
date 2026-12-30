@@ -10,7 +10,7 @@ import { buildSceneViewCommands } from 'canvas/sceneViewRender';
 import { createScene, loadScene } from './scene';
 import { asNodeId, type RectPose, type Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
-import { OUTPUT_GRID_KEY, quantizeSize } from './outputGrid';
+import { OUTPUT_GRID_KEY, drawnPoseOf, quantizeSize } from './outputGrid';
 
 type Data = { kind: 'box' | 'stroke' | 'free'; strokeWidth?: number };
 type S = Scene<Data, 'main', RectPose>;
@@ -182,4 +182,16 @@ describe('the drawn pose', () => {
     expect(whole(dots(seen[0]!.y))).toBe(true);
     expect(scene.get(BOX)!.pose).toMatchObject({ x: ODD.x, y: ODD.y });
   });
+});
+
+it('keeps the receiver of a drawn rule', () => {
+  const scene = createScene<Data, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    doc: { [OUTPUT_GRID_KEY]: GRID },
+    quantize: {
+      stored: RULE.stored!,
+      drawn(node, grid) { return this.stored?.(node, grid)?.pose ?? node.pose; },
+    },
+  });
+  expect(drawnPoseOf(scene)?.({ data: { kind: 'box' } }, ODD).width).toBeCloseTo(10);
 });
