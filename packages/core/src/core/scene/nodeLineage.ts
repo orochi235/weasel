@@ -170,15 +170,34 @@ export function createPeerTakes() {
   };
 }
 
+/** IDs an unrecorded edit vacated while history could still name their nodes. */
+function createVacatedIds() {
+  const ids = new Set<NodeId>();
+  let sweepAt = 64;
+  return {
+    note(removed: Taken, heldIds?: () => ReadonlySet<string>): void {
+      for (const { id } of removed) ids.add(id);
+      if (ids.size < sweepAt || heldIds === undefined) return;
+      const held = heldIds();
+      for (const id of ids) if (!held.has(id)) ids.delete(id);
+      sweepAt = Math.max(64, ids.size * 2);
+    },
+    has: (id: NodeId) => ids.has(id),
+    size: () => ids.size,
+    clear(): void {
+      ids.clear();
+      sweepAt = 64;
+    },
+  };
+}
+
 export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLineage {
   /** An op has noted a node, and a removal has. */
   let noting = false;
   let removing = false;
   let mixed = false;
   let peer = false;
-  /** Ids whose node an unrecorded edit removed while ops had noted nodes, until a recorded add reuses one. */
-  const vacated = new Set<NodeId>();
-  let sweepVacatedAt = 64;
+  const vacated = createVacatedIds();
   const peerTakes = createPeerTakes();
   const numbers = new WeakMap<object, number>();
   let lastNumber = 0;
@@ -226,11 +245,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
         vacated.clear();
         return;
       }
-      for (const { id } of removed) vacated.add(id);
-      if (vacated.size < sweepVacatedAt || heldIds === undefined) return;
-      const held = heldIds();
-      for (const id of vacated) if (!held.has(id)) vacated.delete(id);
-      sweepVacatedAt = Math.max(64, vacated.size * 2);
+      vacated.note(removed, heldIds);
     },
     taking(taken) {
       noting = removing = true;
@@ -261,7 +276,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
     },
     differs: (noted, live) => noted !== undefined && noted !== live && Lineage.of(noted) !== Lineage.of(live),
     mixed: () => mixed,
-    vacatedSize: () => vacated.size,
+    vacatedSize: vacated.size,
     numberOf(noted) {
       const node = Lineage.of(noted);
       const n = numbers.get(node) ?? ++lastNumber;
@@ -289,7 +304,6 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
     forget() {
       noting = removing = mixed = false;
       vacated.clear();
-      sweepVacatedAt = 64;
       peerTakes.clear();
     },
   };

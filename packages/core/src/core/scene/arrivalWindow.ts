@@ -180,6 +180,39 @@ function runArrivalEdit(
   }
 }
 
+function unlockedBy(
+  nodes: ReadonlyMap<NodeId, { parent: NodeId | null }>, unlocked: ReadonlySet<NodeId>, id: NodeId,
+): boolean {
+  if (unlocked.size === 0) return false;
+  for (let at: NodeId | null = id; at !== null; at = nodes.get(at)?.parent ?? null) {
+    if (unlocked.has(at)) return true;
+  }
+  return false;
+}
+
+function settleNotes<TPose>(
+  pending: ArrivalNotes,
+  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; pose: TPose }>,
+  handler: SceneArrivalHandler<TPose>,
+  refuses: (id: NodeId) => boolean,
+): ArrangedPose[] {
+  const landed = heldMoves(nodes, pending.arrivals, true);
+  const left = heldMoves(nodes, pending.departures, false);
+  const touched = new Set([...pending.changed].filter((id) => nodes.has(id)));
+  if (landed.size === 0 && touched.size === 0) return [];
+  for (const id of pending.before.keys()) if (!touched.has(id)) pending.before.delete(id);
+  const poses = handler(landed, touched, left, pending.before as ReadonlyMap<NodeId, TPose>);
+  if (poses === null) throw new SceneArrivalRefused(landed, touched);
+  const out: ArrangedPose[] = [];
+  for (const [id, to] of poses) {
+    const node = nodes.get(id);
+    if (!node || samePoseValue(node.pose, to)) continue;
+    if (refuses(id) && !unlockedBy(nodes, pending.unlocked, id)) throw new SceneArrivalRefused(landed, touched, id);
+    out.push({ id, from: node.pose, to });
+  }
+  return out;
+}
+
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
 ): ArrivalWindow<TPose> {
@@ -212,30 +245,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     const pending = current;
     current = null;
     const handler = activeHandler();
-    if (pending === null || handler === null) return [];
-    const landed = heldMoves(nodes, pending.arrivals, true);
-    const left = heldMoves(nodes, pending.departures, false);
-    const touched = new Set([...pending.changed].filter((id) => nodes.has(id)));
-    if (landed.size === 0 && touched.size === 0) return [];
-    for (const id of pending.before.keys()) if (!touched.has(id)) pending.before.delete(id);
-    const poses = handler(landed, touched, left, pending.before as ReadonlyMap<NodeId, TPose>);
-    if (poses === null) throw new SceneArrivalRefused(landed, touched);
-    const out: ArrangedPose[] = [];
-    for (const [id, to] of poses) {
-      const node = nodes.get(id);
-      if (!node || samePoseValue(node.pose, to)) continue;
-      if (env.refuses(id) && !unlockedBy(pending, id)) throw new SceneArrivalRefused(landed, touched, id);
-      out.push({ id, from: node.pose, to });
-    }
-    return out;
-  }
-
-  function unlockedBy(notes: ArrivalNotes, id: NodeId): boolean {
-    if (notes.unlocked.size === 0) return false;
-    for (let at: NodeId | null = id; at !== null; at = nodes.get(at)?.parent ?? null) {
-      if (notes.unlocked.has(at)) return true;
-    }
-    return false;
+    return pending === null || handler === null ? [] : settleNotes(pending, nodes, handler, env.refuses);
   }
 
   function mark(): ArrivalMark | null {
