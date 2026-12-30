@@ -1,4 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
+import { nestClusters } from '../clusterTree';
 import type { DataContainer } from '../dataTypes';
 import { edgeIdOf } from '../fromData';
 import { drawableWires, wireEdgeId, type EffectLookResult } from './draw';
@@ -46,14 +47,22 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
   options?: EditorLookOptions[L],
 ): EditorScene {
   const drawn = drawLook(doc, look, options);
-  const stages = new Set(doc.pipeline.stages.map((s) => s.id));
-  const clusters = new Set((doc.pipeline.clusters ?? []).map((g) => g.id));
+  const docStages = new Set(doc.pipeline.stages.map((s) => s.id));
+  const nodes = new Set(drawn.data.nodes.map((n) => n.id));
+  const stages = new Set([...nodes].filter((id) => docStages.has(id)));
+  const clusters = new Set(look === 'nodeGraph'
+    ? drawn.data.containers?.map((c) => c.id)
+    : nestClusters(drawn.data.clusters ?? [], (id) => nodes.has(id)).map((c) => c.id));
   // Every edge a look draws for one wire carries that wire's `wireEdgeId`, and
   // an edge it made in place of several carries an id of its own, so the
   // mapping goes by id and never guesses from an edge's ends.
   const ids = ensureWireIds(doc).pipeline.wires.map((w) => w.id!);
   const drawable = new Map(drawableWires(doc.pipeline).map((d) => [wireEdgeId(d), d]));
-  const wires = new Map([...drawable].map(([edge, d]) => [edge, ids[d.index]!]));
+  const wires = new Map(drawn.data.edges.flatMap((edge) => {
+    const key = edgeIdOf(edge);
+    const wire = drawable.get(key);
+    return wire === undefined ? [] : [[key, ids[wire.index]!] as const];
+  }));
   // Only `nodeGraph` draws hand-set routes; `rack` and `lanes` route their own wires.
   const routes = look === 'nodeGraph' ? doc.routes : undefined;
   const { labels } = doc;

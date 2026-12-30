@@ -43,7 +43,7 @@ export function useEditorPicks(built: EditorScene, given: Given) {
   const live = (id: string | null) => (id !== null && isPart(built, id) ? id : null);
   const part = controlled ? live(shownStage) ?? live(shownCluster) : null;
   // A controlled selection moving onto a part replaces the wire pick, so it can't resurface once that selection clears.
-  if (part !== null && edge !== null) setEdge(null);
+  if (edge !== null && (part !== null || wire === null)) setEdge(null);
   const shown = controlled ? part ?? wire : undefined;
   return { pick, unpick, shown };
 }
