@@ -225,15 +225,13 @@ function paintRegion(
   if (paint.kind === 'annulus') {
     if (region.shape.kind !== 'annulus' || xf.toLocal === null) return;
     const s = region.shape;
-    // The screen-px inset in target-local units, so it visually matches at any zoom.
-    const insetLocal = pxExtentIn(paint.insetPx ?? 0, view.scale, xf);
     // Same `minBandPx` clamp the hit-test applies, so the ring you can see is
     // the ring you can grab.
     const toScreen = (x: number, y: number) => {
       const w = localToWorld(xf, x, y);
       return worldToScreen(w.x, w.y, viewT);
     };
-    for (const cmd of annulusCommands(s, annulusSemiAxes(s, view, xf), insetLocal, toScreen, paint.fill, paint.stroke)) {
+    for (const cmd of annulusCommands(s, annulusSemiAxes(s, view, xf), paint.insetPx ?? 0, toScreen, paint.fill, paint.stroke)) {
       out.push(cmd);
     }
     return;

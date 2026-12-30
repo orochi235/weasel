@@ -8,7 +8,7 @@ type Pt = [number, number];
 /** The fill and stroke paths of an ellipse at the origin, 100 by 80, with a cut from (l, t) to (r, b). */
 function ring(l: number, t: number, r: number, b: number) {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 100, ry: 80, innerX: l, innerY: t, innerWidth: r - l, innerHeight: b - t };
-  const cmds = annulusCommands(shape, { rx: 100, ry: 80 }, { x: 0, y: 0 }, (x, y) => [x, y], PAINT, { ...PAINT, width: 1 });
+  const cmds = annulusCommands(shape, { rx: 100, ry: 80 }, 0, (x, y) => [x, y], PAINT, { ...PAINT, width: 1 });
   const pathOf = (key: 'fill' | 'stroke') =>
     cmds.flatMap((c) => (c.kind === 'path' && c[key] ? [c.path as PolygonPath] : []))[0];
   return { fill: pathOf('fill'), stroke: pathOf('stroke') };
@@ -74,7 +74,7 @@ it('excludes the cutout from the fill used to align the stroke', () => {
 
 it('insets the outer ellipse and keeps paint up to the cutout', () => {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
-  const [fill] = annulusCommands(shape, shape, { x: 4, y: 4 }, (x, y) => [x, y], PAINT, undefined);
+  const [fill] = annulusCommands(shape, shape, 4, (x, y) => [x, y], PAINT, undefined);
   const path = (fill as { path: PolygonPath }).path;
   expect(pathContainsPoint(path, 19, 0)).toBe(false);
   expect(pathContainsPoint(path, 22, 0)).toBe(true);
@@ -84,7 +84,7 @@ it('insets the outer ellipse and keeps paint up to the cutout', () => {
 
 it('keeps a zoomed ellipse within half a screen pixel of its analytic edge', () => {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
-  const [fill] = annulusCommands(shape, shape, { x: 0, y: 0 }, (x, y) => [100 * x, 100 * y], PAINT, undefined);
+  const [fill] = annulusCommands(shape, shape, 0, (x, y) => [100 * x, 100 * y], PAINT, undefined);
   const path = (fill as { path: PolygonPath }).path;
   const angle = Math.PI / 96;
   expect(pathContainsPoint(path, 3999.4 * Math.cos(angle), 3999.4 * Math.sin(angle))).toBe(true);
