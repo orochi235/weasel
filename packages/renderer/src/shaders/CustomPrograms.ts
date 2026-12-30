@@ -1,48 +1,26 @@
+import { compileCustomProgram, MissingSourceError, settleRegisteredSource } from './compileCustomProgram';
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
-import { CUSTOM_ATTRIBUTES, CUSTOM_VERT_SRC } from './customPrelude';
 import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
-import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
-import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 import { warnMissingProgram } from '../warnOnce';
 import type { DrawContext } from '../draw/drawContext';
-
-/** Compile a registered program's source on `gpu`, with every uniform
- *  location and array base it may be written through. */
-function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): ShaderProgram {
-  if (gpu.language === 'wgsl') {
-    if (!src.wgsl) throw new MissingSourceError(id, 'wgsl');
-    const module = wgslModuleOf(src.wgsl);
-    const program = gpu.createProgram({ wgsl: module });
-    program.lookupUniforms(wgslUniformNames(module));
-    return program;
-  }
-  if (!src.glsl) throw new MissingSourceError(id, 'glsl');
-  const { frag } = src.glsl;
-  const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
-  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true, reflectUniforms: true });
-  program.lookupAttributes(CUSTOM_ATTRIBUTES);
-  // Waited for here, so a source that fails is declined at registration and not at its first draw.
-  program.settle();
-  return program;
-}
-
-/** Thrown for a program registered without the language its renderer's
- *  backend compiles, which that renderer cannot draw. */
-class MissingSourceError extends Error {
-  constructor(id: string, language: 'glsl' | 'wgsl') {
-    super(language === 'glsl'
-      ? `weasel: program "${id}" has no GLSL source, so the WebGL renderer cannot draw it; `
-        + 'register it with `glsl` as well as `wgsl`.'
-      : `weasel: program "${id}" has no WGSL source, so the WebGPU renderer cannot draw it; `
-        + 'register it with `wgsl` as well as `glsl`.');
-  }
-}
 
 /** What a frame resolves its custom programs through. */
 export type FramePrograms = Required<Pick<DrawContext, 'programRegistry' | 'drawnProgramSource' | 'drawnProgramEpoch' | 'ensureProgram'>>;
 
 interface Compiled { readonly src: ProgramSource; readonly program: ShaderProgram }
+
+interface DeferredCompile {
+  src: ProgramSource;
+  wait?: { promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void };
+}
+
+function deferredWait(): NonNullable<DeferredCompile['wait']> {
+  let resolve!: () => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
 
 /** One renderer's compiled copies of the module-level registered programs. */
 export class CustomPrograms {
@@ -58,6 +36,7 @@ export class CustomPrograms {
   private sourceVersion = programSourceRegistry.getVersion();
   /** A replacement in trial for each id, which the program it replaces draws in place of until the trial ends. */
   private readonly pending = new Map<string, Compiled>();
+  private readonly deferred = new Map<string, DeferredCompile>();
   /** What the last render had for each id replaced or dropped since: the canvas still shows it. Freed as the next
    *  render takes over. */
   private readonly presented = new Map<string, Compiled>();
@@ -66,7 +45,10 @@ export class CustomPrograms {
   /** Advanced when `presented` is emptied, which changes what `presentedSource` answers and no retained surface. */
   private handovers = 0;
 
-  constructor(private readonly gpu: GpuDevice) {}
+  constructor(
+    private readonly gpu: GpuDevice,
+    private readonly isLost = () => gpu.isContextLost?.() ?? false,
+  ) {}
 
   readonly drawnSource = (id: string): ProgramSource | null => this.sources.get(id) ?? getProgramSource(id);
 
@@ -131,43 +113,62 @@ export class CustomPrograms {
       throw new Error(`WeaselRenderer.registerProgram: program "${id}" not found in source registry. `
         + 'Call the module-level registerProgram() first.');
     }
+    if (!(this.gpu.language === 'wgsl' ? src.wgsl : src.glsl)) throw new MissingSourceError(id, this.gpu.language);
+    if (this.isLost()) {
+      this.deferCompile(id, src);
+      return;
+    }
     const compiled = this.sources.get(id);
-    if (compiled && sameProgramSource(src, compiled)) {
+    if (compiled && this.registry.has(id) && sameProgramSource(src, compiled)) {
       this.discardPending(id);
       this.sources.set(id, src);
       return;
     }
     if (this.isPending(id, src)) return;
-    this.install(id, src, compileCustomProgram(this.gpu, id, src));
+    this.compileAndInstall(id, src);
+  }
+
+  private deferCompile(id: string, src: ProgramSource): void {
+    if (this.gpu.language === 'wgsl') throw new Error('weasel: the WebGPU device is lost.');
+    const previous = this.deferred.get(id);
+    if (previous && sameProgramSource(previous.src, src)) return;
+    previous?.wait?.resolve();
+    this.deferred.set(id, { src });
+  }
+
+  private compileAndInstall(id: string, src: ProgramSource): void {
+    const program = this.compileLive(id, src);
+    if (program) this.install(id, src, program);
+    else this.deferCompile(id, src);
+  }
+
+  private compileLive(id: string, src: ProgramSource): ShaderProgram | null {
+    if (this.isLost()) return null;
+    try {
+      const program = compileCustomProgram(this.gpu, id, src);
+      if (!this.isLost()) return program;
+      this.gpu.deleteProgram(program);
+      return null;
+    } catch (error) {
+      if (this.isLost()) return null;
+      throw error;
+    }
   }
 
   /** Resolve once the program `register` last compiled for `id` (a replacement still in trial, or the one drawing)
    *  has compiled, and a replacement has been answered for in every state its predecessor draws in, rejecting with
    *  its `ShaderCompileError` or the GPU's refusal (`GpuProgram.settled`). */
   settled(id: string): Promise<void> {
-    const pending = this.pending.get(id);
-    if (pending) return this.settleReplacement(id, pending);
-    return this.registry.get(id)?.settled() ?? Promise.resolve();
-  }
-
-  private async settleReplacement(id: string, { src, program }: Compiled): Promise<void> {
-    const current = (): boolean => {
-      const registered = getProgramSource(id);
-      return registered !== null && sameProgramSource(src, registered);
-    };
-    let unsubscribe: (() => void) | undefined;
-    const canceled = new Promise<void>((resolve) => {
-      const check = () => { if (!current()) resolve(); };
-      unsubscribe = programSourceRegistry.subscribe(check);
-      check();
-    });
-    try {
-      await Promise.race([canceled, program.settled()]);
-    } catch (error) {
-      if (current()) throw error;
-    } finally {
-      unsubscribe?.();
+    const deferred = this.deferred.get(id);
+    if (deferred) {
+      return settleRegisteredSource(id, deferred.src, () => {
+        deferred.wait ??= deferredWait();
+        return deferred.wait.promise;
+      });
     }
+    const pending = this.pending.get(id);
+    if (pending) return settleRegisteredSource(id, pending.src, () => pending.program.settled());
+    return this.registry.get(id)?.settled() ?? Promise.resolve();
   }
 
   /** Whether a replacement built from `src` is already compiling for `id`. */
@@ -261,7 +262,7 @@ export class CustomPrograms {
         continue;
       }
       try {
-        this.install(id, src, compileCustomProgram(this.gpu, id, src));
+        this.compileAndInstall(id, src);
       } catch (e) {
         this.declined.set(id, src);
         console.error(`weasel: failed to recompile re-registered program "${id}"; still drawing the previous one:`, e);
@@ -317,28 +318,51 @@ export class CustomPrograms {
     this.epoch++;
     this.contextLost();
     this.declined.clear();
-    for (const [id, drawn] of [...this.sources]) {
-      const src = getProgramSource(id);
-      try {
-        if (!src) throw new Error('its source is no longer registered');
-        this.place(id, src, compileCustomProgram(this.gpu, id, src));
-      } catch (e) {
-        if (src && drawn !== src && this.restoreDrawn(id, drawn)) {
-          this.declined.set(id, src);
-          console.error(`weasel: failed to recompile re-registered program "${id}" after context restore; `
-            + 'still drawing the previous one:', e);
-          continue;
-        }
-        this.sources.delete(id);
-        if (src) this.declined.set(id, src);
-        console.error(`weasel: failed to recompile program "${id}" after context restore:`, e);
-      }
+    const ids = new Set([...this.sources.keys(), ...this.deferred.keys()]);
+    for (const id of ids) {
+      if (this.isLost()) break;
+      this.restoreProgram(id);
     }
+  }
+
+  private restoreProgram(id: string): void {
+    const src = getProgramSource(id);
+    const drawn = this.sources.get(id);
+    const deferred = this.deferred.get(id);
+    if (!src) {
+      this.sources.delete(id);
+      deferred?.wait?.resolve();
+      this.deferred.delete(id);
+      return;
+    }
+    const wait = deferred && sameProgramSource(deferred.src, src) ? deferred.wait : undefined;
+    if (deferred && !wait) deferred.wait?.resolve();
+    try {
+      const program = this.compileLive(id, src);
+      if (!program) return;
+      this.place(id, src, program);
+      wait?.resolve();
+    } catch (error) {
+      if (drawn && !sameProgramSource(drawn, src) && this.restoreDrawn(id, drawn)) {
+        this.declined.set(id, src);
+        console.error(`weasel: failed to recompile re-registered program "${id}" after context restore; `
+          + 'still drawing the previous one:', error);
+      } else {
+        if (this.isLost()) return;
+        this.sources.delete(id);
+        this.declined.set(id, src);
+        console.error(`weasel: failed to recompile program "${id}" after context restore:`, error);
+      }
+      wait?.reject(error);
+    }
+    this.deferred.delete(id);
   }
 
   private restoreDrawn(id: string, drawn: ProgramSource): boolean {
     try {
-      this.place(id, drawn, compileCustomProgram(this.gpu, id, drawn));
+      const program = this.compileLive(id, drawn);
+      if (!program) return false;
+      this.place(id, drawn, program);
       return true;
     } catch {
       return false;
@@ -346,6 +370,7 @@ export class CustomPrograms {
   }
 
   programsReady(): boolean {
+    if (this.deferred.size > 0) return false;
     for (const program of this.registry.values()) {
       if (!program.ready()) return false;
     }
@@ -360,6 +385,8 @@ export class CustomPrograms {
 
   /** Delete every compiled program. */
   dispose(): void {
+    for (const deferred of this.deferred.values()) deferred.wait?.resolve();
+    this.deferred.clear();
     for (const id of [...this.pending.keys()]) this.discardPending(id);
     for (const prog of this.registry.values()) this.gpu.deleteProgram(prog);
     for (const { program } of this.presented.values()) this.gpu.deleteProgram(program);
