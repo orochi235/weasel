@@ -79,3 +79,18 @@ it('keeps the fallback after a previously picked command returns', async () => {
   await act(async () => {});
   expect(restored.trigger).toHaveBeenCalledWith('alpha', undefined);
 });
+
+it.each(['Enter', 'click'])('runs a silently enabled command on %s', async (method) => {
+  const registry = registryOf(['Alpha']);
+  let enabled = false;
+  Object.assign(registry.list()[0]!, { enabled: () => enabled });
+  scope.registry = registry;
+  renderWithIcons(<CommandPalette open onOpenChange={() => {}} />);
+  const option = screen.getByRole('option');
+  expect(option).toHaveAttribute('aria-disabled', 'true');
+  enabled = true;
+  if (method === 'Enter') fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+  else fireEvent.click(option);
+  await act(async () => {});
+  expect(registry.trigger).toHaveBeenCalledWith('alpha', undefined);
+});

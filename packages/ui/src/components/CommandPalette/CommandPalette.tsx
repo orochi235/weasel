@@ -148,7 +148,7 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
       className={cls}
       onMouseMove={(e) => { if (enabled) onPointerMove(idx, e); }}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={(e) => { if (enabled && e.button === 0) onRun(item); }}
+      onClick={(e) => { if (e.button === 0) onRun(item); }}
       title={hint}
     >
       <span className={styles.label}>{actionItemTitle(item)}</span>
@@ -161,12 +161,32 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
   );
 }
 
+function defaultHighlight(items: PaletteItems, key: string | null, pickedAt: number) {
+  if (pickedAt >= 0) return { key: null, index: pickedAt };
+  const found = key === null ? -1 : items.filtered.findIndex((item) => paletteRowKey(item) === key && items.enabledOf(item).enabled);
+  const index = found >= 0 ? found : items.filtered.findIndex((item) => items.enabledOf(item).enabled);
+  const item = items.filtered[index];
+  return { key: item ? paletteRowKey(item) : null, index: Math.max(0, index) };
+}
+
+function paletteKey(
+  e: ReactKeyboardEvent<HTMLInputElement>, move: (direction: 1 | -1) => void, run: () => void,
+) {
+  if (imeKey(e.nativeEvent)) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    move(e.key === 'ArrowDown' ? 1 : -1);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    run();
+  }
+}
+
 /**
  * A dialog that lists every action registered with the surrounding
  * `<ActionsProvider>`, filters by label or tag, and runs the chosen one. The host
- * owns `open`. The list and each row's `enabled` state are read when it
- * opens, and again when the registry gains or loses an action while it is open. Running an entry asks it again first:
- * one refused then leaves the palette open and every row's state read anew, so the row shows why. A row found by a tag
+ * owns `open`. The list and each row's enabled state follow the active action scope while open. Running an entry
+ * rereads its state so a live refusal leaves the palette open and shows its reason. A row found by a tag
  * and not its label names that tag beside the label. An entry whose action carries
  * settings opens their form in a dialog rather than running bare. With a `<SelectionContextProvider>`
  * in scope the footer says how much is selected.
@@ -177,6 +197,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   // The `paletteRowKey` of the entry a key or the pointer picked; until then, or once it leaves the list, the first
   // enabled one.
   const [picked, setPicked] = useState<string | null>(null);
+  const [defaultKey, setDefaultKey] = useState<string | null>(null);
   // An entry carrying settings, whose form opens once the host has closed the palette; reopening it drops the form.
   const [settingsOf, setSettingsOf] = useState<ActionItem | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
@@ -185,6 +206,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
     if (open) {
       setQuery('');
       setPicked(null);
+      setDefaultKey(null);
       setSettingsOf(null);
     }
   }
@@ -194,7 +216,9 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
 
   const pickedAt = picked === null ? -1 : filtered.findIndex((i) => paletteRowKey(i) === picked);
   if (picked !== null && pickedAt < 0) setPicked(null);
-  const highlight = pickedAt >= 0 ? pickedAt : Math.max(0, filtered.findIndex((i) => items.enabledOf(i).enabled));
+  const fallback = defaultHighlight(items, defaultKey, pickedAt);
+  if (fallback.key !== defaultKey) setDefaultKey(fallback.key);
+  const highlight = pickedAt >= 0 ? pickedAt : fallback.index;
   const pick = (idx: number) => {
     const item = filtered[idx];
     setPicked(item ? paletteRowKey(item) : null);
@@ -207,7 +231,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   };
 
   const run = (item: ActionItem) => {
-    if (!items.enabledOf(item).enabled || !items.admit(item).enabled) return;
+    if (!items.admit(item).enabled) return;
     onOpenChange(false);
     if (item.action.settings) {
       setSettingsOf(item);
@@ -216,21 +240,6 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
     queueMicrotask(() => {
       registry?.trigger(dynamicActionId(item.action.id), item.params);
     });
-  };
-
-  const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (imeKey(e.nativeEvent)) return;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      moveHighlight(1);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      moveHighlight(-1);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const item = filtered[highlight];
-      if (item) run(item);
-    }
   };
 
   const headerText = describeSelection(selectionCtx);
@@ -267,8 +276,11 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
           aria-controls={filtered.length > 0 ? listId : undefined}
           aria-activedescendant={filtered.length > 0 ? `${listId}-${highlight}` : undefined}
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
-          onKeyDown={onInputKeyDown}
+          onChange={(e) => { setQuery(e.target.value); setPicked(null); setDefaultKey(null); }}
+          onKeyDown={(e) => paletteKey(e, moveHighlight, () => {
+            const item = filtered[highlight];
+            if (item) run(item);
+          })}
           spellCheck={false}
           autoComplete="off"
           autoFocus

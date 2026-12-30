@@ -9,6 +9,7 @@ import {
   type ActionsRegistry,
   type DepRegistry,
 } from '@weasel-js/routing';
+import { useLiveActionStates } from '../ActionBar/useActionStates';
 import { itemDepsFor, itemEligibleFor, itemEnabledFor } from '../ActionBar/itemEnabled';
 
 export interface PaletteItems {
@@ -17,8 +18,7 @@ export interface PaletteItems {
   filtered: readonly ActionItem[];
   /** `item`'s `enabled` state as last read. */
   enabledOf(item: ActionItem): ActionEnabledResult;
-  /** Whether `item` can run now, asked live as `trigger` will ask it; a refusal rereads every row's state, so the row
-   *  shows its reason. */
+  /** Whether `item` can run now, asked live as `trigger` will ask it. */
   admit(item: ActionItem): ActionEnabledResult;
   /** The tag that found `item`, when its label did not. */
   tagOf(item: ActionItem): string | undefined;
@@ -48,8 +48,7 @@ function reread(read: Read, open: boolean, registry: ActionsRegistry | null): Re
   return { open, registry, list, items: list ? list.flatMap(actionItems) : NONE };
 }
 
-/** The registry's entries and each one's `enabled` state, read when `open` turns true and again whenever the
- *  registry changes while open, narrowed to `query`. Once closed, the last list stays, so a dialog fading out still
+/** The registry's entries and each one's `enabled` state, followed while open and narrowed to `query`. Once closed, the last list stays, so a dialog fading out still
  *  shows what it held. */
 export function usePaletteItems(open: boolean, query: string): PaletteItems {
   const registry = useActionsRegistry();
@@ -69,17 +68,9 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
     return registry.subscribe(update);
   }, [open, registry]);
   const allItems = registry ? read.items : NONE;
-  // Bumped by a refused `admit`, so the states read again with nothing in the registry changed.
-  const [stamp, bumpStamp] = useReducer((n: number) => n + 1, 0);
-
-  // Keyed by `paletteRowKey`: two entries can share an `ActionItem.key`. A string, so an equal entry another read of
-  // the registry built finds its state too.
-  const enabledByRow = useMemo<ReadonlyMap<string, ActionEnabledResult>>(() => {
-    void stamp;
-    const m = new Map<string, ActionEnabledResult>();
-    for (const item of allItems) m.set(paletteRowKey(item), enabledNow(item, registry, depReg));
-    return m;
-  }, [allItems, registry, depReg, stamp]);
+  const [, rereadStates] = useReducer((n: number) => n + 1, 0);
+  const enabled = useLiveActionStates(allItems, (item) => enabledNow(item, registry, depReg), open);
+  const enabledByRow = new Map(allItems.map((item, index) => [paletteRowKey(item), enabled[index]!]));
 
   const { filtered, tags } = useMemo(() => {
     const byTag = new Map<string, string>();
@@ -97,7 +88,8 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
     enabledOf: (item) => enabledByRow.get(paletteRowKey(item)) ?? ENABLED,
     admit: (item) => {
       const now = enabledNow(item, registry, depReg);
-      if (!now.enabled) bumpStamp();
+      const shown = enabledByRow.get(paletteRowKey(item));
+      if (now.enabled !== shown?.enabled || now.reason !== shown?.reason) rereadStates();
       return now;
     },
     tagOf: (item) => tags.get(paletteRowKey(item)),

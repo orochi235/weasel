@@ -7164,10 +7164,9 @@ Calls the lanes made without a ruling:
   with the reason "Clear the sort to reorder rows", since the sort state is the grid's own and a moved row would draw
   back in its sorted place. Clearing the sort when a drag starts, or reporting the target in input order, were the
   alternatives.
-- 2026-12-06 (the fixer's call): an open `CommandPalette` reads the registry again whenever it changes, so an action
-  registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
-  row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
-  whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.
+- 2026-12-30 (the ruling's direction, scour fix 2559): an open `CommandPalette` follows action registrations and
+  notices from the active scope's deps. An attempt rereads admission, including changes from deps that give no
+  notice. The default highlight holds while its row is present and enabled and the query stays the same (D64).
 
 ## Audit scour fix 295 (2026-12-06): preference conditions
 
