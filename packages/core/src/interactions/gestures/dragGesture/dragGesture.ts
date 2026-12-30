@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
 import type { ModifierState } from '../types';
@@ -192,13 +192,11 @@ export function useDragGesture<TScratch>(
     }
   }, [bumpPhase, optsRef]);
 
-  useEffect(() => {
+  useInsertionEffect(() => {
     closedRef.current = false;
-    return () => {
-      closedRef.current = true;
-      cancel();
-    };
-  }, [cancel]);
+    return () => { closedRef.current = true; };
+  }, []);
+  useEffect(() => cancel, [cancel]);
 
   return useMemo<DragGestureController>(() => ({
     start, move, end, cancel,

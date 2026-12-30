@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { render, renderHook, act } from '@testing-library/react';
 import { useDragGesture, type DragGestureCtx, type DragGestureEndCtx } from './dragGesture';
-import { createElement } from 'react';
+import { createElement, StrictMode, useCallback, useLayoutEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { ModifierState } from '../types';
 
@@ -445,4 +445,23 @@ it('keeps pointer samples and modifiers when a caller reuses its event buffers',
   expect(ctx.start.worldX).toBe(0);
   expect(ctx.current.worldX).toBe(10);
   expect(ctx.modifiers.shift).toBe(false);
+});
+
+
+it.each(['owner', 'child'])('allows a %s layout effect to restart a drag during Strict Mode replay', (starter) => {
+  const onStart = vi.fn();
+  function Child({ start }: { start: () => void }) {
+    useLayoutEffect(start, [start]);
+    return null;
+  }
+  function Owner() {
+    const gesture = useDragGesture({ onStart });
+    const start = useCallback(() => gesture.start(P(0, 0), NO_MODS), [gesture]);
+    useLayoutEffect(() => {
+      if (starter === 'owner') start();
+    }, [start]);
+    return starter === 'child' ? createElement(Child, { start }) : null;
+  }
+  render(createElement(StrictMode, null, createElement(Owner)));
+  expect(onStart).toHaveBeenCalledTimes(2);
 });
