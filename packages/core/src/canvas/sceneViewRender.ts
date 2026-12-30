@@ -119,11 +119,13 @@ function sceneAsHierarchy<TData, TLayer extends string, TPose>(
   const pickIds = scenePickIds(scene);
   return {
     getLayers: () => {
-      const painted = paintedSceneLayers(scene.layers, layers);
+      const authored = scene.layers;
+      const painted = paintedSceneLayers(authored, layers);
+      if (painted === authored) return authored;
       const included = new Set(painted.map((layer) => layer.id));
       return [
         ...painted,
-        ...scene.layers.filter((layer) => !included.has(layer.id)).map((layer) => ({ ...layer, visible: false })),
+        ...authored.filter((layer) => !included.has(layer.id)).map((layer) => ({ ...layer, visible: false })),
       ];
     },
     getNode,

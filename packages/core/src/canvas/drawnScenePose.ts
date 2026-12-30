@@ -1,14 +1,14 @@
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { Node, NodeId, Scene } from 'core/scene/types';
-import { scenePaintedPoseOf } from './derivedPath';
+import { paintedPoseWithLookup } from './derivedPath';
 
 export function drawnScenePoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
   nodeAt?: (id: NodeId) => Node<TData, TLayer, TPose> | undefined,
 ): (node: Node<TData, TLayer, TPose>) => TPose {
-  const painted = scenePaintedPoseOf(scene, toPose, nodeAt);
+  const painted = paintedPoseWithLookup(scene, toPose, nodeAt);
   const drawnAt = drawnPoseOf(scene);
   return drawnAt === undefined ? painted : (node) => drawnAt(nodeAsShown(scene.overrides, node), painted(node));
 }

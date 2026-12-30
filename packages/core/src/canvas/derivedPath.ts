@@ -100,6 +100,13 @@ function sceneOverridePathOf<TData, TLayer extends string, TPose>(
 export function scenePaintedPoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
+): (node: Node<TData, TLayer, TPose>) => TPose {
+  return paintedPoseWithLookup(scene, toPose);
+}
+
+export function paintedPoseWithLookup<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
   nodeAt: (id: NodeId) => Node<TData, TLayer, TPose> | undefined = (id) => scene.get(id),
 ): (node: Node<TData, TLayer, TPose>) => TPose {
   const local = shownLocalPoseOf(scene, toPose);
