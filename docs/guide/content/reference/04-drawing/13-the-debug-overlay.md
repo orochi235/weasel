@@ -84,18 +84,18 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 
 A paint runs from `beginFrame` to `endFrame`. What is recorded inside one is shown by it and dropped by the
 next `beginFrame`. What is recorded between paints, as an action reports its hit math through the `debug` dep
-on input, is held and shown by the next paint, then dropped. The held set keeps the latest record per id and
-kind, so pointer moves with no repaint cannot grow it.
+on input, is held and shown by the next paint, then dropped. The held set keeps the latest record per id, kind, and
+region, so pointer moves with no repaint cannot grow it.
 
 | `DebugSink` | Records | Kept when |
 |---|---|---|
-| `recordHitbox(id, kind, shape)` | A hit region tested. `kind` is `'body'`, `'handle'`, `'rotation'`, or `'anchor'`; `shape` is a `HitShape`. | `hitboxes` |
-| `recordHandle(id, position, kind)` | A handle drawn, at a world point. `kind` is a `HandleKind`: `'corner'`, `'rotation'`, or `'anchor'`. | `handles` |
+| `recordHitbox(id, kind, shape, region?)` | A hit region tested. `kind` is `'body'`, `'handle'`, `'rotation'`, or `'anchor'`; `shape` is a `HitShape`. | `hitboxes` |
+| `recordHandle(id, position, kind, region?)` | A handle drawn, at a world point. `kind` is a `HandleKind`: `'corner'`, `'rotation'`, or `'anchor'`. | `handles` |
 | `recordBounds(id, bounds)` | A node's bounds as computed this frame. | `bounds`, `ids`, or `id` is in `highlight` |
 | `recordOrigin(id, point)` | A node's transform origin. | `origins` |
 | `recordSnapCandidate(point, accepted)` | A snap candidate, and whether it won. | `snap` |
 | `recordLayer(id, label, space, index)` | A render layer that drew, with its place in the stack. | `layers` |
-| `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. The record carries the canvas's size at the last `beginFrame`, kept from the first record made from the same `from`, so the outline keeps the viewport that was there after a resize. | `viewport` |
+| `recordViewport(kind, from, to, anchor?, gesture?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. Record before applying the view. Pass the same gesture object for successive samples of one gesture to preserve its first recorded canvas size while `from` stays unchanged. A call without a gesture object uses the current recorded canvas size. | `viewport` |
 | `beginFrame()` | Opens a paint: drops the hitboxes, handles, bounds, origins, and layers the previous paint showed, keeping those recorded since. The canvas calls it at the start of each paint. | |
 | `clearSnap()` | Clears the snap candidates. Called when a gesture ends. | |
 
