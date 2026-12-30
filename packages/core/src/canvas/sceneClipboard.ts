@@ -185,7 +185,7 @@ function omissions<TData, TLayer extends string, TPose>(
         omission = { id: item.id, reason: 'container-not-pasted' };
       } else if (missing.length > 0) {
         omission = { id: item.id, reason: 'dependency-not-copied', missing };
-      } else if (deps.length > 0 && fn.derivePath === undefined && fn.derivePose === undefined) {
+      } else if ((deps.length > 0 || item.dependsOn === 'children') && fn.derivePath === undefined && fn.derivePose === undefined) {
         omission = { id: item.id, reason: 'derivation-not-registered' };
       }
       if (omission === undefined) continue;
