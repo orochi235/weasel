@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ContextType } from 'react';
+import { useLatest } from '@weasel-js/react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ContextType } from 'react';
 import { OverlayTriggerStateContext } from 'react-aria-components';
 
 export const ModalStateContext = createContext<ContextType<typeof OverlayTriggerStateContext>>(null);
@@ -38,5 +39,24 @@ export function useOpenState({ open: controlled, defaultOpen, onOpenChange }: Op
       setPoint: () => {},
     };
   }, [open, controlled, onOpenChange]);
-  return controlled === undefined && defaultOpen === undefined && trigger ? trigger : local;
+  const composed = controlled === undefined && defaultOpen === undefined ? trigger : null;
+  useTriggerOpenChange(composed?.isOpen, onOpenChange);
+  return composed ?? local;
+}
+
+/** Reports changes to a trigger's state while an overlay uses it: so Escape, an outside click, and the trigger itself report as the close button
+ *  does. `isOpen` is that state's, or undefined while the popover holds its own; each stretch on the trigger's state
+ *  starts from the state it finds, so a change made while the callout held its own is not reported on rejoining. */
+export function useTriggerOpenChange(isOpen: boolean | undefined, onOpenChange: ((open: boolean) => void) | undefined): void {
+  const latest = useLatest(onOpenChange);
+  const reported = useRef(isOpen);
+  useEffect(() => {
+    if (isOpen === undefined || reported.current === undefined) {
+      reported.current = isOpen;
+      return;
+    }
+    if (isOpen === reported.current) return;
+    reported.current = isOpen;
+    latest.current?.(isOpen);
+  }, [isOpen, latest]);
 }

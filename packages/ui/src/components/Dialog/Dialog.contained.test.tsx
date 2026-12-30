@@ -251,3 +251,28 @@ it('keeps a nested dialog closed and hosts an open React Aria popover inside the
   expect(screen.queryByTestId('option')).toBeNull();
   expect(close).not.toHaveBeenCalled();
 });
+
+it('reports dismissal through the callback on a trigger-owned dialog', async () => {
+  const onOpenChange = vi.fn();
+  function PageWithTrigger() {
+    const [box, setBox] = useState<HTMLDivElement | null>(null);
+    return (
+      <div ref={setBox}>
+        {box && (
+          <OverlayPortalProvider container={box} contained>
+            <DialogTrigger>
+              <Button>Open preferences</Button>
+              <Dialog title="Preferences" onOpenChange={onOpenChange}>settings</Dialog>
+            </DialogTrigger>
+          </OverlayPortalProvider>
+        )}
+      </div>
+    );
+  }
+  const user = userEvent.setup();
+  renderWithIcons(<PageWithTrigger />);
+  await user.click(screen.getByRole('button', { name: 'Open preferences' }));
+  await user.click(screen.getByRole('button', { name: 'Close dialog' }));
+  expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  expect(onOpenChange.mock.calls.filter(([open]) => !open)).toHaveLength(1);
+});
