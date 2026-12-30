@@ -197,7 +197,7 @@ a.badge {
   color: inherit;
   outline: 0;
 }
-.target:is(a, [role='button']) { cursor: pointer; }
+.actionTarget { cursor: pointer; }
 
 /* The label takes a pointer over the whole badge but the remove control. A shape drawn as one
    box stretches the label over the root: unpositioned, `.content` keeps its z-index as a flex
@@ -268,7 +268,7 @@ a.badge {
 /* Mixed from what the edge is made of: a property that reads itself is a cycle, and resolves to nothing. */
 button.badge:hover,
 a.badge:hover,
-.badge:has(> .content > .target:is(a, [role='button']):hover) {
+.badge:has(> .content > .actionTarget:hover) {
   --badge-edge: color-mix(in oklab, var(--_s-accent, var(--badge-emphasis-edge)) 88%, white);
 }
 
