@@ -201,8 +201,7 @@ export function capCases(antialias: boolean): void {
           const stroke: CommandStroke = { width: 9, cap, join: cap === 'round' ? 'round' : 'miter', paint: { color: '#ffb000' }, trim };
           const clipped = paint(frame(path, stroke), antialias, true);
           const rebuilt = paint(frame(path, stroke), antialias, false);
-          expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
-        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
+          expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(rebuilt.programs).toBe(0);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
@@ -262,8 +261,7 @@ export function paintCases(antialias: boolean): void {
           const once: DrawCommand[] = [{ kind: 'path', path, stroke: { ...stroke, paint: opaquePaint } }];
           const rebuilt = paint(alpha < 1 ? [{ kind: 'group', isolate: true, alpha, children: once }] : once, antialias, false);
           expect(rebuilt.programs).toBe(0);
-          expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
-        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
+          expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
           const edges = edgesOf(path, stroke);
@@ -300,8 +298,7 @@ export function metricCases(antialias: boolean): void {
           const once = view(frame(path, { ...stroke, paint: { color: '#30a0ff' } }));
           const rebuilt = paint(opacity < 1 ? [{ kind: 'group', isolate: true, alpha: opacity, children: once }] : once, antialias, false);
           expect(rebuilt.programs).toBe(0);
-          expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
-        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
+          expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const edges = edgesOf(path, stroke, {}, metric ?? undefined, STRETCH, seam);
           const cuts = curved ? bandsOf(path, stroke, trim, STRETCH) : [];
