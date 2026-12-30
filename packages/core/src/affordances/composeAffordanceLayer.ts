@@ -224,7 +224,7 @@ function paintRegion(
     return;
   }
   if (paint.kind === 'annulus') {
-    if (region.shape.kind !== 'annulus') return; // type mismatch — silent skip
+    if (region.shape.kind !== 'annulus' || xf.toLocal === null) return;
     const s = region.shape;
     // The screen-px inset in target-local units, so it visually matches at any zoom.
     const insetLocal = pxExtentIn(paint.insetPx ?? 0, view.scale, xf);
