@@ -104,6 +104,7 @@ export type HitShape =
 /** What a recorded viewport change was: a translation or a scale change. */
 export type ViewportMoveKind = 'pan' | 'zoom';
 
+/** A point a snap session considered, and whether the snap landed on it. */
 export interface SnapDebugCandidate {
   point: { x: number; y: number };
   accepted: boolean;
