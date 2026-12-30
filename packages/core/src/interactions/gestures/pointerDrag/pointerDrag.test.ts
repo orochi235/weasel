@@ -660,3 +660,36 @@ it('keeps Escape in the document where it was pressed', () => {
     frame.remove();
   }
 });
+
+it('releases a replacement drop zone registered from the previous zone’s exit callback', () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  const first = document.body.appendChild(document.createElement('div'));
+  const replacement = document.body.appendChild(document.createElement('div'));
+  const onDrop = vi.fn();
+  const leave = vi.fn((over: boolean) => {
+    if (!over) bind.current(replacement);
+  });
+  const { result: bind } = renderHook(() => useDropZone({ accepts: () => true, onDrop, onOver: leave }));
+  const { result: handle } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  const fromPoint = vi.spyOn(document, 'elementFromPoint').mockReturnValue(first);
+  try {
+    bind.current(first);
+    handle.current.onPointerDown({
+      currentTarget: target, target, pointerType: 'mouse', pointerId: 1, button: 0, clientX: 0, clientY: 0,
+    } as unknown as React.PointerEvent<HTMLElement>);
+    firePointer('pointermove', { clientX: 100 });
+    expect(leave).toHaveBeenCalledExactlyOnceWith(true);
+    bind.current(null);
+    expect(leave).toHaveBeenLastCalledWith(false);
+    bind.current(null);
+    fromPoint.mockReturnValue(replacement);
+    firePointer('pointerup', { clientX: 100 });
+    expect(onDrop).not.toHaveBeenCalled();
+  } finally {
+    firePointer('pointercancel');
+    fromPoint.mockRestore();
+    first.remove();
+    replacement.remove();
+    target.remove();
+  }
+});

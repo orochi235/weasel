@@ -235,10 +235,13 @@ export interface DropZoneOptions {
 export function useDropZone<T extends HTMLElement>(opts: DropZoneOptions): (el: T | null) => void {
   const optsRef = useLatest(opts);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const revision = useRef(0);
   return useCallback((el: T | null) => {
-    cleanupRef.current?.();
+    const binding = ++revision.current;
+    const release = cleanupRef.current;
     cleanupRef.current = null;
-    if (!el) return;
+    release?.();
+    if (binding !== revision.current || !el) return;
     cleanupRef.current = dropZones.hold({
       el,
       accepts: (k) => optsRef.current.accepts(k),
