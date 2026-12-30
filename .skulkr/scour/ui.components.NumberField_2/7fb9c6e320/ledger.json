@@ -5,8 +5,8 @@
   "packages/ui/src/components/NumberField/index.ts",
   "packages/ui/src/components/NumberField/stepperLabels.ts",
   "packages/ui/src/components/NumberField/typedNumber.ts",
-  "packages/ui/src/components/NumberField/useNativeLabel.ts",
   "packages/ui/src/components/NumberField/useRequiredValue.ts",
+  "packages/ui/src/components/NumberField/useSettleOnSubmit.ts",
   "packages/ui/src/components/NumberField/useStepRepeat.ts",
   "packages/ui/src/components/NumberField/useTypedDraft.ts",
   "packages/ui/src/components/NumberField/useUnitTyping.ts"
@@ -66,6 +66,66 @@
    "at": "2026-12-24T00:46:23.617Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.36294519999999997,
+   "minutes": 2.87775,
+   "at": "2026-12-28T00:10:03.105Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3923394,
+   "minutes": 3.2082833333333336,
+   "at": "2026-12-28T00:15:29.173Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3852831,
+   "minutes": 4.059083333333334,
+   "at": "2026-12-28T00:22:52.169Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3932385,
+   "minutes": 3.546316666666667,
+   "at": "2026-12-28T00:28:49.824Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4701636,
+   "minutes": 3.69565,
+   "at": "2026-12-28T00:33:42.021Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -539,7 +599,11 @@
    },
    "fix": [
     "packages/ui/src/components/NumberField/useNativeLabel.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.part2_1",
+    "id": "D21"
+   }
   },
   {
    "id": "D22",
@@ -567,7 +631,11 @@
    },
    "fix": [
     "packages/ui/src/components/NumberField/useNativeLabel.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "ui.part2_1",
+    "id": "D22"
+   }
   },
   {
    "id": "D23",
@@ -760,6 +828,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "ui.part2_1",
+    "id": "D23"
    }
   },
   {
@@ -785,6 +857,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.part2_1",
+    "id": "D24"
    }
   },
   {
@@ -843,6 +919,395 @@
    "sources": {
     "codex": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Stepper names lose the field name when its labelled-by target is absent",
+   "where": "packages/ui/src/components/NumberField/stepperLabels.ts:60 (steppedField)",
+   "severity": "medium",
+   "scenario": "Render a UnitField with steppers, aria-label=\"Width\", and aria-labelledby pointing to a conditional heading before that heading exists. The input falls back to \"Width\", but the helper discards that fallback and the buttons have only \"Increase\" and \"Decrease\". The buttons should include the input's fallback name.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx",
+    "packages/ui/src/components/NumberField/NumberField.tsx",
+    "packages/ui/src/components/NumberField/Steppers.tsx"
+   ],
+   "size": "function",
+   "cause": "labelled-by presence treated as successful name resolution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A caller's existing custom error is erased on a read-only field",
+   "where": "packages/ui/src/components/NumberField/useRequiredValue.ts:28 (useRequiredValue)",
+   "severity": "medium",
+   "scenario": "A UnitField mounts read-only and its callback ref sets a custom validity message. The element reports customError but is barred from validation, so validationMessage is empty. The hook writes that empty string back over the caller's message and the error stays lost when the field becomes editable.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "validationMessage hides stored errors on barred controls",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Submit settling stops working when a detached form is inserted into the document",
+   "where": "packages/ui/src/components/NumberField/useSettleOnSubmit.ts:17 (useSettleOnSubmit)",
+   "severity": "low",
+   "scenario": "Mount a named NumberField in a detached React container, let effects run, then append the container to the document. With defaultValue={20}, type 30 and call requestSubmit while the input is focused. The submit now travels through the document, while the listener remains on the former root. The field stays in its draft and the hidden input sends 20 instead of committing and sending 30.",
+   "size": "design",
+   "cause": "event root captured only at mount",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Form data applies a typed offset to the live preview instead of its starting value",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:122 (pending)",
+   "severity": "medium",
+   "scenario": "A named UnitField starts at 10 with onInput and onChange both updating its controlled value. Type 15, then replace the draft with +=2 before the idle timer fires. FormData reads 17 from the hidden input, but blurring the same draft commits 12. The hidden input should use the same base as blur.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "function",
+   "cause": "pending offsets use the current prop while blur uses the edit base",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An offset back to the original value can be dropped after an outside write",
+   "where": "packages/ui/src/components/NumberField/useTypedDraft.ts:88 (commit)",
+   "severity": "medium",
+   "scenario": "Start at 10, type 13 to open an edit, then let another control write 20. Replace the draft with -=10 and blur. The reconciled offset starts at 20 and targets 10, but the still-open edit compares against its original 10 and cancels. A host without onInput keeps 20 and never gets the expected onChange(10).",
+   "fix": [
+    "packages/ui/src/components/NumberField/useUnitTyping.ts",
+    "packages/ui-input/src/controlEdits.ts"
+   ],
+   "size": "function",
+   "cause": "update to the offset base does not update the commit's equality baseline",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Provisional IME text is sent to the live-value callback",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:133 (useUnitTyping)",
+   "severity": "medium",
+   "scenario": "Start at 5 and compose a readable numeral such as 12 in a UnitField with onInput. The composing change calls type, which opens an edit and sends onInput(12) immediately. The host can display or apply that provisional value even if the user cancels the composition. Preview should wait for finalized text, as the hook's composition contract describes.",
+   "fix": [
+    "packages/ui/src/components/NumberField/useTypedDraft.ts"
+   ],
+   "size": "function",
+   "cause": "composition guard only suppresses the idle timer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A hold that starts during composition can step after composition ends",
+   "where": "packages/ui/src/components/NumberField/useStepRepeat.ts:55 (useStepRepeat)",
+   "severity": "low",
+   "scenario": "Start an IME composition in UnitField and press and hold its enabled increment button while still composing. The immediate spin refuses. End composition with the keyboard before the repeat delay elapses. When the timer fires, spent now permits a step so the button changes the value from a press that had no available step when it began.",
+   "size": "line",
+   "cause": "repeat starts without checking whether the first step is available",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Required validation can pass on provisional IME text and submit an empty value",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:119 (pending)",
+   "severity": "medium",
+   "scenario": "Focus an empty required named UnitField and let an IME produce provisional text \"12\". A shortcut calls requestSubmit before composition ends. The rendered draft makes native required validation pass and pending reads 12, so there is no custom error. The submit listener then settles from before composition, which had no value, and the form sends an empty value. The required check should use the text the submit path can actually settle.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "function",
+   "cause": "required validation and submit settling read different composition states",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Required validation can reject the same draft that submit would commit",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:123 (pending)",
+   "severity": "medium",
+   "scenario": "Start with a required named UnitField committed at 5 with no onClear, enter invalid nonempty text, and call form.requestSubmit() before blur. pending returns NaN and required validation prevents the submit event. Blur would discard the invalid edit and retain 5. The form should validate the same retained value if submission settles as blur does.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "pending models parse failure as a cleared value",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Required submission can send an empty value when the host declines a commit",
+   "where": "packages/ui/src/components/NumberField/useSettleOnSubmit.ts:19 (onSubmit)",
+   "severity": "medium",
+   "scenario": "Start with a required named UnitField with no value and an onChange that declines 12. Enter 12 without blurring and invoke requestSubmit(). The numeric draft passes validation. The capture listener then settles it and flushes the controlled empty value, and submission proceeds with an empty field. Submitting after blur would fail required validation.",
+   "fix": [
+    "packages/ui/src/components/NumberField/UnitField.tsx"
+   ],
+   "size": "design",
+   "cause": "native validation precedes the synchronous settling update",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A held stepper can keep editing while Suspense hides the field",
+   "where": "packages/ui/src/components/NumberField/useStepRepeat.ts:64 (useStepRepeat)",
+   "severity": "medium",
+   "scenario": "Press and hold an enabled stepper, then have its surrounding Suspense boundary show a fallback before the repeat delay elapses. Keep the pointer down and the window focused. Suspense disconnects layout effects while keeping passive effects, so the timer and release listeners stay live and the hidden stepper continues calling onChange. Hiding the field should end the hold.",
+   "size": "line",
+   "cause": "hold cleanup uses a passive effect",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A synchronous preview echo changes the base of a later offset",
+   "where": "packages/ui/src/components/NumberField/useTypedDraft.ts:84 (preview)",
+   "severity": "medium",
+   "scenario": "Start at 10 and echo onInput through flushSync, as the GradientStops selection test does for another controlled editor. Type 15, replace it with +=2 before an idle commit, then blur. The synchronous render for 15 runs before previewed is set, so reconciliation treats the echo as an outside write and changes the draft's base to 15. Blur commits 17 instead of applying the offset to the last committed 10 and producing 12.",
+   "size": "line",
+   "cause": "preview attribution is recorded after calling the host",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The offset operator rejects the same minus sign the field displays",
+   "where": "packages/ui/src/components/NumberField/typedNumber.ts:41 (offsetIn)",
+   "severity": "low",
+   "scenario": "Paste −=2 into a UnitField showing 10, using the same Unicode minus the quantity display emits for negative values. Ordinary quantities accept either minus spelling, but the offset recognizer only accepts ASCII hyphen, so blur restores 10 instead of committing 8.",
+   "size": "line",
+   "cause": "offset grammar omits the quantity parser's Unicode minus",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Submit capture handlers can see the draft before it settles",
+   "where": "packages/ui/src/components/NumberField/useSettleOnSubmit.ts:22 (useSettleOnSubmit)",
+   "severity": "low",
+   "scenario": "Mount a React form directly into a ShadowRoot with `createRoot(shadowRoot)`. A named UnitField holds `12.4` and its owner rounds commits to integers. The form's React `onSubmitCapture` reads `12.4` from FormData because React registered its delegated capture listener on that same root first. The hook then settles the field to `12`, which the later submit handlers see. The hook promises to settle before the form's own submit handlers.",
+   "size": "design",
+   "cause": "delegated React capture and settlement share an event target and phase",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Blurring before an IME composition ends commits unconfirmed text",
+   "where": "packages/ui/src/components/NumberField/useUnitTyping.ts:151 (blur)",
+   "severity": "medium",
+   "scenario": "Type 12, begin an IME composition that provisionally changes it to 123, then focus another control before `compositionend` is delivered. The blur handler clears the composition flag and commits 123. Imperative settlement at the same point would commit the pre-composition 12. The repository already exercises blur arriving without a preceding composition end.",
+   "size": "line",
+   "cause": "blur bypasses the pre-composition snapshot",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A draft can still commit after Suspense has canceled its edit",
+   "where": "packages/ui/src/components/NumberField/useTypedDraft.ts:89 (commit)",
+   "severity": "medium",
+   "scenario": "Start at 10, type 15 with idle settlement off, then temporarily hide the still-mounted field behind a Suspense fallback and reveal it. The layout-effect cleanup in `useControlEdits` cancels the edit and reports `onCancel`, while the typed text and its closed edit survive in state. Refocus and leave the field without changing its text. `commit` opens a new edit and emits `onChange(15)` for the text whose edit already canceled.",
+   "fix": [
+    "packages/ui/src/useControlEdits.ts"
+   ],
+   "size": "design",
+   "cause": "retained typing outlives its edit and is treated as fresh input on settlement",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -1046,14 +1511,33 @@
   "after": 17,
   "lines": 891
  },
- "reviewAt": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+ "reviewAt": "8cb7c5309d773011047f0dffc93953b8d4a4d07a",
  "drifts": [
   {
    "after": 0,
    "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
    "to": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
    "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "8cb7c5309d773011047f0dffc93953b8d4a4d07a",
+   "kept": 0.853,
+   "gained": 1,
+   "lost": 1
   }
  ],
- "lines": 494
+ "lines": 494,
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bdaaf4c74c52ad09858d6c4b229f9fcbef617482",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  }
+ ]
 }
