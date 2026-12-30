@@ -44,11 +44,7 @@ interface EffectCardProps {
 export function EffectCard({
   cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, ancestorNudges, onGripDown, onToggleOpen, focusNumber, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
 }: EffectCardProps) {
-  // React Aria's switch reports only its new value, so Alt is read off the gesture. A click on the switch's track
-  // reaches its input as a second click from the label, which a browser may send without the modifiers.
-  const alt = useRef(false);
   const bodyRef = useBodyFocus(focusNumber);
-  const press = (e: { altKey: boolean }) => { alt.current = e.altKey; };
   // The list's scope holds these, as it does the card's switch and number.
   const nameHold = useNativeHold({});
   const duplicateHold = useNativeHold({}, { readonlyRole: false, changes: true });
@@ -65,7 +61,7 @@ export function EffectCard({
       data-drop-after={drop === 'after' || undefined}
       onKeyDown={onKeyDown}
     >
-      <div className={s.head} onPointerDownCapture={press} onKeyDownCapture={press} onClickCapture={(e) => { alt.current ||= e.altKey; }}>
+      <div className={s.head}>
         <ReorderHandle
           ref={numberRef}
           className={s.number}
@@ -76,12 +72,7 @@ export function EffectCard({
           ancestorNudges={ancestorNudges}
           onClick={onToggleOpen}
         />
-        <Switch className={s.switch} isSelected={item.on} onChange={(on) => {
-          const solo = alt.current;
-          alt.current = false;
-          if (solo) onSolo();
-          else onPatch({ on });
-        }} aria-label={`Run ${item.name}`} />
+        <RunSwitch name={item.name} on={item.on} onToggle={(on) => onPatch({ on })} onSolo={onSolo} />
         <span className={s.kind}>
           <KindLabel kind={kind} fallback={item.kind} />
           {kinds.map((k, i) => (
@@ -115,6 +106,52 @@ export function EffectCard({
       </div>
       {children !== undefined && children !== null && <div ref={bodyRef} className={s.body}>{children}</div>}
     </div>
+  );
+}
+
+function RunSwitch({ name, on, onToggle, onSolo }: {
+  name: string;
+  on: boolean;
+  onToggle(on: boolean): void;
+  onSolo(): void;
+}) {
+  // A label can forward a second click to its input without the original modifiers.
+  const alt = useRef(false);
+  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const clear = () => {
+    clearTimeout(timeout.current);
+    alt.current = false;
+  };
+  const expire = () => {
+    clearTimeout(timeout.current);
+    timeout.current = setTimeout(clear, 0);
+  };
+  const press = (e: { altKey: boolean }) => {
+    clear();
+    alt.current = e.altKey;
+  };
+  return (
+    <span
+      className={s.switchEvents}
+      onPointerDownCapture={press}
+      onPointerUpCapture={expire}
+      onPointerLeave={clear}
+      onPointerCancelCapture={clear}
+      onBlur={clear}
+      onKeyDownCapture={(e) => { if (e.key === ' ') press(e); }}
+      onKeyUpCapture={(e) => { if (e.key === ' ') expire(); }}
+      onClickCapture={(e) => {
+        alt.current ||= e.altKey;
+        expire();
+      }}
+    >
+      <Switch className={s.switch} isSelected={on} onChange={(next) => {
+        const solo = alt.current;
+        clear();
+        if (solo) onSolo();
+        else onToggle(next);
+      }} aria-label={`Run ${name}`} />
+    </span>
   );
 }
 

@@ -218,6 +218,24 @@ describe('EffectList', () => {
     expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([false, false, true]);
   });
 
+  it('toggles only its own switch after an Alt-click on the card number', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    fireEvent.click(handle('C'), { altKey: true });
+    fireEvent.click(screen.getByRole('switch', { name: 'Run C' }));
+    expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([true, true, true]);
+  });
+
+  it('forgets Alt when a switch press is canceled', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    const run = screen.getByRole('switch', { name: 'Run C' });
+    fireEvent.pointerDown(run, { altKey: true });
+    fireEvent.pointerCancel(run);
+    fireEvent.click(run);
+    expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([true, true, true]);
+  });
+
   it('renames a card', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);
