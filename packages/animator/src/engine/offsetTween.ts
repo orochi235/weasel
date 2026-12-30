@@ -75,7 +75,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   };
   /** Ends it at its destination, or played backward, at its start. */
   const end = (atStart: boolean): true => {
-    o.onTick?.(atStart ? from : o.to);
+    o.onTick?.(atStart ? from : ax.from(dest));
     // That last onTick may have canceled it, which commits where it was and never completes.
     if (!ctx.has(id)) return true;
     leave(atStart, atStart);
