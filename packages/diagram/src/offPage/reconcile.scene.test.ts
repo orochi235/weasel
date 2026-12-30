@@ -158,3 +158,10 @@ it.each([[undefined], [[]]])('removes a tag with no connector dependency (%j)', 
   expect(get(scene, id)).toBeUndefined();
   expect(tagsOf(scene, 'ab')).toHaveLength(2);
 });
+
+it('follows a locked connector’s tag to the far shape’s current page', () => {
+  const scene = split();
+  scene.setLocked('ab' as NodeId, true);
+  dragTo(scene, 'b', 120);
+  expect(offPageTargetOf(scene as never, 'ab/offpage-from')).toMatchObject({ node: 'b', page: 'p1' });
+});
