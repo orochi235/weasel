@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { fakeGpuDevice } from './testing/fakeGpuDevice';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
+import { blur } from './effects/builtins';
+import { mat3 } from '@weasel-js/geom';
+import type { DrawCommand } from './DrawCommand';
 
 describe('WeaselRenderer stencil requirement', () => {
   it('throws when the injected context has no stencil buffer', () => {
@@ -72,6 +75,27 @@ describe('WeaselRenderer per-frame GL state', () => {
 });
 
 describe('WeaselRenderer.setTarget', () => {
+  it.each(['pan', 'blur'] as const)('clips a %s composite to the default viewport and restores the scissor', (mode) => {
+    const recorder = createGLRecorder({ drawingBufferWidth: 800, drawingBufferHeight: 300 });
+    const { gl } = recorder;
+    const r = new WeaselRenderer({ gl, width: 400, height: 300, dpr: 1 });
+    const children: DrawCommand[] = [{
+      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 399, height: 50 },
+      fill: { paint: { kind: 'solid', color: '#f00' } },
+    }];
+    if (mode === 'pan') r.render([{ kind: 'group', retain: 'pan', children }]);
+    recorder.reset();
+    r.render([mode === 'pan'
+      ? { kind: 'group', retain: 'pan', transform: mat3.translated(mat3.identity(), 20, 0), children }
+      : { kind: 'group', effects: blur({ radius: 6 }), children }]);
+    if (mode === 'pan') expect(r.lastFrameStats().retained.composited).toBe(1);
+    expect(recorder.calls.filter((c) => c.name === 'scissor').at(-1)?.args).toEqual([0, 0, 400, 300]);
+    const scissorToggles = recorder.calls.filter((c) => c.args[0] === gl.SCISSOR_TEST &&
+      (c.name === 'enable' || c.name === 'disable'));
+    expect(scissorToggles.slice(-2).map((c) => c.name)).toEqual(['enable', 'disable']);
+    r.dispose();
+  });
+
   it('owns the whole buffer by default', () => {
     const recorder = createGLRecorder({ drawingBufferWidth: 800, drawingBufferHeight: 600 });
     const r = new WeaselRenderer({ gl: recorder.gl, width: 800, height: 600, dpr: 1 });
