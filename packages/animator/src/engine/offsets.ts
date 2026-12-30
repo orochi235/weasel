@@ -269,6 +269,18 @@ function targetAdjustments(owner: Omit<TargetOwner, 'adjusted'>) {
   };
 }
 
+function publishTargets(
+  publishes: Map<() => void, TargetState[]>, stop: (s: TargetState, what: string, error: unknown) => void,
+): void {
+  const due = [...publishes];
+  publishes.clear();
+  for (const [publish, targets] of due) {
+    try { publish(); } catch (error) {
+      for (const s of targets) stop(s, 'publish', error);
+    }
+  }
+}
+
 export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBook {
   const adjustments = targetAdjustments(owner);
   const { token } = adjustments;
@@ -307,15 +319,6 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
     const by = publishes.get(s.publish);
     if (by) by.push(s);
     else publishes.set(s.publish, [s]);
-  };
-  const publish = (): void => {
-    const due = [...publishes];
-    publishes.clear();
-    for (const [p, by] of due) {
-      try { p(); } catch (error) {
-        for (const s of by) stop(s, 'publish', error);
-      }
-    }
   };
   const elsewhere = (s: TargetState): boolean => {
     const by = s.owner ?? s.handoff?.owner;
@@ -381,13 +384,13 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
         // Read after the fill: a table's `show` may start a row moving.
         if (tables.get(t) === 0) tables.delete(t);
       }
-      publish();
+      publishTargets(publishes, stop);
     },
     showNow(s) {
       if (!s.show) return;
       // One come to rest since the last frame shows its committed value, as that frame would have.
       shown(s, rested.delete(s) ? committedOf : readTarget);
-      publish();
+      publishTargets(publishes, stop);
     },
     get resting() { return rested.size > 0; },
   };

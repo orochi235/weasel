@@ -155,15 +155,26 @@ function steerCommit<T>(s: TargetState<T>, live: () => boolean) {
 }
 
 /** The part of the move a setter left on screen follows the rest into the coast. */
-function coastResidual(
-  s: TargetState, behind: Behind, top: Along, kept: Along, shift: Along, velocity: Along,
-): { value: number[]; velocity: number[] } {
+function switchToCoast<T>(
+  s: TargetState<T>, behind: Behind, voices: SpringVoices,
+  commit: ReturnType<typeof steerCommit<T>>, accepted: () => void,
+): void {
   const ax = s.axes;
-  const visible = scaleOffsetBy(ax, composeOffsets(ax, kept, shift), showingOfMove(s, behind, false));
-  return {
-    value: composeOffsets(ax, top, visible),
-    velocity: composeVelocities(ax, top, velocity, visible, new Array<number>(ax.count).fill(0)),
+  const before = ax.to(s.get());
+  const moved = voices.moved();
+  const top = restOffset(ax, voices.own().value, moved);
+  const kept = behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved;
+  const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
+  const coast = (_stored: number[], shift: number[]): void => {
+    const visible = scaleOffsetBy(ax, composeOffsets(ax, kept, shift), showingOfMove(s as never, behind, false));
+    const rest = composeOffsets(ax, top, visible);
+    const tangent = composeVelocities(ax, top, velocity, visible, new Array<number>(ax.count).fill(0));
+    voices.rest(rest, tangent, true);
+    voices.settleMove();
+    accepted();
   };
+  if (discards(s as never)) coast(before, zeroOffset(ax));
+  else commit.write(ax.from(applyOffset(ax, before, kept)), before, coast);
 }
 
 /** A call whose interrupt ran already, by `id`, and the velocity it read ahead of it. */
@@ -280,32 +291,17 @@ function runOffsetPhysics<T>(
     if (!landing) return waits.again(nowMs, scale);
     return finish();
   };
-  const goCoast = (before: number[], own: readonly number[]): void => {
-    const moved = voices.moved();
-    const kept = behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved;
-    const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
-    const coast = (_stored: number[], shift: number[]): void => {
-      const top = restOffset(ax, own, moved);
-      const rest = coastResidual(s as never, behind, top, kept, shift, velocity);
-      dest = null;
-      voices.rest(rest.value, rest.velocity, true);
-      voices.settleMove();
-      accepted();
-    };
-    if (discards(s as never)) coast(before, zeroOffset(ax));
-    else commit.write(ax.from(applyOffset(ax, before, kept)), before, coast);
-  };
   const setTarget = (next: T | null): void => {
     // Let go to coast where it coasts already, nothing changes: it has not been steered.
     if (left || (next == null && dest == null)) return;
-    const own = voices.own();
-    const before = ax.to(s.get());
     if (next == null) {
-      goCoast(before, own.value);
+      switchToCoast(s, behind, voices, commit, () => { dest = null; accepted(); });
       return;
     }
     axesFor(ax, next, 'setTarget');
     if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
+    const own = voices.own();
+    const before = ax.to(s.get());
     const beside = s.beside;
     commit.write(next, before, (stored, shift) => {
       if (beside) setBeside(s as never, null);
