@@ -62,7 +62,7 @@ function typedEntries(dir, manifest) {
 }
 
 /** The declarations behind core's direct sibling dependencies, as a consumer resolves them. */
-function siblingEntries(dir, manifest) {
+function publicSiblings(dir, manifest) {
   if (manifest.name !== '@weasel-js/core') return [];
   const require = createRequire(join(dir, 'package.json'));
   return Object.keys(manifest.dependencies ?? {}).flatMap((name) => {
@@ -74,7 +74,8 @@ function siblingEntries(dir, manifest) {
       if (error.code === 'MODULE_NOT_FOUND' || error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED') return [];
       throw error;
     }
-    return typedEntries(dirname(file), JSON.parse(readFileSync(file, 'utf8'))).filter((entry) => existsSync(entry));
+    const dir = dirname(file);
+    return [{ dist: join(dir, 'dist') + sep, files: typedEntries(dir, JSON.parse(readFileSync(file, 'utf8'))).filter((entry) => existsSync(entry)) }];
   });
 }
 
@@ -83,26 +84,32 @@ export function unnameableTypes(dir, manifest) {
   const files = typedEntries(dir, manifest).filter((f) => existsSync(f));
   if (files.length === 0) return [];
   const dist = join(dir, 'dist') + sep;
-  const siblings = siblingEntries(dir, manifest);
-  const program = ts.createProgram([...files, ...siblings], OPTIONS);
+  const siblings = publicSiblings(dir, manifest);
+  const siblingFiles = siblings.flatMap(({ files }) => files);
+  const program = ts.createProgram([...files, ...siblingFiles], OPTIONS);
   const checker = program.getTypeChecker();
   const resolve = (s) => (s && s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s);
 
-  const exportsOf = (file) => {
+  const exportsOf = (file, publicSibling = false) => {
     const source = program.getSourceFile(file);
     const moduleSymbol = source && checker.getSymbolAtLocation(source);
-    return moduleSymbol ? checker.getExportsOfModule(moduleSymbol).map(resolve) : [];
+    if (!moduleSymbol) return [];
+    return checker.getExportsOfModule(moduleSymbol).flatMap((entry) => {
+      const symbol = resolve(entry);
+      // The declaration bundler can expose an internal type under a short generated alias.
+      if (publicSibling && entry.name.length < 3 && entry.name !== bare(symbol.name)) return [];
+      return [symbol];
+    });
   };
   const internal = (decl) => ts.getJSDocTags(decl).some((tag) => tag.tagName.text === 'internal');
-  const siblingDirs = [...new Set(siblings.map((file) => file.split(`${sep}dist${sep}`)[0] + `${sep}dist${sep}`))];
-  const siblingExports = new Set(siblings.flatMap(exportsOf).filter((s) =>
-    s.declarations?.some((decl) => siblingDirs.some((dir) => decl.getSourceFile().fileName.startsWith(dir))),
+  const siblingExports = new Set(siblingFiles.flatMap((file) => exportsOf(file, true)).filter((s) =>
+    s.declarations?.some((decl) => siblings.some(({ dist }) => decl.getSourceFile().fileName.startsWith(dist))),
   ));
-  const exported = new Set(files.flatMap(exportsOf));
+  const exported = new Set(files.flatMap((file) => exportsOf(file)));
   const publicDecls = [];
   for (const s of exported) {
     for (const decl of s.declarations ?? []) {
-      if ((decl.getSourceFile().fileName.startsWith(dist) || siblingExports.has(s)) && !internal(decl)) publicDecls.push(decl);
+      if (decl.getSourceFile().fileName.startsWith(dist) || (siblingExports.has(s) && !internal(decl))) publicDecls.push(decl);
     }
   }
 
@@ -118,8 +125,7 @@ export function unnameableTypes(dir, manifest) {
         !exported.has(s) &&
         !(s.parent && exported.has(s.parent)) &&
         !(s.flags & ts.SymbolFlags.TypeParameter) &&
-        !internal(decl) &&
-        (decl.getSourceFile().fileName.startsWith(dist) || siblingExports.has(s))
+        (decl.getSourceFile().fileName.startsWith(dist) || (siblingExports.has(s) && !internal(decl)))
       ) {
         found.add(bare(s.name));
       }

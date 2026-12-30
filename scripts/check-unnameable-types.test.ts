@@ -48,9 +48,11 @@ it('finds public sibling types named by a function core re-exports', () => {
     writeFileSync(join(geom, 'dist/index.d.ts'), `
       export type Opcode = 0 | 1;
       type PrivateOpcode = 2;
+      type BundledOnly = 4;
+      export { BundledOnly as a };
       /** @internal */
       export type InternalOpcode = 3;
-      export function count(code: Opcode | PrivateOpcode | InternalOpcode): number;
+      export function count(code: Opcode | PrivateOpcode | InternalOpcode | BundledOnly): number;
       export function count(code: number): number | undefined;
       export {};
     `);

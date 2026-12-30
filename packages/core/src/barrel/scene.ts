@@ -216,3 +216,5 @@ export { keptWorldPoses } from '../core/scene/keptWorldPoses';
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type { OutputGrid } from '@weasel-js/geom';
 export type { HistorySession, SerializedRun } from '@weasel-js/history';
+
+export type { CreateHistoryOptions as HistoryKernelOptions } from '@weasel-js/history';

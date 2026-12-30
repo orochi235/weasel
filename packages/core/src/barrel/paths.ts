@@ -328,3 +328,6 @@ export type {
   UnsatisfiedConstraintsOptions,
 } from '@weasel-js/geom';
 export type { ScreenSpace, StrokeMetric, StrokeSpaces } from '@weasel-js/stroke';
+
+export type { CurvatureSource, PathCommandName, RunAlign, TrackSide } from '@weasel-js/geom';
+export type { InsetLength, MeasuredLength } from '@weasel-js/stroke';
