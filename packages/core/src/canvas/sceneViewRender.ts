@@ -118,9 +118,14 @@ function sceneAsHierarchy<TData, TLayer extends string, TPose>(
   const { getNode, getChildren, getPose, composePose, childFrame } = sceneToAdapter(scene);
   const pickIds = scenePickIds(scene);
   return {
-    getLayers: () =>
-      paintedSceneLayers(scene.layers, layers)
-        .map((l) => ({ id: l.id, visible: l.visible, parallax: l.parallax })),
+    getLayers: () => {
+      const painted = paintedSceneLayers(scene.layers, layers);
+      const included = new Set(painted.map((layer) => layer.id));
+      return [
+        ...painted,
+        ...scene.layers.filter((layer) => !included.has(layer.id)).map((layer) => ({ ...layer, visible: false })),
+      ];
+    },
     getNode,
     getChildren,
     getPose,
