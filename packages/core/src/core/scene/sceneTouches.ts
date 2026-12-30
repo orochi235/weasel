@@ -23,7 +23,8 @@ export interface SceneTouches {
    * outside the nodes changed: start over from the whole scene.
    */
   readonly ids: ReadonlySet<NodeId> | 'unknown';
-  /** Containers whose children changed, `null` standing for the roots. Empty under `'unknown'`. */
+  /** Containers whose children changed, including removed containers. `null` stands for the roots.
+   *  Empty under `'unknown'`. */
   readonly parents: ReadonlySet<NodeId | null>;
   /** Whether the render order can have moved. Always true under `'unknown'`. */
   readonly structural: boolean;

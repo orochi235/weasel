@@ -74,7 +74,11 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
         if (node === undefined) return unknownNode(p.id);
         const source = forward ? p.fromParent : p.toParent;
         if ((replaying === 'peer' || p.fromParent === p.toParent) && node.parent !== source) {
-          return { why: `node "${p.id}" is no longer under ${source === null ? 'the root' : `"${source}"`}` };
+          const parent = source === null ? 'the root' : `"${source}"`;
+          const why = p.fromParent === p.toParent
+            ? `was reordered under ${parent} and is no longer there`
+            : `is no longer under ${parent}`;
+          return { why: `node "${p.id}" ${why}` };
         }
         return misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
       }
@@ -85,8 +89,8 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
         const node = nodes.get(id);
         if (node === undefined) return unknownNode(id);
         const value = forward ? to : from;
-        const page = kind === 'kit:setPage' ? value ?? undefined : node.page;
-        const pageRun = kind === 'kit:setPageRun' ? value ?? undefined : node.pageRun;
+        const page = kind === 'kit:setPage' ? value : node.page;
+        const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
         const pose = kind === 'kit:setPose' ? value : node.pose;
         const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
         return tilt === null ? null : { why: `"${id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
