@@ -160,11 +160,11 @@ export function useEditAnchorsDepSource(
         stateRef.current.setHandleLocks(next);
         registry.changed?.();
       },
-      anchorUnder(world) {
+      anchorUnder(world, drawnScale) {
         if (!effectiveId) return -1;
         const reachPx = registry.get('kitSettings')?.get('targets.anchorClickPx');
-        const camera = registry.get('view')?.get();
-        const scale = camera && drawnViewOf(sc, effectiveId, camera).scale;
+        const camera = drawnScale === undefined ? registry.get('view')?.get() : undefined;
+        const scale = drawnScale ?? (camera && drawnViewOf(sc, effectiveId, camera).scale);
         return anchorIndexUnder(access.getEditablePath(effectiveId), world, reachPx, scale);
       },
       ...access,

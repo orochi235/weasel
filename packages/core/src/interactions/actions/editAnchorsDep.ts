@@ -1,4 +1,4 @@
-import type { PointOrigin, Rect } from '@weasel-js/geom';
+import type { Point, PointOrigin, Rect } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import type { CommitSelection } from './defaultCommitAdapter';
 import type { PathEditExtension, PathEditMark, PathEditOther, PathEditStore } from 'domains/paths/pathEditExtension';
@@ -109,7 +109,7 @@ export interface EditAnchorsDep {
    *  the edited path's own plane (what `inPlane(…, editingLayer)` hands an
    *  action), and the reach is measured at the scale of the view its layer is
    *  drawn with. */
-  anchorUnder(world: { x: number; y: number }): number;
+  anchorUnder(world: Point, drawnScale?: Point): number;
 
   /** In-flight anchor-marquee rect in world coords, or null when no
    *  marquee drag is active. */

@@ -32,7 +32,7 @@ import type { Action } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, roleMods, roleReader, type ModifierRoles } from '@weasel-js/routing';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import type { EditAnchorsDep } from '@weasel-js/core';
+import type { EditAnchorsDep, ViewApi } from '@weasel-js/core';
 import {
   anchorsInRect,
   deleteAnchorsAt,
@@ -160,7 +160,7 @@ export const selectAnchorAction: Action = inPlane(defineAction({
       const { x: wx, y: wy } = world;
       if (!worldPathOf(dep)) return;
 
-      const hit = dep.anchorUnder(world);
+      const hit = dep.anchorUnder(world, (deps.view as ViewApi | undefined)?.get().scale);
       const additive = params?.additive === true;
       if (hit === -1) {
         // Missed every anchor: an extension's mark is next. Otherwise a bare
@@ -248,7 +248,7 @@ export const cutPathAtAnchorAction: Action = inPlane(defineAction({
       if (!world) return;
       // Clicks carry no affordance (only pointerdown does), so this resolves
       // the hit itself.
-      const nearest = dep.anchorUnder(world);
+      const nearest = dep.anchorUnder(world, (deps.view as ViewApi | undefined)?.get().scale);
       if (nearest === -1) return;
 
       // Cutting rotates the subpath's anchor order, so held indices are stale.
@@ -261,7 +261,7 @@ export const cutPathAtAnchorAction: Action = inPlane(defineAction({
     const dep = openPathEditOf(deps);
     if (!dep) return ActionDisabledReason.SelectionRequired;
     if (!at) return ActionDisabledReason.NotApplicable;
-    const nearest = dep.anchorUnder(at);
+    const nearest = dep.anchorUnder(at, (deps.view as ViewApi | undefined)?.get().scale);
     return nearest !== -1 && anchorEditWouldChange(deps, (set) => openSubpathAt(set, nearest))
       ? true : ActionDisabledReason.NotApplicable;
   },

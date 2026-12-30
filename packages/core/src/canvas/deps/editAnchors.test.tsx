@@ -225,6 +225,11 @@ describe('useEditAnchorsDepSource', () => {
       expect(openTriangle({ scale: 0.1 }).dep().anchorUnder({ x: 60, y: 0 })).toBe(1);
     });
 
+    it('uses the dispatching view scale when supplied', () => {
+      const { dep } = openTriangle({ scale: 1 });
+      expect(dep().anchorUnder({ x: 15, y: 0 }, { x: 4, y: 4 })).toBe(-1);
+    });
+
     it("measures its reach at the scale the path's parallax layer is drawn with, not the camera's", () => {
       // A layer that does not zoom, under a camera at 4x: six plane units are six pixels, inside the default reach.
       expect(openTriangle({ scale: 4, parallax: { pan: 1, zoom: 0 } }).dep().anchorUnder({ x: 16, y: 0 })).toBe(1);
