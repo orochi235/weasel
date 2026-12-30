@@ -20,7 +20,7 @@ const NO_VERSION = () => 0;
 
 /** How far below and right of the pointer the reason sits, in CSS pixels. */
 const OFFSET = 14;
-/** How far apart the two placements that measure the tag's frame are, in its own pixels. */
+/** How far to move the tag when measuring its frame, in its own pixels. */
 const PROBE = 1000;
 
 export interface GestureReasonProps {
@@ -99,37 +99,34 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, world
   return <div ref={tagRef} role="status" className={s.reason}>{shown.text}</div>;
 }
 
-/**
- * Puts a `position: fixed` element `OFFSET` of its own pixels below and right of a client point, or
- * above or left of it where that side would run past the window's edge.
- * A transformed ancestor makes itself the element's containing block, so `left`/`top` are read in
- * that ancestor's offset, scaled frame: the element is measured at two positions to find that frame,
- * since a scale read off `offsetWidth` is rounded. The pointer moves it every frame; nothing but an
- * inline position can follow it.
- */
+/** Place the tag in client pixels, then convert to its fixed containing block's coordinates. */
 function placeFixedAt(el: HTMLElement, x: number, y: number): void {
   const at = (left: number, top: number) => {
     el.style.left = `${left}px`;
     el.style.top = `${top}px`;
     return el.getBoundingClientRect();
   };
-  const far = at(PROBE, PROBE);
   const origin = at(0, 0);
-  const kx = (far.left - origin.left) / PROBE || 1;
-  const ky = (far.top - origin.top) / PROBE || 1;
-  const root = document.documentElement;
-  const left = beside(x, origin.left, kx, origin.width, root.clientWidth || window.innerWidth);
-  const top = beside(y, origin.top, ky, origin.height, root.clientHeight || window.innerHeight);
-  at(left, top);
+  const right = at(PROBE, 0);
+  const down = at(0, PROBE);
+  const xx = (right.left - origin.left) / PROBE;
+  const xy = (right.top - origin.top) / PROBE;
+  const yx = (down.left - origin.left) / PROBE;
+  const yy = (down.top - origin.top) / PROBE;
+  const { documentElement: root, defaultView: view } = el.ownerDocument;
+  const width = root.clientWidth || view?.innerWidth || Infinity;
+  const height = root.clientHeight || view?.innerHeight || Infinity;
+  const left = beside(x, OFFSET * (Math.hypot(xx, xy) || 1), origin.width, width) - origin.left;
+  const top = beside(y, OFFSET * (Math.hypot(yx, yy) || 1), origin.height, height) - origin.top;
+  const det = xx * yy - xy * yx;
+  if (det === 0) {
+    at(left, top);
+    return;
+  }
+  at((yy * left - yx * top) / det, (xx * top - xy * left) / det);
 }
 
-/**
- * Where on one axis, in the frame `origin + k·v`, an element `size` client px long goes beside the
- * client point `p`: after it, or before it when after would pass `limit`, and never before 0.
- */
-function beside(p: number, origin: number, k: number, size: number, limit: number): number {
-  const after = (p - origin) / k + OFFSET;
-  if (origin + after * k + size <= limit) return after;
-  const before = (p - origin) / k - OFFSET - size / Math.abs(k);
-  return Math.max(before, -origin / k);
+function beside(point: number, offset: number, size: number, limit: number): number {
+  const after = point + offset;
+  return after + size <= limit ? Math.max(0, after) : Math.max(0, point - offset - size);
 }

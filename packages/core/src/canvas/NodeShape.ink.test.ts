@@ -384,3 +384,20 @@ describe('shapeCoversPoint: a blank mark', () => {
     expect(topmost).toBe(behind);
   });
 });
+
+it('uses the resolved derived path when asking a painter whether its interior is filled', () => {
+  const unregister = registerNodeShape({
+    id: 'derived-fill',
+    matches: () => true,
+    paint: () => [],
+    silhouette: (_node, _pose, ctx) => ctx?.derivedPath ?? null,
+    ink: (_node, _pose, ctx) => ({ filled: ctx?.derivedPath != null, outset: 0, inset: 0 }),
+  }, { priority: 'high' });
+  try {
+    expect(shapeCoversPoint(pathNode({}), POSE, 50, 50, {
+      derivedPath: { kind: 'rect', x: 0, y: 0, width: 100, height: 100 },
+    })).toBe(true);
+  } finally {
+    unregister();
+  }
+});

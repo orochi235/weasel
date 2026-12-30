@@ -14,6 +14,7 @@
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
 import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -30,7 +31,7 @@ import { derivesPath } from './nodeShapes/memo';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
-  defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, nodeShapesChanged, nodeShapesOf,
+  defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, hasOwnShapes, nodeShapesChanged, nodeShapesOf,
   resetNodeShapesForTests, type NodeShapes,
 } from './nodeShapeRegistry';
 export {
@@ -83,7 +84,7 @@ interface VaryingSilhouette { generation: number; key: number; path: Path | null
 const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
 const STROKE_PICK_SLOT = 'shape:stroke-pick';
-interface StrokePick { sil: Path; scale: DashScale; region: Path }
+interface StrokePick { sil: Path; stroke: Stroke; scale: DashScale; region: Path }
 
 /** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
 const slotFor = (slot: string, shapes: NodeShapes): string => {
@@ -97,15 +98,18 @@ export function findNodeShape<TData, TPose>(
   node: Node<TData, string, TPose>,
   shapes: NodeShapes = defaultNodeShapes,
 ): NodeShapeEntry<TData, TPose> | undefined {
-  // Built-in painters also gate on pose shape and on whether the node derives
-  // its path, neither of which shows in `data`, so the key carries both.
-  const rect = paintsPose(node.pose);
+  const registry = effectiveShapes(shapes);
+  const pose = node.pose;
+  const custom = hasOwnShapes(registry);
+  // Only built-in predicates can key by pose category alone.
+  const rect = custom || paintsPose(pose);
   const slot = derivesPath(node)
     ? (rect ? PAINTER_SLOT_DERIVED : PAINTER_SLOT_DERIVED_NONRECT)
     : (rect ? PAINTER_SLOT : PAINTER_SLOT_NONRECT);
   // `kind` is what most painters' `matches` read, and an op can change it without replacing `data`.
-  return nodeMemo(node as { data?: unknown }, slotFor(slot, shapes), undefined, () =>
-    matchNodeShape(node, shapes), node.kind);
+  const key = registry.serial === 0 ? slot : `${slot}#${registry.serial}`;
+  return nodeMemo(node as { data?: unknown }, key, custom ? pose : undefined, () =>
+    matchNodeShape(node, registry), node.kind);
 }
 
 function matchNodeShape<TData, TPose>(
@@ -281,7 +285,7 @@ export function shapeCoversPoint<TData, TPose>(
   if (sil === null) return true;
   const parts = derivedPartsOf(opts.derivedPath);
   if (parts !== undefined) return partsCover(node, parts, pose, x, y, opts);
-  const ink = findShapeInk(node, pose, { scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
+  const ink = findShapeInk(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
   const stroke = ink.stroke;
   if (stroke?.paint != null && stroke.dash?.length) {
     const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
@@ -317,8 +321,7 @@ function trimmedOutlineOf<TData, TPose>(
 
 /**
  * The world region `node`'s stroke paints, memoized as its silhouette is: building it walks every dash, and
- * a hover picks once per pointer move. The stroke and outline follow from `data`, the pose and the inherited paint,
- * which key the memo; the scale and the silhouette (which a varying painter rebuilds) are checked beside it.
+ * a hover picks once per pointer move. The region also depends on the supplied stroke, scale, and current silhouette.
  */
 function strokeRegionIn<TData, TPose>(
   node: Node<TData, string, TPose>, pose: TPose, sil: Path, local: Path, stroke: Stroke, scale: DashScale,
@@ -327,8 +330,10 @@ function strokeRegionIn<TData, TPose>(
   const build = () => dashedRegion(local, pose, stroke, scale);
   if (opts.derivedPath != null) return build();
   const held = nodeMemo(node as { data?: unknown }, slotFor(STROKE_PICK_SLOT, shapes), pose,
-    (): StrokePick => ({ sil, scale, region: build() }), opts.inherited);
-  if (held.sil !== sil || !sameDashScale(held.scale, scale)) Object.assign(held, { sil, scale, region: build() });
+    (): StrokePick => ({ sil, stroke, scale, region: build() }), opts.inherited);
+  if (held.sil !== sil || !sameDashScale(held.scale, scale) || (held.stroke !== stroke && !deepEqual(held.stroke, stroke))) {
+    Object.assign(held, { sil, stroke, scale, region: build() });
+  }
   return held.region;
 }
 

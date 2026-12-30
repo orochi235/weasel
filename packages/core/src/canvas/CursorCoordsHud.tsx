@@ -16,6 +16,7 @@ import { useVisibleRaf } from '@weasel-js/react';
 import s from './hud.module.css';
 import { useHostAnchor } from './useHostAnchor';
 import type { View } from 'core/viewport/view';
+import type { CanvasExtensionApi } from './canvasExtension';
 import { useHudPointer, type HudPointer } from './useHudPointer';
 
 /** Props for `<CursorCoordsHud>`. */
@@ -31,6 +32,8 @@ export interface CursorCoordsHudProps {
    *  passes that conversion, so the readout agrees with the picks.
    *  Null where the point maps nowhere, as while a transform flattens the canvas. */
   toWorld?: (clientX: number, clientY: number) => [number, number] | null;
+  /** Completed canvas paints. The frame rate is shown when this is supplied. */
+  subscribeFrame?: CanvasExtensionApi['subscribeFrame'];
   /** Inset from the canvas's top-right corner, in px. Default 8 on both axes. */
   offset?: { top?: number; right?: number };
 }
@@ -38,11 +41,11 @@ export interface CursorCoordsHudProps {
 
 /** Debug overlay showing the pointer's client and world coordinates and the
  *  current frame rate, pinned to the canvas's top-right corner. */
-export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset }: CursorCoordsHudProps) {
+export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset, subscribeFrame }: CursorCoordsHudProps) {
   const [state, setState] = useState<HudPointer>({
     client: { x: 0, y: 0 }, world: null, inCanvas: false,
   });
-  const [fps, setFps] = useState<number>(0);
+  const fps = usePaintRate(subscribeFrame);
   const { ref, style: anchorStyle } = useHostAnchor(
     () => anchorRef?.current ?? canvasRef.current?.parentElement ?? canvasRef.current,
     {
@@ -51,37 +54,6 @@ export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset
     },
   );
 
-  // FPS counter: tally frames per rAF tick; flush once a second.
-  const framesRef = useRef(0);
-  const lastFlushRef = useRef(0);
-  const fpsLoop = useVisibleRaf(
-    (_time, fpsLoop) => {
-      framesRef.current++;
-      const now = performance.now();
-      const dt = now - lastFlushRef.current;
-      if (dt >= 1000) {
-        setFps(Math.round((framesRef.current * 1000) / dt));
-        framesRef.current = 0;
-        lastFlushRef.current = now;
-      }
-      fpsLoop.request();
-    },
-    // Frames not drawn while hidden are not frames that were slow to draw:
-    // without this the readout would flush a near-zero rate on resume.
-    {
-      onResume: () => {
-        framesRef.current = 0;
-        lastFlushRef.current = performance.now();
-      },
-    },
-  );
-
-  useEffect(() => {
-    lastFlushRef.current = performance.now();
-    fpsLoop.request();
-    return () => fpsLoop.cancel();
-  }, [fpsLoop]);
-
   useHudPointer(canvasRef, viewRef, toWorld, setState);
 
   if (!anchorStyle) return null;
@@ -89,8 +61,10 @@ export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset
   return (
     <div ref={ref} className={s.hud} style={anchorStyle}>
       <dl className={s.readings}>
-        <dt className={s.muted}>fps</dt>
-        <dd>{fps}</dd>
+        {subscribeFrame && <>
+          <dt className={s.muted}>fps</dt>
+          <dd>{fps}</dd>
+        </>}
         <dt className={s.muted}>client</dt>
         <dd>{point(state.client, 0)}</dd>
         <dt className={s.muted}>world</dt>
@@ -105,6 +79,39 @@ export function CursorCoordsHud({ canvasRef, anchorRef, viewRef, toWorld, offset
       </dl>
     </div>
   );
+}
+
+function usePaintRate(subscribeFrame: CursorCoordsHudProps['subscribeFrame']): number {
+  const [fps, setFps] = useState(0);
+  const frames = useRef(0);
+  const lastFlush = useRef(0);
+  const reset = () => {
+    frames.current = 0;
+    lastFlush.current = performance.now();
+  };
+  const loop = useVisibleRaf((now, self) => {
+    const elapsed = now - lastFlush.current;
+    if (elapsed >= 1000) {
+      setFps(Math.round((frames.current * 1000) / elapsed));
+      frames.current = 0;
+      lastFlush.current = now;
+    }
+    self.request();
+  }, { onResume: reset });
+
+  useEffect(() => {
+    if (!subscribeFrame) return;
+    frames.current = 0;
+    lastFlush.current = performance.now();
+    const off = subscribeFrame(() => { frames.current++; });
+    loop.request();
+    return () => {
+      off();
+      loop.cancel();
+    };
+  }, [loop, subscribeFrame]);
+
+  return fps;
 }
 
 /** `(x, y)` at `places` decimals, its negatives written with U+2212. */

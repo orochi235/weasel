@@ -6,8 +6,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
+import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
+import { Canvas } from '@weasel-js/core/testing/BareCanvas';
+import type { CanvasExtensionApi } from './canvasExtension';
 import { CanvasView } from './CanvasView';
-import type { CameraHeldViewProps, CanvasViewCommonProps } from './canvasViewProps';
+import type { AimHeldViewProps, CameraHeldViewProps, CanvasViewCommonProps } from './canvasViewProps';
 import type { CanvasViewCamera } from './canvasExtension';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import type { View } from 'core/viewport/view';
@@ -221,4 +224,41 @@ describe('<CanvasView> repaint', () => {
     rerender({ layerVisibility: { grid: false } });
     expect(redraw).toHaveBeenCalled();
   });
+});
+
+type CameraProps = CameraHeldViewProps | AimHeldViewProps;
+
+const aimedAt = (x: number) => ({ x, y: 0, width: 100, height: 100 });
+const derivedCameras: { source: string; before: CameraProps; after?: CameraProps; x: number }[] = [
+  { source: 'a view thunk', before: { view: (outer) => at(outer.x * 2) }, x: 8 },
+  { source: 'an aim thunk', before: { aim: (outer) => aimedAt(outer.x * 3) }, x: 12 },
+  { source: 'a rect aim', before: { aim: aimedAt(0) }, after: { aim: aimedAt(16) }, x: 16 },
+];
+
+it.each(derivedCameras)('announces camera changes from $source after the surface paints', async ({ before, after, x }) => {
+  const { gl } = createGLRecorder();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((kind) => kind === 'webgl2' ? gl : null);
+  const surface = createRef<CanvasExtensionApi>();
+  const camera = createRef<CanvasViewCamera>();
+  const ui = (props: CameraProps) => (
+    <ViewRegistryProvider>
+      <Canvas ref={surface} width={300} height={200} layers={{}} />
+      <CanvasView id="panel" bounds={PANEL} cameraRef={camera} {...props} />
+    </ViewRegistryProvider>
+  );
+  const { rerender } = render(ui(before));
+  const frame = () => act(async () => { await new Promise<void>((done) => requestAnimationFrame(() => done())); });
+  await frame();
+  const seen = vi.fn();
+  camera.current!.subscribeView(seen);
+  if (after) rerender(ui(after));
+  else act(() => { surface.current!.setView(at(4)); });
+  expect(seen).not.toHaveBeenCalled();
+  await frame();
+  expect(seen).toHaveBeenCalledExactlyOnceWith(camera.current!.getView());
+  expect(camera.current!.getView().x).toBe(x);
+
+  surface.current!.requestRedraw();
+  await frame();
+  expect(seen).toHaveBeenCalledTimes(1);
 });

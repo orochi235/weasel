@@ -48,13 +48,17 @@ function sheetChanged(r: MutationRecord): boolean {
   return [...r.addedNodes, ...r.removedNodes].some(isSheet);
 }
 
+function isShadowRoot(node: Node | null): node is ShadowRoot {
+  return node?.nodeType === 11 && 'host' in node;
+}
+
 /** `el` and every element its styles inherit from, up through the host of each shadow root it sits in. */
 function themeScopeOf(el: Element): Element[] {
   const out: Element[] = [];
   for (let node: Element | null = el; node; ) {
     out.push(node);
     const up: Node | null = (node as HTMLElement | SVGElement).assignedSlot ?? node.parentNode;
-    node = up instanceof Element ? up : up instanceof ShadowRoot ? up.host : null;
+    node = up?.nodeType === 1 ? up as Element : isShadowRoot(up) ? up.host : null;
   }
   return out;
 }
@@ -80,11 +84,12 @@ export function watchThemeOf(el: () => Element | null | undefined, fn: () => voi
   if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return () => {};
   // The element's scope, or null while there is no element and the whole document is watched.
   let scope: Element[] | null = null;
-  let watching = false;
+  let owner: Document | undefined;
   const attrs = new MutationObserver((records) => {
     const was = scope;
+    const root = owner?.documentElement ?? document.documentElement;
     const moved = rescope();
-    const within = new Set<Node>(was ?? scope ?? [document.documentElement]);
+    const within = new Set<Node>(was ?? scope ?? [root]);
     if (moved || records.some((r) => within.has(r.target) && themeChanged(r))) fn();
   });
   const tree = new MutationObserver((records) => {
@@ -93,18 +98,19 @@ export function watchThemeOf(el: () => Element | null | undefined, fn: () => voi
   /** Watch the scope `el()` answers now; whether it differs from the one watched, so colors may have changed. */
   function rescope(): boolean {
     const target = el() ?? null;
+    const doc = target?.ownerDocument ?? document;
     const next = target ? themeScopeOf(target) : null;
-    if (watching && (next === null ? scope === null : scope !== null && sameNodes(next, scope))) return false;
-    watching = true;
+    if (owner === doc && (next === null ? scope === null : scope !== null && sameNodes(next, scope))) return false;
+    owner = doc;
     const was = scope;
     scope = next;
     attrs.disconnect();
     tree.disconnect();
     if (scope) for (const node of scope) attrs.observe(node, ATTRS);
-    else attrs.observe(document.documentElement, { ...ATTRS, subtree: true });
-    tree.observe(document.documentElement, { childList: true, subtree: true });
-    if (document.head) tree.observe(document.head, SHEETS);
-    for (const node of scope ?? []) if (node.parentNode instanceof ShadowRoot) tree.observe(node.parentNode, SHEETS);
+    else attrs.observe(doc.documentElement, { ...ATTRS, subtree: true });
+    tree.observe(doc.documentElement, { childList: true, subtree: true });
+    if (doc.head) tree.observe(doc.head, SHEETS);
+    for (const node of scope ?? []) if (isShadowRoot(node.parentNode)) tree.observe(node.parentNode, SHEETS);
     return was !== null || scope !== null;
   }
   rescope();
