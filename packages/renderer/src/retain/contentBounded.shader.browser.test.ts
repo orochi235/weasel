@@ -7,7 +7,6 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { WeaselRenderer, blur, registerProgram } from '@weasel-js/renderer';
-import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 
 const W = 48;
@@ -36,7 +35,6 @@ let gl: WebGL2RenderingContext;
 afterEach(() => {
   renderer?.dispose();
   renderer = undefined;
-  _resetProgramRegistryForTests();
 });
 
 function open(width = DW, height = DH, cssWidth = W): WeaselRenderer {
