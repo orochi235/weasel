@@ -7,6 +7,7 @@ import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import { type Item, type ItemKind, itemsOf, resetTokens, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
+import { sameGroup, sameToken } from './sameDrawn';
 import { Scale } from './Scale';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import { TokenControl } from './TokenControl';
@@ -29,7 +30,7 @@ export interface TokenPanelProps extends HoldProps {
   /** The names of the tokens to draw, as a filter leaves them; every token when absent. A group's rule and its reset
    *  still cover the steps left out. */
   shown?: ReadonlySet<string>;
-  /** An edit's new values, each null to drop that token's override, to apply together as one step. Keep it stable: rows re-render only when it or their token changes. */
+  /** An edit's new values, each null to drop that token's override, to apply together as one step. Keep it and the other edit callbacks stable: a row, family, or scale re-renders only when one of them or its own tokens change. */
   onChange: OnChange;
   /** Sections held closed, by category. Omit to let the panel keep that state itself. */
   collapsed?: Readonly<Partial<Record<TokenCategory, boolean>>>;
@@ -108,15 +109,10 @@ const TokenRow = memo(
     a.label === b.label &&
     a.lead === b.lead &&
     a.leadHidden === b.leadHidden &&
-    a.token.name === b.token.name &&
-    a.token.group === b.token.group &&
-    a.token.type === b.token.type &&
-    a.token.value === b.token.value &&
-    a.token.overridden === b.token.overridden &&
-    a.token.description === b.token.description,
+    sameToken(a.token, b.token),
 );
 
-function Family({
+const Family = memo(function Family({
   group,
   tokens,
   panelTokens,
@@ -132,7 +128,7 @@ function Family({
   prefix: string;
   /** The swatch picked, which its section keeps so a fold does not forget it. */
   picked: string | null;
-  onPick: (name: string | null) => void;
+  onPick: (group: string, name: string | null) => void;
   onChange: OnChange;
 }) {
   const labels = useMemo(() => stepLabels(tokens.map((t) => shortName(t.name, prefix))), [tokens, prefix]);
@@ -155,7 +151,7 @@ function Family({
                 aria-label={t.name}
                 aria-pressed={t.name === picked}
                 data-overridden={t.overridden ? '' : undefined}
-                onClick={() => onPick(picked === t.name ? null : t.name)}
+                onClick={() => onPick(group, picked === t.name ? null : t.name)}
               />
             </Focusable>
             <Tooltip>
@@ -175,7 +171,7 @@ function Family({
       ) : null}
     </div>
   );
-}
+}, sameGroup);
 
 /** `picked` less each swatch whose family `items` no longer draws, or no longer draws it in: the same map where none goes. */
 function livePicks(picked: ReadonlyMap<string, string>, items: readonly Item[]): ReadonlyMap<string, string> {
@@ -273,7 +269,7 @@ function Section({
                 panelTokens={byGroup.get(item.group) ?? item.tokens}
                 prefix={prefix}
                 picked={picked.get(item.group) ?? null}
-                onPick={(name) => pick(item.group, name)}
+                onPick={pick}
                 onChange={onChange}
               />
             ),

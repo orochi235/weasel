@@ -120,9 +120,17 @@ function stubHeldStore(put: { status: number; body: unknown } = { status: 200, b
   return { calls, release };
 }
 
-/** Opens trials A and B side by side, B focused. */
+function filterTo(name: string) {
+  fireEvent.change(vars().getByLabelText('Filter'), { target: { value: name.replace('--wzl-', '') } });
+}
+
+/**
+ * Opens trials A and B side by side, B focused, with the panel filtered to the one token their tests edit. The filter
+ * stays as the focus moves; without it each move mounts a control for every token in the theme.
+ */
 async function openBoth() {
   const first = await openTrial('A');
+  filterTo('--wzl-gray-50');
   // Shift-click in the tree is what opens a second trial; a hash goes into the focused one.
   fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
   const folder = screen.getByRole('treeitem', { name: /^X/ });
@@ -139,7 +147,7 @@ async function focusTrial(name: string) {
 }
 
 async function editToken(name: string, value: string) {
-  fireEvent.change(vars().getByLabelText('Filter'), { target: { value: name.replace('--wzl-', '') } });
+  filterTo(name);
   fireEvent.change(row(vars(), name).getByRole('textbox'), { target: { value } });
   await flush();
 }
