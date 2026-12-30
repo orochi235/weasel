@@ -87,6 +87,66 @@
    "at": "2026-12-24T04:37:48.880Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5979202000000001,
+   "minutes": 3.5692,
+   "at": "2026-12-29T03:31:20.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6924219,
+   "minutes": 4.247533333333333,
+   "at": "2026-12-29T03:35:49.219Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7375868000000001,
+   "minutes": 6.23935,
+   "at": "2026-12-29T03:43:49.033Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7147617,
+   "minutes": 4.518166666666667,
+   "at": "2026-12-29T03:49:16.593Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6587441,
+   "minutes": 4.7402500000000005,
+   "at": "2026-12-29T03:54:20.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -377,6 +437,483 @@
      6
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "A scene subscriber can send an override notice before later scene subscribers run",
+   "where": "packages/core/src/core/scene/notifier.ts:112 (whenSettled)",
+   "severity": "medium",
+   "scenario": "A scene change subscriber sets a pose override during the scene notification. The override's subscribers run synchronously inside that subscriber, before the rest of the scene subscribers see the change. The settled notification should wait for the in-progress subscriber pass.",
+   "size": "line",
+   "cause": "immediate dispatch ignores the active subscriber pass",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/notifier.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "A decoration starting exactly at a pen lift bridges the gap",
+   "where": "packages/core/src/core/scene/pathEffects/textAlongBands.ts:79 (liftsWithin)",
+   "severity": "medium",
+   "scenario": "Lay two 10-unit items on `M0 0 L10 0 M20 0 L30 0` with the underline enabled only on the second item. Its ribbon starts at distance 10. The lift is excluded from the cuts, and the default sample at distance 10 is the end of the first segment (x=10). The next sample is on the second segment, so the underline spans the gap. It should start at x=20.",
+   "size": "function",
+   "cause": "missing after-station selection at the ribbon start",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/textAlongBands.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Overlapping repeats interleave paint across copies of a multipart shape",
+   "where": "packages/core/src/core/scene/pathEffects/effects.ts:151 (effectParts)",
+   "severity": "medium",
+   "scenario": "Repeat a two-part source whose first part is a wide opaque background and whose second is a narrow foreground stripe on its right. Use a straight path and enough copies that the next copy's background overlaps the previous copy's stripe. The implementation emits every background before every stripe, so the previous copy's stripe shows on top of the next copy. Painting the source as a copy at each station should preserve the source's part order within each successive copy.",
+   "size": "function",
+   "cause": "part-major output order",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/effects.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A documented unlimited repeat count fails the SVG live-effect round trip",
+   "where": "packages/core/src/core/scene/pathEffects/effects.ts:85 (KINDS)",
+   "severity": "low",
+   "scenario": "Create a repeat with `spacing: 8, count: Infinity`. The inherited count documentation treats non-finite counts as unset and repeat geometry places as many copies as fit. SVG preserves Infinity with the snapshot codec, but the finite-only count check rejects it on import, so the effect reopens as static geometry instead of a live repeat.",
+   "size": "line",
+   "cause": "saved option validation disagrees with documented geometry semantics",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A grid rule cannot clear optional node data",
+   "where": "packages/core/src/core/scene/outputGrid.ts:56 (applied)",
+   "severity": "low",
+   "scenario": "A scene uses `TData = LabelData | undefined`. A stored rule returns `{ data: undefined }` to clear a label whose snapped size is zero. That result typechecks, but the grid code treats it as if the rule omitted data and keeps the old label on both load and commit.",
+   "size": "line",
+   "cause": "missing property and explicit undefined treated alike",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/outputGrid.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A subsequently registered last-order pass can leave committed nodes off the grid",
+   "where": "packages/core/src/core/scene/outputGrid.ts:23 (QUANTIZE_PASS_ORDER)",
+   "severity": "low",
+   "scenario": "A consumer adds a final geometry pass with the valid order `Infinity` after constructing a scene with a grid. Both passes have the same order, so registration order puts the consumer's pass after quantization. If it changes a width to 10.5 on a unit grid, that width is committed as-is, even though the quantize pass promises to run over the writes of every preceding pass.",
+   "fix": [
+    "packages/core/src/core/scene/editPass.ts"
+   ],
+   "size": "design",
+   "cause": "terminal pass implemented as a tieable numeric priority",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Symbol-keyed plain node data disappears from in-memory snapshots",
+   "where": "packages/core/src/core/scene/owned.ts:54 (detachIn)",
+   "severity": "low",
+   "scenario": "A plugin keeps its node metadata under a symbol on a plain data object. The scene accepts that typed object and exposes the metadata through the live node. In an in-memory `scene.toJSON()` snapshot the property is missing because only string keys are copied. The same omission in the freeze walk leaves plain metadata objects under symbol keys mutable in development.",
+   "size": "function",
+   "cause": "plain-value traversal enumerates only string keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/owned.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A malformed saved removal rebuilds as a runnable history op",
+   "where": "packages/core/src/core/scene/opTable.ts:159 (rebuild)",
+   "severity": "medium",
+   "scenario": "Open a history containing a saved `kit:remove` with valid node records but a missing `detached` list. The node-name check succeeds and the bad entry is restored even in best-effort mode. Undo then throws when removal replay reads `detached`, leaving the entry on the stack. The bad payload should be reported as malformed at rebuild so recovery can handle it.",
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts",
+    "packages/core/src/core/scene/opTable.ts"
+   ],
+   "size": "function",
+   "cause": "history rebuild checks node names without checking required removal structure",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A live path effect accepts unused dependencies that SVG restore then rejects",
+   "where": "packages/core/src/core/scene/pathEffects/derive.ts:102 (pathEffectNode)",
+   "severity": "medium",
+   "scenario": "A caller passes two selected shapes to `pathEffectNode({ kind: 'roughen', size: 3 }, [a, b], layer, derivations)`. The live node renders a roughening of a while retaining b as a dependency, so deleting the unused b deletes the effect. An SVG round trip rejects the same arity and opens the effect as static paths. The builder should reject a source list the effect cannot use.",
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/derive.ts",
+    "packages/core/src/core/scene/pathEffects/effects.ts"
+   ],
+   "size": "design",
+   "cause": "source arity checked only by saved-effect reader",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Decoration bands with equal paints are split at a styled-run boundary instead of joining",
+   "where": "packages/core/src/core/scene/pathEffects/textAlongBands.ts:60 (alike)",
+   "severity": "low",
+   "scenario": "Two neighboring underlined text runs have identical solid ink and the same decoration metrics, with their ink defined by separate fill objects. The text item reader carries each run's fill into its bands. The join compares references, so it makes two ribbons even though the painted styles are equal, leaving a seam or angular mismatch at a run boundary on a curved spine.",
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/textAlongBands.ts"
+   ],
+   "size": "line",
+   "cause": "paint reference comparison",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Node type documentation incorrectly says derived paths only reach the painter",
+   "where": "packages/core/src/core/scene/nodeTypes.ts:62 (NodeBase.derivePose)",
+   "severity": "low",
+   "scenario": "A consumer reads the field documentation to decide whether assigning a derived path can change picking without a derived pose. The documentation says it only reaches the painter, but derived paths are read by the pick index and provide the derived painter's silhouette for hit testing.",
+   "fix": [
+    "packages/core/src/core/scene/nodeTypes.ts"
+   ],
+   "size": "line",
+   "cause": "stale description of derived path consumers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Initial quantization misses a locked parent with a generated id",
+   "where": "packages/core/src/core/scene/outputGrid.ts:110 (quantizedSpecs)",
+   "severity": "low",
+   "scenario": "Initialize a scene with an output grid, a locked id-less group, and a child whose parent id is the first id returned by the configured generateId. Construction resolves that parent because it adds the group first and lifts locks. The earlier quantization pass indexes the group under a synthetic key, fails to see the child's inherited lock, and snaps the child. The same locked child keeps its stored pose when loaded with an explicit parent id.",
+   "fix": [
+    "packages/core/src/core/scene/treeEdits.ts",
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "lock checks precede id assignment",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A locked node's quantized preview can differ from its committed pose",
+   "where": "packages/core/src/core/scene/outputGrid.ts:129 (quantizedPreview)",
+   "severity": "low",
+   "scenario": "With a grid and a width-rounding rule, preview a width of 3.3 for a node locked by its parent, then commit that width inside scene.unlocked. The preview rounds it to 3, but the commit pass leaves 3.3 stored because it skips locked nodes even during a lifted-lock write. The preview API promises the width the commit will store.",
+   "size": "function",
+   "cause": "preview omits the commit pass's lock check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Retargeting a path effect strips the node data's class methods",
+   "where": "packages/core/src/core/scene/pathEffects/foundHidden.ts:25 (foundHiddenRetargeted)",
+   "severity": "low",
+   "scenario": "A consumer's typed scene stores effect data in a class instance with a pathEffect field and a method its painter calls. Retarget a tween whose hidden spine was recorded in foundHidden. The retarget spreads the instance into a plain object and stores it as the same data type. The painter's next call to its method throws, although scene data supports class instances.",
+   "fix": [
+    "packages/core/src/core/scene/fieldEdits.ts"
+   ],
+   "size": "design",
+   "cause": "retarget clones arbitrary typed data as a plain record",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Underlines cut across corners on long paths",
+   "where": "packages/core/src/core/scene/pathEffects/textAlongBands.ts:103 (ribbonPart)",
+   "severity": "medium",
+   "scenario": "Lay an underlined item of advance 10 over distances 995 through 1005 of M0 0 H1000 V1000 H9000, with side 'path'. There is a right-angle corner halfway through the item, but the full path is 10000 units long so sampling emits only the two endpoints. Both sides of the ribbon run diagonally across the turn. The ribbon should include the turn even when the rest of the path is long.",
+   "size": "function",
+   "cause": "uniform sampling omits the run's known corner stations",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Drawing a grid-quantized scene loses the quantize rule's method receiver",
+   "where": "packages/core/src/core/scene/outputGrid.ts:169 (drawnPoseOf)",
+   "severity": "low",
+   "scenario": "Supply a QuantizeRule object whose drawn method calls this.stored to reuse its snapping calculation. The stored edit path calls stored as a method, but the drawing path calls drawn as a detached function. As soon as the scene has a grid, this is undefined and the draw throws.",
+   "size": "line",
+   "cause": "drawn is extracted from the rule without binding",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The saved-effect validator rejects the supported blend name",
+   "where": "packages/core/src/core/scene/pathEffects/effects.ts:104 (pathEffectFault)",
+   "severity": "low",
+   "scenario": "Validate the old saved effect { kind: 'blend', steps: 2 } with two sources using the public saved-effect validator. It reports an unknown kind even though pathEffectOf recognizes that record and the scene derives it as a tween. SVG import succeeds because it happens to normalize the record before calling the validator. The validation result should agree with the reader for the same saved effect.",
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/derive.ts"
+   ],
+   "size": "function",
+   "cause": "validation bypasses saved kind normalization",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Grid rules that change shape data show the old geometry during a resize",
+   "where": "packages/core/src/core/scene/outputGrid.ts:130 (quantizedPreview)",
+   "severity": "medium",
+   "scenario": "A rule rounds a mark's painted corner radius in `data` to match its snapped width. The resize preview applies only the rule's pose, so the painter shows the previous radius until the commit's quantize pass writes both values. The preview and release should show the same grid-resolved shape.",
+   "fix": [
+    "packages/editing/src/actions/resize/frame.ts",
+    "packages/editing/src/actions/move/frame.ts",
+    "packages/editing/src/actions/rotate/frame.ts",
+    "packages/editing/src/actions/clone/action.ts"
+   ],
+   "size": "design",
+   "cause": "preview discards the data half of stored quantization",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Reflow listeners can publish a scene change before the remaining reflow reports are delivered",
+   "where": "packages/core/src/core/scene/notifier.ts:82 (deferred)",
+   "severity": "medium",
+   "scenario": "A batch settles both its own layout change and a nested untracked layout change. A listener on the first reflow makes a bare scene write. The hold has already been released, so this write can notify scene subscribers and flush settled notices before the next reflow report. The batch explicitly emits all its reports before scene subscribers hear the edit.",
+   "size": "function",
+   "cause": "settle phase allows reentrant notification",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "History restore can bind an adapter op to an unrelated scene handler",
+   "where": "packages/core/src/core/scene/outerOps.ts:96 (rebuild)",
+   "severity": "medium",
+   "scenario": "An app registers a scene kind called `setSelection` and also uses core's `createSetSelectionOp` in `applyBatch`. A selection-only edit is saved as the outer op under that name. On restore, undo runs the app's registered handler with the selection op's arguments instead of calling the adapter, because the serialized name resolves to the scene table first.",
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/ops/registry.ts"
+   ],
+   "size": "design",
+   "cause": "history names collide across registries",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -400,7 +937,7 @@
  },
  "lines": 1507,
  "firstArea": "core.core.scene.part2_2",
- "reviewAt": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+ "reviewAt": "9666896284fa558c52efad1c710cc8622eb65479",
  "fixMoves": [
   {
    "run": 459,
@@ -417,6 +954,23 @@
    "to": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
    "kept": 0.889,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "0cc5523686d2e64753dfda709aa64ae9c4e0da24",
+   "to": "9666896284fa558c52efad1c710cc8622eb65479",
+   "kept": 0.925
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "1ae5be6fdb82e697a1849070c3774ede14d8b8c8",
+   "to": "0cc5523686d2e64753dfda709aa64ae9c4e0da24",
+   "changed": true
   }
  ]
 }
