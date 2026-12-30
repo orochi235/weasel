@@ -51,14 +51,21 @@ export function rotatedRectContainsPoint(
   worldY: number,
 ): boolean {
   let local: { x: number; y: number } | null;
+  let stretch = pose.rotation === 0 ? 0 : 1;
   if (poseLinearOf(pose)) {
-    local = worldToLocal(targetTransformOf(pose), worldX, worldY);
+    const frame = targetTransformOf(pose);
+    const m = frame.toLocal;
+    if (!m) return false;
+    stretch = Math.max(1, Math.abs(m[0]) + Math.abs(m[2]), Math.abs(m[1]) + Math.abs(m[3]));
+    local = worldToLocal(frame, worldX, worldY);
   } else {
     const c = aabbCenter(pose);
-    local = rotatePoint(worldX, worldY, c.x, c.y, -pose.rotation);
+    local = stretch === 0 ? { x: worldX, y: worldY } : rotatePoint(worldX, worldY, c.x, c.y, -pose.rotation);
   }
   if (!local) return false;
   const x0 = Math.min(pose.x, pose.x + pose.width), x1 = Math.max(pose.x, pose.x + pose.width);
   const y0 = Math.min(pose.y, pose.y + pose.height), y1 = Math.max(pose.y, pose.y + pose.height);
-  return local.x >= x0 && local.x <= x1 && local.y >= y0 && local.y <= y1;
+  const slack = 8 * Number.EPSILON * stretch
+    * Math.max(Math.abs(worldX), Math.abs(worldY), Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1));
+  return local.x >= x0 - slack && local.x <= x1 + slack && local.y >= y0 - slack && local.y <= y1 + slack;
 }
