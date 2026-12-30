@@ -1,0 +1,529 @@
+{
+ "run": 2580,
+ "areas": [
+  {
+   "area": "core.interactions.gestures.drags",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a25bd947e86f1589a465af22d46203971e24539",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRect/dragRect.ts",
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/fixedSeat.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/frame.ts",
+        "packages/editing/src/actions/move/commit/index.ts",
+        "packages/editing/src/actions/clone/behaviors.ts",
+        "packages/editing/src/actions/rotate/session.ts",
+        "packages/core/src/interactions/gestures/behaviorContexts.typetest.ts",
+        "packages/editing/src/actions/move/behaviors/snapToContainer.test.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/behaviorContexts.typetest.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/clientToCanvas.ts",
+        "packages/core/src/core/viewport/clientToWorld.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/frames.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/elementAt.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] scour — Scratch initialization can unmount the hook | fixed 6b79de24b2",
+       "sha": "6b79de24b2"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] scour — A throwing start callback strands the gesture | fixed 6b79de24b2",
+       "sha": "6b79de24b2"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] scour — A nested move can activate the drag twice | fixed 6b79de24b2",
+       "sha": "6b79de24b2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] scour — Reused pointer samples overwrite the press point | fixed 96f2722e23. Resource cost is one point and one modifier snapshot per move.",
+       "sha": "96f2722e23"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] scour — Radial snapshots retain mutable modifiers | fixed 96f2722e23. Resource cost is shared with D40.",
+       "sha": "96f2722e23"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] scour — Strict Mode drops layout-effect starts | fixed 117324a500",
+       "sha": "117324a500"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] scour — Default ghosts lose canvas pixels | fixed 76cbf857af",
+       "sha": "76cbf857af"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] scour — Ghost controls join live forms | fixed 76cbf857af",
+       "sha": "76cbf857af"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] scour — Cloned size constraints override ghost dimensions | fixed 76cbf857af",
+       "sha": "76cbf857af"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] scour — Removing the portal attribute displaces the ghost | fixed 3ee9a37c45. The mount rule is recorded in `docs/unruled.md`.",
+       "sha": "3ee9a37c45"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] scour — Transformed scroll hosts clip ghosts | fixed 3ee9a37c45. The top-layer rule is recorded in `docs/unruled.md`.",
+       "sha": "3ee9a37c45"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] scour — Custom transform origins offset ghosts | fixed 290fe51542",
+       "sha": "290fe51542"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] scour — Controls in open shadow roots can start a drag | fixed 08bcd717a4",
+       "sha": "08bcd717a4"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] scour — Throwing drag factories leave press listeners active | fixed 44dbcda119",
+       "sha": "44dbcda119"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] scour — Escape cancels a drag in another document | fixed 29966afc6a",
+       "sha": "29966afc6a"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] scour — Reentrant drop-zone refs lose cleanup | fixed 7fb475750d",
+       "sha": "7fb475750d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] scour — Behaviors can mutate engine pose maps | fixed d8c47443b8. Context ownership is recorded in `docs/unruled.md`.",
+       "sha": "d8c47443b8"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] scour — Behaviors can overwrite the lasso’s press-time Shift state | fixed d8c47443b8. Context ownership is recorded in `docs/unruled.md`.",
+       "sha": "d8c47443b8"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] scour — Rotated surfaces report incorrect local drag points | fixed 215966d052. The coordinate rule is recorded in `docs/unruled.md`.",
+       "sha": "215966d052"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] scour — Frame documentation misstates parallax conversion | fixed 8481be0225",
+       "sha": "8481be0225"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] scour — Closed shadow roots hide registered drop zones | fixed 41c5d96bc6",
+       "sha": "41c5d96bc6"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2580-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 111,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 3.232631390625,
+     "minutes": 31.216073437499993
+    }
+   ]
+  },
+  {
+   "area": "core.barrel",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a25bd947e86f1589a465af22d46203971e24539",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/exports.inventory.json"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] scour — Core omits the path opcode type | fixed 8ad86bd789. The declaration check surfaced 87 further type exports, completed in dfd9bcb81d.",
+       "sha": "8ad86bd789"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2580-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 111,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.153934828125,
+     "minutes": 1.4864796875
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.painters",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a25bd947e86f1589a465af22d46203971e24539",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts",
+        "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/groupBoxPainter.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/imagePainter.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/pathPainter.ts",
+        "packages/core/src/canvas/nodeShapes/pathPosePainter.ts",
+        "packages/core/src/canvas/nodeShapes/shapePainter.ts",
+        "packages/text-tools/src/node/textPainter.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/pathInWorld.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] scour — Dashed pick regions retain the old open-fill policy | fixed 7d01d4ec13",
+       "sha": "7d01d4ec13"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour — Dashed pick regions retain replaced marker geometry | fixed 7d01d4ec13",
+       "sha": "7d01d4ec13"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour — A single inherited part loses authored vertex colors | fixed 3fa448293d. The inheritance rule is recorded in `docs/unruled.md`.",
+       "sha": "3fa448293d"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] scour — Pixel-width outline bounds miss renderer quantization | not a defect (no longer applies). `2e33fc9e2c` already applies the renderer’s snapped width with and without a screen map.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] scour — Animated trim moves markers outside drawn bounds | fixed e7096235a3. The envelope rule is recorded in `docs/unruled.md`. Resource cost is measuring end-marker reach when cached stroke bounds rebuild.",
+       "sha": "e7096235a3"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] scour — A filled part makes hollow siblings marquee-selectable | fixed f834610c08. Resource cost is testing individual painted parts and their stroke regions in area queries.",
+       "sha": "f834610c08"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] scour — A zero-width group border contributes its clip box | fixed 304244a24f",
+       "sha": "304244a24f"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] scour — SVG raster sizing uses the larger zoom on both axes | fixed 0154db6294",
+       "sha": "0154db6294"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] scour — Painters share incompatible memo entries | fixed b08e86c9aa. The breaking change to memo ownership is recorded in `docs/unruled.md`.",
+       "sha": "b08e86c9aa"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] scour — Resized bevels extend beyond cull and pick boxes | fixed 382d779bda. The overflow rule is recorded in `docs/unruled.md`. Resource cost is one cached bounds record per beveled or rounded path node, rebuilt when its pose box or data changes.",
+       "sha": "382d779bda"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2580-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 111,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.5393482812500001,
+     "minutes": 14.864796875
+    }
+   ]
+  }
+ ],
+ "commit": "7a25bd947e86f1589a465af22d46203971e24539",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T17:49:33.500Z"
+}
