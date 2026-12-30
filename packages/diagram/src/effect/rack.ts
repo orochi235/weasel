@@ -144,7 +144,6 @@ function routedWires(wires: readonly RackWire[], line: Line, boxed: (stage: stri
   return wires.map((w, index) => {
     const from = line.at.get(w.from.stage);
     const to = line.at.get(w.to.stage);
-    if (!boxed(w.from.stage) || !boxed(w.to.stage)) return w;
     const separated = from !== undefined && to !== undefined && Math.abs(to - from) > 1;
     const mainOutput = w.from.port === line.mainOut.get(w.from.stage);
     const mainInput = w.to.port === line.mainIn.get(w.to.stage);
@@ -152,7 +151,7 @@ function routedWires(wires: readonly RackWire[], line: Line, boxed: (stage: stri
       const port = (end: RackWire['from']) => ({ ...end, port: `${BYPASS}${index}:${end.port}` });
       return { ...w, from: port(w.from), to: port(w.to), exit: w.exit ?? w.from };
     }
-    if (separated && to > from && mainOutput) {
+    if (separated && to > from && mainOutput && boxed(w.from.stage)) {
       return { ...w, from: { stage: w.from.stage, port: TAP + w.from.port }, exit: w.exit ?? w.from };
     }
     return w;
@@ -164,8 +163,16 @@ function lineOf(pipeline: EffectPipeline, ordered: readonly string[], chain: rea
   return { at: new Map(chain.map((id, i) => [id, i])), mainIn, mainOut };
 }
 
-/** `near` and `far` are where across the box the edge facing the side stages
- *  and the one facing away sit. */
+function bypassPortsOf(stage: EffectStage, wires: readonly RackWire[], frame: Frame, far: number): PortSpec[] {
+  const bypasses = wires.flatMap((w) => [w.from, w.to].flatMap((end) => {
+    if (end.stage !== stage.id || !end.port.startsWith(BYPASS)) return [];
+    const port = portOn(stage, untapped(end.port));
+    return port === undefined ? [] : [{ ...port, id: end.port }];
+  }));
+  return spreadAt(frame, bypasses, far);
+}
+
+/** Place a box stage’s ports relative to the hung side. */
 function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], frame: Frame, near: number, far: number): PortSpec[] {
   if (!line.at.has(stage.id)) return [...spreadAt(frame, stage.outputs ?? [], far), ...spreadAt(frame, stage.inputs ?? [], near)];
   const typed = (p: EffectPort, anchor: PortAnchor): PortSpec => ({ id: p.id, type: p.type, at: anchor });
@@ -183,12 +190,6 @@ function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], fra
   const taps = new Set(wires.flatMap((w) => (w.from.stage === stage.id && w.from.port.startsWith(TAP) ? [w.from.port] : [])));
   if (main !== undefined) for (const id of taps) side.push({ ...main, id });
   out.push(...spreadAt(frame, side, near));
-  const bypasses = wires.flatMap((w) => [w.from, w.to].flatMap((end) => {
-    if (end.stage !== stage.id || !end.port.startsWith(BYPASS)) return [];
-    const port = portOn(stage, untapped(end.port));
-    return port === undefined ? [] : [{ ...port, id: end.port }];
-  }));
-  out.push(...spreadAt(frame, bypasses, far));
   return out;
 }
 
@@ -218,8 +219,16 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   const kept = stages.filter((s) => !gone.has(s.id));
   const flow = { direction: down ? 'down' : 'right', controlSide: down ? (below ? 'right' : 'left') : (below ? 'bottom' : 'top') } as const;
   const nodes = kept.map((stage) => {
-    if (kindOf(stage) === 'decision') return { id: stage.id, ...branchNode(stage, pipeline, options.branch, branchOptions({ ...flow, style: stageStyle(stage, theme) })) };
-    const ports = portsOf(stage, line, wires, frame, near, far);
+    const bypasses = bypassPortsOf(stage, wires, frame, far);
+    if (kindOf(stage) === 'decision') {
+      const node = branchNode(stage, pipeline, options.branch, branchOptions({ ...flow, style: stageStyle(stage, theme) }));
+      if (bypasses.length === 0) return { id: stage.id, ...node };
+      const ports = [...node.ports ?? [], ...bypasses];
+      const room = roomFor(frame, ports);
+      const size = down ? { height: Math.max(node.height ?? 0, room) } : { width: Math.max(node.width ?? 0, room) };
+      return { id: stage.id, ...node, ...size, ports };
+    }
+    const ports = [...portsOf(stage, line, wires, frame, near, far), ...bypasses];
     const node = boxNode(stage, { showParams: options.showParams !== false, rowPorts: false, ports, run: options });
     const room = roomFor(frame, ports);
     if (room <= SIDE_PORT_GAP || (!down && room <= 2 * SIDE_PORT_GAP)) return node;
