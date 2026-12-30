@@ -4,7 +4,7 @@ import { render, act } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
 import { ActionsProvider, useMenuHost, useMenus } from '@weasel-js/routing/react';
 import type { MenuHost, SelectionApi } from '@weasel-js/routing';
-import { SceneCanvas } from '@weasel-js/core';
+import { SceneCanvas, type CanvasProps } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -33,7 +33,10 @@ const clickProbe = {
 
 type Seed = (scene: ReturnType<typeof createScene<D, 'main', P>>) => void;
 
-function setup(declare = true, menus: unknown[] = defs, seed?: Seed, pickEvery?: (p: { x: number; y: number }) => string[]) {
+function setup(
+  declare = true, menus: unknown[] = defs, seed?: Seed, pickEvery?: (p: { x: number; y: number }) => string[],
+  maps?: Pick<CanvasProps, 'clientToWorld' | 'worldToClient'>,
+) {
   const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
   const ids = {} as Record<'a' | 'b', NodeId>;
   scene.batch('seed', () => {
@@ -63,6 +66,7 @@ function setup(declare = true, menus: unknown[] = defs, seed?: Seed, pickEvery?:
         <SceneCanvas
           features={[pickPreset, editPreset]} claimKeys scene={scene} selection={sel} layers={{}} width={400} height={300}
           ambient={[clickProbe as never]}
+          {...maps}
           {...(pickEvery ? { geometry: { pickEvery } } : {})}
           routing={[{ name: 'rect', matches: (d: unknown) => (d as D).kind === 'rect' }]}
         >
@@ -157,6 +161,27 @@ describe('menu.context', () => {
     t.shiftF10();
     expect(t.host().current()).toMatchObject({ source: 'keyboard' });
     expect(t.host().current()?.entries).toHaveLength(1);
+  });
+
+  it.each([1, 2])('places a keyboard menu through a custom client map at scale %s', (scale) => {
+    const t = setup(true, rectMenu, undefined, undefined, {
+      clientToWorld: (_canvas, x, y) => [(x - 17) / scale, (y - 30) / scale],
+      worldToClient: (_canvas, x, y) => [x * scale + 17, y * scale + 30],
+    });
+    t.shiftF10();
+    expect(t.host().current()).toMatchObject({
+      source: 'keyboard', world: { x: 35, y: 35 },
+      client: { x: 35 * scale + 17, y: 35 * scale + 30 },
+    });
+  });
+
+  it('keeps a keyboard menu closed when the custom map has no client position', () => {
+    const t = setup(true, rectMenu, undefined, undefined, {
+      clientToWorld: () => null,
+      worldToClient: () => null,
+    });
+    t.shiftF10();
+    expect(t.host().current()).toBeNull();
   });
 
   it('resolves and runs a row from the canvas scope with no dep registry above the provider', () => {
