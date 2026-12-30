@@ -23,6 +23,7 @@ import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { findNodeShape, type NodeInkCtx, type NodeShapes } from './NodeShape';
 import { groupBoxDrawnBounds, paintsGroupBox } from './nodeShapes/groupBoxPainter';
+import { defaultLabelBounds } from './defaultDrawOne';
 import { overlaidLabelOf } from './overlaidLabel';
 
 /** The scene reads {@link drawnBoundsOf} makes. `childrenOf` absent: every
@@ -77,8 +78,12 @@ export function drawnBoundsOf(
   opts: DrawnBoundsOptions = {},
 ): Bounds {
   const derived = scene.derivedPathOf?.(id, pose) ?? null;
-  if (derived !== null) return derivedBoundsOf(scene, id, pose, derived, opts);
-  return outsetBox(framedBounds(pose, descriptorFor(scene, id, opts)), inkExtentsOf(scene, id, pose, opts));
+  const box = derived !== null
+    ? derivedBoundsOf(scene, id, pose, derived, opts)
+    : outsetBox(framedBounds(pose, descriptorFor(scene, id, opts)), inkExtentsOf(scene, id, pose, opts));
+  const node = (opts as ContentReaderOptions).includeLabels ? scene.get(id) : undefined;
+  const label = node && defaultLabelBounds(node, pose, scene.shapes);
+  return label ? unionAabb([box, label]) ?? box : box;
 }
 
 /** How far `id`'s ink at `pose` reaches past its pose box on each side, in
@@ -166,6 +171,8 @@ export interface ReaderOptions extends DrawnBoundsOptions {
   readonly alone?: boolean;
   readonly planeOf?: ((layer: string) => PlaneMap | null) | null;
 }
+
+interface ContentReaderOptions extends ReaderOptions { includeLabels?: boolean }
 
 export function scaleInPlane(opts: ReaderOptions, layer: string): number | Scale2 | undefined {
   const plane = opts.planeOf?.(layer);
@@ -275,8 +282,8 @@ export function contentBoxes(
   } = {},
 ): ContentBoxes {
   const childrenBoxes = new Map<NodeId, Bounds | null>();
-  const read: ReaderOptions = { ...opts, worldPoseOf: poseOf, childrenBoxes };
-  let alone: ReaderOptions | null = null;
+  const read: ContentReaderOptions = { ...opts, worldPoseOf: poseOf, childrenBoxes, includeLabels: opts.paints === undefined };
+  let alone: ContentReaderOptions | null = null;
   const boxOf = (id: NodeId): Bounds | null => {
     const pose = poseOf(id);
     return pose === null || pose === undefined ? null : drawnAabbOf(scene, id, pose, read);
