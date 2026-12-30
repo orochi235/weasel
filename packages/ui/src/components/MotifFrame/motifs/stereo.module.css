@@ -194,3 +194,13 @@
 }
 
 .sideActions { display: contents; }
+
+/* Logical border colors signal a flow change without painting a border or affecting flex layout. */
+.stereo::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-inline-start-color: rgb(0 0 0 / 0.1);
+  border-block-start-color: rgb(0 0 0 / 0.2);
+  transition: border-color 1ms;
+}

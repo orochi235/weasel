@@ -1,4 +1,5 @@
-import { useLayoutEffect, type RefObject } from 'react';
+import type { RefObject } from 'react';
+import { useFlowSignal } from '../../useFlowSignal';
 
 type Side = 'left' | 'right' | 'top' | 'bottom';
 
@@ -49,16 +50,7 @@ export function flowProperties(flow: RangeFlow): Record<string, string | null> {
  * `border-block-start-color` flip with the flow) says the computed direction or writing mode changed with no render.
  */
 export function useRangeFlow(range: RefObject<HTMLInputElement | null>): void {
-  useLayoutEffect(() => syncFlow(range.current));
-  useLayoutEffect(() => {
-    const el = range.current;
-    if (el === null) return;
-    const onRun = (ev: TransitionEvent) => {
-      if (ev.target === el && ev.propertyName.startsWith('border-')) syncFlow(el);
-    };
-    el.addEventListener('transitionrun', onRun);
-    return () => el.removeEventListener('transitionrun', onRun);
-  }, [range]);
+  useFlowSignal(range, syncFlow);
 }
 
 function syncFlow(el: HTMLInputElement | null): void {

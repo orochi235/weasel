@@ -1,6 +1,7 @@
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif, RootProps } from '../types';
+import { useFlowSignal } from '../../../useFlowSignal';
 import s from './stereo.module.css';
 import actionStyles from './actions.module.css';
 
@@ -85,13 +86,10 @@ function writingOf(mode: string): Writing {
  */
 function useWriting(el: RefObject<HTMLElement | null>): Writing {
   const [writing, setWriting] = useState<Writing>(undefined);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- an ancestor can change the writing mode with no prop here, so every commit rereads it
-  useLayoutEffect(() => {
-    if (!el.current) return;
-    const next = writingOf(getComputedStyle(el.current).writingMode);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- an inherited writing mode is only readable from a committed layout
+  useFlowSignal(el, (node) => {
+    const next = writingOf(getComputedStyle(node).writingMode);
     if (next !== writing) setWriting(next);
-  });
+  }, '::after');
   return writing;
 }
 

@@ -11955,3 +11955,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction, scour fix 2577): a sheet paints and blurs up to its used border box,
   including when the border is disabled. Its paint layer leaves fixed descendants in the surrounding stacking order.
+
+## Stereo frame writing mode
+
+- 2026-12-30 (the ruling's direction, scour fix 2577): a stereo frame keeps its bar on its specified physical
+  edge when CSS alone changes the writing mode.
