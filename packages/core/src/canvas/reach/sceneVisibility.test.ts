@@ -253,7 +253,7 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
       const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
       for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
       const small = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 50, width: 20, height: 20 }, data: { badged: true } as Data });
-      const loose = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 150, width: 20, height: 20 }, data: { loose: true } as Data });
+      const loose = scene.add({ kind: 'group', layer: 'a', pose: { x: -250, y: 150, width: 20, height: 20 }, data: { loose: true } as Data });
       const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
       const pruned = frame(scene, view);
       expect(pruned.ids).toEqual(expect.arrayContaining([small, loose]));
