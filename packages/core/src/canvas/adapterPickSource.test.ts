@@ -147,3 +147,17 @@ it('reads metadata with the original node as its receiver', () => {
   expect(node!.data).toBe(raw.data);
   expect((node as unknown as Mark).readData()).toBe(raw.data);
 });
+
+it('drops an omitted layer between queries while still walking its children', () => {
+  let layers = [{ id: 'main', visible: true }, { id: 'top', visible: true }];
+  const source = adapterPickSource({
+    getLayers: () => layers,
+    getNode: (id) => ({ layer: id === 'parent' ? 'top' : 'main' }),
+    getPose: () => POSE,
+    getChildren: (id) => id === null ? ['mark', 'parent'] : id === 'parent' ? ['child'] : [],
+  });
+  const hits = () => source.order().filter((node) => passesPickGates(source, node)).map((node) => node.id);
+  expect(hits()).toEqual(['mark', 'child', 'parent']);
+  layers = layers.slice(0, 1);
+  expect(hits()).toEqual(['mark', 'child']);
+});

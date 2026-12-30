@@ -44,7 +44,8 @@ export function adapterPickSource<TPose>(
   // is the only thing that reads it.
   let parents = new Map<string, PickCandidate<TPose>>();
   let locked = new Set<string>();
-  let hiddenLayers = new Set<string>();
+  let visibleLayers: Set<string> | undefined;
+  const isVisible = (layer: string) => visibleLayers?.has(layer) ?? true;
   let walkedPoses = new Map<string, TPose>();
 
   const answersWorld = typeof adapter.getWorldPose === 'function';
@@ -90,8 +91,9 @@ export function adapterPickSource<TPose>(
 
   return {
     order() {
-      const layers = adapter.getLayers?.() ?? [];
-      hiddenLayers = new Set(layers.filter((l) => !l.visible).map((l) => l.id));
+      const listed = adapter.getLayers?.();
+      visibleLayers = listed && new Set(listed.filter((l) => l.visible).map((l) => l.id));
+      const layers = listed ?? [];
       const lockedLayers = new Set(layers.filter((l) => l.locked === true).map((l) => l.id));
       const rank = new Map(layers.map((l, i) => [l.id, i]));
       const byLayer: PickCandidate<TPose>[][] = layers.map(() => []);
@@ -105,7 +107,7 @@ export function adapterPickSource<TPose>(
           // A cycle mid-reparent paints each node once, so the walk takes each once.
           if (seen.has(childId)) continue;
           const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
-          const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || !hiddenLayers.has(raw.layer));
+          const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || isVisible(raw.layer));
           if (raw == null || parts === DRAWS_NOTHING) continue;
           seen.add(childId);
           const local = adapter.getPose(childId);
@@ -133,7 +135,7 @@ export function adapterPickSource<TPose>(
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
     ...(adapter.getLayers || gates.layerIsPainted
-      ? { layerIsPainted: (layer: string) => !hiddenLayers.has(layer) && (gates.layerIsPainted?.(layer) ?? true) }
+      ? { layerIsPainted: (layer: string) => isVisible(layer) && (gates.layerIsPainted?.(layer) ?? true) }
       : {}),
     ...(gates.layerRanks ? { layerRanks: gates.layerRanks } : {}),
     ...(gates.planeOf ? { planeOf: gates.planeOf } : {}),
