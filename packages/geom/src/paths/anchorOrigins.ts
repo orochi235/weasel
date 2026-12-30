@@ -23,6 +23,8 @@ export interface PointOrigin {
   made?: true;
   /** On an anchor's own point: its subpath now runs the other way through it. */
   reversed?: true;
+  /** Flat index before the edit of a kept anchor with no point of its own in the command stream. */
+  implicitAnchor?: number;
 }
 
 /** The point `h` has where its subpath, `reversed` or not, now leaves it or arrives at it: the two differ only on an
@@ -201,10 +203,12 @@ export function editAnchorSetTracked(
       // One that ends an open subpath is only arrived at, and any subpath's first is written where it leaves.
       const side = i === 0 ? 'leaving' : i === sub.length - 1 && !set.closed[s] ? 'arriving' : null;
       const from = h && (side ? pointOn(h, side, flipped[i]) : h.point);
-      const pen = h ? undefined : sources.pen(sub[i]);
+      const implicit = h ? undefined : sources.implicit(sub[i]);
+      const pen = implicit?.pen;
       const origin = from !== undefined ? { a: from, b: from, t: 0 }
         : pen !== undefined ? { a: pen, b: pen, t: 0, made: true as const } : blended(sub, subHeld, flipped, set.closed[s], i);
-      own.push(origin && flipped[i] ? { ...origin, reversed: true } : origin);
+      const kept = implicit ? { ...(origin ?? { a: -1, b: -1, t: 0 }), implicitAnchor: implicit.anchor } : origin;
+      own.push(kept && flipped[i] ? { ...kept, reversed: true } : kept);
     });
   });
 

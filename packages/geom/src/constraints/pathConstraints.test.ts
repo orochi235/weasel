@@ -6,6 +6,7 @@ import { pathToAnchors } from '../paths/anchors';
 import { joinSubpathEnds } from '../paths/joinAnchors';
 import { pathFromD } from '../paths/pathFromD';
 import { reverseSubpaths } from '../paths/pathStructure';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints } from './check';
 import { pathAnchorPoints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints } from './pathConstraints';
@@ -459,4 +460,17 @@ it('rejects handles on open sides that have no segment', () => {
     expect(() => withAnchorPoints(path, points, to)).toThrow(RangeError);
   }
   expect(solvePathConstraints(path, [{ kind: 'length', segment: [0, 1], length: 20 }]).converged).toBe(true);
+});
+
+it.each([2, 3])('keeps a constraint on an implicit subpath start when moving anchor %i', (moved) => {
+  const path = {
+    ...pathFromD('M0 0 L0 10 Z'),
+    commands: Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L, PATH_Z, PATH_L),
+    coords: Float32Array.of(0, 0, 0, 10, 100, 0, 200, 0),
+  } as PolygonPath;
+  const edit = editAnchorSetTracked(path, (set) => translateAnchorBy(set, moved, 1, 0))!;
+  expect(anchorsBefore(path, edit.path, edit.origins)).toEqual([0, 1, 2, 3, 4, 5]);
+  const constraints: PathConstraint[] = [{ kind: 'fixed', anchor: 0 }, { kind: 'fixed', anchor: 2 }];
+  const result = constrainPathEdit(path, edit.path, constraints, edit.origins);
+  expect(result.constraints).toEqual(constraints);
 });

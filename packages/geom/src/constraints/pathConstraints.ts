@@ -126,6 +126,7 @@ export function anchorsBefore(
   });
   return anchorPointIndices(after).map((point) => {
     const o = origins[point];
+    if (o?.implicitAnchor !== undefined) return o.implicitAnchor;
     if (!o || o.made || (o.t !== 0 && o.a !== o.b)) return undefined;
     return anchorOfPoint.get(o.a);
   });
