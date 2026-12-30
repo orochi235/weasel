@@ -1,9 +1,15 @@
 import { expect, it, vi } from 'vitest';
-import { createTarget } from '../target';
+import { createTarget, type TargetAxes } from '../target';
 import { clocked } from '../pbt.fixture';
+import { scaleOffsetBy, scaleVelocityBy } from './offsetMath';
 
-function box<T>(value: T, write = (v: T) => v, ) {
-  return createTarget({ get: () => value, set: (v) => { value = write(v); } });
+const rotation: TargetAxes<number[]> = { count: 4, rotations: [0], to: (v) => v.slice(), from: (v) => Array.from(v) };
+const identity = [0, 0, 0, 1];
+const d = Math.SQRT1_2;
+const xTurn = [d, 0, 0, d];
+const yTurn = [0, d, 0, d];
+function box<T>(value: T, write = (v: T) => v, axes?: TargetAxes<T>) {
+  return createTarget({ get: () => value, set: (v) => { value = write(v); }, axes });
 }
 
 it('reports the stored tween destination on the final tick', () => {
@@ -12,4 +18,22 @@ it('reports the stored tween destination on the final tick', () => {
   h.animator.tween({ target: box(0, Math.round), to: 10.4, ms: 100, onTick });
   h.at(100);
   expect(onTick).toHaveBeenLastCalledWith(10);
+});
+
+it('scales rotation tangents by the derivative of the scaled orientation', () => {
+  const eps = 1e-6;
+  for (const q of [identity, xTurn, yTurn.map((v) => -v)]) {
+    const tangent = [0.1, 0.2, 0.3, 0.4];
+    const dot = q.reduce((sum, v, i) => sum + v * tangent[i]!, 0);
+    const v = tangent.map((t, i) => t - dot * q[i]!);
+    const next = q.map((x, i) => x + eps * v[i]!);
+    for (const w of [-0.5, 0, 0.5, 1, 2]) {
+      const ws = [w, w, w, w];
+      const a = scaleOffsetBy(rotation, q, ws);
+      const b = scaleOffsetBy(rotation, next, ws);
+      scaleVelocityBy(rotation, q, v, ws).forEach((x, i) => {
+        expect(x).toBeCloseTo((b[i]! - a[i]!) / eps, 5);
+      });
+    }
+  }
 });
