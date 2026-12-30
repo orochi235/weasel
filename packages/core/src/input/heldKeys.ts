@@ -2,19 +2,21 @@ import { foldKey } from '@weasel-js/gestures';
 import { isOneChar } from '@weasel-js/registry';
 import type { ModifierState } from '@weasel-js/routing';
 
-const MODIFIER_CODES: Record<keyof ModifierState, readonly string[]> = {
-  shift: ['ShiftLeft', 'ShiftRight'],
-  ctrl: ['ControlLeft', 'ControlRight'],
-  alt: ['AltLeft', 'AltRight'],
-  meta: ['MetaLeft', 'MetaRight'],
-};
-const MODIFIER_SET = new Set(Object.values(MODIFIER_CODES).flat());
+const MODIFIERS = [
+  ['shift', 'Shift'], ['ctrl', 'Control'], ['alt', 'Alt'], ['meta', 'Meta'],
+] as const;
 
-/** Whether `e` is a chord: Ctrl, Alt or Meta held, other than by the key itself going down. */
-export const isChord = (e: KeyboardEvent): boolean =>
-  (e.ctrlKey && !MODIFIER_CODES.ctrl.includes(e.code))
-  || (e.altKey && !MODIFIER_CODES.alt.includes(e.code))
-  || (e.metaKey && !MODIFIER_CODES.meta.includes(e.code));
+function modifierOf(id: string): keyof ModifierState | undefined {
+  for (const [flag, key] of MODIFIERS) {
+    if (id === ` ${key}` || id === `${key}Left` || id === `${key}Right`) return flag;
+  }
+}
+
+/** Whether Ctrl, Alt, or Meta is held by another key. */
+export function isChord(e: KeyboardEvent): boolean {
+  const own = modifierOf(idOf(e));
+  return (e.ctrlKey && own !== 'ctrl') || (e.altKey && own !== 'alt') || (e.metaKey && own !== 'meta');
+}
 
 const sameModifiers = (a: ModifierState, b: ModifierState): boolean =>
   a.shift === b.shift && a.ctrl === b.ctrl && a.alt === b.alt && a.meta === b.meta;
@@ -63,14 +65,16 @@ export function createHeldKeys() {
     let changed = false;
     const flags: ModifierState = { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey };
     const metaUp = mods.meta && !flags.meta;
-    for (const m of Object.keys(MODIFIER_CODES) as Array<keyof ModifierState>) {
+    for (const [m, key] of MODIFIERS) {
       if (mods[m] !== flags[m] && (raise || mods[m])) {
         mods[m] = flags[m];
         changed = true;
       }
-      if (!flags[m]) for (const code of MODIFIER_CODES[m]) changed = remove(code) || changed;
+      if (!flags[m]) {
+        for (const id of [` ${key}`, `${key}Left`, `${key}Right`]) changed = remove(id) || changed;
+      }
     }
-    if (metaUp && apple) for (const id of [...down.keys()]) if (!MODIFIER_SET.has(id)) changed = remove(id) || changed;
+    if (metaUp && apple) for (const id of [...down.keys()]) if (!modifierOf(id)) changed = remove(id) || changed;
     return changed;
   };
 

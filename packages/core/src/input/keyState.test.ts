@@ -25,6 +25,14 @@ function fire(
 }
 
 describe('createKeyState', () => {
+  it('reconciles a missed release of a code-less modifier', () => {
+    const keys = attached();
+    fire('keydown', '', { key: 'Shift', shiftKey: true });
+    expect(keys.isKeyDown('Shift')).toBe(true);
+    fire('keydown', 'KeyA');
+    expect(keys.isKeyDown('Shift')).toBe(false);
+  });
+
   it('reports a physical key down between its keydown and keyup', () => {
     const keys = attached();
     expect(keys.isDown('KeyA')).toBe(false);
