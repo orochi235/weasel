@@ -78,6 +78,7 @@ export function resolvedDrag(state: KeyframeLayerState): KeyframeLayerState {
     if (at === d.index && state.selectedKey === at && d.count === count) return state;
     return { ...state, selectedKey: at, drag: { ...d, index: at, count } };
   }
+  if (bezierOf(state.keys[at]) === null) return { ...state, selectedSegment: at, drag: null };
   if (at === d.segment && state.selectedSegment === at && d.count === count) return state;
   return { ...state, selectedSegment: at, drag: { ...d, segment: at, count } };
 }

@@ -14,13 +14,13 @@ import { snapRadiusPx as kitSnapRadiusPx } from '../../snap';
 import type { MarkHold } from '../Disabled/controlHold';
 import type { CurveLayer, EmptyDownArgs, KeyDownArgs, LayerCtx, LayerGesture, LayerHit, LayerRenderCtx, ModelPoint } from './layerTypes';
 import {
-  activeBezier, applyKeyframeDrag, clampTo, keyframeLayerState, lostDrag, nudgedBezier, nudgedKey, snappedTime, withHandleAt,
+  activeBezier, applyKeyframeDrag, bezierOf, clampTo, keyframeLayerState, lostDrag, nudgedBezier, nudgedKey, snappedTime, withHandleAt,
   type KeyframeDrag, type KeyframeDragResult, type KeyframeDragTarget, type KeyframeLayerState,
 } from './keyframeEdits';
 import { keyframeHitAt } from './keyframeCurve';
 import { keyframeMarks, type KeyframeLooks } from './keyframeMarks';
 import { formatCoord, keyTargetIn } from './layerMarks';
-import { draggedTo, trackedIndex } from './gestureTarget';
+import { draggedTo, trackGestureTarget } from './gestureTarget';
 
 export {
   applyKeyframeDrag, keyframeLayerState, type KeyframeDrag, type KeyframeDragResult, type KeyframeDragTarget, type KeyframeLayerState,
@@ -62,23 +62,14 @@ const FREE_MARK: MarkHold = { tabIndex: 0 };
 export { CURVE_HIT_PX, HANDLE_HIT_PX, KEY_HIT_PX } from './keyframeCurve';
 
 /**
- * Where key `index` of `pressed` sits in a later state, found through a consumer's edits to the keys; null once it
- * cannot be. A drag leaves the keys untouched until it commits, so the key object stays the one pressed.
- */
-function keyTracker(pressed: KeyframeLayerState, index: number): (state: KeyframeLayerState) => number | null {
-  const key = pressed.keys[index];
-  const count = pressed.keys.length;
-  return (state) => trackedIndex(state.keys, key, index, count);
-}
-
-/**
  * A gesture ends by applying its drag to the key it follows, or nothing once that key is gone; a cancel returns to the
  * state the press began from, selection and all.
  */
 function settleDrag(state: KeyframeLayerState, at: number | null): KeyframeLayerState {
   const d = state.drag;
   if (!d || at === null) return lostDrag(state);
-  const drag = d.kind === 'key' ? { ...d, index: at } : { ...d, segment: at };
+  const target = { pressed: state.keys[at], count: state.keys.length };
+  const drag = d.kind === 'key' ? { ...d, ...target, index: at } : { ...d, ...target, segment: at };
   return { ...state, ...applyKeyframeDrag({ ...state, drag }), drag: null };
 }
 
@@ -144,21 +135,24 @@ function FocusFollow(): null {
 }
 
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
-  const track = keyTracker(pressed, segment);
+  const track = trackGestureTarget(pressed.keys, segment, (key, index) => index >= 1 && bezierOf(key) !== null);
   const from = (pressed.drag as Extract<KeyframeDrag, { kind: 'handle' }>).bezier;
-  const target = { pressed: pressed.keys[segment] };
-  const at = (state: KeyframeLayerState) => {
-    const i = track(state);
-    return i !== null && i >= 1 ? i : null;
+  const end = (state: KeyframeLayerState): KeyframeLayerState => {
+    const settled = lostDrag(state);
+    const selected = state.selectedSegment;
+    return selected !== null && selected >= 1 && state.keys[selected] ? { ...settled, selectedSegment: selected } : settled;
   };
   return {
     onMove(state, model, _, ctx) {
-      const i = at(state);
-      if (i === null) return lostDrag(state);
+      const i = track.find(state.keys);
+      if (i === null) return end(state);
       // An owner's refresh may have replaced the drag the last move placed; the gesture carries on and places it again.
-      return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange, target);
+      return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange, { pressed: state.keys[i], count: state.keys.length });
     },
-    onCommit(state) { return settleDrag(state, at(state)); },
+    onCommit(state) {
+      const i = track.find(state.keys);
+      return i === null ? end(state) : settleDrag(state, i);
+    },
   };
 }
 
@@ -176,12 +170,12 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
 function keyGesture(
   pressed: KeyframeLayerState, index: number, press: ModelPoint, live: () => KeyframeLayerOptions,
 ): LayerGesture<KeyframeLayerState> {
-  const track = keyTracker(pressed, index);
+  const track = trackGestureTarget(pressed.keys, index);
   const pressedKey = pressed.keys[index];
   const start = keyPoint(pressedKey);
   return {
     onMove(state, pointer, _, ctx) {
-      const i = track(state);
+      const i = track.find(state.keys);
       if (i === null) return lostDrag(state);
       const model = draggedTo(start, press, pointer);
       const { xMin, xMax, yMin, yMax } = ctx.modelRange;
@@ -201,9 +195,9 @@ function keyGesture(
       const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
       if (xMax === xMin) t = held.t;
       if (yMax === yMin) value = held.value;
-      return { ...state, selectedKey: i, drag: { kind: 'key', index: i, t, value, pressed: pressedKey, count: state.keys.length } };
+      return { ...state, selectedKey: i, drag: { kind: 'key', index: i, t, value, pressed: state.keys[i], count: state.keys.length } };
     },
-    onCommit(state) { return settleDrag(state, track(state)); },
+    onCommit(state) { return settleDrag(state, track.find(state.keys)); },
   };
 }
 

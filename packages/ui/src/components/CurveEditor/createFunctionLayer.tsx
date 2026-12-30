@@ -22,7 +22,7 @@ import {
 } from './functionAnchorEdits';
 import { canAnchorMove } from './anchorRules';
 import { keyTargetIn } from './layerMarks';
-import { draggedTo, trackedIndex } from './gestureTarget';
+import { draggedTo, trackGestureTarget } from './gestureTarget';
 
 export type {
   ControlPoint, CurveDomain, EndpointMode, AddPointMode, AnchorRenderCtx, CurveSettings, FillSettings, FunctionLayerOptions, FunctionLayerState,
@@ -50,20 +50,16 @@ function dragAnchor(
   index: number, pressed: FunctionLayerState, press: ModelPoint,
   cfg: FunctionLayerOptions, rules: AnchorRules, live: () => FunctionLayerOptions,
 ): LayerGesture<FunctionLayerState> {
-  let point = pressed.points[index];
-  const start = { x: point.x, y: point.y };
-  let at = index;
-  let count = pressed.points.length;
+  const start = pressed.points[index];
+  const target = trackGestureTarget(pressed.points, index);
   return {
     onMove(state, model, _e, ctx) {
       const options = live();
       if (options.interactive === false) return state;
-      const i = trackedIndex(state.points, point, at, count);
+      const i = target.find(state.points);
       if (i === null) return state.activeIndex === null ? state : { ...state, activeIndex: null };
       const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, options === cfg ? rules : anchorRulesFor(options));
-      point = next.points[i];
-      at = i;
-      count = next.points.length;
+      target.wrote(next.points[i]);
       return next;
     },
     onCommit(state) { return { ...state, activeIndex: null }; },
