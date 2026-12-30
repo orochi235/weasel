@@ -368,6 +368,7 @@ export class WeaselRenderer {
   /** What every frame does before it draws: see `startFrame`. `refreshPrograms` false leaves the compiled
    *  programs as they are. */
   private beginFrame(refreshPrograms = true): void {
+    this.paintScratch.beginFrame();
     resetBakeBudget(this.bakeBudget);
     startFrame(this.res, this.programs, this.groupState, refreshPrograms);
   }
