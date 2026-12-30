@@ -1,3 +1,5 @@
+import { rampSteps, THEMES, weaselTheme } from '@weasel-js/theme';
+import { getOwn } from '@weasel-js/registry';
 import { describe, expect, it } from 'vitest';
 import { CHART_PAD, chartTitle, withTitle } from './chartTitle';
 import { PLOT_THEME, type PlotFont } from './theme';
@@ -62,4 +64,9 @@ describe('withTitle', () => {
   it('drops an empty title when cleared, rather than keeping it as it was', () => {
     expect(withTitle({ kind: 'pie', title: '' } as { kind: string; title?: string }, '  ')).toEqual({ kind: 'pie' });
   });
+});
+
+it('takes default series colors in the theme’s declared swatch order', () => {
+  const tokens = THEMES.weasel.selections['mode=dark,density=comfortable'];
+  expect(PLOT_THEME.series).toEqual(rampSteps(weaselTheme, 'swatch').map((step) => getOwn(tokens, `--wzl-swatch-${step}`)));
 });
