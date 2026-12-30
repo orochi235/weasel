@@ -49,7 +49,7 @@ it.each([false, true])('uses target coordinates for quaternion velocity (steered
   const h = clocked();
   const target = box(xTurn, undefined, rotation);
   const v = [0, d, -d, 0];
-  const coast = h.animator.physics({ target, to: null, velocity: steered ? [0, 0, 0, 0] : v });
+  const coast = h.animator.physics({ target, to: null, velocity: steered ? [d, 0, 0, -d] : v });
   if (steered) {
     h.at(0);
     coast.setVelocity(v);
