@@ -26,3 +26,13 @@ describe('anchorDataPatch on stroke widths', () => {
     expect((patch.stroke as { vertexWidths: unknown[] }).vertexWidths[1]).toBe(3);
   });
 });
+
+it('carries missing colors as unset and blends with the plain paint', () => {
+  const vertexColors = [0.2, 0.4, 0.6, 1, 0.5];
+  const unset = Array<number>(4).fill(Number.NaN);
+  const data = { vertexColors, stroke: { vertexColors } };
+  const patch = anchorDataPatch(data, before, after, origins);
+  const expected = [0.2, 0.4, 0.6, 1, 0.6, 0.7, 0.8, 1, ...unset, ...unset];
+  expect(patch.vertexColors).toEqual(expected);
+  expect(patch.stroke).toEqual({ vertexColors: expected });
+});

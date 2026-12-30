@@ -4,7 +4,7 @@
  * stroke's vertex colors, and the stroke's widths. The edit says where each
  * new point came from (`editAnchorSetTracked`); everything here follows it.
  */
-import { anchorOriginsOf, remapAnchorValues, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { anchorOriginsOf, lerp, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { blendVertexWidths, vertexWidthFallbackOf, type VertexWidth } from '@weasel-js/paint';
 import type { Skin } from '@weasel-js/animator';
 import { remapSkin } from '../../animation/rig/skinBinding';
@@ -38,6 +38,30 @@ function carryWidths(widths: readonly VertexWidth[], fallback: number, { before,
   });
 }
 
+function colorKnown(values: readonly number[], at: number): boolean {
+  for (let c = 0; c < COLOR_STRIDE; c++) {
+    if (!Number.isFinite(values[at + c])) return false;
+  }
+  return true;
+}
+
+function carryColors(values: readonly number[], { before, after, origins }: Edit): number[] {
+  const colors: number[] = [];
+  for (const origin of anchorOriginsOf(before, after, origins)) {
+    const a = origin ? origin.a * COLOR_STRIDE : -COLOR_STRIDE;
+    const b = origin ? origin.b * COLOR_STRIDE : a;
+    const t = origin && a !== b ? origin.t : 0;
+    const aKnown = colorKnown(values, a);
+    const bKnown = t !== 0 && colorKnown(values, b);
+    for (let c = 0; c < COLOR_STRIDE; c++) {
+      const left = aKnown ? values[a + c] : 1;
+      const right = bKnown ? values[b + c] : 1;
+      colors.push(aKnown || bKnown ? lerp(left, right, t) : Number.NaN);
+    }
+  }
+  return colors;
+}
+
 /**
  * The per-anchor fields of `data`, renumbered for the edit from `before` to
  * `after`, to lay over it; empty when it holds none. Only what `data`
@@ -52,7 +76,7 @@ export function anchorDataPatch(
   if (!data || typeof data !== 'object') return {};
   const d = data as AnchorDataCarrier;
   const edit = { before, after, origins };
-  const colors = (values: number[]) => remapAnchorValues(values, COLOR_STRIDE, before, after, origins);
+  const colors = (values: number[]) => carryColors(values, edit);
   const patch: AnchorDataCarrier = {};
   if (d.skin) patch.skin = remapSkin(d.skin, origins);
   if (d.vertexColors) patch.vertexColors = colors(d.vertexColors);
