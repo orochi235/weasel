@@ -284,6 +284,35 @@ describe('useEditAnchorsDepSource', () => {
     expect([...state.getSelectedAnchors()]).toEqual([]);
   });
 
+  it('keeps a held dep’s anchor writes scoped across an asynchronous host switch', () => {
+    const scene = createScene({ systemLayers: [{ id: 'default' }] });
+    const sel = { current: [], set: () => {} } as unknown as SelectionApi;
+    let hosted = 'a';
+    let requested = hosted;
+    const state = createPathEditState({ host: () => ({
+      editingId: () => hosted,
+      setEditingId: (id) => { requested = id ?? ''; },
+    }) });
+    let reg!: DepRegistry;
+    function Wire() {
+      useEditAnchorsDepSource(scene, sel, { applyOps: () => {} }, state);
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /><Capture onR={(r) => { reg = r; }} /></DepRegistryProvider>);
+    const old = reg.get('editAnchors')!;
+    const next = reg.get('editAnchors')!;
+    next.setEditingId('b');
+    next.setSelectedAnchors([1]);
+    old.setSelectedAnchors([2]);
+    expect(state.getSelectedAnchors().size).toBe(0);
+    hosted = requested;
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+
+    state.setSelectedMark({ owner: 'extension', index: 0 });
+    expect(old.selectedMark).toBeNull();
+    expect(reg.get('editAnchors')!.selectedMark).toEqual({ owner: 'extension', index: 0 });
+  });
+
   it('carries the anchor selection in the edit\'s entry, so undo and redo bring back the one numbering their path', () => {
     const polyPath = { kind: 'polygon', commands: new Uint8Array([0, 1, 1]), coords: new Float32Array([0, 0, 10, 0, 10, 10]) };
     const scene = {
