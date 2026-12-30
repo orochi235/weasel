@@ -142,12 +142,12 @@ type RendererSetup = Pick<CanvasPaintOptions, 'flattenTolerance' | 'retainBudget
 
 /** A WebGL 2 renderer on `canvas`, or `null` where it has no usable context. */
 function createWebGL(
-  canvas: HTMLCanvasElement, shared: boolean, setup: RendererSetup, arrivals: Arrivals, asked: CanvasBackend,
+  canvas: HTMLCanvasElement, shared: boolean, setup: RendererSetup, arrivals: Arrivals, backend: CanvasBackend,
 ): WeaselRenderer | null {
   const gl = canvas.getContext('webgl2', CANVAS_CONTEXT_ATTRIBUTES);
   if (!gl) {
     // jsdom has no WebGL at all; a browser that has it and still answers null will not open it on this canvas.
-    if (typeof WebGL2RenderingContext !== 'undefined') refuse(canvas, asked, 'the browser would not open a WebGL 2 context on it');
+    if (typeof WebGL2RenderingContext !== 'undefined') refuse(canvas, backend, 'the browser would not open a WebGL 2 context on it');
     return null;
   }
   if (typeof (gl as Partial<WebGL2RenderingContext>).enable !== 'function') return null;
@@ -157,7 +157,7 @@ function createWebGL(
     // A lost context fails to compile and may yet come back, with no renderer
     // listening to say so; anything else fails the same way next time.
     if ((gl as Partial<WebGL2RenderingContext>).isContextLost?.()) awaitRestore(canvas, arrivals);
-    else refuse(canvas, asked, e);
+    else refuse(canvas, backend, e);
     return null;
   }
 }
@@ -181,7 +181,7 @@ function awaitRestore(canvas: HTMLCanvasElement, arrivals: Arrivals): void {
 }
 
 /** A WebGPU renderer on `canvas`, or `null` where the canvas will not open a WebGPU context. */
-function createWebGPU(canvas: HTMLCanvasElement, device: GPUDevice, setup: RendererSetup, asked: CanvasBackend): WeaselRenderer | null {
+function createWebGPU(canvas: HTMLCanvasElement, device: GPUDevice, setup: RendererSetup, backend: CanvasBackend): WeaselRenderer | null {
   const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
   if (!context) return null;
   try {
@@ -189,7 +189,7 @@ function createWebGPU(canvas: HTMLCanvasElement, device: GPUDevice, setup: Rende
     DEVICE_OF.set(renderer, device);
     return renderer;
   } catch (e) {
-    refuse(canvas, asked, e);
+    refuse(canvas, backend, e);
     return null;
   }
 }
@@ -202,11 +202,11 @@ interface Arrivals {
   restoring: { canvas: HTMLCanvasElement; off: () => void } | null;
 }
 
-/** The renderer `canvas` paints with when it asks for `asked`, or `null` for now. */
+/** The renderer `canvas` paints with when it asks for `backend`, or `null` for now. */
 function createRenderer(
-  canvas: HTMLCanvasElement, shared: boolean, setup: RendererSetup, asked: CanvasBackend, arrivals: Arrivals,
+  canvas: HTMLCanvasElement, shared: boolean, setup: RendererSetup, backend: CanvasBackend, arrivals: Arrivals,
 ): WeaselRenderer | null {
-  const choice = chooseBackend(canvas, asked, shared);
+  const choice = chooseBackend(canvas, backend, shared);
   if (choice.kind === 'wait') {
     if (!arrivals.waiting) {
       arrivals.waiting = true;
@@ -218,7 +218,7 @@ function createRenderer(
     return null;
   }
   if (choice.kind === 'refuse') {
-    refuse(canvas, asked, choice.reason);
+    refuse(canvas, backend, choice.reason);
     return null;
   }
   if (choice.kind === 'refuse-tile') {
@@ -227,18 +227,18 @@ function createRenderer(
     return null;
   }
   if (choice.kind === 'webgpu') {
-    const renderer = createWebGPU(canvas, choice.device, setup, asked);
+    const renderer = createWebGPU(canvas, choice.device, setup, backend);
     if (renderer) {
       rememberBackend(canvas, 'webgpu');
       return renderer;
     }
-    if (isRefused(canvas, asked)) return null;
+    if (isRefused(canvas, backend)) return null;
     if (!choice.fallback) {
-      refuse(canvas, asked, 'it would not open a WebGPU context');
+      refuse(canvas, backend, 'it would not open a WebGPU context');
       return null;
     }
   }
-  const renderer = createWebGL(canvas, shared, setup, arrivals, asked);
+  const renderer = createWebGL(canvas, shared, setup, arrivals, backend);
   if (renderer) rememberBackend(canvas, 'webgl2');
   return renderer;
 }
@@ -265,14 +265,14 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
       held = null;
     }
     if (!held) {
-      const asked = options.backend ?? defaults.backend?.() ?? 'webgl2';
-      if (isRefused(canvas, asked)) return null;
+      const backend = shared ? 'webgl2' : options.backend ?? defaults.backend?.() ?? 'webgl2';
+      if (isRefused(canvas, backend)) return null;
       const renderer = createRenderer(canvas, shared, {
         width, height, dpr,
         flattenTolerance: options.flattenTolerance,
         retainBudget: options.retainBudget,
         imageMinification: options.imageMinification,
-      }, asked, arrivals);
+      }, backend, arrivals);
       if (!renderer) return null;
       arrivals.restoring?.off();
       // Added after the renderer's own listeners, so a subscriber runs against
