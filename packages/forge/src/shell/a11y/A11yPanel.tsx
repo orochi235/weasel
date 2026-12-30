@@ -199,13 +199,13 @@ function TrialA11y({ trialId }: { trialId: string }) {
   }, [send, targetsKey]);
 
   const rerun = () => {
-    if (audit) start(audit);
+    if (audit && !running) start(audit);
   };
 
   return (
     <div className="fg-a11y">
       <div className="fg-a11y__controls">
-        <Button size="sm" onClick={rerun} disabled={!audit || running}>
+        <Button size="sm" onClick={rerun} disabled={!audit} loading={running}>
           {running ? 'Checking…' : 'Re-check'}
         </Button>
       </div>

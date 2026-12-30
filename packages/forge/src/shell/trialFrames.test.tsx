@@ -219,10 +219,33 @@ describe('A11yPanel', () => {
 
     answers[0]!();
     await flush();
-    expect(screen.getByRole('button', { name: 'Checking…' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Checking…' })).toHaveAttribute('aria-busy', 'true');
     answers[1]!();
     await flush();
     expect(screen.getByRole('button', { name: 'Re-check' })).toHaveProperty('disabled', false);
+  });
+
+  it('keeps Re-check focusable and ignores repeat activation during an audit', async () => {
+    const frames = createTrialFrames();
+    let finish: (() => void) | undefined;
+    const audit = vi.fn(() => new Promise<{ ok: true; report: A11yReport }>((resolve) => {
+      finish = () => resolve({ ok: true, report });
+    }));
+    frames.connect('t1', { send: vi.fn(), audit });
+    panel(frames);
+    finish?.();
+    await flush();
+
+    const button = screen.getByRole('button', { name: 'Re-check' });
+    button.focus();
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(audit).toHaveBeenCalledTimes(2);
+    finish?.();
+    await flush();
+    expect(button).toHaveFocus();
   });
 
   it('keeps each trial\'s audit to itself when the trial it reads changes', async () => {
