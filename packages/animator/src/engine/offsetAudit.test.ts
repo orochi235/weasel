@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createTarget, type TargetAxes } from '../target';
+import { createTarget, stateOf, type TargetAxes } from '../target';
 import { clocked } from '../pbt.fixture';
 import { scaleOffsetBy, scaleVelocityBy } from './offsetMath';
 
@@ -112,4 +112,25 @@ it.each([false, true])('plays a steer accepted on the reverse endpoint (target: 
   expect(h.animator.isActive()).toBe(true);
   h.at(3000);
   expect(h.animator.isActive()).toBe(false);
+});
+
+it.each(['spring', 'tween'] as const)('releases a failed %s after destination readback throws', (kind) => {
+  const h = clocked();
+  let value = 0;
+  const target = createTarget({
+    get: () => { if (value === 10) throw new Error('readback'); return value; },
+    set: (v: number) => { value = v; },
+  });
+  expect(() => h.animator[kind]({ target, to: 10, ms: 100 })).toThrow('readback');
+  expect(value).toBe(0);
+  expect(() => clocked().animator.tween({ target, to: 20, ms: 100 })).not.toThrow();
+});
+
+it('rolls back a tween when its initial easing sample throws', () => {
+  const h = clocked();
+  const target = box(0);
+  expect(() => h.animator.tween({ target, from: 5, to: 10, ms: 100, easing: () => { throw new Error('ease'); } })).toThrow('ease');
+  expect(target.read()).toBe(0);
+  expect(stateOf(target).behind).toHaveLength(0);
+  expect(() => clocked().animator.tween({ target, to: 20, ms: 100 })).not.toThrow();
 });

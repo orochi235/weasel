@@ -1,5 +1,5 @@
 import { allFinite } from './axes';
-import { commitOrLeave, type AnimationContext, type Standing } from './context';
+import type { AnimationContext, Standing } from './context';
 import type { HoldStore } from './holdStore';
 import type { Reader } from './lanes';
 import {
@@ -146,7 +146,7 @@ export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
 }
 
 /** The committed value's axes as an animation about to commit a destination finds them: with
- *  what `keep` left beside it, which {@link commitOver} replaces. */
+ *  what `keep` left beside it, which a new destination replaces. */
 export const takeUp = <T>(s: TargetState<T>): number[] => standingAxes(s.axes, standingOf(s));
 
 /** Where `s` stands: its committed value's axes, and what waits beside its holds. */
@@ -156,11 +156,44 @@ export const standingOf = <T>(s: TargetState<T>): Standing => ({ committed: s.ax
 export const standingAxes = (axes: TargetAxes<unknown>, at: Standing): number[] =>
   (at.beside ? applyOffset(axes, at.committed, at.beside) : at.committed);
 
-/** Commits `value` on `s`, just attached, in place of what waited beside the committed value;
- *  a setter that throws leaves both as they were found. */
-export function commitOver(ctx: AnimationContext, s: TargetState, value: unknown): void {
-  commitOrLeave(ctx, s, value);
-  if (s.beside) setBeside(s, null);
+/** Owns the attachment until startup has a complete set of voices to register. */
+export function startAttached<T, R>(
+  ctx: AnimationContext, s: TargetState<T>, id: number, to: T | null,
+  start: (before: Standing, dest: number[] | null) => R,
+): R {
+  const previous = s.get();
+  const before = { committed: s.axes.to(previous), beside: s.beside };
+  ctx.targets.attach(s as TargetState);
+  let restoreVoices: (() => void) | undefined;
+  try {
+    if (to !== null) {
+      s.set(to);
+      if (s.beside) setBeside(s as TargetState, null);
+    }
+    const dest = to === null ? null : s.axes.to(s.get());
+    ctx.seedClock();
+    const slot = s.slot;
+    const adjust = s.adjust.slice();
+    const behind = s.behind.length;
+    restoreVoices = () => {
+      for (const b of s.behind.splice(behind)) b.move?.leave();
+      s.slot = slot;
+      s.adjust = adjust;
+    };
+    return start(before, dest);
+  } catch (error) {
+    try {
+      ctx.codec.abandon(id);
+      restoreVoices?.();
+      if (to !== null) {
+        try { s.set(previous); } catch { /* A setter can refuse the rollback. */ }
+        setBeside(s as TargetState, before.beside);
+      }
+    } finally {
+      ctx.targets.detach(s as TargetState);
+    }
+    throw error;
+  }
 }
 
 /** Takes an animation off `s`: `commit` writes where it stopped, and a setter that throws there
