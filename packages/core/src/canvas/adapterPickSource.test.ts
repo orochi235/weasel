@@ -169,7 +169,7 @@ it.each([false, true])('picks a derived path without applying its parent turn ag
     derivePath: () => ({ kind: 'polyline', points: [{ x: 10, y: 0 }, { x: 10, y: 20 }] }),
   };
   const composePose = (parent: Pose & { rotation?: number }, child: Pose) => ({ ...child, rotation: parent.rotation });
-  const source = adapterPickSource({
+  const source = adapterPickSource<Pose & { rotation?: number }>({
     getNode: (id) => id === 'frame' ? {} : edge,
     getPose: (id) => id === 'frame' ? frame : POSE,
     getChildren: (id) => id === null ? ['frame'] : id === 'frame' ? ['edge'] : [],

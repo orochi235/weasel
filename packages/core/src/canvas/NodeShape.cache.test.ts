@@ -261,6 +261,6 @@ it('selects a different custom painter after a resize crosses a pose threshold',
   }, { priority: 'high' });
   const node = makeNode(ELLIPSE, POSE);
   expect(findNodeShape(node, shapes)?.id).toBe('kit:shape');
-  node.pose = { ...POSE, width: 120 };
+  (node as { pose: RectPose }).pose = { ...POSE, width: 120 };
   expect(findNodeShape(node, shapes)?.id).toBe('wide');
 });
