@@ -161,3 +161,34 @@ test('the sorted header uses the active foreground color', () => {
   expect(getComputedStyle(screen.getByRole('columnheader', { name: /^Name/ })).color).toBe('rgb(1, 2, 3)');
   expect(getComputedStyle(screen.getByRole('columnheader', { name: 'Id' })).color).toBe('rgb(4, 5, 6)');
 });
+
+test.each([1, 1.5])('the ghost columns follow table resizes under a host scaled by %s', async (scale) => {
+  const view = (width: number) => (
+    <div data-wzl-portal-host style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+      <div style={{ width }}>
+        <DataGrid rows={ROWS} columns={[{ id: 'id', header: 'Id' }, { id: 'name', header: 'Name' }]} onReorder={() => {}} />
+      </div>
+    </div>
+  );
+  const { container, rerender } = render(view(360));
+  const table = container.querySelector('table')!;
+  const handle = screen.getAllByRole('button', { name: /^Drag to reorder / })[0]!;
+  const at = handle.getBoundingClientRect();
+  const press = { pointerId: 1, button: 0, buttons: 1, clientX: at.left + 4, clientY: at.top + 4 };
+  const move = { ...press, clientY: press.clientY + 18 };
+  fireEvent.pointerDown(handle, press);
+  fireEvent.pointerMove(table, move);
+  const ghost = container.querySelector<HTMLTableElement>('[inert] table')!;
+  expect(ghost).toBeInTheDocument();
+  const widthDifference = () => {
+    const headers = table.tHead!.rows[0]!.cells;
+    return Math.max(...Array.from(ghost.tBodies[0]!.rows[0]!.cells, (cell, i) =>
+      Math.abs(cell.getBoundingClientRect().width - headers.item(i)!.getBoundingClientRect().width),
+    ));
+  };
+  for (const width of [210, 430]) {
+    rerender(view(width));
+    await expect.poll(widthDifference).toBeLessThan(2);
+  }
+  fireEvent.pointerUp(table, { ...move, buttons: 0 });
+});

@@ -445,12 +445,12 @@ it('updates availability on a dependency notice while keeping the default highli
     </DepRegistryProvider>,
   );
   expect(selected()).toHaveTextContent('Redo');
-  expect(screen.getByRole('option', { name: 'Undo' })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('option', { name: /^Undo/ })).toHaveAttribute('aria-disabled', 'true');
   act(() => {
     canUndo = true;
     deps?.changed?.();
   });
-  expect(screen.getByRole('option', { name: 'Undo' })).toHaveAttribute('aria-disabled', 'false');
+  expect(screen.getByRole('option', { name: /^Undo/ })).toHaveAttribute('aria-disabled', 'false');
   expect(selected()).toHaveTextContent('Redo');
   fireEvent.keyDown(search(), { key: 'Enter' });
   await flush();

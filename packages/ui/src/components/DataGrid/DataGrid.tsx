@@ -5,7 +5,7 @@ import { useFieldLocale } from '../../useFieldLocale';
  * inline editing.
  */
 import { useCallback, useId, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefCallback } from 'react';
 import { useReorderDragList } from '../../useReorderDragList';
 import { rowElements } from '../../reorderRows';
 import type { HoldProps } from '../Disabled';
@@ -124,7 +124,6 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const [sort, setSort] = useSort(defaultSort ?? null, columns);
   const [expanded, setExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
-  const [table, setTable] = useState<HTMLTableElement | null>(null);
 
   const locale = useFieldLocale();
   const { groups, shownRows, reorderItems } = useGridRows(rows, columns, sort, locale, groupOf);
@@ -158,11 +157,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const dropGroup = groupHolding(groups, drag.state.draggedIds?.[0]);
   const dropAt = (g: (typeof groups)[number], j: number) =>
     g === dropGroup && drag.state.targetIndex !== null ? dropSide(drag.state.targetIndex - g.start, j, g.rows.length) : undefined;
-  const dragRef = drag.containerProps.ref;
-  const setTableRef = useCallback((el: HTMLTableElement | null) => {
-    dragRef(el);
-    setTable(el);
-  }, [dragRef]);
+  const [table, setTableRef] = useGridDragTable(drag.containerProps.ref);
   const detailEnabled = !!renderDetail;
   const colCount = columns.length + (dragEnabled ? 1 : 0) + (detailEnabled ? 1 : 0);
 
@@ -261,18 +256,26 @@ function useSort<Row>(initial: SortState, columns: readonly DataGridColumn<Row>[
   return [sort, setHeld];
 }
 
+function useGridDragTable(dragRef: RefCallback<HTMLElement>) {
+  const [table, setTable] = useState<HTMLTableElement | null>(null);
+  const ref = useCallback((el: HTMLTableElement | null) => {
+    dragRef(el);
+    setTable(el);
+  }, [dragRef]);
+  return [table, ref] as const;
+}
+
 function useGridRows<Row extends { id: string }>(
   rows: readonly Row[], columns: readonly DataGridColumn<Row>[], sort: SortState,
   locale: ReturnType<typeof useFieldLocale>, groupOf: DataGridProps<Row>['groupOf'],
 ) {
   return useMemo(() => {
     const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
-    let start = 0;
-    const groups = grouped.map((group) => {
-      const located = { ...group, start };
-      start += group.rows.length;
-      return located;
-    });
+    const groups: (typeof grouped[number] & { start: number })[] = [];
+    for (const group of grouped) {
+      const prev = groups.at(-1);
+      groups.push({ ...group, start: prev ? prev.start + prev.rows.length : 0 });
+    }
     return {
       groups,
       shownRows: groups.flatMap((group) => group.rows),

@@ -5,10 +5,12 @@ import { useReorderDragList, type ReorderItem } from './useReorderDragList';
 
 const ROW_H = 32;
 
-function List({ items, onReorder }: { items: ReorderItem[]; onReorder: (ids: string[], at: number) => void }) {
-  const drag = useReorderDragList({ items, selectedIds: [], onReorder });
+function List({ items, onReorder, selectedIds = [] }: {
+  items: ReorderItem[]; onReorder: (ids: string[], at: number) => void; selectedIds?: string[];
+}) {
+  const drag = useReorderDragList({ items, selectedIds, onReorder });
   return (
-    <div data-testid="list" ref={drag.containerProps.ref as RefCallback<HTMLDivElement>}>
+    <div data-testid="list" data-dragged={drag.state.draggedIds?.join()} ref={drag.containerProps.ref as RefCallback<HTMLDivElement>}>
       {items.map((it, i) => <div key={it.id} data-testid={`row-${it.id}`} {...drag.rowProps(it.id, i)} />)}
     </div>
   );
@@ -38,5 +40,29 @@ it('bounds a drop by the locked rows around the dragged row where it stands now,
   stubGeometry(list);
   fireEvent.pointerMove(document, { pointerId: 1, clientX: 100, clientY: 4 });
   fireEvent.pointerUp(document, { pointerId: 1, clientX: 100, clientY: 4 });
+  expect(onReorder).not.toHaveBeenCalled();
+});
+
+
+it.each([{ selectedIds: ['a'] }, { selectedIds: ['a', 'b'] }])('cancels a drag of $selectedIds if an item leaves and returns', ({ selectedIds }) => {
+  const onReorder = vi.fn();
+  const items = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id }));
+  const view = (available: boolean) => <List items={available ? items : items.filter((item) => item.id !== selectedIds.at(-1))}
+    selectedIds={selectedIds} onReorder={onReorder} />;
+  const { getByTestId, rerender } = render(view(true));
+  const list = getByTestId('list');
+  list.setPointerCapture = vi.fn();
+  list.releasePointerCapture = vi.fn();
+  stubGeometry(list);
+  fireEvent.pointerDown(getByTestId('row-a'), { pointerId: 1, button: 0, clientX: 100, clientY: 16 });
+  fireEvent.pointerMove(document, { pointerId: 1, clientX: 100, clientY: 112 });
+  expect(list).toHaveAttribute('data-dragged', selectedIds.join());
+  rerender(view(false));
+  expect(list).not.toHaveAttribute('data-dragged');
+  rerender(view(true));
+  stubGeometry(list);
+  fireEvent.pointerMove(document, { pointerId: 1, clientX: 100, clientY: 120 });
+  expect(list).not.toHaveAttribute('data-dragged');
+  fireEvent.pointerUp(document, { pointerId: 1, clientX: 100, clientY: 120 });
   expect(onReorder).not.toHaveBeenCalled();
 });
