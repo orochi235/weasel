@@ -190,7 +190,9 @@ export function startOffsetPhysics<T>(
   const placed = place(ctx, s as never, id, o.to ?? null, given, (start, move, base, from) => startVoices(
     ctx, s as never, { id, nextId: ctx.nextId, ...constants, threshold: restThreshold, tag: o.cancelKey },
     move, start, carried == null ? new Array<number>(ax.count).fill(0)
-      : o.velocity === undefined ? carried : offsetVelocity(ax, applyOffset(ax, base, move), carried, from),
+      : o.velocity === undefined ? carried : offsetVelocity(ax, applyOffset(ax, base, move), carried, {
+        given: from, shown: applyOffset(ax, base, start),
+      }),
     o.to == null, replaces,
   ));
   dest = placed.dest;

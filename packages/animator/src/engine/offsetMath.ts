@@ -310,14 +310,15 @@ export function velocityOver(
 
 /** A target-space derivative expressed over the fixed base of its offset. */
 export function offsetVelocity(
-  axes: TargetAxes<unknown>, base: readonly number[], velocity: readonly number[], from?: readonly number[],
+  axes: TargetAxes<unknown>, base: readonly number[], velocity: readonly number[],
+  start?: { given: readonly number[]; shown: readonly number[] },
 ): number[] {
   const out = velocity.slice();
   for (const at of rotationBlocks(axes) ?? []) {
     mul(velocity, at, conj(base, at), 0, out, at);
-    if (!from) continue;
+    if (!start) continue;
     let dot = 0;
-    for (let i = at; i < at + 4; i++) dot += from[i]! * base[i]!;
+    for (let i = at; i < at + 4; i++) dot += start.given[i]! * start.shown[i]!;
     if (dot < 0) for (let i = at; i < at + 4; i++) out[i] = -out[i]!;
   }
   return out;
