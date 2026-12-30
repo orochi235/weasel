@@ -112,7 +112,7 @@ export function logicalPaddingOf(side: PhysicalSide, writingMode: string, direct
  */
 export function liftPadding(
   style: CSSProperties | undefined, padding?: Length, writingMode = 'horizontal-tb', direction = 'ltr',
-  override?: CSSProperties, resolveLayer = false,
+  override?: CSSProperties,
 ): CSSProperties {
   const out: Record<string, Length> = {};
   const plain = new Set<PhysicalSide>();
@@ -123,7 +123,7 @@ export function liftPadding(
     for (const key of paddingKeys) Reflect.deleteProperty(out, key);
     paddingKeys.clear();
     plain.clear();
-    const full = resolveLayer && isLayerReset(value) ? {} : paddingStyle(value);
+    const full = isLayerReset(value) ? {} : paddingStyle(value);
     for (const [key, part] of Object.entries(full)) {
       setOwn(out, key, part as Length);
       paddingKeys.add(key);
@@ -147,7 +147,7 @@ export function liftPadding(
   const { block, inline } = axesIn(writingMode, direction);
   const axis = (prop: 'paddingBlock' | 'paddingInline', value: Length | undefined, [from, to]: [PhysicalSide, PhysicalSide]) => {
     if (value === undefined) return;
-    if (resolveLayer && isLayerReset(value)) {
+    if (isLayerReset(value)) {
       reset(from);
       reset(to);
       return;
@@ -165,7 +165,7 @@ export function liftPadding(
   type Longhand = keyof typeof SIDES | 'paddingBlockStart' | 'paddingBlockEnd' | 'paddingInlineStart' | 'paddingInlineEnd';
   const longhand = (prop: Longhand, value: Length | undefined, side: PhysicalSide) => {
     if (value === undefined) return;
-    if (resolveLayer && isLayerReset(value)) {
+    if (isLayerReset(value)) {
       reset(side);
       return;
     }
@@ -181,7 +181,7 @@ export function liftPadding(
       padding: own, paddingBlock, paddingInline, paddingTop, paddingRight, paddingBottom, paddingLeft,
       paddingBlockStart, paddingBlockEnd, paddingInlineStart, paddingInlineEnd, ...rest
     } = source;
-    Object.assign(out, rest);
+    for (const [key, value] of Object.entries(rest)) setOwn(out, key, value);
     applyFull(own);
     axis('paddingBlock', paddingBlock as Length | undefined, block);
     axis('paddingInline', paddingInline as Length | undefined, inline);

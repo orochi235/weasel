@@ -18,11 +18,14 @@
 
 .surface {
   position: relative;
+  box-sizing: border-box;
+  min-block-size: 100%;
   border: var(--_s-border-width) var(--_s-border-style) transparent;
   padding: var(--_s-pad);
 }
 
 .title {
+  font: inherit;
   overflow-wrap: anywhere;
   padding: var(--_s-title-inset, 0);
   margin: 0;
@@ -39,6 +42,7 @@
 }
 
 .head > .title {
+  font: inherit;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;

@@ -41,6 +41,7 @@
 
 /* A control drawn in the heading sits at its far end, as `inline`. */
 .title {
+  font: inherit;
   display: flex;
   flex: 1 1 auto;
   align-items: center;

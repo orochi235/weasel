@@ -29,6 +29,7 @@
 }
 
 .headRow > .title {
+  font: inherit;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -46,6 +47,7 @@
 }
 
 .title {
+  font: inherit;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
