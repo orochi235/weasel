@@ -129,7 +129,7 @@ function landingOffsets(
   return { committed: isZeroOffset(ax, shown) ? null : shown, beside: isZeroOffset(ax, top) ? null : top };
 }
 
-function besideWith(ax: TargetAxes<unknown>, beside: number[] | null, delta: number[]): number[] {
+function besideWith(ax: TargetAxes<unknown>, beside: readonly number[] | null, delta: number[]): number[] {
   return beside ? composeOffsets(ax, delta, beside) : delta;
 }
 
