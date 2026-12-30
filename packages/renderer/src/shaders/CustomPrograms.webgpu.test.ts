@@ -55,7 +55,9 @@ describe('a custom program replaced on WebGPU', () => {
     ] }];
     await r.renderIdsAsync(frame);
     expect(destroyed).not.toHaveBeenCalled();
-    await r.renderIdsAsync(frame, undefined, { drawnPrograms: true });
+    const presentedIds = r.renderIdsAsync(frame, undefined, { drawnPrograms: true });
+    expect(r.programsReady()).toBe(false);
+    await presentedIds;
     expect(destroyed).not.toHaveBeenCalled();
     fake.passCalls.length = 0;
     r.render(frame);

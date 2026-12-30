@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { GLMeshCache, meshGeometryFor } from './GLMeshCache';
 
 type QueuedResources = Parameters<GLMeshCache['_enqueueDeleteForTest']>[0];
@@ -34,7 +33,7 @@ describe('GLMeshCache', () => {
     const gpu = webglDevice(recorder.gl);
     cache = new GLMeshCache(gpu);
     const handle = cache.handleFor(sampleMesh);
-    const program = (location: number) => ({ attribute: () => location }) as ShaderProgram;
+    const program = (location: number) => ({ attribute: () => location });
     expect(meshGeometryFor(gpu, handle, program(0))).toBe(handle.geometry);
     const relocated = meshGeometryFor(gpu, handle, program(2));
     expect(relocated).not.toBe(handle.geometry);

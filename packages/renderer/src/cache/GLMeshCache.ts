@@ -20,7 +20,7 @@ export interface GLMeshHandle {
 
 const positionVariants = new WeakMap<GpuGeometry, Map<number, GpuGeometry>>();
 
-export function meshGeometryFor(gpu: GpuDevice, handle: GLMeshHandle, program: ShaderProgram): GpuGeometry {
+export function meshGeometryFor(gpu: GpuDevice, handle: GLMeshHandle, program: Pick<ShaderProgram, 'attribute'>): GpuGeometry {
   const location = program.attribute('a_position') ?? POSITION_ATTRIBUTE_LOCATION;
   if (location === POSITION_ATTRIBUTE_LOCATION) return handle.geometry;
   let variants = positionVariants.get(handle.geometry);
