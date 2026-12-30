@@ -181,7 +181,7 @@ these functions, so "reset" means the same on every surface.
 |---|---|
 | `usePref(store, path)` | `[value, set]` for one leaf, as `useState` would. |
 | `usePrefGroup(store, path)` | `[values, set]` for a group: its values as one object, and a setter taking a patch. |
-| `usePrefToggle(store, path)` | `{ isSelected, onChange }` for a boolean leaf. |
+| `usePrefToggle(store, path)` | `{ isSelected, onChange }` for a boolean leaf, and `disabled` while the store would refuse the write. |
 | `usePrefsState(store)` | The whole store as state, including `values`. |
 
 Each re-renders its component when what it reads changes, and only then. `Stoat` reads the major-line count as one

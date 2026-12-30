@@ -14,6 +14,8 @@ export interface FormChoice {
   selector?: string;
   option?: string;
   layer?: string;
+  /** Whether the only layer of a store with one is named as any of several is, for its rows to say what it takes no write to. */
+  namesOnly?: boolean;
 }
 
 /** Where a form reads, writes, and resets one leaf. */
@@ -38,7 +40,7 @@ export interface FormPlaces {
   asked: string;
   option: string;
   layers: readonly PrefLayerInfo[];
-  /** The layer the form is on, in a store of several. */
+  /** The layer the form is on, in a store of several or where the choice `namesOnly`. */
   layer: PrefLayerInfo | undefined;
   placeOf(path: string, leaf: PrefLeaf): LeafPlace;
 }
@@ -66,13 +68,13 @@ function selectionOf(selector: string, option: string, selectors: readonly strin
 }
 
 /** Where a form on `choice` reads, writes, and resets the leaves of `store`. A layer left out, or one the store lacks, is the
- *  one a plain write goes to, else the nearest; and none in a store with one. */
+ *  one a plain write goes to, else the nearest; and none in a store with one, unless `choice` says `namesOnly`. */
 export function formPlaces(store: Pick<PrefsStore<PrefGroup>, 'schema' | 'layers' | 'writes'>, choice: FormChoice): FormPlaces {
   const { leaves, options, groups, admitted } = selectorsOf(store.schema);
   const { selector, option: asked = PREF_ELSE } = choice;
   const layers = store.layers();
   const named = (name: string | undefined): PrefLayerInfo | undefined => layers.find((layer) => layer.name === name);
-  const layer = layers.length > 1 ? named(choice.layer) ?? named(store.writes) ?? layers[0] : undefined;
+  const layer = layers.length > 1 || choice.namesOnly ? named(choice.layer) ?? named(store.writes) ?? layers[0] : undefined;
   const isOption = selector === undefined || admitted.has(selector) || !!options.get(selector)?.includes(asked) || !!groups.get(selector)?.includes(asked);
   const option = isOption ? asked : PREF_ELSE;
 

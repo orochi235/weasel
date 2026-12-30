@@ -297,6 +297,7 @@ migrated by itself, from its own version.
 | `blocked(path, read?)` | A `PrefBlock`: why a write would be refused. `undefined` where it would not be. |
 | `lock(paths, { layer })`, `unlock` | Locks leaves or groups against every other layer, for a layer opened with `canLock`. |
 | `setLayer(name, source)` | Gives a layer other storage or values, or none for `undefined`. Writes queued go where they were made for. |
+| `beforeSetLayer(heard)` | Calls `heard` just before `setLayer` changes a layer, while a write still goes where it did. Returns what stops it. |
 
 - **A leaf's `layers`** names the only ones that may hold it.
 - **A write stores only the option it names**, and nothing of `defaultScope`, an auto value, or another layer.
@@ -326,14 +327,14 @@ From `@weasel-js/prefs/react`.
 | `usePref(store, path)` | `[value, set]` for one leaf. `set` takes a value or `(prev) => next`. |
 | `usePrefGroup(store, path)` | `[values, set]` for a group: its values as one object, typed `PrefValuesOf` of the group, and a setter taking a `PrefGroupPatch` that writes each leaf the patch names. An `object` leaf's patch is merged field by field into what it holds; a key naming neither leaf nor group warns. |
 | `usePrefsState(store, options?)` | The whole store as state: `values`, `set`, `unset`, `auto`, `stored`, `reset`, `setAuto`, `scopes`, `setAt`, and `form`, a `PrefsFormBinding` under `PrefsForm`'s prop names: `<PrefsForm {...form} />`. `options` binds the form to one scope or [layer](#layers). |
-| `usePrefToggle(store, path)` | A `PrefToggleBinding`, `{ isSelected, onChange }`, for a boolean leaf, to spread on a `Checkbox` or `Switch`. |
-| `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange }`, for a leaf displaying a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `value: null` means no selection. `onChange(null)` clears a clearable leaf. |
+| `usePrefToggle(store, path)` | A `PrefToggleBinding`, `{ isSelected, onChange, disabled? }`, for a boolean leaf, to spread on a `Checkbox` or `Switch`. |
+| `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange, disabled? }`, for a leaf displaying a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `value: null` means no selection. `onChange(null)` clears a clearable leaf. |
 | `usePrefsStore(schema, options)` | A store open while the component is mounted ([below](#a-store-per-component)). |
 | `KitSettingsFromPrefs` | Hands the store's values under `at` to `KitSettingsProvider`, and with `css` writes them as `--wzl-kit-*` properties. [§12.3](03-kit-settings.md). |
 
 `usePrefToggle` and `usePrefChoice` show the value through the leaf's `encoding` and write through it, and show the
-default where the store reads nothing, so a control is never handed `undefined`. `PrefControlPath<S, V>` is the paths
-of `S` whose leaf shows a `V` in its control, which types their `path`; `PrefPathHolding<S, V>` is those whose leaf
+default where the store reads nothing, so a control is never handed `undefined`. `disabled` is there while the store
+would refuse a write to the leaf ([`blocked`](#layers)). `PrefControlPath<S, V>` is the paths of `S` whose leaf shows a `V` in its control, which types their `path`; `PrefPathHolding<S, V>` is those whose leaf
 stores a `V`. `PrefControlValue<L>` is the value a control over the leaf `L` works in, and `PrefChoiceValue<L>` adds
 `null` where the leaf can hold no selection.
 

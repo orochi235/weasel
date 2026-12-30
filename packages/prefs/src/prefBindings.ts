@@ -65,7 +65,7 @@ function useShown<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<
  *  `disabled` of its own. */
 function useHeld<S extends PrefGroup>(store: PrefsStore<S>, path: PrefPath<S>): { disabled?: true } {
   const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store]);
-  const getSnapshot = () => store.layers().length > 1 && store.blocked(path) !== undefined;
+  const getSnapshot = () => store.blocked(path) !== undefined;
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot) ? { disabled: true } : {};
 }
 

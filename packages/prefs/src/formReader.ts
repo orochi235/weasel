@@ -22,7 +22,7 @@ export interface FormShown {
   rows?: ReadonlyMap<string, PrefScopeRow>;
   /** Beside `rows`: what the answers of `canEditAt` turn on. */
   grounds?: ReadonlyMap<string, unknown>;
-  /** Absent for a store with one layer. */
+  /** Absent for a store with one layer that takes every write. */
   layer?: PrefsFormLayer;
 }
 

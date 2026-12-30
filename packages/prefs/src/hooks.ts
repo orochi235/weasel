@@ -96,8 +96,11 @@ export interface PrefsFormBinding<S extends PrefGroup = PrefGroup> {
   chainOf?: PrefChainOf;
   /** The scope it is bound to, where it is to one. */
   scope?: PrefsFormScope;
-  /** The layer it is bound to, in a store of several. */
+  /** The layer it is bound to, in a store of several, or in one of a single layer that refuses some write. */
   layer?: PrefsFormLayer;
+  /** What its edits are written to: an edit in progress is written before another store, or another source of a layer,
+   *  takes its place. */
+  writesTo: Pick<PrefsStore<S>, 'beforeSetLayer'>;
 }
 
 /** Which scope and which layer the `form` of `usePrefsState` reads and writes. */
@@ -179,23 +182,27 @@ export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>, options
     [store],
   );
   const isAtReset = useCallback((path: string) => store.isAtReset(path), [store]);
-  const isLayered = useMemo(() => store.layers().length > 1, [store]);
+  const isSeveral = useMemo(() => store.layers().length > 1, [store]);
+  // `setLayer` may leave a lone layer taking no writes, and give it storage again.
+  const isRefusing = () => !isSeveral && [...schemaLeaves(store.schema).leaves.keys()].some((path) => store.blocked(path as PrefPath<S>) !== undefined);
+  const namesOnly = useSyncExternalStore(subscribe, isRefusing, isRefusing);
+  const isLayered = isSeveral || namesOnly;
   const { selector, option } = options?.scope ?? {};
-  const layer = isLayered ? options?.layer : undefined;
+  const layer = isSeveral ? options?.layer : undefined;
   const reader = useMemo(
-    () => (selector === undefined && !isLayered ? undefined : createFormReader(store as unknown as PrefsStore<PrefGroup>, { selector, option, layer })),
-    [store, selector, option, layer, isLayered],
+    () => (selector === undefined && !isLayered ? undefined : createFormReader(store as unknown as PrefsStore<PrefGroup>, { selector, option, layer, namesOnly })),
+    [store, selector, option, layer, isLayered, namesOnly],
   );
   const read = reader ?? NO_FORM;
   const shown = useSyncExternalStore<FormShown | undefined>(read.subscribe, read.shown, read.shown);
   const scope = useFormScope(store.schema, options?.scope, shown ?? NOTHING, reader);
   const whole = useMemo<PrefsFormBinding<S>>(
-    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt, chainOf: store.chainOf }),
+    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt, chainOf: store.chainOf, writesTo: store }),
     [store, values, set, auto, setAuto, reset, isAtReset, scopes, setAt],
   );
   const bound = useMemo<PrefsFormBinding<S> | undefined>(() => (reader && shown ? {
     schema: store.schema, values: shown.values, onChange: reader.onChange, auto: shown.auto, onAutoChange: reader.onAutoChange, onReset: reader.onReset,
-    isAtReset: reader.isAtReset, scopes: shown.scopes, onChangeAt: reader.onChangeAt, chainOf: store.chainOf,
+    isAtReset: reader.isAtReset, scopes: shown.scopes, onChangeAt: reader.onChangeAt, chainOf: store.chainOf, writesTo: store,
     ...(scope ? { scope } : {}), ...(shown.layer ? { layer: shown.layer } : {}),
   } : undefined), [store, reader, shown, scope]);
   const form = bound ?? whole;

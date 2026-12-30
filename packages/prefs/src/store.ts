@@ -143,6 +143,9 @@ export interface PrefsStore<S extends PrefGroup> {
    *  the layer as it was. Ignored, with a warning, for a layer the store lacks, a closed store, and one made by
    *  neither `openPrefs`, `openPrefsSync`, nor `usePrefsStore`. */
   setLayer(name: string, source: PrefLayerSource | undefined): void;
+  /** Hear just before `setLayer` changes what a layer has, while a write still goes to the storage it had: when an edit in
+   *  progress is to be written, so that it lands where it was made. Returns what stops it. */
+  beforeSetLayer(heard: () => void): () => void;
   /** Why a write to the leaf in the layer `layer` names, or in the one a write naming none goes to, would be refused.
    *  `undefined` where it would not be, and for a path that is no leaf. */
   blocked(path: PrefPath<S>, read?: { layer?: string }): PrefBlock | undefined;
@@ -325,6 +328,7 @@ export function createPrefsStore<S extends PrefGroup>(
     holding: layered.holding,
     layers: layered.layers,
     setLayer: sources.setLayer,
+    beforeSetLayer: sources.beforeSetLayer,
     blocked: written.blocked,
     lock: locks.lock,
     unlock: locks.unlock,

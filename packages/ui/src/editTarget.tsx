@@ -9,15 +9,23 @@ interface EditTargets {
 
 const TargetsContext = createContext<EditTargets | null>(null);
 
+/** What edits are written to, which says when it is about to write elsewhere: a `PrefsStore`. */
+export interface EditsWrittenTo {
+  /** Calls `heard` while a write still goes where it did. Returns what stops it. */
+  beforeSetLayer: (heard: () => void) => () => void;
+}
+
 /** Props for {@link EditTargetScope}. */
 export interface EditTargetScopeProps {
   /** Names what the fields inside edit. */
   target: string | undefined;
+  /** What the edits are written to, where that may be another one with the same `target`, or have what it writes to replaced. */
+  writesTo?: EditsWrittenTo;
   children?: ReactNode;
 }
 
 /**
- * Tells the fields inside it what they edit. When `target` changes, text still waiting, a draft, and a drag under way in any
+ * Tells the fields inside it what they edit. When `target` or `writesTo` changes, or `writesTo` says it is about to, text still waiting, a draft, and a drag under way in any
  * of them settle first, through the callbacks of the last render, so each lands where it was made; the same elements then
  * show the new target's values. A class, since only `getSnapshotBeforeUpdate` runs between the render that brings the new
  * callbacks and the commit that hands them out.
@@ -28,6 +36,7 @@ export class EditTargetScope extends Component<EditTargetScopeProps> {
 
   private readonly settles = createHolds<() => void>();
   private leave: (() => void) | undefined;
+  private unhear: (() => void) | undefined;
   private readonly targets: EditTargets = {
     add: (settle) => this.settles.hold(settle),
   };
@@ -39,18 +48,26 @@ export class EditTargetScope extends Component<EditTargetScopeProps> {
   override componentDidMount(): void {
     // A form drawn in a field of another settles with that field.
     this.leave = this.context?.add(this.settleAll);
+    this.hear();
   }
 
   override getSnapshotBeforeUpdate(was: EditTargetScopeProps): null {
-    if (was.target !== this.props.target) this.settleAll();
+    if (was.target !== this.props.target || was.writesTo !== this.props.writesTo) this.settleAll();
     return null;
   }
 
-  // React asks for one beside `getSnapshotBeforeUpdate`.
-  override componentDidUpdate(): void {}
+  override componentDidUpdate(was: EditTargetScopeProps): void {
+    if (was.writesTo !== this.props.writesTo) this.hear();
+  }
+
+  private hear(): void {
+    this.unhear?.();
+    this.unhear = this.props.writesTo?.beforeSetLayer(this.settleAll);
+  }
 
   override componentWillUnmount(): void {
     this.leave?.();
+    this.unhear?.();
   }
 
   override render(): ReactNode {

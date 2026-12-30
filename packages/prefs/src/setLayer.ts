@@ -21,6 +21,7 @@ export interface LayerReplacingSource {
 /** A store's `setLayer`, and its promises over whichever layers it has. */
 export interface LayerReplacing extends Pick<StoreCache, 'read' | 'whenRead' | 'flush' | 'close'> {
   setLayer(name: string, source: PrefLayerSource | undefined): void;
+  beforeSetLayer(heard: () => void): () => void;
 }
 
 const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boolean =>
@@ -33,6 +34,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   let isLost = false;
   /** What waits on layers that may be replaced before it is done. */
   const askedAgain = createEmitter();
+  const replacing = createEmitter();
   let replaced = 0;
 
   const leave = ({ cache, stop }: LayerState): void => {
@@ -73,6 +75,7 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
   };
 
   return {
+    beforeSetLayer: (heard) => replacing.subscribe(heard),
     setLayer: (name, source) => {
       const refusal = refusalOf(name);
       if (refusal !== undefined) {
@@ -80,8 +83,15 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
         return;
       }
       const index = opened.layers.findIndex((layer) => layer.name === name);
+      const isKept = (): boolean => {
+        const { source: has, isEmpty } = opened.stored[index]!;
+        return source ? isSameSource(has, source) : isEmpty;
+      };
+      if (isKept()) return;
+      replacing.emit();
+      // Whoever heard may have closed the store, or replaced the layer itself.
+      if (isClosed() || isKept()) return;
       const was = opened.stored[index]!;
-      if (source ? isSameSource(was.source, source) : was.isEmpty) return;
       // Nothing may have been read yet, and what the new source changes is told by comparing with this.
       const before = snapshots.current();
       const next: LayerState = source ? { ...open!(name, source), readOnly: isFixedSource(source), isEmpty: false, source } : emptyLayer();

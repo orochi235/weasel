@@ -27,7 +27,7 @@ import type { PrefPlaceProps } from './useFormNotes';
 import { useNotedRoot } from './useNotedRoot';
 import { useFormPlace } from './useFormPlace';
 import { FormFocus } from './FormFocus';
-import { EditTargetScope } from '../../editTarget';
+import { type EditsWrittenTo, EditTargetScope } from '../../editTarget';
 import { warnUnmatchedRenderers } from './unmatchedRenderers';
 import s from './Prefs.module.css';
 import { holdScope, useDisabled, type HoldProps } from '../Disabled';
@@ -123,6 +123,9 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, PrefPla
    *  where the form keeps its auto state, else `onChange` with its default, after `onAutoChange(path, false)` for
    *  one that is auto now. */
   onReset?: (path: string) => void;
+  /** What `onChange` writes to, a store: text still waiting in a field is written before another is given, and before it
+   *  says a layer of it is given other storage, so it lands where it was typed. `usePrefsState`'s `form` has it. */
+  writesTo?: EditsWrittenTo;
   /** Whether the leaf at `path` already is as a reset leaves it, where the owner holds more than `values` shows: a
    *  store's value under a selection not shown (`store.isAtReset`). Default: the value shown is its default, or it
    *  is auto as it starts. */
@@ -300,7 +303,7 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
   return (
     <PrefsSource source={source}>
-      <EditTargetScope target={place.target}>
+      <EditTargetScope target={place.target} writesTo={props.writesTo}>
         <FormFocus ref={focus} root={selection.ref} keeps={notes !== undefined} target={place.target} leftFrom={leftFrom}>{body}</FormFocus>
       </EditTargetScope>
     </PrefsSource>
