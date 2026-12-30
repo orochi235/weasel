@@ -8,8 +8,10 @@
  * and friends, so a node whose pose is a path, an ellipse or anything else a
  * consumer wired is connectable on the same terms as a rect.
  */
-import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
-import { frameFor, type FrameOptions } from './layoutFrame';
+import type { Vec2 } from '@weasel-js/core/math';
+import { normalToWorld } from '@weasel-js/core';
+import { transformPoint, type Affine } from '@weasel-js/geom';
+import { frameFor, paintedFrameOf, type FrameOptions } from './layoutFrame';
 import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
 import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
@@ -137,6 +139,12 @@ export function facing<P extends PlacedPort>(ports: readonly P[], toward: Vec2):
   return best;
 }
 
+function paintedNormal(map: Affine, normal: Vec2): Vec2 | null {
+  const n = normalToWorld({ identity: false, toWorld: map, toLocal: null }, normal);
+  const length = Math.hypot(n.x, n.y);
+  return length === 0 ? null : { x: n.x / length || 0, y: n.y / length || 0 };
+}
+
 /** A node's port specs, and how to put one at an anchor in world coordinates. */
 function placerOf<TPose>(
   node: DiagramNodeLike,
@@ -147,9 +155,7 @@ function placerOf<TPose>(
   if (trait === null) return null;
   const frame = frameFor(opts);
   const bounds = frame.box(pose);
-  const rotation = frame.rotation?.(pose) ?? 0;
-  const cx = bounds.x + bounds.width / 2;
-  const cy = bounds.y + bounds.height / 2;
+  const map = paintedFrameOf(frame, pose);
   // A port is anchored in the bounds so it survives a resize, but it has to
   // *sit* on the shape: a parallelogram's west anchor is in the gap beside its
   // leaning edge, and an edge ending there ends in empty space. Flattened once
@@ -177,15 +183,15 @@ function placerOf<TPose>(
   const place = (spec: PortSpec, at: PortAnchor, given: Vec2 | null | undefined): Port => {
     const flat = spec.row !== undefined && at === spec.at ? castAcross(at) : castOut(at);
     const normal = given === undefined ? normalOf(at) : given;
-    if (rotation === 0) {
+    if (map === null) {
       return { id: spec.id, nodeId: node.id, point: flat, normal, ...extrasOf(spec) };
     }
+    const [x, y] = transformPoint(map, flat.x, flat.y);
     return {
       id: spec.id,
       nodeId: node.id,
-      point: rotatePoint(flat.x, flat.y, cx, cy, rotation),
-      // A direction rotates about the origin, not about the node's center.
-      normal: normal === null ? null : rotatePoint(normal.x, normal.y, 0, 0, rotation),
+      point: { x, y },
+      normal: normal === null ? null : paintedNormal(map, normal),
       ...extrasOf(spec),
     };
   };

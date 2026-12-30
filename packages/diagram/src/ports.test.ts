@@ -206,3 +206,10 @@ it.each([1, 1e6])('ranks port alignment before distance at scale %s', (scale) =>
   const tied = { ...close, normal: aligned.normal };
   expect(facing([aligned, tied], { x: 0, y: 0 })).toBe(tied);
 });
+
+it('puts a mirrored port on the painted side and faces it outward', () => {
+  const pose = { ...POSE, transform: [-1, 0, 0, 1] as const };
+  expect(portOf(node({ diagram: {} }), pose, 'e')).toMatchObject({
+    point: { x: 0, y: 20 }, normal: { x: -1, y: 0 },
+  });
+});
