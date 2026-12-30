@@ -1,7 +1,7 @@
 import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeInsets,
+  alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
   strokePolylines, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
@@ -263,16 +263,35 @@ export function strokedPoseBox(
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-/**
- * The whole ribbon and any round or square cap that a trim could open,
- * with marker heads measured at the untrimmed and authored trim positions.
- */
+/** The envelope of the heads a trim can slide along the outline. A mid head stays at its own anchor. */
+function endMarkerEnvelope(path: Path, stroke: Stroke, scale: number, screen?: ScreenMap): Bounds | null {
+  const width = stroke.width ?? 1;
+  if (!widthHasInk(typeof width === 'object' ? width.px : width)) return null;
+  const visible = (ref: Stroke['markerEnd']) => {
+    const entry = markerOf(ref);
+    if (entry === undefined) return undefined;
+    const { fill, outline } = paintedMarkerParts(entry, stroke);
+    return fill || outline ? ref : undefined;
+  };
+  const markerStart = visible(stroke.markerStart);
+  const markerEnd = visible(stroke.markerEnd);
+  if (markerStart === undefined && markerEnd === undefined) return null;
+  const [a, b, c, d] = screen ?? [scale, 0, 0, scale];
+  const metric = strokeMetricOf(a, b, c, d);
+  const { world, px } = markerReach({ ...stroke, markerStart, markerMid: undefined, markerEnd }, metric.scale);
+  const det = Math.abs(a * d - b * c);
+  const padX = world + (det > 0 ? px * Math.hypot(c, d) / det : 0);
+  const padY = world + (det > 0 ? px * Math.hypot(a, b) / det : 0);
+  const box = boundsOfPath(path);
+  return { x: box.x - padX, y: box.y - padY, width: box.width + padX * 2, height: box.height + padY * 2 };
+}
+
+/** The whole ribbon and the envelope of the caps and heads a trim can move along it. */
 function drawnStrokeBounds(path: Path, stroke: Stroke, scale: number, screen: ScreenMap | undefined): Bounds | null {
   const { trim: _trim, ...whole } = stroke;
   const wholeBox = strokedBounds(path, whole, scale, screen);
-  const hasMarker = stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined;
-  const trimmedBox = stroke.trim !== undefined && hasMarker ? strokedBounds(path, stroke, scale, screen) : null;
-  const box = wholeBox && trimmedBox ? union(wholeBox, trimmedBox) : wholeBox ?? trimmedBox;
+  const headBox = endMarkerEnvelope(path, stroke, scale, screen);
+  const box = wholeBox && headBox ? union(wholeBox, headBox) : wholeBox ?? headBox;
   const capped = stroke.cap === 'round' || stroke.cap === 'square';
   if (box === null || !capped || stroke.paint == null || stroke.align === 'inner') return box;
   return union(box, capReach(path, stroke, { scale, ...(screen ? { screen } : {}) }));

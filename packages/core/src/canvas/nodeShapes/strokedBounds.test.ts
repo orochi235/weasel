@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, ellipsePath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
-import { poseOutlineDrawnBounds, strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
+import { poseOutlineDrawnBounds, strokedBounds, strokedPathBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const PAINT = { color: '#000' };
@@ -74,7 +74,7 @@ describe('strokedPosePathBounds', () => {
     const measured = strokedBounds(moved, stroke, 1)!;
     for (const k of ['x', 'y', 'width', 'height'] as const) expect(carried[k]).toBeCloseTo(measured[k], 4);
     const reshaped = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 50');
-    expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedBounds(reshaped, stroke, 1));
+    expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedPathBounds(reshaped, stroke, 1));
   });
 });
 
@@ -164,4 +164,15 @@ it.each([
   const box = poseOutlineDrawnBounds({}, pose, stroke, { scale: 1, screen }, 'rect', () => path);
   expect(box.x).toBeLessThanOrEqual(ink.x);
   expect(box.y).toBeLessThanOrEqual(ink.y);
+});
+
+it('holds a marker when trim moves it around a bend and past the original box', () => {
+  const path = pathFromD('M0 0 L100 0 L100 100');
+  const stroke = {
+    paint: PAINT, width: 1,
+    markerEnd: { key: 'test-long-head', size: 1, drawing: { d: 'M0 0 L-30 1 L-30 -1 Z' } },
+  };
+  const animated = strokedBounds(path, { ...stroke, trim: { end: 0.05 } }, 1)!;
+  expect(animated.x).toBeCloseTo(-20);
+  expect(strokedPosePathBounds({}, path, stroke, 1)!.x).toBeLessThanOrEqual(animated.x);
 });

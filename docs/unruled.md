@@ -12011,3 +12011,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): A drag ghost keeps the nearest portal host's theme and displays in the top layer,
   as a lite lens does. Where a popover is unavailable or refused, it stays fixed in the host chosen at mount
   (core.interactions.gestures.drags D55 and D56).
+
+## Drawn bounds of animated path markers
+
+- 2026-12-30 (scour fix 2580): Drawn bounds hold the whole reach of start and end markers over any trim position.
+  A stable envelope keeps selection chrome from clipping a moving head as its anchor and tangent follow the path
+  (core.canvas.nodeShapes.painters D28).
