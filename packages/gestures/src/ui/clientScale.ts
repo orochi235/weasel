@@ -116,7 +116,6 @@ export function shownLayoutOf(
 export function clientScaleOf(
   el: ShownElement,
   rect: { width?: number; height?: number } = el.getBoundingClientRect(),
-  transform?: LinearMap,
 ): { x: number; y: number } {
   return shownLayoutOf(el, rect).scale;
 }

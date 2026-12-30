@@ -20,11 +20,12 @@ export function dragPointOf(
   view: View = IDENTITY,
 ): DragGesturePoint | null {
   const { clientX, clientY } = event;
-  if (!isElement(element)) {
+  const surface = element as ShownElement & Partial<EventTarget>;
+  if (!isElement(surface as EventTarget)) {
     const world = clientToWorld(clientX, clientY, contentBoxOf(element), view);
     return world && { clientX, clientY, worldX: world[0], worldY: world[1] };
   }
-  const map = elementMapOf(element);
+  const map = elementMapOf(surface as Element);
   if (map === null) return null;
   const [a, b, c, d] = map.m;
   const dx = clientX - map.left;
