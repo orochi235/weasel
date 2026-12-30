@@ -13,7 +13,7 @@ import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
-import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, markColorWrites, ownerTextColor, themeBaselineOf, themeLine, themeWritesGiven, type ThemedScene, type ThemedNode } from './themeWrites';
+import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, markColorWrites, markField, ownerTextColor, themeBaselineOf, themeLine, themeWritesGiven, type ThemedScene, type ThemedNode } from './themeWrites';
 import { diagramThemeErrors } from './themeFile';
 import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
@@ -187,9 +187,15 @@ const painted = (paint: Paint | undefined, color: string): Paint => ({ ...paint,
 const strokeIn = ({ width, dash }: ReturnType<typeof themeLine>, color: string): Paint =>
   ({ paint: { color }, width, ...(dash ? { dash: [...dash] } : {}) });
 
-/** The text nodes a shape's or connector's `text` color reaches: a shape's rows, a connector's labels. */
+/** The text nodes a shape's or connector's `text` color reaches: a shape's rows, a connector's labels.
+ *  A shape's text marks are its children too, and are left to {@link markColorWrites}. */
 function textNodesOf(scene: AnyScene, id: string, kind: DiagramStyleState['kind']): string[] {
-  if (kind === 'shape') return scene.childrenOf(id as never).filter((c) => typeof (scene.get(c)?.data as Data)?.text === 'string');
+  if (kind === 'shape') {
+    return scene.childrenOf(id as never).filter((c) => {
+      const data = scene.get(c)?.data as Data | null | undefined;
+      return typeof data?.text === 'string' && markField({ id: c }, data, id) === undefined;
+    });
+  }
   return scene.renderOrderNodes().filter((n) => {
     const deps = n.dependsOn;
     return Array.isArray(deps) && deps.length === 1 && deps[0] === id && diagramLabelOf(n) !== null;
