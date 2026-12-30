@@ -10,7 +10,7 @@
 import type { GradStop } from '@weasel-js/paint';
 import { DEG_TO_RAD, mat3, trimNumber, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture } from '../paintKinds';
-import { parseColor, placedStops, rampBlend, rgbaToHex, sampleColorRamp } from '@weasel-js/paint';
+import { placedStops, rampBlend, rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@weasel-js/paint';
 import type { ColorRamp, ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
@@ -19,6 +19,7 @@ import { isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './sur
 import { MESH_FRAG_SRC, MESH_PROGRAM_ID, MESH_VERT_SRC } from './meshShader';
 import { MESH_WGSL } from '../gpu/webgpu/wgsl/meshPaint';
 import { escapeAttr } from '@weasel-js/registry';
+import { meshRampEdgeColor } from './meshRampEdge';
 
 export type { MeshPatch, MeshPoint } from './surface';
 
@@ -75,7 +76,9 @@ function asFill(mesh: MeshGradientPaint): Paint {
  * differ enough to read as a mesh rather than as a flat fill.
  */
 function shifted(color: string, dL: number, cScale: number, dHueDeg: number): string {
-  const [r, g, b, a] = parseColor(color);
+  const rgba = tryParseColor(color);
+  if (!rgba) return color;
+  const [r, g, b, a] = rgba;
   const [L, A, B] = srgbFloatToOklab(r, g, b);
   const [, C, h] = oklabToOklch(L, A, B);
   const [nL, nA, nB] = oklchToOklab(
@@ -155,12 +158,12 @@ export function meshFromStops(ramp: ColorRamp): MeshGradientPaint {
     .filter((s) => s.offset >= 0 && s.offset <= 1)
     .map((s) => ({ offset: s.offset, color: s.color }));
   if (!(inside[0]?.offset === 0)) {
-    const color = sorted[0].offset < 0 ? sampleColorRamp(ramp, 0) : sorted[0].color;
+    const color = sorted[0].offset < 0 ? meshRampEdgeColor(ramp, sorted, 0) : sorted[0].color;
     inside.unshift({ offset: 0, color });
   }
   if (!(inside[inside.length - 1].offset === 1)) {
     const last = sorted[sorted.length - 1];
-    const color = last.offset > 1 ? sampleColorRamp(ramp, 1) : last.color;
+    const color = last.offset > 1 ? meshRampEdgeColor(ramp, sorted, 1) : last.color;
     inside.push({ offset: 1, color });
   }
   const patches: MeshPatch[] = [];

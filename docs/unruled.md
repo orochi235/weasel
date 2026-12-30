@@ -12128,3 +12128,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (scour fix 2588): Clamped bitmap pieces expose the sampled quad coordinates and flip flags. Callers with placement
   metadata combine those coordinates with their own placement.
+
+## Unresolved colors in mesh conversion
+
+- 2026-12-30 (scour fix 2588): A seeded mesh carries an unresolved CSS color at all four corners. A clipped ramp
+  reads only the stops bracketing an edge and carries the nearer stop’s token when that blend cannot be read.

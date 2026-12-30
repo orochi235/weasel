@@ -1,10 +1,24 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
-import { isMeshGradientPaint, meshFromStops, meshStops, type MeshGradientPaint } from './meshPaint';
+import { isMeshGradientPaint, meshFromStops, meshStops, seedMeshPatch, type MeshGradientPaint } from './meshPaint';
 import { meshBounds } from './bake';
 import { patchPoints } from './surface';
 import { sampleColorRamp, type ColorRamp, type Paint } from '@weasel-js/paint';
 
 describe('meshFromStops', () => {
+  it('preserves an unresolved CSS color when seeding a mesh', () => {
+    expect(seedMeshPatch('var(--accent)').patches[0].colors).toEqual(Array(4).fill('var(--accent)'));
+  });
+
+  it('uses the nearest color token when a straddling stop cannot be resolved', () => {
+    const stops = [{ offset: -0.2, color: 'var(--accent)' }, { offset: 0.8, color: 'blue' }];
+    expect(meshFromStops({ stops }).patches[0].colors[0]).toBe('var(--accent)');
+  });
+
+  it('ignores unresolved stops outside the span sampled at the mesh edge', () => {
+    const stops = [{ offset: -2, color: 'var(--accent)' }, { offset: -1, color: 'red' }, { offset: 1, color: 'blue' }];
+    expect(meshFromStops({ stops }).patches[0].colors[0]).toBe(sampleColorRamp({ stops: stops.slice(1) }, 0));
+  });
+
   it('pads the span before the first stop and after the last in the end colors', () => {
     const mesh = meshFromStops({ stops: [{ offset: 0.2, color: '#ff0000' }, { offset: 0.8, color: '#0000ff' }] });
     expect(meshBounds(mesh.patches)).toEqual({ x: 0, y: 0, width: 1, height: 1 });
