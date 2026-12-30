@@ -38,6 +38,7 @@ export function createHeldKeys() {
   const down = new Map<string, string>();
   const codeSet = new Set<string>();
   const presses = new Set<string>();
+  const applied = new WeakSet<KeyboardEvent>();
   const mods: ModifierState = { shift: false, ctrl: false, alt: false, meta: false };
   let held: ModifierState = { ...mods };
 
@@ -97,6 +98,8 @@ export function createHeldKeys() {
     },
     press(e: KeyboardEvent, apple: boolean, raise: boolean): boolean {
       let changed = reconcile(e, apple, raise);
+      if (applied.has(e)) return changed;
+      applied.add(e);
       const id = idOf(e);
       if (!down.has(id)) {
         down.set(id, fold(e.key));
@@ -112,6 +115,8 @@ export function createHeldKeys() {
     },
     lift(e: KeyboardEvent, apple: boolean, raise: boolean): boolean {
       const changed = reconcile(e, apple, raise);
+      if (applied.has(e)) return changed;
+      applied.add(e);
       const id = idOf(e);
       return (e.code || down.has(id) ? remove(id) : removeCodeless(e.keyCode)) || changed;
     },

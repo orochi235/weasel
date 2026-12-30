@@ -25,6 +25,16 @@ function fire(
 }
 
 describe('createKeyState', () => {
+  it('takes a press only once across overlapping attachments', () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    const keys = attached();
+    detachers.push(keys.attach(target));
+    let taken = 0;
+    keys.subscribe(() => { if (keys.take('Space')) taken += 1; });
+    fire('keydown', 'Space', { key: ' ' }, target);
+    expect(taken).toBe(1);
+  });
+
   it('reconciles a missed release of a code-less modifier', () => {
     const keys = attached();
     fire('keydown', '', { key: 'Shift', shiftKey: true });
