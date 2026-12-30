@@ -161,3 +161,23 @@ it('drops an omitted layer between queries while still walking its children', ()
   layers = layers.slice(0, 1);
   expect(hits()).toEqual(['mark', 'child']);
 });
+
+it.each([false, true])('picks a derived path without applying its parent turn again (world reads: %s)', (answersWorld) => {
+  const frame = { ...POSE, rotation: Math.PI / 2 };
+  const edge = {
+    dependsOn: ['frame'],
+    derivePath: () => ({ kind: 'polyline', points: [{ x: 10, y: 0 }, { x: 10, y: 20 }] }),
+  };
+  const composePose = (parent: Pose & { rotation?: number }, child: Pose) => ({ ...child, rotation: parent.rotation });
+  const source = adapterPickSource({
+    getNode: (id) => id === 'frame' ? {} : edge,
+    getPose: (id) => id === 'frame' ? frame : POSE,
+    getChildren: (id) => id === null ? ['frame'] : id === 'frame' ? ['edge'] : [],
+    composePose,
+    ...(answersWorld ? { getWorldPose: () => frame } : {}),
+  });
+  const [, candidate] = source.order();
+  expect(source.derivedPathOf?.(candidate!)).not.toBeNull();
+  expect(candidate!.pose.rotation).toBe(Math.PI / 2);
+  expect(source.poseOf(candidate!).rotation).toBeUndefined();
+});

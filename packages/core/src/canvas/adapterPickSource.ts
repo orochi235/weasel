@@ -2,6 +2,7 @@ import { createPart } from '@weasel-js/registry';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, drawnParts } from 'core/scene/drawnParts';
 import { isPageStructure } from 'core/scene/nodeGates';
 import { definesFrame } from 'core/scene/effectivePose';
+import { derivedFramePose } from './derivedPath';
 import { adapterDerivedPathOf } from './adapterDerivedPath';
 import { composedReads, type ComposingAdapter } from './adapterWorldPose';
 import type { AdapterPickGates, PickCandidate, PickSource } from './pickWalk';
@@ -139,7 +140,11 @@ export function adapterPickSource<TPose>(
       : {}),
     ...(gates.layerRanks ? { layerRanks: gates.layerRanks } : {}),
     ...(gates.planeOf ? { planeOf: gates.planeOf } : {}),
-    poseOf: (node) => worldPose(node.id),
+    poseOf(node) {
+      const painted = worldPose(node.id);
+      return adapter.composePose !== undefined && (node as { dependsOn?: unknown }).dependsOn !== undefined
+        && derived(node.id) !== null ? derivedFramePose(painted, adapter.getPose(node.id)) : painted;
+    },
     isLocked: (node) => locked.has(node.id),
     derivedPathOf: (node: PickCandidate<TPose>) => derived(node.id),
     parentsOf(node) {
