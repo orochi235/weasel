@@ -1,11 +1,11 @@
 # core.core.scene_1: saturation
 
-Repeated blind reviews of the area `core.core.scene_1` (27 files, 2209 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.scene_1` (32 files, 2209 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next defect would cost about $0.36, over the limit of $0.34 (4× the $0.08 going rate). The next defect should cost about $0.36. `skulkr scour report core.core.scene_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.45. `skulkr ledger report core.core.scene_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,6 +31,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | codex  |        3 |   0 |       31 |   5 |  12 |       32.0 |    1.0 |     4.1% | $0.42 |    $0.25 |     1.7 |
 |  15 | codex  |        4 |   1 |       32 |   6 |   9 |       33.9 |    1.9 |     5.4% | $0.42 |    $0.26 |     1.7 |
 |  16 | codex  |        5 |   2 |       34 |   8 |   9 |       37.3 |    3.3 |     7.2% | $0.50 |    $0.26 |     2.3 |
+|  17 | codex  |        6 |   6 |       40 |  14 |   9 |       50.2 |   10.2 |    12.6% | $0.65 |    $0.23 |     3.5 |
+|  18 | codex  |        8 |   4 |       44 |  14 |  13 |       51.1 |    7.1 |    11.4% | $0.61 |    $0.23 |     3.8 |
+|  19 | codex  |        9 |   2 |       46 |  13 |  12 |       52.7 |    6.7 |     9.8% | $0.71 |    $0.23 |     5.2 |
+|  20 | codex  |        9 |   2 |       48 |  14 |  11 |       56.5 |    8.5 |    10.0% | $0.64 |    $0.24 |     3.3 |
+|  21 | codex  |       10 |   0 |       48 |  11 |  12 |       52.8 |    4.8 |     7.1% | $0.66 |    $0.25 |     3.8 |
 
 ## Estimates
 
@@ -39,9 +44,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         4 |        7 |       11.5 |    4.5 |    20.5% |       – |
-| all sources    | Chao2     |        17 |       34 |       16.0 |   37.3 |    52.3% |       – |
-| codex × claude | Chapman   |         – |       34 |       71.3 |   37.3 |        – |       2 |
+| codex          | Chao2     |         5 |       14 |       15.2 |    1.2 |     4.8% |       – |
+| all sources    | Chao2     |        22 |       48 |       21.0 |   56.0 |    53.8% |       – |
+| codex × claude | Chapman   |         – |       48 |      104.0 |   56.0 |        – |       2 |
 
 ## Defects
 
@@ -83,3 +88,17 @@ Each source's column counts the occasions that found the defect.
 | D32 | Custom arrival handlers miss pose edits in containers without declared layouts                                                                                            | packages/core/src/core/scene/arrivalTypes.ts:7 (SceneArrivalHandler)                 |    15 |     1 |      0 | medium   |
 | D33 | Changing an operand group's clip leaves a cached boolean outline stale                                                                                                    | packages/core/src/core/scene/declaredFieldSetters.ts:60 (createDeclaredFieldSetters) |    16 |     1 |      0 | medium   |
 | D34 | A failed untracked move drops a successful arrival from the outer edit                                                                                                    | packages/core/src/core/scene/arrivalWindow.ts:247 (noteDeparture)                    |    16 |     1 |      0 | medium   |
+| D35 | Child versions retain deleted container IDs                                                                                                                               | packages/core/src/core/scene/childrenVersions.ts:117 (catchUp)                       |    17 |     5 |      0 | medium   |
+| D36 | A failed nested batch can erase or replace a resize anchor seen by edit passes                                                                                            | packages/core/src/core/scene/editPass.ts:152 (refill)                                |    17 |     5 |      0 | medium   |
+| D37 | A self-crossing part can cut a hole in the combined derived outline                                                                                                       | packages/core/src/core/scene/derivedParts.ts:98 (windingOf)                          |    17 |     5 |      0 | medium   |
+| D38 | A nested arrival handler sees old poses for containers deferred to the enclosing edit                                                                                     | packages/core/src/core/scene/arrivalWindow.ts:276 (carveOut)                         |    17 |     4 |      0 | low      |
+| D39 | setPageRun accepts a nested group that page lookup cannot find                                                                                                            | packages/core/src/core/scene/declaredFieldSetters.ts:80 (set)                        |    17 |     4 |      0 | medium   |
+| D40 | A painted structural group's own outline disappears when used as a boolean operand                                                                                        | packages/core/src/core/scene/booleanOfChildren.ts:70 (operandOf)                     |    17 |     3 |      0 | medium   |
+| D41 | A child that leaves and returns within a nested edit loses its final arrival order when the nested window merges into the outer one                                       | packages/core/src/core/scene/arrivalWindow.ts:282 (mergeIn)                          |    18 |     2 |      0 | medium   |
+| D42 | Boolean operands turn an already turned path override a second time                                                                                                       | packages/core/src/core/scene/booleanOfChildren.ts:72 (operandOf)                     |    18 |     3 |      0 | medium   |
+| D43 | Deleting a group can leave its own child-list version unchanged                                                                                                           | packages/core/src/core/scene/childrenVersions.ts:112 (catchUp)                       |    18 |     1 |      0 | low      |
+| D44 | Reflow reports a move when an arrival handler returns the unchanged pose                                                                                                  | packages/core/src/core/scene/arrivalWindow.ts:238 (settle)                           |    18 |     4 |      0 | low      |
+| D45 | A group used as a boolean operand loses the visible descendants of a non-consuming mark                                                                                   | packages/core/src/core/scene/booleanOfChildren.ts:72 (operandOf)                     |    19 |     1 |      0 | medium   |
+| D46 | A departure strategy sees two different child lists for the same container                                                                                                | packages/core/src/core/scene/departedPoses.ts:95 (editedSource)                      |    19 |     1 |      0 | medium   |
+| D47 | A group used as a boolean operand omits the copies of its visible children from the boolean result                                                                        | packages/core/src/core/scene/booleanOfChildren.ts:73 (operandOf)                     |    20 |     2 |      0 | medium   |
+| D48 | Departure preview chooses the measurement frame from the pre-edit parent                                                                                                  | packages/core/src/core/scene/departedPoses.ts:61 (departureFrame)                    |    20 |     2 |      0 | medium   |

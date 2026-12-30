@@ -2,6 +2,8 @@
  "area": "core.core.scene.nodes",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/core/src/core/scene/layerStack.ts",
+  "packages/core/src/core/scene/layerTypes.ts",
   "packages/core/src/core/scene/layoutPass.ts",
   "packages/core/src/core/scene/layoutTypes.ts",
   "packages/core/src/core/scene/layoutWriters.ts",
@@ -140,6 +142,66 @@
    "at": "2026-12-24T05:44:10.251Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5632179,
+   "minutes": 2.9137166666666667,
+   "at": "2026-12-28T08:09:12.745Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5821675000000001,
+   "minutes": 3.1208,
+   "at": "2026-12-28T08:12:36.056Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.527024,
+   "minutes": 2.79495,
+   "at": "2026-12-28T08:15:39.010Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5709757,
+   "minutes": 2.9170833333333333,
+   "at": "2026-12-28T08:18:44.842Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6021012,
+   "minutes": 2.9647666666666668,
+   "at": "2026-12-28T08:22:05.166Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -543,6 +605,442 @@
      11
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Untracked deletions retain every retired node ID while history is live, so the set keeps growing",
+   "where": "packages/core/src/core/scene/nodeLineage.ts:162 (unrecorded)",
+   "severity": "low",
+   "scenario": "Record an add, then continue adding fresh IDs as recorded edits and deleting those nodes with scene.untracked. Even with old entries dropped by the history limit and a steady live node count, vacated grows by one ID per deletion. The recorded adds use fresh IDs, so they never clear it.",
+   "size": "design",
+   "cause": "strong tombstones survive history eviction",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "History replay changes an unregistered envelope into a coordinate frame",
+   "where": "packages/core/src/core/scene/nodeFnFields.ts:154 (restoreFn)",
+   "severity": "medium",
+   "scenario": "Under RECT_POSE_COMPOSITION, delete a group at x=100 with an inline derivePose and dependsOn set to 'children'. Its child is stored at x=20 in the frame above the group. Save the deleted state and history to JSON, reload, and undo the deletion. The null registry key drops derivePose, so the child appears at x=120. The missing function should leave the group an envelope, as replay already does for an unavailable named function.",
+   "size": "design",
+   "cause": "null registry key bypasses the envelope stand-in",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Layout growth moves the fallback pose of an envelope the layout omitted from its result",
+   "where": "packages/core/src/core/scene/layoutPass.ts:187 (heldOmitted)",
+   "severity": "medium",
+   "scenario": "A layout grows leftward on arrival and leaves an existing empty envelope child out of its result. That child has dependsOn set to 'children' and a derivePose that returns null when empty, so it displays at its stored fallback pose. The resize never rebases that pose, and the envelope moves left with its parent. An omitted child should keep its world pose.",
+   "size": "function",
+   "cause": "preservation walk skips envelopes' own stored poses",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Nested picking composes poses through envelopes when given the documented adapter shape",
+   "where": "packages/core/src/core/scene/nestedHit.ts:85 (createNestedHitTester)",
+   "severity": "medium",
+   "scenario": "Adapt a scene through getNode, getNodes, getPose and getParent, using composeRectPose. A root envelope has x=100 and a child stored at world x=20. The hit tester composes through the envelope and checks the child at x=120. The renderer skips the envelope's frame and draws the child at x=20. The adapter omits a frame predicate from its declared interface, even though the pose lookup accepts one.",
+   "size": "function",
+   "cause": "scene frame rules are absent from the hit adapter",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Retargeting a container reinterprets its children's stored coordinates",
+   "where": "packages/core/src/core/scene/nodeStore.ts:186 (retarget)",
+   "severity": "medium",
+   "scenario": "With translation composition, a group at x=100 derives its pose from an explicit ID list. Its child has local x=20 and appears at x=120. Switch the group's dependency declaration to 'children'. The group now stops defining a frame, but the child's stored pose remains x=20, so the child jumps to world x=20. Retargeting can change the group's derived geometry, but the children's poses need rebasing across the change of frame.",
+   "fix": [
+    "packages/core/src/core/scene/fieldEdits.ts",
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "design",
+   "cause": "dependency edits change frame membership without migrating stored poses",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Nested content picking intercepts clicks on annotation layers",
+   "where": "packages/core/src/core/scene/nestedHit.ts:157 (hitLeaf)",
+   "severity": "medium",
+   "scenario": "Give the tester a scene's render-ordered nodes and layers. Place a measurement mark on a visible annotation layer above a content mark at the same point. Nested picking returns the measurement mark because the gates only check visibility, locks, and page structure. The layer contract says content picking passes through annotations.",
+   "size": "function",
+   "cause": "the hit scan uses display eligibility for content picks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/nodeGates.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Nested picking returns a group that sits on a hidden layer",
+   "where": "packages/core/src/core/scene/nestedHit.ts:133 (pickable)",
+   "severity": "medium",
+   "scenario": "Put a group on a lower layer and its child on a visible upper layer, then hide the lower layer. The child still paints and is hit, but a plain click resolves to the hidden group. Scene selection drops that id instead of selecting the visible child.",
+   "size": "line",
+   "cause": "ancestor eligibility omits the visibility gate",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Nested picking misses visible strokes on derived paths",
+   "where": "packages/core/src/core/scene/nestedHit.ts:150 (hits)",
+   "severity": "medium",
+   "scenario": "Adapt a scene with a derived connector drawn as a horizontal path with a four-unit stroke. A click one unit off the centerline lands inside the painted stroke but misses the connector because the tester checks only the path’s filled region.",
+   "size": "design",
+   "cause": "fill containment substitutes for the derived shape’s hit test",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Repeated peer undo retains every incarnation of a locally recorded node, so lineage state keeps growing",
+   "where": "packages/core/src/core/scene/nodeLineage.ts:189 (returned)",
+   "severity": "medium",
+   "scenario": "Keep the local add of a node in one scene’s history and replay another scene’s repeated delete and undo of that node. Each replayed delete remembers the current incarnation and each undo links it to a new object. The local add holds the first object, so every incarnation and its fields stay reachable and a later identity check must traverse the entire chain.",
+   "size": "design",
+   "cause": "separate peer replay steps append strong successor links from the last incarnation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A peer deletion of a reused id erases the original node's undo lineage",
+   "where": "packages/core/src/core/scene/nodeLineage.ts:107 (note)",
+   "severity": "medium",
+   "scenario": "Record a local add on a receiver, then replay a peer deleting that node, adding a replacement with the same id and deleting the replacement. Replay the peer undoing all three edits. The replacement’s deletion overwrites the original’s pending restore entry. When the original returns, undoing the receiver’s original add skips it as a different node.",
+   "size": "design",
+   "cause": "pending peer removals share a single entry per id",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Nested picking can select content through an ancestor's clip, where it is clipped away",
+   "where": "packages/core/src/core/scene/nestedHit.ts:163 (hitLeaf)",
+   "severity": "medium",
+   "scenario": "Adapt a scene with a group using clip: 'outline' and a child rectangle that extends beyond it. Clicking the child’s clipped-off portion returns the group or child, masking a visible mark behind it. The normal scene picker checks ancestor clips before accepting the hit.",
+   "size": "design",
+   "cause": "the leaf scan tests the candidate without applying ancestor clips",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Layout arrival reads stale derived poses after departure moves their inputs",
+   "where": "packages/core/src/core/scene/layoutPass.ts:259 (runLayoutPass)",
+   "severity": "medium",
+   "scenario": "In a batch that removes one child and inserts another, let depart reposition a surviving mark that a sibling derives its pose from. An arrive strategy placing the new child beside that derived sibling gets its old pose, so it places the arrival beside the sibling’s old location. The sibling updates when the pose writes commit.",
+   "size": "design",
+   "cause": "direct reads see staged poses, but document derivations still resolve against the unstaged source",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/effectivePose.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Bulk shown-node lookup leaks overrides into document reads",
+   "where": "packages/core/src/core/scene/nodeAsShown.ts:178 (nodesAsShown)",
+   "severity": "low",
+   "scenario": "Pass the result of nodesAsShown(scene.overrides, nodes) to nodesAsShown(documentOf(scene).overrides, shown) during a text draft or visibility preview. The document overrides are empty, so the bulk lookup returns the preview nodes unchanged. The equivalent per-node nodeAsShown call restores the stored data and hidden flag.",
+   "size": "function",
+   "cause": "empty-table fast path bypasses document restoration",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Removing a layer can fail only when wrapped in a batch",
+   "where": "packages/core/src/core/scene/layerStack.ts:187 (removeLayer)",
+   "severity": "medium",
+   "scenario": "A layout arranges a locked surviving child after a sibling on a removable upper layer departs. Calling removeLayer directly succeeds because its batch settles while the lock guard is lifted. Calling it inside scene.batch defers the same layout until the guard is restored, so the outer batch refuses the reflow and rolls back the removal.",
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "temporary lock bypass ends before deferred layer-removal reflow",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Changing a node's layer can leave its old painter cached",
+   "where": "packages/core/src/core/scene/nodeStore.ts:198 (fieldWritten)",
+   "severity": "medium",
+   "scenario": "Register a high-priority painter whose matches callback claims nodes on the draft layer. After rendering, move a node to the final layer with setLayer. The node keeps its pose, data, kind and identity, and fieldWritten only drops pose-keyed slots. findNodeShape keeps serving its pose-free match for the old layer, so the draft painter still renders the node.",
+   "fix": [
+    "packages/core/src/core/scene/nodeMemo.ts",
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "function",
+   "cause": "in-place node edits leave the pose-free painter match valid",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A grandchild flag edit can leave a derivation of its containing group stale",
+   "where": "packages/core/src/core/scene/nodeStore.ts:113 (createDropWalk)",
+   "severity": "medium",
+   "scenario": "A derived mark explicitly depends on an ordinary group and reads dep.children to count its unlocked children. After the first read, scene.setLocked on a child changes the flag in place. The invalidation never reaches the mark because the group does not itself derive from children. The memo's recursive comparison sees unchanged child identity, data, layer and pose, so the count stays stale.",
+   "fix": [
+    "packages/core/src/core/scene/depMemo.ts"
+   ],
+   "size": "function",
+   "cause": "child field changes escape both dependency invalidation and comparison",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Layer metadata exposes mutable parallax values held by the scene and history",
+   "where": "packages/core/src/core/scene/layerTypes.ts:11 (LayerRecordBase)",
+   "severity": "low",
+   "scenario": "Read a layer with parallax from scene.layers and assign its parallax.pan or its anchor.x to adjust the layer. The assignment typechecks even though these scene-owned values are frozen in development. In production it mutates the live layer without a scene edit and can mutate the same value held in a setLayerParallax undo payload.",
+   "fix": [
+    "packages/core/src/core/viewport/parallax.ts"
+   ],
+   "size": "design",
+   "cause": "readonly layer field exposes a writable object and coordinates",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Nested picking tests rotated rectangles against an unrotated box",
+   "where": "packages/core/src/core/scene/nestedHit.ts:153 (hits)",
+   "severity": "medium",
+   "scenario": "With the default descriptor, rotate a rectangle at (0, 0) with width 100 and height 20 by a quarter turn around its center. The tester misses its painted interior at (50, 40) and hits empty space at (10, 10). The world pose retains its rotation, but the rectangle check only uses its original x, y, width and height.",
+   "size": "function",
+   "cause": "hit test ignores the pose's linear transform",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Nested picking misses drawn child copies",
+   "where": "packages/core/src/core/scene/nestedHit.ts:156 (hitLeaf)",
+   "severity": "medium",
+   "scenario": "A group uses copiesFromPose to draw its child again 100 units to the right, as supported by the canvas copy walk. Clicking the center of the copy where no original node overlaps returns null from the nested tester. The node contract says a pick on a copy returns the original child, which the nested tester can then use to form the ancestor chain.",
+   "size": "design",
+   "cause": "leaf scan visits only authored instances",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -566,7 +1064,7 @@
  },
  "lines": 1500,
  "firstArea": "core.core.scene.part2_1",
- "reviewAt": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+ "reviewAt": "7d463aae85d6a8b0b9fd9b3b7652124d604a3e41",
  "fixMoves": [
   {
    "run": 445,
@@ -583,6 +1081,24 @@
    "to": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
    "kept": 0.788,
    "gained": 2
+  },
+  {
+   "after": 11,
+   "from": "0cc5523686d2e64753dfda709aa64ae9c4e0da24",
+   "to": "7d463aae85d6a8b0b9fd9b3b7652124d604a3e41",
+   "kept": 0.938,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "25ba919ba21609d48e23ad677f2ac7a220d15cf4",
+   "to": "0cc5523686d2e64753dfda709aa64ae9c4e0da24",
+   "changed": true
   }
  ]
 }
