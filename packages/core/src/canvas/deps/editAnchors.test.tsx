@@ -324,10 +324,11 @@ describe('useEditAnchorsDepSource', () => {
     const path = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close().build();
     const rotated = new PathBuilder().moveTo(10, 0).lineTo(10, 10).lineTo(0, 0).close().build();
     const colors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1];
-    const scene = createScene<{ vertexColors: number[]; stroke: { vertexWidths: number[] } }, 'main', PolygonPath>({
+    const scene = createScene<{ vertexColors: number[]; stroke: { vertexWidths: number[] }; skin: { joint: number[] } }, 'main', PolygonPath>({
       systemLayers: [{ id: 'main' }],
     });
-    const id = scene.add({ kind: 'mark', layer: 'main', pose: path, data: { vertexColors: colors, stroke: { vertexWidths: [1, 2, 3] } } });
+    const data = { vertexColors: colors, stroke: { vertexWidths: [1, 2, 3] }, skin: { joint: [0.25, 0.5, 0.75] } };
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: path, data });
     const sel = { current: [id], set: () => {} } as unknown as SelectionApi;
     const origins = [0, 1, 2].map((i) => ({ a: i, b: i, t: 0 }));
     const reseated = [origins[1], origins[2], origins[0]];
@@ -354,6 +355,7 @@ describe('useEditAnchorsDepSource', () => {
     expect(second.mock.calls[0][2]).toEqual(reseated);
     expect(preview.data.vertexColors).toEqual([...colors.slice(4), ...colors.slice(0, 4)]);
     expect(preview.data.stroke.vertexWidths).toEqual([2, 3, 1]);
+    expect(preview.data.skin).toEqual({ joint: [0.5, 0.75, 0.25] });
     expect(dep.applyEdit(id, path, 'Rotate', origins, undefined, [0])).toBe(true);
     expect(scene.get(id)?.data).toEqual(preview.data);
     expect([...state.getSelectedAnchors()]).toEqual([2]);
