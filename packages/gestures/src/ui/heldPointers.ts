@@ -122,10 +122,11 @@ export function heldPointers(element: Element): HeldPointers {
   /** The unsubscribe of each of this reader's subscriptions. */
   const mine = new Set<() => void>();
   const subscribe = (unsubscribe: () => void): (() => void) => {
-    mine.add(unsubscribe);
+    const stop = () => unsubscribe();
+    mine.add(stop);
     return () => {
-      unsubscribe();
-      mine.delete(unsubscribe);
+      stop();
+      mine.delete(stop);
     };
   };
   return {
