@@ -29,15 +29,16 @@ export function withInfinity<D extends Display>(display: D, text: InfinityText):
 }
 
 /**
- * What {@link withInfinity} hands back for a `D`: `D` itself where its `infinity` can hold any word or it declares
- * none, and otherwise `D` with `infinity` widened to {@link InfinityText}, since the new word need not be the old
- * one's literal. Mapped key by key rather than through `Omit`, which would lose `kind` to `Display`'s index signature.
+ * Each display variant with its infinity word available as {@link InfinityText}.
+ * Existing keys are mapped directly because `Omit` loses `kind` with an index signature.
  */
-export type WithInfinity<D extends Display> = 'infinity' extends keyof D
-  ? InfinityText extends NonNullable<D['infinity']>
-    ? D
-    : { [K in keyof D]: K extends 'infinity' ? InfinityText : D[K] }
-  : D;
+export type WithInfinity<D extends Display> = D extends Display
+  ? 'infinity' extends keyof D
+    ? InfinityText extends NonNullable<D['infinity']>
+      ? D
+      : { [K in keyof D]: K extends 'infinity' ? InfinityText : D[K] }
+    : D & { readonly infinity: InfinityText }
+  : never;
 
 /** A number that carries its unit, its display, or both. */
 export interface Tagged {

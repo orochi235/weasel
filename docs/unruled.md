@@ -1091,7 +1091,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   including prototype getters. Function-valued and private members are left out,
   so a class instance's result is not typed as the class. Copying the prototype at runtime was the alternative, and
   was refused: `#private` fields would still be missing, and `Tagged` is plain data that survives JSON and
-  `structuredClone`. `withInfinity` likewise widens a literal `infinity` to `InfinityText` (`WithInfinity<D>`).
+  `structuredClone`. `withInfinity` widens a literal `infinity` to `InfinityText` and exposes the added word when
+  the display declared none. `WithInfinity<D>` applies this separately to each union variant.
 ## Audit scour fix 1792 (2026-12-25): HUD list and button
 
 - 2026-12-25 (the ruling's direction, scour fix 1792): a HUD button draws every part its measure lays out; an icon
