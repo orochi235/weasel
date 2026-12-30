@@ -7,7 +7,7 @@ import { useControlSize, type ControlSize } from '../ControlSize';
 import { COLOR_MODES } from '../ColorModeControl/colorModes';
 import { Icon } from '../Icon/Icon';
 import { literal } from '../Tooltip/buttonTooltip';
-import { useLabelledByResolves } from '../../useNativeLabel';
+import { useLabelledByText } from '../../useNativeLabel';
 
 /** One stop in a {@link CycleButton}'s rotation. */
 export interface CycleButtonOption<T extends string = string> {
@@ -53,11 +53,10 @@ function CycleButtonInner<T extends string = string>(
   const resolved = useControlSize(size, 'sm');
   const stateId = useId();
   const buttonRef = useObjectRef(ref);
-  // A label of the caller's own names the button over `aria-label`, so the state it would drop is referenced after it.
-  // Only while one of its ids names something: a list naming nothing leaves `aria-label`'s full name standing, which
-  // an added state reference, always there, would shadow.
   const labelledBy = rest['aria-labelledby'];
-  const labelled = useLabelledByResolves(buttonRef, labelledBy);
+  const selfNamed = !!rest.id && labelledBy?.split(/\s+/).includes(rest.id);
+  const labelText = useLabelledByText(buttonRef, selfNamed ? undefined : labelledBy);
+  const appendState = !!labelText && !!labelledBy;
   const count = options.length;
   const index = options.findIndex((o) => o.value === value);
   useEffect(() => {
@@ -82,18 +81,17 @@ function CycleButtonInner<T extends string = string>(
       iconOnly
       holdsValue
       aria-label={name}
-      aria-labelledby={labelledBy && labelled ? `${labelledBy} ${stateId}` : undefined}
+      aria-labelledby={selfNamed ? labelledBy : appendState ? `${labelledBy} ${stateId}` : undefined}
       tooltip={literal(name, 'name')}
       onClick={composeHandler(onClick, (event) => onChange((event.shiftKey ? previous : next).value))}
     >
       {current?.icon}
     </ValueButton>
   );
-  if (!labelledBy || !labelled) return button;
   return (
     <>
       {button}
-      <span id={stateId} hidden>{`${current ? `${current.label} — ` : ''}click for ${next.label}`}</span>
+      {appendState && <span id={stateId} hidden>{`${current ? `${current.label} — ` : ''}click for ${next.label}`}</span>}
     </>
   );
 }

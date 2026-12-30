@@ -715,11 +715,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   command palette stops using it as identity: its enabled and tag maps, its rows, and its picked row key by
   `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55). The ruling said the
   entry object for the maps; a string lets an equal entry another read of the registry built find its state.
-- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
-  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
-  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
-  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
-  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
+- 2026-12-30 (the ruling's direction, scour fix 2559): `CycleButton` appends its hidden state to a caller's
+  `aria-labelledby` when the references supply text, including directly referenced hidden labels. Empty references
+  leave the full `aria-label` in use. An explicit self-reference already reads that full label, so the caller's list
+  stands on its own (D65, D82).
 
 ## Audit scour fix 1959 (2026-12-26): marker heads as commands
 
