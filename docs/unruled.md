@@ -12189,3 +12189,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2597): extension marks and their pointer targets read geometry
   in the edited path's plane. A camera zoom can move the marks on screen without changing the path lengths
   the extensions measure (`core.domains.paths.snap D25`).
+
+## Click notification coordinates
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): SceneCanvas click observers pick in the receiving view.
+  A hit from a secondary view includes its `viewId` alongside that view's world coordinates
+  (`core.canvas.SceneCanvas.props D21`).
