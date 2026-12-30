@@ -60,7 +60,7 @@ afterEach(() => {
 describe('createTrialFrames', () => {
   it('reports nothing for a trial with no frame', () => {
     const frames = createTrialFrames();
-    expect(frames.get('t1')).toEqual({ send: null, claimHighlight: null, vars: [], audit: null, a11y: null });
+    expect(frames.get('t1')).toEqual({ send: null, vars: [], audit: null, a11y: null });
   });
 
   it('keeps the last audit outcome beside the frame, and drops it on disconnect', () => {

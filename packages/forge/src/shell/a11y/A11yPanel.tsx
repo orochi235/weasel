@@ -9,7 +9,7 @@ import {
 import num from '@weasel-js/theme/numeric.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { A11yFinding, A11yNode, A11yOutcome } from '../../protocol/messages';
-import { useTrialFrame } from '../trialFrames';
+import { highlightClaimFor, useTrialFrame } from '../trialFrames';
 import { plainReason } from './reasons';
 import { compositeKey } from '@weasel-js/registry';
 
@@ -168,7 +168,7 @@ function TrialA11y({ trialId }: { trialId: string }) {
     start(audit);
   }, [audit, start]);
 
-  const claim = frame.claimHighlight;
+  const claim = highlightClaimFor(frame);
   const outcome = frame.a11y;
   // The pointer and focus sources belong to one connection: a replaced one (a reloaded frame under the same trial)
   // starts with neither, so nothing pointed at in the old story is sent to the new.
