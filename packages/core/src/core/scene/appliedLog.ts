@@ -29,6 +29,10 @@ export interface AppliedLogEnv {
   savepoint(): () => void;
 }
 
+export class RestoreAppliedPayload {
+  constructor(readonly payload: unknown) {}
+}
+
 export class RestoreAppliedNodes {
   constructor(readonly restore: () => void) {}
 }
@@ -55,6 +59,8 @@ export interface AppliedLog {
   logApplied(op: OpMemory, reverted: boolean, restore?: unknown): void;
   /** Note an already-applied operation whose inverse owns its outside write. */
   logOutside(op: Op): void;
+  /** A successful registered handler owns its nested adapter writes. Keep their log entries if it throws. */
+  ownedByRegistered<T>(fn: () => T): T;
   /** Remember a replay marker before it changes, so a refused step can restore it. */
   logSkip(op: OpMemory): void;
   /** Whether an `atomically` is open, so a {@link logApplied} would be kept. */
@@ -115,7 +121,8 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
                 continue;
               }
               const { op, reverted, restore } = entry;
-              const payload = restore instanceof RestoreAppliedNodes ? op.payload : restore ?? op.payload;
+              const payload = restore instanceof RestoreAppliedPayload ? restore.payload
+                : restore === undefined || restore instanceof RestoreAppliedNodes ? op.payload : restore;
               const handler = env.registered.get(kind)!;
               op.running(reverted);
               env.touching(kind, payload);
@@ -146,6 +153,20 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
       applied?.push({ op, reverted, restore });
     },
     logOutside(op) { applied?.push({ outside: op }); },
+    ownedByRegistered(fn) {
+      const log = applied;
+      const start = log?.length ?? 0;
+      const result = fn();
+      if (log !== null) {
+        let kept = start;
+        for (let i = start; i < log.length; i++) {
+          const entry = log[i]!;
+          if (!('outside' in entry)) log[kept++] = entry;
+        }
+        log.length = kept;
+      }
+      return result;
+    },
     logSkip(op) { skips?.push({ op, skipped: op.skipped }); },
     open: () => applied !== null,
   };

@@ -6,7 +6,7 @@ import type { Journal } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { createHistory } from 'core/ops/createHistory';
 import type { OpRegistry } from 'core/ops/registry';
-import { createAppliedLog } from './appliedLog';
+import { createAppliedLog, RestoreAppliedPayload } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import type { EditMode } from './editMode';
 import { createEditPasses, type EditPasses } from './editPass';
@@ -152,6 +152,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   const ops = createOpTable({
     driven: mode.open,
+    asRegistered: (run) => recorder.asOwnOp(run),
     replayAlone: (step) => { replay(step); notify(); },
     skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
     // Only a replay is logged: a first apply is recorded by the entry it
@@ -160,7 +161,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     preimage(kind, payload, forward, handler) {
       if (!log.open()) return undefined;
       if (mode.records() && kind !== 'kit:remove') return undefined;
-      return handler.preimage ? handler.preimage(payload, forward) : env.preimage(kind, payload, forward);
+      return handler.preimage ? new RestoreAppliedPayload(handler.preimage(payload, forward)) : env.preimage(kind, payload, forward);
     },
     applied: (op, reverted, restore) => logApplied(op, reverted, restore),
   });
@@ -263,7 +264,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     stackChange: gate.bracket,
     causing: outer.causing,
     replay,
-    joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),
+    joinApplying: (ops, onTarget) => recorder.joins(onTarget) && (recorder.join(ops, undefined), true),
     joinApplied: recorder.joinApplied,
     restoring: (restore) => gate.bracket(() => lineage.adopting(restore)),
     notify,

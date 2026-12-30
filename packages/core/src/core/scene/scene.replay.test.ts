@@ -349,6 +349,22 @@ describe('Scene.replay', () => {
     expect(scene.history.undoDepth()).toBe(1);
   });
 
+  it('takes back a nested external op through its successful registered owner only once', () => {
+    const scene = make();
+    let count = 0;
+    const delta = (change: number): Op => ({
+      apply: () => { count += change; }, invert: () => delta(-change),
+    });
+    scene.registerOp('app:counter', {
+      apply: () => { scene.applyBatch([delta(1)], 'Count', undefined); },
+      revert: () => { scene.applyBatch([delta(-1)], 'Count', undefined); },
+    });
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([{ name: 'app:counter', args: null }, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(count).toBe(0);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+
   it('records a scene subscriber edit after a refused replay', () => {
     const scene = make();
     const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });

@@ -23,6 +23,7 @@ export interface OpTableEnv {
   /** Called after an op built by {@link OpTable.op} has applied, with the
    *  direction it ran in and what {@link preimage} read before it ran. */
   applied(memory: OpMemory, reverted: boolean, restore: unknown): void;
+  asRegistered<T>(run: () => T): T;
   /** Whether an edit of the scene's is running. An op applied outside one
    *  is a replay by a history the scene does not own: a mode journal's undo,
    *  redo or cancel. */
@@ -102,8 +103,12 @@ export function createOpTable(env: OpTableEnv): OpTable {
     const restore = env.preimage(kind, payload, forward, handler);
     memory.running(forward);
     env.touching(kind, payload);
-    if (forward) handler.apply(payload);
-    else handler.revert(payload);
+    if (kind.startsWith('kit:')) {
+      if (forward) handler.apply(payload);
+      else handler.revert(payload);
+    } else {
+      env.asRegistered(() => { if (forward) handler.apply(payload); else handler.revert(payload); });
+    }
     env.touched(kind, payload);
     memory.ran(forward);
     env.applied(memory, !forward, restore);

@@ -38,9 +38,9 @@ export interface SceneHistoryEnv {
    *  journal's lifecycle beneath it. */
   refuseInBatch(verb: string): void;
   /** Apply ops as part of the open `batch`'s entry, where a throw takes them back with it; false, applying none, outside one. */
-  joinApplying(ops: Op[]): boolean;
+  joinApplying(ops: Op[], onTarget?: boolean): boolean;
   /** Put already-applied ops in the open `batch`'s entry; false, taking none, outside one. */
-  joinApplied(ops: readonly Op[]): boolean;
+  joinApplied(ops: readonly Op[], onTarget?: boolean): boolean;
   /** Run an op-driven edit with its arrivals settled into the same batch. */
   runArrivalEdit(ops: Op[], run: (ops: Op[]) => void): void;
   /** Run an edit applying ops, labeled `label` for the pose writes it reports. */

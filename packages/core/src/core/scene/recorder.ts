@@ -65,7 +65,8 @@ export interface Recorder {
   batch<T>(label: string, fn: () => T, options?: SceneBatchOptions): T;
   untracked<T>(fn: () => T): T;
   /** Whether an edit made now belongs to an enclosing edit. */
-  joins(): boolean;
+  joins(onTarget?: boolean): boolean;
+  asOwnOp<T>(fn: () => T): T;
   /** Whether an outermost `batch` is open and collecting its entry, whatever drives the edit made now. */
   collecting(): boolean;
   pendingOps(): readonly Op[];
@@ -76,7 +77,7 @@ export interface Recorder {
   /** Put ops that have already applied in the open `batch`'s entry, where
    *  a throw takes them back with the rest. Answers false, taking none, with no
    *  batch collecting. */
-  joinApplied(ops: readonly Op[]): boolean;
+  joinApplied(ops: readonly Op[], onTarget?: boolean): boolean;
   /** Apply an edit pass's ops as part of the edit running now: joined to the
    *  open `batch`'s entry, or beside the kit ops an engine step records, so
    *  undo takes back one that wrote no scene state. Answers how many changed
@@ -303,7 +304,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
   function asOwnOp<T>(fn: () => T): T {
     runningOp++;
     try {
-      return fn();
+      return log.ownedByRegistered(fn);
     } finally {
       runningOp--;
     }
@@ -331,7 +332,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
       env.historyNotices.enter();
       try {
         if (kind.startsWith('kit:')) pushOwn(env, env.makeOp(kind, payload), label);
-        else log.atomically(() => asOwnOp(() => pushOwn(env, env.makeOp(kind, payload), label)), () => true);
+        else log.atomically(() => pushOwn(env, env.makeOp(kind, payload), label), () => true);
       } finally {
         env.historyNotices.leave();
       }
@@ -352,8 +353,12 @@ export function createRecorder(env: RecorderEnv): Recorder {
     notifier.notify();
   }
 
+  const joins = (onTarget = true): boolean =>
+    mode.open() && !mode.untracked() && (onTarget || !mode.records() || runningOp > 0);
+
   return {
     record,
+    asOwnOp,
     edit: (label, touchesLayout, fn) => (touchesLayout && arrivals.bareLayoutEdit() ? batch(label, fn) : fn()),
     batch: (label, fn, options) => batch(label, fn, options),
     untracked: (fn) => runUntracked(env, fn, (moves) => {
@@ -361,7 +366,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
       slot.held.push(moves);
       return true;
     }),
-    joins: () => mode.open() && !mode.untracked(),
+    joins,
     collecting: () => slot.collecting !== null,
     pendingOps: () => slot.collecting?.ops ?? [],
     join(ops, adapter) {
@@ -371,12 +376,12 @@ export function createRecorder(env: RecorderEnv): Recorder {
       }
       log.atomically(() => applyCapturing(log, ops, adapter, runningOp > 0 ? null : captured), () => false);
     },
-    joinApplied(ops) {
-      if (!mode.open() || mode.untracked()) return false;
+    joinApplied(ops, onTarget) {
+      if (!joins(onTarget)) return false;
       const into = runningOp > 0 ? null : mode.records() ? slot.collecting?.ops : captured;
       for (const op of ops) {
         const own = op.replayMemory instanceof OpMemory;
-        if (!own && runningOp === 0) log.logOutside(op);
+        if (!own) log.logOutside(op);
         if (into) appendAll(into, own ? [op] : asRecorded(op));
       }
       return true;

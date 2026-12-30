@@ -48,13 +48,13 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     applyOps(ops, label) {
       env.refuseUntracked('journal.applyOps');
       env.labeled(label, () => env.runArrivalEdit(ops, (all) => {
-        if (!isTarget() || !env.joinApplying(all)) env.applying(() => raw.applyOps(all.map(env.causing), label));
+        if (!env.joinApplying(all, isTarget())) env.applying(() => raw.applyOps(all.map(env.causing), label));
         notify();
       }));
     },
     recordEntry(ops, label, options) {
       env.refuseUntracked('journal.recordEntry');
-      if (!isTarget() || !env.joinApplied(ops)) env.stackChange(() => raw.recordEntry(ops, label, options));
+      if (!env.joinApplied(ops, isTarget())) env.stackChange(() => raw.recordEntry(ops, label, options));
       notify();
     },
     undo() {
@@ -79,15 +79,20 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     observe: (listener) => env.deliver(listener, (heard) => raw.observe(heard)),
     beginJournal(opts) {
       env.refuseInBatch('journal.beginJournal');
-      const begun = open.driving(() => open.wrap(raw.beginJournal(opts), wrapped));
-      open.changed();
+      const begun = env.stackChange(() => {
+        const child = open.driving(() => open.wrap(raw.beginJournal(opts), wrapped));
+        open.changed();
+        return child;
+      });
       notify();
       return begun;
     },
     resumeJournal(journal) {
       env.refuseInBatch('journal.resumeJournal');
-      open.driving(() => raw.resumeJournal(engineJournal(journal)));
-      open.changed();
+      env.stackChange(() => {
+        open.driving(() => raw.resumeJournal(engineJournal(journal)));
+        open.changed();
+      });
       notify();
     },
     ...(raw.observeJournal && {
@@ -116,8 +121,10 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     // Opening, suspending and resuming move what the scene's `canUndo` answers from, so each notifies.
     suspend() {
       env.refuseInBatch('journal.suspend');
-      open.driving(() => raw.suspend());
-      open.changed();
+      env.stackChange(() => {
+        open.driving(() => raw.suspend());
+        open.changed();
+      });
       notify();
     },
     isActive: () => raw.isActive(),
