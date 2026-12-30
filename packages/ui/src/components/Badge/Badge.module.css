@@ -1,4 +1,5 @@
 .badge {
+  composes: inkOn from "../inkOn.module.css";
   position: relative;
   display: inline-flex;
   align-items: baseline;
@@ -95,9 +96,8 @@
 }
 .badge[data-variant='solid'] {
   --badge-fill: var(--badge-edge);
-  /* White on a dark fill, near-black on a light one, flipping at OKLab L 0.58, where the two inks
-     tie in contrast on a neutral fill, so the label takes whichever ink reads better. */
-  --badge-fg: oklch(from var(--badge-fill) clamp(0.18, (0.58 - l) * 1000, 1) 0 0 / 1);
+  --wzl-ink-ground: var(--badge-fill);
+  --badge-fg: var(--wzl-ink-on);
   font-weight: var(--wzl-font-weight-bold);
 }
 .badge[data-variant='subtle'] {

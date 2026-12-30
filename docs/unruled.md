@@ -11945,3 +11945,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
   state. A row already requested open whose detail has yet to appear keeps that request, without firing
   `onExpandedChange` again (D74).
+
+## Solid badge ink
+
+- 2026-12-30 (the ruling's direction, scour fix 2577): solid badges choose black or white ink with the shared
+  relative-luminance contrast rule. This supersedes the OKLab lightness threshold from scour fix 418.
