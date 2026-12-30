@@ -147,12 +147,14 @@ function floorIdle(
 
 /** Reconsider a known answer when it would improve the raster under today's cap. */
 function missedTarget(
-  { natural, missed }: VectorRaster, target: number, held: ImageBitmap | undefined, grow: boolean,
+  { natural, missed, failed }: VectorRaster, target: number, held: ImageBitmap | undefined, grow: boolean,
 ): number | undefined {
   const answer = missed.get(target);
   if (answer === undefined) return target;
   if (held && !servesBetter(natural, target, answer, held)) return undefined;
-  return grow && answer.scale <= scaleCap(natural) && !missed.has(answer.scale) ? answer.scale : target;
+  return grow && answer.scale <= scaleCap(natural) && !missed.has(answer.scale) && !failed.has(answer.scale)
+    ? answer.scale
+    : target;
 }
 
 export function rasterTarget(

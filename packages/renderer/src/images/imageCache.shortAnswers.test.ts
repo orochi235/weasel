@@ -67,6 +67,19 @@ describe('an SVG re-raster answered at another size', () => {
     expect(asked).toEqual([25]);
   });
 
+  it('retries the original size when a previously observed substitute fails', async () => {
+    const asked = loader({ width: 400, height: 200 }, (size) => {
+      if (size.width === 400) throw new Error('direct size unavailable');
+      return sized(size.width === 800 ? { width: 400, height: 200 } : size);
+    });
+    await drawnAt(400, 200);
+    await drawnAt(800, 400);
+    await drawnAt(100, 50);
+    await drawnAt(800, 400);
+    expect(await drawnAt(800, 400)).toMatchObject({ width: 400, height: 200 });
+    expect(asked).toEqual([800, 100, 400, 800]);
+  });
+
   it('keeps the raster it has over a smaller one, and closes that', async () => {
     const small = sized({ width: 256, height: 256 });
     const asked = loader({ width: 512, height: 512 }, () => small);
