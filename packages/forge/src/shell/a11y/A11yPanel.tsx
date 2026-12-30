@@ -9,7 +9,7 @@ import {
 import num from '@weasel-js/theme/numeric.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { A11yFinding, A11yNode, A11yOutcome } from '../../protocol/messages';
-import { useTrialFrame } from '../trialFrames';
+import { highlightClaimFor, useTrialFrame } from '../trialFrames';
 import { plainReason } from './reasons';
 import { compositeKey } from '@weasel-js/registry';
 
@@ -40,6 +40,12 @@ const NOTHING_POINTED: Pointed = { hover: null, focus: null, latest: 'hover' };
 type Point = (source: 'hover' | 'focus', item: Item | null) => void;
 
 const sameTarget = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((s, i) => s === b[i]);
+
+function sameItem(a: Item | null, b: Item | null): boolean {
+  if (!a || !b) return a === b;
+  return a.group === b.group && a.finding === b.finding &&
+    (a.target && b.target ? sameTarget(a.target, b.target) : a.target === b.target);
+}
 
 /** The nodes `item` names in `outcome`, or null when that report does not list it. */
 function resolveItem(outcome: A11yOutcome | null, item: Item | null): readonly A11yNode[] | null {
@@ -75,7 +81,7 @@ function Finding({ group, finding, point }: { group: Group; finding: A11yFinding
         </a>
         {finding.impact ? <span className="fg-a11y__impact" data-impact={finding.impact}>{finding.impact}</span> : null}
       </p>
-      <ul className="fg-a11y__nodes">
+      <ul className="fg-a11y__nodes" role="list">
         {finding.nodes.map((node) => {
           const reason = plainReason(node.reason);
           const item: Item = { group, finding: finding.id, target: node.target };
@@ -115,7 +121,7 @@ function Findings({ title, group, findings, point }: { title: string; group: Gro
       <h3 className={`fg-a11y__group-title ${num.numeric}`}>
         {title} ({findings.length})
       </h3>
-      <ul className="fg-a11y__findings">
+      <ul className="fg-a11y__findings" role="list">
         {findings.map((finding) => (
           <Finding key={finding.id} group={group} finding={finding} point={point} />
         ))}
@@ -131,6 +137,16 @@ function Findings({ title, group, findings, point }: { title: string; group: Gro
 export function A11yPanel() {
   const trialId = useTrialId();
   return <TrialA11y key={trialId} trialId={trialId} />;
+}
+
+function AuditStatus({ connected, outcome, running }: { connected: boolean; outcome: A11yOutcome | null; running: boolean }) {
+  const report = outcome?.ok ? outcome.report : null;
+  const tally = report ? `${report.violations.length} violations · ${report.incomplete.length} to review · ${report.passes} passes` : null;
+  return (
+    <p className={tally && !running ? `fg-a11y__tally ${num.numeric}` : 'fg-a11y__note'} role="status">
+      {!connected ? 'No frame is connected.' : running ? 'Running axe…' : outcome ? tally : 'Not checked yet.'}
+    </p>
+  );
 }
 
 function TrialA11y({ trialId }: { trialId: string }) {
@@ -152,12 +168,12 @@ function TrialA11y({ trialId }: { trialId: string }) {
     start(audit);
   }, [audit, start]);
 
-  const send = frame.send;
+  const claim = highlightClaimFor(frame);
   const outcome = frame.a11y;
   // The pointer and focus sources belong to one connection: a replaced one (a reloaded frame under the same trial)
   // starts with neither, so nothing pointed at in the old story is sent to the new.
-  const [pointedState, setPointedState] = useState<{ send: typeof send; pointed: Pointed }>({ send, pointed: NOTHING_POINTED });
-  let pointed = pointedState.send === send ? pointedState.pointed : NOTHING_POINTED;
+  const [pointedState, setPointedState] = useState<{ claim: typeof claim; pointed: Pointed }>({ claim, pointed: NOTHING_POINTED });
+  let pointed = pointedState.claim === claim ? pointedState.pointed : NOTHING_POINTED;
   // An item the current report no longer lists is dropped from its source, so a later report listing it again does
   // not light it up under a pointer that never came back.
   const hoverGone = pointed.hover !== null && resolveItem(outcome, pointed.hover) === null;
@@ -165,19 +181,20 @@ function TrialA11y({ trialId }: { trialId: string }) {
   if (hoverGone || focusGone) {
     pointed = { ...pointed, hover: hoverGone ? null : pointed.hover, focus: focusGone ? null : pointed.focus };
   }
-  if (pointedState.send !== send || pointedState.pointed !== pointed) setPointedState({ send, pointed });
+  if (pointedState.claim !== claim || pointedState.pointed !== pointed) setPointedState({ claim, pointed });
 
   const point = useCallback<Point>(
     (source, item) =>
       setPointedState((prev) => {
-        const base = prev.send === send ? prev.pointed : NOTHING_POINTED;
+        const base = prev.claim === claim ? prev.pointed : NOTHING_POINTED;
+        if (source === 'hover' && sameItem(base.hover, item)) return prev;
         const next: Pointed =
           source === 'hover'
             ? { ...base, hover: item, latest: item ? 'hover' : base.latest }
             : { ...base, focus: item, latest: item ? 'focus' : base.latest };
-        return { send, pointed: next };
+        return { claim, pointed: next };
       }),
-    [send],
+    [claim],
   );
 
   // The most recently entered source wins while both stand; either alone stands for itself.
@@ -186,24 +203,22 @@ function TrialA11y({ trialId }: { trialId: string }) {
   const nodes = resolveItem(outcome, shown);
   const targetsKey = nodes ? JSON.stringify(nodes.map((node) => node.target)) : null;
   useEffect(() => {
-    if (!send || targetsKey === null) return;
-    send({ type: 'a11y.highlight', targets: JSON.parse(targetsKey) as string[][] });
-    return () => send({ type: 'a11y.highlight', targets: [] });
-  }, [send, targetsKey]);
+    if (!claim || targetsKey === null) return;
+    return claim(JSON.parse(targetsKey) as string[][]);
+  }, [claim, shown, targetsKey]);
 
   const rerun = () => {
-    if (audit) start(audit);
+    if (audit && !running) start(audit);
   };
 
   return (
     <div className="fg-a11y">
       <div className="fg-a11y__controls">
-        <Button size="sm" onClick={rerun} disabled={!audit || running}>
+        <Button size="sm" onClick={rerun} disabled={!audit} loading={running}>
           {running ? 'Checking…' : 'Re-check'}
         </Button>
       </div>
-      {!audit ? <p className="fg-a11y__note">No frame is connected.</p> : null}
-      {audit && !outcome ? <p className="fg-a11y__note">{running ? 'Running axe…' : 'Not checked yet.'}</p> : null}
+      <AuditStatus connected={audit !== null} outcome={outcome} running={running} />
       {outcome && !outcome.ok ? (
         <p className="fg-a11y__note" role="alert">
           axe could not run: {outcome.message}
@@ -211,10 +226,6 @@ function TrialA11y({ trialId }: { trialId: string }) {
       ) : null}
       {outcome?.ok ? (
         <>
-          <p className={`fg-a11y__tally ${num.numeric}`}>
-            {outcome.report.violations.length} violations · {outcome.report.incomplete.length} to review ·{' '}
-            {outcome.report.passes} passes
-          </p>
           <Findings title="Violations" group="violations" findings={outcome.report.violations} point={point} />
           <Findings title="Needs review" group="incomplete" findings={outcome.report.incomplete} point={point} />
         </>

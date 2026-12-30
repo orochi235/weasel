@@ -144,6 +144,26 @@ describe('TrialHost', () => {
     expect(rules[0]).toContain('--fg-t-host: blue;');
   });
 
+  it('reports CSS variables when only the override scope changes', async () => {
+    const frames = createTrialFrames();
+    const content = <p className="story" style={{ color: 'var(--fg-t-scope)' }}>Hi</p>;
+    const tree = (cssVarsScope: string) => (
+      <TrialFramesContext.Provider value={frames}>
+        <TrialIdContext.Provider value="t1">
+          <TrialHost layout="padded" setup={{ cssVarsScope }} config={{}}>
+            {() => content}
+          </TrialHost>
+        </TrialIdContext.Provider>
+      </TrialFramesContext.Provider>
+    );
+    const { rerender } = render(tree(':root'));
+    const reported = () => frames.get('t1').vars.map((v) => v.name);
+    await waitFor(() => expect(reported()).toContain('--fg-t-scope'));
+    rerender(tree('.story'));
+    await Promise.resolve();
+    expect(reported()).toContain('--fg-t-scope');
+  });
+
   it('audits with the page-level rules off, since the story is one box on a page of many', async () => {
     const frames = createTrialFrames();
     const { container } = render(

@@ -1,5 +1,6 @@
 import {
   Lab,
+  LabShell,
   type LabContribution,
   type LabMenus,
   type StorageAdapter,
@@ -74,12 +75,6 @@ const NO_DECLARATIONS: GlobalDeclarations = {};
 /** The chrome a lab with nothing stored opens with, which the lab's globals follow until it reports its own. */
 const UNOPENED_CHROME: LabChrome = { mode: 'auto' };
 
-function useDocumentTitle(title: string) {
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
-}
-
 /** What a warm frame holds from the moment it loads: the document, and the index and importers it read. */
 interface WarmFrom {
   frameUrl: string;
@@ -118,20 +113,22 @@ function useFramePool(from: WarmFrom, framed: boolean, changes: StoryChanges | u
 }
 
 /** What the workshop shows when the index is empty, naming the globs it was built from. */
-function NoStories({ stories }: { stories: readonly string[] }) {
+function NoStories({ stories, title }: { stories: readonly string[]; title: string }) {
   return (
-    <div className="fg-empty">
-      <p className="fg-empty__title">No stories found</p>
-      {stories.length > 0 ? (
-        <ul className="fg-empty__globs" aria-label="Story globs">
-          {stories.map((glob) => (
-            <li key={glob}>
-              <code>{glob}</code>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    <LabShell title={title} documentTitle={title} bar={false}>
+      <div className="fg-empty">
+        <p className="fg-empty__title">No stories found</p>
+        {stories.length > 0 ? (
+          <ul className="fg-empty__globs" aria-label="Story globs">
+            {stories.map((glob) => (
+              <li key={glob}>
+                <code>{glob}</code>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </LabShell>
   );
 }
 
@@ -154,7 +151,6 @@ export function Workshop(props: WorkshopProps) {
   const { index, frameUrl, importers, setup, changes, config, stories = [], storageKey, storage, dependencies } = props;
   const declarations = config?.globals ?? NO_DECLARATIONS;
   const title = config?.title ?? DEFAULT_TITLE;
-  useDocumentTitle(title);
   useEffect(() => trackTopLayer(window), []);
   useEffect(() => trackVideoPosters(window), []);
   const [cssVars] = useState(createCssVarsState);
@@ -211,7 +207,7 @@ export function Workshop(props: WorkshopProps) {
   );
   const [menus, setMenus] = useState<LabMenus>();
   const first = index[0];
-  if (!first) return <NoStories stories={stories} />;
+  if (!first) return <NoStories stories={stories} title={title} />;
   return (
     <CssVarsStateContext.Provider value={cssVars}>
     <LibrariesContext.Provider value={libraries}>
@@ -226,6 +222,7 @@ export function Workshop(props: WorkshopProps) {
             <RouteSyncContext.Provider value={routeSync}>
               <Lab
                 title={title}
+                documentTitle={title}
                 density={LAB_DENSITY}
                 {...(labTheme ? { theme: labTheme } : {})}
                 instruments={instruments}

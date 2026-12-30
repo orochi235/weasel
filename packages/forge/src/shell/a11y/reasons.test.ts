@@ -9,6 +9,18 @@ describe('plainReason', () => {
     expect(plainReason({ key: 'pseudoContent' })).toMatch(/::before or ::after/);
   });
 
+  it('names graphics that can prevent a background check', () => {
+    expect(plainReason({ key: 'imgNode' })).toMatch(/SVG/);
+  });
+
+  it('includes nearly identical colors in an effectively 1:1 ratio', () => {
+    expect(plainReason({ key: 'equalRatio' })).toMatch(/nearly/);
+  });
+
+  it('includes stroked text among the cases where the colors are unclear', () => {
+    expect(plainReason({ key: 'blended' })).toMatch(/stroke/);
+  });
+
   it('falls back to axe’s own sentence for a reason it has no words for', () => {
     expect(plainReason({ key: 'colorParse', message: 'Could not parse color string wat(1)' })).toBe('Could not parse color string wat(1)');
     expect(plainReason({ message: 'Unable to determine contrast ratio' })).toBe('Unable to determine contrast ratio');

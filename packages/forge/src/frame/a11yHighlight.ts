@@ -22,11 +22,16 @@ const CSS = `[data-fg-a11y-highlight] {
  * document that the same selector also matches is never taken for the audited one.
  */
 export function resolveTarget(doc: Document, target: readonly string[], root: Document | Element = doc): Element | null {
+  return findTarget(doc, target, root);
+}
+
+function findTarget(doc: Document, target: readonly string[], root: Document | Element, visit?: (scope: Document | ShadowRoot) => void): Element | null {
   let scope: Document | ShadowRoot | null | undefined = doc;
   let found: Element | null = null;
   const within = 'matches' in root ? root : null;
   for (const [i, selector] of target.entries()) {
     if (!scope) return null;
+    visit?.(scope);
     try {
       // `querySelector` on an element never returns the element itself, though the audit may have named it.
       found = i === 0 && within ? (within.matches(selector) ? within : within.querySelector(selector)) : scope.querySelector(selector);
@@ -84,13 +89,12 @@ function rectIn(doc: Document, el: Element): OutlineRect | null {
 }
 
 interface Outline {
-  el: Element;
   box: HTMLElement;
   rect?: OutlineRect | null;
 }
 
-function placeOutline(doc: Document, outline: Outline): void {
-  const { el, box, rect: previous } = outline;
+function placeOutline(doc: Document, el: Element, outline: Outline): void {
+  const { box, rect: previous } = outline;
   const rect = rectIn(doc, el);
   if (previous === rect || (previous && rect && previous.left === rect.left && previous.top === rect.top &&
     previous.width === rect.width && previous.height === rect.height)) return;
@@ -106,51 +110,90 @@ function placeOutline(doc: Document, outline: Outline): void {
 /** Outlines in `doc`, finding each target within `root`, the element or document the audit ran on. */
 export function createA11yHighlighter(doc: Document, root: Document | Element = doc): A11yHighlighter {
   let style: HTMLStyleElement | null = null;
-  let boxes: Outline[] = [];
+  const boxes = new Map<Element, Outline>();
+  const overlays = new WeakSet<Node>();
+  const scopes = new Set<Document | ShadowRoot | Element>();
   const view = doc.defaultView;
+  let targets: readonly (readonly string[])[] = [];
   let frame: number | null = null;
+  let dirty = false;
 
-  const place = () => {
-    for (let i = boxes.length - 1; i >= 0; i -= 1) {
-      const outline = boxes[i]!;
-      if (outline.el.isConnected) placeOutline(doc, outline);
-      else {
-        outline.box.remove();
-        boxes.splice(i, 1);
-      }
+  const schedule = () => {
+    if (frame === null && view) frame = view.requestAnimationFrame(place);
+  };
+  const invalidate = () => {
+    dirty = true;
+    schedule();
+  };
+  const observer = view && new view.MutationObserver((records) => {
+    if (records.some((record) => !overlays.has(record.target) &&
+      (record.type !== 'childList' || [...record.addedNodes, ...record.removedNodes].some((node) => !overlays.has(node))))) {
+      invalidate();
     }
-    frame = boxes.length > 0 && view ? view.requestAnimationFrame(place) : null;
+  });
+
+  const stopWatching = () => {
+    observer?.disconnect();
+    for (const scope of scopes) scope.removeEventListener('load', invalidate, true);
+    scopes.clear();
+  };
+  const watch = (scope: Document | ShadowRoot | Element) => {
+    if (scopes.has(scope)) return;
+    scopes.add(scope);
+    observer?.observe(scope, { subtree: true, childList: true, attributes: true, characterData: true });
+    scope.addEventListener('load', invalidate, true);
   };
 
-  const clear = () => {
-    if (frame !== null) view?.cancelAnimationFrame(frame);
+  const makeOutline = (): Outline => {
+    if (!style) {
+      style = doc.createElement('style');
+      style.setAttribute('data-fg-a11y-highlight-style', '');
+      style.textContent = CSS;
+      overlays.add(style);
+      doc.head.append(style);
+    }
+    const box = doc.createElement('div');
+    box.setAttribute('data-fg-a11y-highlight', '');
+    box.setAttribute('aria-hidden', 'true');
+    overlays.add(box);
+    doc.documentElement.append(box);
+    return { box };
+  };
+
+  const resolve = () => {
+    dirty = false;
+    stopWatching();
+    if (targets.length > 0) watch(root);
+    const elements = new Set<Element>();
+    for (const target of targets) {
+      const el = findTarget(doc, target, root, watch);
+      if (el?.isConnected) elements.add(el);
+    }
+    for (const [el, { box }] of boxes) {
+      if (elements.has(el)) continue;
+      box.remove();
+      boxes.delete(el);
+    }
+    for (const el of elements) if (!boxes.has(el)) boxes.set(el, makeOutline());
+  };
+
+  function place() {
     frame = null;
-    for (const { box } of boxes) box.remove();
-    boxes = [];
-  };
+    if (dirty) resolve();
+    for (const [el, outline] of boxes) placeOutline(doc, el, outline);
+    if (boxes.size > 0) schedule();
+  }
 
+  const show: A11yHighlighter['show'] = (next) => {
+    if (frame !== null) view?.cancelAnimationFrame(frame);
+    targets = next;
+    dirty = true;
+    place();
+  };
   return {
-    show(targets) {
-      clear();
-      const elements = targets.map((target) => resolveTarget(doc, target, root)).filter((el) => el !== null);
-      if (elements.length === 0) return;
-      if (!style) {
-        style = doc.createElement('style');
-        style.setAttribute('data-fg-a11y-highlight-style', '');
-        style.textContent = CSS;
-        doc.head.append(style);
-      }
-      boxes = elements.map((el) => {
-        const box = doc.createElement('div');
-        box.setAttribute('data-fg-a11y-highlight', '');
-        box.setAttribute('aria-hidden', 'true');
-        doc.documentElement.append(box);
-        return { el, box };
-      });
-      place();
-    },
+    show,
     dispose() {
-      clear();
+      show([]);
       style?.remove();
       style = null;
     },

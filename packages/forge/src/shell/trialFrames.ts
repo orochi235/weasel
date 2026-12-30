@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import type { A11yOutcome, CssVarReport, ToFrame } from '../protocol/messages';
 
@@ -9,6 +9,9 @@ export interface TrialFrameCalls {
   send: (msg: ToFrame) => void;
   audit: () => Promise<A11yOutcome>;
 }
+
+type HighlightTargets = Extract<ToFrame, { type: 'a11y.highlight' }>['targets'];
+type ClaimHighlight = (targets: HighlightTargets) => () => void;
 
 /** What trial chrome can reach of the frame its trial shows. */
 export interface TrialFrame {
@@ -41,26 +44,68 @@ export const varsReported = (frame: TrialFrame): boolean => frame.vars !== UNREP
 
 const NO_FRAME: TrialFrame = { send: null, vars: UNREPORTED, audit: null, a11y: null };
 
+function createHighlightClaims(send: TrialFrameCalls['send']) {
+  const claims: { targets: HighlightTargets }[] = [];
+  const highlight = (targets: HighlightTargets) => send({ type: 'a11y.highlight', targets });
+  let retired = false;
+  const claim: ClaimHighlight = (targets) => {
+    if (retired) return () => {};
+    const entry = { targets };
+    claims.push(entry);
+    highlight(targets);
+    return () => {
+      const index = claims.indexOf(entry);
+      if (index < 0) return;
+      claims.splice(index, 1);
+      if (index === claims.length) highlight(claims.at(-1)?.targets ?? []);
+    };
+  };
+  const retire = () => {
+    retired = true;
+    if (claims.length === 0) return;
+    claims.length = 0;
+    highlight([]);
+  };
+  return { claim, retire };
+}
+
+const frameClaims = new WeakMap<TrialFrame, ClaimHighlight>();
+/** Custom frame providers expose only the sender, which serves as their connection identity. */
+const externalClaimOf = createPart((send: TrialFrameCalls['send']) => createHighlightClaims(send).claim);
+
+/** Highlights targets until released, then restores the latest remaining claim. */
+export function highlightClaimFor(frame: TrialFrame): ClaimHighlight | null {
+  const own = frameClaims.get(frame);
+  if (own) return own;
+  return frame.send && externalClaimOf(frame.send);
+}
+
 export function createTrialFrames(): TrialFrames {
   const frames = new Map<string, TrialFrame>();
-  const connections = new Map<string, object>();
+  const connections = new Map<string, ReturnType<typeof createHighlightClaims>>();
   const changes = createEmitter();
   const changed = changes.emit;
   const patch = (trialId: string, next: Partial<TrialFrame>) => {
     const frame = frames.get(trialId);
     if (!frame) return;
-    frames.set(trialId, { ...frame, ...next });
+    const updated = { ...frame, ...next };
+    const claim = frameClaims.get(frame);
+    if (claim) frameClaims.set(updated, claim);
+    frames.set(trialId, updated);
     changed();
   };
   return {
     connect(trialId, calls) {
-      // Its own token, not its calls, which a newer connection may reuse.
-      const connection = {};
+      connections.get(trialId)?.retire();
+      const connection = createHighlightClaims(calls.send);
+      const frame: TrialFrame = { send: calls.send, vars: UNREPORTED, audit: calls.audit, a11y: null };
+      frameClaims.set(frame, connection.claim);
       connections.set(trialId, connection);
-      frames.set(trialId, { send: calls.send, vars: UNREPORTED, audit: calls.audit, a11y: null });
+      frames.set(trialId, frame);
       changed();
       return () => {
         if (connections.get(trialId) !== connection) return;
+        connection.retire();
         connections.delete(trialId);
         frames.delete(trialId);
         changed();

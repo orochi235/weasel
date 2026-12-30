@@ -9980,11 +9980,15 @@ Calls the lanes made without a ruling:
   item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
   Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
   focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
+- 2026-12-30 (the ruling’s direction, scour fix 2558): multiple accessibility panels for one trial share highlight
+  ownership at the frame connection. The most recent active panel claim is shown, and releasing it restores the
+  preceding claim, if any. Replacing the connection ends all its claims.
 - 2026-12-25 (the rulings' direction, scour fixes 1748 and 1749, joined in the batch that landed both): a forge history
   entry names the trial its story is in (`RouteEntry.trial`), and an in-place swap is also recorded for the session.
   A history step undoes or redoes the recorded swaps it crosses first, each in its own trial, even while another trial
-  shows the routed story. With no record, as after a reload, a story some trial already shows stays put, and otherwise
-  goes into the trial the entry left names, then the one showing that entry's story, then the focused one
+  shows the routed story. With no record, as after a reload, Mike’s December 27 ruling puts the destination into
+  the trial the entry left names, even if another trial already shows that story. If no named trial is open, an
+  already shown destination stays put, and otherwise goes into the trial showing the entry left’s story, then the focused one
   (forge.shell.a11y D15, forge.shell.story D13). labkit's `addTrial` and `swapTrial` return the id of the trial they
   made, or null.
 

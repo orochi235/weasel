@@ -12,6 +12,27 @@ installResizeObserver();
 const a: IndexEntry = { id: 'x--a', title: 'X', name: 'A', exportName: 'A', file: '/x.stories.tsx' };
 
 describe('mountWorkshop', () => {
+  it.each([[], [a]].map((index) => ({ index })))('restores the containing page title on unmount ($index)', ({ index }) => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const original = document.title;
+    document.title = 'Containing page';
+    let workshop: MountedWorkshop | undefined;
+    try {
+      act(() => {
+        workshop = mountWorkshop({ container, index, frameUrl: '/frame.html', config: { title: 'Story bench' }, storage: createMemoryAdapter() });
+      });
+      expect(document.title).toBe('Story bench');
+      act(() => workshop?.unmount());
+      workshop = undefined;
+      expect(document.title).toBe('Containing page');
+    } finally {
+      act(() => workshop?.unmount());
+      document.title = original;
+      container.remove();
+    }
+  });
+
   it('renders into #root and takes a new index without a reload', async () => {
     const root = document.createElement('div');
     root.id = 'root';

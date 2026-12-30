@@ -1,4 +1,4 @@
-import { defaultConfigOf, Lab } from '@weasel-js/labkit';
+import { defaultConfigOf, Lab, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
@@ -9,10 +9,25 @@ import { loadNativeModule } from '../story/native';
 import { documentInstrument } from './documentInstrument';
 import { installResizeObserver } from './labHarness';
 import { StoryGlobalsContext } from './StoryGlobalsContext';
+import { createTrialFrames, TrialFramesContext } from './trialFrames';
 import { StoryTrial } from './StoryTrial';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 installResizeObserver();
+
+vi.mock('../frame/a11y', () => ({
+  auditElement: () => ({ ok: true, report: { violations: [], incomplete: [], passes: 0, inapplicable: 0 } }),
+}));
+
+function renderAuditedTrial(children: React.ReactNode) {
+  const frames = createTrialFrames();
+  renderWithIcons(
+    <TrialFramesContext.Provider value={frames}>
+      <TrialIdContext.Provider value="audited">{children}</TrialIdContext.Provider>
+    </TrialFramesContext.Provider>,
+  );
+  return () => frames.get('audited').audit!();
+}
 
 const [counter] = loadNativeModule(
   {
@@ -80,7 +95,7 @@ describe('StoryTrial', () => {
     expect(screen.getByRole('button', { name: 'clicks: empty' })).toBeInTheDocument();
   });
 
-  it('reports a provisional initializer failure before rendering the story', () => {
+  it('reports a provisional initializer failure before rendering the story', async () => {
     const error = new Error('initialization failed');
     const render = vi.fn(() => null);
     const onError = vi.fn();
@@ -97,10 +112,11 @@ describe('StoryTrial', () => {
         const [state, setState] = useState<unknown>(null);
         return <StoryTrial story={bad!} setup={{}} ctx={{ config: {}, state, setConfig: () => {}, setState }} onError={onError} />;
       }
-      renderWithIcons(<Trial />);
+      const audit = renderAuditedTrial(<Trial />);
       expect(screen.getByText(error.message)).toBeInTheDocument();
       expect(onError).toHaveBeenCalledExactlyOnceWith(error);
       expect(render).not.toHaveBeenCalled();
+      expect(await audit()).toEqual({ ok: false, message: error.message });
     } finally {
       spy.mockRestore();
     }
@@ -150,11 +166,13 @@ describe('StoryTrial', () => {
       );
     }
     try {
-      renderWithIcons(<Host />);
+      const audit = renderAuditedTrial(<Host />);
       expect(screen.getByText('not yet')).toBeInTheDocument();
       expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'not yet' }));
+      expect(await audit()).toEqual({ ok: false, message: 'not yet' });
       act(() => fireEvent.click(screen.getByRole('button', { name: 'fix' })));
       expect(screen.getByText('fine')).toBeInTheDocument();
+      expect(await audit()).toMatchObject({ ok: true });
     } finally {
       spy.mockRestore();
     }
