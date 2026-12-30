@@ -223,6 +223,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     inPlace.disarm();
   };
   const hold = (held: boolean): void => {
+    if (held) inPlace.disarm();
     if (held && press !== null && press.kind !== 'dead') deaden(press.known);
     mark(held);
   };

@@ -810,3 +810,14 @@ it('commits within the bounds in force at release', () => {
   release();
   expect(onValueChange.mock.calls).toEqual([[50]]);
 });
+
+it('drops a value key that crosses a hold', () => {
+  const onValueChange = vi.fn();
+  const control = (readOnly: boolean) => <InlineRange aria-label="Width" value={0} unset readOnly={readOnly} onValueChange={onValueChange} />;
+  const view = render(control(false));
+  fireEvent.keyDown(range(), { key: 'Home' });
+  view.rerender(control(true));
+  view.rerender(control(false));
+  fireEvent.keyUp(range(), { key: 'Home' });
+  expect(onValueChange).not.toHaveBeenCalled();
+});
