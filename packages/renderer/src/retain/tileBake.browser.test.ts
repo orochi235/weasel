@@ -20,12 +20,12 @@ afterEach(() => {
   for (const r of open.splice(0)) r.dispose();
 });
 
-function rendererOf(): { r: WeaselRenderer; gl: WebGL2RenderingContext } {
+function rendererOf(dpr = 1): { r: WeaselRenderer; gl: WebGL2RenderingContext } {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const gl = canvas.getContext('webgl2', { stencil: true, preserveDrawingBuffer: true })!;
-  const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1 });
+  const r = new WeaselRenderer({ gl, width: W / dpr, height: H / dpr, dpr });
   open.push(r);
   return { r, gl };
 }
@@ -144,11 +144,14 @@ describe('baked tiles', () => {
     const { r, gl } = rendererOf();
     const size = TILE + 2 * GUTTER;
     const k = 2, toTexels = mat3.translated(mat3.scaled(mat3.identity(), k, k), GUTTER / k, GUTTER / k);
-    const whole = r.tiles.bake([{ kind: 'group', transform: toTexels, children: world() }], size)!;
+    const clipped = Array.from({ length: 7 }).reduce<DrawCommand[]>((children) =>
+      [{ kind: 'group', clip: pathFromD('M0 0H16V16H0Z'), children }], world());
+    const commands: DrawCommand[] = [{ kind: 'group', transform: toTexels, children: clipped }];
+    const whole = r.tiles.bake(commands, size)!;
     const parts = r.tiles.begin(size)!;
     // An uneven split, so no edge falls on the middle.
     for (const [x0, y0, x1, y1] of [[0, 0, 13, 21], [13, 0, size, 21], [0, 21, 13, size], [13, 21, size, size]] as const) {
-      parts.draw([{ kind: 'group', clip: pathFromD(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`), children: [{ kind: 'group', transform: toTexels, children: world() }] }]);
+      parts.draw(commands, { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
     }
     const split = parts.finish()!;
     const at = mat3.identity();
@@ -161,4 +164,14 @@ describe('baked tiles', () => {
     r.tiles.begin(size)!.cancel();
     expect(r.tiles.bytes).toBe(before);
   });
+});
+
+it('matches a live CSS-pixel stroke when the native tile density is two', () => {
+  const { r, gl } = rendererOf(2);
+  const at = mat3.identity();
+  const stroke: DrawCommand[] = [{ kind: 'path', path: pathFromD('M4 8H12'), stroke: { paint: { color: 'red' }, width: { px: 2 } } }];
+  const live = read(gl, r, stroke, at);
+  expect(live.some((v) => v !== 0)).toBe(true);
+  const tile = r.tiles.bake(stroke, TILE, at, 2)!;
+  expect(read(gl, r, [{ kind: 'tile', tile, x: 0, y: 0, width: TILE / 2, height: TILE / 2 }], at)).toEqual(live);
 });

@@ -31,8 +31,8 @@ export interface TileOptions {
   /** How long a tile fades in over its stand-in, and the whole view from one level to the next, which starts once the
    *  next level's tiles on screen are in. At 0 nothing fades. Default 160, and 0 under `prefers-reduced-motion`. */
   fadeMs?: number;
-  /** Where the layer's content lies, `[x0, y0, x1, y1]` in world units, for the floor: absent or
-   *  null, there is no floor, and nothing stands in for a tile until it is baked. */
+  /** The layer's content bounds, `[x0, y0, x1, y1]` in world units, used to pin a floor.
+   *  If omitted or null, cached tiles can still stand in where available. */
   bounds?: () => TileBox | null;
   /** Where its content changed. Without one, only the layer's `deps` moving stales its tiles, all of
    *  them, and a layer with neither is taken to be still. Another object here than the last frame's

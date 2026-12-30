@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
@@ -90,15 +91,15 @@ function shaderBox(cmd: ShaderDrawCommand, lookup: ProgramLookup): ScreenBox | n
 }
 
 function glslBounded(glsl: ShaderSource | undefined): boolean {
-  return !glsl || (glsl.vert === undefined && !glslRawFragPosition(glsl));
+  return !glsl || (glsl.vert === undefined && !glslRawFragPosition(glsl, false));
 }
 
 function wgslBounded(wgsl: ShaderSource | undefined): boolean {
-  return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl));
+  return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl, false));
 }
 
 /** An unrecognized read must stay in the original buffer's coordinate system. */
-function readsRawPosition(code: string, position: RegExp, correction: RegExp): boolean {
+function readsRawPosition(code: string, position: RegExp, correction: RegExp, anyPosition: boolean): boolean {
   const member = /^\s*\.\s*([a-zA-Z_][\w]*)/;
   for (const read of code.matchAll(position)) {
     if (!/^\w/.test(read[0])) return true;
@@ -106,7 +107,7 @@ function readsRawPosition(code: string, position: RegExp, correction: RegExp): b
     const swizzle = member.exec(tail);
     const axes = swizzle?.[1] ?? '';
     if (/^(?:[zw]+|[ba]+|[pq]+)$/.test(axes)) continue;
-    if (!/^(?:xy|x|y)$/.test(axes)) return true;
+    if (anyPosition || !/^(?:xy|x|y)$/.test(axes)) return true;
     const offset = correction.exec(tail.slice(swizzle![0].length));
     if (!offset || (axes === 'xy' ? offset[3] !== undefined : offset[3] !== axes)) return true;
     const before = code.slice(0, read.index).trimEnd();
@@ -138,24 +139,24 @@ const wgslCorrection = /^\s*((?:\)\s*)*)-\s*((?:\(\s*)*)kit\s*\.\s*fragOrigin\b(
 
 /** Judged on what the compiler sees, after the preprocessor: a macro can hide a scale or an operator beside a read,
  *  or stand for `u_fragOrigin` itself. A source whose expansion is not exact for the position reads it raw. */
-function glslRawFragPosition(glsl: ShaderSource): boolean {
+function glslRawFragPosition(glsl: ShaderSource, anyPosition: boolean): boolean {
   if (!/\bgl_FragCoord\b/.test(stripComments(glsl.frag))) return false;
   const frag = expandedGlsl(glsl.frag);
   if (frag === null) return true;
   const code = frag.replace(/\buniform\b[^;]*;/g, ' ');
-  return readsRawPosition(code, /\bgl_FragCoord\b/g, glslCorrection);
+  return readsRawPosition(code, /\bgl_FragCoord\b/g, glslCorrection, anyPosition);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
-function wgslRawFragPosition(wgsl: ShaderSource): boolean {
+function wgslRawFragPosition(wgsl: ShaderSource, anyPosition: boolean): boolean {
   const frag = wgslReaderSource(wgsl.frag);
   if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
-  return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection);
+  return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection, anyPosition);
 }
 
-function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 'wgsl'): boolean {
-  return !!src && ((language !== 'wgsl' && !!src.glsl && glslRawFragPosition(src.glsl))
-    || (language !== 'glsl' && !!src.wgsl && wgslRawFragPosition(src.wgsl)));
+function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 'wgsl', anyPosition = false): boolean {
+  return !!src && ((language !== 'wgsl' && !!src.glsl && glslRawFragPosition(src.glsl, anyPosition))
+    || (language !== 'glsl' && !!src.wgsl && wgslRawFragPosition(src.wgsl, anyPosition)));
 }
 
 /**
@@ -164,37 +165,37 @@ function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 
  * by the program actually drawn. A listed id with no source reads raw.
  */
 export function paintReadsRawPosition(
-  paint: Paint | undefined, language?: 'glsl' | 'wgsl', lookup: ProgramLookup = getProgramSource,
+  paint: Paint | undefined, language?: 'glsl' | 'wgsl', lookup: ProgramLookup = getProgramSource, anyPosition = false,
 ): boolean {
   if (!paint?.kind) return false;
   const kind = paintDrawKindRegistry.get(paint.kind);
   if (!kind) return false;
   const inline = kind.programs ?? {};
-  return Object.keys(inline).some((id) => programReadsRawPosition(lookup(id) ?? inline[id]!, language))
+  return Object.keys(inline).some((id) => programReadsRawPosition(lookup(id) ?? getOwn(inline, id) ?? null, language, anyPosition))
     || (kind.registeredPrograms ?? []).some((id) => {
       const src = lookup(id);
-      return !src || programReadsRawPosition(src, language);
+      return !src || programReadsRawPosition(src, language, anyPosition);
     });
 }
 
-function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: ProgramLookup): boolean {
+function markerReadsRawPosition(stroke: CommandStroke | undefined, lookup: ProgramLookup, anyPosition: boolean): boolean {
   const raw = (paint: Paint | string | undefined): boolean =>
-    typeof paint !== 'string' && paintReadsRawPosition(paint, undefined, lookup);
+    typeof paint !== 'string' && paintReadsRawPosition(paint, undefined, lookup, anyPosition);
   return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].some((ref) => {
     const marker = markerOf(ref);
     return raw(marker?.fill) || (!!marker?.outline && raw(marker.outline.paint));
   });
 }
 
-function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup): boolean {
-  const raw = (paint: Paint | undefined) => paintReadsRawPosition(paint, undefined, lookup);
+function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, anyPosition: boolean): boolean {
+  const raw = (paint: Paint | undefined) => paintReadsRawPosition(paint, undefined, lookup, anyPosition);
   switch (cmd.kind) {
     case 'path':
-      return raw(cmd.fill?.paint) || raw(cmd.stroke?.paint) || markerReadsRawPosition(cmd.stroke, lookup);
+      return raw(cmd.fill?.paint) || raw(cmd.stroke?.paint) || markerReadsRawPosition(cmd.stroke, lookup, anyPosition);
     case 'text':
       return cmd.runs.some((run) => raw(run.fill?.paint) || raw(run.stroke?.paint));
     case 'text-layer':
-      return cmd.texts.some((text) => commandPaintReadsRawPosition(text, lookup));
+      return cmd.texts.some((text) => commandPaintReadsRawPosition(text, lookup, anyPosition));
     default:
       return false;
   }
@@ -203,6 +204,7 @@ function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup): 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
 interface FragmentMemo { holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number }
 
+const anyFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
 const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
 
 /**
@@ -211,12 +213,13 @@ const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], 
  * drawing buffer's corner and holds it whole.
  */
 export function holdsRawFragShader(
-  cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0,
+  cmds: readonly DrawCommand[], lookup: ProgramLookup = getProgramSource, epoch = 0, anyPosition = false,
 ): boolean {
-  let rawFragMemo = rawFragMemos.get(lookup);
+  const memos = anyPosition ? anyFragMemos : rawFragMemos;
+  let rawFragMemo = memos.get(lookup);
   if (!rawFragMemo) {
     rawFragMemo = new WeakMap();
-    rawFragMemos.set(lookup, rawFragMemo);
+    memos.set(lookup, rawFragMemo);
   }
   const version = programSourceRegistry.getVersion();
   const kinds = paintDrawKindRegistry.getVersion();
@@ -226,9 +229,9 @@ export function holdsRawFragShader(
   if (known?.version === version && known.epoch === epoch && known.kinds === kinds
       && known.markers === markers && known.refill === refill) return known.holds;
   const holds = cmds.some((cmd) => {
-    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch);
-    if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id));
-    return commandPaintReadsRawPosition(cmd, lookup);
+    if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch, anyPosition);
+    if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id), undefined, anyPosition);
+    return commandPaintReadsRawPosition(cmd, lookup, anyPosition);
   });
   rawFragMemo.set(cmds, { holds, version, epoch, kinds, markers, refill });
   return holds;

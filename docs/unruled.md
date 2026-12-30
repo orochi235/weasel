@@ -11825,3 +11825,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
 - 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
   Data edges store each end's placement override separately from the middle label (D32).
+
+## Tiled layers and fragment coordinates
+
+- 2026-12-30 (the ruling's direction, scour fix 2528): A world-space tile cannot preserve a shader's screen fragment
+  coordinates, even if the shader subtracts the renderer's fragment origin. The layer draws live. A blend inside a
+  group with a runnable effect can tile because the group supplies its own backdrop.
+- 2026-12-30 (the ruling's direction, scour fix 2528): Tile drawing uses CSS pixels at the canvas's device pixel ratio.
+  Screen-sized strokes and damage reach use the same units as live drawing. Changing density stales the layer's tiles.

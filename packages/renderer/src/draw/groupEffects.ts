@@ -95,13 +95,13 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
 }
 
 /** The compiled program of the effect `id`, or `null`, said once, where there is none. */
-function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
+function effectProgram(ctx: Pick<DrawContext, 'ensureProgram'>, id: string): ShaderProgram | null {
   const program = ctx.ensureProgram?.(id) ?? null;
   if (!program) warnOnceUniform(id, '(program)');
   return program;
 }
 
-export function hasRunnableEffect(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
+export function hasRunnableEffect(ctx: Pick<DrawContext, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
   return cmd.effects !== undefined && cmd.effects.some((effect) => effectProgram(ctx, effect.program.id) !== null);
 }
 

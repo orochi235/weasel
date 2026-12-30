@@ -152,3 +152,6 @@ export { bitmapNameGeneration } from './images/bitmapNames';
 /** @internal */
 export { clampedPieces, type SampledQuad } from './images/clampedPieces';
 export type { DeviceScale } from './deviceScale';
+
+export { canBakeTiles } from './retain/bakeTile';
+export { canDrawTileOverlay } from './draw';

@@ -4,7 +4,7 @@ import { getMesh } from './cache/cache';
 import { isOwnComposite } from './effects/compositeOp';
 import type { DrawContext } from './draw/drawContext';
 import { drawShader } from './draw/customShader';
-import { enterGroupClip, leaveClip, flushForOwnDraw } from './draw/clip';
+import { enterGroupClip, leaveClip, flushForOwnDraw, MAX_GROUP_CLIPS } from './draw/clip';
 import { drawGroupWithEffects, hasRunnableEffect } from './draw/groupEffects';
 import { drawRetainedGroup } from './draw/retained';
 import { drawPath } from './draw/pathPaint';
@@ -28,9 +28,34 @@ export function dispatch(ctx: DrawContext, cmd: DrawCommand): void {
 
 /** Whether `cmd` draws into a buffer of its own before joining its parent. Effects whose programs are all missing
  *  do not make it: such a group paints straight through, as one with no effects would. */
-function ownsSurface(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
+function ownsSurface(ctx: Pick<DrawContext, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
   return cmd.isolate === true || isOwnComposite(cmd.composite)
     || hasRunnableEffect(ctx, cmd);
+}
+
+/** Whether commands composite against pixels outside their own surfaces. */
+export function readsTileBackdrop(
+  commands: readonly DrawCommand[], ctx: Pick<DrawContext, 'ensureProgram'> = {},
+): boolean {
+  return commands.some((cmd) => cmd.kind === 'group' &&
+    (isOwnComposite(cmd.composite) || (!ownsSurface(ctx, cmd) && readsTileBackdrop(cmd.children, ctx))));
+}
+
+/** Whether a layer can be drawn through one additional clip without changing its backdrop. */
+export function canDrawTileOverlay(
+  commands: readonly DrawCommand[], ctx: Pick<DrawContext, 'ensureProgram'> = {},
+): boolean {
+  return !readsTileBackdrop(commands, ctx) && fitsClipDepth(commands, ctx, 1);
+}
+
+function fitsClipDepth(
+  commands: readonly DrawCommand[], ctx: Pick<DrawContext, 'ensureProgram'>, depth: number,
+): boolean {
+  return commands.every((cmd) => {
+    if (cmd.kind !== 'group') return true;
+    const nested = depth + (cmd.clip ? 1 : 0);
+    return nested <= MAX_GROUP_CLIPS && fitsClipDepth(cmd.children, ctx, ownsSurface(ctx, cmd) ? 0 : nested);
+  });
 }
 
 export function drawGroup(ctx: DrawContext, cmd: GroupDrawCommand): void {
