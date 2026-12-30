@@ -390,7 +390,16 @@ export function createRecorder(env: RecorderEnv): Recorder {
       if (mode.records() && slot.collecting !== null) return joinBatch(env, slot.collecting, ops, adapter);
       return applyCapturing(log, ops, adapter, mode.untracked() ? null : captured);
     },
-    savepoint: () => batchSavepoint(slot.collecting),
+    savepoint() {
+      const restoreBatch = batchSavepoint(slot.collecting);
+      const into = captured;
+      if (into === null) return restoreBatch;
+      const length = into.length;
+      return () => {
+        restoreBatch();
+        into.length = length;
+      };
+    },
     capturing(step) {
       const enclosing = captured;
       const ops: Op[] = [];
