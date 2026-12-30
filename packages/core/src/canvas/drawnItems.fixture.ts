@@ -38,8 +38,8 @@ export function carried(b: Rect, m: Affine): Rect {
 
 type Cmd = { kind: string; children?: DrawCommand[]; transform?: ArrayLike<number>; clip?: Rect & { kind: string }; alpha?: number; path?: Rect & { kind: string }; fill?: { paint: { color: string } } };
 
-/** Every box `commands` fill, in paint order. `commands` are one group per layer, as `buildSceneTree` answers, so a
- *  transform below the top is a copy's. */
+/** Every box `commands` fill, in paint order. Copy membership assumes one top-level group per layer,
+ *  as returned by `buildSceneTree`. */
 export function paintedItems(commands: readonly DrawCommand[]): DrawnItem[] {
   const out: DrawnItem[] = [];
   const visit = (cmd: DrawCommand, m: Affine, clips: Rect[], alpha: number, copied: boolean, depth: number): void => {
@@ -197,4 +197,4 @@ export const rounded = (b: Rect | null, per = 1024): string =>
 
 /** `t` as a line of text: what two lists of items are compared by. */
 export const lineOf = (t: DrawnItem, per?: number): string =>
-  `n${t.i} ${t.part} ${t.shown ? 'shown' : 'stored'} ${rounded(t.box, per)} [${t.clips.map((c) => rounded(c, per)).join(' | ')}] @${t.alpha}`;
+  `n${t.i} ${t.part} ${t.shown ? 'shown' : 'stored'} ${t.copied ? 'copied' : 'authored'} ${rounded(t.box, per)} [${t.clips.map((c) => rounded(c, per)).join(' | ')}] @${t.alpha}`;
