@@ -308,21 +308,51 @@ export function velocityOver(
   return out;
 }
 
-/** The velocity of `a` scaled by `ws` as {@link scaleOffsetBy} scales it, given `a`'s velocity `v`: a
- *  rotation keeps its first axis's share of its angular velocity. */
+/** A target-space derivative expressed over the fixed base of its offset. */
+export function offsetVelocity(
+  axes: TargetAxes<unknown>, base: readonly number[], velocity: readonly number[],
+  start?: { given: readonly number[]; shown: readonly number[] },
+): number[] {
+  const out = velocity.slice();
+  for (const at of rotationBlocks(axes) ?? []) {
+    mul(velocity, at, conj(base, at), 0, out, at);
+    if (!start) continue;
+    let dot = 0;
+    for (let i = at; i < at + 4; i++) dot += start.given[i]! * start.shown[i]!;
+    if (dot < 0) for (let i = at; i < at + 4; i++) out[i] = -out[i]!;
+  }
+  return out;
+}
+
+/** The derivative of scaling `a` by `ws`, including changes in each rotation's axis. */
 export function scaleVelocityBy(
   axes: TargetAxes<unknown>, a: readonly number[], v: readonly number[], ws: readonly number[],
 ): number[] {
   const out = v.map((x, i) => x * ws[i]!);
-  const blocks = rotationBlocks(axes);
-  if (blocks) {
-    const spin = angular(blocks, a, v);
-    const to = scaleOffsetBy(axes, a, ws);
-    for (const at of blocks) {
-      const w = ws[at]!;
-      if (w !== 1) mul(to, at, spin, at, out, at);
-      for (let i = at; i < at + 4; i++) out[i] = w === 1 ? v[i]! : 0.5 * w * out[i]!;
+  for (const at of rotationBlocks(axes) ?? []) {
+    const w = ws[at]!;
+    if (w === 1) {
+      for (let i = at; i < at + 4; i++) out[i] = v[i]!;
+      continue;
     }
+    const sign = a[at + 3]! < 0 ? -1 : 1;
+    const sin = Math.hypot(a[at]!, a[at + 1]!, a[at + 2]!);
+    if (sin < 1e-12) {
+      for (let i = at; i < at + 3; i++) out[i] = sign * w * v[i]!;
+      out[at + 3] = 0;
+      continue;
+    }
+    const cos = sign * a[at + 3]!;
+    const half = w * Math.atan2(sin, cos);
+    const sinScaled = Math.sin(half);
+    const axis = [sign * a[at]! / sin, sign * a[at + 1]! / sin, sign * a[at + 2]! / sin];
+    const along = sign * (axis[0]! * v[at]! + axis[1]! * v[at + 1]! + axis[2]! * v[at + 2]!);
+    const angleRate = cos * along - sin * sign * v[at + 3]!;
+    for (let i = 0; i < 3; i++) {
+      const across = sign * v[at + i]! - axis[i]! * along;
+      out[at + i] = across * (sinScaled / sin) + axis[i]! * w * Math.cos(half) * angleRate;
+    }
+    out[at + 3] = -sinScaled * w * angleRate;
   }
   return out;
 }

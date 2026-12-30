@@ -1,7 +1,7 @@
 import type { AnimationHandle, AnimationInfo, AnimationKind } from '../types';
 import type { TargetState } from '../target';
 import type { Codec } from './codec';
-import type { TargetBook } from './offsets';
+import type { TargetBook } from './targetBook';
 import type { Timed } from './timers';
 
 /** Where a target stands: its committed value's axes, and what waits beside its holds, null for nothing. */
@@ -141,14 +141,4 @@ export interface AnimationContext {
   /** The axes `s` would stand at, as {@link takeUp} reads them, once `interrupt(key)` had stopped what holds `key`;
    *  null where nothing does. Stops nothing. What an `onCancel` or the target's setter makes of it is not foreseen. */
   standing(key: string, s: TargetState): number[] | null;
-}
-
-/** Commits `value` on `s`, just attached; a setter that throws leaves `s` as it was found. */
-export function commitOrLeave(ctx: AnimationContext, s: TargetState, value: unknown): void {
-  try {
-    s.set(value);
-  } catch (error) {
-    ctx.targets.detach(s);
-    throw error;
-  }
 }

@@ -4,11 +4,11 @@ import { scaleVelocityBy, sumVelocities, zeroOffset } from './offsetMath';
 
 /** How much of the move of `b`, an animation on `s`, shows on each axis: what its holds leave of
  *  it, and what a hold released over it kept. */
-export function showingOfMove(s: TargetState, b: Behind): number[] {
+export function showingOfMove(s: TargetState, b: Behind, includeKept = true): number[] {
   const h = s.holds;
   const n = s.axes.count;
   const out = new Array<number>(n);
-  for (let i = 0; i < n; i++) out[i] = (1 - (h ? h.store.cover[h.row * n + i]! : 0)) * (b.kept ? b.kept[i]! : 1);
+  for (let i = 0; i < n; i++) out[i] = (1 - (h ? h.store.cover[h.row * n + i]! : 0)) * (includeKept && b.kept ? b.kept[i]! : 1);
   return out;
 }
 
