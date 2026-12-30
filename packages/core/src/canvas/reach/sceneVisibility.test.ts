@@ -335,3 +335,16 @@ describe('layer tags', () => {
     expect(tagOf('named29')).toBe(29);
   });
 });
+
+it('keeps copies on the same plane with or without the ancestor layer in the view', () => {
+  const scene = createScene<Data, Layer, Pose>({
+    systemLayers: [{ id: 'a', parallax: { pan: 0 } }, { id: 'b', parallax: { pan: 0 } }],
+  });
+  const parent = scene.add({ kind: 'group', layer: 'a', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {},
+    copiesFromPose: () => [[2, 0, 0, 2, 0, 0]] });
+  scene.add({ kind: 'mark', layer: 'b', parent, pose: { x: 500, y: 0, width: 5, height: 5 }, data: { shape: 'rect', stroke: STROKE } });
+  const view = { x: -1000, y: 0, scale: { x: 1, y: 1 } };
+  const all = buildSceneViewCommands(scene, view, defaultDrawOne);
+  const filtered = buildSceneViewCommands(scene, view, defaultDrawOne, undefined, undefined, { layerOrder: ['scene:b'] });
+  expect(painted(filtered)).toBe(painted(all));
+});

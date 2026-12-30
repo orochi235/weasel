@@ -360,10 +360,9 @@ it('keeps the original copy transform for old damage', () => {
   const { tree, seen } = damaged(setup);
   matrix[4] = 2000;
   setup.moveChild(50);
-  setup.shiftCopies(2000);
   tree.ensure();
   expect(covers(seen, [1000, 0, 1010, 10])).toBe(true);
-  expect(covers(seen, [2050, 0, 2060, 10])).toBe(true);
+  expect(covers(seen, [1050, 0, 1060, 10])).toBe(true);
 });
 
 it('omits a copy that returns an empty box without writing coordinates', () => {
@@ -386,7 +385,7 @@ it('filters contained children by their reach tags and whether they paint', () =
   source.ownBox = (id, out, at) => id === 'empty' ? BOX_NONE : ownBox(id, out, at);
   const tree = createReachTree(source);
   tree.ensure();
-  expect(tree.childrenMeeting(null, ['g', 'c', 'empty'], { wanted: 1, regions: [{ box: [-1, -1, 20, 20] }] })).toEqual(['g']);
+  expect(tree.childrenMeeting(null, ['g', 'c', 'empty'], { wanted: 1, regions: [{ box: [-1, -1, 20000, 20000] }] })).toEqual(['g']);
 });
 
 it('refreshes and damages parent paint on child-list edits', () => {

@@ -169,3 +169,21 @@ describe('a tiled scene layer\'s damage', () => {
     }
   });
 });
+
+it('retires a removed tile source and gives a restored layer a new queue', () => {
+  const scene = createScene<typeof fill, 'main' | 'extra', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const layer = { id: 'extra' as const, name: 'Extra' };
+  scene.addLayer(layer);
+  const sources = createSceneTileSources(scene, defaultPaintBounds as never);
+  const original = sources('extra');
+  expect(original.damage.since()).toEqual([]);
+  scene.removeLayer('extra');
+  expect(original.damage.since()).toBe('all');
+  scene.addLayer(layer);
+  const restored = sources('extra');
+  expect(restored).not.toBe(original);
+  restored.damage.since();
+  scene.add({ kind: 'mark', layer: 'extra', pose: { x: 0, y: 0, width: 20, height: 20 }, data: fill });
+  expect(restored.damage.since()).not.toEqual([]);
+  expect(original.damage.since()).toBe('all');
+});
