@@ -390,6 +390,13 @@ it('filters contained children by their reach tags and whether they paint', () =
   const tree = createReachTree(source);
   tree.ensure();
   expect(tree.childrenMeeting(null, ['g', 'c', 'empty'], { wanted: 1, regions: [{ box: [-1, -1, 20000, 20000] }] })).toEqual(['g']);
+
+  const kids = ['g', 'c'];
+  source.childrenOf = (id) => id === null ? kids : [];
+  source.tagsOf = (id) => id === 'c' ? 0 : 1;
+  const wide = createReachTree(source, 2);
+  wide.ensure();
+  expect(wide.childrenMeeting(null, kids, { wanted: 1, regions: [{ box: [-1, -1, 20000, 20000] }] })).toEqual(['g']);
 });
 
 it('refreshes and damages parent paint on child-list edits', () => {
