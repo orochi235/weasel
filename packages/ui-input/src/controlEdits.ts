@@ -123,6 +123,25 @@ function inTurn(first: () => void, second: () => void): void {
   }
 }
 
+function editBaseline<P>(initial: P, opts: BeginOptions<P>, same: (a: P, b: P) => boolean) {
+  let from = initial;
+  let drawn = opts.drawn === undefined ? null : { at: opts.drawn };
+  return {
+    get from() { return from; },
+    touch(at: P) {
+      if (!same(at, from)) drawn = null;
+      from = at;
+    },
+    rebase(at: P) {
+      from = at;
+      drawn = null;
+    },
+    matches(final: P) {
+      return same(final, from) || (drawn !== null && same(final, drawn.at));
+    },
+  };
+}
+
 function openEdit<V, P>(
   host: EditHost<V>, part: EditPart<V, P>, opts: BeginOptions<P>, onClose: () => void,
 ): { edit: Edit<P>; running: Running<V> } {
@@ -131,11 +150,10 @@ function openEdit<V, P>(
   let open = true;
   let touched = false;
   let drafting = false;
-  let from = read();
-  let drawn = opts.drawn === undefined ? null : { at: opts.drawn };
+  const baseline = editBaseline(read(), opts, same);
   // The last input or draft, what the owner's part was when it was made, and the last value `onInput` was sent.
-  let last = from;
-  let seen = from;
+  let last = baseline.from;
+  let seen = baseline.from;
   let sent: { at: P } | null = null;
 
   const close = (): void => {
@@ -147,9 +165,7 @@ function openEdit<V, P>(
   const touch = (): void => {
     if (touched) return;
     touched = true;
-    const at = read();
-    if (!same(at, from)) drawn = null;
-    from = at;
+    baseline.touch(read());
   };
   const putBack = (to: P): void => {
     const { onInput, onCancel, onRollback } = host.callbacks();
@@ -165,7 +181,7 @@ function openEdit<V, P>(
   };
   const settle = (): void => {
     if (!open) return;
-    if (host.refuses() || !holds(part, host.value())) { putBack(from); return; }
+    if (host.refuses() || !holds(part, host.value())) { putBack(baseline.from); return; }
     if (!touched) return;
     const at = read();
     if (same(at, seen)) return;
@@ -192,13 +208,11 @@ function openEdit<V, P>(
   };
 
   const edit: Edit<P> = {
-    get from() { return touched || !open ? from : now(); },
+    get from() { return touched || !open ? baseline.from : now(); },
     get open() { return open; },
     now,
     rebase(next) {
-      if (!open) return;
-      from = next;
-      drawn = null;
+      if (open) baseline.rebase(next);
     },
     draft: (next) => { if (ready()) draft(next); },
     input(next) {
@@ -220,10 +234,10 @@ function openEdit<V, P>(
       const fresh = !touched;
       const final = given ? (end[0] as P) : now();
       touch();
-      if (!mixed && (same(final, from) || (drawn !== null && same(final, drawn.at)))) {
+      if (!mixed && baseline.matches(final)) {
         // Nothing was sent, so there is nothing to take back.
         if (fresh) touched = false;
-        putBack(from);
+        putBack(baseline.from);
         return;
       }
       const { onInput, onChange } = host.callbacks();
@@ -239,7 +253,7 @@ function openEdit<V, P>(
     cancel(...to) {
       // Given as commit's is: an explicit undefined is a value a whole edit can put back.
       const given = to.length > 0 && (to[0] !== undefined || (part as unknown) === WHOLE);
-      if (open) putBack(given ? (to[0] as P) : from);
+      if (open) putBack(given ? (to[0] as P) : baseline.from);
     },
   };
   const running: Running<V> = {
