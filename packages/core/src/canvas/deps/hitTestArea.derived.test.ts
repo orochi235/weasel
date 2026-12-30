@@ -74,6 +74,13 @@ describe('hitTestRect — a derived node', () => {
     expect(hitTestRect(scene, area)).toContain('edge');
   });
 
+  it('admits a flat lasso where it crosses an open outline within the clip', () => {
+    const scene = edgeScene(undefined, 'box' as NodeId);
+    const crossing = (x: number) => [{ x, y: 495 }, { x, y: 505 }];
+    expect(hitTestLassoPolygon(scene, crossing(100), 'intersect')).toContain('edge');
+    expect(hitTestLassoPolygon(scene, crossing(190), 'intersect')).not.toContain('edge');
+  });
+
   it('gates a derived node by its container\'s clip at the path, not the placeholder', () => {
     const scene = edgeScene(undefined, 'box' as NodeId);
     expect(hitTestRect(scene, { x: 95, y: 495, width: 10, height: 10 })).toContain('edge');

@@ -8,7 +8,7 @@
  * region also takes a node by the stroke painted along that outline.
  */
 import type { Node, Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPaths, growRect, meanScale, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { transformPoint, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { somePartFill } from '../nodeShapes/derivedPainter';
@@ -164,7 +164,13 @@ function clippedRegionTest(r: SelectRegion): (clip: Path, paint: Path) => boolea
   let region: Path | undefined;
   const flat = r.verts.length < 3 || r.bounds.width === 0 || r.bounds.height === 0;
   return (clip, paint) => {
-    if (flat) return regionMeets(r, pathIntersect(clip, paint));
+    if (flat) {
+      if (regionMeets(r, pathIntersect(clip, paint))) return true;
+      const { x, y, width, height } = r.bounds;
+      const line = region ??= r.verts.length === 2 ? linePath(r.verts[0]!, r.verts[1]!)
+        : linePath({ x, y }, { x: x + width, y: y + height });
+      return pathCrossings([line, paint], { self: false }).some((crossing) => pathContainsPoint(clip, crossing.x, crossing.y));
+    }
     let carved = (held ??= new WeakMap()).get(clip);
     if (carved === undefined) {
       carved = pathIntersect(region ??= pathOfRegion(r), clip);
