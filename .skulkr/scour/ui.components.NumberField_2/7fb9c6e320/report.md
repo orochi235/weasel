@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.NumberField_2` (8 files, 494 l
 `7fb9c6e320`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report ui.components.NumberField_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr ledger report ui.components.NumberField_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        6 |   2 |       11 |   6 |   1 |       16.0 |    5.0 |    25.7% | $0.28 |    $0.08 |     1.1 |
 |   4 | codex  |        4 |   2 |       13 |   8 |   0 |       34.0 |   21.0 |    30.4% | $0.30 |    $0.09 |     1.2 |
 |   5 | codex  |        7 |   1 |       14 |   6 |   3 |       18.8 |    4.8 |    15.0% | $0.29 |    $0.11 |     1.3 |
+|   6 | codex  |        8 |   8 |       22 |  14 |   3 |       49.2 |   27.2 |    32.2% | $0.36 |    $0.08 |     2.9 |
+|   7 | codex  |        9 |   4 |       26 |  13 |   8 |       35.1 |    9.1 |    22.0% | $0.39 |    $0.09 |     3.2 |
+|   8 | codex  |        9 |   1 |       27 |  10 |   8 |       32.5 |    5.5 |    14.0% | $0.39 |    $0.10 |     4.1 |
+|   9 | codex  |        7 |   0 |       27 |  10 |   5 |       35.9 |    8.9 |    13.7% | $0.39 |    $0.11 |     3.5 |
+|  10 | codex  |       10 |   3 |       30 |  12 |   5 |       43.0 |   13.0 |    14.6% | $0.47 |    $0.12 |     3.7 |
 
 ## Estimates
 
@@ -28,9 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        12 |       28 |       57.3 |   29.3 |    27.8% |       – |
-| claude      | Chao2     |        10 |        6 |        7.3 |    1.4 |    18.6% |       – |
-| all sources | Chao2     |        22 |       34 |        5.0 |   34.5 |    26.5% |       – |
+| codex       | Chao2     |         5 |       16 |       23.2 |    7.2 |    12.0% |       – |
+| all sources | Chao2     |        27 |       50 |       10.0 |   43.0 |    21.7% |       – |
 
 ## Defects
 
@@ -72,3 +76,19 @@ Each source's column counts the occasions that found the defect.
 | D32 | Removing a field during an IME composition commits the provisional composition text                                                                        | packages/ui/src/components/NumberField/useUnitTyping.ts:77 (leave)                           |     4 |     2 | medium   |
 | D33 | Suspense hiding a field settles its unfinished edit as though the field had been unmounted                                                                 | packages/ui/src/components/NumberField/useUnitTyping.ts:36 (useUnitTyping)                   |     4 |     1 | medium   |
 | D34 | Japanese stepper names break a possessive particle away from the field name                                                                                | packages/ui/src/components/NumberField/stepperLabels.ts:54 (stepperName)                     |     5 |     1 | low      |
+| D35 | Stepper names lose the field name when its labelled-by target is absent                                                                                    | packages/ui/src/components/NumberField/stepperLabels.ts:60 (steppedField)                    |     6 |     5 | medium   |
+| D36 | A caller's existing custom error is erased on a read-only field                                                                                            | packages/ui/src/components/NumberField/useRequiredValue.ts:28 (useRequiredValue)             |     6 |     5 | medium   |
+| D37 | Submit settling stops working when a detached form is inserted into the document                                                                           | packages/ui/src/components/NumberField/useSettleOnSubmit.ts:17 (useSettleOnSubmit)           |     6 |     4 | low      |
+| D38 | Form data applies a typed offset to the live preview instead of its starting value                                                                         | packages/ui/src/components/NumberField/useUnitTyping.ts:122 (pending)                        |     6 |     5 | medium   |
+| D39 | An offset back to the original value can be dropped after an outside write                                                                                 | packages/ui/src/components/NumberField/useTypedDraft.ts:88 (commit)                          |     6 |     3 | medium   |
+| D40 | Provisional IME text is sent to the live-value callback                                                                                                    | packages/ui/src/components/NumberField/useUnitTyping.ts:133 (useUnitTyping)                  |     6 |     3 | medium   |
+| D41 | A hold that starts during composition can step after composition ends                                                                                      | packages/ui/src/components/NumberField/useStepRepeat.ts:55 (useStepRepeat)                   |     6 |     1 | low      |
+| D42 | Required validation can pass on provisional IME text and submit an empty value                                                                             | packages/ui/src/components/NumberField/useUnitTyping.ts:119 (pending)                        |     6 |     5 | medium   |
+| D43 | Required validation can reject the same draft that submit would commit                                                                                     | packages/ui/src/components/NumberField/useUnitTyping.ts:123 (pending)                        |     7 |     1 | medium   |
+| D44 | Required submission can send an empty value when the host declines a commit                                                                                | packages/ui/src/components/NumberField/useSettleOnSubmit.ts:19 (onSubmit)                    |     7 |     2 | medium   |
+| D45 | A held stepper can keep editing while Suspense hides the field                                                                                             | packages/ui/src/components/NumberField/useStepRepeat.ts:64 (useStepRepeat)                   |     7 |     3 | medium   |
+| D46 | A synchronous preview echo changes the base of a later offset                                                                                              | packages/ui/src/components/NumberField/useTypedDraft.ts:84 (preview)                         |     7 |     2 | medium   |
+| D47 | The offset operator rejects the same minus sign the field displays                                                                                         | packages/ui/src/components/NumberField/typedNumber.ts:41 (offsetIn)                          |     8 |     1 | low      |
+| D48 | Submit capture handlers can see the draft before it settles                                                                                                | packages/ui/src/components/NumberField/useSettleOnSubmit.ts:22 (useSettleOnSubmit)           |    10 |     1 | low      |
+| D49 | Blurring before an IME composition ends commits unconfirmed text                                                                                           | packages/ui/src/components/NumberField/useUnitTyping.ts:151 (blur)                           |    10 |     1 | medium   |
+| D50 | A draft can still commit after Suspense has canceled its edit                                                                                              | packages/ui/src/components/NumberField/useTypedDraft.ts:89 (commit)                          |    10 |     1 | medium   |

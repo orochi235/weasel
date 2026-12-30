@@ -17,6 +17,8 @@ export function watchOpenTree(
   attach?: Attach,
   attachShadow?: (shadow: ShadowRoot) => () => void,
 ): () => void {
+  const discoveryEvents = ['pointerover', 'wheel', 'pointerdown', 'touchstart', 'keydown'];
+  const capture = { capture: true, passive: true } as const;
   const elements = new Map<Element, () => void>();
   const shadows = new Map<ShadowRoot, () => void>();
   const visitShadow = (el: Element) => {
@@ -49,9 +51,11 @@ export function watchOpenTree(
     }
   };
   const update = (records: MutationRecord[]) => {
-    for (const record of records)
-      for (const node of record.addedNodes)
+    for (const { target, addedNodes } of records) {
+      if (target.nodeType === 1 && within(target, root)) visitShadow(target as Element);
+      for (const node of addedNodes)
         if (node.nodeType === 1 && within(node, root)) scan(node as Element);
+    }
     if (records.some((record) => record.removedNodes.length > 0)) {
       prune(elements);
       prune(shadows);
@@ -65,20 +69,18 @@ export function watchOpenTree(
     observer.observe(tree, { childList: true, subtree: true });
     return () => observer.disconnect();
   };
-  const over = (e: Event) => {
+  const discover = (e: Event) => {
     for (const node of e.composedPath()) {
-      if (node === root) {
-        if (root.nodeType === 1) visitShadow(root as Element);
-        break;
-      }
-      if ((node as Node).nodeType === 1) visitShadow(node as Element);
+      if ((node as Node).nodeType === 1 && within(node as Element, root))
+        visitShadow(node as Element);
+      if (node === root) break;
     }
   };
   const stop = observe(root);
   scan(root);
-  root.addEventListener('pointerover', over, true);
+  for (const event of discoveryEvents) root.addEventListener(event, discover, capture);
   return () => {
-    root.removeEventListener('pointerover', over, true);
+    for (const event of discoveryEvents) root.removeEventListener(event, discover, capture);
     stop();
     for (const detach of elements.values()) detach();
     for (const detach of shadows.values()) detach();

@@ -60,7 +60,7 @@ function savedField<K extends 'units' | 'lod'>(field: K, text: string | undefine
   if (text === undefined) return undefined;
   try {
     const node = { id: '', kind: 'group', layer: '', pose: null, data: null, [field]: parseSnapshot(text) };
-    const [spec] = specsFromSerialized({ version: 3, systemLayers: [], nodes: [node] } as never, {});
+    const [spec] = specsFromSerialized({ version: 3, systemLayers: [{ id: '' }], nodes: [node] } as never, {});
     return spec![field] as SvgDraftFields[K];
   } catch {
     return undefined;

@@ -44,8 +44,13 @@ export function PlotTableView({ data, table, scope, path = [], edit, error = nul
       const spec = { ...column, value: column.get(data, scope, index) };
       const set = (value: PlotValue) => {
         const change = (d: PlotData) => column.set(d, scope, index, value);
-        // A set that takes the row into another table is this table's removal of it, so the rows after keep their ids.
-        edit(column.takesRowOut ? track(change, removedAt(index)) : change, `Edit ${column.label.toLowerCase()}`, {
+        const remove = track(change, removedAt(index));
+        const apply = (d: PlotData) => {
+          const rule = column.takesRowOut;
+          const takesRowOut = typeof rule === 'function' ? rule(d, scope, index, value) : rule;
+          return takesRowOut ? remove(d) : change(d);
+        };
+        edit(apply, `Edit ${column.label.toLowerCase()}`, {
           kind: 'cell', tables, scope, row: index, column: column.key,
         });
       };

@@ -2,6 +2,7 @@
  * The worker's half of the scene copy: a real `Scene`, brought to each delta the page sends,
  * so the worker walks and paints it exactly as the page would.
  */
+import { definesFrame } from '../../core/scene/effectivePose';
 import { loadScene } from '../../core/scene/scene';
 import { reconcileSpecs } from '../../core/scene/reconcileSpecs';
 import { serializeNode, specsFromSerialized } from '../../core/scene/serialization';
@@ -81,7 +82,10 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
     setScroll(entries) {
       if (!scene) return;
       scene.scroll.clearAll();
-      for (const { id, ...offset } of entries) scene.scroll.set(id as NodeId, offset);
+      for (const { id, ...offset } of entries) {
+        const node = scene.get(id as NodeId);
+        if (node === undefined || definesFrame(node)) scene.scroll.set(id as NodeId, offset);
+      }
     },
     setOverrides(entries, proposed = []) {
       if (!scene) return;

@@ -1,6 +1,6 @@
 import { createContext, type RefObject, useContext, useEffect, useRef } from 'react';
 import type { LensSources } from '../sources/lensSource';
-import type { LensRegions } from './lensRegions';
+import type { LensRegionRelease, LensRegions } from './lensRegions';
 
 /** The regions a lab's lenses route through, provided by the lab around its trials. */
 export const LensRegionsContext = createContext<LensRegions<unknown> | null>(null);
@@ -9,7 +9,7 @@ interface Held<C> {
   regions: LensRegions<C>;
   el: HTMLElement;
   sources: LensSources<C>;
-  off: () => void;
+  off: LensRegionRelease<C>;
 }
 
 /**
@@ -26,12 +26,19 @@ export function useLensRegion<C>(
   useEffect(() => {
     const el = ref.current;
     const was = held.current;
-    if (was && was.regions === regions && was.el === el && was.sources === sources) return;
-    was?.off();
+    if (was && was.regions === regions && was.el === el && sources) {
+      if (was.sources === sources) return;
+      if (was.off.replace) {
+        was.sources = sources;
+        was.off.replace(sources);
+        return;
+      }
+    }
     held.current =
       regions && el && sources
         ? { regions, el, sources, off: regions.register(el, sources) }
         : null;
+    was?.off();
   });
   useEffect(
     () => () => {

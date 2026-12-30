@@ -6,10 +6,11 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { canvasToClient, overlaysOf, type Dispatcher } from '@weasel-js/routing';
-import { viewToTransform, type View } from 'core/viewport/view';
-import { worldToScreen } from 'core/viewport/viewTransform';
+import { type View } from 'core/viewport/view';
+import { viewScreenToWorld } from '@weasel-js/geom';
+import type { CanvasProps } from './canvasProps';
+import { surfaceWorldToClient } from './deps/surface';
 import { resolveOverlays } from 'interactions/actions/resolveOverlays';
-import { useElementEffect } from '../input/useElementEffect';
 import type { CanvasExtensionApi } from './canvasExtension';
 import { useOptionalViewRegistry } from './viewRegistry';
 import s from './GestureReason.module.css';
@@ -29,9 +30,7 @@ export interface GestureReasonProps {
   /** The canvas whose paints re-place the tag, so it follows a camera that moves with no gesture
    *  publishing: the surface's or a `<CanvasView>`'s. */
   canvasApi?: Pick<CanvasExtensionApi, 'subscribeFrame'> | null;
-  /** Place every reason beside the pointer's own client point rather than through a camera: for a
-   *  canvas that converts client points through a `clientToWorld` of its own, which has no inverse. */
-  atPointer?: boolean;
+  worldToClient?: CanvasProps['worldToClient'];
 }
 
 /** The pointer's client point, and what to say there. */
@@ -40,43 +39,31 @@ interface Shown { x: number; y: number; text: string }
 /** Where one dispatcher's gestures are shown: a world point as a client point, or null where it cannot be placed. */
 interface Source { dispatcher: Dispatcher; toClient: (canvas: HTMLElement, x: number, y: number) => readonly [number, number] | null }
 
-/** `toCanvas`, a world point in the canvas's CSS px, carried on to client coords. */
-const throughCanvas = (toCanvas: (x: number, y: number) => { x: number; y: number }): Source['toClient'] =>
-  (canvas, x, y) => {
-    const at = toCanvas(x, y);
-    return canvasToClient(canvas, at.x, at.y);
-  };
-
 /** The first `reason` overlay of the in-flight gestures, shown beside the pointer: the surface's, then each
  *  `<CanvasView>`'s, each placed through the camera of the view it runs in. */
-export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPointer = false }: GestureReasonProps) {
+export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, worldToClient }: GestureReasonProps) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const pointerRef = useRef<readonly [number, number] | null>(null);
-  useElementEffect(() => (atPointer ? canvasRef.current : null), (canvas) => {
-    const doc = canvas.ownerDocument;
-    // Capture, so the point is current before the canvas's own handler starts or moves the gesture.
-    const onPointer = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
-    doc.addEventListener('pointerdown', onPointer, true);
-    doc.addEventListener('pointermove', onPointer, true);
-    return () => {
-      doc.removeEventListener('pointerdown', onPointer, true);
-      doc.removeEventListener('pointermove', onPointer, true);
-    };
-  }, []);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {
     const sources: Source[] = [];
-    // A view's map to the canvas goes through the surface's clientToWorld too, so it has no inverse either.
-    const toClient = (toCanvas: (x: number, y: number) => { x: number; y: number }): Source['toClient'] =>
-      atPointer ? () => pointerRef.current : throughCanvas(toCanvas);
     if (dispatcher) {
-      sources.push({ dispatcher, toClient: toClient((x, y) => {
-        const [sx, sy] = worldToScreen(x, y, viewToTransform(viewRef.current));
-        return { x: sx, y: sy };
-      }) });
+      sources.push({
+        dispatcher,
+        toClient: (canvas, x, y) => surfaceWorldToClient(canvas, viewRef.current, x, y, worldToClient),
+      });
     }
-    for (const r of registry?.list() ?? []) sources.push({ dispatcher: r.target.dispatcher, toClient: toClient(r.worldToCanvas) });
+    for (const r of registry?.list() ?? []) {
+      sources.push({
+        dispatcher: r.target.dispatcher,
+        toClient: (canvas, x, y) => {
+          const at = r.worldToCanvas(x, y);
+          if (!worldToClient) return canvasToClient(canvas, at.x, at.y);
+          const world = viewScreenToWorld(viewRef.current, at);
+          return worldToClient(canvas, world.x, world.y);
+        },
+      });
+    }
     if (sources.length === 0) return;
     const read = () => {
       const canvas = canvasRef.current;
@@ -103,7 +90,7 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPoi
       for (const off of offs) off();
       setShown(null);
     };
-  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, atPointer]);
+  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, worldToClient]);
   const tagRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (tagRef.current && shown) placeFixedAt(tagRef.current, shown.x, shown.y);

@@ -6,7 +6,10 @@ const fields = [
   'kind', 'pickable', 'consumesChildren', 'derivePath', 'derivePose', 'clipFromPose', 'copiesFromPose',
 ] as const;
 
-type Shape = Partial<Record<typeof fields[number], unknown>>;
+function specShape<TData, TLayer extends string, TPose>(spec: AddNodeSpec<TData, TLayer, TPose>) {
+  const { kind, pickable, consumesChildren, derivePath, derivePose, clipFromPose, copiesFromPose } = spec;
+  return { kind, pickable, consumesChildren, derivePath, derivePose, clipFromPose, copiesFromPose };
+}
 
 const op = 'kit:reconcileShape';
 
@@ -22,9 +25,9 @@ export function reconcileShape<TData, TLayer extends string, TPose>(
   before: AddNodeSpec<TData, TLayer, TPose>,
   after: AddNodeSpec<TData, TLayer, TPose>,
 ): void {
-  const previous: Shape = before;
-  const next: Shape = after;
-  const live: Shape = node;
+  const previous = specShape(before);
+  const next = specShape(after);
+  const live: Partial<Record<typeof fields[number], unknown>> = node;
   const from: Record<string, unknown> = {};
   const to: Record<string, unknown> = {};
   for (const field of fields) {

@@ -480,6 +480,23 @@ describe('useKeybindings', () => {
       expect(ran).toHaveBeenCalledTimes(1);
     });
 
+    it('resets the tool after an activation in the same event', () => {
+      const select = defineTool({ id: 'select' });
+      const pen = defineTool({ id: 'pen' });
+      const { result } = renderHook(() => {
+        const tools = useTools({ active: 'select', registry: { select, pen } });
+        useKeybindings(tools, { defaultTool: 'select' });
+        return { tools, actions: useActionsRegistry() };
+      }, { wrapper: makeWrapper('select', true) });
+      act(() => {
+        const { tools, actions } = result.current;
+        tools.setActive('pen');
+        expect(tools.activeNow()).toBe('pen');
+        expect(actions!.trigger('tool.resetToDefault')).toBe(true);
+        expect(tools.activeNow()).toBe('select');
+      });
+    });
+
     it('leaves the active tool alone when defaultTool names an ambient entry', () => {
       const select = defineTool({ id: 'select' });
       const pan = createMiddleDragPanContribution();

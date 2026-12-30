@@ -85,13 +85,13 @@ export class WeaselRenderer {
           this.res.beginBake();
           this.effectTargets.beginBake();
         },
-        (renderTarget, view) => ({ ...this.frameContext(this.programs.current(), view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
-          flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
+        (renderTarget, view, dpr) => ({ ...this.frameContext(this.programs.current(), view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
+          flattenTolerance: inCssPixels(this.flattenTolerance, dpr) }),
         () => {
           this.res.endBake();
           this.effectTargets.endBake();
         },
-        () => this.gpu.restoreCanvasBinding?.(this.canvasPass()));
+        () => this.gpu.restoreCanvasBinding?.(this.canvasPass()), () => this.programs.current());
       this.paintScratch = new PaintScratch(this.gpu);
 
       // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled

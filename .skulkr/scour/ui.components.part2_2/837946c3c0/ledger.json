@@ -311,6 +311,78 @@
    "at": "2026-12-26T00:58:27.966Z",
    "matcher": "claude-opus-5-6",
    "findings": 13
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4724743,
+   "minutes": 3.0609833333333336,
+   "at": "2026-12-27T23:52:20.707Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.4198811,
+   "minutes": 2.8024999999999998,
+   "at": "2026-12-27T23:56:19.671Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.5259657,
+   "minutes": 3.4411666666666667,
+   "at": "2026-12-28T00:00:21.608Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.4146596,
+   "minutes": 2.8130333333333333,
+   "at": "2026-12-28T00:04:23.669Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.5138484000000001,
+   "minutes": 4.021850000000001,
+   "at": "2026-12-28T00:10:51.926Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.4519835,
+   "minutes": 4.188316666666667,
+   "at": "2026-12-28T00:18:02.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1032,11 +1104,13 @@
    "confidence": "sure",
    "firstOccasion": 17,
    "sightings": [
-    17
+    17,
+    32
    ],
    "sources": {
     "codex": [
-     17
+     17,
+     32
     ]
    }
   },
@@ -1797,6 +1871,437 @@
      26
     ]
    }
+  },
+  {
+   "id": "D64",
+   "claim": "A disabled command stays unreachable after it becomes available while the palette is open",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:209 (run)",
+   "severity": "medium",
+   "scenario": "Open the palette with Undo disabled, then add an undoable change through the host while leaving the palette open and the action registrations intact. The row stays disabled, a click never reaches run, and Enter returns before the live admission check. The now-available command should be runnable without reopening the palette.",
+   "fix": [
+    "packages/ui/src/components/CommandPalette/usePaletteItems.ts"
+   ],
+   "size": "design",
+   "cause": "only registry changes and live refusals invalidate enabled state",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The cycle button drops its external accessible name when that label is empty",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:60 (CycleButtonInner)",
+   "severity": "low",
+   "scenario": "A theme switch has `aria-label=\"Theme\"` and `aria-labelledby` pointing to a label element whose localized text has yet to load. The element exists, so the button appends its hidden state to the reference list. The accessible name is then only “Auto — click for Light” and loses “Theme”, even though the provided fallback names the setting.",
+   "fix": [
+    "packages/ui/src/useNativeLabel.ts"
+   ],
+   "size": "function",
+   "cause": "ID existence is treated as a usable name",
+   "confidence": "likely",
+   "recurs": "D42",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Removing and restoring the reorder callback mid-drag lets the old drag commit",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:150 (DataGrid)",
+   "severity": "medium",
+   "scenario": "Begin dragging a row, then have the host remove `onReorder` while reordering is unavailable and restore it before pointer-up. The handle and ghost disappear during that interval, but the table's captured gesture survives because the refusal sent to the hook depends only on hold and sort. The release can move the row via the restored callback. Removing the reorder feature should cancel that press.",
+   "size": "line",
+   "cause": "callback availability is absent from the drag refusal",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     27,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The drag ghost can show a deleted row until the pointer is released",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:28 (DataGridGhost)",
+   "severity": "medium",
+   "scenario": "Drag a row while the host removes it from the supplied rows, for example when a live inspector's underlying entry disappears. The reorder hook declines to drop the absent id, but its drag state retains the id and the copy effect never reruns when the rows change. The original disappears while the ghost still displays it under the pointer.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "ghost lifetime ignores whether its source row exists",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The drag ghost keeps the table's previous width after a resize",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:32 (DataGridGhost)",
+   "severity": "low",
+   "scenario": "Start a drag in a wide inspector grid and let a responsive layout narrow the live table while the press is held. The header observer supplies the new, smaller column widths, but the ghost wrapper stays at the original row width captured by the drag hook. The fixed-layout ghost table is styled at 100% of that wrapper and spreads the extra width across its columns, so they no longer match the live header.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.module.css"
+   ],
+   "size": "function",
+   "cause": "table percentage width overrides the measured total",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The palette restores a highlight after its command was removed",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:195 (CommandPalette)",
+   "severity": "medium",
+   "scenario": "Highlight a command from a dynamically mounted tool, then unregister that command while the palette is open. The highlight falls back to the first enabled command. If the tool registers the command again before the user navigates, the old stored key takes over and Enter runs the returning command. The fallback should stay in effect after the original pick leaves the list.",
+   "size": "function",
+   "cause": "fallback does not clear the missing pick",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    31
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Selection summaries lose capitalization on uppercase irregular labels",
+   "where": "packages/ui/src/components/CommandPalette/selectionSummary.ts:21 (pluralWord)",
+   "severity": "low",
+   "scenario": "A diagram tool publishes the singular label `VERTEX` and the user selects two vertices. The palette displays “2 Vertices selected” instead of preserving the label's capitalization as “2 VERTICES selected”.",
+   "size": "function",
+   "cause": "irregular pluralization preserves only initial capitalization",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29,
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     27,
+     29,
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The active sort header never gets its active foreground color",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:63 (sortActive)",
+   "severity": "low",
+   "scenario": "Sort the Action column in the DataGrid story. The arrow and sort state update, but the active header remains muted unless hovered. The general header rule at line 38 has higher specificity than `.sortActive` and wins the foreground color.",
+   "size": "line",
+   "cause": "the default header selector outranks the active class",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The palette dismisses itself when an action declines to run",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:210 (run)",
+   "severity": "medium",
+   "scenario": "Choose an enabled immediate action whose invoker returns the supported result 'pass' when it has no applicable edit. The palette closes before trigger returns false. The action has declined, so the palette should remain available to choose another command.",
+   "size": "function",
+   "cause": "dismisses before checking dispatch outcome",
+   "confidence": "sure",
+   "recurs": "D56",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A repeated CycleButton value makes later options unreachable",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:62 (CycleButtonInner)",
+   "severity": "low",
+   "scenario": "A caller builds an option list by combining groups with a shared Auto choice, yielding Auto, Light, Auto, Dark. Clicking forward from Light emits Auto, then findIndex resolves to the first Auto. Continued forward clicks alternate between Auto and Light and never choose Dark. The API needs unique values or a way to distinguish repeated stops.",
+   "size": "design",
+   "cause": "controlled value cannot identify duplicate stops",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A DataGrid disclosure labeled Show details cancels an expansion",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:126 (DataGridRow)",
+   "severity": "medium",
+   "scenario": "Use rowExpandable with detail that returns null until data loads, and open that row while the data is pending. The row reports closed and the button still says Show details. Press the button while waiting and its request to open instead removes the row from expandedIds. The detail then stays closed when the data arrives. The visible open request should agree with the next expanded state, including when pressExpands is enabled.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "design",
+   "cause": "visible disclosure state and toggle source disagree",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29,
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     28,
+     29,
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Clicking a control inside a shadow DOM cell also activates its DataGrid row",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:16 (fromControl)",
+   "severity": "medium",
+   "scenario": "Render a custom element containing a button in its open shadow root as a cell of a grid with onRowClick. A click on the button is retargeted to the custom element at the row listener. If the host has no widget role or tabindex, closest finds no inner control and the row activates as well. The grid promises to leave clicks on a cell's controls to those controls.",
+   "size": "function",
+   "cause": "checks the retargeted element instead of the composed event path",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     28,
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The reorder ghost reverses columns in a locally right-to-left grid",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:33 (DataGridGhost)",
+   "severity": "medium",
+   "scenario": "Place a reorderable inspector inside a dir=rtl panel of a left-to-right application, with the portal host outside the panel. Grab a row by its right-hand handle. The ghost table inherits the portal host's left-to-right direction and shows its first column on the left, even though its widths were measured in the source table's column order.",
+   "fix": [
+    "packages/ui/src/components/DragGhost/DragGhost.tsx"
+   ],
+   "size": "line",
+   "cause": "portal copies font family but loses local direction",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Closing the palette can invalidate an admitted command before it runs",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:210 (CommandPalette.run)",
+   "severity": "medium",
+   "scenario": "A host registers a temporary command while the palette is open and unregisters it when onOpenChange(false) closes the palette. The command passes the live admission check but the queued trigger can run after cleanup and find no registered action. The palette has already closed and the trigger's failure is discarded. The chosen command should run while its registration is valid, or the palette should stay open if admission fails.",
+   "size": "function",
+   "cause": "close and deferred trigger span a registry change",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "CycleButton loses focus when its external label starts or stops resolving",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:92 (CycleButtonInner)",
+   "severity": "medium",
+   "scenario": "Focus a CycleButton whose aria-labelledby points at a label displayed conditionally. Removing or adding that label switches between a bare ValueButton and a fragment containing the button plus another child. React remounts the button and keyboard focus is lost when only its accessible name should change.",
+   "size": "function",
+   "cause": "conditional fragment changes the button's reconciliation position",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The palette offers an ongoing settings command that has no dispatcher to run it",
+   "where": "packages/ui/src/components/CommandPalette/usePaletteItems.ts:109 (enabledNow)",
+   "severity": "medium",
+   "scenario": "Put the palette under an ActionsProvider with an ongoing action that has settings and no enabled rule, before mounting any dispatcher. The palette marks the action available and opens its settings. Editing a field calls registry.begin, whose admission requires a dispatcher, so the edit silently does nothing. The row should refuse the command while no dispatcher can start it.",
+   "fix": [
+    "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+   ],
+   "size": "design",
+   "cause": "palette admission omits a prerequisite of registry.begin",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A renderDetail that returns an empty list still produces a disclosure and a blank expanded detail row",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:70 (DataGridRow)",
+   "severity": "low",
+   "scenario": "With the default expandability test, return `row.messages.map(renderMessage)` directly from renderDetail. A row without messages yields an empty array, which React draws as nothing. The grid still offers “Show details” and opens a blank padded row.",
+   "size": "function",
+   "cause": "the content test accepts empty React node collections",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The drag ghost keeps the previous column rendering when a column is updated under the same ID mid-drag",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:239 (DataGrid)",
+   "severity": "low",
+   "scenario": "During a drag, switch a numeric column to a different display unit while preserving its id. The body cells update, but the ghost keeps the previous unit for the rest of the drag. The ghost is meant to take a fresh static copy when the grid's column definitions change.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridGhost.tsx"
+   ],
+   "size": "function",
+   "cause": "ghost invalidation tracks column IDs and count only",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A self-referencing CycleButton label announces the option and next step twice",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:85 (CycleButtonInner)",
+   "severity": "low",
+   "scenario": "A host uses id=\"theme-toggle\" and aria-labelledby=\"theme-heading theme-toggle\" to combine a visible heading with the button's own label. The self-reference already contributes the aria-label containing the current option and next step. Adding the hidden state reference makes the name include that information a second time.",
+   "size": "line",
+   "cause": "generated state appended to a label that already references it",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1856,9 +2361,45 @@
    "from": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
    "to": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
    "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "8870070891a526dab90b245259f4a28311168710",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": true
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": false
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": false
   }
  ],
- "reviewAt": "8870070891a526dab90b245259f4a28311168710",
+ "reviewAt": "7d73b3c1aafe1271ed971d93ccf79e52d782db17",
  "fixMoves": [
   {
    "run": 535,
@@ -1875,6 +2416,12 @@
    "to": "8870070891a526dab90b245259f4a28311168710",
    "kept": 0.932,
    "gained": 1
+  },
+  {
+   "after": 26,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "7d73b3c1aafe1271ed971d93ccf79e52d782db17",
+   "kept": 0.999
   }
  ]
 }

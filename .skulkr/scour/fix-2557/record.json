@@ -1,0 +1,360 @@
+{
+ "run": 2557,
+ "areas": [
+  {
+   "area": "ui.components.NumberField_2",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "567e69698c448817c239199faf8ef5356cb275e9",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx",
+        "packages/ui/src/components/NumberField/NumberField.tsx",
+        "packages/ui/src/components/NumberField/Steppers.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/UnitField.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useTypedDraft.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useSettleOnSubmit.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useSettleOnSubmit.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useStepRepeat.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useStepRepeat.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/typedNumber.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/useUnitTyping.ts",
+        "packages/ui-input/src/controlEdits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Missing stepper label reference (scour) | fixed 00dd2c5720",
+       "sha": "00dd2c5720"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Caller validity erased on read-only mount (scour) | fixed 8056f48547",
+       "sha": "8056f48547"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Required submit after a declined commit (scour) | fixed ade1c3ccc7",
+       "sha": "ade1c3ccc7"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Synchronous preview echo changes the offset base (scour) | fixed 5a1dc41119",
+       "sha": "5a1dc41119"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Provisional IME text passes required validation (scour) | fixed ff22768899",
+       "sha": "ff22768899"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Form data applies offsets to the preview value (scour) | fixed ff22768899",
+       "sha": "ff22768899"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Required validation rejects a draft that restores a value (scour) | fixed ff22768899",
+       "sha": "ff22768899"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Provisional IME text reaches the preview callback (scour) | fixed c025e81e8b",
+       "sha": "c025e81e8b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Submit settling is lost after a root move (scour) | fixed b89ab087f9",
+       "sha": "b89ab087f9"
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] React shadow-root capture sees an unsettled draft (scour) | question (React can register its capture handler first on the shadow root, and the submit event cannot reach an earlier ancestor outside it. The document capture case is fixed.)",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A hold starts during composition (scour) | fixed 98fff2c3e6",
+       "sha": "98fff2c3e6"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A held stepper keeps editing while hidden (scour) | fixed 8993837df9",
+       "sha": "8993837df9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Typed offsets reject the display minus sign (scour) | fixed 1a6ba5966b",
+       "sha": "1a6ba5966b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Outside writes leave a stale edit baseline (scour) | fixed b0fd073ff2",
+       "sha": "b0fd073ff2"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2557-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.6132488666666667,
+     "minutes": 29.849454761904756
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Badge.effects_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "567e69698c448817c239199faf8ef5356cb275e9",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Rivets.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Rivets.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Rivets.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Puffs.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Scallops.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/rangeMask.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Metal.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Perforations.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Rivet inset skips actual corners (scour) | fixed 2ae564f9e9",
+       "sha": "2ae564f9e9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] A tangent steals the rivet entry (scour) | fixed 2ae564f9e9",
+       "sha": "2ae564f9e9"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Overlapping rivets compound their shading (scour) | fixed 53a9776514",
+       "sha": "53a9776514"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] The outline grid misses puff peaks (scour) | fixed 9830d9e80c",
+       "sha": "9830d9e80c"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] The outline grid flattens scallop shoulders (scour) | fixed 9830d9e80c",
+       "sha": "9830d9e80c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Bumps deform the outline before their range starts (scour) | fixed d9ce1d02d6",
+       "sha": "d9ce1d02d6"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Translucent accents make Metal see-through (scour) | fixed 75349960d2",
+       "sha": "75349960d2"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Hidden corners reduce perforation density (scour) | fixed 160c1b05eb",
+       "sha": "160c1b05eb"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2557-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.9927685333333335,
+     "minutes": 18.36889523809524
+    }
+   ]
+  }
+ ],
+ "commit": "567e69698c448817c239199faf8ef5356cb275e9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T10:22:56.193Z"
+}

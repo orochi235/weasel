@@ -67,3 +67,12 @@ describe('createLensRegions', () => {
     expect(regions.regionOf(leaf)?.element).toBe(outer);
   });
 });
+
+it('restores a covered declaration when the override leaves', () => {
+  const regions = createLensRegions<null>();
+  const el = document.createElement('div');
+  regions.register(el, { live });
+  const off = regions.register(el, {});
+  off();
+  expect(regions.all()).toEqual([{ element: el, sources: { live } }]);
+});

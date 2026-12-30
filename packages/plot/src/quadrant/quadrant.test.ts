@@ -157,6 +157,9 @@ describe('quadrant edits', () => {
     expect(quadrantEditor.handle(REACH, { trait: get('quadrant:1')!.data.plotMark, pose: get('quadrant:1')!.pose })).toBeNull();
     const drag = quadrantEditor.drag(REACH, point.data.plotMark, SIZE, PLOT_THEME, measure)!;
     expect(drag(quadrantAt(layout, 0.8, 0.1)).points[0]).toMatchObject({ x: 0.8, y: 0.1 });
+    const offGrid = { ...REACH, points: REACH.points.map((p, i) => i === 0 ? { ...p, y: 0.1234 } : p) };
+    const fixed = quadrantEditor.drag(offGrid, point.data.plotMark, SIZE, PLOT_THEME, measure)!;
+    expect(fixed(quadrantAt(layout, 0.8, 0.1234)).points[0]).toMatchObject({ x: 0.8, y: 0.1234 });
   });
 
   it('the editor sets text typed in place', () => {

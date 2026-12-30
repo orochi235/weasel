@@ -60,7 +60,7 @@
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: -2px;
 }
-.sortActive { color: var(--wzl-fg); }
+.table > thead > tr > .sortActive { color: var(--wzl-fg); }
 
 .table .empty {
   color: var(--wzl-fg-muted);

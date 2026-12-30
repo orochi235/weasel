@@ -13,6 +13,7 @@
   "packages/core/src/canvas/centersBetween.ts",
   "packages/core/src/canvas/commandRasterizer.ts",
   "packages/core/src/canvas/contentBounds.ts",
+  "packages/core/src/canvas/contentLevels.ts",
   "packages/core/src/canvas/contextAttributes.ts",
   "packages/core/src/canvas/copiesAbove.ts",
   "packages/core/src/canvas/defaultDrawOne.ts",
@@ -21,7 +22,7 @@
   "packages/core/src/canvas/doubleClickTarget.ts",
   "packages/core/src/canvas/drawEnvelope.ts",
   "packages/core/src/canvas/drawnBounds.ts",
-  "packages/core/src/canvas/gestureBounds.ts"
+  "packages/core/src/canvas/drawnGhosts.fixture.ts"
  ],
  "occasions": [
   {
@@ -101,6 +102,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.17617939999999999,
+   "minutes": 0.57125,
+   "at": "2026-12-29T03:15:41.755Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5891697,
+   "minutes": 3.0234,
+   "at": "2026-12-29T03:18:54.660Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7449877,
+   "minutes": 4.663666666666666,
+   "at": "2026-12-29T03:24:04.138Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.8201854,
+   "minutes": 4.691566666666667,
+   "at": "2026-12-29T03:29:47.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5969224,
+   "minutes": 3.279166666666667,
+   "at": "2026-12-29T03:34:12.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -155,7 +216,8 @@
     2,
     3,
     4,
-    5
+    5,
+    8
    ],
    "sources": {
     "claude": [
@@ -164,6 +226,9 @@
      3,
      4,
      5
+    ],
+    "codex": [
+     8
     ]
    }
   },
@@ -258,6 +323,536 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The layer sampler never receives the canvas's imageMinification, so its raster session always uses 'mipmap' and a downscaled image can sample a different color from the one painted",
+   "where": "packages/core/src/canvas/layerSample.ts:90 (createLayerSampler)",
+   "severity": "medium",
+   "scenario": "On a canvas configured with imageMinification: 'linear', sampling a fine detail of a downscaled image returns a different color from the pixel shown",
+   "cause": "The raster session hardcodes 'mipmap' and the caller's imageMinification is not forwarded",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "derivedBoundsOf measures a derived path's screen-pixel stroke with an untransformed zero rectangle, so selection bounds are wrong for a rotated derived path under anisotropic zoom",
+   "where": "packages/core/src/canvas/drawnBounds.ts:130 (derivedBoundsOf)",
+   "severity": "medium",
+   "scenario": "Under an anisotropic zoom, a rotated derived path with a fixed-pixel stroke gets selection bounds that cut through the visible stroke or extend past it",
+   "cause": "inkCtx is given an identity-transform rectangle instead of the frame that positions the path",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "size": "line",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Range selection uses a computed path's box without its pose transform, so a range ending at a rotated computed path includes or omits nearby objects incorrectly",
+   "where": "packages/core/src/canvas/centersBetween.ts:48 (boxQuery)",
+   "severity": "medium",
+   "scenario": "A range extending to a rotated computed path includes or omits nearby objects incorrectly",
+   "cause": "The computed-path branch records boundsOfPath(derived) without applying the paint pose",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A stand-in's over-children paint lands below the children its rung keeps in a copy",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:364 (visit)",
+   "severity": "medium",
+   "scenario": "Give a copying container a skip rung that keeps a child, and have its stand-in painter mark a label with overChildren. In the original, the label paints above the kept child. In each copy, pushUnderCopies emits the entire stand-in, including the label, before visitBelow emits the kept child's copy, so the child can cover the label.",
+   "size": "function",
+   "cause": "copied stand-in bypasses over-children split",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A failed shared-tile bind can block later whole-surface WebGPU rendering",
+   "where": "packages/core/src/canvas/canvasRenderer.ts:150 (createWebGL)",
+   "severity": "medium",
+   "scenario": "A caller-owned canvas already has a WebGPU context opened by its host, so the kit has no remembered backend for it. Binding a shared tile with backend webgpu tries WebGL 2 and records a permanent refusal under webgpu. Binding the whole surface later with webgpu exits at isRefused, although it can use the existing WebGPU context.",
+   "fix": [
+    "packages/core/src/canvas/canvasRefusals.ts"
+   ],
+   "size": "function",
+   "cause": "tile failure recorded against the whole-surface backend",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Moving a renderer lease can leave its old context-restoration listener attached",
+   "where": "packages/core/src/canvas/canvasRenderer.ts:267 (bind)",
+   "severity": "low",
+   "scenario": "Bind a canvas with an already-lost WebGL context, so renderer construction installs a restoration listener. Then bind a different canvas that is refused or waiting for its WebGPU device. The listener on the old canvas survives the move and its restoration still notifies the lease, which now points elsewhere.",
+   "size": "function",
+   "cause": "restoration cleanup depends on successful replacement",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/canvasRenderer.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Content bounds size outline clips at the camera zoom instead of their layer's zoom",
+   "where": "packages/core/src/canvas/contentLevels.ts:96 (ContentLevels.clipBoxOf)",
+   "severity": "medium",
+   "scenario": "Put a container whose outline is screen-sized text on a parallax layer with a different effective zoom, and put content inside the text outline. Zoom-to-fit supplies the camera's scale and plane lookup. The bounds reader lays out the outline at the camera scale before mapping its path out of the plane, while the render walk lays it out at the layer scale. If the bounds reader makes the clip smaller, it can cut visible content out of the fit.",
+   "size": "function",
+   "cause": "outline scale is not converted to the clipping layer",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/contentLevels.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Output-grid snapping moves the pose but leaves an override path at its old position",
+   "where": "packages/core/src/canvas/derivedPath.ts:64 (sceneOverridePathAt)",
+   "severity": "medium",
+   "scenario": "In a scene with absolute poses and an output grid, give a rect-posed node a path override positioned at a fractional origin. The render walk passes the snapped pose, but sceneOverridePathAt returns the raw path lookup for this composition. The path painter still receives the fractional coordinates, so the path and its snapped pose can disagree. A composing scene carries the same override into the snapped box.",
+   "size": "function",
+   "cause": "path rebasing incorrectly depends on frame composition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A computed outline clip inherits a container turn that its own paint removes",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:301 (visitBelow)",
+   "severity": "medium",
+   "scenario": "In a composing scene, nest a path-derived mark with clip: 'outline' and children inside a rotated container. The derived path is already in painted dependency coordinates. The mark's painter removes the inherited frame before the scene applies the mark's world frame. visitBelow gives that same path and the world pose directly to ownClipOf, so its outline rotates with the ancestor again. The children are clipped away from the visible outline.",
+   "fix": [
+    "packages/core/src/canvas/derivedPath.ts",
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/contentLevels.ts",
+    "packages/core/src/canvas/sceneSlotWiring.ts",
+    "packages/core/src/canvas/sceneSlotWalk.ts"
+   ],
+   "size": "design",
+   "cause": "outline clips bypass derived-path frame correction",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A reversing level-of-detail fade can make a fading label intercept a click",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:370 (visit)",
+   "severity": "medium",
+   "scenario": "Reverse a fade involving a child-skipping rung whose over-children label overlaps a child that the destination rung shows. The old-on-top drawing explicitly carries no pick IDs, but its over paint still overwrites the destination's CPU picking record. A press on the child can therefore rank the parent above it until the fade ends.",
+   "size": "function",
+   "cause": "outgoing fade paint updates the active over-children record",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Releasing a lease leaves its pending device notification active",
+   "where": "packages/core/src/canvas/canvasRenderer.ts:349 (leaseCanvasRenderer.release)",
+   "severity": "low",
+   "scenario": "Bind with WebGPU while device acquisition is pending, release the lease, and keep the restoration subscription for reuse of the lease. Device acquisition still emits after release, and a release followed by a bind on a WebGL surface can receive an arrival from the old surface. Only the current binding's wait should notify subscribers.",
+   "fix": [
+    "packages/core/src/canvas/canvasRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "device wait has no binding lifetime",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A fully clipped node can still anchor a range selection",
+   "where": "packages/core/src/canvas/centersBetween.ts:32 (centersAmong)",
+   "severity": "medium",
+   "scenario": "Begin with a selected mark, move it wholly outside its ancestor's clip, then extend the range to a visible mark. The query records the clipped mark's box in hits before pickReach rejects it on clipAdmits. The range still spans from that box and can select intervening nodes. An endpoint absent from the completed pick walk should yield an empty range.",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "line",
+   "cause": "range endpoints checked against provisional hits",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Opposite parent and child rotations cancel a derived path's own turn",
+   "where": "packages/core/src/canvas/derivedPath.ts:317 (withoutInheritedFrame)",
+   "severity": "medium",
+   "scenario": "In a composing scene, put a path-derived child with a quarter-turn inside a parent with the opposite quarter-turn. Its world pose has no frame, so withoutInheritedFrame returns the dependency path unchanged and derivedFramePose returns the unturned pose. The derived path should still take the child's own quarter-turn, just as when the parent contributes any other angle.",
+   "fix": [
+    "packages/core/src/canvas/derivedPath.ts"
+   ],
+   "size": "function",
+   "cause": "absent combined frame conflated with absent child frame",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A whole-canvas WebGPU refusal also blocks WebGL tile rendering",
+   "where": "packages/core/src/canvas/canvasRenderer.ts:269 (leaseCanvasRenderer.bind)",
+   "severity": "medium",
+   "scenario": "Ask to paint a whole canvas with backend 'webgpu' in a browser with WebGL2 but no WebGPU device. After the refusal, mount a pane over the same element and keep the backend preference. Tiles are supposed to use WebGL2, but the early refusal lookup returns null before chooseBackend can select it, so the pane remains blank.",
+   "fix": [
+    "packages/core/src/canvas/canvasRefusals.ts",
+    "packages/core/src/canvas/canvasRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "refusal keyed by requested backend without target mode",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Outline clips ignore a presentation override of the container's shape",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:301 (buildSceneTree.visitBelow)",
+   "severity": "medium",
+   "scenario": "Use a shape mark as a container with clip: 'outline', then apply a data override changing its shape from a rectangle to an ellipse. SceneCanvas can paint the ellipse while still exposing children in the rectangle's corners. The render walk calls ownClipOf on the stored adapter node, as does ContentLevels.clipBoxOf for bounds. The picking source reads the shown node, so those extra pixels can also disagree with picking.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/sceneSlotWiring.ts",
+    "packages/core/src/canvas/contentLevels.ts",
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "design",
+   "cause": "clip geometry reads stored presentation data",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A mark's children can cover its default label",
+   "where": "packages/core/src/canvas/defaultDrawOne.ts:86 (defaultDrawOne)",
+   "severity": "low",
+   "scenario": "Give a shape mark a label and add an opaque child on the same layer that overlaps the label's anchor. The child covers the label even though the painter's contract puts labels above a container's children. The overChildren wrapper is given only to structural groups.",
+   "fix": [
+    "packages/core/src/canvas/defaultDrawOne.ts"
+   ],
+   "size": "line",
+   "cause": "overlay order gated by structural group kind",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Fit and selection export can crop a default label outside its pose box",
+   "where": "packages/core/src/canvas/drawnBounds.ts:100 (inkExtentsOf)",
+   "severity": "medium",
+   "scenario": "Put a long data.label on a small shape. defaultDrawOne paints the label from an inset anchor and defaultPaintBounds treats it as unbounded for culling, but the bounds used for content fit and selection export include only the pose and shape ink. The label can extend beyond the fitted or exported rectangle.",
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts",
+    "packages/core/src/canvas/defaultDrawOne.ts"
+   ],
+   "size": "design",
+   "cause": "bounds omit the painter-independent text overlay",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Range selection misses marks visible only through an ancestor's copy",
+   "where": "packages/core/src/canvas/centersBetween.ts:54 (boxQuery)",
+   "severity": "medium",
+   "scenario": "Put a copying container beneath an outer clip, with a child outside the clip as authored and translated inside it by a copy. The visible copy can be clicked, but extending a range from that child cannot find its visible box. The range query provides no inCopy method, so pickReach checks only the clipped authored instance.",
+   "fix": [
+    "packages/core/src/canvas/centersBetween.ts"
+   ],
+   "size": "function",
+   "cause": "range query cannot map into copy frames",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Shift-selection tests screen-sized text clips at unit zoom instead of the current view zoom",
+   "where": "packages/core/src/canvas/centersBetween.ts:54 (boxQuery)",
+   "severity": "low",
+   "scenario": "At 4× zoom, enter a container that clips to its screen-sized lettering and Shift-select between visible children. Range selection supplies no scale, so pickWalk resolves the letter outlines at their unit-zoom size. It can include a child behind the clip because the incorrectly enlarged glyph covers its box.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "function",
+   "cause": "range query omits camera scale",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Over-children paint can replace a range endpoint's bounds even when that paint is clipped away",
+   "where": "packages/core/src/canvas/centersBetween.ts:59 (boxQuery)",
+   "severity": "medium",
+   "scenario": "Give a visible group a label above its children that falls entirely outside an ancestor clip, with the group's body inside the clip. When the pick source supplies paintedOver, pickWalk first admits the group, then probes the label. The range query saves the label's bounds before its clip rejects it, and the already admitted group's range endpoint now uses the invisible label's box.",
+   "fix": [
+    "packages/core/src/canvas/pickWalk.ts",
+    "packages/core/src/canvas/pickReach.ts"
+   ],
+   "size": "design",
+   "cause": "bounds recorded before admission and keyed only by id",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Range selection admits shapes whose bounding box overlaps an ancestor clip though the shape itself does not",
+   "where": "packages/core/src/canvas/centersBetween.ts:63 (boxQuery.clipAdmits)",
+   "severity": "medium",
+   "scenario": "A filled triangle at (0,0), (100,0), (0,100) is under a clip covering just x=80–100 and y=80–100. The clip reveals none of the triangle, but intersects its box. A range with visible endpoints spanning the triangle's center includes the fully clipped triangle.",
+   "size": "function",
+   "cause": "clip admission tests the bounding rectangle instead of the node's region",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The drawn-scene differential comparison drops copy membership, so differences in it go undetected",
+   "where": "packages/core/src/canvas/drawnItems.fixture.ts:199 (lineOf)",
+   "severity": "low",
+   "scenario": "A walk mislabels a translated group as authored rather than copied while its commands still land at the expected coordinates. The model and painter records differ in `copied`, but the main differential assertion in drawnScene.pbt.test.ts compares identical strings. Later fixture readers use this field to separate authored marks from copies.",
+   "size": "line",
+   "cause": "comparison omits a semantic field",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D62",
+    "sightings": [
+     11
+    ]
    }
   }
  ],
@@ -282,5 +877,24 @@
    "to": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
   }
  ],
- "reviewAt": "fd1f083c9106b11515c0a9278b2b49f8d59247eb"
+ "reviewAt": "77cb2598fbc59afd9a0c29801d0916f06f68ecc7",
+ "fixMoves": [
+  {
+   "run": 479,
+   "after": 7,
+   "from": "fd1f083c9106b11515c0a9278b2b49f8d59247eb",
+   "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "to": "77cb2598fbc59afd9a0c29801d0916f06f68ecc7",
+   "kept": 0.693,
+   "gained": 2,
+   "lost": 1
+  }
+ ]
 }

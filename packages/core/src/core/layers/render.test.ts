@@ -98,16 +98,16 @@ describe('drawLayers', () => {
     expect(bDraw).not.toHaveBeenCalled();
   });
 
-  it('unknown ids in order are dropped, with one warning per id', () => {
+  it('repeated unknown ids in order are dropped, with one warning per id', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const draw = vi.fn(() => [] as DrawCommand[]);
       const a: RenderLayer<unknown> = { id: 'a', label: 'A', draw };
-      drawLayers([a], null, {}, ['ghost', 'a'], undefined, { width: 10, height: 10, dpr: 1 });
-      drawLayers([a], null, {}, ['ghost', 'a'], undefined, { width: 10, height: 10, dpr: 1 });
+      drawLayers([a], null, {}, ['ghost', 'a', 'ghost'], undefined, { width: 10, height: 10, dpr: 1 });
+      drawLayers([a], null, {}, ['ghost', 'a', 'ghost'], undefined, { width: 10, height: 10, dpr: 1 });
       expect(draw).toHaveBeenCalledTimes(2);
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0]![0])).toContain('"ghost"');
+      expect(String(warn.mock.calls[0]![0])).toContain('"ghost", which matches no layer');
     } finally {
       warn.mockRestore();
     }

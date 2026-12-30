@@ -119,14 +119,15 @@ satisfies. A `documentOf` view is read as the document by every function above
 ## When a derivation reruns
 
 Each derivation is memoized on the deriving node, keyed on the node object and its stored `pose` and `data`
-references. Effective and document readings keep separate slots. A memo hit then re-checks what the derivation
+references and on in-place scene field writes. Effective and document readings keep separate slots. A memo hit then re-checks what the derivation
 read, so a change nobody pushed is still seen.
 
 | Recorded per dependency | Compared by |
 |---|---|
 | The node | Identity, so a restored clone is a different dependency |
 | Its pose | Value, since a drag's override rewrites one pose buffer in place |
-| Its `data` and `layer` | Reference and value |
+| Its `data` | Reference |
+| Its scene fields, such as `locked` and `layer` | Revision of in-place field writes |
 | Its `path`, only if the derivation read it | Reference |
 | Its `inherited` paint, only if read | Reference |
 | Its `children`, only if read | The same record, recursively |

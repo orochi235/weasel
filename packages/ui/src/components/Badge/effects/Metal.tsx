@@ -3,7 +3,7 @@ import { useColorCss } from '@weasel-js/theme/react';
 import { useId } from 'react';
 import type { EffectModule } from '../bases/types';
 import { finiteParams } from '../shapes/params';
-import { outlineRegion } from '../composeOutline';
+import { outlineBounds } from '../composeOutline';
 import { GlassStrokes } from './glassStrokes';
 import { mixPercent } from './mixPercent';
 
@@ -16,6 +16,7 @@ import { mixPercent } from './mixPercent';
 /** What an effect of type `metal` takes as `params`. */
 export interface BadgeMetalEffectParams {
   /** Base metal color. Defaults to a neutral steel; pass e.g. `cssColorLiteral('#c8a657')` for brass. */
+  /** The accent color, with its alpha ignored for the opaque metal body. */
   accent?: ColorSource;
   /** 0 = matte, 1 = mirror. Multiplies the brightness of the equator, gloss,
    *  bezel, and rim simultaneously. */
@@ -60,8 +61,8 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
     const css = useColorCss();
     if (variant !== 'solid' && variant !== 'subtle' && variant !== 'outline') return null;
     const cfg = finiteParams({ ...DEFAULTS, ...params }, DEFAULTS);
-    const accent = css(cfg.accent);
-    const region = outlineRegion(sampler, 0);
+    const accent = `rgb(from ${css(cfg.accent)} r g b / 1)`;
+    const region = outlineBounds(sampler);
     const spec = Math.max(0, Math.min(cfg.specularity, 1));
 
     const equatorLo = Math.max(0, cfg.equator - cfg.equatorSpread);

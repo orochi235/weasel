@@ -1,9 +1,12 @@
+import { faceGeneration } from '@weasel-js/font';
+import { textEngineGeneration } from '@weasel-js/text';
 import { useCallback, useEffect, useRef } from 'react';
 import { unionAabb } from 'core/geometry/unionBounds';
 import { hiddenLayerIds } from 'core/scene/nodeGates';
-import type { Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
+import { contentLabelBounds } from '../contentLabelBounds';
 import { sceneContentBounds } from '../contentBounds';
 import { defaultDrawOne } from '../defaultDrawOne';
 import type { PaintsOwn } from '../drawnBounds';
@@ -55,7 +58,7 @@ export function useContentBounds<TPose>(args: {
     composer: adapter,
   });
 
-  const committed = useRef<{ scene: unknown; boundsOf: unknown; ownBoundsOf: unknown; paintsOwn: unknown; poseOf: unknown; version: number; camera: string; layers: string; bounds: Bounds | null } | null>(null);
+  const committed = useRef<{ scene: unknown; boundsOf: unknown; ownBoundsOf: unknown; paintsOwn: unknown; poseOf: unknown; version: number; typography: string; camera: string; layers: string; bounds: Bounds | null } | null>(null);
   useEffect(() => {
     const stale = () => { committed.current = null; };
     const offOverrides = scene.overrides.subscribe(stale);
@@ -64,21 +67,28 @@ export function useContentBounds<TPose>(args: {
   }, [scene]);
   return useCallback((): Bounds | null => {
     const version = scene.getVersion();
+    const typography = paintsOwn === undefined ? `${faceGeneration()}/${textEngineGeneration()}` : '';
     const view = getView?.() ?? null;
     const camera = cameraKey(scene, view, paintsOwn !== undefined && paintsOwn !== assumePainted);
     const excluded = layerIsPainted && new Set(scene.layers.filter((layer) => !layerIsPainted(layer.id)).map((layer) => layer.id));
     const layers = excluded?.size ? JSON.stringify([...excluded]) : '';
     let held = committed.current;
     if (held === null || held.scene !== scene || held.boundsOf !== boundsOf || held.ownBoundsOf !== ownBoundsOf || held.paintsOwn !== paintsOwn
-      || held.poseOf !== committedPoseOf || held.version !== version || held.camera !== camera || held.layers !== layers) {
+      || held.poseOf !== committedPoseOf || held.version !== version || held.typography !== typography || held.camera !== camera || held.layers !== layers) {
       const hidden = excluded?.size ? hiddenLayerIds(scene) : null;
-      const bounds = sceneContentBounds(scene, boundsOf, (node) => committedPoseOf(node.id) ?? node.pose, {
+      const poseOf = (node: Node<unknown, string, TPose>) =>
+        committedPoseOf(node.id) ?? node.pose;
+      const options = {
         ...(excluded?.size ? { layerDraws: (id: string) => !excluded.has(id) && hidden?.has(id) !== true } : {}),
-        ...(ownBoundsOf ? { ownBoxOf: (id, clips) => ownBoundsOf(id, clips, paintsOwn) } : {}),
         // `boundsOf` answers in the camera's world, and a clip and a copy are made in their layer's.
         ...(view ? { scale: view.scale, planeOf: createLayerPlaneLookup(scene.layers, view) } : {}),
+      };
+      const geometryBounds = sceneContentBounds(scene, boundsOf, poseOf, {
+        ...options,
+        ...(ownBoundsOf ? { ownBoxOf: (id, clips) => ownBoundsOf(id, clips, paintsOwn) } : {}),
       });
-      held = { scene, boundsOf, ownBoundsOf, paintsOwn, poseOf: committedPoseOf, version, camera, layers, bounds };
+      const bounds = paintsOwn === undefined ? unionAabb([geometryBounds, contentLabelBounds(scene, poseOf, options)]) : geometryBounds;
+      held = { scene, boundsOf, ownBoundsOf, paintsOwn, poseOf: committedPoseOf, version, typography, camera, layers, bounds };
       committed.current = held;
     }
     return unionAabb([held.bounds, gestureBoundsOf(gestureSource, previewBoundsOf, addedBounds)]);

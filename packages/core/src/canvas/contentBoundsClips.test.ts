@@ -10,6 +10,8 @@ import { worldPoses } from 'interactions/actions/poseFrame';
 import { sceneContentBounds, type ContentBoundsOptions } from './contentBounds';
 import { drawnBoundsScene } from './derivedPath';
 import { contentBoxes, drawnAabbOf } from './drawnBounds';
+import { ContentLevels } from './contentLevels';
+import { registerNodeShape } from './NodeShape';
 
 type Layer = 'main' | 'off' | 'far';
 interface Spec {
@@ -196,4 +198,24 @@ describe('sceneContentBounds under clips', () => {
       ownBoxOf: (id, clips) => at(ownBoxOf(id, clips)), planeOf: (l) => (l === 'far' ? plane : null),
     })).toEqual(box(50, 0, 250, 5));
   });
+});
+
+it('measures a screen-sized outline at the scale of its own plane', () => {
+  const dispose = registerNodeShape({
+    id: 'test:pixel-outline',
+    matches: (node) => (node.data as { pixelOutline?: boolean })?.pixelOutline === true,
+    paint: () => [],
+    silhouette: (_node, _pose, ctx) => rect(0, 0, 100 / (ctx?.scale ?? 1), 20),
+  }, { priority: 'high' });
+  try {
+    const scene = make();
+    const id = add(scene, { kind: 'mark', at: box(0, 0, 100, 20), clip: 'outline', layer: 'far', data: { pixelOutline: true } });
+    const levels = new ContentLevels(scene, (node) => node.pose, {
+      scale: { x: 4, y: 4 },
+      planeOf: (layer) => layer === 'far' ? { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } } : null,
+    });
+    expect(levels.clipOf(id)?.box?.width).toBeCloseTo(25);
+  } finally {
+    dispose();
+  }
 });

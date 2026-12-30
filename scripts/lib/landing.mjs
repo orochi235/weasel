@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 /** What a landing's run and the push after a promotion decide, apart from the processes they start. */
 
 const quoted = (s) => `'${s.replaceAll("'", `'\\''`)}'`;
@@ -26,4 +27,16 @@ export const pushTested = (git, { move = 'stable', remote = 'origin', main = 'ma
   if (missing > 0) throw new Error(`not pushed: ${remote}/${main} has ${missing} commit(s) ${move} lacks; merge ${remote}/${main} into ${main}, and the next promotion that passes pushes`);
   git('push', '--quiet', remote, `${ours}:refs/heads/${main}`);
   return `pushed ${move} (${ours.slice(0, 10)}) to ${remote}/${main}`;
+};
+
+/**
+ * Has the worktree at `dir` hold `move`'s commit, detached so that `move` can still go forward, making the worktree the
+ * first time. Answers what it did. Throws where an edit left there is in the way.
+ */
+export const holdAt = (git, dir, { move = 'stable' } = {}) => {
+  const tip = git('rev-parse', `refs/heads/${move}`);
+  if (!existsSync(dir)) git('worktree', 'add', '--quiet', '--detach', dir, tip);
+  else if (git('-C', dir, 'rev-parse', 'HEAD') === tip) return `${dir} is at ${move} (${tip.slice(0, 10)})`;
+  else git('-C', dir, 'checkout', '--quiet', '--detach', tip);
+  return `moved ${dir} to ${move} (${tip.slice(0, 10)})`;
 };

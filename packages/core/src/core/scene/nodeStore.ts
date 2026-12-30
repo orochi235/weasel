@@ -8,7 +8,7 @@
 import { dwarn } from 'debug/flag';
 import { createDependentsIndex, type DependentsIndex } from './dependents';
 import { shownCopyOf } from './nodeAsShown';
-import { dropPoseKeyedMemoSlots } from './nodeMemo';
+import { dropPoseKeyedMemoSlots, noteNodeFieldWrite } from './nodeMemo';
 import { restoreFn, type FnBearingNode, type NodeFn, type NodeFnField, type RecordedFn } from './nodeFnFields';
 import { SceneMembershipError } from './staleReplay';
 import { adoptChildList } from './childList';
@@ -193,12 +193,14 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     fieldWritten(id);
   }
 
-  /** `invalidateDependents`, after an op wrote a field of `id` in place: a derivation is handed whole nodes, the
-   *  deriving one's included, and its memo keys on pose and data alone, so `id`'s own goes too. A write that
-   *  replaces the pose or data needs only `invalidateDependents`. */
+  /** Invalidate readers of a field written in place, including derivations of the node itself. */
   function fieldWritten(id: NodeId): void {
     const node = state.nodes.get(id);
-    if (node !== undefined) dropDerivedOf(node);
+    if (node !== undefined) {
+      noteNodeFieldWrite(node);
+      const shown = shownCopyOf(node);
+      if (shown !== undefined) noteNodeFieldWrite(shown);
+    }
     invalidateDependents(id);
   }
 

@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
 import { checkActive, type ActionItem } from '@weasel-js/routing';
 import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
-import { itemDepsFor, itemEligibleFor, itemEnabledFor, subscribeItemDeps } from './itemEnabled';
+import { itemDepsFor, itemRunState, subscribeItemDeps } from './itemEnabled';
 
 /** What chrome shows of one action: whether it can run, and whether it is on. */
 export interface ActionState {
@@ -33,25 +33,29 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const read = (item: ActionItem): ActionState => {
     const deps = itemDepsFor(item, scope, depReg);
     const active = checkActive(item.action, deps, item.params);
-    if (!itemEligibleFor(item, scope, depReg)) return { disabled: true, active, ineligible: true };
-    const { enabled, reason } = itemEnabledFor(item, deps);
+    const { enabled, reason, ineligible } = itemRunState(item, scope, depReg, deps);
+    if (ineligible) return { disabled: true, active, ineligible };
     return { disabled: !enabled, active, ...(reason !== undefined ? { disabledReason: reason } : {}) };
   };
-  // The snapshot is what the chrome shows, so a notice that changes none of
-  // it costs no render.
-  const key = (state: ActionState): [boolean, boolean | null, string | null, boolean] =>
-    [state.disabled, state.active ?? null, state.disabledReason ?? null, state.ineligible === true];
-  const states = (): string => JSON.stringify(items.map((item) => key(read(item))));
+  return useLiveActionStates(items, read);
+}
+
+/** Follow the active scope and reread after effects have published this commit's deps. */
+export function useLiveActionStates<State>(items: readonly ActionItem[], read: (item: ActionItem) => State, watch = true): State[] {
+  const depReg = useOptionalDepRegistry();
+  const registry = useActionsRegistry();
+  const scope = actionScopeOf(registry);
+  const snapshot = (): string => watch ? JSON.stringify(items.map(read)) : '';
   const subscribe = useCallback(
-    (listener: () => void) => subscribeItemDeps(scope, depReg, registry, listener),
-    [scope, depReg, registry],
+    (listener: () => void) => watch ? subscribeItemDeps(scope, depReg, registry, listener) : () => {},
+    [watch, scope, depReg, registry],
   );
-  useSyncExternalStore(subscribe, states, states);
+  useSyncExternalStore(subscribe, snapshot, snapshot);
 
   const shown = items.map(read);
   const [, recheck] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
-    if (states() !== JSON.stringify(shown.map(key))) recheck();
+    if (watch && snapshot() !== JSON.stringify(shown)) recheck();
   });
   return shown;
 }

@@ -4,9 +4,8 @@
  * drawn in, so `horizontal` on a rotated `data.path` node turns with it.
  */
 import {
-  conflictingConstraints,
+  conflictingPathConstraints,
   constrainPathEdit,
-  pathAnchorPoints,
   solvePathConstraints,
   unsatisfiedPathConstraints,
   type PathConstraint,
@@ -35,12 +34,12 @@ export function constraintAxisOf(node: EditableShape | null | undefined): number
 /**
  * Indices of `constraints` in conflict over `path`'s anchors: those that do
  * not hold, and with them every member of a minimal set that cannot all hold
- * together (`conflictingConstraints`): drop any member and the rest can. Sorted.
+ * together (`conflictingPathConstraints`): drop any member and the rest can. Sorted.
  */
 export function conflictsIn(path: PolygonPath, constraints: readonly PathConstraint[], axisAngle: number): number[] {
   const failing = unsatisfiedPathConstraints([path], constraints, { axisAngle });
   if (failing.length === 0) return [];
-  const set = new Set([...failing, ...conflictingConstraints(pathAnchorPoints(path), constraints, { axisAngle })]);
+  const set = new Set([...failing, ...conflictingPathConstraints([path], constraints, { axisAngle })]);
   return [...set].sort((a, b) => a - b);
 }
 

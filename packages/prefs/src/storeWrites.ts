@@ -2,7 +2,7 @@
 // selectors name where the pref is scoped.
 
 import { compositeKey, setOwn } from '@weasel-js/registry';
-import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
+import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefOverridesOf, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, prefStoredDefault, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import { autoHeldOf, type Snapshot, type SnapshotSource } from './snapshot';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
@@ -81,8 +81,7 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
   };
   /** The leaf's override lists, each value one proposes as a record holds it: a write into one stores its others. */
   const storedOverridesOf = (leaf: PrefLeaf): PrefOverridesLookup => {
-    const base = prefOverridesLookup(leaf);
-    return (selector) => mapProposed(leaf, selector, base(selector), (value) => encodeMember(leaf, value), (value) => readableScope(source, leaf, value) !== undefined);
+    return (selector) => mapProposed(leaf, selector, prefOverridesOf(leaf, selector), (value) => encodeMember(leaf, value), (value) => readableScope(source, leaf, value) !== undefined);
   };
   /** The record of `held`, stored as it is. Nothing held is no record, which a stamp would turn into one. */
   const recordOf = (held: unknown): unknown => (held === undefined ? undefined : stampRecord(held, version));
@@ -111,7 +110,10 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
   /** The record of a split leaf stored as `record` once the value `under` names is `value`, already encoded. */
   const editedRecordOf = (leaf: PrefLeaf, record: LeafRecord, value: unknown, under: PrefSelection, now: PrefSelection): unknown => {
     const had = baseOf(leaf, record);
-    const next = writeDeclared(had, writtenSelectorsOf(source, leaf), under, now, value, encodeMember(leaf, prefStoredDefault(leaf)), storedOverridesOf(leaf), had !== undefined);
+    const defaults = value === undefined && leaf.defaultScope !== undefined ? unsetScope(leaf) : undefined;
+    const next = writeDeclared(
+      had, writtenSelectorsOf(source, leaf), under, now, value, encodeMember(leaf, prefStoredDefault(leaf)), storedOverridesOf(leaf), had !== undefined, defaults,
+    );
     if (value !== undefined) return recordOf(next);
     return holdsNothing(leaf, next) ? nothingOf(leaf) : clearedRecordOf(leaf, next);
   };

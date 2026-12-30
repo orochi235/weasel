@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { ResizeAnchor } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, reachableIds, type GateSource } from '../scene/nodeGates';
-import { quantizedShape } from '../scene/outputGrid';
+import { quantizedWritableShape } from '../scene/outputGrid';
 import type { EditingSession } from '../scene/editingSession';
 import { guardLifted } from '../scene/lockGuard';
 import { stayingChildren, type SceneMutators } from '../scene/sceneMutators';
@@ -99,7 +99,7 @@ function quantizedWrites(
   for (const id of writes) {
     const node = getNode(id);
     if (!node) continue;
-    const shape = isNodeLocked(gates, asNodeId(id)) ? node : quantizedShape(sc, node, anchors.get(id));
+    const shape = quantizedWritableShape(sc, node, isNodeLocked(gates, asNodeId(id)), anchors.get(id));
     after.set(id, { pose: shape.pose, data: shape.data, parent: node.parent, posed: posed.has(id) });
   }
   return after;

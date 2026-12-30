@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { translate } from '@weasel-js/geom';
+import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import { createScene } from 'core/scene/scene';
 import { effectivePose } from 'core/scene/effectivePose';
 import type { RectPose } from 'core/scene/types';
@@ -190,4 +191,24 @@ describe('useContentBounds', () => {
     result.current();
     expect(boxed).toBe(1);
   });
+});
+
+it('fits a default label when its font becomes available', async () => {
+  const scene = createScene<{ label: string }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const pose = { x: 0, y: 0, width: 5, height: 5 };
+  scene.add({ kind: 'mark', layer: 'main', pose, data: { label: 'A wide label' } });
+  const { result } = renderHook(() => useContentBounds({
+    scene: scene as never, boundsOf: () => pose, boundsOfPose: () => null,
+    adapter: { getPose: () => pose }, gestureSource: undefined, previewPoseExtra: undefined,
+  }));
+  expect(result.current()).toEqual(pose);
+  registerFontOutlines('sans-serif', {}, new ArrayBuffer(4), {
+    parser: () => ({ unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => '' }),
+  });
+  try {
+    await loadFontOutlines('sans-serif');
+    expect(result.current()!.width).toBeGreaterThan(pose.width);
+  } finally {
+    unregisterFontOutlines('sans-serif');
+  }
 });

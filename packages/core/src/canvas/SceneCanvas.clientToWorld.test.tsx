@@ -80,7 +80,10 @@ function mount() {
     <PointerContextProvider store={pointer}>
       <SceneCanvas
         scene={scene} layers={{}} width={400} height={400}
-        clientToWorld={halfScale} onClick={onClick}
+        clientToWorld={halfScale} worldToClient={(el, x, y) => {
+          const r = el.getBoundingClientRect();
+          return [r.left + 2 * x, r.top + 2 * y];
+        }} onClick={onClick}
         modes={modes} chromeVisibility={{}}
       />
     </PointerContextProvider>,

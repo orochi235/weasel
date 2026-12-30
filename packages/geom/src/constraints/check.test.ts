@@ -273,3 +273,15 @@ it('allows a tangent miss caused by storing its handles far from the origin', ()
     ...P(0, 1e6), inHandle: P(-10, 1e6 - 0.125), outHandle: P(20, 1e6 + 0.3125),
   }], [{ kind: 'tangent', anchor: 0 }], { float32: true })).toEqual([]);
 });
+
+it('carries the signed residual already present in a stored reference', () => {
+  const horizontal: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }];
+  const options = (dy: number) => ({
+    float32: true, referenceFrom: [{ x: 0, y: 0 }, { x: 0, y: 0 }],
+    reference: [{ x: 0, y: 1e6 }, { x: 10, y: 1e6 + dy }],
+  });
+  const moved = (dy: number) => [{ x: 0, y: 0 }, { x: 10, y: dy }];
+  expect(unsatisfiedConstraints(moved(0.05), horizontal, options(0))).toEqual([0]);
+  expect(unsatisfiedConstraints(moved(0.0625), horizontal, options(0.0625))).toEqual([]);
+  expect(unsatisfiedConstraints(moved(-0.0625), horizontal, options(0.0625))).toEqual([0]);
+});

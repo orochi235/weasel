@@ -54,9 +54,10 @@ function shownOf(it: ActionItem, own: ActionOwn) {
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
   const params = { ...ctx.params, ...it.params, ...(ctx.at ? { world: ctx.at } : {}) };
-  const { enabled, reason }: ActionEnabledResult = ctx.src.eligible?.(it.action, eligibleViewFor(it.action, params)) === false
-    ? { enabled: false }
-    : enabledFor(it.action, deps, params);
+  const { enabled, reason }: ActionEnabledResult = ctx.src.runState?.(it.action, params)
+    ?? (ctx.src.eligible?.(it.action, eligibleViewFor(it.action, params)) === false
+      ? { enabled: false }
+      : enabledFor(it.action, deps, params));
   const why = !off && reason !== undefined ? { disabledReason: reason } : {};
   if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, own);
   return {

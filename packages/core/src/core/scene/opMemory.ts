@@ -4,7 +4,8 @@
  * into the other half of a coalesced entry and through a save.
  */
 import type { ReplayMemory } from '@weasel-js/history';
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
+import { NODE_FN_FIELDS } from './nodeFnFields';
 import type { NodeLineage, Noted, OtherNodes } from './nodeLineage';
 import type { NodeId } from './types';
 
@@ -37,12 +38,33 @@ const NOTHING: SavedMemory = {};
 const idOf = (add: unknown): NodeId => (add as { id: NodeId }).id;
 const takenBy = (removal: unknown): readonly { id: NodeId }[] => (removal as { nodes: readonly { id: NodeId }[] }).nodes;
 
-/** Whether `payload` names the nodes an op of `kind` adds or removes, which its memory reads. One from a saved history
- *  may not. */
-export function namesItsNodes(kind: string, payload: unknown): boolean {
-  const hasId = (v: unknown): boolean => isPlainObject(v) && typeof v.id === 'string';
-  if (kind === 'kit:add') return hasId(payload);
-  if (kind === 'kit:remove') return isPlainObject(payload) && Array.isArray(payload.nodes) && payload.nodes.every(hasId);
+const parentId = (value: unknown): boolean => value === null || typeof value === 'string';
+const ids = (value: unknown): value is string[] => Array.isArray(value) && value.every((id) => typeof id === 'string');
+const fnKey = (value: unknown): boolean => value === undefined || value === null || typeof value === 'string';
+
+function nodeRecord(value: unknown): value is Record<string, unknown> & { id: string } {
+  return isPlainObject(value) && typeof value.id === 'string' && typeof value.layer === 'string'
+    && (value.kind === 'group' || value.kind === 'mark') && parentId(value.parent)
+    && (value.dependsOn === undefined || value.dependsOn === 'children' || ids(value.dependsOn));
+}
+
+function removalRecord(value: unknown): boolean {
+  if (!isPlainObject(value) || !Array.isArray(value.nodes) || !value.nodes.every(nodeRecord)) return false;
+  if (!value.nodes.every((node) => node.children === undefined || ids(node.children))) return false;
+  const removed = new Set(value.nodes.map(({ id }) => id));
+  const namesRemoved = (id: unknown): boolean => typeof id === 'string' && removed.has(id);
+  return Array.isArray(value.detached) && value.detached.every((entry) => isPlainObject(entry)
+    && namesRemoved(entry.id) && parentId(entry.parent) && Number.isFinite(entry.index))
+    && (value.dependedBy === undefined || ids(value.dependedBy))
+    && (value.fnKeys === undefined || (Array.isArray(value.fnKeys) && value.fnKeys.every((entry) =>
+      isPlainObject(entry) && namesRemoved(entry.id) && Object.values(entry).every(fnKey))));
+}
+
+/** Validate the node records an add or removal will read during replay. */
+export function validNodeOpPayload(kind: string, payload: unknown): boolean {
+  if (kind === 'kit:add') return nodeRecord(payload) && typeof payload.index === 'number' && !Number.isNaN(payload.index)
+    && NODE_FN_FIELDS.every(({ opKey }) => fnKey(getOwn(payload, opKey)));
+  if (kind === 'kit:remove') return removalRecord(payload);
   return true;
 }
 

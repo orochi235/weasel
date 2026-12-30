@@ -1,4 +1,4 @@
-import { heldPointers, onPointerEnd, type HeldPointers } from '@weasel-js/gestures';
+import { heldPointers, type HeldPointers } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { containsComposed } from '@weasel-js/routing';
 import type { PointerContextValue, PointerWorldPos } from '@weasel-js/routing/react';
@@ -15,7 +15,7 @@ interface Publisher {
 interface Owner {
   readonly pub: Publisher;
   readonly pointerId: number;
-  readonly version: number;
+  version: number;
   /** Where it was published, for a hold that ends with no event to say where (the window losing focus). */
   readonly clientX: number;
   readonly clientY: number;
@@ -23,6 +23,11 @@ interface Owner {
 }
 
 /** Each arbiter that has heard an event, which reaches one by several listeners, and the publisher it chose. */
+const eventDocument = (e: PointerEvent): Document | null => {
+  const target = e.currentTarget as Node | null;
+  return target?.nodeType === 9 ? target as Document : target?.ownerDocument ?? null;
+};
+
 const heard = createPart((_event: PointerEvent) => new Map<object, Publisher>());
 
 /** Whether the pointer at a client point is over `el`, hit-tested in the element's own root where the engine can,
@@ -55,31 +60,65 @@ function createDocMoves(hear: (e: PointerEvent) => void) {
   };
 }
 
-/** Follows each press to its end, for as long as a publisher that heard it is still there to publish it. */
-function createPressWatch(ended: (pointerId: number, e?: PointerEvent) => void) {
-  const live = new Map<number, { down: PointerEvent; by: Set<Publisher>; stop: () => void }>();
-  return {
-    press(pub: Publisher, e: PointerEvent): void {
-      // Nested surfaces each hear the one press; a press in another document is a new one.
-      const was = live.get(e.pointerId);
-      if (was?.down === e) { was.by.add(pub); return; }
-      was?.stop();
-      const stop = onPointerEnd(e, (end) => {
-        live.delete(e.pointerId);
-        ended(e.pointerId, end);
-      });
-      live.set(e.pointerId, { down: e, by: new Set([pub]), stop });
-    },
-    /** `pub` is gone, or in another document, and its presses with it. */
-    forget(pub: Publisher): void {
-      for (const [id, { by, stop }] of live) {
-        if (!by.delete(pub) || by.size > 0) continue;
-        stop();
-        live.delete(id);
-      }
-    },
+function createPointerOwnership(store: PointerContextValue) {
+  let owner: Owner | null = null;
+
+  const owned = (): Owner | null => {
+    const current = owner;
+    return current && store.getVersion() === current.version && current === owner ? current : null;
   };
+  const clearOwner = (later = false): void => {
+    const clear = owned() !== null;
+    owner = null;
+    if (clear) store.set(null, later);
+  };
+
+  const publish = (pub: Publisher, e: PointerEvent, released = false): void => {
+    const at = pub.locate(e, released);
+    if (!at) {
+      const o = owned();
+      if (o && o.pub.doc === pub.doc && o.pointerId === e.pointerId) clearOwner();
+      return;
+    }
+    const before = store.getVersion();
+    const next: Owner = {
+      pub, pointerId: e.pointerId, version: before + 1,
+      clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el) || over(pub.el, e.clientX, e.clientY, () => false),
+    };
+    owner = next;
+    store.set(at);
+    if (owner !== next) return;
+    const after = store.getVersion();
+    if (after - before > 1) owner = null;
+    else next.version = after;
+  };
+
+  return { owned, clearOwner, publish };
 }
+
+function withinClosedRoot(el: HTMLElement): boolean {
+  let root = el.getRootNode() as Partial<ShadowRoot>;
+  while (root.host) {
+    if (root.mode === 'closed') return true;
+    root = root.host.getRootNode() as Partial<ShadowRoot>;
+  }
+  return false;
+}
+
+function hiddenHover(
+  publishers: Iterable<Publisher>, e: PointerEvent, doc: Document | null, path: EventTarget[],
+): Publisher | null {
+  const target = path[0] as Node | undefined;
+  if (!target || target.nodeType !== 1) return null;
+  let inner: Publisher | null = null;
+  for (const p of publishers) {
+    if (p.doc !== doc || path.includes(p.el) || !containsComposed(target, p.el)) continue;
+    if (!withinClosedRoot(p.el) || !over(p.el, e.clientX, e.clientY, () => false)) continue;
+    if (!inner || containsComposed(inner.el, p.el)) inner = p;
+  }
+  return inner;
+}
+
 
 /**
  * Decides, for every publisher into one store, which of them speaks for a pointer, and which publisher set what the
@@ -89,49 +128,31 @@ function createPressWatch(ended: (pointerId: number, e?: PointerEvent) => void) 
 function createArbiter(store: PointerContextValue) {
   const publishers = new Set<Publisher>();
   const byElement = new Map<EventTarget, Publisher>();
-  let owner: Owner | null = null;
-
-  const owned = (): Owner | null => (owner && store.getVersion() === owner.version ? owner : null);
-  const clearOwner = (): void => {
-    if (owned()) store.set(null);
-    owner = null;
-  };
+  const { owned, clearOwner, publish } = createPointerOwnership(store);
 
   const speaker = (e: PointerEvent): Publisher | null => {
+    const doc = eventDocument(e);
+    follow();
     let holder: Publisher | null = null;
     for (const p of publishers) {
       // A document hears a move before the elements in it do, so before their holds have caught up with it.
-      rehome(p);
+      if (p.doc !== doc) continue;
       p.held.settle(e);
       if (p.held.has(e.pointerId) && (!holder || containsComposed(holder.el, p.el))) holder = p;
     }
     if (holder) return holder;
-    for (const node of e.composedPath()) {
+    const path = e.composedPath();
+    const hidden = hiddenHover(publishers, e, doc, path);
+    if (hidden) return hidden;
+    for (const node of path) {
       const p = byElement.get(node);
-      if (p) return p;
+      if (p && p.doc === doc) return p;
     }
     return null;
   };
 
-  const publish = (pub: Publisher, e: PointerEvent, released = false): void => {
-    const at = pub.locate(e, released);
-    if (!at) {
-      if (owned()?.pointerId === e.pointerId) clearOwner();
-      return;
-    }
-    const before = store.getVersion();
-    store.set(at);
-    const after = store.getVersion();
-    // Past this one write, a subscriber wrote during the set, and what the store holds is its own. A set the store
-    // ignored as unchanged still makes this publisher the owner: it published last.
-    owner = after - before > 1 ? null : {
-      pub, pointerId: e.pointerId, version: after,
-      clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el),
-    };
-  };
-
   const hear = (e: PointerEvent): void => {
-    // Asked again at each hearing: a closed shadow tree shows its surfaces only to the listeners inside it.
+    // An inner listener can still identify a closed-root surface when hit testing is unavailable.
     const chosen = heard(e);
     const pub = speaker(e);
     if (!pub || chosen.get(arbiter) === pub) return;
@@ -141,34 +162,50 @@ function createArbiter(store: PointerContextValue) {
   const docs = createDocMoves(hear);
 
   /** `pub` is no longer in `doc`: nothing it published or was pressed with there is its own any more. */
-  const leave = (pub: Publisher, doc: Document): void => {
+  const leave = (pub: Publisher, doc: Document, later = false): void => {
     docs.unlisten(doc);
-    presses.forget(pub);
-    if (owned()?.pub === pub) clearOwner();
+    if (owned()?.pub === pub) clearOwner(later);
   };
-  const rehome = (pub: Publisher): void => {
+  const rehome = (pub: Publisher, later = false): void => {
     const doc = pub.el.ownerDocument;
     if (doc === pub.doc) return;
-    if (pub.doc) leave(pub, pub.doc);
+    const previous = pub.doc;
     pub.doc = doc;
     docs.listen(doc);
+    if (previous) {
+      docs.unlisten(previous);
+      if (owned()?.pub === pub) clearOwner(later);
+      pub.held.followDocument();
+    }
   };
+
+  let following = false;
+  const follow = (later = false): void => {
+    if (following) return;
+    following = true;
+    try {
+      for (const pub of publishers) rehome(pub, later);
+    } finally {
+      following = false;
+    }
+  };
+  store.checkOnRead?.(() => follow(true));
 
   /** A pressed pointer's hold ended: canceled, which clears what it published wherever it was, or released, which
    *  publishes the release point when that is over the surface that published it, and clears it otherwise. */
-  const ended = (pointerId: number, e?: PointerEvent): void => {
+  const ended = (pub: Publisher, pointerId: number, e?: PointerEvent): void => {
+    follow();
     const o = owned();
-    if (!o || o.pointerId !== pointerId) return;
+    if (!o || o.pub !== pub || o.pointerId !== pointerId) return;
     const { el } = o.pub;
     if (!e) {
       if (!over(el, o.clientX, o.clientY, () => o.overElement)) clearOwner();
-    } else if (e.type !== 'pointercancel' && over(el, e.clientX, e.clientY, () => e.composedPath().includes(el))) {
+    } else if (e.type !== 'pointercancel' && e.type !== 'pointerdown' && over(el, e.clientX, e.clientY, () => e.composedPath().includes(el))) {
       publish(o.pub, e, true);
     } else {
       clearOwner();
     }
   };
-  const presses = createPressWatch(ended);
 
   const arbiter = {
     add(el: HTMLElement, locate: (e: PointerEvent, released: boolean) => PointerWorldPos): () => void {
@@ -177,7 +214,8 @@ function createArbiter(store: PointerContextValue) {
       if (!byElement.has(el)) byElement.set(el, pub);
       rehome(pub);
       // On the element too: the first press or move after it is adopted reaches it before its new document is heard.
-      const onDown = (e: PointerEvent): void => { rehome(pub); presses.press(pub, e); };
+      const onDown = (): void => { rehome(pub); };
+      pub.held.onEnd((id, e) => ended(pub, id, e));
       const onMove = (e: PointerEvent): void => { rehome(pub); hear(e); };
       const onLeave = (e: PointerEvent): void => {
         if (e.target !== el) return;
@@ -189,10 +227,10 @@ function createArbiter(store: PointerContextValue) {
       el.addEventListener('pointermove', onMove, true);
       el.addEventListener('pointerleave', onLeave);
       return () => {
+        if (!publishers.delete(pub)) return;
         el.removeEventListener('pointerdown', onDown, true);
         el.removeEventListener('pointermove', onMove, true);
         el.removeEventListener('pointerleave', onLeave);
-        publishers.delete(pub);
         if (byElement.get(el) === pub) {
           byElement.delete(el);
           for (const p of publishers) if (p.el === el) { byElement.set(el, p); break; }

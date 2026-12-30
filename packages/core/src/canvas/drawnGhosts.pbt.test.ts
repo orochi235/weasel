@@ -41,7 +41,8 @@ function fromRoots(spec: DrawnSpec, roots: readonly number[], seen: ReturnType<t
 function expectSameInk(spec: DrawnSpec, got: readonly DrawnItem[], want: readonly DrawnItem[], inOrder: boolean): void {
   for (const l of spec.layers) {
     const on = (items: readonly DrawnItem[]) => {
-      const lines = items.filter((t) => spec.nodes[t.i]!.layer === l.id).map((t) => lineOf(t));
+      // Ghost wrappers put layer transforms at the same depth as copy transforms.
+      const lines = items.filter((t) => spec.nodes[t.i]!.layer === l.id).map((t) => lineOf({ ...t, copied: false }));
       return inOrder ? lines : lines.sort();
     };
     expect(on(got), `layer ${l.id}`).toEqual(on(want));

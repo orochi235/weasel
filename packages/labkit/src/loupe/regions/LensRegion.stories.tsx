@@ -22,7 +22,7 @@ export default meta;
 
 type Story = StoryObj<typeof LensRegion>;
 
-// Each story is a lab with the default loupe: turn on the trial toolbar's Loupe (or press F2) and hover the region.
+// Each story is a lab with the default loupe: turn on the trial toolbar's Loupe and hover the region, or hold F2 while moving over it.
 
 interface Swatch {
   color: string;

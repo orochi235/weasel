@@ -204,3 +204,25 @@ describe('split values in a store, against a model', () => {
     t.atLeast('infinite weight', 20);
   }, timeoutFor(150, 40));
 });
+
+it('preserves every untouched selection when it creates a split in a missing shared branch', async () => {
+  await fc.assert(fc.property(fc.integer({ min: 21, max: 100 }), fc.constantFrom(...SIZES), (value, size) => {
+    const schema = {
+      ...SCHEMA,
+      admits: ['document'],
+      children: {
+        ...SCHEMA.children,
+        pad: {
+          ...num(10), defaultScope: { $by: 'document', $in: {} },
+          scopes: [{ selector: 'document' }, { selector: 'size', overrides: { s: 15, l: 20 } }],
+        },
+      },
+    } satisfies PrefGroup;
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: [] }));
+    const untouched = SIZES.filter((option) => option !== size);
+    const before = untouched.map((option) => store.get('pad', { at: { size: option } }));
+    store.set('pad', value, { at: { size } });
+    expect(store.get('pad', { at: { size } })).toBe(value);
+    expect(untouched.map((option) => store.get('pad', { at: { size: option } }))).toEqual(before);
+  }));
+});

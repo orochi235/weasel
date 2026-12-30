@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { requireValue } from '../../testing/require';
+import { frameViewAt } from '../frameView';
 import { applyAffine } from '../placement';
-import { frameViewAt, intoFrames, outOfFrame } from './intoFrames';
+import { intoFrames, outOfFrame } from './intoFrames';
 
 function frameAt(
   box: { left: number; top: number; width: number; height: number },
@@ -10,6 +11,7 @@ function frameAt(
   parent: ParentNode = document.body,
 ) {
   const frame = document.createElement('iframe');
+  frame.style.border = '0';
   parent.append(frame);
   vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(box.left, box.top, box.width, box.height),

@@ -65,6 +65,7 @@ export { localToWorld, worldDeltaToLocal } from '../core/geometry/targetFrame';
 export { isFollower, keepOnPage, landedRootOf, placedPage, rehomedFollowers } from '../core/pages/pagePlacement';
 export { frameAtOrAbove } from '../core/scene/composePose';
 export { quantizedNodePose, quantizedPreview } from '../core/scene/outputGrid';
+export type { QuantizePreviewScene } from '../core/scene/outputGrid';
 export { sceneMutators } from '../core/scene/sceneMutators';
 export type { SceneMutators } from '../core/scene/sceneMutators';
 export { strategyView } from '../core/scene/strategyView';

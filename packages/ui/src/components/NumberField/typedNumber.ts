@@ -1,4 +1,4 @@
-import { clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
+import { clampToBounds, MINUS_SIGN, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
 
 export type Bounds = Parameters<typeof clampToBounds>[1];
 
@@ -38,7 +38,7 @@ export function idleValue(typed: string | null, read: (text: string) => number, 
   return Number.isNaN(n) || settled(n, bounds) !== n ? null : n;
 }
 
-const OFFSET = /^\s*([+-])=\s*(.*)$/;
+const OFFSET = new RegExp(`^\\s*([+${MINUS_SIGN}-])=\\s*(.*)$`);
 
 /** What `typed` offsets by when it reads as `+=` or `-=` and a number: NaN
  *  when the number does not read, and null for text that is no offset. */
@@ -46,5 +46,28 @@ export function offsetIn(typed: string, read: (text: string) => number): number 
   const m = OFFSET.exec(typed);
   if (!m) return null;
   const n = read(m[2]);
-  return m[1] === '-' ? -n : n;
+  return m[1] === '+' ? n : -n;
+}
+
+type NumberDraft =
+  | { kind: 'cancel' | 'clear' }
+  | { kind: 'offset' | 'commit'; number: number };
+
+/** What settling typed text does to the field's value. */
+export function numberDraft(text: string | null, at: number, options: {
+  read: (text: string) => number;
+  readOffset: (text: string) => number;
+  bounds: Bounds;
+  clears: boolean;
+  offsets: boolean;
+}): NumberDraft {
+  if (text === null) return { kind: 'cancel' };
+  const { read, readOffset, bounds, clears, offsets } = options;
+  if (text.trim() === '') return { kind: clears && !Number.isNaN(at) ? 'clear' : 'cancel' };
+  const by = offsetIn(text, readOffset);
+  if (by !== null && offsets) {
+    return Number.isFinite(by) ? { kind: 'offset', number: by } : { kind: 'cancel' };
+  }
+  const number = settled(by === null ? read(text) : at + by, bounds);
+  return Number.isNaN(number) ? { kind: 'cancel' } : { kind: 'commit', number };
 }

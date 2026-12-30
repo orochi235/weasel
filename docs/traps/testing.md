@@ -191,10 +191,11 @@ tile left transparent by a repeated multisample resolve, and seams four levels a
 **A vm worker that lives a whole run can segfault V8.** On teitou, fleet runs died from a worker SIGSEGV (a jump
 to address 0 under `PromiseConstructor` during another worker's full GC) until `vmMemoryLimit: '1gb'` made vitest
 replace each vm worker about once a run (2026-10-22); vitest's default limit never recycles one, since it reads
-`heapUsed` without a GC. Nothing leaks (a worker over 319 files held a flat ~200 MB), and the cause is not known
-(the hunt was ruled on 2026-12-29), so raising or removing the limit brings the crash back. The cap made it rarer and did not end it:
-teitou crashed under it eleven times from 2026-12-23 to 2026-12-29, each time calling a function whose V8 dispatch handle
-is 0 (`docs/TODO.md`, "Node crashes in a vm worker"). The process
+`heapUsed` without a GC. Nothing leaks (a worker over 319 files held a flat ~200 MB), so the
+limit only made the crash rarer: teitou crashed under it twelve times from 2026-12-23 to 2026-12-30. The cause is a V8 bug
+in any process with more than 2^23 (8.4 million) JS dispatch handles, about one per closure site per realm, and
+`vmThreads` keeps every worker's in one table (`docs/TODO.md`, "Node crashes in a vm worker"). Raising or removing the
+limit makes it more likely. The process
 dies with no summary and no failed test. `scripts/vitest-overlap.mjs` prints `weasel: vitest-crashed: SIGSEGV in <part>` and
 exits 70, and `npm run test:fleet` places the run again, once; a second crash is its exit status (`docs/fleet.md`). A
 vitest called directly just dies.

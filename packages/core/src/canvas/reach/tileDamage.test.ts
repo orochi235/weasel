@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxesMeet, createPlaneScheme, TilePyramid, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
+import { asNodeId } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { defaultPaintBounds } from '../defaultDrawOne';
@@ -116,6 +117,34 @@ describe('a tiled scene layer\'s damage', () => {
     expect(src.damage.since()).toEqual([]);
   });
 
+  it('tracks timed overrides installed before the node is inserted', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const colorOverrides = createColorOverrideRegistry();
+    const { damage } = createSceneTileSources(scene, defaultPaintBounds as never, undefined, () => ({ colorOverrides }))('main');
+    colorOverrides.set('later', 'fill', (base) => [...base]);
+    expect(damage.since()).toEqual([]);
+    scene.add({ id: asNodeId('later'), kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
+    expect(damage.since()).not.toEqual([]);
+    expect(damage.since()).not.toEqual([]);
+    colorOverrides.clear('later', 'fill');
+    expect(damage.since()).not.toEqual([]);
+    expect(damage.since()).toEqual([]);
+  });
+
+  it('measures pixel damage beyond a fixed extension that covers it at the reference scale', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 20, height: 20 }, data: fill });
+    const { damage } = createSceneTileSources(scene, (_node, pose, view) => {
+      const margin = Math.max(150, 8 / view.scale.x);
+      return { ...pose, width: pose.width + margin };
+    })('main');
+    damage.since();
+    scene.setPose(id, { x: 0, y: 20, width: 20, height: 20 });
+    const boxes = damage.since();
+    expect(boxes).not.toBe('all');
+    for (const box of boxes as Float64Array[]) expect(box[2]! + 64 * damage.reachPx!(box)).toBeGreaterThanOrEqual(532);
+  });
+
   it('grows a screen-sized stroke\'s reach by how far a copy magnifies it, nested copies multiplied', () => {
     const stroke = (color: string) => ({ ...fill, stroke: { paint: { kind: 'solid' as const, color }, width: { px: 8 } } });
     for (const [scales, factor] of [[[8], 8], [[4, 2], 8]] as const) {
@@ -139,4 +168,22 @@ describe('a tiled scene layer\'s damage', () => {
       expect(damage.reachPx!(magnified)).toBeCloseTo(damage.reachPx!(own) * factor, 6);
     }
   });
+});
+
+it('retires a removed tile source and gives a restored layer a new queue', () => {
+  const scene = createScene<typeof fill, 'main' | 'extra', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const layer = { id: 'extra' as const, name: 'Extra' };
+  scene.addLayer(layer);
+  const sources = createSceneTileSources(scene, defaultPaintBounds as never);
+  const original = sources('extra');
+  expect(original.damage.since()).toEqual([]);
+  scene.removeLayer('extra');
+  expect(original.damage.since()).toBe('all');
+  scene.addLayer(layer);
+  const restored = sources('extra');
+  expect(restored).not.toBe(original);
+  restored.damage.since();
+  scene.add({ kind: 'mark', layer: 'extra', pose: { x: 0, y: 0, width: 20, height: 20 }, data: fill });
+  expect(restored.damage.since()).not.toEqual([]);
+  expect(original.damage.since()).toBe('all');
 });

@@ -715,11 +715,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   command palette stops using it as identity: its enabled and tag maps, its rows, and its picked row key by
   `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55). The ruling said the
   entry object for the maps; a string lets an equal entry another read of the registry built find its state.
-- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
-  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
-  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
-  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
-  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
+- 2026-12-30 (the ruling's direction, scour fix 2559): `CycleButton` appends its hidden state to a caller's
+  `aria-labelledby` when the references supply text, including directly referenced hidden labels. Empty references
+  leave the full `aria-label` in use. An explicit self-reference already reads that full label, so the caller's list
+  stands on its own (D65, D82).
 
 ## Audit scour fix 1959 (2026-12-26): marker heads as commands
 
@@ -1204,6 +1203,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
   exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
   either. No precedence between the two was picked, and both are never drawn.
+- 2026-12-30 (the ruling's direction, scour fix 2555): `LensRegionProps.mode` belongs to the implicit stack
+  source. Region declarations using `render`, `sceneView`, or `source` omit `mode`.
+
 ## Audit scour fix 1775 (2026-12-25): momentum's bounds
 
 - 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`
@@ -3498,7 +3500,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   with a `NaN` coordinate; a radius or stroke width that is negative or not finite takes the default, and a radius
   past the plot is cut to it. A radar value short of the center's sits at the center, as `valueAt` holds it. A journey
   step scored `NaN` keeps its name and actors and draws no face. A packet field's fractional bit is the bit it falls
-  in. A sankey in a box narrower than a node starts every column at the box's left edge.
+  in.
+- 2026-12-30 (the ruling's direction): Sankey node widths shrink to fit the plot and leave at least one node width
+  between adjacent columns for forward ribbons (plot.xychart D38).
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
 - 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the
@@ -7165,10 +7169,9 @@ Calls the lanes made without a ruling:
   with the reason "Clear the sort to reorder rows", since the sort state is the grid's own and a moved row would draw
   back in its sorted place. Clearing the sort when a drag starts, or reporting the target in input order, were the
   alternatives.
-- 2026-12-06 (the fixer's call): an open `CommandPalette` reads the registry again whenever it changes, so an action
-  registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
-  row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
-  whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.
+- 2026-12-30 (the ruling's direction, scour fix 2559): an open `CommandPalette` follows action registrations and
+  notices from the active scope's deps. An attempt rereads admission, including changes from deps that give no
+  notice. The default highlight holds while its row is present and enabled and the query stays the same (D64).
 
 ## Audit scour fix 295 (2026-12-06): preference conditions
 
@@ -9640,6 +9643,10 @@ Calls the lanes made without a ruling:
   alternative (path-tools.outlines D53).
 ## Badge effects (2026-12-24)
 
+- 2026-12-30: Metal ignores accent alpha so its body stays opaque, including on outline badges. An undercoat
+  beneath a translucent gradient would require a second color and change the accent's hue.
+
+
 - 2026-12-24 (the ruling's direction, scour fix 1665): a `metal` Badge effect multiplies `bezelAlpha` and `rimAlpha`
   by `specularity`, as its docs say, so 0 draws neither stroke and the default 0.6 draws both lighter than before.
   Keeping the old floors of 40% and 60% and rewriting the docs to match was the alternative.
@@ -9760,6 +9767,8 @@ Calls the lanes made without a ruling:
   node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
   toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
   `fittedFont` (plot.xychart D22, D23).
+- 2026-12-30 (the ruling's direction): a timeline label still wider than its box at the font size floor is omitted.
+  Its box stays visible and its full text remains editable in the table (plot.xychart D39).
 - 2026-12-24 (the ruling's direction): a summarized line bins each piece the plot leaves of it on its own, holds the
   first and last bin of a piece to the piece's own reach along the category axis, and draws all of a series' pieces as
   one reach path and one mean path. Only the line's own samples inside the plot count toward a bin's mean and count;
@@ -9975,11 +9984,15 @@ Calls the lanes made without a ruling:
   item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
   Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
   focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
+- 2026-12-30 (the ruling’s direction, scour fix 2558): multiple accessibility panels for one trial share highlight
+  ownership at the frame connection. The most recent active panel claim is shown, and releasing it restores the
+  preceding claim, if any. Replacing the connection ends all its claims.
 - 2026-12-25 (the rulings' direction, scour fixes 1748 and 1749, joined in the batch that landed both): a forge history
   entry names the trial its story is in (`RouteEntry.trial`), and an in-place swap is also recorded for the session.
   A history step undoes or redoes the recorded swaps it crosses first, each in its own trial, even while another trial
-  shows the routed story. With no record, as after a reload, a story some trial already shows stays put, and otherwise
-  goes into the trial the entry left names, then the one showing that entry's story, then the focused one
+  shows the routed story. With no record, as after a reload, Mike’s December 27 ruling puts the destination into
+  the trial the entry left names, even if another trial already shows that story. If no named trial is open, an
+  already shown destination stays put, and otherwise goes into the trial showing the entry left’s story, then the focused one
   (forge.shell.a11y D15, forge.shell.story D13). labkit's `addTrial` and `swapTrial` return the id of the trial they
   made, or null.
 
@@ -10148,12 +10161,17 @@ Calls the lanes made without a ruling:
   apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
   paint throws (core.canvas.part4 D25).
 
+## Audit scour fix 2575 (2026-12-30): plot packet edits
+
+- 2026-12-30 (the ruling's direction): packet insert, move, resize, and start edits throw a RangeError if an inserted
+  field ends past bit 4095 or an existing field's end advances past that limit. The table leaves the packet unchanged
+  when it encounters this error. Imported fields already past the limit can keep their ends or shrink (plot.marks D43, D47).
+
 ## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
 
 - 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
-  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
-  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
-  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
+  by the new field's width, so removing it gives the packet back. An explicit field must start at or after the first
+  free bit following the preceding field and at or before the following field's start (plot.marks D30, D22, D40).
 - 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
   in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
   1 px is not drawn, and the table still edits it (plot.marks D26).
@@ -10268,8 +10286,9 @@ Calls the lanes made without a ruling:
   the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
   only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
 - 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
-  input and its required check read one number, the one its text would settle to (else its value), with text that
-  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  input and its required check read one number, the one its text would settle to (else its restored value).
+  Unreadable text is missing only when there is no value to restore. Provisional composition text is validated
+  against the draft from before composition; and a submit of the field's form settles the typing inside `flushSync`, from a capture
   listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
   caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
   committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
@@ -11644,6 +11663,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
   (labkit.loupe.lens.api~b2 D69).
 
+## Escapes in preference map paths
+
+- A backslash escapes a dot or another backslash in a map key. Before any other character, it is literal.
+  A pair of backslashes in an existing path now names one backslash (prefs-kernel_2 D35 and D43).
 ## Audit scour fix 2410 (2026-12-28)
 
 - 2026-12-28 (the ruling's direction, scour fix 2410): pixel-width outer stroke masks cover the stroke down to a
@@ -11825,3 +11848,109 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
 - 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
   Data edges store each end's placement override separately from the middle label (D32).
+
+## Audit scour fix 2527 (2026-12-30): geom constraints
+
+- 2026-12-30 (the ruling's direction): `withAnchorPoints` throws a RangeError when an open endpoint
+  receives a handle on a side with no segment. A lone open anchor has two unused sides (D100).
+
+- 2026-12-30 (the ruling's direction): A closing curve whose endpoints and authored controls all store
+  at the seam uses a quadratic command to keep the handles. The coincident cubic marker continues to
+  read as a straight closing edge (D101).
+## Audit scour fix 2532
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): a code-less repeat matches by its key value, then by
+  its meaningful legacy key code. When neither identifies the press and the legacy code is unavailable, the
+  repeat releases the code-less presses and begins a new one (core.input D56 and D60).
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): pointer ownership is scoped to the publisher’s document.
+  Reading the pointer store follows an adopted surface immediately and defers any resulting notification to a
+  microtask (core.input D54, D63, and D68).
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): a canvas with a custom client-to-world map requires its
+  world-to-client inverse. Menus and gesture reasons use that inverse (core.canvas.part4 D68).
+## Tiled layers and fragment coordinates
+
+- 2026-12-30 (the ruling's direction, scour fix 2528): A world-space tile cannot preserve a shader's screen fragment
+  coordinates, even if the shader subtracts the renderer's fragment origin. The layer draws live. A blend inside a
+  group with a runnable effect can tile because the group supplies its own backdrop.
+- 2026-12-30 (the ruling's direction, scour fix 2528): Tile drawing uses CSS pixels at the canvas's device pixel ratio.
+  Screen-sized strokes and damage reach use the same units as live drawing. Changing density stales the layer's tiles.
+
+## Unregistered envelope poses in saved history
+
+- 2026-12-30 (scour fix 2549): `kit:unnamedEnvelopePose` is reserved for an envelope restored without a
+  registered pose derivation. It keeps the stored fallback pose and leaves its children in their original frame
+  when the scene is saved and loaded again.
+## Canvas range and label bounds
+
+- 2026-12-30 (scour fix 2552): range selection measures the authored instance when its clips leave it visible.
+  Otherwise it measures the topmost visible copy (core.canvas.part1_2 D24).
+- 2026-12-30 (scour fix 2552): fit and selection export include the default label's painted bounds. Selection chrome,
+  resize, rotation, and alignment use the node's geometric and stroke bounds (core.canvas.part1_2 D23).
+## Audit scour fix 2551 (2026-12-30): scene path effects and grid rules
+
+- 2026-12-30 (the ruling's direction): a stored grid rule leaves data alone by omitting it. An own `data`
+  property replaces the stored value, including with `undefined` (D18).
+
+- 2026-12-30 (the ruling's direction): `pathEffectNode` throws when its source count is outside the
+  effect kind's supported range. Existing effects still derive from the sources their kind reads (D22).
+
+- 2026-12-30 (the ruling's direction): scene history prefixes names of ops recorded through an adapter with
+  `adapter:` and reserves that prefix for adapter factories. Older unprefixed names still resolve through
+  scene handlers first (D33).
+## Scene snapshot layer names
+
+- 2026-12-30: Only user layers may declare a name in a snapshot. A layer without a kind is a legacy system layer.
+  Loading refuses names on system layers.
+
+## Minimum scene layer stack
+
+- 2026-12-30: A scene always holds at least one layer. Removing the last layer is refused, and loading refuses an
+  empty stack.
+
+## Scroll for nodes without a frame
+
+- 2026-12-30: A scene refuses a nonzero scroll offset on a live node that derives its frame from its children.
+  Clearing is always allowed. If a node loses its frame, its offset is hidden while it has no frame.
+
+## Audit scour fix 2560 (2026-12-30): effect diagrams
+
+- 2026-12-30 (the ruling's direction): a rack decision keeps its symbol when any of its three connections changes
+  type or its incoming wire has an authored label. Copying the label onto a replacement edge would change what it names.
+- 2026-12-30 (the ruling's direction): an image evaluator reports an error naming a required input declared with
+  `many`. Picking one value would discard the others, and the image evaluators define no reduction.
+- 2026-12-30 (the ruling's direction): the editor lets distinct outputs rejoin a single-value input when a decision's
+  disjoint exits reach the two sources. Accepting every distinct feed would let the runner silently ignore a value.
+- 2026-12-30 (the ruling's direction): collapsed skips and shortcuts to the main input get individual, typed ports
+  and tracks on the side away from hung stages. Drawing them on the line would obscure the stages they pass.
+- 2026-12-30 (the ruling's direction): wire picks follow authored IDs, or the logical ports at both ends for an unnamed
+  wire. An unnamed pick clears if its old scene ID changes meaning and the logical ports do not identify one drawn wire.
+
+## Audit scour fix 2555 (2026-12-30): loupe regions
+
+- 2026-12-30 (the ruling's direction): the newest declaration for an element names its lens sources. Updating a
+  declaration keeps its place, and removing the newest uncovers the previous one. Rejecting duplicate declarations
+  was the alternative (labkit.loupe.regions~b1 D32, D40).
+
+- 2026-12-30 (the ruling's direction): a canvas scrolled entirely out of its iframe is unavailable to a lens outside
+  the frame. A partly visible canvas shows only the portion inside the intervening frame viewports. Reading beyond
+  those viewports was the alternative (labkit.loupe.regions~b1 D45).
+
+## Audit scour fix 2555 (2026-12-30): late loupe shadow roots
+
+- 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
+  hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
+  go unheard.
+
+## Number field submit validation (2026-12-30)
+
+- A number field validates the value the host keeps after settling a submit. If a required field's host declines
+  a draft and leaves the field empty, submission stops before the form's handlers unless native validation was
+  bypassed. Accepting the draft's earlier validation would let a required field submit empty.
+
+## Audit scour fix 2559 (2026-12-30): DataGrid detail requests
+
+- 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
+  state. A row already requested open whose detail has yet to appear keeps that request, without firing
+  `onExpandedChange` again (D74).

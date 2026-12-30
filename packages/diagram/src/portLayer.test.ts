@@ -145,6 +145,29 @@ describe('createPortLayer and the scene\'s gates', () => {
     expect(hitEast(scene)).toBeNull();
   });
 
+  it('offers ports on a consuming group and hides its direct and nested operands', () => {
+    const scene = sceneWith();
+    const group = scene.add({
+      id: 'boolean' as never, kind: 'mark', layer: 'main', consumesChildren: true,
+      pose: { x: 0, y: 50, width: 100, height: 40 }, data: { diagram: {} },
+    });
+    const nested = scene.add({
+      id: 'nested' as never, kind: 'group', layer: 'main', parent: group,
+      pose: { x: 0, y: 100, width: 100, height: 40 }, data: { diagram: {} },
+    });
+    scene.move('a' as never, group);
+    scene.add({
+      id: 'b' as never, kind: 'mark', layer: 'main', parent: nested,
+      pose: { x: 0, y: 150, width: 100, height: 40 }, data: { diagram: {} },
+    });
+
+    expect(regionsOf(scene)).toHaveLength(4);
+    expect(hitEast(scene)).toBeNull();
+    const participants = [...sceneParticipants(scene)()];
+    expect(participants.filter((p) => p.hidden).map((p) => p.node.id).sort()).toEqual(['a', 'b', 'nested']);
+    expect(participants.find((p) => p.node.id === group)?.hidden).toBeUndefined();
+  });
+
   it('draws and hits no port on a locked node, as it puts no other chrome on one', () => {
     const scene = sceneWith();
     scene.setLocked('a' as never, true);

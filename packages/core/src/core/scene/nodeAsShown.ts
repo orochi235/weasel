@@ -148,6 +148,7 @@ function anyShownIn(overrides: ShownOverridesSource): AnyShown {
 export function flagsAsShown(
   overrides: ShownOverridesSource,
 ): (<TNode extends { id: NodeId; data?: unknown; hidden?: boolean }>(node: TNode) => TNode) | null {
+  if (isDocument({ overrides })) return nodeAsStored;
   return anyShownIn(overrides).hidden ? (node) => nodeAsShown(overrides, node) : null;
 }
 
@@ -169,11 +170,13 @@ export function shownGateSource(scene: Pick<GateSource, 'layers'> & {
 }
 
 /** `nodes`, each as it shows; the same array when nothing overrides any node's
- *  data or `hidden`. Answers that from the table's generation, so a pick with nothing
- *  overridden allocates nothing. */
+ *  data or `hidden`, and a document reading when no node needs restoring. */
 export function nodesAsShown<TNode extends { id: NodeId; data?: unknown; hidden?: boolean }>(
   overrides: ShownOverridesSource,
   nodes: readonly TNode[],
 ): readonly TNode[] {
+  if (isDocument({ overrides })) {
+    return nodes.some((node) => Object.hasOwn(node, SHOWN)) ? nodes.map(nodeAsStored) : nodes;
+  }
   return anyShownIn(overrides).any ? nodes.map((node) => nodeAsShown(overrides, node)) : nodes;
 }

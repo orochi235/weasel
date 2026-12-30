@@ -98,7 +98,7 @@ export { createFullLoupe, LOUPE_FULL } from './presets';
 export type { LensRegionProps } from './regions/LensRegion';
 export { LensRegion } from './regions/LensRegion';
 export { LensRegionsContext, useLensRegion } from './regions/lensRegionContext';
-export type { LensRegionEntry, LensRegions } from './regions/lensRegions';
+export type { LensRegionEntry, LensRegionRelease, LensRegions } from './regions/lensRegions';
 export { createLensRegions } from './regions/lensRegions';
 export type { LensProbe } from './regions/probeUnderLens';
 export { probeUnderLens } from './regions/probeUnderLens';

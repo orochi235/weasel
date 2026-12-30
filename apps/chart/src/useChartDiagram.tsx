@@ -88,7 +88,7 @@ export function useChartDiagram(
   const sequenceEdit = useMemo(() => createDiagramSequenceContribution({ scene: scene as never, measure: rendererMeasure }), [scene]);
   const connector = useMemo(() => ({ participants, defaultsFrom }), [participants, defaultsFrom]);
   const tools = useDiagramTools<ChartPose>({ connector, stencils: ALL_STENCILS, sequence: SEQUENCE });
-  useOffPageMarkers<ChartPose>(scene as never, { theme: CHART_DEFAULT_THEME });
+  useOffPageMarkers<ChartPose>(scene as never, { theme: CHART_DEFAULT_THEME, measure: rendererMeasure });
   return useMemo(() => ({
     // Edge ends after ports and routes: an edge's end sits on a port and beside a route handle, and a press on it must start
     // neither. A sequence's parts last: nothing else takes a press on them.

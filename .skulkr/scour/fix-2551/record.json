@@ -1,0 +1,317 @@
+{
+ "run": 2551,
+ "areas": [
+  {
+   "area": "core.core.scene.pathEffects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/outputGrid.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/outputGrid.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/frame.ts",
+        "packages/editing/src/actions/move/frame.ts",
+        "packages/editing/src/actions/rotate/frame.ts",
+        "packages/editing/src/actions/clone/action.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/outputGrid.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/derive.ts",
+        "packages/core/src/core/scene/pathEffects/effects.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/effects.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/derive.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/effects.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/textAlongBands.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/textAlongBands.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/pathEffects/textAlongBands.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/notifier.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/notifier.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeTypes.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/opMemory.ts",
+        "packages/core/src/core/scene/opTable.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/ops/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Grid rules cannot clear optional node data (scour) — fixed `01828fb228`; recorded the own-property rule in `docs/unruled.md`.",
+       "sha": "4ed8e0b183"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Locked-node previews snap poses that commits leave unsnapped (scour) — fixed `8e6108f942`",
+       "sha": "015df4e323"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Resize previews show stale grid-resolved shape data (scour) — fixed `8e6108f942`",
+       "sha": "015df4e323"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Drawn grid rules lose their method receiver (scour) — fixed `72795bddb4`",
+       "sha": "c3654f2788"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Live path effects accept unused sources (scour) — fixed `7e62ec05c0`; recorded source-count rejection in `docs/unruled.md`.",
+       "sha": "6bd53bdcd2"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Unlimited repeats reopen as static SVG paths (scour) — fixed `0d904b1740`",
+       "sha": "24659ab0c3"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Saved-effect validation rejects the legacy blend name (scour) — fixed `5705a7d5ac`",
+       "sha": "3cb0cfd117"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Overlapping repeats interleave parts across copies (scour) — fixed `2ae83edb2d`",
+       "sha": "a29ec1d365"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Equivalent paints split decoration ribbons (scour) — fixed `3761bd9f7d`",
+       "sha": "b630bfe404"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Decorations starting at a pen lift bridge the gap (scour) — fixed `60c2164f48`",
+       "sha": "6284c7a83a"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Decorations cut across sharp corners (scour) — fixed `60c2164f48`",
+       "sha": "6284c7a83a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Scene notices can interrupt reflow reports (scour) — fixed `55b6d260ec`",
+       "sha": "eea913966e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Override notices can interrupt scene subscribers (scour) — fixed `55b6d260ec`",
+       "sha": "eea913966e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Derived-path documentation omits picking (scour) — fixed `a71c9ec8c2`",
+       "sha": "9c89ba5f24"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Malformed removals restore as runnable history ops (scour) — fixed `940ed1ac1f`",
+       "sha": "62a6d42dea"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Restored adapter ops can select unrelated scene handlers (scour) — fixed `b020980890`; recorded the reserved `adapter:` prefix in `docs/unruled.md`.",
+       "sha": "04f46c876c"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2551-core.core.scene.pathEffects-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3777,
+       "total": 3777
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2298403999999998,
+     "minutes": 10.792833333333334
+    },
+    {
+     "n": 2,
+     "on": "b7cb8205b1705069d20912b1c23b1979d0c34d10",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/editPass.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/treeEdits.ts",
+        "packages/core/src/core/scene/scene.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/owned.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Late edit passes can leave geometry off-grid (scour) | fixed 628fa5fd06, 2f7f647088",
+       "sha": "628fa5fd06"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Construction snaps children under locked parents with generated IDs (scour) | fixed 295cb99280",
+       "sha": "295cb99280"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] In-memory snapshots lose symbol-keyed node data (scour) | fixed b3ea57c84e",
+       "sha": "b3ea57c84e"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2551-core.core.scene.pathEffects-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3777,
+       "total": 3777
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 4.5497641,
+     "minutes": 5.5891166666666665
+    }
+   ]
+  }
+ ],
+ "commit": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+ "on": "main",
+ "started": "2026-12-30T08:24:42.219Z"
+}

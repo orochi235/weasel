@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene, derivedDepOf, pointAlongPath, type RectPose } from '@weasel-js/core';
+import { edgeLabelIdOf } from '../edgeLabel';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene, edgeIdOf, type DiagramSpec } from '../fromData';
 import { P as LANES_P } from './lanesFixture';
@@ -138,4 +139,30 @@ describe('pruning look routes', () => {
     const doc = setLaneOrder(both(DOC, 'w3'), ['mask', 'image']);
     expect(doc.lookRoutes?.lanes?.w3).toBeDefined();
   });
+});
+
+it('reflows lanes when a label is authored without a hand route', () => {
+  const pipeline = {
+    ...DOC.pipeline,
+    wires: DOC.pipeline.wires.map((wire) => ({ ...wire, label: wire.id! })),
+  };
+  const clean = { ...DOC, pipeline };
+  const authored = { ...clean, labels: { w3: { at: 0.5, offset: 20 } } };
+  const labeled = drawn(authored, 'lanes');
+  expect(labeled.specs).not.toBe(labeled.own);
+  const reset = drawn(clean, 'lanes');
+  expect(reset.specs).toBe(reset.own);
+});
+
+it('gives a withheld lanes label another chance when a hand route holds', () => {
+  const built = editorScene(DOC, 'lanes', { laneHeight: 240, rankGap: 140 });
+  const withheld = { ...built, withheldLabels: new Map([['w3', 'side input']]) };
+  const own = diagramScene(withheld.data, withheld.scene);
+  const label = edgeLabelIdOf('w3');
+  expect(own.some((s) => s.id === label)).toBe(false);
+  const ends = wireEnds(own, 'w3')!;
+  const lane = own.find((s) => s.id === '~lane:image')!.pose;
+  const y = lane.y + 50;
+  const edited = setLookRoute(DOC, 'lanes', 'w3', [{ x: ends[0].x, y }, { x: ends[1].x, y }], ends);
+  expect(applyLookRoutes(own, edited, 'lanes', withheld).some((s) => s.id === label)).toBe(true);
 });

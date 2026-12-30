@@ -1,4 +1,5 @@
 import '@weasel-js/theme/tokens.css';
+
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
@@ -11,10 +12,12 @@ const KEY = { width: 'calc(1.4 * var(--wzl-control-h-xs))', minWidth: 0, padding
 
 const scaleOf = (container: HTMLElement) => Number((container.querySelector('kbd')!.parentElement!).style.getPropertyValue('--key-legend-scale'));
 const fontPx = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+const legendOf = (key: Element) => key.firstElementChild!;
+const legendPx = (key: Element) => fontPx(legendOf(key)) * Number(getComputedStyle(legendOf(key)).zoom);
 
 function sizes(container: HTMLElement): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const kbd of container.querySelectorAll('kbd')) out[kbd.textContent!] = parseFloat(getComputedStyle(kbd).fontSize);
+  for (const kbd of container.querySelectorAll('kbd')) out[kbd.textContent!] = legendPx(kbd);
   return out;
 }
 
@@ -30,8 +33,8 @@ test('Ins, Home, and End print at one size, small enough for the widest', async 
   await document.fonts.ready;
   const [loose, ...banked] = [...container.querySelectorAll('kbd')];
   expect(banked.map((k) => k.textContent)).toEqual(['Ins', 'Home', 'End']);
-  const px = banked.map((k) => parseFloat(getComputedStyle(k).fontSize));
-  expect(px[0]).toBeLessThan(parseFloat(getComputedStyle(loose!).fontSize));
+  const px = banked.map((k) => legendPx(k));
+  expect(px[0]).toBeLessThan(legendPx(loose!));
   expect(new Set(px).size).toBe(1);
   const home = banked[1]!;
   expect(home.scrollWidth).toBeLessThanOrEqual(home.clientWidth);
@@ -48,7 +51,7 @@ test('a function key in a bank prints at its neighbors\' size, though a loose on
     </>,
   );
   await document.fonts.ready;
-  const px = [...container.querySelectorAll('kbd')].map((k) => parseFloat(getComputedStyle(k).fontSize));
+  const px = [...container.querySelectorAll('kbd')].map((k) => legendPx(k));
   expect(px[1]).toBeLessThan(px[0]!);
   expect(px[2]).toBe(px[3]);
   expect(px[3]).toBe(px[4]);
@@ -91,7 +94,7 @@ test('a bank nested in a shrunk one prints a key it need not shrink at full size
     </>,
   );
   await document.fonts.ready;
-  const [loose, shrunk, nested] = [...container.querySelectorAll('kbd')].map((k) => parseFloat(getComputedStyle(k).fontSize));
+  const [loose, shrunk, nested] = [...container.querySelectorAll('kbd')].map((k) => legendPx(k));
   expect(shrunk).toBeLessThan(loose!);
   expect(nested).toBe(loose);
 });
@@ -114,12 +117,12 @@ test('an explicit font size is the size a bank shrinks a key from', async () => 
   const kbd = container.querySelector('kbd')!;
   const scale = scaleOf(container);
   expect(scale).toBeLessThan(1);
-  expect(fontPx(kbd)).toBeCloseTo(18 * scale, 3);
+  expect(legendPx(kbd)).toBeCloseTo(18 * scale, 3);
   rerender(tree(18, 43));
   await vi.waitFor(() => expect(scaleOf(container)).toBeGreaterThan(scale));
   for (const [size, px] of [['0.9em', 18], ['90%', 18], ['larger', 24], ['inherit', 20], ['medium', 16]] as const) {
     rerender(tree(size, 300, 60));
-    expect([size, fontPx(kbd)]).toEqual([size, expect.closeTo(px, 1)]);
+    expect([size, legendPx(kbd)]).toEqual([size, expect.closeTo(px, 1)]);
   }
 });
 
@@ -180,16 +183,20 @@ test('what a fixed key measures its type by adds nothing to scroll to', async ()
   expect([host.scrollWidth, host.scrollHeight]).toEqual([40, 40]);
 });
 
-test('a bank settles on a scale that fits a legend spaced in ems', async () => {
+test.each(['0.8em', '8px'])('a bank scales inherited %s tracking with the legend', async (letterSpacing) => {
   const loops: Event[] = [];
   const onError = (e: Event) => loops.push(e);
   window.addEventListener('error', onError);
   const { container } = render(
-    <KeyBank minScale={0.1}><KeyCap label="Home" style={{ width: 30, letterSpacing: '0.8em' }} /></KeyBank>,
+    <KeyBank minScale={0.1}><KeyCap label="Home" style={{ width: 30, letterSpacing }} /></KeyBank>,
   );
+  const initialScale = scaleOf(container);
   await document.fonts.ready;
   const kbd = container.querySelector('kbd')!;
-  await vi.waitFor(() => expect(getComputedStyle(kbd).letterSpacing).toBe(`${0.8 * fontPx(kbd)}px`));
+  const legend = legendOf(kbd);
+  const full = getComputedStyle(legend).letterSpacing;
+  expect(full).toBe(getComputedStyle(kbd).letterSpacing);
+  expect(scaleOf(container)).toBeLessThan(1);
   const settled = async () => {
     const at = scaleOf(container);
     await new Promise((r) => setTimeout(r, 100));
@@ -197,6 +204,11 @@ test('a bank settles on a scale that fits a legend spaced in ems', async () => {
   };
   await vi.waitFor(async () => expect(await settled()).toBe(true));
   expect(kbd.scrollWidth).toBeLessThanOrEqual(kbd.clientWidth);
+  const width = legend.getBoundingClientRect().width;
+  kbd.style.setProperty('--key-legend-scale', '1');
+  const naturalWidth = legend.getBoundingClientRect().width;
+  expect(width).toBeCloseTo(naturalWidth * scaleOf(container), 1);
+  expect(initialScale).toBeCloseTo(kbd.clientWidth / naturalWidth, 2);
   window.removeEventListener('error', onError);
   expect(loops).toEqual([]);
 });
@@ -212,4 +224,91 @@ test("the type probe's size holds still at every scale", async () => {
     widths.add(getComputedStyle(probe).width);
   }
   expect([...widths]).toHaveLength(1);
+});
+
+test('the original key keeps its spoken name when the bank abbreviates its legend', () => {
+  const { findByRole } = render(
+    <IconRegistryProvider icons={uiIcons}>
+      <KeyBank spellings={{ '↑': ['I'] }}><KeyCap label="↑" style={{ width: 10 }} /></KeyBank>
+    </IconRegistryProvider>,
+  );
+  return expect(findByRole('img', { name: 'Up Arrow' })).resolves.toHaveTextContent('I');
+});
+
+test.each([
+  ['medium', 'medium'],
+  ['var(--test-key-size, small)', 'small'],
+])('the browser resolves font-size %s in a themed root', (fontSize, referenceSize) => {
+  const root = document.documentElement;
+  const previous = root.style.fontSize;
+  root.style.fontSize = '24px';
+  try {
+    const { container } = render(
+      <div style={{ fontSize: 30 }}>
+        <span style={{ fontSize: referenceSize }} /><KeyCap label="K" style={{ fontSize }} />
+      </div>,
+    );
+    const key = container.querySelector('kbd')!;
+    expect(fontPx(key)).toBe(fontPx(key.previousElementSibling!));
+  } finally {
+    root.style.fontSize = previous;
+  }
+});
+
+test.each([
+  ['small caps', 'Home', { fontVariantCaps: 'small-caps' }],
+  ['uppercase', 'Home', { textTransform: 'uppercase' }],
+  ['word spacing', 'Page Up', { wordSpacing: '12px' }],
+] as const)('fits text with %s using its rendered width', async (_, label, typography) => {
+  const style = { fontFamily: 'Arial', fontSize: 20, height: 60, ...typography };
+  const tree = (width: number) => <KeyBank minScale={0.1}><KeyCap label={label} style={{ ...style, width }} /></KeyBank>;
+  const { container, rerender } = render(tree(300));
+  const drawnWidth = () => {
+    const key = container.querySelector('kbd')!;
+    const text = document.createTreeWalker(key, NodeFilter.SHOW_TEXT).nextNode()!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getBoundingClientRect().width;
+  };
+  const natural = drawnWidth();
+  const width = Math.floor(natural * 0.89);
+  rerender(tree(width + 2));
+  await vi.waitFor(() => expect(scaleOf(container)).toBeCloseTo(width / natural, 1));
+  expect(drawnWidth()).toBeLessThanOrEqual(width + 0.1);
+});
+
+test('a line-height-only change refits a mounted fixed key', async () => {
+  const tree = (lineHeight: number) => (
+    <KeyBank minScale={0.1}><KeyCap label="A" style={{ width: 44, height: 22, fontSize: 13, lineHeight }} /></KeyBank>
+  );
+  const { container, rerender } = render(tree(1));
+  expect(scaleOf(container)).toBe(1);
+  rerender(tree(2));
+  await vi.waitFor(() => expect(scaleOf(container)).toBeCloseTo(19 / 26, 2));
+});
+
+test('fits the face selected by font stretch', async () => {
+  const family = 'Keycap width test';
+  const condensed = new URL('../../../../theme/fonts/oswald-latin-variable.woff2', import.meta.url);
+  const wide = new URL('../../../../theme/fonts/noto-sans-mono-extracondensed.woff2', import.meta.url);
+  const faces = [
+    new FontFace(family, `url(${condensed})`, { stretch: 'normal' }),
+    new FontFace(family, `url(${wide})`, { stretch: 'expanded' }),
+  ];
+  try {
+    for (const face of faces) document.fonts.add(await face.load());
+    const label = 'iiiiiiiiii';
+    const tree = (fontStretch: 'normal' | 'expanded') => (
+      <KeyBank minScale={0.1}>
+        <KeyCap label={label} style={{ width: 85, height: 60, fontSize: 24, fontFamily: family, fontStretch }} />
+      </KeyBank>
+    );
+    const { container, rerender } = render(tree('normal'));
+    expect(scaleOf(container)).toBe(1);
+    rerender(tree('expanded'));
+    await vi.waitFor(() => expect(scaleOf(container)).toBeLessThan(0.95));
+    expect(legendOf(container.querySelector('kbd')!).getBoundingClientRect().width).toBeLessThanOrEqual(83.5);
+  } finally {
+    for (const face of faces) document.fonts.delete(face);
+  }
 });

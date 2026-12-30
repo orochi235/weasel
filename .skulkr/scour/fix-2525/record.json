@@ -1,0 +1,463 @@
+{
+ "run": 2525,
+ "areas": [
+  {
+   "area": "ui.components.Segmented",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eaecccc5d721535724d5206aac06a64e64e4c95b",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+        "packages/routing/src/interactions/sweep/sweep.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui-input/src/selection.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentSweep.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.stories.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentsAlong.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentedControl.module.css"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentedControl.module.css"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] Activation during a sweep, scour | question (repair pending). The shared sweep needs to expose when it owns activation, including before the drag threshold.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] Later touches swallowed after a missed release, scour | question (repair pending). The guard still suppresses pointer clicks without comparing their pointer IDs.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "question",
+       "line": "[D49] A canceled pen sweep suppresses a mouse click, scour | question (repair pending). The click guard still applies across pointers.",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "question",
+       "line": "[D58] Touch records survive sweep teardown, scour | question (repair pending). Tracking teardown and cancellation need to agree on when the active pointer record can be cleared.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Mode changes abandon the previous owner’s preview, scour | question (repair pending). The sweep needs to retain the previous owner through cancellation.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Removing sweep support can throw, scour | question (repair pending). The active run still depends on props that can disappear before the run ends.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] A held bar can commit an active sweep, scour | question (repair pending). Whole-bar hold needs to end the sweep after the render that applies it.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] A sweep can commit a removed option, scour | question (repair pending). Removing a touched value needs to cancel the edit and restore the remaining targets.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "question",
+       "line": "[D43] Refill reads displayed selection, scour | question (repair pending). Refill still needs to use the state the edit would commit.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "question",
+       "line": "[D57] Refill can select replacement items, scour | question (repair pending). The refill path still needs to respect press-time membership.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "question",
+       "line": "[D50] Refill previews an inserted item the edit cannot settle, scour | question (repair pending). The preview and commit paths need the same target set.",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "question",
+       "line": "[D56] Reordering moves a draft to the wrong value, scour | question (repair pending). Rendering still needs a draft snapshot keyed by value.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "question",
+       "line": "[D54] Solo leaves Italic mixed, scour | question (repair pending). The callback still needs to report the remaining mixed values so the story can distinguish a solo from an ordinary click.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Curved well clips a small overhang, scour | fixed `caedcb0a72`",
+       "sha": "15b0f0c6a4"
+      },
+      {
+       "id": "D46",
+       "verdict": "question",
+       "line": "[D46] A declined sweep prevents touch panning, scour | question (repair pending). Conditional touch suppression still needs to follow the predicate’s press-time decision.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "question",
+       "line": "[D53] A sweeping bar blocks panning from its slot, scour | question (repair pending). The ancestor’s touch-action rule still covers slot content.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Scroll chevrons change segment corners, scour | fixed `66534a7460`",
+       "sha": "8e01aca88d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Forced-colors focus misses mixed cells, scour | fixed `d43100f7bd`",
+       "sha": "635b65cfc7"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A curved mixed cell loses its highlighted focus outline, scour | fixed `d43100f7bd`, `f8b48b6242`",
+       "sha": "6e60677b28"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2525-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1634,
+       "total": 1634
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3253778857142858,
+     "minutes": 25.191390476190477
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Badge.effects_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eaecccc5d721535724d5206aac06a64e64e4c95b",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Rivets.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Rivets.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Rivets.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Aqua.tsx",
+        "packages/ui/src/components/Badge/effects/Metal.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Metal.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Bevel2.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Bevel2.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Puffs.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Scallops.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/rangeMask.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/effects/Perforations.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] Rivet inset follows corner-cutting chords, scour | question (verification and repair pending). Corner stations still need to be checked against the inset calculation.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "question",
+       "line": "[D23] A tangent vertex takes the rivet placement, scour | question (verification and repair pending). The diagonal intersection still needs to distinguish a tangent contact from an entry.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "question",
+       "line": "[D20] Coincident placements stack rivets, scour | question (verification and repair pending). Placement merging and its documented threshold remain open.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Inset silhouettes lose the top gloss highlight, scour | fixed `5fe9b231e0`",
+       "sha": "26f6837afc"
+      },
+      {
+       "id": "D22",
+       "verdict": "question",
+       "line": "[D22] A translucent accent makes Metal translucent, scour | question (repair pending). Metal still feeds the accent’s alpha into its body stops.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Bevel2 documents the light direction incorrectly, scour | fixed `d3cc277d1e`",
+       "sha": "3a2a36f30c"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Full light rotations can change bevel shades, scour | fixed `18ded0c315`",
+       "sha": "394d6e82bd"
+      },
+      {
+       "id": "D19",
+       "verdict": "question",
+       "line": "[D19] Puffs disappear between sample stations, scour | question (verification and repair pending). The outline walk still needs coverage for curved-profile stations.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "question",
+       "line": "[D24] Small scallops render as triangles, scour | question (verification and repair pending). The shared sampling change and its cost remain unverified.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "question",
+       "line": "[D21] Ranged bumps begin before the range, scour | question (repair pending). The inclusive start still needs a sample on its outside edge.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Hidden corners reduce perforation density, scour | question (verification and repair pending). The clearance check still needs to account for the visible range.",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2525-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 14,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1634,
+       "total": 1634
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.24403341428571432,
+     "minutes": 18.893542857142858
+    }
+   ]
+  }
+ ],
+ "commit": "eaecccc5d721535724d5206aac06a64e64e4c95b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T04:06:16.436Z"
+}

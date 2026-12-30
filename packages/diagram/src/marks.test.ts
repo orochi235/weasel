@@ -51,7 +51,7 @@ describe('marks', () => {
     expect(text.dependsOn).toEqual(['a']);
     expect(text.data?.text).toBe('0.5');
     // Right edge 6 left of the node's left edge, centered on its middle.
-    const pose = text.pose as { x: number; y: number; width: number; height: number };
+    const pose = worldPosesOf(specs, RIGID_POSE_COMPOSITION).get(text.id!)!;
     expect(pose.x + pose.width).toBeCloseTo(94, 6);
     expect(pose.y + pose.height / 2).toBeCloseTo(240, 6);
   });
@@ -136,4 +136,26 @@ describe('registerMarkShape', () => {
     own();
     base();
   });
+});
+
+it('turns text marks with their node and inherits its visibility', () => {
+  const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+  for (const spec of specs) scene.add(spec as never);
+  const mark = 'a/mark:1' as never;
+  const id = 'a' as never;
+  const world = worldPoses(scene);
+  const before = world(mark);
+  scene.setPose(id, { ...scene.get(id)!.pose, rotation: Math.PI });
+  const after = world(mark);
+  expect(after.x + after.width / 2).toBeCloseTo(240 - before.x - before.width / 2);
+  expect(Math.abs(after.rotation ?? 0)).toBeCloseTo(Math.PI);
+  scene.setHidden(id, true);
+  expect(scene.isHidden(mark)).toBe(true);
+  scene.setHidden(id, false);
+  expect(scene.isHidden(mark)).toBe(false);
+  scene.setPose(id, { ...scene.get(id)!.pose, width: 90 });
+  expect(world(mark).x).toBeCloseTo(after.x + 50);
+  const loaded = loadScene<unknown, 'main', RectPose>(scene.toJSON(), { registry: withDiagramRegistry() });
+  expect(loaded.get(mark)!.parent).toBe(id);
+  expect(worldPoses(loaded)(mark)).toEqual(world(mark));
 });

@@ -63,6 +63,8 @@
 
 .fg-a11y__target {
   display: block;
+  inline-size: 100%;
+  min-block-size: var(--wzl-control-h-sm);
   margin: 0;
   border: 0;
   padding: 0;
@@ -102,6 +104,7 @@
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
   word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .fg-a11y__summary {

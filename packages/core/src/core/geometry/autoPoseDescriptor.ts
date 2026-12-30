@@ -1,4 +1,4 @@
-import { poseFrameOf, type Path, type PolygonPath, type Rect } from '@weasel-js/geom';
+import { type Path, type PolygonPath, type Rect } from '@weasel-js/geom';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -28,7 +28,10 @@ export function isRectPose(p: unknown): p is { x: number; y: number; width: numb
 
 /** Whether `p` is a `{kind: 'rect'}` drawn in a frame of its own: a rotation or a `transform`, which no geom `RectPath`
  *  holds and the rect painter draws. */
-const isFramedRect = (p: unknown): p is Bounds => (p as { kind?: unknown } | null)?.kind === 'rect' && poseFrameOf(p) !== null;
+const isFramedRect = (p: unknown): p is Bounds => {
+  const pose = p as (Bounds & { kind?: unknown }) | null | undefined;
+  return pose?.kind === 'rect' && (typeof pose.rotation === 'number' || pose.transform !== undefined);
+};
 
 /** Whether `p` is read through `pathPoseDescriptor`: a Path that no frame of its own turns. */
 const readsAsPath = (p: unknown): p is Path => isPathLike(p) && !isFramedRect(p);
@@ -58,7 +61,7 @@ export const AUTO_POSE_DESCRIPTOR: PoseDescriptor<unknown> = {
     const asPaths = pa && !(a.kind === 'rect' && (b as Path).kind === 'rect' && (isFramedRect(a) || isFramedRect(b)));
     return asPaths ? pathPoseDescriptor.lerp!(a, b as Path, t) : RECT_POSE_DESCRIPTOR.lerp!(a as Bounds, b as Bounds, t);
   },
-  axes: (p) => (readsAsPath(p)
+  axes: (p) => (isPolygonPathPose(p)
     ? pathPoseDescriptor.axes!(p) as never
     : isRectPose(p) ? RECT_POSE_DESCRIPTOR.axes!(p) as never : null),
   getRotation: (p) => {

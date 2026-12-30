@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
-import { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf } from './ports';
+import { createScene, RECT_POSE_DESCRIPTOR, RIGID_POSE_COMPOSITION, type PoseDescriptor, type RectPose } from '@weasel-js/core';
+import { COMPASS, DEFAULT_PORTS, facing, portOf, portSitesOf, portsOf } from './ports';
+import { poseFrameOf, transformPoint } from '@weasel-js/geom';
+import { bodyAt } from './connectTargets';
+import { resolveEnd } from './edge';
+import { sceneParticipants } from './portLayer';
 import { createDiagramNodes } from './trait';
 import type { DiagramNodeLike } from './trait';
 
@@ -197,4 +201,45 @@ describe('DEFAULT_PORTS', () => {
   it('is frozen — it is shared by every node that declares nothing', () => {
     expect(Object.isFrozen(DEFAULT_PORTS)).toBe(true);
   });
+});
+
+it.each([1, 1e6])('ranks port alignment before distance at scale %s', (scale) => {
+  const aligned = { point: { x: -1000 * scale, y: 0 }, normal: { x: 1, y: 0 } };
+  const close = { point: { x: -100 * scale, y: 0 }, normal: { x: 0.9995, y: Math.sqrt(1 - 0.9995 ** 2) } };
+  expect(facing([close, aligned], { x: 0, y: 0 })).toBe(aligned);
+  const tied = { ...close, normal: aligned.normal };
+  expect(facing([aligned, tied], { x: 0, y: 0 })).toBe(tied);
+});
+
+it('puts a mirrored port on the painted side and faces it outward', () => {
+  const pose = { ...POSE, transform: [-1, 0, 0, 1] as const };
+  expect(portOf(node({ diagram: {} }), pose, 'e')).toMatchObject({
+    point: { x: 0, y: 20 }, normal: { x: -1, y: 0 },
+  });
+});
+
+it.each([0.4, -1.1])('shares the painted frame between nested ports, body hits, and routing at turn %s', (rotation) => {
+  const scene = createScene<unknown, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION,
+  });
+  const parent = scene.add({
+    kind: 'group', layer: 'main', data: {}, pose: { x: 80, y: 60, width: 80, height: 60, rotation, transform: [-2, 0, 0.4, 0.75] },
+  });
+  const id = scene.add({ kind: 'mark', layer: 'main', parent, pose: { ...POSE, rotation: 0.3 }, data: { diagram: {} } });
+  const participants = sceneParticipants(scene);
+  const part = [...participants()].find(({ node }) => node.id === id)!;
+  const b = part.pose;
+  const map = poseFrameOf(b)!;
+  const halfway = b.y + b.height / 2;
+  const [x, y] = transformPoint(map, b.x + b.width, halfway);
+  const [insideX, insideY] = transformPoint(map, b.x + b.width - 1, halfway);
+  const [outsideX, outsideY] = transformPoint(map, b.x + b.width + 1, halfway);
+  const port = portOf(part.node, b, 'e')!;
+  expect(port.point.x).toBeCloseTo(x);
+  expect(port.point.y).toBeCloseTo(y);
+  expect(Math.hypot(port.normal!.x, port.normal!.y)).toBeCloseTo(1);
+  expect(port.normal!.x * (outsideX - x) + port.normal!.y * (outsideY - y)).toBeGreaterThan(0);
+  expect(bodyAt(participants, { x: insideX, y: insideY })?.end.nodeId).toBe(id);
+  expect(bodyAt(participants, { x: outsideX, y: outsideY })).toBeNull();
+  expect(resolveEnd({ port: 'e' }, { node: scene.get(id)!, pose: b, path: null }, { x, y }, {}, () => [])).toEqual(port);
 });

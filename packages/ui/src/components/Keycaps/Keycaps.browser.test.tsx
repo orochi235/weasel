@@ -50,3 +50,23 @@ test('an inline shortcut rests its separators on the baseline of its keys', () =
   const [ctrl, z] = container.querySelectorAll('kbd');
   expect(box(z!).top).toBeCloseTo(box(ctrl!).top, 0);
 });
+
+test.each(['none', 'key'] as const)('inline wrapped keys align at the bottom with joins=%s', (joins) => {
+  const { container } = render(<KeySequence inline joins={joins} keys={[{ label: 'K' }, { label: 'Pg\nUp' }]} />);
+  const [single, wrapped] = container.querySelectorAll('kbd');
+  expect(box(wrapped!).bottom).toBeCloseTo(box(single!).bottom, 0);
+});
+
+test('a crowded flex row preserves key widths unless explicitly allowed to shrink', () => {
+  const { container } = render(
+    <div style={{ display: 'flex', width: 20 }}>
+      <KeyCap label="Space" style={{ width: 80 }} />
+      <KeyCap label="K" />
+      <KeyCap label="X" style={{ width: 80, flex: '0 1 auto' }} />
+    </div>,
+  );
+  const [space, square, flexible] = container.querySelectorAll('kbd');
+  expect(space!.offsetWidth).toBe(80);
+  expect(square!.offsetWidth).toBeCloseTo(square!.offsetHeight, 0);
+  expect(flexible!.offsetWidth).toBeLessThan(80);
+});

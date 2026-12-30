@@ -2,18 +2,20 @@
 import { integerOf, titleField } from '../editing/schemaKit';
 import type { PlotSchema } from '../editing/schemaTypes';
 import { PACKET_MAX_BIT, PACKET_MAX_BITS_PER_ROW } from './compile';
-import { packetFieldBits } from './bits';
+import { packetFieldBits, packetFieldEnd } from './bits';
 import { setPacketLabel } from './edit';
 import {
-  insertPacketField, movePacketField, removePacketField, setPacketBits, setPacketBitsPerRow, setPacketRelative, setPacketStart,
+  PacketOverflowError, insertPacketField, movePacketField, removePacketField, setPacketBits, setPacketBitsPerRow, setPacketRelative, setPacketStart,
 } from './structure';
 import type { PacketData } from './types';
 
-/** Refuse table edits that create or increase overflow, while allowing imported diagrams to be repaired. */
-function drawableEdit(before: PacketData, after: PacketData): PacketData {
-  const end = (data: PacketData) => data.fields.reduce((max, field) => Math.max(max, packetFieldBits(field).last), -1);
-  const next = end(after);
-  return next <= PACKET_MAX_BIT || next <= end(before) ? after : before;
+function drawableEdit(data: PacketData, edit: () => PacketData): PacketData {
+  try {
+    return edit();
+  } catch (error) {
+    if (error instanceof PacketOverflowError) return data;
+    throw error;
+  }
 }
 
 export const packetSchema: PlotSchema<PacketData> = {
@@ -43,8 +45,8 @@ export const packetSchema: PlotSchema<PacketData> = {
         set: (d, _, r, v) => {
           const n = integerOf(v);
           const before = d.fields[r - 1];
-          const floor = r === 0 || before === undefined ? 0 : packetFieldBits(before).last + 1;
-          return n !== undefined && n >= floor && floor <= PACKET_MAX_BIT ? drawableEdit(d, setPacketStart(d, r, Math.min(n, PACKET_MAX_BIT))) : d;
+          const floor = r === 0 || before === undefined ? 0 : packetFieldEnd(before);
+          return n !== undefined && n >= floor && floor <= PACKET_MAX_BIT ? drawableEdit(d, () => setPacketStart(d, r, Math.min(n, PACKET_MAX_BIT))) : d;
         },
       },
       {
@@ -52,7 +54,7 @@ export const packetSchema: PlotSchema<PacketData> = {
         get: (d, _, r) => { const f = d.fields[r]; return f && packetFieldBits(f).count; },
         set: (d, _, r, v) => {
           const n = integerOf(v);
-          return n !== undefined && n >= 1 ? drawableEdit(d, setPacketBits(d, r, Math.min(n, PACKET_MAX_BIT + 1))) : d;
+          return n !== undefined && n >= 1 ? drawableEdit(d, () => setPacketBits(d, r, Math.min(n, PACKET_MAX_BIT + 1))) : d;
         },
       },
       {
@@ -66,9 +68,9 @@ export const packetSchema: PlotSchema<PacketData> = {
         set: (d, _, r, v) => (typeof v === 'boolean' ? setPacketRelative(d, r, v) : d),
       },
     ],
-    insert: (d, _, at) => drawableEdit(d, insertPacketField(d, at)),
+    insert: (d, _, at) => drawableEdit(d, () => insertPacketField(d, at)),
     remove: (d, _, r) => removePacketField(d, r),
-    move: (d, _, from, to) => movePacketField(d, from, to),
+    move: (d, _, from, to) => drawableEdit(d, () => movePacketField(d, from, to)),
     rowLabel: (d, _, r) => d.fields[r]?.label ?? '',
   }],
 };

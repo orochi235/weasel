@@ -65,3 +65,23 @@ describe('pathFromParts', () => {
     }
   });
 });
+
+it('combines each independently filled region even when a contour crosses itself', () => {
+  for (const height of [20, 24]) {
+    const crossed: PolygonPath = {
+      kind: 'polygon',
+      commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
+      coords: new Float32Array([0, 0, 20, 20, 0, height, 20, 0]),
+      fillRule: 'nonzero',
+    };
+    for (const overlap of [squares('nonzero', [8, 2, 3]), squares('nonzero', [8, 15, 3])]) {
+      const paths = [crossed, overlap];
+      const whole = pathFromParts(paths.map((path) => ({ path })))!;
+      for (let y = 0.23; y < height; y += 1.13) {
+        for (let x = 0.41; x < 20; x += 1.19) {
+          expect(pathContainsPoint(whole, x, y), `point ${x}, ${y}`).toBe(paths.some((path) => pathContainsPoint(path, x, y)));
+        }
+      }
+    }
+  }
+});

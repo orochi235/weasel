@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.core.geometry` (13 files, 1068 lines) a
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D10 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr ledger report core.core.geometry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.19. `skulkr ledger report core.core.geometry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |       10 |   1 |       19 |   4 |  12 |       19.6 |    0.6 |     6.4% | $0.41 |    $0.30 |     2.2 |
 |  12 | codex  |        8 |   1 |       20 |   5 |   6 |       21.9 |    1.9 |     8.7% | $0.45 |    $0.31 |     2.3 |
 |  13 | codex  |       12 |   2 |       22 |   6 |   5 |       25.3 |    3.3 |     8.9% | $0.54 |    $0.30 |     2.8 |
+|  14 | codex  |        7 |   6 |       28 |  12 |   5 |       41.4 |   13.4 |    17.1% | $0.54 |    $0.26 |     2.8 |
 
 ## Estimates
 
@@ -36,9 +37,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       15 |       18.2 |    3.2 |     7.6% |       – |
-| all sources    | Chao2     |        13 |       22 |       13.0 |   34.0 |    60.7% |       – |
-| codex × claude | Chapman   |         – |       22 |       56.0 |   34.0 |        – |       1 |
+| codex          | Chao2     |         1 |        7 |          – |      – |        – |       – |
+| all sources    | Chao2     |        14 |       28 |       14.0 |   46.0 |    62.2% |       – |
+| codex × claude | Chapman   |         – |       28 |       74.0 |   46.0 |        – |       1 |
 
 ## Defects
 
@@ -47,7 +48,7 @@ Each source's column counts the occasions that found the defect.
 | id  | defect                                                                                                                                                                                                    | where                                                                                                                    | first | codex | claude | severity |
 |-----|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|------:|------:|-------:|----------|
 | D1  | An explicit descriptor rotation of zero leaves the bounds' old rotation in effect for visual bounds and frame consumers                                                                                   | packages/core/src/core/geometry/poseDescriptor.ts:265                                                                    |     1 |     1 |      1 | medium   |
-| D2  | Coarse box >= check rejects exact boundary contact before outline intersection is tested in intersect mode                                                                                                | packages/core/src/core/geometry/regionHit.ts:121                                                                         |     1 |     4 |      0 | medium   |
+| D2  | Coarse box >= check rejects exact boundary contact before outline intersection is tested in intersect mode                                                                                                | packages/core/src/core/geometry/regionHit.ts:121                                                                         |     1 |     5 |      0 | medium   |
 | D3  | Union of two finite boxes overflows to an infinite extent in the final width subtraction                                                                                                                  | packages/core/src/core/geometry/unionBounds.ts:127 (unionBounds, unionAabb)                                              |     1 |     1 |      0 | low      |
 | D4  | RECT_POSE_DESCRIPTOR.axes omits `transform`, so an animated skew/flip jumps instead of interpolating while `lerp` interpolates it                                                                         | packages/core/src/core/geometry/poseDescriptor.ts:139 (RECT_POSE_DESCRIPTOR.axes)                                        |     2 |     0 |      5 | medium   |
 | D5  | booleanOfPaths 'subtract' with one operand subtracts an empty union, and with no operands reads undefined `paths[0]`                                                                                      | packages/core/src/core/geometry/booleanOfPaths.ts:18 (booleanOfPaths)                                                    |     2 |     0 |      3 | low      |
@@ -68,3 +69,9 @@ Each source's column counts the occasions that found the defect.
 | D20 | Auto bounds discard the rotation of tagged rectangles that drawing and picking honor                                                                                                                      | packages/core/src/core/geometry/autoPoseDescriptor.ts:53 (AUTO_POSE_DESCRIPTOR.getRotation)                              |    12 |     2 |      0 | medium   |
 | D21 | Insetting through a flip cannot round-trip asymmetric ink extents                                                                                                                                         | packages/core/src/core/geometry/inkExtents.ts:57 (insetBox)                                                              |    13 |     1 |      0 | low      |
 | D22 | Boolean helper promises curve preservation on operations that flatten curves                                                                                                                              | packages/core/src/core/geometry/booleanOfPaths.ts:11 (booleanOfPaths)                                                    |    13 |     1 |      0 | low      |
+| D23 | A rect-tagged pose cannot animate into a rotation or skew from its unframed state                                                                                                                         | packages/core/src/core/geometry/autoPoseDescriptor.ts:61 (AUTO_POSE_DESCRIPTOR.axes)                                     |    14 |     1 |      0 | medium   |
+| D24 | Clearing the last frame on a rect-tagged pose disables subsequent rotation                                                                                                                                | packages/core/src/core/geometry/autoPoseDescriptor.ts:31 (isFramedRect)                                                  |    14 |     1 |      0 | medium   |
+| D25 | Pose-target animations jump polygon corner radii instead of interpolating them                                                                                                                            | packages/core/src/core/geometry/pathPoseDescriptor.ts:130 (pathPoseDescriptor.axes)                                      |    14 |     1 |      0 | medium   |
+| D26 | Flattening a sheared leaf changes where its local points land                                                                                                                                             | packages/core/src/core/geometry/poseDescriptor.ts:282 (remapRotatedLeaf)                                                 |    14 |     1 |      0 | medium   |
+| D27 | A rotated rectangle can reject a corner returned by its own corner helper                                                                                                                                 | packages/core/src/core/geometry/rotatedRect.ts:63 (rotatedRectContainsPoint)                                             |    14 |     1 |      0 | low      |
+| D28 | Subtracting with one operand can erase that operand                                                                                                                                                       | packages/core/src/core/geometry/booleanOfPaths.ts:21 (booleanOfPaths)                                                    |    14 |     1 |      0 | low      |

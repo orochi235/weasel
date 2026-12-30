@@ -87,8 +87,8 @@ const written = defineInstrument({
   ),
 });
 
-/** Plain DOM with no region declared: turn on the trial toolbar's Loupe (or press F2) and the lens shows a copy of
- *  the trial, through the clone source. */
+/** Turn on the trial toolbar's Loupe and hover the trial, or hold F2 while moving over it. With no region declared,
+ *  the lens shows a copy of the trial through the clone source. */
 export const OverPlainDom: Story = {
   render: () => <Lab title="Plain DOM" instruments={[written]} opening={['Written detail']} />,
 };
@@ -160,7 +160,8 @@ const foreign = defineInstrument({
 });
 
 /** A WebGL canvas the lab knows nothing about, whose buffer is gone once composited. Its `<LensRegion source>`
- *  captures each frame, so a lens over it (toolbar Loupe, or F2) shows its pixels rather than blank. */
+ *  captures each frame for the lens. Turn on the toolbar's Loupe and hover the canvas, or hold F2 while moving
+ *  over it. */
 export const OverForeignWebGl: Story = {
   render: () => <Lab title="Foreign WebGL" instruments={[foreign]} opening={['Foreign WebGL']} />,
 };

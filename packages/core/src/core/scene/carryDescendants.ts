@@ -70,9 +70,11 @@ export function carriedDescendants<TPose>(
 export function heldInFrame(
   scene: { childrenOf(id: NodeId): readonly NodeId[]; get(id: NodeId): { dependsOn?: unknown; derivePose?: unknown } | undefined },
   id: NodeId,
+  skip?: (child: NodeId) => boolean,
 ): NodeId[] {
   const out: NodeId[] = [];
   for (const c of scene.childrenOf(id)) {
+    if (skip?.(c)) continue;
     const node = scene.get(c);
     if (!node) continue;
     out.push(c);

@@ -14,7 +14,7 @@ import { statedFields } from './statedFields';
 import { slotIndex } from './treeOrder';
 import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
-import { refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
+import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from './types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -33,12 +33,14 @@ export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   arrivals: Pick<ArrivalWindow<TPose>, 'noteArrival' | 'noteDeparture' | 'noteChange'>;
 }
 
+export type ConstructionSpec<TData, TLayer extends string, TPose> = AddNodeSpec<TData, TLayer, TPose> & { id: NodeId };
+
 export interface TreeEdits<TData, TLayer extends string, TPose>
   extends Pick<Scene<TData, TLayer, TPose>, 'add' | 'remove' | 'removalClosure' | 'removeMany' | 'move' | 'reorder'> {
   /** Place nodes as the document a scene starts from, or is loaded with:
    *  nothing is recorded, and no lock refuses. Specs list parents before
    *  children, the order `toJSON()` emits. */
-  construct(specs: readonly AddNodeSpec<TData, TLayer, TPose>[]): void;
+  construct(specs: readonly ConstructionSpec<TData, TLayer, TPose>[]): void;
 }
 
 /** Whether `id` would land back where it is among `siblings`, which hold it, placed at `index`
@@ -48,6 +50,36 @@ function staysPut(siblings: readonly NodeId[], id: NodeId, index: number | undef
   return siblings.indexOf(id) === slotIndex(index ?? last, last);
 }
 
+
+/** `mint`, passing over any id `taken` already holds: a document and history reloaded into a new session keep the ids
+ *  the last session minted, and a generator restarted with the session can mint them again. */
+export function freshIds(mint: () => NodeId, taken: (id: NodeId) => boolean): () => NodeId {
+  return () => {
+    // Only a stuck generator repeats itself; one that keeps giving new ids passes the finite taken set.
+    const seen = new Set<NodeId>();
+    for (let repeats = 0; repeats < 1000;) {
+      const id = mint();
+      if (!taken(id)) return id;
+      if (seen.has(id)) repeats++;
+      else seen.add(id);
+    }
+    throw new Error('scene: generateId keeps giving ids the scene already holds');
+  };
+}
+
+export function assignConstructionIds<TData, TLayer extends string, TPose>(
+  specs: readonly AddNodeSpec<TData, TLayer, TPose>[],
+  generate: () => NodeId,
+): ConstructionSpec<TData, TLayer, TPose>[] {
+  const minted = new Set<NodeId>();
+  const mint = mintingAround(specs, freshIds(generate, (id) => minted.has(id)));
+  return specs.map((spec) => {
+    if (spec.id !== undefined) return spec as ConstructionSpec<TData, TLayer, TPose>;
+    const id = mint();
+    minted.add(id);
+    return { ...spec, id };
+  });
+}
 
 /** `generate`, passing over the ids `specs` state: a list built at once holds every id it names, so an id-less node
  *  early in it must not take one a node later in it states. Each stated id can turn away at most one minted id from a
@@ -118,14 +150,15 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
    *  that places it. Throws on an id collision, an unknown layer, a locked
    *  one (unless `spec` is a page or the page run, which ignore layer locks),
    *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
-  function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>, mint: () => NodeId = env.generateId) {
-    const id = spec.id ?? mint();
+  function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
+    const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     requireLayerIndex(spec.layer);
     refusePageRunOrigin('add', spec.pageRun);
     refuseTiltedPage('add', id, spec.pose, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
+    refuseNestedPageRun('add', id, parent, spec.pageRun);
     if (parent !== null) {
       const p = requireNode(parent);
       assertSubtreeLayer(spec.id, spec.layer, parent, p.layer);
@@ -169,10 +202,9 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
 
   return {
     construct(specs) {
-      const mint = mintingAround(specs, env.generateId);
       env.locks.lifted(() => {
         for (const spec of specs) {
-          const payload = addPayload(spec, mint);
+          const payload = addPayload(spec);
           stageNodeFunctions(spec, payload);
           env.runOp('kit:add', payload);
         }
@@ -199,6 +231,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     move(id, parent, index) {
       const node = requireNode(id);
       refuse(id, 'move');
+      refuseNestedPageRun('move', id, parent, node.pageRun);
       if (parent !== null) {
         refuse(parent, 'move nodes into');
         switch (parentMisfit(ruleReads, id, node.layer, parent)) {

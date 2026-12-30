@@ -10,7 +10,7 @@ import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weas
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
 import { defaultCommitAdapter, operandMethods, planeToPlane, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, carryPose, selectionLayer, recordTransform, forgetTransform, quantizedPreview, sameValue } from '@weasel-js/core';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, carryPose, selectionLayer, recordTransform, forgetTransform, quantizedShape, sameValue } from '@weasel-js/core';
 import { captureClone, landed, landedInPlane, landedWorld, poseInPlane, rootOf, translationOf, type CloneDelta, type CloneScratch } from './scratch';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { cancelQuietly } from '../../cancelQuietly';
@@ -130,16 +130,6 @@ function carriedBox(scratch: CloneScratch, id: NodeId, box: unknown, landing: un
   return translatePoseViaDescriptor(box, to.x - from.x, to.y - from.y, g);
 }
 
-/** The data the previewed copy of `id` is shown with, or undefined for its source's. */
-function previewDataOf(scratch: CloneScratch, id: NodeId): unknown {
-  const node = scratch.scene.get(id);
-  if (!node || !scratch.previews.has(id)) return undefined;
-  if (!scratch.previewData.has(id)) {
-    scratch.previewData.set(id, landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, scratch.previews.get(id)));
-  }
-  return scratch.previewData.get(id);
-}
-
 /** Whether every copied root sits on a layer the view scales as it does the first: a drag moves each copy by
  *  one world offset only then. */
 function oneWorldScale(scratch: CloneScratch): boolean {
@@ -250,24 +240,30 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
         let accepted: InvocationCtx | null = null;
         const show = (moveCtx: InvocationCtx): void => {
           tried = moveCtx;
-          const prev = { delta: scratch.currentDelta, previews: scratch.previews };
+          const prev = { delta: scratch.currentDelta, previews: scratch.previews, data: scratch.previewData };
           const next = acceptFrame(prev, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
             const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
             const previews = new Map<NodeId, unknown>();
-            if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews };
+            const data = new Map<NodeId, unknown>();
+            if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews, data };
             // As the scene's quantize rule will store the copy, which shares its source's data.
             for (const id of scratch.originPoses.keys()) {
               const stored = landed(scratch, id, delta);
               // A copy in a singular frame has no stored pose, and the commit refuses it.
               if (stored === null || stored === undefined) continue;
-              previews.set(id, quantizedPreview(scene, id, stored));
+              const node = scene.get(id);
+              if (!node) continue;
+              const projected = landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, stored);
+              const shape = quantizedShape(scene, { pose: stored, data: projected === undefined ? node.data : projected });
+              previews.set(id, shape.pose);
+              if (shape.data !== node.data) data.set(id, shape.data);
             }
-            return { delta, previews };
+            return { delta, previews, data };
           }, (f) => f.previews);
           if (next !== prev) accepted = moveCtx;
           scratch.currentDelta = next.delta;
           scratch.previews = next.previews;
-          scratch.previewData.clear();
+          scratch.previewData = next.data;
         };
         const shown = createEmitter();
         behaviors.gctx.refresh = () => {
@@ -313,13 +309,14 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
                 snap.snap?.end();
               } finally {
                 scratch.previews.clear();
+                scratch.previewData.clear();
                 runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
               }
             }
           },
           previewIds: () => scratch.previews.keys(),
           previewPose: (id: string) => scratch.previews.get(id as NodeId) ?? null,
-          previewData: (id: string) => previewDataOf(scratch, id as NodeId),
+          previewData: (id: string) => scratch.previewData.get(id as NodeId),
         };
     })() ?? {},
   },

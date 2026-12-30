@@ -16,6 +16,7 @@ import {
 import { columnLefts, laneColumns, type LaneBlock, type Span } from './laneColumns';
 import { inkOf, placeLaneLabels, routeWires, TRACK_GAP, worldSpecs, type LaneScene } from './lanesRoutes';
 import { mainChain } from './mainChain';
+import { hasEditorPorts, withEditorPorts } from './symbolParts';
 import { branchNode, type BranchChoice } from './symbols';
 import type { EffectCluster, EffectPipeline, EffectPort, EffectStage } from './types';
 
@@ -244,6 +245,7 @@ function labelRoom(failed: readonly DataEdge[], column: ReadonlyMap<string, numb
  *  sharing one on a track of its own. */
 export const lanes: EffectLook<LanesOptions> = (pipeline, options = {}) => {
   assertNoReservedIds(pipeline, 'lanes');
+  const branchOptions = hasEditorPorts(options) ? withEditorPorts : <T extends object>(value: T) => value;
   const theme = options.theme ?? LOOK_THEME;
   const color = typeColors(pipeline, options.colors, theme.series);
   const stages = uniqueStages(pipeline);
@@ -252,7 +254,7 @@ export const lanes: EffectLook<LanesOptions> = (pipeline, options = {}) => {
   const lane = new Map(types.map((t, i) => [t, i]));
   const spans = new Map(stages.map((s) => [s.id, spanOf(s, lane)]));
   const drawn = stages.map((stage): DataNode => (kindOf(stage) === 'decision'
-    ? { id: stage.id, ...branchNode(stage, pipeline, options.branch, { controlSide: controlSideOf(stage, pipeline, lane), style: stageStyle(stage, theme) }) }
+    ? { id: stage.id, ...branchNode(stage, pipeline, options.branch, branchOptions({ controlSide: controlSideOf(stage, pipeline, lane), style: stageStyle(stage, theme) })) }
     : boxNode(stage, { showParams: options.showParams !== false, rowPorts: false, ports: [], run: options })));
   const labels = rows.map((t): DataNode => ({ id: laneId(t), lines: [t] }));
   const clusters = uniqueClusters(pipeline);
@@ -316,6 +318,12 @@ export const lanes: EffectLook<LanesOptions> = (pipeline, options = {}) => {
     data,
     scene,
     color,
+    ...(now.labels.failed.length > 0 ? {
+      withheldLabels: new Map(now.labels.failed.map((i) => {
+        const edge = now.data.edges[i]!;
+        return [edgeIdOf(edge), edge.label!];
+      })),
+    } : {}),
     order: { axis: 'x', items: mainChain(pipeline).map((id) => ({ id })) },
     ...(types.length > 0 ? {
       laneOrder: {

@@ -47,7 +47,7 @@ import { useViewportActions, viewportZoomOption, VIEWPORT_ACTION_IDS } from './u
 export type StandardActionsProps = Pick<
   SceneCanvasProps<unknown, string, unknown>,
   | 'actions' | 'tune' | 'bindingOverrides' | 'geometry' | 'viewport'
-  | 'reflowTransition' | 'ingestion' | 'snap' | 'modes'
+  | 'reflowTransition' | 'ingestion' | 'snap' | 'modes' | 'worldToClient'
 >;
 
 /** What `<SceneCanvas>` hands {@link useSceneStandardActions}. */
@@ -170,7 +170,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
     viewFor: (id: string | null) => id === null ? view : viewRegistry?.get(id)?.target.deps?.().view,
   }), [view, viewRegistry]);
   useDepSource('rootView', () => rootView);
-  useSurfaceDepSources(canvasRef, currentViewRef);
+  useSurfaceDepSources(canvasRef, currentViewRef, props.worldToClient);
   useDepSource('actionParams', () => registry?.paramsOf);
 
   // viewport.pan / viewport.zoom are SceneCanvas-coupled (need the `view` dep

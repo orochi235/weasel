@@ -273,6 +273,66 @@
    "at": "2026-12-26T00:21:50.700Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.8285144,
+   "minutes": 4.109566666666667,
+   "at": "2026-12-29T03:11:03.036Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.8212126,
+   "minutes": 4.90525,
+   "at": "2026-12-29T03:16:43.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.8671047,
+   "minutes": 5.107349999999999,
+   "at": "2026-12-29T03:22:16.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.6788997000000001,
+   "minutes": 3.6237500000000002,
+   "at": "2026-12-29T03:27:29.300Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.8049516999999999,
+   "minutes": 4.906266666666667,
+   "at": "2026-12-29T03:33:31.630Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -1249,18 +1309,23 @@
    "scenario": "Add a user layer, then use untracked edits to remove it and create a differently named empty layer under the same ID. Undo the recorded addition. The replacement passes the user-layer and occupancy checks and is deleted. Undo should preserve the replacement layer and skip the stale addition's inverse.",
    "fix": [
     "packages/core/src/core/scene/opMemory.ts",
-    "packages/core/src/core/scene/layerOps.ts"
+    "packages/core/src/core/scene/layerOps.ts",
+    "packages/core/src/core/scene/sceneState.ts"
    ],
    "size": "design",
    "cause": "layer replay identifies a layer solely by ID",
    "confidence": "sure",
    "firstOccasion": 23,
    "sightings": [
-    23
+    23,
+    26,
+    28
    ],
    "sources": {
     "codex": [
-     23
+     23,
+     26,
+     28
     ]
    }
   },
@@ -1307,6 +1372,390 @@
    "sources": {
     "codex": [
      23
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An edit started by a removal subscriber can inherit the removed node's view state",
+   "where": "packages/core/src/core/scene/sessionHost.ts:101 (createSessionHost, forgetGone)",
+   "severity": "medium",
+   "scenario": "Scroll a container and subscribe to the scene. In the subscriber, after a standalone removal makes that id absent, add a fresh container under the id. The notifier delivers the removal notice before its settled callbacks, so the new edit can add the replacement before forgetGone runs. The replacement starts with the departed container's scroll and previews. This is two edits with an observable absence between them. Preserving view state across a replacement within one edit still applies.",
+   "fix": [
+    "packages/core/src/core/scene/notifier.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "cleanup tests membership after subscriber edits",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A failed redo consumes the marker that should keep its retry from replaying a skipped op",
+   "where": "packages/core/src/core/scene/staleReplay.ts:115 (createStaleReplay, skips)",
+   "severity": "medium",
+   "scenario": "Record one batch with a pose write to A followed by a registered op whose apply can throw. Remove A in an untracked edit and undo the batch. The registered op reverts and the pose undo skips. Add a fresh A untracked, then redo with the registered op set to throw. The pose redo skips and clears its marker before the later throw. The history leaves the entry on the redo stack and only rolls back ops that ran. When the registered op succeeds on retry, the pose write now runs on the fresh A, although its undo never ran.",
+   "fix": [
+    "packages/core/src/core/scene/opTable.ts",
+    "packages/core/src/core/scene/appliedLog.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "design",
+   "cause": "skip markers mutate outside replay rollback",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A scene can save a layer stack its loader refuses",
+   "where": "packages/core/src/core/scene/serialization.ts:116 (serializeScene)",
+   "severity": "medium",
+   "scenario": "Load a version 3 snapshot with a single user layer, then remove that layer using `scene.removeLayer`. The original snapshot loads and the removal succeeds. `scene.toJSON()` emits an empty layer array, even though both `loadScene` and `loadState` refuse it during construction. The last-layer rule should agree across editing, saving, and loading.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts",
+    "packages/core/src/core/scene/layerStack.ts",
+    "packages/core/src/core/scene/layerOps.ts"
+   ],
+   "size": "design",
+   "cause": "layer edits and scene construction enforce different minimums",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A programmatic scroll on a child-derived group is stored but never applied",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:53 (createScrollOffsets, set)",
+   "severity": "low",
+   "scenario": "Take a group created by the normal grouping operation, which derives its pose from its children, and call scene.scroll.set(groupId, { x: 20, y: 0 }). The store reports the new offset and emits a change, but the pose fold skips the group because it defines no frame, so its children stay put. The wheel action already excludes these groups. The programmatic API should either reject them or apply their scroll.",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts",
+    "packages/core/src/core/scene/composeFrame.ts"
+   ],
+   "size": "design",
+   "cause": "scroll storage ignores whether the container defines a frame",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Redo can turn a rotated mark into page structure",
+   "where": "packages/core/src/core/scene/staleReplay.ts:102 (createStaleReplay, misfit)",
+   "severity": "medium",
+   "scenario": "Set page info on an upright node, undo the edit, then rotate the ordinary node in an untracked edit. Redo installs the page field directly on the rotated pose. A fresh setPage on that state would refuse it. The same check is missing when a replay writes an old tilted pose to a node that has since acquired page info untracked.",
+   "fix": [
+    "packages/core/src/core/scene/uprightPages.ts"
+   ],
+   "size": "function",
+   "cause": "stale replay only checks node membership for page and pose writes",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Reconciliation ignores a pickable option declared through a spec getter",
+   "where": "packages/core/src/core/scene/specShape.ts:31 (reconcileShape)",
+   "severity": "low",
+   "scenario": "Supply class instances implementing AddNodeSpec with a prototype getter for pickable, computed from a constructor option. Initial scene construction reads the getter. Reconcile a spec returning true to one returning false. Both own-property lookups return undefined, so the existing node remains pickable even though a fresh scene from the new spec would make it unpickable.",
+   "size": "line",
+   "cause": "own-property reads disagree with construction’s public property reads",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A snapshot rejects the same parallax point a scene accepts",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:82 (isXY)",
+   "severity": "low",
+   "scenario": "A browser caller reuses its typed system layer configuration with a DOMPoint anchor in a version 3 SavedScene assembled in memory. createScene accepts this configuration and layerStack explicitly normalizes DOMPoint coordinates, but loadScene rejects it because the point lacks an ordinary object prototype. The serialized layer interface inherits the same parallax type as the scene layer configuration.",
+   "fix": [
+    "packages/core/src/core/scene/serialization.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot point validation requires a plain object where scene construction reads coordinates",
+   "confidence": "sure",
+   "recurs": "D42",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Loading an iframe snapshot shares plain node data with its caller",
+   "where": "packages/core/src/core/scene/serialization.ts:199 (currentSpecs)",
+   "severity": "medium",
+   "scenario": "Parse a saved scene in a same-origin iframe and pass its value to loadScene in the parent. Shape validation accepts plain objects from the other realm, but detach only copies plain objects with this realm's Object.prototype or a null prototype. Editing the iframe snapshot's node data afterward edits the live scene without an op or notification. The reverse snapshot operation also hands back that same data object.",
+   "fix": [
+    "packages/core/src/core/scene/owned.ts"
+   ],
+   "size": "line",
+   "cause": "validation and copying use different plain-object predicates",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A system layer snapshot accepts a name and silently discards it",
+   "where": "packages/core/src/core/scene/serializedTypes.ts:9 (SerializedLayer)",
+   "severity": "low",
+   "scenario": "Author a typed version 3 snapshot with a layer { id: 'ink', kind: 'system', name: 'Ink' }. Shape validation accepts it and the loader discards the name. The declared type should reject names on system layers, consistent with the layer model and the field's own documentation.",
+   "fix": [
+    "packages/core/src/core/scene/snapshotShape.ts"
+   ],
+   "size": "design",
+   "cause": "independent kind and name fields",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Undo can install a rotated pose on a node that has become page structure",
+   "where": "packages/core/src/core/scene/staleReplay.ts:103 (createStaleReplay.misfit)",
+   "severity": "medium",
+   "scenario": "Start with a rotated root group, record setting its pose upright, and then mark it as a page run with an untracked setPageRun. Undo the recorded pose change. The stale check only verifies the id, and the replay handler restores the rotation even though setPose refuses that pose on a page run. Undo should preserve the page's upright invariant. A peer replay of the same inverse can also install the rotation.",
+   "size": "function",
+   "cause": "replay checks membership without checking the current page invariant",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/uprightPages.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "A peer reparent applies after its recorded source parent has diverged",
+   "where": "packages/core/src/core/scene/staleReplay.ts:74 (createStaleReplay.misfit)",
+   "severity": "medium",
+   "scenario": "A sender moves a node from group A to group B while the receiving scene already has that node in group C. The receiver accepts the serialized move, detaches the child from C, and puts it in B. The source-parent check only runs for a sibling reorder. Peer replay should reject the divergent source without changing the receiving scene, as it already does for a reorder.",
+   "size": "function",
+   "cause": "source-parent precondition only checked for reorders",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "savedNodeKind rejects the current snapshot version at its public entry point",
+   "where": "packages/core/src/core/scene/serialization.ts:244 (savedNodeKind)",
+   "severity": "low",
+   "scenario": "Pass scene.toJSON().version and one of its nodes to the documented savedNodeKind helper. The current version is 3, which the signature rejects. The loader itself works around this by passing 2 for a version 3 node. The helper should accept the version produced by toJSON and return the node's saved kind.",
+   "size": "function",
+   "cause": "public helper still dispatches on the old current version",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Legacy localization can reintroduce page tilt after the loader strips it",
+   "where": "packages/core/src/core/scene/serialization.ts:165 (specsFromSerialized)",
+   "severity": "low",
+   "scenario": "Load a version 2 snapshot with a page node under an ordinary rotated group. The page's world pose can be upright already, or the loader can strip its saved tilt in `currentSpecs`. Decomposing that upright world pose against the group's rotated frame introduces counter-rotation in the page's stored pose. Construction rejects the resulting tilted page, so the documented upright-load recovery fails for this hierarchy.",
+   "size": "function",
+   "cause": "page normalization precedes world-to-local conversion",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Scrolling a node leaves its own children's version unchanged",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:141 (createSceneTouches, poll)",
+   "severity": "medium",
+   "scenario": "Read `childrenVersion(container)` for a fixed-frame container with plain children and no dependencies. Scroll it using `scene.scroll.set(container, { x: 0, y: 40 })`, as the wheel scroll action does. Their shown positions change relative to the container, but polling journals only the container's content. The version updates for the container's parent, while a reader caching the children's shown positions under `childrenVersion(container)` sees the old version and reuses stale positions.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts",
+    "packages/core/src/core/scene/childrenVersions.ts"
+   ],
+   "size": "function",
+   "cause": "scroll entries are journaled as node-only changes",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "One batch sends repeated scroll and preview notices for the same final state",
+   "where": "packages/core/src/core/scene/sessionHost.ts:64 (createSessionState)",
+   "severity": "low",
+   "scenario": "In a scene batch, set a container's scroll offset twice to different values. Both writes pass the same scroll emitter to the settled scheduler, which deduplicates by callback identity. The session creates a fresh wrapper on each call, so the listener is called twice after the batch and sees the second offset both times. The same wrapper defeats deduplication for previews and for repeated selection writes through an editing session inside a batch.",
+   "size": "function",
+   "cause": "fresh callback wrapper defeats settled deduplication",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Removing a group leaves its own children version unchanged",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:99 (noteOp)",
+   "severity": "low",
+   "scenario": "Cache `scene.childrenOf(group)` against `scene.childrenVersion(group)` for a group containing one mark. Remove the group. The journal records the removed nodes as content and the root list as changed. It records no child-list touch for the group itself. The version catch-up ignores absent nodes in content, so the group's version remains equal even though `childrenOf(group)` now returns an empty list.",
+   "size": "function",
+   "cause": "subtree removals journal only the detached roots' parents",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Scrolled containers sharing one pose object invalidate each other's memo",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:90 (memoScroll)",
+   "severity": "low",
+   "scenario": "Create two root groups from one rectangle pose object, as scene fixtures do with a shared pose constant, and scroll both. Each group has its own offset object. Alternating between those groups in successive view walks continually replaces the sole cache entry for their shared frame. Even with both offsets unchanged, each group's composed child poses lose the identity that paint memoization depends on.",
+   "size": "function",
+   "cause": "cache keeps one offset per shared frame",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
     ]
    }
   }
@@ -1369,7 +1818,7 @@
    "changed": false
   }
  ],
- "reviewAt": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+ "reviewAt": "567cc6ded6ba503c8f816215ede26fd88fef1a15",
  "firstArea": "core.core.scene.part3_2",
  "fixMoves": [
   {
@@ -1384,6 +1833,13 @@
    "after": 22,
    "from": "b8144537a3a524127faba6dd6e5e9783319201a4",
    "to": "023cfebf8fb6c8faeea246b246cd4e2dc0fe1fc1",
+   "changed": true
+  },
+  {
+   "run": 1963,
+   "after": 23,
+   "from": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+   "to": "567cc6ded6ba503c8f816215ede26fd88fef1a15",
    "changed": true
   }
  ],

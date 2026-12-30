@@ -88,6 +88,42 @@
    "at": "2026-12-23T01:38:41.748Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5358162,
+   "minutes": 2.723816666666667,
+   "at": "2026-12-27T21:20:34.911Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5199878,
+   "minutes": 3.1020666666666665,
+   "at": "2026-12-29T06:44:11.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5973341,
+   "minutes": 3.2006666666666668,
+   "at": "2026-12-29T06:47:45.812Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -461,22 +497,26 @@
    "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:51 (inkCovers)",
    "severity": "medium",
    "scenario": "Give an unfilled 100×100 rectangle a painted width-2 stroke and a size-10 dot at each mid site. The dot at a corner covers a point 5 units inward from both edges. The point is inside the outline, so the picker uses the line's 1-unit inward reach and misses the dot. Only marker-only strokes call headsCover.",
-   "size": "function",
+   "size": "design",
    "cause": "marker picking is conditional on absent line paint",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    10
    ],
    "sources": {
     "codex": [
      3,
-     4
+     4,
+     10
     ]
    },
    "fix": [
-    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts",
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
    ]
   },
   {
@@ -512,12 +552,16 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      3,
-     5
+     5,
+     9,
+     10
     ]
    },
    "fix": [
@@ -531,7 +575,7 @@
    "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:59 (inkCovers)",
    "severity": "medium",
    "scenario": "Trim a horizontal path with a painted width-10 square-capped stroke to end at (50,0). With zero slop the visible point (54,4) misses because the distance to the trimmed centerline is greater than 5. The cap covers a square at the endpoint, while the hit region uses a radius.",
-   "size": "function",
+   "size": "design",
    "cause": "centerline distance ignores cap geometry",
    "confidence": "sure",
    "firstOccasion": 3,
@@ -539,16 +583,26 @@
     3,
     4,
     6,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      3,
      4,
      6,
-     7
+     7,
+     8,
+     9,
+     10
     ]
-   }
+   },
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+   ]
   },
   {
    "id": "D20",
@@ -557,9 +611,11 @@
    "severity": "medium",
    "scenario": "Draw an open polyline at x=0, 50 and 100 with vertex widths [30, 2, 2]. A zero-slop pick at (90,10) reports a hit because ink.outset is 15 everywhere. The painted segment there reaches just 1 unit from the line.",
    "fix": [
-    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts",
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "maximum stroke reach is used as the final point test",
    "confidence": "sure",
    "firstOccasion": 3,
@@ -567,14 +623,18 @@
     3,
     4,
     6,
-    7
+    7,
+    8,
+    10
    ],
    "sources": {
     "codex": [
      3,
      4,
      6,
-     7
+     7,
+     8,
+     10
     ]
    }
   },
@@ -584,7 +644,7 @@
    "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:81 (headsCover)",
    "severity": "medium",
    "scenario": "Register an independently painted version of the bar marker and use it as the only paint on a horizontal path. The bar is thin along the path and tall across it. An endpoint pick displaced along the path by the bar's half-height can hit the reach disc even though it is well beyond the bar's outline.",
-   "size": "function",
+   "size": "design",
    "cause": "marker geometry is replaced with its maximum radial reach",
    "confidence": "sure",
    "firstOccasion": 3,
@@ -593,7 +653,10 @@
     4,
     5,
     6,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -601,11 +664,15 @@
      4,
      5,
      6,
-     7
+     7,
+     8,
+     9,
+     10
     ]
    },
    "fix": [
-    "packages/core/src/canvas/NodeShape.ts"
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
    ]
   },
   {
@@ -692,13 +759,17 @@
    "sightings": [
     5,
     6,
-    7
+    7,
+    8,
+    10
    ],
    "sources": {
     "codex": [
      5,
      6,
-     7
+     7,
+     8,
+     10
     ]
    }
   },
@@ -731,20 +802,26 @@
    "severity": "medium",
    "scenario": "On an unfilled 400-unit straight path with a painted width-2 ribbon and a size-10 end arrow, a point 15 units off the middle picks the path. The head reach is included in the outset tested against every segment, even though the only ink near the middle is the narrow ribbon.",
    "fix": [
-    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts",
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "endpoint marker reach added to ribbon reach",
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
     5,
-    6
+    6,
+    8,
+    10
    ],
    "sources": {
     "codex": [
      5,
-     6
+     6,
+     8,
+     10
     ]
    }
   },
@@ -805,9 +882,11 @@
    "severity": "medium",
    "scenario": "Use an open path that runs right across the top of its box, down, and then back left along the bottom, with a painted butt stroke and an end arrow. Animate trim.end so the arrow travels along the top run. The arrow then extends above the top ribbon edge, while drawn bounds only measure the arrow on the bottom run at the original endpoint and any authored trim position.",
    "fix": [
-    "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+    "packages/core/src/canvas/nodeShapes/strokedBounds.ts",
+    "packages/core/src/canvas/nodeShapes/pathPosePainter.ts",
+    "packages/core/src/canvas/nodeShapeTypes.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "only static marker placements measured",
    "confidence": "sure",
    "recurs": "D17",
@@ -815,13 +894,15 @@
    "sightings": [
     5,
     6,
-    7
+    7,
+    8
    ],
    "sources": {
     "codex": [
      5,
      6,
-     7
+     7,
+     8
     ]
    }
   },
@@ -860,6 +941,121 @@
    "sources": {
     "codex": [
      7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Undashed stroke picking misses the painted miter tips at corners",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:60 (inkCovers)",
+   "severity": "medium",
+   "scenario": "Give an unfilled rect at (0, 0) a centered 20-unit miter stroke. At zero slop, (-8, -8) is visibly inside the miter but farther than 10 units from the outline, so the point test misses. The same miss occurs at (108, 8) on the square cap of a 20-unit horizontal stroke ending at (100, 0).",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+   ],
+   "size": "design",
+   "cause": "centerline distance cannot express square caps or miter joins",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A dashed rect's drawn bounds add stroke extent on sides with no visible dash",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:163 (poseOutlineDrawnBounds)",
+   "severity": "low",
+   "scenario": "Give a 100×100 rect a centered 10-unit butt stroke with dash pattern [10, 300]. At most one short run per cycle paints, leaving the entire right and bottom edges uninked. The uniform-outset shortcut adds 5 units on those sides anyway, putting the stroke-inclusive selection box past both the pose and the paint. Shape paths measured from the tessellated ribbon can preserve the pose box without adding ink where it is absent.",
+   "size": "line",
+   "cause": "ordinary dashes are treated as an even outline outset",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The uniform drawn box uses the requested pixel width while the renderer draws snapped widths, so bounds disagree with the painted stroke",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:210 (outsetPoseBox)",
+   "severity": "low",
+   "scenario": "Draw a rect with a centered 1-pixel stroke at scale 1.05. The renderer resolves the width at snapped scale 1, drawing a half-width of 0.5 world units, while the shortcut returns 0.5/1.05 world units. Selection chrome and drawn-box consumers get an extent smaller than the rendered stroke at ordinary continuous zoom values.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+   ],
+   "size": "function",
+   "cause": "the uniform bounds shortcut bypasses renderer stroke-width quantization",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A trimmed outer-aligned rect stroke can paint outside the pick window at its start",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:35 (trimmedOutline)",
+   "severity": "medium",
+   "scenario": "On an unfilled 100×100 rect at the origin, use a 20-unit outer miter stroke with butt caps and trim from 0 to 0.1. The renderer shifts the stroke centerline out to (-10, -10) at the start and paints (-9, -19). The pick window starts at the authored corner (0, 0), so that point is more than 20 units from its trimmed centerline and misses at zero slop.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+   ],
+   "size": "function",
+   "cause": "trim picking uses the authored rect's centerline in place of the shifted stroke rect",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A screen-space cap built from per-vertex widths can extend past the reported drawn bounds",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:183 (capReach)",
+   "severity": "medium",
+   "scenario": "Draw a 100-by-100 rect at the origin with screen map `[0.25, 0, 0, 1]`, a painted `{ px: 2 }` stroke, `vertexWidths: [20, 20, 20, 20]`, bevel joins, round caps, and authored trim `{ end: 0.125 }`. The visible top-edge run starts with a cap of radius 10 screen pixels, which reaches about 40 local units left. The measured closed ribbon has no cap and reaches only 10 units left. The cap allowance adds 10 local units and 1 screen pixel (4 local units), leaving the selection box well inside the painted cap.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+   ],
+   "size": "function",
+   "cause": "world vertex widths treated as isotropic after a screen-space cap is built",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
     ]
    }
   }
@@ -1086,7 +1282,7 @@
  },
  "lines": 549,
  "firstArea": "core.canvas.nodeShapes_2",
- "reviewAt": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
+ "reviewAt": "18a102851ef62911bbd1de1680a9d3c54d95f482",
  "fixMoves": [
   {
    "run": 477,
@@ -1122,6 +1318,13 @@
    "from": "94bd2dc292196c1deb24de10bff039b54b37923e",
    "to": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
    "changed": true
+  },
+  {
+   "run": 1727,
+   "after": 7,
+   "from": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
+   "to": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1136,6 +1339,12 @@
    "from": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
    "to": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
    "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "to": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1146,6 +1355,42 @@
    "after": 7,
    "from": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
    "to": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "to": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "to": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+   "to": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+   "to": "18a102851ef62911bbd1de1680a9d3c54d95f482",
    "changed": false
   }
  ]

@@ -4,7 +4,6 @@ import s from './Keycaps.module.css';
 import { MODIFIER_LABELS } from '@weasel-js/gestures';
 import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
-import { scalableFontSize } from './scalableFontSize';
 import { LEGEND_NAMES } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
 
@@ -81,16 +80,18 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
   const probe = useRef<HTMLSpanElement>(null);
   const kind = inferKeycapKind(label, modifier);
   const sized = style?.width !== undefined;
-  const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
+  const look = JSON.stringify([kind, font, className, style, inverted, variant]);
   const fit = useLegendFit(ref, probe, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
-  const { fontSize, ...ownStyle } = style ?? {};
   const resolvedStyle = {
-    ...ownStyle,
-    ...(fontSize !== undefined && { '--key-font-size': scalableFontSize(fontSize) }),
-    ...(fit.scale !== undefined && { '--key-legend-scale': String(fit.scale) }),
+    ...style,
     ...(font && { fontFamily: font }),
   } as CSSProperties;
-  const spoken = name ?? getOwn(LEGEND_NAMES, fit.label);
+  const keyName = name ?? getOwn(LEGEND_NAMES, label) ?? getOwn(LEGEND_NAMES, fit.label)
+    ?? (fit.label !== label ? label : undefined);
+  const spoken = inverted ? `${keyName ?? label}, optional` : keyName;
+  const textName = spoken !== fit.label ? spoken : undefined;
+  const legendStyle = fit.scale === undefined ? undefined : { '--key-legend-scale': String(fit.scale) } as CSSProperties;
+  const legendClass = fit.wrapped ? `${s.legend} ${s.wrappedLegend}` : s.legend;
   return (
     <kbd
       ref={ref}
@@ -102,17 +103,26 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
       data-variant={variant === 'default' ? undefined : variant}
       data-inverted={inverted || undefined}
       data-wrapped={fit.wrapped || undefined}
+      data-line-height={style?.lineHeight != null || undefined}
       style={resolvedStyle}
     >
       {fit.icon ? (
-        <>
+        <span className={legendClass} style={legendStyle}>
           <Icon name={fit.icon} className={s.legendIcon} aria-label={spoken} />
           <span className={s.legendText} aria-hidden={spoken ? true : undefined}>{fit.label}</span>
-        </>
-      ) : spoken && spoken !== fit.label ? (
-        <span role="img" aria-label={spoken}>{fit.label}</span>
-      ) : fit.label}
-      {fit.measured && <span ref={probe} className={s.typeProbe} data-legend={label} aria-hidden />}
+        </span>
+      ) : (
+        <span className={legendClass} style={legendStyle} role={textName ? 'img' : undefined} aria-label={textName}>
+          {fit.label}
+        </span>
+      )}
+      {fit.measured && (
+        <span ref={probe} className={s.typeProbe} aria-hidden>
+          {fit.forms.map((form, i) => (
+            <span key={i} className={form.includes('\n') ? `${s.typeForm} ${s.wrappedLegend}` : s.typeForm} data-legend={form} />
+          ))}
+        </span>
+      )}
     </kbd>
   );
 }

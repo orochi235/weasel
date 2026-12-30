@@ -59,9 +59,8 @@ const EMPTY = stableStringify({ hidden: [], errors: {} });
 /** Drops the oldest unheld answers past the limit; says whether any dropped answer read differently from none. */
 function prune(m: Model): boolean {
   let changed = false;
-  for (const [oldest, { key: answerKey }] of m.kept) {
-    if (m.kept.size <= KEPT) break;
-    if (m.held.has(oldest)) continue;
+  const unheld = [...m.kept].filter(([key]) => !m.held.has(key));
+  for (const [oldest, { key: answerKey }] of unheld.slice(0, Math.max(0, unheld.length - KEPT))) {
     m.kept.delete(oldest);
     if (answerKey !== EMPTY) changed = true;
     t.count('evicted');

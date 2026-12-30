@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import type { Stroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, type Scale2 } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
@@ -284,4 +285,38 @@ describe('contentBoxes', () => {
     expect(got.y).toBeCloseTo(15 - half, 6);
     expect(got.y + got.height).toBeCloseTo(15 + half, 6);
   });
+});
+
+it('measures a computed path stroke through the frame that puts it on screen', () => {
+  const pose = { ...BOX, rotation: Math.PI / 2 };
+  const scene = sceneWith([{ id: 'a', pose: BOX, data: {} }]);
+  const edge = scene.add({
+    kind: 'mark', layer: 'main', pose, data: { stroke: stroke({ width: { px: 10 } }) },
+    dependsOn: [asNodeId('a')],
+    derivePath: () => polylineFromPoints([{ x: 0, y: 50 }, { x: 100, y: 50 }]),
+  });
+  const box = drawnBoundsOf(drawnBoundsScene(scene), edge, pose, { scale: { x: 2, y: 1 } });
+  expect(box.height).toBeCloseTo(5);
+});
+
+it('includes the default label in content boxes while keeping the selection box on the geometry', async () => {
+  registerFontOutlines('sans-serif', {}, new ArrayBuffer(4), {
+    parser: () => ({ unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => '' }),
+  });
+  try {
+    await loadFontOutlines('sans-serif');
+    const scene = sceneWith([
+      { id: 'g', kind: 'group', data: {}, pose: BOX },
+      { id: 'a', parent: 'g', data: { label: 'A label wider than its mark' }, pose: { ...BOX, width: 5, height: 5 } },
+    ]);
+    const drawn = drawnBoundsScene(scene);
+    const a = asNodeId('a');
+    const boxes = contentBoxes(drawn, (id) => scene.get(id)?.pose);
+    expect(drawnBoundsOf(drawn, a, scene.get(a)?.pose).width).toBe(5);
+    expect(boxes.boxOf(a)!.width).toBeGreaterThan(5);
+    expect(boxes.ownBoxOf(a, true)).toEqual(boxes.boxOf(a));
+    expect(boxes.childrenBoxOf(asNodeId('g'))).toEqual(boxes.boxOf(a));
+  } finally {
+    unregisterFontOutlines('sans-serif');
+  }
 });

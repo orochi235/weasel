@@ -1,0 +1,256 @@
+{
+ "run": 2545,
+ "areas": [
+  {
+   "area": "core.canvas.reach",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d99f00b874eb86fc0467f302d3a0289d319e43a9",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/reach/tileDamage.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/tileDamage.ts",
+        "packages/core/src/canvas/reach/sceneVisibility.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/reachBoxes.ts",
+        "packages/core/src/canvas/reach/sceneVisibility.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/reach/sceneVisibility.ts",
+        "packages/core/src/canvas/reach/reachBoxes.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/sceneVisibility.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/sceneVisibility.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/boxes2d.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/boxes2d.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/bvh/bvhQuery.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/reachTree.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/defaultDrawOne.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/paintCull.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+        "packages/core/src/canvas/sceneViewTiles.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Overrides installed before node insertion (scour) | fixed 6b9181d446",
+       "sha": "6b9181d446"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Disabled copies and clips counted as plane crossings (scour) | fixed 5e9e4f58e9",
+       "sha": "5e9e4f58e9"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Child-list edits skipped parent tile damage (scour) | fixed a2de24ef6a",
+       "sha": "a2de24ef6a"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Child-list edits left copied stand-in bounds stale (scour) | fixed a2de24ef6a",
+       "sha": "a2de24ef6a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Memoized view origins hid bounds dependencies (scour) | fixed c074a46bf8",
+       "sha": "c074a46bf8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Fixed LOD bounds masked pixel-width tile damage (scour) | fixed dc7e7c7197",
+       "sha": "dc7e7c7197"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Empty LOD ladders hid full-detail paint (scour) | fixed d0e9a02776",
+       "sha": "d0e9a02776"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Headless filtering changed the planes used by copies (scour) | fixed 561383a998",
+       "sha": "561383a998"
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] A none-only LOD ladder skipped fade-out (scour) | question (Outgoing bounds need to follow each view’s fade state across octave rebuilds. The lifetime of those bounds needs a decision for rapid ladder edits and views that stop drawing.)",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Reused copy transforms overwrote old damage coordinates (scour) | fixed 22fab97771",
+       "sha": "22fab97771"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Empty copy images contributed unwritten coordinates (scour) | fixed bc9b621a7e",
+       "sha": "bc9b621a7e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Reach queries lost half-space boundary hits (scour) | fixed 81a119cb4c",
+       "sha": "81a119cb4c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Contained queries returned children on unrelated tags (scour) | fixed 9cb6c3f108",
+       "sha": "9cb6c3f108"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Unknown group rung bounds fell back to the pose box (scour) | fixed 5df0e9f826",
+       "sha": "5df0e9f826"
+      },
+      {
+       "id": "D29",
+       "verdict": "question",
+       "line": "[D29] Custom bounds could expand within one zoom octave (scour) | question (The ledger’s fix requires a published bounds opt-in for painters and LOD rungs. The API needs approval before changing those types.)",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Removed tiled layers retained their damage queues (scour) | fixed f9eefa2d92",
+       "sha": "f9eefa2d92"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2545-core.canvas.reach-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/forge/src/shell/captureReplaced.browser.test.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.396649,
+     "minutes": 45.16166666666667
+    }
+   ]
+  }
+ ],
+ "commit": "d99f00b874eb86fc0467f302d3a0289d319e43a9",
+ "on": "main",
+ "started": "2026-12-30T06:52:53.484Z"
+}

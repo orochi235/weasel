@@ -57,7 +57,7 @@ describe('a closed selector in a store', () => {
     expect(store.get('limit', { at: { mode: 'dark' } })).toBe(20);
   });
 
-  it('edits one option of a split value the declaration proposes, and leaves its others', () => {
+  it('edits and clears one proposed option without changing the others, across a reopen', async () => {
     const { mode } = SCHEMA.children;
     const schema = {
       name: 'Nested',
@@ -70,11 +70,20 @@ describe('a closed selector in a store', () => {
         },
       },
     } satisfies PrefGroup;
-    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: [] }));
+    const backing = new Map<string, unknown>();
+    const open = () => createPrefsStore(schema, createRecordCache({
+      storage: createMemoryAdapter(backing), prefix: 'p.', initial: [...backing].map(([key, value]) => [key.slice(2), value]),
+    }));
+    const store = open();
     expect([store.get('size'), store.get('size', { at: { density: 'roomy' } })]).toEqual([2, 8]);
     store.set('size', 3);
     expect(store.get('size')).toBe(3);
     expect(store.get('size', { at: { density: 'roomy' } })).toBe(8);
+    store.set('size', undefined as never);
+    expect([store.get('size'), store.get('size', { at: { density: 'roomy' } })]).toEqual([2, 8]);
+    await store.flush();
+    const reopened = open();
+    expect([reopened.get('size'), reopened.get('size', { at: { density: 'roomy' } })]).toEqual([2, 8]);
   });
 
   it('ignores a stored member of an option no longer named, and drops it on the next write', () => {

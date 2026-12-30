@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { createScene } from './scene';
 import { detach, own } from './owned';
 
 describe('own', () => {
@@ -39,4 +40,17 @@ describe('detach', () => {
     const bare = Object.assign(Object.create(null) as Record<string, number>, { k: 1 });
     expect(Object.getPrototypeOf(detach(bare))).toBeNull();
   });
+});
+
+it('freezes symbol-keyed node data and detaches it for a scene snapshot', () => {
+  const metadata = Symbol('metadata');
+  const data = { [metadata]: { label: 'original' } };
+  const scene = createScene<typeof data, 'main'>({ systemLayers: [{ id: 'main' }] });
+  scene.add({ kind: 'mark', layer: 'main', data, pose: { x: 0, y: 0, width: 1, height: 1 } });
+
+  const snapshot = scene.toJSON().nodes[0]!.data;
+  expect(snapshot[metadata]).toEqual(data[metadata]);
+  expect(Object.isFrozen(data[metadata])).toBe(true);
+  snapshot[metadata].label = 'edited';
+  expect(data[metadata].label).toBe('original');
 });

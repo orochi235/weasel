@@ -4,7 +4,8 @@
  * between them, so a fan of them into one node's ports never crosses itself.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { boxAround } from './cluster';
 import type { Graph, GraphEdge, GraphNode } from './graph';
 import { tracksOf } from './chainTracks';
 import { coordOf, extent, pointOn, type LayoutAxes, type LayoutResult, type PlaneAxis } from './layout';
@@ -115,6 +116,79 @@ export function sideRoutes(
       const points = turns.map((t) => pointOn(axes.rank, t.rank, t.cross));
       out.set(s.edge.id, s.lineFirst ? points : points.reverse());
     });
+  }
+  return out;
+}
+
+function occupiedBoxes(graph: Graph, moves: LayoutResult): Rect[] {
+  const boxes = new Map(graph.nodes.map((node) => [node.id, { ...node.bounds, ...moves.get(node.id) }]));
+  const groups = new Map((graph.clusters ?? []).map((group) => [group.id, group]));
+  const groupBox = (id: string): Rect | undefined => {
+    const known = boxes.get(id);
+    if (known !== undefined) return known;
+    const group = groups.get(id);
+    if (group === undefined) return undefined;
+    const members = group.members.flatMap((member) => boxes.get(member) ?? []);
+    for (const child of groups.values()) {
+      if (child.parent === id) {
+        const box = groupBox(child.id);
+        if (box !== undefined) members.push(box);
+      }
+    }
+    if (members.length === 0) return undefined;
+    const x = minOf(members, (box) => box.x);
+    const y = minOf(members, (box) => box.y);
+    const box = boxAround({
+      x, y,
+      width: maxOf(members, (r) => r.x + r.width) - x,
+      height: maxOf(members, (r) => r.y + r.height) - y,
+    }, group);
+    boxes.set(id, box);
+    return box;
+  };
+  for (const id of groups.keys()) groupBox(id);
+  return [...boxes.values()];
+}
+
+/** Line-to-line wires facing away from the hung side run outside the boxes they pass. */
+export function bypassRoutes(
+  graph: Graph, line: readonly GraphNode[], moves: LayoutResult, axes: LayoutAxes, before: boolean,
+): Map<string, Vec2[]> {
+  const out = new Map<string, Vec2[]>();
+  const indices = new Map(line.map((node, i) => [node.id, i]));
+  const far = before ? 1 : 0;
+  const runs = graph.edges.flatMap((edge) => {
+    const a = indices.get(edge.from);
+    const b = indices.get(edge.to);
+    if (edge.authored || a === undefined || b === undefined || a === b) return [];
+    const from = line[a]!;
+    const to = line[b]!;
+    const fromAt = moves.get(from.id) ?? from.bounds;
+    const toAt = moves.get(to.id) ?? to.bounds;
+    const fromCross = coord(from, fromAt, edge.fromPort, axes.cross);
+    const toCross = coord(to, toAt, edge.toPort, axes.cross);
+    if (fromCross?.anchor !== far || toCross?.anchor !== far) return [];
+    const port = coord(from, fromAt, edge.fromPort, axes.rank)!.along;
+    const hung = coord(to, toAt, edge.toPort, axes.rank)!.along;
+    return [{ edge, port, hung }];
+  });
+  if (runs.length === 0) return out;
+  const { tracks } = tracksOf(runs);
+  const boxes = occupiedBoxes(graph, moves);
+  const crossOf = (box: Rect) => coordOf(box, axes.cross) + (far ? extent(box, axes.cross) : 0);
+  const dir = far ? 1 : -1;
+  const spans = runs.map((run, i) => ({
+    ...run, track: tracks[i]!, lo: Math.min(run.port, run.hung), hi: Math.max(run.port, run.hung),
+  })).sort((a, b) => a.track - b.track);
+  const placed: { lo: number; hi: number; cross: number }[] = [];
+  for (const run of spans) {
+    const { lo, hi } = run;
+    const passed = boxes.filter((box) => coordOf(box, axes.rank) <= hi && coordOf(box, axes.rank) + extent(box, axes.rank) >= lo);
+    const nearer = placed.filter((other) => other.lo < hi && other.hi > lo);
+    const cross = Math.max(maxOf(passed, (box) => dir * crossOf(box)), maxOf(nearer, (other) => other.cross)) + SIDE_TRACK_GAP;
+    placed.push({ lo, hi, cross });
+    const track = dir * cross;
+    out.set(run.edge.id, [pointOn(axes.rank, run.port, track), pointOn(axes.rank, run.hung, track)]);
   }
   return out;
 }

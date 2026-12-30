@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints } from './check';
+import { constrainPathsEdit } from './pathsEdit';
 import { pathAnchorPoints } from './pathConstraints';
-import { constraintFitsPaths, unsatisfiedPathConstraints } from './pathsCheck';
+import { conflictingPathConstraints, constraintFitsPaths, unsatisfiedPathConstraints } from './pathsCheck';
 import type { PathConstraint } from './types';
 
 const square = () => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]) as PolygonPath;
@@ -56,4 +57,54 @@ describe('unsatisfiedPathConstraints', () => {
     expect(unsatisfiedConstraints(pathAnchorPoints(path), [{ kind: 'onPath', anchor: 2, segment: [0, 1] }], { projections: [[null, null, lower]] }))
       .toEqual([0]);
   });
+});
+
+it('diagnoses a stored path using its rounding, projections, and drawn segment direction', () => {
+  const path = new PathBuilder().setOrigin(0, 0).moveTo(40000, 0).lineTo(40003.1, 0)
+    .moveTo(0, 0).curveTo(10, -60, 70, -20, 100, 0).moveTo(42.5, -30).build() as PolygonPath;
+  expect(conflictingPathConstraints([path], [
+    { kind: 'fixed', anchor: 0 },
+    { kind: 'fixed', anchor: 1 },
+    { kind: 'length', segment: [0, 1], length: 3.1 },
+    { kind: 'fixed', anchor: 4 },
+    { kind: 'onPath', anchor: 4, segment: [3, 2] },
+    { kind: 'onPath', anchor: 4, segment: [1, 2] },
+    { kind: 'fixed', anchor: 2 },
+    { kind: 'fixed', anchor: 3 },
+    { kind: 'coincident', anchors: [4, 4] },
+  ], { projections: [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, [
+    undefined, { scale: { x: 1, y: 1 }, offset: { x: 10, y: 0 } },
+  ]] })).toEqual([5, 8]);
+});
+
+it('counts rounding once when two views read the same stored coordinate', () => {
+  const path = new PathBuilder().setOrigin(0, 0).moveTo(0, 1e6).lineTo(10, 1e6).build() as PolygonPath;
+  const constraints: PathConstraint[] = [{ kind: 'coincident', anchors: [0, 2] }];
+  const projection = { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0.05 } };
+  const opts = { projections: [[undefined, projection]] };
+  expect(unsatisfiedPathConstraints([path, path], constraints, opts)).toEqual([0]);
+  expect(unsatisfiedPathConstraints([path, { ...path }], constraints, opts)).toEqual([]);
+  const result = constrainPathsEdit([{ before: path, after: path, constraints: [], locked: true }], [
+    { paths: [0, 0], constraint: constraints[0], projections: [null, projection] },
+  ]);
+  expect(result.links[0].satisfied).toBe(false);
+});
+
+it('finds the on-path parameter allowed by anisotropic storage rounding', () => {
+  const path = (x: number, y: number) => new PathBuilder().setOrigin(0, 0)
+    .moveTo(99999, -1).lineTo(100001, 1).moveTo(x, y).lineTo(x, y + 1).build() as PolygonPath;
+  const onPath: PathConstraint = { kind: 'onPath', anchor: 2, segment: [0, 1] };
+  expect(unsatisfiedPathConstraints([path(100000.0035, 0.0035)], [onPath])).toEqual([]);
+  expect(unsatisfiedPathConstraints([path(100000, 0.03)], [onPath])).toEqual([0]);
+  expect(unsatisfiedPathConstraints([path(100000, 1.02)], [onPath])).toEqual([0]);
+});
+
+it('accounts for rounding that collapses or nearly collapses a stored segment', () => {
+  const center = 65536.0078125;
+  const path = new PathBuilder().setOrigin(0, 0)
+    .moveTo(center - 0.0035, 0).lineTo(center + 0.0035, 0).build() as PolygonPath;
+  const length = (value: number): PathConstraint => ({ kind: 'length', segment: [0, 1], length: value });
+  expect(unsatisfiedPathConstraints([path], [length(0.007), length(0.02)])).toEqual([1]);
+  const tiny = [{ x: center, y: 0 }, { x: center, y: 1e-8 }];
+  expect(unsatisfiedConstraints(tiny, [length(0.007), length(0.02)], { float32: true })).toEqual([1]);
 });

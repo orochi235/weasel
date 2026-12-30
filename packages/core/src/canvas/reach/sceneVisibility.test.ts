@@ -209,13 +209,22 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });
     const deco = scene.add({ kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
-    // A decoration kept 10 units in from the view's corner, wherever the view is.
-    const bounds = ((node: { id: string }, pose: never, view: { x: number; y: number }) =>
-      node.id === deco ? { x: view.x + 10, y: view.y + 10, width: 5, height: 5 } : defaultPaintBounds(node as never, pose, view as never)) as unknown as typeof defaultPaintBounds;
+    const second = scene.add({ kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const anchors = new WeakMap<object, { x: number; y: number; width: number; height: number }>();
+    const bounds: typeof defaultPaintBounds = (node, pose, view, ctx) => {
+      if (node.id !== deco && node.id !== second) return defaultPaintBounds(node, pose, view, ctx);
+      let anchor = anchors.get(view);
+      if (anchor === undefined) {
+        anchor = { x: view.x + 10, y: view.y + 10, width: 5, height: 5 };
+        anchors.set(view, anchor);
+      }
+      return anchor;
+    };
     const cull = sceneSubtreeCull(scene, bounds, { x: 0, y: 0, width: 400, height: 300 })!;
     const viewAt = (x: number) => () => ({ x, y: x, scale: { x: 1, y: 1 } });
     expect(cull(viewAt(0), new Set(['a']))(null, scene.roots)).toContain(deco);
     expect(cull(viewAt(1000), new Set(['a']))(null, scene.roots)).toContain(deco);
+    expect(cull(viewAt(1000), new Set(['a']))(null, scene.roots)).toContain(second);
     // Bounds that read only the scale stay prunable: the far marks are not asked for at the origin.
     expect(cull(viewAt(0), new Set(['a']))(null, scene.roots).length).toBeLessThan(10);
   });
@@ -253,7 +262,7 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
       const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
       for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i * 10, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
       const small = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 50, width: 20, height: 20 }, data: { badged: true } as Data });
-      const loose = scene.add({ kind: 'mark', layer: 'a', pose: { x: -250, y: 150, width: 20, height: 20 }, data: { loose: true } as Data });
+      const loose = scene.add({ kind: 'group', layer: 'a', pose: { x: -250, y: 150, width: 20, height: 20 }, data: { loose: true } as Data });
       const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
       const pruned = frame(scene, view);
       expect(pruned.ids).toEqual(expect.arrayContaining([small, loose]));
@@ -266,6 +275,16 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
       disposeLoose();
       dispose();
     }
+  });
+
+  it('keeps full paint in the index when node LOD is cleared', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    for (let i = 0; i < 512; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const mark = scene.add({ kind: 'mark', layer: 'a', pose: { x: 10, y: 10, width: 20, height: 20 }, data: { shape: 'rect', stroke: STROKE } });
+    scene.setLod(mark, []);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    expect(frame(scene, view).ids).toContain(mark);
+    expect(frame(scene, view).cmds).toBe(__withoutSubtreeCullForTest(() => frame(scene, view)).cmds);
   });
 
   it('answers each built-in rung by what it paints: the pose box for box, no area for none', () => {
@@ -315,4 +334,17 @@ describe('layer tags', () => {
     expect(tagOf('first')).toBe(0);
     expect(tagOf('named29')).toBe(29);
   });
+});
+
+it('keeps copies on the same plane with or without the ancestor layer in the view', () => {
+  const scene = createScene<Data, Layer, Pose>({
+    systemLayers: [{ id: 'a', parallax: { pan: 0 } }, { id: 'b', parallax: { pan: 0 } }],
+  });
+  const parent = scene.add({ kind: 'group', layer: 'a', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {},
+    copiesFromPose: () => [[2, 0, 0, 2, 0, 0]] });
+  scene.add({ kind: 'mark', layer: 'b', parent, pose: { x: 500, y: 0, width: 5, height: 5 }, data: { shape: 'rect', stroke: STROKE } });
+  const view = { x: -1000, y: 0, scale: { x: 1, y: 1 } };
+  const all = buildSceneViewCommands(scene, view, defaultDrawOne);
+  const filtered = buildSceneViewCommands(scene, view, defaultDrawOne, undefined, undefined, { layerOrder: ['scene:b'] });
+  expect(painted(filtered)).toBe(painted(all));
 });

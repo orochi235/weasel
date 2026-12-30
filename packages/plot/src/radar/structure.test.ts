@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { radarSchema } from './schema';
 import { compilePlot } from '../plotData';
 import { PLOT_THEME } from '../theme';
 import {
@@ -13,6 +14,31 @@ const compiles = (d: RadarData) => expect(compilePlot(d, { width: 600, height: 4
 const R: RadarData = { kind: 'radar', axes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], curves: [{ id: 'x', values: [1, 2, 3] }, { id: 'y', values: [4] }] };
 
 describe('radar structure', () => {
+  it('inserts a zero only within a curve’s reach, including interior gaps', () => {
+    const data: RadarData = { kind: 'radar', axes: ['a', 'b', 'c'].map((id) => ({ id })), curves: [
+      { id: 'short', values: [10] }, { id: 'trailing', values: [4, NaN, NaN] }, { id: 'gap', values: [1, NaN, 3] },
+    ] };
+    const moved = moveRadarAxis(moveRadarAxis(data, 0, 2), 2, 0);
+    expect(moved.curves[0]!.values).toEqual([10]);
+    expect(insertRadarAxis(moved, 2).curves[0]!.values).toEqual([10]);
+    expect(insertRadarAxis(data, 2).curves.map((c) => c.values)).toEqual([[10], [4, NaN, NaN], [1, NaN, 0, 3]]);
+  });
+
+  it('renames hyphenated axis and curve IDs through the setters and tables', () => {
+    const data: RadarData = { kind: 'radar', axes: [{ id: 'north-west' }], curves: [{ id: 'north-west', values: [2] }] };
+    const axis = setRadarAxisId(data, 0, 'south-west');
+    const curve = setRadarCurveId(data, 0, 'south-west');
+    expect(axis.axes[0]!.id).toBe('south-west');
+    expect(curve.curves[0]!.id).toBe('south-west');
+    for (const [key, changed] of [['axes', axis], ['curves', curve]] as const) {
+      const id = radarSchema.tables.find((table) => table.key === key)!.columns(data, [])[0]!;
+      expect(id.set(data, [], 0, 'south-west')).toEqual(changed);
+      expect(id.set(data, [], 0, 'south west')).toBe(data);
+    }
+    expect(() => setRadarAxisId(data, 0, 'south west')).toThrow();
+    expect(() => setRadarCurveId(data, 0, 'south west')).toThrow();
+  });
+
   it('builds a radar from nothing: axes, then curves of zeros', () => {
     let d: RadarData = { kind: 'radar', axes: [], curves: [] };
     d = insertRadarCurve(d, 0);

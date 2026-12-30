@@ -9,8 +9,8 @@ import type { OpRegistry } from 'core/ops/registry';
 import { createAppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import type { EditMode } from './editMode';
-import { createEditPasses } from './editPass';
-import { createSceneHistory, type SceneHistoryMethods } from './historyFacade';
+import { createEditPasses, type EditPasses } from './editPass';
+import { createSceneHistory, heldNodeIds, type SceneHistoryMethods } from './historyFacade';
 import type { Notifier } from './notifier';
 import type { OpMemoryEnv } from './opMemory';
 import type { PoseWriteLog } from './poseWrites';
@@ -36,6 +36,7 @@ export interface SceneRecordingEnv {
   selection: Pick<SceneSelection, 'get' | 'set' | 'replace'>;
   /** Call `fn` with every open session's selection, the acting one's included. */
   eachSelection(fn: (selection: Pick<SceneSelection, 'get' | 'replace'>) => void): void;
+  saveViewState(): () => void;
   arrivals: RecorderEnv['arrivals'] & Pick<ArrivalWindow<unknown>, 'runEdit' | 'mark' | 'restore'>;
   /** The adapter an edit pass's ops apply through. */
   passAdapter(): unknown;
@@ -58,6 +59,7 @@ export interface SceneRecordingEnv {
 export interface SceneRecording {
   ops: Pick<OpTable, 'register' | 'run'>;
   recorder: Recorder;
+  setTerminalPass: EditPasses['setTerminal'];
   /** Empty the undo stacks, telling history's subscribers, and forget the ids a restored history named. */
   clearHistory(): void;
   /** Forget what the node lineage knows of the document being replaced. */
@@ -137,7 +139,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const ops = createOpTable({
     driven: mode.open,
     replayAlone: (step) => { replay(step); notify(); },
-    skips: stale.skips, memory: env.memory, touched: env.touched, touching: env.touching,
+    skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
     // Only a replay is logged: a first apply is recorded by the entry it
     // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
     // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
@@ -182,10 +184,12 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     // its passes' summary.
     savepoint() {
       const restoreBatch = recorder.savepoint();
+      const restoreViewState = env.saveViewState();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
       return () => {
         restoreBatch();
+        restoreViewState();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
       };
@@ -204,7 +208,9 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     ranOp: ops.ran,
     unrecorded: (kind, payload) => {
       if (kind === 'kit:add') lineage.unrecorded();
-      else if (kind === 'kit:remove') lineage.unrecorded((payload as { nodes: readonly { id: NodeId }[] }).nodes);
+      else if (kind === 'kit:remove') lineage.unrecorded(
+        (payload as { nodes: readonly { id: NodeId }[] }).nodes, () => heldNodeIds(engine, recorder.pendingOps()),
+      );
     },
     log,
     arrivals,
@@ -256,6 +262,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   return {
     ops,
     recorder,
+    setTerminalPass: passes.setTerminal,
     clearHistory: clear, forgetLineage: lineage.forget, namesNode,
     journalOpen: () => history.openJournals().length > 0,
     methods: {

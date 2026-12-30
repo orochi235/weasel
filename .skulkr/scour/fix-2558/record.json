@@ -1,0 +1,300 @@
+{
+ "run": 2558,
+ "areas": [
+  {
+   "area": "forge.shell.a11y",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "567e69698c448817c239199faf8ef5356cb275e9",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.tsx",
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.tsx",
+        "packages/forge/src/shell/trialFrames.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.css"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/A11yPanel.css"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/reasons.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/a11y/reasons.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/answers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Safari list semantics (scour) | fixed `eb721f3f2b`",
+       "sha": "22f7341314"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Pointer movement within a row overrides keyboard highlighting (scour) | fixed `3621abcaf4`",
+       "sha": "61ab87454e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Replaced story elements lose their outlines (scour) | fixed `05fd793fc8`",
+       "sha": "d14f5e9ef2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Re-check leaves an outline on a stale element (scour) | fixed `05fd793fc8`",
+       "sha": "d14f5e9ef2"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] A second panel clears another panel’s highlight (scour) | fixed `52c5dfe379`",
+       "sha": "4c4780cb1d"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Re-check drops keyboard focus during an audit (scour) | fixed `b4f1e3c3dd`",
+       "sha": "359c19c5cf"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Audit progress and completion go unannounced (scour) | fixed `6f7e089cce`",
+       "sha": "5acab59231"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] History replay initializes stories with default knobs (scour) | fixed `34e7bed6cd`",
+       "sha": "bc881d5901"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Back skips the stamped trial after a reload (scour) | fixed `96ba3249f7`",
+       "sha": "d6a217cb42"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Workshop unmount leaves the workshop title behind (scour) | fixed `89940d9f30`",
+       "sha": "7c24e46672"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Selector buttons have undersized touch targets (scour) | fixed `5b0ea0869b`",
+       "sha": "0e04aea41b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Long explanation tokens overflow narrow sidebars (scour) | fixed `3405c1adfe`",
+       "sha": "573e4c04b4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Contrast explanations omit inline SVG (scour) | fixed `d3a3301e24`",
+       "sha": "e9bfd4e59f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Contrast explanations call near-identical colors identical (scour) | fixed `d3a3301e24`",
+       "sha": "e9bfd4e59f"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Renewing a hold can evict a live answer (scour) | fixed `16dc2017b1`",
+       "sha": "2a5adf3ae4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] An immediately evicted answer changes the book’s version (scour) | fixed `16dc2017b1`",
+       "sha": "2a5adf3ae4"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour2558-forge.shell.a11y-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 289,
+       "total": 289
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3001602,
+     "minutes": 11.740983333333334
+    },
+    {
+     "n": 2,
+     "on": "9f19aef58211a01605fd060308ea11a4b8386057",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx",
+        "packages/forge/src/shell/TrialHost.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/TrialHost.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Story errors could receive a clean accessibility audit (scour) | fixed c66ed9264f",
+       "sha": "c66ed9264f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Changing the override scope could clear the CSS variable report (scour) | fixed b545c31c03",
+       "sha": "b545c31c03"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2558-forge.shell.a11y-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 289,
+       "total": 289
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.5721131999999995,
+     "minutes": 4.732
+    }
+   ]
+  }
+ ],
+ "commit": "567e69698c448817c239199faf8ef5356cb275e9",
+ "on": "main",
+ "started": "2026-12-30T10:30:22.381Z"
+}

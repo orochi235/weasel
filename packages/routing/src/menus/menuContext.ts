@@ -4,6 +4,7 @@ import {
   prefConditionHolds, type PrefConditionJudge, type PrefConditionReader, type PrefGroup, type PrefLeaf, type PrefSection,
 } from '@weasel-js/prefs-schema';
 import type { Point } from '@weasel-js/geom';
+import type { ActionEnabledResult } from '../interactions/actions/actionEnabled';
 import type { Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
 import type { UiOngoingControl } from '../interactions/dispatcher/dispatcherApi';
@@ -17,6 +18,8 @@ export interface MenuSources {
   /** Whether `action`'s `eligible` rule lets it run now, in the view `viewId` where the row's params or the action's tunings name one. A row it
    *  refuses is disabled. Absent, every action may. */
   eligible?(action: Action, viewId?: string | null): boolean;
+  /** The active scope's admission for the row's action and params, when supplied by the host. */
+  runState?(action: Action, params: Readonly<Record<string, unknown>>): ActionEnabledResult;
   trigger(id: string, params?: Record<string, unknown>): boolean;
   /** Opens an ongoing action as the registry's `begin` does, which `trigger` never runs: a change in such an action's
    *  settings submenu opens it here and commits at once. Absent, that change goes to `trigger`. */

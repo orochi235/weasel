@@ -160,11 +160,43 @@ describe('CycleButton', () => {
       </>
     );
     const { rerender } = renderWithIcons(view(false));
-    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).not.toHaveAttribute('aria-labelledby');
+    const button = await screen.findByRole('button', { name: 'Theme: Auto — click for Light' });
+    expect(button).not.toHaveAttribute('aria-labelledby');
+    act(() => button.focus());
     rerender(view(true));
-    expect(await screen.findByRole('button', { name: 'Theme Auto — click for Light' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Theme Auto — click for Light' })).toBe(button);
+    expect(button).toHaveFocus();
     rerender(view(false));
-    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
+  it.each([false, true])('uses a fallback until the referenced label has text (hidden: %s)', async (hidden) => {
+    const view = (text: string) => (
+      <>
+        <span id="lazy-label" hidden={hidden}>{text}</span>
+        <CycleButton value="auto" onChange={() => {}} options={COLOR_MODE_OPTIONS} aria-label="Theme" aria-labelledby="lazy-label" />
+      </>
+    );
+    const { rerender } = renderWithIcons(view('   '));
+    const button = screen.getByRole('button', { name: 'Theme: Auto — click for Light' });
+    act(() => button.focus());
+    rerender(view('Appearance'));
+    expect(await screen.findByRole('button', { name: 'Appearance Auto — click for Light' })).toBe(button);
+    expect(button).toHaveFocus();
+    rerender(view(''));
+    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
+  it.each(['', 'Appearance'])('keeps an explicit self-reference with heading %j', (heading) => {
+    renderWithIcons(
+      <>
+        <span id="heading">{heading}</span>
+        <CycleButton id="mode" value="auto" onChange={() => {}} options={COLOR_MODE_OPTIONS} aria-label="Theme" aria-labelledby="heading mode" />
+      </>,
+    );
+    expect(screen.getByRole('button')).toHaveAttribute('aria-labelledby', 'heading mode');
   });
 
   it('follows a label that arrives elsewhere, with no render of its own', async () => {
@@ -195,3 +227,14 @@ function keyboardFocus(el: HTMLElement) {
   fireEvent.keyDown(document.body, { key: 'Tab' });
   act(() => el.focus());
 }
+
+it('rotates through each distinct value in both directions', () => {
+  const options = [...COLOR_MODE_OPTIONS.slice(0, 2), ...COLOR_MODE_OPTIONS];
+  const onChange = vi.fn();
+  renderWithIcons(<CycleButton value="light" onChange={onChange} options={options} aria-label="Theme" />);
+  const button = screen.getByRole('button', { name: 'Theme: Light — click for Dark' });
+  fireEvent.click(button);
+  expect(onChange).toHaveBeenLastCalledWith('dark');
+  fireEvent.click(button, { shiftKey: true });
+  expect(onChange).toHaveBeenLastCalledWith('auto');
+});

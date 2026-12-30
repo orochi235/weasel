@@ -49,6 +49,16 @@ describe('a path effect in a saved document', () => {
     expect(liveParts(back)[2]!.path).not.toEqual(before);
   });
 
+  it('reopens an unlimited repeat as a live effect', async () => {
+    const repeat = { kind: 'repeatAlong', spacing: 8, count: Infinity } as const;
+    const scene = pagedScene(PAGES, [
+      box('a', 0, '#ff0000'), effect('fx', repeat, ['a', 'spine']), box('spine', 100, '#0000ff'),
+    ]);
+    const back = reopened(await saved(scene));
+    expect(effectsIn(back)[0]?.data.pathEffect).toEqual(repeat);
+    expect(liveParts(back).map(({ path }) => path)).toEqual(liveParts(scene).map(({ path }) => path));
+  });
+
   it('keeps its name', async () => {
     const scene = withTween();
     scene.update(id('fx'), { data: { ...scene.get(id('fx'))!.data, label: 'Blend' } });

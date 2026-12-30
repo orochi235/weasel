@@ -1,0 +1,498 @@
+{
+ "run": 2549,
+ "areas": [
+  {
+   "area": "core.core.scene_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb81cb407485190703a5eac11537a6b4aaca75c",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts",
+        "packages/core/src/core/scene/builtInOutlines.ts",
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/arrivalWindow.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/arrivalWindow.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/arrivalWindow.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneTouches.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneTouches.ts",
+        "packages/core/src/core/scene/childrenVersions.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/departedPoses.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/departedPoses.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/declaredFieldSetters.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/derivedParts.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/editPass.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Painted group outline omitted from boolean operands (scour) | fixed f0eff49105",
+       "sha": "f0eff49105"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Non-consuming mark’s descendants omitted from boolean operands (scour) | fixed f0eff49105",
+       "sha": "f0eff49105"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Child copies omitted from boolean operands (scour) | fixed f0eff49105",
+       "sha": "f0eff49105"
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "[D42] Rotated path override turned twice (scour) | not a defect (no longer applies). Both operand lookups passed the rotated override reproduction after the painted-frame fix in e2d7bb79a8.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Unchanged placements reported as reflow moves (scour) | fixed bcd0dcc303",
+       "sha": "bcd0dcc303"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Nested arrival handler receives starting poses owned by its enclosing edit (scour) | fixed c71c2b15cd",
+       "sha": "c71c2b15cd"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Nested departure and return lose the child’s arrival order (scour) | fixed c71c2b15cd",
+       "sha": "c71c2b15cd"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Group removal leaves its child-list version unchanged (scour) | fixed 0558681da9",
+       "sha": "0558681da9"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Child versions retain retired container IDs (scour) | fixed 0558681da9",
+       "sha": "0558681da9"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Departure preview measures in the old parent’s frame (scour) | fixed b6f47eb56b",
+       "sha": "b6f47eb56b"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Departure strategy receives inconsistent child lists (scour) | fixed b6f47eb56b",
+       "sha": "b6f47eb56b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Nested group accepted as a page run (scour) | fixed 5df35b91cc",
+       "sha": "5df35b91cc"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Self-crossing part cuts a hole in the combined outline (scour) | fixed edce7916ac",
+       "sha": "edce7916ac"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Failed nested batch corrupts resize anchors (scour) | fixed 89c2593e7e",
+       "sha": "89c2593e7e"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2549-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 84,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Transport/Transport.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.567516175,
+     "minutes": 23.444932291666667
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.nodes",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb81cb407485190703a5eac11537a6b4aaca75c",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/nestedHit.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nestedHit.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nestedHit.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nestedHit.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nestedHit.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeGates.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nestedHit.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/depMemo.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeMemo.ts",
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/arrivalWindow.ts",
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/parallax.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/layoutPass.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/effectivePose.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeAsShown.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/nodeFnFields.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/opMemory.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeLineage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Nested picking composes through envelopes (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Nested picking selects a group on a hidden layer (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Nested picking misses derived strokes (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Nested picking ignores rectangle rotation (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Nested picking misses drawn copies (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Annotation layers intercept nested content picks (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Nested picking reaches through ancestor clips (scour) | fixed 9dc1e3d9e2",
+       "sha": "9dc1e3d9e2"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Grandchild flag edit leaves a group dependency stale (scour) | fixed 5016cc61e9",
+       "sha": "5016cc61e9"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Layer change leaves the old painter cached (scour) | fixed 5016cc61e9",
+       "sha": "5016cc61e9"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Layer removal loses permission to reflow locked siblings inside a batch (scour) | fixed 5134183a75",
+       "sha": "5134183a75"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Layer parallax metadata exposes writable fields (scour) | fixed 63e4ea5f56",
+       "sha": "63e4ea5f56"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Layout growth moves an omitted envelope’s fallback pose (scour) | fixed 82334d45b0",
+       "sha": "82334d45b0"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Layout arrival sees stale derivations after departure (scour) | fixed ed6a6e29e4",
+       "sha": "ed6a6e29e4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Bulk document reads retain preview overrides (scour) | fixed bb677a31d6",
+       "sha": "bb677a31d6"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] History restores an unregistered envelope with an unsaveable fallback (scour) | fixed 8ce812c3eb",
+       "sha": "8ce812c3eb"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Peer deletion under a reused ID erases original undo lineage (scour) | fixed 6b25cab4c7",
+       "sha": "6b25cab4c7"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Untracked removals retain IDs after history eviction (scour) | fixed 27c5e61c23",
+       "sha": "27c5e61c23"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Repeated peer undo retains earlier node incarnations (scour) | fixed 6b25cab4c7",
+       "sha": "6b25cab4c7"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2549-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 84,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Transport/Transport.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.301092225,
+     "minutes": 30.143484375
+    }
+   ]
+  }
+ ],
+ "commit": "7fb81cb407485190703a5eac11537a6b4aaca75c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T07:42:48.243Z"
+}

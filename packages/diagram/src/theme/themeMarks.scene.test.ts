@@ -2,7 +2,7 @@ import { createScene, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene } from '../fromData';
-import { applyDiagramTheme, setDiagramColor } from './applyTheme';
+import { applyDiagramTheme, diagramFontSizeOf, diagramTextEditable, setDiagramColor, setDiagramFontSize } from './applyTheme';
 import { colorOf } from './themeFixture';
 import { DIAGRAM_THEMES } from './themes';
 
@@ -56,4 +56,13 @@ it('uses the authored stroke and text of a mark’s owner across a theme change'
   expect(colorOf(scene, 'a/slot', 'stroke')).toBe('#123456');
   expect(colorOf(scene, 'a/mark:0', 'stroke')).toBe('#123456');
   expect(colorOf(scene, 'a/mark:2', 'fill')).toBe('#234567');
+});
+
+it('leaves a text mark out of the text a shape sizes', () => {
+  const scene = markedScene();
+  const before = scene.get('a/mark:2' as never)!.data;
+  expect(diagramTextEditable(scene, 'a', 'size')).toBe(false);
+  expect(diagramFontSizeOf(scene, 'a')).toBeUndefined();
+  setDiagramFontSize(scene, ['a'], 40);
+  expect(scene.get('a/mark:2' as never)!.data).toEqual(before);
 });

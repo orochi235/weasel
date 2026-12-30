@@ -43,7 +43,7 @@ export interface SceneEditsEnv<TData, TLayer extends string, TPose> {
   layoutFrame: ResolvedLayoutFrame<TPose>;
   generateId(): NodeId;
   narrowSelection(gone?: ReadonlySet<NodeId>): void;
-  forgetViewState(id: NodeId): void;
+  forgetViewState(id: NodeId, removed: object): void;
 }
 
 export interface SceneEdits<TData, TLayer extends string, TPose> {

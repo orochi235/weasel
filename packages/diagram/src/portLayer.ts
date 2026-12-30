@@ -1,7 +1,9 @@
 /**
  * The port affordance, composed into a layer and pointed at a scene.
  */
-import { scenePoseFrame,
+import {
+  DRAWS_SELF,
+  scenePoseFrame,
   composeAffordanceLayer,
   nodeGates,
   type GatedLayer,
@@ -70,7 +72,7 @@ export function sceneParticipants<TPose>(
     // A stand-in's string ids and node shape stand for the scene's branded ones.
     const frame = scenePoseFrame(scene as unknown as Parameters<typeof scenePoseFrame>[0]);
     for (const node of scene.renderOrderNodes()) {
-      const hidden = gates.hidden(node.id);
+      const hidden = (gates.parts(node.id) & DRAWS_SELF) === 0;
       const locked = gates.locked(node.id);
       yield {
         node: node as GraphNodeLike,

@@ -25,6 +25,8 @@ export interface EffectLookResult {
   data: DiagramData;
   scene: DiagramSceneOptions;
   color: TypeColor;
+  /** Label text withheld when the look found no clear place, by edge id. */
+  withheldLabels?: ReadonlyMap<string, string>;
   /** Edges standing in for a decision's exits where the look draws no
    *  decision, keyed by edge id: which stage chose, and by which output. A
    *  run reads that stage's `taken` for them. */

@@ -8,19 +8,14 @@
  */
 
 import { constraintApplies, type ConstraintPoint } from './points';
-import { solveConstraints } from './solve';
+import { solveConstraints, type SolveConstraintsOptions } from './solve';
 import { constraintGroups } from './groups';
 import type { PathConstraint } from './types';
 
 /** Options for {@link conflictingConstraints}. */
-export interface ConflictingConstraintsOptions {
-  /** Radians the frame `horizontal` and `vertical` read is turned from the world's axes. Default 0. */
-  axisAngle?: number;
-  /** A frame per constraint, by index, over `axisAngle`. */
-  axisAngles?: readonly (number | undefined)[];
-  /** Where each anchor belongs for a `fixed` constraint. Default: where it is now. */
-  reference?: readonly (ConstraintPoint | undefined)[];
-}
+export type ConflictingConstraintsOptions = Pick<SolveConstraintsOptions,
+  'axisAngle' | 'axisAngles' | 'projections' | 'reference' | 'float32' | 'storedFrom' | 'referenceFrom' | 'tolerance'
+>;
 
 /**
  * The constraints of `constraints` that conflict over `points`: for every

@@ -123,6 +123,66 @@
    "at": "2026-12-24T02:34:55.654Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.48700499999999997,
+   "minutes": 2.4974333333333334,
+   "at": "2026-12-27T22:36:29.935Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5011234,
+   "minutes": 2.3701833333333333,
+   "at": "2026-12-27T22:38:59.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4449748,
+   "minutes": 2.088,
+   "at": "2026-12-27T22:41:09.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4280635,
+   "minutes": 2.007233333333333,
+   "at": "2026-12-27T22:43:23.092Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4624572,
+   "minutes": 2.4120500000000002,
+   "at": "2026-12-27T22:46:04.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1050,17 +1110,471 @@
      10
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "Removing sweep support during a drag throws from the active sweep",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:215 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Start a multiple-selection sweep, render the same bar with sweep={false}, and release or press Escape. The row keeps its DOM root and the existing drag is still registered with the active pointer session, but latest.current is now null and the sweep dereferences it. The edit should end cleanly and clear or restore its preview.",
+   "size": "design",
+   "cause": "active sweep callbacks require live props after sweep removal",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A sweep can commit after the whole bar becomes disabled or read-only mid-drag",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:217 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Start turning off a filter segment with a sweep, then disable the bar before releasing. The sweep skips future held segments but still calls onChange on release. If the bar is enabled again before release, the same drag can resume editing. The Edit callbacks convention requires cancel and preview restoration as soon as the hold takes effect.",
+   "size": "design",
+   "cause": "no sweep lifetime check for a held bar",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+    "packages/routing/src/interactions/sweep/sweep.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Space or Enter starts another edit while a sweep is active",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:217 (SegmentedBar)",
+   "severity": "medium",
+   "scenario": "Focus a segment in a multiple-selection bar, start a pointer sweep, then press Space or Enter while holding the pointer down. The roving key handler immediately commits a toggle, and the sweep can independently commit when released. The Edit callbacks convention requires preventing the key edit during the drag.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentSweep.tsx"
+   ],
+   "size": "design",
+   "cause": "the keyboard activation path ignores the sweep lifetime",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Refill checks the displayed selection instead of what the sweep will commit",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:219 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Start with only Monday selected in a multiple-selection bar with sweep and refill. Supply an onInput that observes previews without writing them to value, as the Edit callbacks convention allows. Sweep from Monday to turn it off. On release its draft is undefined because onInput owns preview, so the refill check sees Monday still selected in value and onChange receives an empty list. It should receive all enabled days.",
+   "fix": [
+    "packages/ui-input/src/selection.ts"
+   ],
+   "size": "design",
+   "cause": "display state used as pending edit state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Removing a swept segment mid-sweep can commit a value that is no longer an option",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:222 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Sweep onto an unselected item in a multiple-selection bar and remove that item from items before releasing. The order guard stops further reaches, but commit still reports the removed value because the live edit carries its reached values into the new model. The Edit callbacks convention calls for onCancel when a target is removed.",
+   "size": "function",
+   "cause": "target removal only blocks new reaches",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Changing between multiple and each mode mid-sweep abandons the old owner's preview",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:204 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Start a multiple-mode sweep that previews via onInput, then render the same instance in each mode with the same item values and sweep still enabled. On Escape, the live model continues against the each-mode selection, whose edit cannot adopt a multiple-mode run. The previous owner's onCancel never fires and its preview remains. An owner change should cancel through the previous owner's callbacks.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "design",
+   "cause": "edit continuation does not recognize selection owner changes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A sweep predicate that declines touch still prevents page panning",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.tsx:228 (SegmentedBar)",
+   "severity": "medium",
+   "scenario": "Use the documented per-press predicate with sweep={(p) => p.modifiers.shift}, as in the sweep tests, in a straight bar on a scrollable page. Drag a finger on the bar with no modifier. The predicate declines and routing leaves the press alone, but data-sweeps has already applied touch-action: none to the whole row, so the page cannot pan even though there is no sweep.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentedControl.module.css"
+   ],
+   "size": "design",
+   "cause": "touch policy assumes every sweep predicate accepts touch",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A canceled touch sweep can swallow later taps after its release is missed",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:129 (useSweepGuard)",
+   "severity": "medium",
+   "scenario": "A sweep is canceled on window blur while a touch pointer is down. If its release is missed while the window is away, taps after returning use new pointer IDs. The guard only clears on an event from the old ID, but filters clicks from every pointer, so subsequent taps can all be swallowed. Only the canceled pointer's release click should be refused.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer-specific cleanup paired with a bar-wide click flag",
+   "confidence": "likely",
+   "recurs": "D21",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Scroll chevrons change the corner radius of curved flat segments with slots",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:302 (flat segment corner selectors)",
+   "severity": "low",
+   "scenario": "Use a flat curved bar with an after slot, so its segments are spans, and enough items to show a trailing scroll chevron. RunEnds inserts another span after the last segment, so that segment loses its last-of-type corner radius. Scroll to the end and the chevron disappears, restoring the radius on the same segment. A scroll indicator should not decide which segment is last.",
+   "size": "line",
+   "cause": "type-based edge selector counts the scroll indicator",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Canceling a sweep can suppress a click from a different pointer",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:129 (useSweepGuard)",
+   "severity": "low",
+   "scenario": "Cancel a pen sweep with Escape while the pen stays down, then click an enabled segment with a mouse. The mouse's press deliberately leaves the pen's guard armed, but the guard refuses the mouse click too because it checks only the click count. The new mouse click should work while the canceled pen's eventual click is still suppressed.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression is shared across pointers",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Refill previews newly inserted items that the sweep cannot commit or restore",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:221 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "In an each-mode filter with refill, sweep its last selected item off, then insert an unselected item with its own `onInput` while the pointer is down. The order check stops further reaches. At release, refill still applies to all current items and calls the new item's `onInput(true)`. The each edit excludes keys missing from its initial snapshot when committing or backing out, so that item receives neither a commit nor a rollback and can stay previewed indefinitely. The edit must account for every item it previews.",
+   "size": "function",
+   "cause": "release refill bypasses press-time identity boundary",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Curved wells end early when the bar fits with a small overhang",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.tsx:100 (Well)",
+   "severity": "low",
+   "scenario": "Place a default curved bar on an open run 6px shorter than its measured segments. The row stays out of scroll mode and lays out the buttons with 3px extending on each tangent. The well and its lit paths are based on a stretch clamped to the run, so the well begins and ends 3px inboard from where its rim should begin and end around those buttons. For an unscrolled row the well should follow the buttons onto the tangent and apply its rim there.",
+   "size": "function",
+   "cause": "well clipping does not distinguish fit slack from scrolling",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Forced-colors mixed focus styling misses buttons in cells",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:492 (forced-colors mixed focus rule)",
+   "severity": "low",
+   "scenario": "In forced-colors mode, give a mixed bar any item with an `after` slot, then tab to a mixed segment. Its cell draws the dashed mixed outline but the focused node is the child button. The mixed focus selector never matches, and the button draws its ordinary focus ring instead of thickening the dashed outline in Highlight as it does for a mixed segment without a cell. The curved default rule also targets the cell instead of its button.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+   ],
+   "size": "line",
+   "cause": "mixed-state focus selector assumes the state element takes focus",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A sweeping parent bar blocks native touch panning from its after slot",
+   "where": "packages/ui/src/components/Segmented/segmentedControl.module.css:39 (straight sweep touch-action rule)",
+   "severity": "medium",
+   "scenario": "Put a nested, non-sweeping bar in the `after` slot of a sweeping bar on a touch-scrollable page. A swipe starting on the nested bar cannot pan the page because the ancestor sweep rule sets `touch-action: none` on the whole outer bar. The outer sweep declines that press, and the same nested bar allows page panning when used alone. Touch suppression should cover the outer segments that can own the sweep. The curved sweep selector likewise includes the slot through its cell.",
+   "fix": [
+    "packages/ui/src/components/Segmented/segmentsAlong.module.css"
+   ],
+   "size": "function",
+   "cause": "touch-action is applied above independent slot content",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The mixed-selection story leaves italic mixed after a solo",
+   "where": "packages/ui/src/components/Segmented/SegmentedBar.stories.tsx:156 (MultipleWithMixed)",
+   "severity": "low",
+   "scenario": "In the story's initial state, Alt-click Underline. The bar sends an array containing only Underline. The story retains Italic in `mixedValues` because Italic was absent from both arrays, so it still renders mixed after the solo. The documented Alt-press in multiple mode turns every other usable segment off.",
+   "size": "design",
+   "cause": "membership changes alone cannot identify a mixed item explicitly turned off",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A curved mixed segment with a slot loses its highlighted keyboard focus outline in forced colors",
+   "where": "packages/ui/src/components/Segmented/segmentsAlong.module.css:151 (mixed focus rule)",
+   "severity": "low",
+   "scenario": "With forced colors enabled, Tab onto a mixed segment in a curved default bar whose items include an after slot. The span carries data-state and the dashed mixed outline, while the inner button holds focus. The rule that thickens the dashed outline in Highlight never matches, so the focus state the stylesheet defines for a mixed segment is absent in the cell form.",
+   "size": "line",
+   "cause": "state and focus are on different elements",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Reordering the items mid-sweep renders the sweep draft on the wrong values",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:234 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Sweep onto A in a multiple bar with items A and B and no `onInput`, then reorder the items to B and A while holding the pointer. The render asks the draft for the new indices, but the draft uses the last committed selection model's old index-to-value mapping. B lights up in A's place until another render or the end of the drag. The draft should stay attached to A.",
+   "fix": [
+    "packages/ui/src/components/Segmented/SegmentedBar.tsx"
+   ],
+   "size": "design",
+   "cause": "render-time draft lookup uses previous commit's indices",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Releasing a sweep after the items change can select newly added items",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:220 (useSegmentSweepDrags)",
+   "severity": "medium",
+   "scenario": "Start a refill-enabled multiple sweep that turns off the sole selected filter A. Replace the list with filters B and C before release, with neither selected. The move path stops reaching items when the values change, but the release path sees an empty selection and turns B and C on, even though neither was present at the press. Release should finish the existing edit without reaching the replacement items.",
+   "size": "line",
+   "cause": "refill bypasses the sweep's value-order guard",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Pointer tracking retains touches that were released while sweep is off",
+   "where": "packages/ui/src/components/Segmented/segmentSweep.tsx:154 (usePressingPointers)",
+   "severity": "low",
+   "scenario": "Touch a sweeping bar, turn sweep off before lifting, and lift while it is off. Listener teardown removes the release listeners and keeps the touch's ID in the set. Repeat with fresh touch IDs on the same mounted bar and the set keeps growing. Tracking teardown should release the pointer records it can no longer observe.",
+   "size": "line",
+   "cause": "listener teardown leaves the down-pointer set populated",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 2600,
  "lines": 1741,
- "reviewAt": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+ "reviewAt": "92094ecb49e2aae889a05a46419eafa25bc1ac6c",
  "fixMoves": [
   {
    "run": 333,
    "after": 5,
    "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
    "to": "b554685e40f0d9e8898e8f1e2be75a6e756d00d4",
+   "changed": true
+  },
+  {
+   "run": 1841,
+   "after": 10,
+   "from": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "to": "92094ecb49e2aae889a05a46419eafa25bc1ac6c",
    "changed": true
   }
  ],

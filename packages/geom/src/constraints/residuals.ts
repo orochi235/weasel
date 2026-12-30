@@ -66,9 +66,15 @@ function segmentCubic(x: ArrayLike<number>, count: number, [a, b]: AnchorPair, m
 /** The parameter of the point on `c`'s segment nearest its anchor, in the link's frame. */
 export function nearestParam(
   c: PathConstraint & { kind: 'onPath' }, x: ArrayLike<number>, count: number, maps?: ConstraintProjections,
+  weights?: readonly [number, number],
 ): number {
   const q = segmentCubic(x, count, c.segment, maps);
   const [px, py] = [project(maps?.[0], 0, x[2 * c.anchor]), project(maps?.[0], 1, x[2 * c.anchor + 1])];
+  if (weights) {
+    const [wx, wy] = weights;
+    return nearestOnCubic(px * wx, py * wy, q[0] * wx, q[1] * wy,
+      q[2] * wx, q[3] * wy, q[4] * wx, q[5] * wy, q[6] * wx, q[7] * wy).t;
+  }
   return nearestOnCubic(px, py, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]).t;
 }
 

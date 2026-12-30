@@ -165,6 +165,18 @@
    "at": "2026-12-27T13:24:48.776Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5401028999999999,
+   "minutes": 2.8158666666666665,
+   "at": "2026-12-29T06:37:33.280Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -201,20 +213,23 @@
     1,
     10,
     12,
-    13
+    13,
+    14
    ],
    "sources": {
     "codex": [
      1,
      10,
      12,
-     13
+     13,
+     14
     ]
    },
    "scenario": "Against a filled rectangle spanning x 0–10 and y 0–10, draw a lasso whose rightmost vertex is (0, 5), with its other vertices at (-10, 0) and (-10, 10). The outline test includes the shared point under intersect mode. The AABB rejection discards it at equality, so a snapped or grid-aligned touch can disappear.",
    "cause": "strict bounds overlap used ahead of inclusive lasso intersection",
    "fix": [
-    "packages/core/src/core/geometry/regionHit.ts"
+    "packages/core/src/core/geometry/regionHit.ts",
+    "packages/core/src/canvas/deps/hitTestArea.test.ts"
    ],
    "size": "function",
    "confidence": "sure"
@@ -696,6 +711,141 @@
      13
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A rect-tagged pose cannot animate into a rotation or skew from its unframed state",
+   "where": "packages/core/src/core/geometry/autoPoseDescriptor.ts:61 (AUTO_POSE_DESCRIPTOR.axes)",
+   "severity": "medium",
+   "scenario": "Create a pose target with AUTO for a `{kind: 'rect', x: 0, y: 0, width: 40, height: 20}` pose and animate to the same box with a quarter-turn rotation or a shear. The starting axes have just four box coordinates, so the destination reads as the same four numbers and reconstructed poses have no frame. Starting with the framed endpoint instead gets nine axes. Both directions should animate the frame, as AUTO's own lerp does.",
+   "fix": [
+    "packages/core/src/core/geometry/autoPoseDescriptor.test.ts"
+   ],
+   "size": "design",
+   "cause": "rect axis layout depends on current frame values",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Clearing the last frame on a rect-tagged pose disables subsequent rotation",
+   "where": "packages/core/src/core/geometry/autoPoseDescriptor.ts:31 (isFramedRect)",
+   "severity": "medium",
+   "scenario": "Rotate a rect-tagged pose with `rotation: Math.PI / 4` back to exactly zero. The first operation can store `rotation: 0`, but `poseFrameOf` then returns null, and the next rotate gesture skips the pose through `supportsRotation`. A pose that explicitly carries rotation should remain rotatable at zero. Clearing a skew to identity also changes which descriptor handles the rect.",
+   "fix": [
+    "packages/core/src/core/geometry/autoPoseDescriptor.test.ts"
+   ],
+   "size": "function",
+   "cause": "frame capability inferred from a nonidentity matrix",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pose-target animations jump polygon corner radii instead of interpolating them",
+   "where": "packages/core/src/core/geometry/pathPoseDescriptor.ts:130 (pathPoseDescriptor.axes)",
+   "severity": "medium",
+   "scenario": "Animate between two polygon poses with the same square commands and coordinates, changing one round corner radius from 5 to 15. The pose target sees identical numeric axes, and its live reconstruction copies corner metadata from the committed pose. There is no intermediate radius of 10, which the descriptor's direct lerp produces halfway through the same move.",
+   "fix": [
+    "packages/core/src/animation/poseTarget.ts",
+    "packages/core/src/core/geometry/pathPoseDescriptor.test.ts"
+   ],
+   "size": "design",
+   "cause": "corner radii omitted from the target interpolation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Flattening a sheared leaf changes where its local points land",
+   "where": "packages/core/src/core/geometry/poseDescriptor.ts:282 (remapRotatedLeaf)",
+   "severity": "medium",
+   "scenario": "Resize a group to zero width while it contains an upright 10×20 leaf with residual transform `[1, 1, 0, 1]`. Relative to its center, the transformed top-left and top-right corners should land at y=-15 and y=-5. The collapsed branch drops the surviving y contribution of local x and replaces it with extra height, sending both top corners to y=-15. A silhouette or stroke attached to the top edge therefore follows a different projection from the group map.",
+   "fix": [
+    "packages/editing/src/actions/resize/remapRotatedLeaf.test.ts"
+   ],
+   "size": "design",
+   "cause": "collapsed branch preserves the box envelope while discarding the surviving shear",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A rotated rectangle can reject a corner returned by its own corner helper",
+   "where": "packages/core/src/core/geometry/rotatedRect.ts:63 (rotatedRectContainsPoint)",
+   "severity": "low",
+   "scenario": "For a box at (0,0) of size 20×10 rotated by π/2, `rotatedRectCorners` gives (15,-5) as its first corner. The inverse calculation returns a local y of roughly -6.1e-16, so the exact inclusive comparison rejects that corner. The point lies on the drawn box and should count.",
+   "fix": [
+    "packages/core/src/core/geometry/rotatedRect.test.ts"
+   ],
+   "size": "function",
+   "cause": "exact boundary comparisons after a floating-point inverse rotation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Subtracting with one operand can erase that operand",
+   "where": "packages/core/src/core/geometry/booleanOfPaths.ts:21 (booleanOfPaths)",
+   "severity": "low",
+   "scenario": "Call subtract with only the visible open path `M0 0 L20 0` after the front operands have been removed. The one-operand fallback runs a fill union, which yields an empty path for a line. Subtracting nothing should preserve the lone operand, as documented in the core changelog and as the one-child boolean group already does.",
+   "fix": [
+    "packages/core/src/core/geometry/booleanOfPaths.test.ts"
+   ],
+   "size": "function",
+   "cause": "one-operand identity delegated to a filled-region union",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 1068,
@@ -708,15 +858,49 @@
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "changed": true
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "to": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 14,
+   "from": "2e3c5ca544ae0d5244436880761d514824afadfa",
+   "to": "2e3c5ca544ae0d5244436880761d514824afadfa",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 14,
+   "from": "2e3c5ca544ae0d5244436880761d514824afadfa",
+   "to": "2e3c5ca544ae0d5244436880761d514824afadfa",
+   "changed": false
   }
  ],
- "reviewAt": "da21447deb46d77aafe1fce612014c150bf895a2",
+ "reviewAt": "2e3c5ca544ae0d5244436880761d514824afadfa",
  "fixMoves": [
   {
    "run": 486,
    "after": 8,
    "from": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  },
+  {
+   "run": 2286,
+   "after": 13,
+   "from": "da21447deb46d77aafe1fce612014c150bf895a2",
+   "to": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
    "changed": true
   }
  ],
@@ -727,6 +911,12 @@
    "to": "da21447deb46d77aafe1fce612014c150bf895a2",
    "kept": 0.942,
    "gained": 1
+  },
+  {
+   "after": 13,
+   "from": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "to": "2e3c5ca544ae0d5244436880761d514824afadfa",
+   "kept": 1
   }
  ]
 }

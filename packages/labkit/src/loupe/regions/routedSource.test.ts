@@ -1,3 +1,5 @@
+import { createEmitter } from '@weasel-js/registry';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LENS_DEFAULTS } from '../lens/lensTypes';
 import {
@@ -485,4 +487,114 @@ describe('createRoutedSource', () => {
       routed.sample?.({ x: 10, y: 10 }, { lensId: 'z', reticle: { x: 10, y: 10 }, doc: popout }),
     ).toBe('#bbbbbb');
   });
+});
+
+it('routes past a point-specific refusal and rechecks it on notification', () => {
+  const { leaf, left, slot } = page();
+  const regions = createLensRegions<null>();
+  const inner = fakeSource('inner');
+  const outer = fakeSource('outer');
+  let refuses = true;
+  let notify = () => {};
+  inner.subscribe = (listener) => {
+    notify = listener;
+    return () => {};
+  };
+  inner.status = (at) => (at?.reticle.y === 60 && refuses ? 'blocked here' : true);
+  regions.register(left, { live: outer });
+  regions.register(leaf, { live: inner });
+  const routed = createRoutedSource(regions, 'live', null);
+  const req = request(20, 60);
+  const handle = routed.attach(slot, req);
+  expect(outer.attached).toEqual([slot]);
+  refuses = false;
+  notify();
+  expect(inner.attached).toEqual([slot]);
+  handle.detach();
+});
+
+it('passes the attached slot document to a nested fallback with no cell yet', () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const doc = frame.contentDocument;
+  if (!doc) throw new Error('iframe has no document');
+  const region = doc.createElement('div');
+  const liveOnly = doc.createElement('div');
+  const slot = doc.createElement('div');
+  doc.body.append(region, liveOnly, slot);
+  doc.elementsFromPoint = (x) => [x > 10 ? liveOnly : region];
+  const regions = createLensRegions<null>();
+  const live = fakeSource('live');
+  const pixels = fakeSource('pixels', 'pixels');
+  regions.register(region, { pixels });
+  regions.register(liveOnly, { live });
+  const routed = createRoutedSource(regions, 'pixels', createRoutedSource(regions, 'live', null));
+  const handle = routed.attach(slot, request(5, 5));
+  expect(routed.status(request(20, 5))).toBe(true);
+  handle.detach();
+});
+
+it.each([false, true])(
+  'owns exactly one replacement handle after a synchronous detach notification (close: %s)',
+  (close) => {
+    const { left, slot } = page();
+    const regions = createLensRegions<null>();
+    const inner = fakeSource('inner');
+    const fallback = fakeSource('fallback');
+    const events = createEmitter();
+    inner.subscribe = events.subscribe;
+    inner.attach = () => ({ update() {}, detach: events.emit });
+    const off = regions.register(left, { live: inner });
+    const routed = createRoutedSource(regions, 'live', fallback);
+    const handle = routed.attach(slot, request(20, 20));
+    const unsubscribe = routed.subscribe(() => {
+      if (close) handle.detach();
+      else routed.remeasure();
+    });
+    off();
+    expect(fallback.attached).toHaveLength(close ? 0 : 1);
+    handle.detach();
+    unsubscribe();
+    expect(fallback.detached).toBe(fallback.attached.length);
+  },
+);
+
+it('keeps routing later lenses after one attachment throws', () => {
+  const { left, right, slot } = page();
+  const regions = createLensRegions<null>();
+  const broken = fakeSource('broken');
+  const working = fakeSource('working');
+  broken.attach = () => {
+    throw new Error('attach failed');
+  };
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const routed = createRoutedSource(regions, 'live', null);
+  const first = routed.attach(slot, request(20, 20));
+  const second = routed.attach(slot.cloneNode() as HTMLElement, {
+    ...request(120, 20),
+    lensId: 'b',
+  });
+  regions.register(left, { live: broken });
+  regions.register(right, { live: working });
+  expect(working.attached).toHaveLength(1);
+  first.detach();
+  second.detach();
+});
+
+it('releases its watches even when the last delegate throws while detaching', () => {
+  const { left, slot } = page();
+  const regions = createLensRegions<null>();
+  const live = fakeSource('broken');
+  const off = vi.fn();
+  live.subscribe = () => off;
+  live.attach = () => ({
+    update() {},
+    detach() {
+      throw new Error('detach failed');
+    },
+  });
+  regions.register(left, { live });
+  const handle = createRoutedSource(regions, 'live', null).attach(slot, request(20, 20));
+  expect(() => handle.detach()).toThrow('detach failed');
+  expect(off).toHaveBeenCalledOnce();
 });

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.Segmented` (10 files, 1741 lin
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report ui.components.Segmented` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.30. `skulkr ledger report ui.components.Segmented` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        7 |   3 |       35 |  15 |   5 |       54.7 |   19.7 |    18.3% | $0.36 |    $0.07 |     1.2 |
 |   9 | codex  |        6 |   3 |       38 |  18 |   5 |       66.8 |   28.8 |    20.8% | $0.40 |    $0.07 |     1.6 |
 |  10 | codex  |        6 |   1 |       39 |  19 |   3 |       93.2 |   54.2 |    21.1% | $0.34 |    $0.08 |     1.2 |
+|  11 | codex  |        9 |   9 |       48 |  28 |   3 |      166.8 |  118.8 |    28.6% | $0.49 |    $0.08 |     2.5 |
+|  12 | codex  |        9 |   6 |       54 |  31 |   6 |      127.4 |   73.4 |    28.5% | $0.50 |    $0.08 |     2.4 |
+|  13 | codex  |        8 |   0 |       54 |  26 |   8 |       93.0 |   39.0 |    21.9% | $0.44 |    $0.08 |     2.1 |
+|  14 | codex  |       10 |   1 |       55 |  23 |  10 |       79.6 |   24.6 |    17.5% | $0.43 |    $0.09 |     2.0 |
+|  15 | codex  |        8 |   3 |       58 |  26 |   8 |       97.4 |   39.4 |    19.0% | $0.46 |    $0.09 |     2.4 |
 
 ## Estimates
 
@@ -33,7 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        10 |       39 |       10.0 |   54.2 |    21.1% |       – |
+| codex       | Chao2     |         5 |       19 |       22.9 |    3.9 |    11.7% |       – |
+| all sources | Chao2     |        15 |       58 |       15.0 |   39.4 |    19.0% |       – |
 
 ## Defects
 
@@ -80,3 +86,22 @@ Each source's column counts the occasions that found the defect.
 | D37 | A sweep can change its first segment after it becomes disabled                                      | packages/ui/src/components/Segmented/segmentSweep.tsx:189 (SegmentSweeper)                                 |     9 |     1 | medium   |
 | D38 | A curved well keeps observing a detached first segment when cells are introduced                    | packages/ui/src/components/Segmented/segmentsAlong.tsx:132 (useWellEnds)                                   |     9 |     1 | low      |
 | D39 | Turning sweep on or off remounts the entire bar                                                     | packages/ui/src/components/Segmented/SegmentedBar.tsx:264 (SegmentedBar)                                   |    10 |     1 | medium   |
+| D40 | Removing sweep support during a drag throws from the active sweep                                   | packages/ui/src/components/Segmented/segmentSweep.tsx:215 (useSegmentSweepDrags)                           |    11 |     5 | medium   |
+| D41 | A sweep can commit after the whole bar becomes disabled or read-only mid-drag                       | packages/ui/src/components/Segmented/segmentSweep.tsx:217 (useSegmentSweepDrags)                           |    11 |     5 | medium   |
+| D42 | Space or Enter starts another edit while a sweep is active                                          | packages/ui/src/components/Segmented/SegmentedBar.tsx:217 (SegmentedBar)                                   |    11 |     4 | medium   |
+| D43 | Refill checks the displayed selection instead of what the sweep will commit                         | packages/ui/src/components/Segmented/segmentSweep.tsx:219 (useSegmentSweepDrags)                           |    11 |     2 | medium   |
+| D44 | Removing a swept segment mid-sweep can commit a value that is no longer an option                   | packages/ui/src/components/Segmented/segmentSweep.tsx:222 (useSegmentSweepDrags)                           |    11 |     3 | medium   |
+| D45 | Changing between multiple and each mode mid-sweep abandons the old owner's preview                  | packages/ui/src/components/Segmented/segmentSweep.tsx:204 (useSegmentSweepDrags)                           |    11 |     3 | medium   |
+| D46 | A sweep predicate that declines touch still prevents page panning                                   | packages/ui/src/components/Segmented/SegmentedBar.tsx:228 (SegmentedBar)                                   |    11 |     1 | medium   |
+| D47 | A canceled touch sweep can swallow later taps after its release is missed                           | packages/ui/src/components/Segmented/segmentSweep.tsx:129 (useSweepGuard)                                  |    11 |     1 | medium   |
+| D48 | Scroll chevrons change the corner radius of curved flat segments with slots                         | packages/ui/src/components/Segmented/segmentedControl.module.css:302 (flat segment corner selectors)       |    11 |     1 | low      |
+| D49 | Canceling a sweep can suppress a click from a different pointer                                     | packages/ui/src/components/Segmented/segmentSweep.tsx:129 (useSweepGuard)                                  |    12 |     4 | low      |
+| D50 | Refill previews newly inserted items that the sweep cannot commit or restore                        | packages/ui/src/components/Segmented/segmentSweep.tsx:221 (useSegmentSweepDrags)                           |    12 |     2 | medium   |
+| D51 | Curved wells end early when the bar fits with a small overhang                                      | packages/ui/src/components/Segmented/segmentsAlong.tsx:100 (Well)                                          |    12 |     2 | low      |
+| D52 | Forced-colors mixed focus styling misses buttons in cells                                           | packages/ui/src/components/Segmented/segmentedControl.module.css:492 (forced-colors mixed focus rule)      |    12 |     3 | low      |
+| D53 | A sweeping parent bar blocks native touch panning from its after slot                               | packages/ui/src/components/Segmented/segmentedControl.module.css:39 (straight sweep touch-action rule)     |    12 |     2 | medium   |
+| D54 | The mixed-selection story leaves italic mixed after a solo                                          | packages/ui/src/components/Segmented/SegmentedBar.stories.tsx:156 (MultipleWithMixed)                      |    12 |     2 | low      |
+| D55 | A curved mixed segment with a slot loses its highlighted keyboard focus outline in forced colors    | packages/ui/src/components/Segmented/segmentsAlong.module.css:151 (mixed focus rule)                       |    14 |     1 | low      |
+| D56 | Reordering the items mid-sweep renders the sweep draft on the wrong values                          | packages/ui/src/components/Segmented/segmentSweep.tsx:234 (useSegmentSweepDrags)                           |    15 |     1 | medium   |
+| D57 | Releasing a sweep after the items change can select newly added items                               | packages/ui/src/components/Segmented/segmentSweep.tsx:220 (useSegmentSweepDrags)                           |    15 |     1 | medium   |
+| D58 | Pointer tracking retains touches that were released while sweep is off                              | packages/ui/src/components/Segmented/segmentSweep.tsx:154 (usePressingPointers)                            |    15 |     1 | low      |

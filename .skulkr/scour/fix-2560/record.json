@@ -1,0 +1,396 @@
+{
+ "run": 2560,
+ "areas": [
+  {
+   "area": "diagram.effect.looks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bb587ff6b449961f7a70e0cd79dfa04fc8c9fbb",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/mainChain.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/mainChain.ts",
+        "packages/diagram/src/effect/rack.test.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/mainChain.ts",
+        "packages/diagram/src/effect/rack.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/rack.ts",
+        "packages/diagram/src/chainRoutes.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/rack.ts",
+        "packages/diagram/src/effect/rack.test.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/chainRoutes.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/rack.ts",
+        "packages/diagram/src/effect/rack.test.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorMapping.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/lanes.ts",
+        "packages/diagram/src/effect/editorMapping.ts",
+        "packages/diagram/src/effect/lookRoutes.ts",
+        "packages/diagram/src/effect/lanesRoutes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] quadratic main-chain unwind (scour) | fixed 92914f5dcc. A temporary 25,000-stage probe measured 312,487,500 suffix visits on the frozen tree and zero after the fix.",
+       "sha": "92914f5dcc"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] collapse hides an input type mismatch (scour) | fixed 0d634ab242",
+       "sha": "0d634ab242"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] collapse drops an incoming wire label (scour) | fixed 0d634ab242",
+       "sha": "0d634ab242"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] a main-input shortcut crosses an intervening stage (scour) | fixed 6b31809a4f",
+       "sha": "6b31809a4f"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] distinct skip inputs share one typed port (scour) | fixed 6b31809a4f",
+       "sha": "6b31809a4f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a skip arc crosses a taller stage (scour) | fixed 6b31809a4f",
+       "sha": "6b31809a4f"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a vertical rack misses corner clearance (scour) | fixed de6a11c866",
+       "sha": "de6a11c866"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] an authored lanes label overlaps an automatic label (scour) | fixed ea078c7cc6",
+       "sha": "ea078c7cc6"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] a hand route cannot recover a withheld label (scour) | fixed ea078c7cc6",
+       "sha": "ea078c7cc6"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour2560-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 391,
+       "total": 391
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7348573500000001,
+     "minutes": 20.0791
+    }
+   ]
+  },
+  {
+   "area": "diagram.effect.editor",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bb587ff6b449961f7a70e0cd79dfa04fc8c9fbb",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorPicks.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorMapping.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorMapping.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/editorMapping.ts",
+        "packages/diagram/src/effect/editorPicks.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorHandlers.ts",
+        "packages/diagram/src/effect/edit.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/edit.ts",
+        "packages/diagram/src/effect/chainEdit.ts",
+        "packages/diagram/src/effect/editorHandlers.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/editorHandlers.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/image/evaluators.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/image/evaluators.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/image/evaluators.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorReorder.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/editorReorder.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/glyphs.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/glyphs.ts",
+        "packages/diagram/src/connectTargets.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/lanes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a hidden stage suppresses a visible cluster pick (scour) | fixed 70e795d11e",
+       "sha": "70e795d11e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] collapsed wires remain in the pick mapping (scour) | fixed 70e795d11e",
+       "sha": "70e795d11e"
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] a rack chain override contradicts reordering (scour) | not a defect (no longer applies). The current editor options declare `chain?: never`, and the existing type regression rejects a typed `RackOptions` object.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] a positional wire pick moves to another wire (scour) | fixed a67edbb987",
+       "sha": "a67edbb987"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] reconnecting to the same logical port clears routes (scour) | fixed d104211ce5",
+       "sha": "d104211ce5"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] the editor refuses an exclusive branch rejoin (scour) | fixed b74bedb6e4",
+       "sha": "b74bedb6e4"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] reconnect eligibility accepts a collapsed edge (scour) | fixed 324b8ec837",
+       "sha": "324b8ec837"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] a decision compares a multi-wire test value (scour) | fixed 3c3ded16ad",
+       "sha": "3c3ded16ad"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] a decision reports a branch without its required image (scour) | fixed 3c3ded16ad",
+       "sha": "3c3ded16ad"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a decision forwards an array through a scalar output (scour) | fixed 3c3ded16ad",
+       "sha": "3c3ded16ad"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a stage insertion shifts the held drop gap (scour) | fixed e72e324040",
+       "sha": "e72e324040"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a lane swap changes which lane a drag moves (scour) | fixed e72e324040",
+       "sha": "e72e324040"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] step cut labels overlap (scour) | fixed dd53f009dc",
+       "sha": "dd53f009dc"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] coincident fork ports make an exit unreachable (scour) | fixed 3c215a2425",
+       "sha": "3c215a2425"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] a manual lanes label arrives after automatic placement (scour) | fixed ea078c7cc6",
+       "sha": "ea078c7cc6"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour2560-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 391,
+       "total": 391
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2247622500000002,
+     "minutes": 33.46516666666667
+    }
+   ]
+  }
+ ],
+ "commit": "4bb587ff6b449961f7a70e0cd79dfa04fc8c9fbb",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T11:09:11.269Z"
+}

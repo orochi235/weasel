@@ -1,3 +1,4 @@
+import { pathFromD } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
@@ -302,7 +303,10 @@ it('draws backdrop composites live until the layer changes, then tries tiling ag
   expect(draws).toEqual(['bake', 'live']);
   frame(layer, host, view);
   expect(draws).toEqual(['bake', 'live', 'live']);
+  host.setBudget({ tiles: 0 });
   mode = 'isolated';
+  expect(kinds(frame(layer, host, view))).toEqual(['"kind":"path"', '"kind":"path"']);
+  host.setBudget({ ms: Infinity, tiles: 100 });
   expect(kinds(frame(layer, host, view))).toContain('"kind":"tile"');
 });
 
@@ -419,21 +423,55 @@ describe('a frame whose build threw', () => {
     expect(host.stats().held).toBe(held);
   });
 
-  it('hands the damage it drained to the layers of that feed the next frame reaches', () => {
+  it('applies a shared feed’s reach before any later read can replace it', () => {
     const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
-    let pending: 'all' | [number, number, number, number][] = [];
-    const damage = { since: () => { const d = pending; pending = []; return d; } };
-    const both = () => {
-      host.layerFrame('a', opts(damage), view, DIMS, draw, undefined);
-      host.layerFrame('b', opts(damage), view, DIMS, draw, undefined);
-      host.endFrame();
+    let pending: [number, number, number, number][] = [];
+    let reach = 0;
+    const damage = {
+      since: () => {
+        const hit = pending;
+        pending = [];
+        reach = hit.length ? 4 : 0;
+        return hit;
+      },
+      reachPx: () => reach,
     };
-    for (let f = 0; f < 5; f++) both();
+    const first = () => host.layerFrame('a', opts(damage), view, DIMS, draw, undefined);
+    const second = () => host.layerFrame('b', opts(damage), view, DIMS, draw, undefined);
+    for (let f = 0; f < 5; f++) {
+      first();
+      second();
+      host.endFrame();
+    }
+    const before = kinds(second()).length;
+    first();
+    host.endFrame();
+    for (let f = 0; f < 3; f++) {
+      pending = [[60, 10, 62, 20]];
+      first();
+      host.abandonFrame!();
+    }
+    const out = second();
+    host.endFrame();
+    expect(kinds(out).filter((kind) => kind === '"kind":"tile"')).toHaveLength(before - 2);
+  });
+
+  it('does not replay damage after the layer that used its feed is removed', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    let pending: [number, number, number, number][] = [];
+    const reachPx = vi.fn(() => 4);
+    const damage = { since: () => pending.splice(0), reachPx };
+    host.layerFrame('a', opts(damage), view, DIMS, draw, undefined);
+    host.endFrame();
     pending = [[10, 10, 20, 20]];
     host.layerFrame('a', opts(damage), view, DIMS, draw, undefined);
     host.abandonFrame!();
-    both();
-    expect(host.stats().liveDraws).toBe(2);
+    host.endFrame();
+
+    reachPx.mockClear();
+    host.layerFrame('new-layer', opts(damage), view, DIMS, draw, undefined);
+    host.endFrame();
+    expect(reachPx).not.toHaveBeenCalled();
   });
 
   it('is abandoned by drawLayers when its walk throws', () => {
@@ -447,4 +485,59 @@ describe('a frame whose build threw', () => {
     frame(tiled, host, view);
     expect(baker.baked).toBe(2);
   });
+});
+it('rereads a resubmitted budget', () => {
+  const budget = { tiles: 1 };
+  const baker = fakeBaker();
+  const host = createTileHost(baker, budget, () => 0);
+  budget.tiles = 0;
+  host.setBudget(budget);
+  frame(tiledLayer({ tilePx: 64 }, []), host, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+  expect(baker.baked).toBe(0);
+});
+
+it('keeps warm tiles when a frame with a different tile size is abandoned', () => {
+  const baker = fakeBaker();
+  const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const opts = { tilePx: 64, fadeMs: 0 };
+  const draw = () => [RECT];
+  host.layerFrame('a', opts, view, DIMS, draw, undefined);
+  host.endFrame();
+  host.layerFrame('a', { ...opts, tilePx: 128 }, view, DIMS, draw, undefined);
+  host.abandonFrame!();
+  const before = baker.baked;
+  host.layerFrame('a', opts, view, DIMS, draw, undefined);
+  host.endFrame();
+  expect(baker.baked).toBe(before);
+});
+
+it.each([
+  ['a backdrop composite', [{ kind: 'group', composite: 'copy', children: [RECT] }] satisfies DrawCommand[]],
+  ['seven scene clips', Array.from({ length: 7 }).reduce<DrawCommand[]>((children) =>
+    [{ kind: 'group', clip: pathFromD('M0 0H64V64H0Z'), children }], [RECT])],
+])('draws the whole live preview for %s', (_reason, preview) => {
+  const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const draw = (_view: View, dims: LayerDims) => dims.bake ? [RECT] : preview;
+  host.layerFrame('layer', { tilePx: 64 }, view, DIMS, draw, undefined);
+  host.endFrame();
+  const out = host.layerFrame('layer', { tilePx: 64, over: () => [[10, 10, 20, 20]] }, view, DIMS, draw, undefined);
+  host.endFrame();
+  expect(out).toEqual(preview);
+});
+
+it('refreshes warm tiles when the coordinate mode changes at the same view', () => {
+  const baker = fakeBaker();
+  const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const paint = (dims: LayerDims) => {
+    host.layerFrame('a', { tilePx: 64, fadeMs: 0 }, view, dims, () => [RECT], undefined);
+    host.endFrame();
+    return host.stats().baked;
+  };
+  expect(paint(DIMS)).toBeGreaterThan(0);
+  expect(paint(DIMS)).toBe(0);
+  paint({ ...DIMS, inPlane: true });
+  expect(paint({ ...DIMS, inPlane: true })).toBeGreaterThan(0);
 });

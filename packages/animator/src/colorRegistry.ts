@@ -116,6 +116,12 @@ export class ColorOverrideRegistry {
     return node !== undefined && (paints(node.fill) || paints(node.stroke));
   }
 
+  /** IDs currently painted by an override, including IDs outside the scene. */
+  *paintedIds(): IterableIterator<string> {
+    yield* this.map.keys();
+    for (const id of this.slots.keys()) if (!this.map.has(id) && this.has(id)) yield id;
+  }
+
   /**
    * The {@link Target} for `id`'s colors on `channel`: `length` numbers, flat RGBA per anchor.
    * Every caller for one node and channel gets the same one, so their animations add. The

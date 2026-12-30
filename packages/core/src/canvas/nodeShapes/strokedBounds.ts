@@ -1,8 +1,8 @@
 import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeAtScale, strokeInsets,
-  tessellateStroke, widthHasInk,
+  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeInsets,
+  strokePolylines, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
@@ -24,7 +24,7 @@ import { strokeOutsetPerAxis } from './nodePaint';
  * every direction; without, it is resolved at `scale`.
  */
 export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?: ScreenMap): Bounds | null {
-  const { sized, spaces } = screen ? onScreen(path, stroke, screen) : atScale(stroke, scale);
+  const { sized, spaces } = onScreen(path, stroke, screen ?? [scale, 0, 0, scale]);
   const width = resolveScreenLength(sized.width ?? 1, 1);
   if (!widthHasInk(width)) return null;
   const box = new Box();
@@ -82,10 +82,6 @@ function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined): {
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
 export type ScreenMap = readonly [number, number, number, number];
-
-function atScale(stroke: Stroke, scale: number): { sized: Stroke; spaces: StrokeSpaces } {
-  return { sized: strokeAtScale(stroke, scale), spaces: {} };
-}
 
 function screenMatrix([a, b, c, d]: ScreenMap): GlMat3 {
   return new Float32Array([a, b, 0, c, d, 0, 0, 0, 1]) as GlMat3;
@@ -164,6 +160,7 @@ export function poseOutlineDrawnBounds(
     ? strokedPoseBox(node, pose, stroke, ctx, pathAt)
     : outsetPoseBox(pose, stroke, ctx);
   if (stroke.cap !== 'square') return box;
+  if (reachesUnevenly(stroke) || outline === 'sharp') return box;
   if (outline === 'rect' && perpendicularStrokeAxes(stroke, ctx?.screen)) return box;
   return union(box, capReach(pathAt(pose), stroke, ctx));
 }
@@ -182,11 +179,33 @@ function perpendicularStrokeAxes(stroke: Stroke, screen: ScreenMap | undefined):
  */
 function capReach(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): Bounds {
   const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = stroke;
-  const r = strokeOutsetPerAxis(line, ctx);
+  const r = variableCapOutset(path, line, ctx) ?? strokeOutsetPerAxis(line, ctx);
   const b = boundsOfPath(path);
   const k = stroke.cap === 'square' ? Math.SQRT2 : 1;
   const x = r.x * k, y = r.y * k;
   return { x: b.x - x, y: b.y - y, width: b.width + 2 * x, height: b.height + 2 * y };
+}
+
+function variableCapOutset(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): { x: number; y: number } | null {
+  const screen = ctx?.screen;
+  if (!screen || typeof stroke.width !== 'object' || !stroke.vertexWidths?.length) return null;
+  const { sized, spaces } = onScreen(path, stroke, screen);
+  const ribbon = spaces.ribbon;
+  if (!ribbon) return null;
+  const { metric } = ribbon;
+  const width = resolveScreenLength(sized.width ?? 1, 1);
+  const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen).flatten, metric);
+  let reach = 0;
+  for (const line of polylines) {
+    if (!line.widths) reach = Math.max(reach, width / 2);
+    else {
+      for (let i = 0; i < line.widths.length; i++) {
+        reach = Math.max(reach, line.widths[i]! / 2 + Math.abs(line.offsets?.[i] ?? 0));
+      }
+    }
+  }
+  const radius = reach * (stroke.align === 'outer' ? 2 : 1);
+  return { x: radius * Math.hypot(metric.r, metric.q), y: radius * Math.hypot(metric.q, metric.p) };
 }
 
 function union(a: Bounds, b: Bounds): Bounds {
@@ -195,11 +214,11 @@ function union(a: Bounds, b: Bounds): Bounds {
 }
 
 /** Whether `stroke`'s reach past a smooth closed outline is uneven: a marker head, a width that varies along it
- *  or, from a nib, with its direction, or a square cap on an end a dash or a trim opens, whose corners stand off a curve. */
+ *  or, from a nib, with its direction, a dash, or a square cap on an end a trim opens. */
 function reachesUnevenly(stroke: Stroke): boolean {
   if (stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined) return true;
   if (stroke.nib !== undefined || (stroke.vertexWidths?.length ?? 0) > 0) return true;
-  return stroke.cap === 'square' && ((stroke.dash?.length ?? 0) > 0 || stroke.trim !== undefined);
+  return (stroke.dash?.length ?? 0) > 0 || (stroke.cap === 'square' && stroke.trim !== undefined);
 }
 
 /** The pose box grown by a uniform stroke outset: exact for a rect or an

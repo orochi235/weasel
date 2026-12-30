@@ -1,7 +1,10 @@
 import { useId } from 'react';
+import { lerp } from '@weasel-js/geom';
 import type { BaseSampler, EffectModule } from '../bases/types';
 import { finiteParams } from '../shapes/params';
 import type { BadgeCorner } from '../types';
+import { OUTLINE_SAMPLES } from '../composeOutline';
+import { BREAK_SIDE, stationsOf } from '../outlineStations';
 import { lightCorner } from './lightCorner';
 
 /** What an effect of type `rivets` takes as `params`. */
@@ -16,33 +19,49 @@ export interface BadgeRivetsEffectParams {
 
 const DEFAULTS: Required<BadgeRivetsEffectParams> = { radius: 2.4, inset: 7, lightFrom: 'tl' };
 
-const SAMPLES = 240;
-
 /**
  * Where the line in from box corner `(cx, cy)` along `(ux, uy)` (each ±1) first meets the outline, as
  * the distance along each axis, all in CSS px: 0 when the corner is inside the body, `null` if it never does.
  */
 function cornerEntry(sampler: BaseSampler, boxW: number, boxH: number, cx: number, cy: number, ux: number, uy: number): number | null {
-  const pts = Array.from({ length: SAMPLES }, (_, i) => {
-    const p = sampler.perimeterAt((i / SAMPLES) * sampler.totalCss);
-    return { x: (p.x * boxW) / 100, y: (p.y * boxH) / 100 };
+  const pts = stationsOf(sampler, OUTLINE_SAMPLES).map((s) => {
+    const p = sampler.perimeterAt(s);
+    const x = (p.x * boxW) / 100 - cx;
+    const y = (p.y * boxH) / 100 - cy;
+    return { side: ux * y - uy * x, along: (ux * x + uy * y) / 2 };
   });
+  const offLine = (side: number) => Math.abs(side) > 3 * BREAK_SIDE;
+  const first = pts.findIndex((p) => offLine(p.side));
+  if (first < 0) return null;
   let best: number | null = null;
   let behind = 0;
-  for (let i = 0; i < SAMPLES; i++) {
-    const a = pts[i], b = pts[(i + 1) % SAMPLES];
-    const ex = b.x - a.x, ey = b.y - a.y;
-    const den = ux * ey - uy * ex;
-    if (den === 0) continue;
-    const ax = a.x - cx, ay = a.y - cy;
-    const mu = (ax * uy - ay * ux) / den;
-    if (mu < 0 || mu >= 1) continue;
-    const lambda = (ax * ey - ay * ex) / den;
-    if (lambda < 0) behind++;
-    else if (best === null || lambda < best) best = lambda;
+  let last = pts[first];
+  let onLine: { min: number; max: number } | undefined;
+  for (let i = 1; i <= pts.length; i++) {
+    const point = pts[(first + i) % pts.length];
+    if (!offLine(point.side)) {
+      onLine = onLine === undefined ? { min: point.along, max: point.along } : {
+        min: Math.min(onLine.min, point.along),
+        max: Math.max(onLine.max, point.along),
+      };
+      continue;
+    }
+    if (Math.sign(last.side) !== Math.sign(point.side)) {
+      const t = last.side / (last.side - point.side);
+      const crossing = onLine === undefined ? lerp(last.along, point.along, t)
+        : last.side > 0 ? onLine.max : onLine.min;
+      if (crossing < -3 * BREAK_SIDE) behind++;
+      else if (best === null || crossing < best) best = Math.max(0, crossing);
+    }
+    last = point;
+    onLine = undefined;
   }
   // An odd count of crossings behind the corner puts the corner inside the body, where the line enters at once.
   return behind % 2 === 1 ? 0 : best;
+}
+
+function ellipsePath(cx: number, cy: number, rx: number, ry: number): string {
+  return `M ${cx} ${cy - ry} a ${rx} ${ry} 0 1 1 0 ${2 * ry} a ${rx} ${ry} 0 1 1 0 ${-2 * ry} Z`;
 }
 
 const Rivets: EffectModule<BadgeRivetsEffectParams> = {
@@ -71,14 +90,12 @@ const Rivets: EffectModule<BadgeRivetsEffectParams> = {
             <path d={sampler.bodyPath} />
           </clipPath>
         </defs>
-        <g clipPath={`url(#${clipId})`}>
-          {positions.map(([cx, cy], i) => (
-            <g key={i}>
-              <ellipse className="badge-bevel-dark"        cx={cx} cy={cy} rx={rx} ry={ry} />
-              <ellipse className="badge-bevel-medium-dark" cx={cx - litDx * 0.6 * sx} cy={cy - litDy * 0.6 * sy} rx={rx * 0.75} ry={ry * 0.75} />
-              <ellipse className="badge-bevel-light"       cx={cx + litDx * sx} cy={cy + litDy * sy} rx={rx * 0.45} ry={ry * 0.45} />
-            </g>
-          ))}
+        <g clipPath={`url(#${clipId})`} fillRule="nonzero">
+          {positions.length > 0 && <>
+            <path className="badge-bevel-dark" d={positions.map(([cx, cy]) => ellipsePath(cx, cy, rx, ry)).join(' ')} />
+            <path className="badge-bevel-medium-dark" d={positions.map(([cx, cy]) => ellipsePath(cx - litDx * 0.6 * sx, cy - litDy * 0.6 * sy, rx * 0.75, ry * 0.75)).join(' ')} />
+            <path className="badge-bevel-light" d={positions.map(([cx, cy]) => ellipsePath(cx + litDx * sx, cy + litDy * sy, rx * 0.45, ry * 0.45)).join(' ')} />
+          </>}
         </g>
       </>
     );

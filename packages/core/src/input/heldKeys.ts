@@ -2,19 +2,22 @@ import { foldKey } from '@weasel-js/gestures';
 import { isOneChar } from '@weasel-js/registry';
 import type { ModifierState } from '@weasel-js/routing';
 
-const MODIFIER_CODES: Record<keyof ModifierState, readonly string[]> = {
-  shift: ['ShiftLeft', 'ShiftRight'],
-  ctrl: ['ControlLeft', 'ControlRight'],
-  alt: ['AltLeft', 'AltRight'],
-  meta: ['MetaLeft', 'MetaRight'],
-};
-const MODIFIER_SET = new Set(Object.values(MODIFIER_CODES).flat());
+const MODIFIERS = [
+  ['shift', 'Shift'], ['ctrl', 'Control'], ['alt', 'Alt'], ['meta', 'Meta'],
+] as const;
 
-/** Whether `e` is a chord: Ctrl, Alt or Meta held, other than by the key itself going down. */
-export const isChord = (e: KeyboardEvent): boolean =>
-  (e.ctrlKey && !MODIFIER_CODES.ctrl.includes(e.code))
-  || (e.altKey && !MODIFIER_CODES.alt.includes(e.code))
-  || (e.metaKey && !MODIFIER_CODES.meta.includes(e.code));
+function modifierOf(id: string): keyof ModifierState | undefined {
+  for (const [flag, key] of MODIFIERS) {
+    if (id === ` ${key}` || id === `${key}Left` || id === `${key}Right`) return flag;
+  }
+  return undefined;
+}
+
+/** Whether Ctrl, Alt, or Meta is held by another key. */
+export function isChord(e: KeyboardEvent): boolean {
+  const own = modifierOf(idOf(e));
+  return (e.ctrlKey && own !== 'ctrl') || (e.altKey && own !== 'alt') || (e.metaKey && own !== 'meta');
+}
 
 const sameModifiers = (a: ModifierState, b: ModifierState): boolean =>
   a.shift === b.shift && a.ctrl === b.ctrl && a.alt === b.alt && a.meta === b.meta;
@@ -24,6 +27,23 @@ const fold = (key: string): string => (isOneChar(key) ? foldKey(key) : key);
 export const idOf = (e: KeyboardEvent): string => e.code || ` ${fold(e.key)}`;
 
 const meaningful = (keyCode: number): boolean => keyCode !== 0 && keyCode !== 229;
+
+export function matchingPresses(
+  e: KeyboardEvent,
+  has: (id: string) => boolean,
+  codeless: ReadonlyMap<string, number>,
+  release: boolean,
+): readonly string[] {
+  const id = idOf(e);
+  if (e.code || has(id)) return has(id) ? [id] : [];
+  if (meaningful(e.keyCode)) {
+    const matches = [...codeless].filter(([, code]) => code === e.keyCode).map(([key]) => key);
+    if (matches.length || !release) return matches;
+  }
+  return [...codeless.keys()];
+}
+
+export const ambiguousRepeat = (e: KeyboardEvent): boolean => !e.code && !meaningful(e.keyCode);
 const list = (v: string | readonly string[]): readonly string[] => (typeof v === 'string' ? [v] : v);
 
 /** What a key poll holds: the keys down, the presses not yet taken, and the modifiers. */
@@ -36,6 +56,7 @@ export function createHeldKeys() {
   const down = new Map<string, string>();
   const codeSet = new Set<string>();
   const presses = new Set<string>();
+  const applied = new WeakSet<KeyboardEvent>();
   const mods: ModifierState = { shift: false, ctrl: false, alt: false, meta: false };
   let held: ModifierState = { ...mods };
 
@@ -48,29 +69,22 @@ export function createHeldKeys() {
     return down.delete(code);
   };
 
-  /** Release the code-less press a keyup matching no key value belongs to, or all of them if `keyCode` cannot say. */
-  const removeCodeless = (keyCode: number): boolean => {
-    const loose = [...down.keys()].filter((id) => id.startsWith(' '));
-    const same = loose.filter((id) => keyCodes.get(id) === keyCode);
-    let changed = false;
-    for (const id of same.length > 0 ? same : loose) changed = remove(id) || changed;
-    return changed;
-  };
-
   // A modifier's keyup can land in another window (alt-tab, cmd-tab), so trust
   // the flags every event carries over the keys we saw go down.
   const reconcile = (e: KeyboardEvent, apple: boolean, raise: boolean): boolean => {
     let changed = false;
     const flags: ModifierState = { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey };
     const metaUp = mods.meta && !flags.meta;
-    for (const m of Object.keys(MODIFIER_CODES) as Array<keyof ModifierState>) {
+    for (const [m, key] of MODIFIERS) {
       if (mods[m] !== flags[m] && (raise || mods[m])) {
         mods[m] = flags[m];
         changed = true;
       }
-      if (!flags[m]) for (const code of MODIFIER_CODES[m]) changed = remove(code) || changed;
+      if (!flags[m]) {
+        for (const id of [` ${key}`, `${key}Left`, `${key}Right`]) changed = remove(id) || changed;
+      }
     }
-    if (metaUp && apple) for (const id of [...down.keys()]) if (!MODIFIER_SET.has(id)) changed = remove(id) || changed;
+    if (metaUp && apple) for (const id of [...down.keys()]) if (!modifierOf(id)) changed = remove(id) || changed;
     return changed;
   };
 
@@ -93,11 +107,18 @@ export function createHeldKeys() {
     },
     press(e: KeyboardEvent, apple: boolean, raise: boolean): boolean {
       let changed = reconcile(e, apple, raise);
+      if (applied.has(e)) return changed;
+      applied.add(e);
       const id = idOf(e);
+      if (e.repeat && !down.has(id)) {
+        const matches = matchingPresses(e, (key) => down.has(key), keyCodes, false);
+        if (matches.length && !ambiguousRepeat(e)) return changed;
+        for (const key of matches) changed = remove(key) || changed;
+      }
       if (!down.has(id)) {
         down.set(id, fold(e.key));
         if (e.code) codeSet.add(e.code);
-        else if (meaningful(e.keyCode)) keyCodes.set(id, e.keyCode);
+        else keyCodes.set(id, e.keyCode);
         changed = true;
       }
       if (e.code && !e.repeat && !presses.has(e.code)) {
@@ -107,9 +128,12 @@ export function createHeldKeys() {
       return changed;
     },
     lift(e: KeyboardEvent, apple: boolean, raise: boolean): boolean {
-      const changed = reconcile(e, apple, raise);
-      const id = idOf(e);
-      return (e.code || down.has(id) ? remove(id) : removeCodeless(e.keyCode)) || changed;
+      if (applied.has(e)) return reconcile(e, apple, raise);
+      applied.add(e);
+      const matches = matchingPresses(e, (key) => down.has(key), keyCodes, true);
+      let changed = reconcile(e, apple, raise);
+      for (const id of matches) changed = remove(id) || changed;
+      return changed;
     },
     clear(): boolean {
       const changed = down.size > 0 || presses.size > 0 || mods.shift || mods.ctrl || mods.alt || mods.meta;

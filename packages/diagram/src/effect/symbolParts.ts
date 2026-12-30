@@ -6,11 +6,18 @@ import type { PortAnchor, PortSpec } from '../types';
 import { splitProblem } from './check';
 import { isControl, stageStyle } from './draw';
 import type { EffectPipeline, EffectPort, EffectStage } from './types';
+import { getOwn } from '@weasel-js/registry';
 import { lerp } from '@weasel-js/geom';
 import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';
 
 /** What a branch symbol draws: a data node without its id or style, which the look adds. */
 export type BranchNode = Pick<DataNode, 'outline' | 'lines' | 'rows' | 'ports' | 'marks' | 'width' | 'height' | 'padding'>;
+const EDITOR_PORTS = Symbol('editor ports');
+
+export const withEditorPorts = <T extends object>(options: T) => ({ ...options, [EDITOR_PORTS]: true as const });
+export const hasEditorPorts = (options: object | undefined): boolean =>
+  getOwn(options as Readonly<Record<PropertyKey, unknown>> | undefined, EDITOR_PORTS) === true;
+
 /** How a look wants a branch symbol drawn. */
 export interface BranchOptions {
   /** Which way the signal runs through the symbol: in on the left and out on
@@ -173,7 +180,7 @@ const spanOf = (y: number, extent: number, [self, shift]: CutPlace): readonly [n
   [y + shift - self * extent, y + shift + (1 - self) * extent];
 
 /** The first placement of each label, centered tried first, whose spans clear every inlet and one another. */
-function placeCuts(ys: readonly number[], extents: readonly number[], inlets: readonly number[]): CutPlace[] | null {
+function placeCuts(ys: readonly number[], extents: readonly number[], inlets: readonly number[], choices: readonly CutPlace[]): CutPlace[] | null {
   const chosen: CutPlace[] = [];
   const spans: (readonly [number, number])[] = [];
   const fits = (span: readonly [number, number]) =>
@@ -181,7 +188,7 @@ function placeCuts(ys: readonly number[], extents: readonly number[], inlets: re
     && spans.every(([lo, hi]) => span[1] + CUT_SPACE <= lo || span[0] >= hi + CUT_SPACE);
   const search = (k: number): boolean => {
     if (k === ys.length) return true;
-    for (const place of CUT_PLACES) {
+    for (const place of choices) {
       const span = spanOf(ys[k]!, extents[k]!, place);
       if (!fits(span)) continue;
       chosen.push(place);
@@ -194,6 +201,37 @@ function placeCuts(ys: readonly number[], extents: readonly number[], inlets: re
   };
   return search(0) ? chosen : null;
 }
+
+/** The extent and label positions that leave the cut axis clear. */
+export function fitCutLabels(
+  fractions: readonly number[], extents: readonly number[], inlets: readonly number[], least: number,
+  choices: readonly CutPlace[] = CUT_PLACES,
+): { length: number; places: CutPlace[] } {
+  const atLength = (length: number) => placeCuts(fractions.map((f) => f * length), extents, inlets.map((f) => f * length), choices);
+  let length = least;
+  let previous = length;
+  let places = atLength(length);
+  while (places === null) {
+    previous = length;
+    length = Math.ceil(length * CUT_GROWTH);
+    places = atLength(length);
+  }
+  // Centered labels with no inlets only gain clearance as their cuts move apart.
+  if (choices === centeredCut && inlets.length === 0) {
+    while (length - previous > 1) {
+      const mid = Math.floor((previous + length) / 2);
+      const fit = atLength(mid);
+      if (fit === null) previous = mid;
+      else {
+        length = mid;
+        places = fit;
+      }
+    }
+  }
+  return { length, places };
+}
+
+export const centeredCut = [[0.5, 0]] as const;
 
 /**
  * A banded symbol's cut values, at its signal edge beside each cut, and the length along the cut axis that leaves
@@ -211,12 +249,7 @@ export function bandLayout(
   const extents = texts.map((t) => (turned ? estimatedWidth(t, undefined) : estimatedLineHeight(undefined)));
   const fractions = ports.filter((p) => p.at.u === 0).map((p) => p.at.v);
   const vs = cuts.map((_, k) => 1 - (k + 1) / n);
-  let length = least;
-  let places = placeCuts(vs.map((v) => v * length), extents, fractions.map((f) => f * length));
-  while (places === null) {
-    length = Math.ceil(length * CUT_GROWTH);
-    places = placeCuts(vs.map((v) => v * length), extents, fractions.map((f) => f * length));
-  }
+  const { length, places } = fitCutLabels(vs, extents, fractions, least);
   const labels = texts.map((text, k): DataMark => {
     const [self, shift] = places[k]!;
     return { text, at: { u: 0, v: vs[k]! }, self: { u: 1, v: self }, offset: { x: -10, y: shift } };

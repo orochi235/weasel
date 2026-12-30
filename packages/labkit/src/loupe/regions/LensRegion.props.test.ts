@@ -15,4 +15,12 @@ describe('LensRegionProps', () => {
     expectTypeOf({ mode: 'pixel' as const }).toExtend<LensRegionProps>();
     expectTypeOf({ render, sceneView: scene }).not.toExtend<LensRegionProps>();
   });
+
+  it('takes mode only for the implicit stack source', () => {
+    const mode = 'pixel' as const;
+    expectTypeOf({ source: canvas }).toExtend<LensRegionProps>();
+    expectTypeOf({ render, mode }).not.toExtend<LensRegionProps>();
+    expectTypeOf({ sceneView: scene, mode }).not.toExtend<LensRegionProps>();
+    expectTypeOf({ source: canvas, mode }).not.toExtend<LensRegionProps>();
+  });
 });

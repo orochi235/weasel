@@ -85,7 +85,7 @@ describe('a lab loupe’s sources', () => {
       .mockReturnValue({ update: () => {}, detach: () => {} });
     const slot = document.createElement('div');
     live.attach(slot, request);
-    expect(attach).toHaveBeenCalledWith(slot, request);
+    expect(attach).toHaveBeenCalledWith(slot, { ...request, doc: document });
     expect(clone.slots).toHaveLength(0);
     expect(live.label(request)).toBe(declared.label(request));
   });

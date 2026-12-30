@@ -11,16 +11,14 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
 import type { SceneEditPass } from './editPass';
 import { isNodeLocked, type GatedLayer, type GatedNode } from './nodeGates';
-import type { AddNodeSpec, NodeId, RectPose, Scene } from './types';
+import type { ConstructionSpec } from './treeEdits';
+import type { NodeId, RectPose, Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
 
 /** The `scene.doc` key holding the document's {@link OutputGrid}. Absent,
  *  nothing quantizes. Setting it is an undoable edit, and the stored values
  *  re-snap inside it. */
 export const OUTPUT_GRID_KEY = 'kit:outputGrid';
-
-/** Where {@link quantizePass} runs: after every other pass, on what they wrote. */
-export const QUANTIZE_PASS_ORDER = Number.POSITIVE_INFINITY;
 
 type Quantized<TData, TPose> = { data: TData; pose: TPose };
 type SceneLike<TData, TPose> = Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>;
@@ -44,6 +42,16 @@ function storedOf<TData, TPose>(
   return next;
 }
 
+function storedForWrite<TData, TPose>(
+  rule: QuantizeRule<TData, TPose>,
+  node: Quantized<TData, TPose>,
+  grid: OutputGrid,
+  locked: boolean,
+  anchor?: ResizeAnchor,
+): Quantized<TData, TPose> | null {
+  return locked ? null : storedOf(rule, node, grid, anchor);
+}
+
 function applied<TData, TPose>(
   rule: QuantizeRule<TData, TPose>,
   node: Quantized<TData, TPose>,
@@ -53,7 +61,7 @@ function applied<TData, TPose>(
   const r = rule.stored?.(node, grid, anchor);
   if (!r) return null;
   const pose = r.pose !== undefined && !deepEqual(r.pose, node.pose) ? r.pose : node.pose;
-  const data = r.data !== undefined && !deepEqual(r.data, node.data) ? r.data : node.data;
+  const data = Object.hasOwn(r, 'data') && !deepEqual(r.data, node.data) ? r.data as TData : node.data;
   return pose === node.pose && data === node.data ? null : { pose, data };
 }
 
@@ -73,8 +81,8 @@ export function quantizePass<TData, TPose>(
     const ops: Op[] = [];
     for (const id of ids) {
       const node = scene.get(id);
-      if (!node || scene.isLocked(id)) continue;
-      const next = storedOf(rule, node, grid, summary.poseAnchors.get(id));
+      if (!node) continue;
+      const next = storedForWrite(rule, node, grid, scene.isLocked(id), summary.poseAnchors.get(id));
       if (!next) continue;
       if (next.pose !== node.pose) ops.push(createSetPoseOp({ id, from: node.pose, to: next.pose, coalesceKey: `quantize:${id}` }));
       if (next.data !== node.data) ops.push(createSetDataOp({ id, from: node.data, to: next.data }));
@@ -83,51 +91,53 @@ export function quantizePass<TData, TPose>(
   };
 }
 
-/** Install {@link quantizePass} on `scene` when it has a rule, and answer the
- *  nodes it is built with, `initial`, on the grid its document values `doc` hold. */
-export function installQuantize<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
-  rule: QuantizeRule<TData, TPose> | undefined,
-  initial: readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined,
-  doc: Readonly<Record<string, unknown>> | undefined,
-): readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined {
-  if (rule) scene.addEditPass(quantizePass(scene, rule), { order: QUANTIZE_PASS_ORDER });
-  return quantizedSpecs(initial, rule, doc, scene.layers);
-}
-
 /** `specs` with `stored` run over each, for a document being constructed or
  *  loaded with the document values `doc` on `layers`. A spec locked as
  *  `Scene.isLocked` reads it (by its own flag, an ancestor's, or its layer's)
  *  keeps what it holds, as the edit pass leaves a locked node. */
-export function quantizedSpecs<T extends readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined, TData, TLayer extends string, TPose>(
-  specs: T,
+export function quantizedSpecs<TData, TLayer extends string, TPose>(
+  specs: readonly ConstructionSpec<TData, TLayer, TPose>[],
   rule: QuantizeRule<TData, TPose> | undefined,
   doc: Readonly<Record<string, unknown>> | undefined,
   layers: readonly GatedLayer[],
-): T {
+): readonly ConstructionSpec<TData, TLayer, TPose>[] {
   const grid = doc?.[OUTPUT_GRID_KEY] as OutputGrid | undefined;
-  if (!specs || !rule?.stored || !grid) return specs;
-  // An id-less spec is no one's parent, so a key no id can be stands for it.
-  const keys = specs.map((spec, i) => spec.id ?? `\u0000${i}`);
-  const byKey = new Map<string, GatedNode>(keys.map((key, i) => [key, specs[i] as GatedNode]));
-  const source = { layers, get: (id: NodeId) => byKey.get(id) };
-  return specs.map((spec, i) => {
-    if (isNodeLocked(source, keys[i] as NodeId)) return spec;
+  if (!rule?.stored || !grid) return specs;
+  const byId = new Map<NodeId, GatedNode>(specs.map((spec) => [spec.id, spec]));
+  const source = { layers, get: (id: NodeId) => byId.get(id) };
+  return specs.map((spec) => {
+    if (isNodeLocked(source, spec.id)) return spec;
     const next = storedOf(rule, spec, grid);
     return next ? { ...spec, pose: next.pose, data: next.data } : spec;
-  }) as unknown as T;
+  });
+}
+
+/** What a live preview reads of its scene to show what a commit would store: a scene, or a host's part of one. */
+export interface QuantizePreviewScene<TPose> extends Partial<Pick<Scene<unknown, string, TPose>, 'doc' | 'quantize' | 'isLocked'>> {
+  get(id: NodeId): { data?: unknown; pose: TPose } | undefined;
+}
+
+/** The changes the stored rule will make to a held node's proposed pose and data. */
+export function quantizedHeldPreview<TPose>(
+  scene: QuantizePreviewScene<TPose>,
+  id: NodeId,
+  pose: TPose,
+  anchor?: ResizeAnchor,
+): Quantized<unknown, TPose> | null {
+  const rule = scene.quantize;
+  const grid = rule?.stored && scene.doc ? outputGridOf({ doc: scene.doc }) : undefined;
+  if (!rule || !grid) return null;
+  const node = scene.get(id);
+  return node ? storedForWrite(rule, { data: node.data, pose }, grid, scene.isLocked?.(id) ?? false, anchor) : null;
 }
 
 /** `pose`, a live preview of node `id`, as `stored` would commit it, so the
  *  release lands where the preview showed. `anchor` is the side a resize holds. */
 export function quantizedPreview<TPose>(
-  scene: Pick<Scene<unknown, string, TPose>, 'doc' | 'quantize' | 'get'>,
-  id: NodeId,
-  pose: TPose,
-  anchor?: ResizeAnchor,
+  scene: QuantizePreviewScene<TPose>, id: NodeId, pose: TPose, anchor?: ResizeAnchor,
 ): TPose {
-  const node = scene.quantize?.stored ? scene.get(id) : undefined;
-  return node ? quantizedNodePose(scene, { data: node.data, pose }, anchor) : pose;
+  const next = quantizedHeldPreview(scene, id, pose, anchor);
+  return next ? next.pose : pose;
 }
 
 /** `node`'s pose as `stored` would commit it, for a node the scene does not
@@ -137,24 +147,29 @@ export function quantizedNodePose<TData, TPose>(
   node: { data: TData; pose: TPose },
   anchor?: ResizeAnchor,
 ): TPose {
-  const rule = scene.quantize;
-  const grid = rule?.stored ? outputGridOf(scene) : undefined;
-  if (!rule || !grid) return node.pose;
-  return storedOf(rule, node, grid, anchor)?.pose ?? node.pose;
+  return quantizedShape(scene, node, anchor).pose;
 }
 
-/** `node`, a stored pose and data of node `id` the scene does not hold yet,
- *  as its quantize rule would commit them: a live preview's, or a batch's
- *  that `writtenBy` reads. `anchor` is the side a resize holds. */
+/** `node` as its quantize rule would commit it. `anchor` is the side a resize holds. */
 export function quantizedShape<TData, TPose>(
   scene: Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>,
   node: { data: TData; pose: TPose },
   anchor?: ResizeAnchor,
 ): { data: TData; pose: TPose } {
+  return quantizedWritableShape(scene, node, false, anchor);
+}
+
+/** The stored values of a speculative write, with the lock read in its staged tree. */
+export function quantizedWritableShape<TData, TPose>(
+  scene: Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>,
+  node: Quantized<TData, TPose>,
+  locked: boolean,
+  anchor?: ResizeAnchor,
+): Quantized<TData, TPose> {
   const rule = scene.quantize;
   const grid = rule?.stored ? outputGridOf(scene) : undefined;
   if (!rule || !grid) return node;
-  return storedOf(rule, node, grid, anchor) ?? node;
+  return storedForWrite(rule, node, grid, locked, anchor) ?? node;
 }
 
 /** Where the scene walk draws a node: `drawn`'s pose for its world pose, when
@@ -162,11 +177,11 @@ export function quantizedShape<TData, TPose>(
 export function drawnPoseOf<TData, TPose>(
   scene: SceneLike<TData, TPose>,
 ): ((node: { data: TData }, pose: TPose) => TPose) | undefined {
-  const drawn = scene.quantize?.drawn;
-  if (!drawn) return undefined;
+  const rule = scene.quantize;
+  if (!rule?.drawn) return undefined;
   return (node, pose) => {
     const grid = outputGridOf(scene);
-    return grid ? drawn({ data: node.data, pose }, grid) : pose;
+    return grid ? rule.drawn?.({ data: node.data, pose }, grid) ?? pose : pose;
   };
 }
 

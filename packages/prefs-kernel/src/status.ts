@@ -183,7 +183,7 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
       // An item is drawn with its entry, so its own `showIf` is not asked.
       const at = under(path, PREF_ENTRY);
       // Only a map can tell where a key a switch's path names ends.
-      const by = node.kind === 'map' ? prefSettledThrough(owner, node, path) : owner;
+      const by = node.kind === 'map' ? prefSettledThrough(owner, node, path, holds) : owner;
       // An entry sits in the leaf as a field does, so a switch read inside it spares only the way there.
       const sits = prefStatusIn(by, at, inItem);
       const entry = inside(item, at, prefStatusUnder(sits, { enableIf: item.enableIf }, inItem), inItem, sits, at, true, prefSwitchOf(by, at));

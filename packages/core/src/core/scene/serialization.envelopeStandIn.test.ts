@@ -60,3 +60,25 @@ describe('a load that skips an envelope\'s derivePose', () => {
     warn.mockRestore();
   });
 });
+
+it('can save an envelope restored from history without a registered derivePose', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const options = { systemLayers: [{ id: 'main' as const }], composition: RECT_POSE_COMPOSITION };
+    const scene = createScene<object, 'main', RectPose>(options);
+    scene.add({ id: G, kind: 'group', layer: 'main', pose: box(100), data: {}, dependsOn: 'children', derivePose: union });
+    scene.add({ id: C, kind: 'mark', layer: 'main', pose: box(20), data: {}, parent: G });
+    scene.history.clear();
+    scene.remove(G);
+    const restored = loadScene(scene.toJSON(), { composition: RECT_POSE_COMPOSITION });
+    restored.restoreHistory(JSON.parse(JSON.stringify(scene.serializeHistory())));
+    expect(restored.undo()).toBe(true);
+    expect(isEnvelope(restored.get(G)!)).toBe(true);
+    expect(worldX(restored as never, C)).toBe(20);
+    const savedAgain = loadScene(restored.toJSON(), { composition: RECT_POSE_COMPOSITION, unknownKeys: 'throw' });
+    expect(isEnvelope(savedAgain.get(G)!)).toBe(true);
+    expect(worldX(savedAgain as never, C)).toBe(20);
+  } finally {
+    warn.mockRestore();
+  }
+});

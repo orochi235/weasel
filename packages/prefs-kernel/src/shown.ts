@@ -6,9 +6,11 @@ import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, type PrefHeld } from './holding';
 import { isPlainObject } from '@weasel-js/registry';
+import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefKindOf } from './kinds';
 import { prefObjectField, prefObjectOf } from './object';
-import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject } from './schema';
+import { prefStringHeld } from './repair';
+import type { PrefBoolean, PrefEnum, PrefLeaf, PrefNumber, PrefObject, PrefString } from './schema';
 
 type Siblings = Record<string, unknown> | undefined;
 
@@ -26,6 +28,8 @@ export function prefDecodedValue(leaf: PrefLeaf, stored: unknown, siblings?: Rec
 
 /** What a condition compares for `stored`: the `scalar` of a registered kind that has one, else what the control shows. */
 function comparedValue(leaf: PrefLeaf, stored: unknown, siblings?: Record<string, unknown>): unknown {
+  if (prefIsClearable(leaf) && prefValueAbsent(leaf, stored)) return undefined;
+  if (leaf.kind === 'string' && typeof stored === 'string') return prefStringHeld(leaf as PrefString, stored);
   if (stored !== undefined && stored !== null) {
     const scalar = prefKindOf(leaf.kind)?.scalar;
     if (scalar) return scalar(stored, leaf);
@@ -62,10 +66,16 @@ export function shownReaderOver(
     const context: PrefConditionReader = from !== 'item' && holder === over && readOver ? (at) => readOver(at) : read;
     /** What describes the value at `at` as things are held: its variants and its entries all there. */
     const activeAt = (at: string): PrefHeld | undefined => {
-      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at) : prefLeavesHolding(holder, at);
+      const holding = {
+        hasEntry: (collection: string, key: string) => holdsKey(context(collection, from), key),
+        readsObject: (path: string, leaf: PrefObject) => {
+          const value = context(path, from);
+          return prefValueAbsent(leaf, value) || prefObjectOf(leaf, value) !== undefined;
+        },
+      };
+      const found = from === 'item' ? item && prefLeavesHoldingIn(item, at, holding) : prefLeavesHolding(holder, at, holding);
       if (!Array.isArray(found)) return undefined;
-      return found.find(({ variants = [], entries = [] }) =>
-        variants.every((v) => prefVariantField(context(v.at, from), v.tag) === v.key) && entries.every((e) => holdsKey(context(e.at, from), e.key)));
+      return found.find(({ variants = [] }) => variants.every((v) => prefVariantField(context(v.at, from), v.tag) === v.key));
     };
     const held = activeAt(path);
     if (held === undefined) return stored;

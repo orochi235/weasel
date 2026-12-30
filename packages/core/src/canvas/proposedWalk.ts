@@ -6,6 +6,7 @@
 import { proposedTree, type ProposedTree } from 'core/scene/proposedNodes';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { HierarchicalAdapter, SubtreeCullFor } from './buildSceneTree';
+import { drawnScenePoseOf } from './drawnScenePose';
 import { crossesPlanes, layerPlanes } from './reach/planeCrossings';
 
 /** What a walk over a scene takes proposed nodes through. */
@@ -24,21 +25,24 @@ export interface ProposedWalk<TNode, TPose> {
 
 /** What `scene` proposes now, for a walk over it; null with nothing proposed, which is nearly always. */
 export function proposedWalkOf<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
+  scene: Scene<TData, TLayer, TPose>, toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): ProposedWalk<Node<TData, TLayer, TPose>, TPose> | null {
   const proposed = scene.overrides.proposed();
   const tree = proposed.length === 0 ? null : proposedTree(scene, proposed);
-  return tree === null ? null : { ...walkOver(tree), crossesPlanes: (layer) => proposesCrossing(scene, tree, layer) };
+  return tree === null ? null : { ...walkOver(tree), crossesPlanes: (layer) => proposesCrossing(scene, tree, layer, toPose) };
 }
 
 function proposesCrossing<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, tree: ProposedTree<Node<TData, TLayer, TPose>>, layer: string,
+  toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): boolean {
   const planes = layerPlanes(scene.layers);
   if (planes === null) return false;
-  const nodeAt = (id: string) => (tree.get(id) ?? scene.get(id as NodeId)) as Node<unknown, string, unknown> | undefined;
+  const lookup = (id: string) => tree.get(id) ?? scene.get(id as NodeId);
+  const nodeAt = lookup as (id: string) => Node<unknown, string, unknown> | undefined;
+  const drawn = drawnScenePoseOf(scene, toPose, lookup) as (node: Node<unknown, string, unknown>) => unknown;
   for (const node of tree.nodes()) {
-    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt)) return true;
+    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt, drawn)) return true;
   }
   return false;
 }

@@ -334,6 +334,19 @@ describe('a deep link’s knobs reach the story’s initializer', () => {
     await shows('taps:4');
   });
 
+  it('seeds a story from the destination knobs when Back replays its swap', async () => {
+    history.replaceState(null, '', '/#/x--a?label=taps');
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={counterImporters()} storage={createMemoryAdapter()} />);
+    await shows('taps:4');
+    fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+    const folder = screen.getByRole('treeitem', { name: /^X/ });
+    if (folder.getAttribute('aria-expanded') !== 'true') fireEvent.click(within(folder).getByText('X'));
+    fireEvent.click(within(screen.getByRole('treeitem', { name: 'B' })).getByText('B'));
+    await shows('B');
+    act(() => history.back());
+    await shows('taps:4');
+  });
+
   it('holds a framed story’s init until the linked knobs are in its config', async () => {
     history.replaceState(null, '', '/#/x--a?label=taps');
     const { container } = renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.core.scene.serialization` (13 files, 12
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.21. `skulkr scour report core.core.scene.serialization` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D43 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr ledger report core.core.scene.serialization` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -38,6 +38,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  21 | codex  |        5 |   1 |       32 |  13 |   6 |       45.4 |   13.4 |    17.8% | $0.43 |    $0.48 |     2.0 |
 |  22 | codex  |        5 |   0 |       32 |  12 |   5 |       45.7 |   13.7 |    15.4% | $0.47 |    $0.50 |     2.2 |
 |  23 | codex  |        9 |   7 |       39 |  19 |   5 |       73.5 |   34.5 |    22.4% | $0.68 |    $0.42 |     3.1 |
+|  24 | codex  |        3 |   3 |       42 |  22 |   5 |       88.4 |   46.4 |    25.1% | $0.83 |    $0.41 |     4.1 |
+|  25 | codex  |        6 |   4 |       46 |  24 |   7 |       85.5 |   39.5 |    25.5% | $0.82 |    $0.40 |     4.9 |
+|  26 | codex  |        7 |   5 |       51 |  28 |   7 |      104.8 |   53.8 |    27.7% | $0.87 |    $0.37 |     5.1 |
+|  27 | codex  |        4 |   2 |       53 |  29 |   8 |      103.6 |   50.6 |    27.6% | $0.68 |    $0.37 |     3.6 |
+|  28 | codex  |        9 |   3 |       56 |  29 |   8 |      106.7 |   50.7 |    25.1% | $0.80 |    $0.37 |     4.9 |
 
 ## Estimates
 
@@ -46,9 +51,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        8 |          – |      – |        – |       – |
-| all sources    | Chao2     |        24 |       41 |       23.0 |  268.0 |    86.7% |       – |
-| codex × claude | Chapman   |         – |       39 |      309.0 |  270.0 |        – |       0 |
+| codex          | Chao2     |         5 |       18 |       30.1 |   12.1 |    31.0% |       – |
+| all sources    | Chao2     |        29 |       58 |       28.0 |  421.0 |    87.9% |       – |
+| codex × claude | Chapman   |         – |       56 |      479.0 |  423.0 |        – |       0 |
 
 ## Defects
 
@@ -95,6 +100,23 @@ Each source's column counts the occasions that found the defect.
 | D37 | Skipping a missing pose derivation while loading shifts an envelope's children                                                                                                                       | packages/core/src/core/scene/serialization.ts:156 (specsFromSerialized)                |    23 |     1 |      0 | high     |
 | D38 | A child edit fails to mark derivations that read the child through its parent as affected                                                                                                            | packages/core/src/core/scene/sceneTouches.ts:173 (reached)                             |    23 |     1 |      0 | medium   |
 | D39 | A scroll composition method is called without its receiver, so an adapter method that uses `this` breaks                                                                                             | packages/core/src/core/scene/scrollOffsets.ts:119 (scrolledFrames)                     |    23 |     1 |      0 | medium   |
-| D40 | Undoing a layer addition can remove a different layer that reused its ID                                                                                                                             | packages/core/src/core/scene/staleReplay.ts:95 (misfit)                                |    23 |     1 |      0 | medium   |
+| D40 | Undoing a layer addition can remove a different layer that reused its ID                                                                                                                             | packages/core/src/core/scene/staleReplay.ts:95 (misfit)                                |    23 |     3 |      0 | medium   |
 | D41 | An edit made by a document subscriber can record another session's selection                                                                                                                         | packages/core/src/core/scene/sessionHost.ts:98 (actingAs)                              |    23 |     1 |      0 | medium   |
 | D42 | A parallax anchor the scene accepts can produce a snapshot that the shape check refuses to load                                                                                                      | packages/core/src/core/scene/snapshotShape.ts:82 (isXY)                                |    23 |     1 |      0 | medium   |
+| D43 | An edit started by a removal subscriber can inherit the removed node's view state                                                                                                                    | packages/core/src/core/scene/sessionHost.ts:101 (createSessionHost, forgetGone)        |    24 |     5 |      0 | medium   |
+| D44 | A failed redo consumes the marker that should keep its retry from replaying a skipped op                                                                                                             | packages/core/src/core/scene/staleReplay.ts:115 (createStaleReplay, skips)             |    24 |     3 |      0 | medium   |
+| D45 | A scene can save a layer stack its loader refuses                                                                                                                                                    | packages/core/src/core/scene/serialization.ts:116 (serializeScene)                     |    24 |     2 |      0 | medium   |
+| D46 | A programmatic scroll on a child-derived group is stored but never applied                                                                                                                           | packages/core/src/core/scene/scrollOffsets.ts:53 (createScrollOffsets, set)            |    25 |     1 |      0 | low      |
+| D47 | Redo can turn a rotated mark into page structure                                                                                                                                                     | packages/core/src/core/scene/staleReplay.ts:102 (createStaleReplay, misfit)            |    25 |     2 |      0 | medium   |
+| D48 | Reconciliation ignores a pickable option declared through a spec getter                                                                                                                              | packages/core/src/core/scene/specShape.ts:31 (reconcileShape)                          |    25 |     1 |      0 | low      |
+| D49 | A snapshot rejects the same parallax point a scene accepts                                                                                                                                           | packages/core/src/core/scene/snapshotShape.ts:82 (isXY)                                |    25 |     1 |      0 | low      |
+| D50 | Loading an iframe snapshot shares plain node data with its caller                                                                                                                                    | packages/core/src/core/scene/serialization.ts:199 (currentSpecs)                       |    26 |     1 |      0 | medium   |
+| D51 | A system layer snapshot accepts a name and silently discards it                                                                                                                                      | packages/core/src/core/scene/serializedTypes.ts:9 (SerializedLayer)                    |    26 |     2 |      0 | low      |
+| D52 | Undo can install a rotated pose on a node that has become page structure                                                                                                                             | packages/core/src/core/scene/staleReplay.ts:103 (createStaleReplay.misfit)             |    26 |     3 |      0 | medium   |
+| D53 | A peer reparent applies after its recorded source parent has diverged                                                                                                                                | packages/core/src/core/scene/staleReplay.ts:74 (createStaleReplay.misfit)              |    26 |     1 |      0 | medium   |
+| D54 | savedNodeKind rejects the current snapshot version at its public entry point                                                                                                                         | packages/core/src/core/scene/serialization.ts:244 (savedNodeKind)                      |    26 |     1 |      0 | low      |
+| D55 | Legacy localization can reintroduce page tilt after the loader strips it                                                                                                                             | packages/core/src/core/scene/serialization.ts:165 (specsFromSerialized)                |    27 |     1 |      0 | low      |
+| D56 | Scrolling a node leaves its own children's version unchanged                                                                                                                                         | packages/core/src/core/scene/sceneTouches.ts:141 (createSceneTouches, poll)            |    27 |     1 |      0 | medium   |
+| D57 | One batch sends repeated scroll and preview notices for the same final state                                                                                                                         | packages/core/src/core/scene/sessionHost.ts:64 (createSessionState)                    |    28 |     1 |      0 | low      |
+| D58 | Removing a group leaves its own children version unchanged                                                                                                                                           | packages/core/src/core/scene/sceneTouches.ts:99 (noteOp)                               |    28 |     1 |      0 | low      |
+| D59 | Scrolled containers sharing one pose object invalidate each other's memo                                                                                                                             | packages/core/src/core/scene/scrollOffsets.ts:90 (memoScroll)                          |    28 |     1 |      0 | low      |

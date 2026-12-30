@@ -51,7 +51,7 @@ export const packetBitsPerRow = (data: PacketData): number => {
 function lastBit(field: PacketField): number | null {
   const { first, last } = packetFieldBits(field);
   const end = Math.min(last, PACKET_MAX_BIT);
-  return field.start >= 0 && field.end >= field.start && end >= first ? end : null;
+  return first >= 0 && end >= first ? end : null;
 }
 
 /** A field cut where it wraps: one piece per row it covers, up to {@link PACKET_MAX_BIT}, a fractional bit read as the
@@ -78,7 +78,7 @@ export function packetLayout(data: PacketData, size: { width: number; height: nu
   const line = measure('0', theme.font).height;
   const bits = bandScale({
     domain: Array.from({ length: bitsPerRow }, (_, i) => String(i)),
-    range: [PAD, Math.max(PAD + 1, size.width - PAD)], paddingInner: 0, paddingOuter: 0,
+    range: [PAD, Math.max(PAD, size.width - PAD)], paddingInner: 0, paddingOuter: 0,
   });
   const pitch = line + INSET + BOX + GAP;
   const wantedHeight = rows * pitch - GAP;
@@ -101,7 +101,7 @@ function fittedLabel(label: string, room: number, height: number, rowScale: numb
 function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const { bits, bitsPerRow, boxHeight, rowScale } = layout;
   const marks: PlotMark[] = [];
-  if (rowScale === 0) return marks;
+  if (rowScale === 0 || bits.bandwidth === 0) return marks;
   // Scaled from the full size, as the row pitch is, so a bit number fits the room the pitch left for it.
   const numbers = scaledText(theme.font, measure, rowScale);
   const font = { font: numbers.font, color: theme.text, measure: numbers.measure };
@@ -111,7 +111,7 @@ function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: 
     const x1 = bits.start(String(hi % bitsPerRow)) + bits.bandwidth;
     const y = layout.boxTop(row);
     const box = spanMark({ key: `field:${i}:${row}`, x0, x1, y, height: boxHeight, color: seriesColor(theme, i), opacity: 0.3, datum: { field: i } });
-    box.data.stroke = { paint: { color: theme.axis }, width: 1 };
+    box.data.stroke = { paint: { color: theme.axis }, width: rowScale };
     marks.push(box);
     if (widest === null || x1 - x0 > widest.x1 - widest.x0) widest = { x0, x1, y };
     const numberAt = { y: y - INSET * rowScale, baseline: 'bottom' } as const;

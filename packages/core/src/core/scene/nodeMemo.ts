@@ -35,12 +35,14 @@ interface NodeMemoRecord {
   /** How many times {@link dropPoseKeyedMemoSlots} has run for this node,
    *  which is how a drop reaches the scopes it cannot enumerate. */
   drops: number;
+  fields: number;
 }
 
 /** A scoped entry also carries what a named slot's record holds for it. */
 interface ScopedSlot extends MemoSlot {
   generation: number;
   drops: number;
+  fields: number;
 }
 
 declare const scopeBrand: unique symbol;
@@ -69,7 +71,7 @@ let generation = 0;
 /**
  * Return the value `derive` produces for `node`, recomputing only when the
  * node's `data` reference, the given `pose` reference, the `also` reference,
- * or the global generation has changed since the last call for this `slot`.
+ * a scene field write, or the global generation has changed since the last call for this `slot`.
  *
  * `slot` names the derivation, so a node's several derived values do not
  * overwrite each other.
@@ -77,7 +79,7 @@ let generation = 0;
  * `pose` is a **parameter rather than a read off the node**, because callers
  * legitimately derive against a pose that isn't `node.pose`: a preview or
  * ghost pose mid-drag. Pass `undefined` for derivations that don't depend on
- * the pose at all, leaving `data` as the only key.
+ * the pose at all.
  *
  * `also` is for an input that lives outside the node, such as the paint a
  * node inherits from its container. It must be a reference its owner keeps
@@ -93,7 +95,7 @@ export function nodeMemo<T>(
   if (typeof slot !== 'string') return scopedNodeMemo(node, slot, pose, derive, also);
   let record = MEMO.get(node);
   if (record === undefined) {
-    record = { generation, slots: new Map(), drops: 0 };
+    record = { generation, slots: new Map(), drops: 0, fields: 0 };
     MEMO.set(node, record);
   } else if (record.generation !== generation) {
     record.generation = generation;
@@ -129,17 +131,21 @@ function scopedNodeMemo<T>(
 ): T {
   const entries = scope as unknown as WeakMap<object, ScopedSlot>;
   const data = node.data;
-  const drops = MEMO.get(node)?.drops ?? 0;
+  const record = MEMO.get(node);
+  const drops = record?.drops ?? 0;
+  const fields = record?.fields ?? 0;
   const hit = entries.get(node);
   if (
     hit !== undefined && hit.generation === generation && hit.pose === pose && hit.data === data
-    && hit.also === also    && (pose === undefined || hit.drops === drops)
+    && hit.also === also && hit.fields === fields && (pose === undefined || hit.drops === drops)
   ) {
     return hit.value as T;
   }
   const value = derive();
   // Read again: a derivation that hit a cycle drops this node's slots itself.
-  const dropsNow = MEMO.get(node)?.drops ?? 0;
+  const now = MEMO.get(node);
+  const dropsNow = now?.drops ?? 0;
+  const fieldsNow = now?.fields ?? 0;
   if (hit !== undefined) {
     hit.pose = pose;
     hit.data = data;
@@ -147,8 +153,9 @@ function scopedNodeMemo<T>(
     hit.value = value;
     hit.generation = generation;
     hit.drops = dropsNow;
+    hit.fields = fieldsNow;
   } else {
-    entries.set(node, { pose, data, also, value, generation, drops: dropsNow });
+    entries.set(node, { pose, data, also, value, generation, drops: dropsNow, fields: fieldsNow });
   }
   return value;
 }
@@ -185,11 +192,27 @@ export function nodeMemoGeneration(): number {
 export function dropPoseKeyedMemoSlots(node: { data?: unknown }): void {
   const record = MEMO.get(node);
   if (record === undefined) {
-    MEMO.set(node, { generation, slots: new Map(), drops: 1 });
+    MEMO.set(node, { generation, slots: new Map(), drops: 1, fields: 0 });
     return;
   }
   record.drops++;
   for (const [slot, entry] of record.slots) {
     if (entry.pose !== undefined) record.slots.delete(slot);
   }
+}
+
+/** The revision of in-place scene field writes, where the node has had one. */
+export function nodeFieldRevision(node: object): number | undefined {
+  return MEMO.get(node)?.fields || undefined;
+}
+
+/** Invalidate every slot after a scene writes a node field in place. */
+export function noteNodeFieldWrite(node: object): void {
+  const record = MEMO.get(node);
+  if (record === undefined) {
+    MEMO.set(node, { generation, slots: new Map(), drops: 0, fields: 1 });
+    return;
+  }
+  record.fields++;
+  record.slots.clear();
 }

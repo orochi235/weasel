@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-export { widthHasInk, tessellateStroke, ribbonAligns } from './tessellate/stroke';
+export { widthHasInk, tessellateStroke, ribbonAligns, strokePolylines } from './tessellate/stroke';
 export type { StrokeOptions } from './tessellate/stroke';
 export { dashShaftLength } from './tessellate/ribbonWindow';
 export { dashRunLength, splitForDash, type MeasuredPolyline } from './tessellate/dash';

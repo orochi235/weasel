@@ -11,6 +11,7 @@
 import type { Op } from 'core/ops/types';
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import { NODE_FLAG_KINDS } from './nodeFlags';
+import { getOwn } from '@weasel-js/registry';
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { NodeId } from './types';
 
@@ -74,6 +75,8 @@ export interface EditPassEnv {
 export interface EditPasses {
   /** Add a pass after every one of its order or lower. Returns its remover. */
   add(pass: SceneEditPass, opts?: SceneEditPassOptions): () => void;
+  /** Install the scene-owned pass that runs after all ordered passes. */
+  setTerminal(pass: SceneEditPass): void;
   /** Whether any pass is installed. */
   any(): boolean;
   /** Start summarizing an edit when a pass is installed and no enclosing edit
@@ -133,29 +136,25 @@ const summaryOf = (c: Collecting): SceneEditSummary => ({
   docChanged: new Set(c.docChanged),
 });
 
-const copyOf = (c: Collecting): Collecting => ({
-  born: new Set(c.born),
-  added: new Set(c.added),
-  removed: new Set(c.removed),
-  posed: new Set(c.posed),
-  poseAnchors: new Map(c.poseAnchors),
-  reparented: new Set(c.reparented),
-  reordered: new Set(c.reordered),
-  dataChanged: new Set(c.dataChanged),
-  fieldsChanged: new Set(c.fieldsChanged),
-  docChanged: new Set(c.docChanged),
-});
+function copyOf(from: Readonly<Collecting>): Collecting {
+  const copy = emptyCollecting();
+  refill(copy, from);
+  return copy;
+}
 
-/** Refill `into` with `from`'s ids, so every holder of `into` sees the restored summary. */
+type Collection = Set<string> | Map<NodeId, ResizeAnchor>;
+
+/** Refill in place so every holder of the open summary sees the restored fields. */
 function refill(into: Collecting, from: Readonly<Collecting>): void {
-  const pairs: [Set<unknown>, ReadonlySet<unknown>][] = [
-    [into.born, from.born], [into.added, from.added], [into.removed, from.removed], [into.posed, from.posed],
-    [into.reparented, from.reparented], [into.reordered, from.reordered], [into.dataChanged, from.dataChanged],
-    [into.fieldsChanged, from.fieldsChanged], [into.docChanged, from.docChanged],
-  ];
-  for (const [set, src] of pairs) {
-    set.clear();
-    for (const v of src) set.add(v);
+  for (const [key, target] of Object.entries(into) as [string, Collection][]) {
+    const source = getOwn(from as unknown as Record<string, Collection>, key);
+    if (target instanceof Map && source instanceof Map) {
+      target.clear();
+      for (const [id, anchor] of source) target.set(id, anchor);
+    } else if (target instanceof Set && source instanceof Set) {
+      target.clear();
+      for (const value of source) target.add(value);
+    }
   }
 }
 
@@ -206,7 +205,9 @@ function noteRemoved(into: Collecting, id: NodeId): void {
 export function createEditPasses(env: EditPassEnv): EditPasses {
   /** Sorted by order; equal orders keep the order they were added in. */
   const passes: { pass: SceneEditPass; order: number }[] = [];
+  let terminal: SceneEditPass | undefined;
   let collecting: Collecting | null = null;
+  const any = () => passes.length > 0 || terminal !== undefined;
 
   function run(): number {
     const summary = collecting;
@@ -215,10 +216,10 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     try {
       for (const { pass } of [...passes]) {
         const ops = pass(summaryOf(summary));
-        if (ops === null) continue;
-        // An op that reports it changed nothing leaves the edit-pass op elidable.
-        applied += env.apply(ops, env.adapter());
+        if (ops !== null) applied += env.apply(ops, env.adapter());
       }
+      const ops = terminal?.(summaryOf(summary));
+      if (ops != null) applied += env.apply(ops, env.adapter());
     } finally {
       collecting = null;
     }
@@ -235,9 +236,10 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
         if (i >= 0) passes.splice(i, 1);
       };
     },
-    any: () => passes.length > 0,
+    setTerminal(pass) { terminal = pass; },
+    any,
     open() {
-      if (collecting !== null || passes.length === 0) return false;
+      if (collecting !== null || !any()) return false;
       collecting = emptyCollecting();
       return true;
     },

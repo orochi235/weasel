@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree } from './reachTree';
 import { asNodeId, type NodeId } from 'core/scene/types';
-import type { ReachSource } from './reachTypes';
+import { BOX_NONE, type ReachSource } from './reachTypes';
 
 /** A container `g` at the origin holding one child, painted again through `copy`. */
 function copiedSource(copy: readonly [number, number, number, number, number, number]): ReachSource {
@@ -351,4 +351,90 @@ describe('damage under copies computed from a child list', () => {
       expect(covers(seen, want), JSON.stringify(want)).toBe(true);
     }
   });
+});
+
+it('keeps the original copy transform for old damage', () => {
+  const matrix: [number, number, number, number, number, number] = [1, 0, 0, 1, 1000, 0];
+  const setup = movableSource(1000);
+  setup.source.imagesOf = (id) => {
+    if (id !== 'g') return null;
+    matrix[4] = 1000;
+    return [affineImage(matrix)];
+  };
+  const { tree, seen } = damaged(setup);
+  matrix[4] = 2000;
+  setup.moveChild(50);
+  tree.ensure();
+  expect(covers(seen, [1000, 0, 1010, 10])).toBe(true);
+  expect(covers(seen, [1050, 0, 1060, 10])).toBe(true);
+});
+
+it('omits a copy that returns an empty box without writing coordinates', () => {
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  source.ownBox = (id, out, at) => id === 'g' ? BOX_NONE
+    : writeBounds({ x: 100, y: 100, width: 10, height: 10 }, null, out, at);
+  source.imagesOf = (id) => id === 'g' ? [() => BOX_NONE] : null;
+  const tree = createReachTree(source);
+  tree.ensure();
+  expect(Array.from(tree.reachOf('g') as Float64Array)).toEqual([100, 100, 110, 110]);
+  expect(tree.childrenMeeting(null, ['g'], { wanted: 1, regions: [{ box: [0, 0, 10, 10] }] })).toEqual([]);
+});
+
+it('filters contained children by their reach tags and whether they paint', () => {
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  source.childrenOf = (id) => id === null ? ['g', 'c', 'empty'] : [];
+  source.parentOf = () => null;
+  source.tagsOf = (id) => id === 'c' ? 2 : 1;
+  const ownBox = source.ownBox;
+  source.ownBox = (id, out, at) => id === 'empty' ? BOX_NONE : ownBox(id, out, at);
+  const tree = createReachTree(source);
+  tree.ensure();
+  expect(tree.childrenMeeting(null, ['g', 'c', 'empty'], { wanted: 1, regions: [{ box: [-1, -1, 20000, 20000] }] })).toEqual(['g']);
+
+  const kids = ['g', 'c'];
+  source.childrenOf = (id) => id === null ? kids : [];
+  source.tagsOf = (id) => id === 'c' ? 0 : 1;
+  const wide = createReachTree(source, 2);
+  wide.ensure();
+  expect(wide.childrenMeeting(null, kids, { wanted: 1, regions: [{ box: [-1, -1, 20000, 20000] }] })).toEqual(['g']);
+});
+
+it('refreshes and damages parent paint on child-list edits', () => {
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  let children: NodeId[] = [];
+  source.childrenOf = (id) => id === null ? ['g'] : id === 'g' ? children : [];
+  source.parentOf = (id) => id === 'g' ? null : children.includes(asNodeId(id)) ? 'g' : undefined;
+  source.imagesOf = () => null;
+  source.ownBox = (id, out, at) => writeBounds({
+    x: id === 'g' ? children.length * 100 : 1000, y: 0, width: 10, height: 10,
+  }, null, out, at);
+  let token = 0;
+  source.changesSince = () => ({ token, ids: new Set([asNodeId('c')]), parents: new Set([asNodeId('g')]), structural: true });
+  const seen: (number[] | 'all')[] = [];
+  const tree = createReachTree(source, undefined, (box) => seen.push(box === 'all' ? box : Array.from(box)));
+  tree.ensure();
+  for (const next of [[asNodeId('c')], []]) {
+    seen.length = 0;
+    children = next;
+    token++;
+    tree.ensure();
+    expect(covers(seen, [0, 0, 10, 10])).toBe(true);
+    expect(covers(seen, [100, 0, 110, 10])).toBe(true);
+    expect(tree.reachOf('g')?.[0]).toBe(next.length * 100);
+  }
+});
+
+it('keeps half-space boundary hits in narrow and wide containers', () => {
+  const kids = ['a', 'b', 'c', 'd'];
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  source.childrenOf = (id) => id === null ? kids : [];
+  source.parentOf = () => null;
+  source.ownBox = (_id, out, at) => writeBounds({ x: 0.1, y: 0.2, width: 0, height: 0 }, null, out, at);
+  for (const wideAt of [2, 8]) {
+    const tree = createReachTree(source, wideAt);
+    tree.ensure();
+    expect(tree.childrenMeeting(null, kids, {
+      wanted: 1, regions: [{ planes: [{ normal: [-1, -1], offset: 0.3 }] }],
+    })).toEqual(kids);
+  }
 });

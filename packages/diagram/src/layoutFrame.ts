@@ -15,6 +15,7 @@ import {
   type PoseDescriptor,
   type Vec2,
 } from '@weasel-js/core/math';
+import { poseFrameOf, rotateAboutPoint, type Affine } from '@weasel-js/geom';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createPart } from '@weasel-js/registry';
 import type { Bounds } from './outlines/types';
@@ -30,6 +31,8 @@ export interface LayoutFrame<TPose> {
   /** The pose's rotation within the plane, in radians, about its box's
    *  center. Absent means none. */
   rotation?(pose: TPose): number;
+  /** Maps the unturned box to where it is drawn on the plane. Null means identity. */
+  toPainted?(pose: TPose): Affine | null;
   /** The box the pose covers in three dimensions, for a host with a third:
    *  `box` is then its face on the plane, x and y the same. Absent, the
    *  diagram is flat. */
@@ -90,11 +93,23 @@ export interface FrameOptions<TPose> {
   frame?: LayoutFrame<TPose>;
 }
 
+function turnBox(box: Bounds, rotation: number): Affine | null {
+  return rotation === 0 ? null : rotateAboutPoint(box.x + box.width / 2, box.y + box.height / 2, rotation);
+}
+
+/** The plane map a reader uses for the painted geometry. */
+export function paintedFrameOf<TPose>(frame: LayoutFrame<TPose>, pose: TPose): Affine | null {
+  if (frame.toPainted !== undefined) return frame.toPainted(pose);
+  const rotation = frame.rotation?.(pose) ?? 0;
+  return rotation === 0 ? null : turnBox(frame.box(pose), rotation);
+}
+
 const frameOf = createPart(
   (d: PoseDescriptor<unknown>): LayoutFrame<unknown> => ({
     box: (pose) => d.getBounds(pose),
     translate: (pose, dx, dy) => translatePoseViaDescriptor(pose, dx, dy, d),
     fromBox: (box, pose) => d.fromBounds(box, pose),
+    toPainted: (pose) => poseFrameOf(pose) ?? turnBox(d.getBounds(pose), d.getRotation?.(pose) ?? 0),
     ...(d.getRotation ? { rotation: (pose: unknown) => d.getRotation!(pose) } : {}),
   }),
 );

@@ -98,3 +98,15 @@ describe('a group or a section with nothing in it', () => {
     expect([...applied.hidden, ...applied.disabled]).toEqual([]);
   });
 });
+
+it('reserves section markers in every segment of a dotted field key', () => {
+  const schema: PrefSection = { name: 'Root', members: {
+    brush: { kind: 'object', name: 'Brush', description: '', default: {}, children: {
+      stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: {
+        advanced: { name: 'Advanced', enableIf: { path: 'editing' }, members: { size: num('Size') } },
+      } },
+      'stroke.#advanced': bool('Stroke'),
+    } },
+  } };
+  expect(() => applyPrefConditions(schema, over({}))).toThrow(/stroke\.#advanced.*segment/);
+});

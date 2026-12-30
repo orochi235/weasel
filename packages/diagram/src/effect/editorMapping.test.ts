@@ -3,6 +3,7 @@ import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { ensureWireIds } from './edit';
 import { editorScene, type EditorLookOptions } from './editorMapping';
+import { SKIP } from './skipFixture';
 import type { RackOptions } from './rack';
 import type { EffectDoc } from './types';
 
@@ -204,4 +205,20 @@ it('takes no rack options that may name a chain, which could disagree with the w
   const { chain, ...rest } = chained;
   const taken: EditorLookOptions['rack'] = rest;
   expect([refused.direction, taken.direction, chain]).toEqual(['down', 'down', ['src']]);
+});
+
+it('maps only the original parts a rack draws when a decision collapses', () => {
+  const grouped: EffectDoc = {
+    places: {},
+    pipeline: { ...SKIP, clusters: [{ id: 'hidden', members: ['q'] }, { id: 'shown', members: ['blur'] }] },
+  };
+  const collapsed = editorScene(grouped, 'rack');
+  const open = editorScene(grouped, 'rack', { collapseSkips: false });
+  expect(collapsed.stageOf('q')).toBeUndefined();
+  expect(collapsed.clusterOf('hidden')).toBeUndefined();
+  expect(collapsed.clusterOf('shown')).toBe('shown');
+  expect(collapsed.wireOf('~wire:0')).toBeUndefined();
+  expect(open.stageOf('q')).toBe('q');
+  expect(open.clusterOf('hidden')).toBe('hidden');
+  expect(open.wireOf('~wire:0')).toBeDefined();
 });

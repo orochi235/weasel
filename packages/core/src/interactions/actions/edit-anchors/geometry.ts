@@ -53,7 +53,7 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
     lastAnchor = a;
   };
 
-  forEachSegment(commands, coords, (cmd, ci, penX, penY, _i, opensSubpath) => {
+  forEachSegment(commands, coords, (cmd, ci, penX, penY, i, opensSubpath) => {
     if (opensSubpath) {
       const a: PathAnchor = { anchorIndex: anchors.length, x: penX, y: penY, coordIndex: openingCi, implicit: true };
       anchors.push(a);
@@ -82,7 +82,7 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
         push(ci + 2, { x: coords[ci], y: coords[ci + 1], coordIndex: ci });
         break;
       case PATH_Z:
-        foldClosingCurve(anchors, firstInSubpath, lastAnchor);
+        foldClosingCurve(anchors, firstInSubpath, lastAnchor, commands[i - 1]);
         lastAnchor = null;
         firstInSubpath = null;
         break;
@@ -95,12 +95,12 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
 
 /** Fold a closing curve's end anchor into the subpath's first, as `pathToAnchors` does: one that is the
  *  straight closing edge `writeAnchors` spells out (`isSpelledClosingEdge`) gives neither anchor a handle. */
-function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last: PathAnchor | null): void {
+function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last: PathAnchor | null, command: number): void {
   if (!first || !last || first === last) return;
   if (!last.controlIn || last.x !== first.x || last.y !== first.y) return;
   anchors.pop();
   const prev = anchors[anchors.length - 1];
-  if (isSpelledClosingEdge(prev, first, prev.controlOut, last.controlIn)) {
+  if (isSpelledClosingEdge(prev, first, prev.controlOut, last.controlIn, command)) {
     delete prev.controlOut;
     return;
   }

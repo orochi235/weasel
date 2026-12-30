@@ -59,6 +59,11 @@ interface Parts {
 
 const PARTS = new WeakMap<Journal, Parts>();
 
+/** The history holding an unclosed journal's entries. Not part of the public API. */
+export function _journalHistoryInternal(journal: Journal): History | undefined {
+  return PARTS.get(journal)?.inner;
+}
+
 /** `j`, then every journal still open inside it, each after the one it was opened in. */
 function openWithin(j: Journal): Parts[] {
   const parts = PARTS.get(j)!;

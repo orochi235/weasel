@@ -1,3 +1,4 @@
+import { splitOverChildren } from './overChildren';
 import { describe, it, expect } from 'vitest';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
 import { registerNodeShape } from './NodeShape';
@@ -40,7 +41,7 @@ describe('defaultDrawOne', () => {
   it('adds a top-left label overlay when data.label is present', () => {
     const cmds = defaultDrawOne(node({ fill: { paint: solid('#abc') }, label: 'Hi' }), POSE);
     expect(cmds).toHaveLength(2);
-    const label = cmds[1] as TextDrawCommand;
+    const [label] = splitOverChildren(cmds).over as TextDrawCommand[];
     expect(label.kind).toBe('text');
     expect(label.x).toBe(16); // POSE.x + 6
     expect(label.y).toBe(34); // POSE.y + 14
@@ -94,7 +95,7 @@ describe('defaultDrawOne', () => {
       POSE,
     );
     expect(cmds).toHaveLength(2);
-    expect(cmds[1].kind).toBe('text');
+    expect(splitOverChildren(cmds).over).toEqual([expect.objectContaining({ kind: 'text' })]);
   });
 
   it('text branch: does not paint a label overlay (text content is its own label)', () => {
@@ -140,7 +141,7 @@ describe('defaultDrawOne', () => {
   it('anchors the label on the bounds of a polygon pose, and draws none on a pose with no place', () => {
     const polygon = { kind: 'polygon' as const, commands: [0, 1, 1, 4], coords: [30, 40, 90, 40, 60, 80] };
     const cmds = defaultDrawOne(node({ label: 'P' }), polygon as never);
-    const label = cmds.find((c) => c.kind === 'text') as TextDrawCommand;
+    const label = splitOverChildren(cmds).over[0] as TextDrawCommand;
     expect([label.x, label.y]).toEqual([36, 54]);
     expect(defaultDrawOne(node({ label: 'P' }), { a: 1 } as never).some((c) => c.kind === 'text')).toBe(false);
   });

@@ -5,6 +5,8 @@
  */
 import type { LayerRecord, Node, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
+import { ownCopiesOf } from '../copiesAbove';
+import { drawnScenePoseOf } from '../drawnScenePose';
 import { planeKey } from 'core/viewport/parallax';
 
 type AnyNode = Node<unknown, string, unknown>;
@@ -13,6 +15,7 @@ type AnyNode = Node<unknown, string, unknown>;
 export interface PlaneCrossings {
   /** Take in what `id` is now. Costs nothing while no layer is a plane. */
   check(id: string): void;
+  childrenChanged(id: string): void;
   /** The scene's layers may have changed: read them again before the next check. Every node is checked again after
    *  it, so the crossings found so far are dropped. */
   layersMoved(): void;
@@ -34,19 +37,27 @@ export function layerPlanes(layers: readonly Pick<LayerRecord<string>, 'id' | 'p
 }
 
 /** Whether a container above `node` on another plane clips or copies it; `nodeAt` looks a parent up. */
-export function crossesPlanes(node: AnyNode, planes: ReadonlyMap<string, string>, nodeAt: (id: string) => AnyNode | undefined): boolean {
+export function crossesPlanes(
+  node: AnyNode, planes: ReadonlyMap<string, string>,
+  nodeAt: (id: string) => AnyNode | undefined, poseOf: (node: AnyNode) => unknown,
+): boolean {
   const own = planes.get(node.layer);
   for (let up = node.parent; up !== null;) {
     const above = nodeAt(up);
     if (above === undefined) return false;
-    const cuts = above.clip !== undefined || above.clipFromPose !== undefined || above.copiesFromPose !== undefined;
-    if (cuts && planes.get(above.layer) !== own) return true;
+    if (planes.get(above.layer) !== own && (above.clip || above.clipFromPose || above.copiesFromPose)) {
+      const pose = poseOf(above);
+      const clips = above.clipFromPose ? above.clipFromPose(pose) != null : above.clip === 'outline';
+      if (clips || ownCopiesOf(above, pose).length > 0) return true;
+    }
     up = above.parent;
   }
   return false;
 }
 
-export function createPlaneCrossings<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>): PlaneCrossings {
+export function createPlaneCrossings<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
+): PlaneCrossings {
   let planes: ReadonlyMap<string, string> | null | undefined;
   const crossing = new Set<string>();
   const nodeAt = (id: string) => scene.get(asNodeId(id)) as AnyNode | undefined;
@@ -54,13 +65,26 @@ export function createPlaneCrossings<TData, TLayer extends string, TPose>(scene:
     if (planes === undefined) planes = layerPlanes(scene.layers);
     return planes;
   };
+  const drawn = drawnScenePoseOf(scene, toPose) as (node: AnyNode) => unknown;
+  const check = (id: string) => {
+    const by = planesNow();
+    if (by === null) return;
+    const node = nodeAt(id);
+    if (node && crossesPlanes(node, by, nodeAt, drawn)) crossing.add(id);
+    else crossing.delete(id);
+  };
   return {
-    check(id) {
-      const by = planesNow();
-      if (by === null) return;
+    check,
+    childrenChanged(id) {
+      if (planesNow() === null) return;
       const node = nodeAt(id);
-      if (node && crossesPlanes(node, by, nodeAt)) crossing.add(id);
-      else crossing.delete(id);
+      if (!node?.copiesFromPose) return;
+      const pending = [...(node.children ?? [])];
+      while (pending.length > 0) {
+        const child = pending.pop()!;
+        check(child);
+        for (const descendant of nodeAt(child)?.children ?? []) pending.push(descendant);
+      }
     },
     layersMoved() {
       planes = undefined;

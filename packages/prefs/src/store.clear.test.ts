@@ -1,6 +1,6 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { prefJudge, prefReader, type PrefGroup } from '@weasel-js/prefs-schema';
 import { runPrefsMigrations } from './migrate';
 import { createPrefsStore } from './store';
 import { emptyRecord } from './stamp';
@@ -149,4 +149,25 @@ it('pins an enum with no default empty when its Auto turns off, across a reopen'
   expect(store.get('mode')).toBeUndefined();
   await store.flush();
   expect(openMode().isAuto('mode')).toBe(false);
+});
+
+it('uses a clearable scoped default only while the value is unset', () => {
+  const base = { kind: 'enum', name: '', description: '', default: undefined } as const;
+  const options = [{ value: 'a', label: 'A' }];
+  const mode = { ...base, default: 'dark', options: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] };
+  const leaf = { ...base, options, clearable: true, scopes: [{ selector: 'mode' }], defaultScope: { $by: 'mode', $in: { dark: 'a' } } } as const;
+  const encoded = {
+    ...leaf, defaultScope: { $by: 'mode', $in: { dark: 'stored-a' } },
+    encoding: { read: (value: unknown) => value === 'stored-a' ? 'a' : undefined, write: () => 'stored-a' },
+  };
+  const schema = { name: '', children: { mode, plain: leaf, encoded } } satisfies PrefGroup;
+  const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: [] }));
+  for (const path of ['plain', 'encoded'] as const) {
+    expect(store.get(path)).toBe(path === 'encoded' ? 'stored-a' : 'a');
+    expect(prefJudge(schema, prefReader(schema, {}))({ path, is: 'a' }, 'showIf')).toBe(true);
+    expect(prefJudge(schema, prefReader(schema, { mode: 'light' }))({ path, is: null }, 'showIf')).toBe(true);
+    store.set(path, undefined);
+    expect(store.get(path)).toBeUndefined();
+    expect(prefJudge(schema, prefReader(schema, store.values()))({ path, is: null }, 'showIf')).toBe(true);
+  }
 });

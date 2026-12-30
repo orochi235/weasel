@@ -29,7 +29,7 @@ export interface SankeyLayout {
   columns: number;
 }
 
-/** How wide a node is drawn. */
+/** The maximum width of a node. */
 export const SANKEY_NODE_WIDTH = 12;
 const NODE_GAP = 12;
 const SWEEPS = 4;
@@ -139,10 +139,10 @@ export function sankeyLayout(data: SankeyData, box: Rect): SankeyLayout {
   };
   columns.forEach(stack);
   orderColumns(columns, (k) => y[k]! + (value[k]! * scale) / 2, edges, adjacent, stack);
-  // A box narrower than a node starts every column at its left edge rather than before it.
-  const step = count > 1 ? Math.max(0, box.width - SANKEY_NODE_WIDTH) / (count - 1) : 0;
+  const width = Math.min(SANKEY_NODE_WIDTH, box.width / (2 * count - 1));
+  const step = count > 1 ? (box.width - width) / (count - 1) : 0;
   const nodes = labels.map((label, k) => ({
-    label, column: column[k]!, value: value[k]! * unit, x: box.x + column[k]! * step, y: y[k]!, width: SANKEY_NODE_WIDTH, height: value[k]! * scale,
+    label, column: column[k]!, value: value[k]! * unit, x: box.x + column[k]! * step, y: y[k]!, width, height: value[k]! * scale,
   }));
   return { nodes, links: ribbons(nodes, edges, adjacent, scale), columns: count };
 }

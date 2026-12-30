@@ -1,5 +1,6 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { isMissedRelease, reportsButtons } from './missedRelease';
+import { documentOf } from './domNode';
 import { listenOn } from './releaseListeners';
 
 /**
@@ -16,6 +17,10 @@ export interface HeldPointers {
   settle(event: PointerEvent): void;
   /** Call `listener` whenever {@link count} changes, until the returned function is called or this reader is released. */
   subscribe(listener: () => void): () => void;
+  /** Follow the end of any hold, including ones already active when this reader joined. */
+  onEnd(listener: (id: number, event?: PointerEvent) => void): () => void;
+  /** Follow the element when it moves into another document. */
+  followDocument(): void;
   /** Stop reading. The element's listeners go with its last reader, and with them every hold. */
   release(): void;
 }
@@ -25,6 +30,8 @@ interface Tracker {
   /** Pointer id to the buttons its press reported. */
   held: Map<number, Pick<PointerEvent, 'buttons'>>;
   changes: Emitter;
+  ends: Emitter<[number, PointerEvent?]>;
+  followDocument(): void;
   settle(event: PointerEvent): void;
   detach(): void;
 }
@@ -34,26 +41,29 @@ const trackers = new WeakMap<Element, Tracker>();
 function attach(element: Element): Tracker {
   const held: Tracker['held'] = new Map();
   const changes = createEmitter();
+  const ends = createEmitter<[number, PointerEvent?]>();
   const changed = (was: number): void => {
     if (held.size !== was) changes.emit();
   };
-  const drop = (id: number): void => {
-    const was = held.size;
-    held.delete(id);
-    changed(was);
+  const drop = (id: number, e?: PointerEvent): void => {
+    if (!held.delete(id)) return;
+    ends.emit(id, e);
+    changes.emit();
   };
   const handlers = {
-    up: (e: Event): void => { drop((e as PointerEvent).pointerId); },
+    up: (e: Event): void => { drop((e as PointerEvent).pointerId, e as PointerEvent); },
+    down: (e: Event): void => { drop((e as PointerEvent).pointerId, e as PointerEvent); },
     move: (e: Event): void => {
       const p = e as PointerEvent;
       const press = held.get(p.pointerId);
-      if (press && reportsButtons(press) && isMissedRelease(p, press)) drop(p.pointerId);
+      if (press && reportsButtons(press) && isMissedRelease(p, press)) drop(p.pointerId, p);
     },
     // A window that loses focus may never deliver the release.
     blur: (): void => {
-      const was = held.size;
+      const ids = [...held.keys()];
       held.clear();
-      changed(was);
+      for (const id of ids) ends.emit(id);
+      changed(ids.length);
     },
   };
   // The element can move to another document, whose releases bubble only there. A press taken in the old one has
@@ -82,9 +92,12 @@ function attach(element: Element): Tracker {
     readers: 0,
     held,
     changes,
+    ends,
+    followDocument: rehome,
     settle(event) {
       rehome();
-      handlers.move(event);
+      const eventDoc = documentOf(event.target);
+      if (!eventDoc || eventDoc === doc) handlers.move(event);
     },
     detach() {
       element.removeEventListener('pointerdown', down, true);
@@ -111,6 +124,14 @@ export function heldPointers(element: Element): HeldPointers {
   let released = false;
   /** The unsubscribe of each of this reader's subscriptions. */
   const mine = new Set<() => void>();
+  const subscribe = (unsubscribe: () => void): (() => void) => {
+    const stop = () => unsubscribe();
+    mine.add(stop);
+    return () => {
+      stop();
+      mine.delete(stop);
+    };
+  };
   return {
     count: () => shared.held.size,
     has: (pointerId) => shared.held.has(pointerId),
@@ -119,12 +140,13 @@ export function heldPointers(element: Element): HeldPointers {
     },
     subscribe(listener) {
       if (released) return () => {};
-      const unsubscribe = shared.changes.subscribe(listener);
-      mine.add(unsubscribe);
-      return () => {
-        unsubscribe();
-        mine.delete(unsubscribe);
-      };
+      return subscribe(shared.changes.subscribe(listener));
+    },
+    onEnd(listener) {
+      return released ? () => {} : subscribe(shared.ends.subscribe(listener));
+    },
+    followDocument() {
+      if (!released) shared.followDocument();
     },
     release() {
       if (released) return;

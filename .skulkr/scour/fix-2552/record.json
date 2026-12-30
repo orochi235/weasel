@@ -1,0 +1,366 @@
+{
+ "run": 2552,
+ "areas": [
+  {
+   "area": "core.canvas.part1_2",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/derivedPath.ts",
+        "packages/core/src/canvas/buildSceneTree.ts",
+        "packages/core/src/canvas/contentLevels.ts",
+        "packages/core/src/canvas/sceneSlotWiring.ts",
+        "packages/core/src/canvas/sceneSlotWalk.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneTree.ts",
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/sceneSlotWiring.ts",
+        "packages/core/src/canvas/contentLevels.ts",
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/centersBetween.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/centersBetween.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/centersBetween.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pickWalk.ts",
+        "packages/core/src/canvas/pickReach.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/centersBetween.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/defaultDrawOne.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/drawnBounds.ts",
+        "packages/core/src/canvas/defaultDrawOne.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/drawnBounds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Computed outline inherits the parent’s turn (scour) — fixed `51e9e4959d`",
+       "sha": "ac19f04c45"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Outline ignores shown shape data (scour) — fixed `51e9e4959d`",
+       "sha": "ac19f04c45"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Content bounds use the wrong outline zoom (scour) — fixed `51e9e4959d`",
+       "sha": "ac19f04c45"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Copied stand-in label lands below kept children (scour) — fixed `ed786a48d3`",
+       "sha": "b42da43028"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Outgoing overlays intercept picks during a subtree fade (scour) — fixed `db08ff4e7a`",
+       "sha": "7ad4a0088c"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Override path misses output-grid snapping (scour) — fixed `a599a9a6a5`",
+       "sha": "f41c51dad5"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Opposite rotations erase the computed path’s own turn (scour) — fixed `466f5a3683`",
+       "sha": "3bc89841d9"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Fully clipped node anchors a range (scour) — fixed `3e9b7c075d`",
+       "sha": "bcdb128b7a"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Range bounds omit the computed path’s transform (scour) — fixed `3e9b7c075d`",
+       "sha": "bcdb128b7a"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Range misses a mark visible only in a copy (scour) — fixed `3e9b7c075d`. The authored-instance preference is recorded in `docs/unruled.md`.",
+       "sha": "bcdb128b7a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Range resolves screen-sized clips at unit zoom (scour) — fixed `3e9b7c075d`",
+       "sha": "bcdb128b7a"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Overlay paint replaces range endpoint bounds (scour) — fixed `3e9b7c075d`",
+       "sha": "bcdb128b7a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Range admits shapes whose boxes alone intersect the clip (scour) — fixed `3e9b7c075d`",
+       "sha": "bcdb128b7a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Children cover a mark’s default label (scour) — fixed `359517730f`",
+       "sha": "829517ae1c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Fit and selection export crop default labels (scour) — fixed `aca0a4471f`. The label bounds rule for fit, export, and selection chrome is recorded in `docs/unruled.md`.",
+       "sha": "c8b41dc2fa"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Bounds mismeasure a rotated pixel stroke under stretched zoom (scour) — fixed `e87bc22c11`",
+       "sha": "b0b28bcf70"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2552-core.canvas.part1_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 1,
+       "passed": 8170,
+       "total": 8171
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/lib/fleet-triggers.test.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.8851705,
+     "minutes": 16.052633333333333
+    },
+    {
+     "n": 2,
+     "on": "f75c9ca8465f7a90b94837d36799d8734a45897a",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasRefusals.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasRefusals.ts",
+        "packages/core/src/canvas/canvasRenderer.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasRenderer.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasRenderer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/drawnItems.fixture.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layerSample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Failed tile bind blocks whole-canvas WebGPU (scour) | fixed `68284cfbd8`",
+       "sha": "8e717dc928"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Whole-canvas WebGPU refusal blocks WebGL tiles (scour) | fixed `68284cfbd8`",
+       "sha": "8e717dc928"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Moving a lease leaves its old restoration listener attached (scour) | fixed `1840dceda7`",
+       "sha": "2b59d44c79"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Ending a binding leaves its device notification active (scour) | fixed `1840dceda7`",
+       "sha": "2b59d44c79"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Drawn-scene comparison omits copy membership (scour) | fixed `7c54c5efa6`",
+       "sha": "3c53028019"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Exact loupe samples use different raster settings from the canvas (scour) | fixed `a214e49ecf`",
+       "sha": "87c2b62e0d"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2552-core.canvas.part1_2-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 1,
+       "passed": 8170,
+       "total": 8171
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/lib/fleet-triggers.test.ts"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.4964803,
+     "minutes": 6.4908166666666665
+    }
+   ]
+  }
+ ],
+ "commit": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+ "on": "main",
+ "started": "2026-12-30T08:41:56.118Z"
+}

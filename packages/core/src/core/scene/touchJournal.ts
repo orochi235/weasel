@@ -12,6 +12,8 @@ export const TOUCH_CONTENT = 1;
 export const TOUCH_CHILDREN = 2;
 /** The render order changed without any children list changing: a node moved to another layer. */
 export const TOUCH_ORDER = 4;
+/** The node itself entered or left the scene. */
+export const TOUCH_MEMBERSHIP = 8;
 
 /** What a journal holds between two tokens. */
 export interface JournalSpan {
@@ -21,6 +23,7 @@ export interface JournalSpan {
   readonly parents: ReadonlySet<NodeId | null>;
   /** Whether anything in the span moved the render order. */
   readonly structural: boolean;
+  readonly membership?: ReadonlySet<NodeId>;
 }
 
 export interface TouchJournal {
@@ -62,6 +65,7 @@ export function createTouchJournal(capacity = JOURNAL_CAPACITY): TouchJournal {
       const content = new Set<NodeId>();
       const parents = new Set<NodeId | null>();
       let structural = false;
+      let membership: Set<NodeId> | undefined;
       for (let t = token; t < seq; t++) {
         const at = t % capacity;
         const how = hows[at]!;
@@ -71,9 +75,10 @@ export function createTouchJournal(capacity = JOURNAL_CAPACITY): TouchJournal {
           parents.add(id);
           structural = true;
         }
+        if ((how & TOUCH_MEMBERSHIP) !== 0 && id !== null) (membership ??= new Set()).add(id);
         if ((how & TOUCH_ORDER) !== 0) structural = true;
       }
-      return { content, parents, structural };
+      return { content, parents, structural, ...(membership === undefined ? {} : { membership }) };
     },
   };
 }

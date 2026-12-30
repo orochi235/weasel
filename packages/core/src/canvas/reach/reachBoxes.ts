@@ -4,7 +4,7 @@
  * that recomputes touched records deepest first and climbs while a reach
  * moves.
  */
-import { imageGrowth } from './reachCopies';
+import { imageGrowth, readImage } from './reachCopies';
 import { sameBox, unionInto } from './reachRegion';
 import { ReachRec, ReachSlab } from './reachRec';
 import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type ReachSource } from './reachTypes';
@@ -168,11 +168,9 @@ export class ReachBoxes {
         break;
       }
       const out = new Float64Array(2 * dim);
-      if (map(image, 0, out, 0) === BOX_ALL) {
-        reach = BOX_ALL;
-        break;
-      }
-      reach = unionInto(slab.data, at, reach, out, 0, BOX_SOME, dim);
+      const imageKind = readImage(map, image, out);
+      reach = unionInto(slab.data, at, reach, out, 0, imageKind, dim);
+      if (reach === BOX_ALL) break;
     }
     rec.reach = reach;
     rec.reachTags = rec.tags | tags;

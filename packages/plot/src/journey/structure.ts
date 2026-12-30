@@ -1,22 +1,11 @@
 /** Edits to a user journey's sections and steps as collections, and a step's actors, as plain data in and out. */
-import { freshName, insertAt, moveAt, removeAt, updateAt } from '../editing/lists';
+import { freshName, insertAt, moveAt, namedSections, removeAt, updateAt } from '../editing/lists';
 import type { JourneyData, JourneySection, JourneyTask } from './types';
 
 const freshTask = (data: JourneyData): JourneyTask => {
   const names = data.sections.flatMap((s) => s.tasks.map((t) => t.name));
   return { name: freshName('Step', names, names.length + 1), score: 3, actors: [] };
 };
-
-/** Mermaid permits an omitted heading only for the introductory section. */
-function namedSections(sections: readonly JourneySection[]): JourneySection[] {
-  const names = sections.flatMap((section) => section.name ? [section.name] : []);
-  return sections.map((section, i) => {
-    if (i === 0 || section.name?.trim()) return section;
-    const name = freshName('Section', names, i + 1);
-    names.push(name);
-    return { ...section, name };
-  });
-}
 
 /** `data` with `section` inserted before section `at`; absent, one fresh step under a fresh name. */
 export function insertJourneySection(data: JourneyData, at: number, section?: JourneySection): JourneyData {

@@ -152,3 +152,33 @@ describe('a selector holding no option', () => {
     expect(store.get('label')).toBe('shared');
   });
 });
+
+it('keeps both contributions when a nested blend has no document selection', () => {
+  const schema: PrefGroup = {
+    name: '', admits: ['document'], children: {
+      mode: enumOf(['dark', 'light']),
+      gap: {
+        kind: 'number', name: '', description: '', default: 10,
+        scopes: [{ selector: 'mode' }, { selector: 'document' }],
+        defaultScope: { $by: 'mode', $in: { dark: { $by: 'document', $in: { one: 50 } }, light: 30 } },
+      },
+    },
+  };
+  const { store } = make(schema);
+  expect(store.get('gap', { weights: { mode: { dark: 1, light: 1 } } })).toBe(20);
+});
+
+it('blends each requested option once when its selector lists duplicates', () => {
+  const schema: PrefGroup = {
+    name: '', children: {
+      mode: enumOf(['dark', 'dark', 'light']),
+      gap: {
+        kind: 'number', name: '', description: '', default: 10,
+        scopes: [{ selector: 'mode' }],
+        defaultScope: { $by: 'mode', $in: { dark: 10, light: 40 } },
+      },
+    },
+  };
+  const { store } = make(schema);
+  expect(store.get('gap', { weights: { mode: { dark: 1, light: 1 } } })).toBe(25);
+});

@@ -2,9 +2,9 @@
 // a stored value is, so an option reads the same whether its value is
 // proposed or stored.
 
-import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, prefOverridesOf, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
 import { createPart } from '@weasel-js/registry';
-import { declaredSelectorsOf, mapScopeValues, prefOverridesLookup, prefStoredDefault, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
+import { mapScopeValues, prefStoredDefault, proposalSplitsInward } from '@weasel-js/prefs-schema/internal';
 import { repairMember } from './leafRecord';
 
 type Validators = Readonly<Record<string, PrefValidator>>;
@@ -15,33 +15,20 @@ const NONE: Validators = {};
 export const proposes = (overrides: PrefOverrides | undefined): overrides is Readonly<Record<string, unknown>> =>
   overrides !== undefined && !Array.isArray(overrides) && Object.keys(overrides).length > 0;
 
-/** The selectors of `declared`, outermost first, down to and including `selector`: what a value proposed for it is
- *  already split by. */
-export const selectorsThrough = (declared: readonly string[], selector: string): readonly string[] =>
-  declared.slice(0, declared.indexOf(selector) + 1);
-
-/** Whether a value `leaf` proposes for `selector` is split by neither it nor a selector outside it. One that is would
- *  be read by the proposal it came from again, without end. */
-const splitsInward = (leaf: PrefLeaf, selector: string, value: unknown): boolean => {
-  const outer = selectorsThrough(declaredSelectorsOf(leaf) ?? [], selector);
-  return ![...prefStoredSelectors(value)].some((by) => outer.includes(by));
-};
-
 /** `leaf`'s override list for `selector`, each value it proposes mapped by `fn` at every option it is split into. A
  *  value split by `selector` or one outside it, or one that is not `readable`, counts as the leaf's default. */
 export const mapProposed = (
   leaf: PrefLeaf, selector: string, overrides: PrefOverrides | undefined, fn: (value: unknown) => unknown, readable: (value: unknown) => boolean = () => true,
 ): PrefOverrides | undefined =>
   proposes(overrides)
-    ? Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, mapScopeValues(splitsInward(leaf, selector, value) && readable(value) ? value : prefStoredDefault(leaf), fn)]))
+    ? Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, mapScopeValues(proposalSplitsInward(leaf, selector, value) && readable(value) ? value : prefStoredDefault(leaf), fn)]))
     : overrides;
 
 const lookupsFor = createPart((validators: Validators) => createPart((leaf: PrefLeaf): PrefOverridesLookup => {
-  const base = prefOverridesLookup(leaf);
   // Each selector's list as last read, so a list the pref is given later is repaired afresh.
   const read = new Map<string, { from: PrefOverrides | undefined; to: PrefOverrides | undefined }>();
   return (selector: string): PrefOverrides | undefined => {
-    const from = base(selector);
+    const from = prefOverridesOf(leaf, selector);
     const seen = read.get(selector);
     if (seen && seen.from === from) return seen.to;
     const to = mapProposed(leaf, selector, from, (value) => repairMember(leaf, value, validators));
@@ -50,7 +37,7 @@ const lookupsFor = createPart((validators: Validators) => createPart((leaf: Pref
   };
 }));
 
-/** {@link prefOverridesLookup} for `leaf`, each proposed value repaired against it and `validators`. */
+/** {@link prefOverridesOf} for `leaf`, each proposed value repaired against it and `validators`. */
 export function repairedOverridesOf(leaf: PrefLeaf, validators: Validators = NONE): PrefOverridesLookup {
   return lookupsFor(validators)(leaf);
 }

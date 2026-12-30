@@ -1,4 +1,4 @@
-import { viewScreenToWorld, viewWorldToScreen, type RenderLayer, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { viewScreenToWorld, viewWorldToScreen, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle, type RenderLayer, type SceneCanvasApi, type View } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { createLoupeModel, type LoupeAimMode, type LoupeMode, type LoupeModel, type LoupeSurface } from '@weasel-js/loupe';
 import type { Hud } from '../hud';
@@ -25,6 +25,12 @@ export interface LoupeBaseOptions {
   /** The canvas pixel mode reads back from. Supplies the GL context and the
    *  drawing-buffer dimensions. */
   canvas: HTMLCanvasElement;
+  /** The canvas's image minification filter. Exact color samples default to `'auto'`. */
+  imageMinification?: ImageMinification;
+  /** The canvas's curve flatness. Exact color samples default to the renderer's pixel tolerance. */
+  flattenTolerance?: FlattenTolerance;
+  /** Custom programs used by the canvas that exact color samples draw. */
+  shaders?: readonly ShaderProgramHandle[];
   /** The element the aim's client coords are measured against: the one the
    *  canvas's dispatcher listens on. Defaults to `canvas`, which is right
    *  whenever the canvas is also the thing under the pointer. */
@@ -282,7 +288,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   const colors = createLoupeColors({
     pixel: (at) => surface.covers(at) ? null : pixels.pixel(at),
     exactAt: (at) => model.mode === 'vector' && (opts.source || surface.covers(at)) ? vector.showing(at) : null,
-  });
+  }, { imageMinification: opts.imageMinification, flattenTolerance: opts.flattenTolerance, shaders: opts.shaders });
 
   const win = lensWindow(opts, interactive, content, (p) => { pick(p); });
 
