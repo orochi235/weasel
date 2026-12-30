@@ -36,6 +36,21 @@ describe('createTilePattern', () => {
     expect(typeof oc.beginPath).toBe('function');
   });
 
+  it('restores the dash pattern a tile callback saved', () => {
+    const handle = createTilePattern({
+      size: 8,
+      draw: (ctx) => {
+        ctx.setLineDash([2, 3, 4]);
+        ctx.save();
+        ctx.setLineDash([]);
+        expect(ctx.getLineDash()).toEqual([]);
+        ctx.restore();
+        expect(ctx.getLineDash()).toEqual([2, 3, 4, 2, 3, 4]);
+      },
+    });
+    expect(handle).not.toBeNull();
+  });
+
   it('types the context it hands draw as the OffscreenCanvas one it is', () => {
     expectTypeOf<Parameters<TilePatternOptions['draw']>[0]>().toEqualTypeOf<OffscreenCanvasRenderingContext2D>();
   });
