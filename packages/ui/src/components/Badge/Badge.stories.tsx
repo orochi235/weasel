@@ -41,7 +41,7 @@ const meta: Meta<typeof Badge> = {
     },
     padding: {
       control: 'text',
-      description: 'Padding in place of the shape\'s own: px, or any CSS padding string.',
+      description: 'CSS padding with units, such as 8px or 4px 12px, replaces the size padding. Shape insets still add to it.',
     },
     crawl: {
       control: { type: 'range', min: 0, max: 2, step: 0.05 },
