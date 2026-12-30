@@ -2,7 +2,7 @@ import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
   alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeInsets,
-  tessellateStroke, widthHasInk,
+  strokePolylines, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
@@ -160,6 +160,7 @@ export function poseOutlineDrawnBounds(
     ? strokedPoseBox(node, pose, stroke, ctx, pathAt)
     : outsetPoseBox(pose, stroke, ctx);
   if (stroke.cap !== 'square') return box;
+  if (reachesUnevenly(stroke) || outline === 'sharp') return box;
   if (outline === 'rect' && perpendicularStrokeAxes(stroke, ctx?.screen)) return box;
   return union(box, capReach(pathAt(pose), stroke, ctx));
 }
@@ -178,11 +179,29 @@ function perpendicularStrokeAxes(stroke: Stroke, screen: ScreenMap | undefined):
  */
 function capReach(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): Bounds {
   const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = stroke;
-  const r = strokeOutsetPerAxis(line, ctx);
+  const r = variableCapOutset(path, line, ctx) ?? strokeOutsetPerAxis(line, ctx);
   const b = boundsOfPath(path);
   const k = stroke.cap === 'square' ? Math.SQRT2 : 1;
   const x = r.x * k, y = r.y * k;
   return { x: b.x - x, y: b.y - y, width: b.width + 2 * x, height: b.height + 2 * y };
+}
+
+function variableCapOutset(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): { x: number; y: number } | null {
+  const screen = ctx?.screen;
+  if (!screen || typeof stroke.width !== 'object' || !stroke.vertexWidths?.length) return null;
+  const { sized, spaces } = onScreen(path, stroke, screen);
+  const ribbon = spaces.ribbon;
+  if (!ribbon) return null;
+  const { metric } = ribbon;
+  const width = resolveScreenLength(sized.width ?? 1, 1);
+  const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen).flatten, metric);
+  let widest = 0;
+  for (const line of polylines) {
+    if (!line.widths) widest = Math.max(widest, width);
+    else for (const w of line.widths) widest = Math.max(widest, w);
+  }
+  const radius = widest * (stroke.align === 'outer' ? 1 : 0.5);
+  return { x: radius * Math.hypot(metric.r, metric.q), y: radius * Math.hypot(metric.q, metric.p) };
 }
 
 function union(a: Bounds, b: Bounds): Bounds {

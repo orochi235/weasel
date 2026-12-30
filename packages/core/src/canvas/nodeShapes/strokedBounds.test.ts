@@ -149,3 +149,15 @@ it('uses the snapped pixel width with or without a screen map', () => {
     expect(box.y).toBeCloseTo(-0.5);
   }
 });
+
+it.each(['round', 'square'] as const)('bounds a %s cap with screen-space vertex widths', (cap) => {
+  const pose = { x: 0, y: 0, width: 100, height: 100 };
+  const path = { kind: 'rect', ...pose } as const;
+  const stroke = { paint: PAINT, width: { px: 2 }, vertexWidths: [20, 20, 20, 20],
+    join: 'bevel', cap, trim: { end: 0.125 } } as const;
+  const screen = [0.25, 0, 0, 1] as const;
+  const ink = strokedBounds(path, stroke, 1, screen)!;
+  const box = poseOutlineDrawnBounds({}, pose, stroke, { scale: 1, screen }, 'rect', () => path);
+  expect(box.x).toBeLessThanOrEqual(ink.x);
+  expect(box.y).toBeLessThanOrEqual(ink.y);
+});
