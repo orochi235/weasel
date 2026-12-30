@@ -1,4 +1,5 @@
 import type { ModelRange } from '../Plot2D/geometry';
+import { steppedWithin } from './keyframeEdits';
 import { canAnchorMove, isPinnedEndpointAt } from './anchorRules';
 import type { ModelPoint } from './layerTypes';
 import type { ControlPoint, EndpointMode, FunctionLayerOptions, FunctionLayerState } from './functionLayerTypes';
@@ -88,7 +89,7 @@ function orderDirection(points: readonly ControlPoint[]): 1 | -1 {
  * Where ordered anchor `index` goes, dragged toward `x`: between its neighbors, a gap off each, and inside the room
  * the layer and plot give it; where a neighbor outside that room leaves none, it keeps its x, so its order holds.
  */
-function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+function orderedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules, nudge: boolean): number {
   const room = xRoom(range, rules);
   if (!room) return points[index].x;
   const [roomLo, roomHi] = room;
@@ -102,7 +103,7 @@ function orderedX(points: readonly ControlPoint[], index: number, x: number, ran
   const min = Math.max(Math.min(sign * roomLo, sign * roomHi), index > 0 ? lo + epsilon : lo);
   const max = Math.min(Math.max(sign * roomLo, sign * roomHi), index < last ? hi - epsilon : hi);
   if (min > max) return points[index].x;
-  const next = Math.max(min, Math.min(max, sign * x));
+  const next = nudge ? steppedWithin(sign * points[index].x, sign * x, [min, max]) : Math.max(min, Math.min(max, sign * x));
   if (rules.strict && ((index > 0 && next === lo) || (index < last && next === hi))) return points[index].x;
   return sign * next;
 }
@@ -111,11 +112,11 @@ function orderedX(points: readonly ControlPoint[], index: number, x: number, ran
  * Where anchor `index` goes in x, dragged toward `x`. A `'pinned-x'` endpoint keeps its own, as does any anchor where
  * no x is allowed by both the layer and plot.
  */
-function movedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules): number {
+function movedX(points: readonly ControlPoint[], index: number, x: number, range: ModelRange, rules: AnchorRules, nudge: boolean): number {
   const room = xRoom(range, rules);
   if (!room || (rules.endpoints === 'pinned-x' && (index === 0 || index === points.length - 1))) return points[index].x;
-  if (rules.ordered) return orderedX(points, index, x, range, rules);
-  return Math.max(room[0], Math.min(room[1], x));
+  if (rules.ordered) return orderedX(points, index, x, range, rules, nudge);
+  return nudge ? steppedWithin(points[index].x, x, room) : Math.max(room[0], Math.min(room[1], x));
 }
 
 /**
@@ -125,14 +126,19 @@ function movedX(points: readonly ControlPoint[], index: number, x: number, range
 export function withAnchorMoved(
   state: FunctionLayerState,
   index: number,
-  model: ModelPoint,
+  model: Partial<ModelPoint>,
   range: ModelRange,
   rules: AnchorRules,
+  nudge = false,
 ): FunctionLayerState {
   const points = state.points;
   if (index < 0 || index >= points.length || !canAnchorMove(points, index, rules.endpoints)) return state;
-  const nx = movedX(points, index, model.x, range, rules);
-  const y = Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
+  const point = points[index];
+  const nx = model.x === undefined || range.xMin === range.xMax ? point.x : movedX(points, index, model.x, range, rules, nudge);
+  const y = model.y === undefined || range.yMin === range.yMax ? point.y
+    : nudge ? steppedWithin(point.y, model.y, [range.yMin, range.yMax])
+    : Math.max(Math.min(range.yMin, range.yMax), Math.min(Math.max(range.yMin, range.yMax), model.y));
+  if (nx === point.x && y === point.y) return state;
   const next = points.slice();
   next[index] = { ...points[index], x: nx, y };
   return { ...state, points: next, activeIndex: index };
@@ -249,14 +255,8 @@ export function withAnchorNudged(
   const [xLo, xHi] = layerXBounds(range, rules);
   const next = withAnchorMoved(state, index, {
     // A step follows the screen: an inverted axis runs its model value the other way.
-    x: p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
-    y: p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
-  }, range, rules);
-  // The axis the key does not step stays put, though the drag's rules would pull it into place.
-  const x = move.dx === 0 ? p.x : next.points[index].x;
-  const y = move.dy === 0 ? p.y : next.points[index].y;
-  if (x === p.x && y === p.y) return null;
-  const points = next.points.slice();
-  points[index] = { ...points[index], x, y };
-  return { ...next, points, activeIndex: null };
+    x: move.dx === 0 ? undefined : p.x + move.dx * Math.sign(range.xMax - range.xMin) * (xHi - xLo) * KEY_STEP_FRACTION,
+    y: move.dy === 0 ? undefined : p.y - move.dy * (range.yMax - range.yMin) * KEY_STEP_FRACTION,
+  }, range, rules, true);
+  return next === state ? null : { ...next, activeIndex: null };
 }

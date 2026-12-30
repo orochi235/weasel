@@ -52,12 +52,19 @@ function dragAnchor(
 ): LayerGesture<FunctionLayerState> {
   const start = pressed.points[index];
   const target = trackGestureTarget(pressed.points, index);
+  let traveledX = false;
+  let traveledY = false;
   return {
     onMove(state, model, _e, ctx) {
       const options = live();
       const i = target.find(state.points);
       if (i === null) return state.activeIndex === null ? state : { ...state, activeIndex: null };
-      const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, options === cfg ? rules : anchorRulesFor(options));
+      const range = ctx.modelRange;
+      traveledX ||= range.xMin !== range.xMax && model.x !== press.x;
+      traveledY ||= range.yMin !== range.yMax && model.y !== press.y;
+      const at = draggedTo(start, press, model);
+      const next = withAnchorMoved(state, i, { x: traveledX ? at.x : undefined, y: traveledY ? at.y : undefined },
+        range, options === cfg ? rules : anchorRulesFor(options));
       target.wrote(next.points[i]);
       return next;
     },
