@@ -82,3 +82,24 @@ it('finds zones inside and outside a shadow root the ghost is mounted in', () =>
   dragOnto(source, 220);
   expect(outside.onDrop).toHaveBeenCalledOnce();
 });
+
+it.each(['document', 'open root'])('finds closed-root zones mounted in the %s and respects a cover', (location) => {
+  const parent = location === 'open root' ? shadow() : document.body;
+  const host = parent.appendChild(document.createElement('div'));
+  const root = host.attachShadow({ mode: 'closed' });
+  const inner = { onOver: vi.fn(), onDrop: vi.fn() };
+  const outer = vi.fn();
+  function Fixture() {
+    const bind = useDropZone({ accepts: () => true, onDrop: outer });
+    return <><Source />{createPortal(<Zone left={80} {...inner} />, root)}<i ref={() => bind(host)} /></>;
+  }
+  const view = render(<Fixture />);
+  dragOnto(view.getByTestId('source'), 100);
+  expect(inner.onDrop).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
+  const cover = document.body.appendChild(document.createElement('div'));
+  Object.assign(cover.style, box(80), { zIndex: '10' });
+  dragOnto(view.getByTestId('source'), 100);
+  expect(inner.onDrop).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
+});

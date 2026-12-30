@@ -18,10 +18,14 @@ function testerOf(inTree: Node): Pick<DocumentOrShadowRoot, 'elementFromPoint'> 
 }
 
 /** The topmost element at client point (`x`, `y`) as laid out: {@link elementAt}, then down through each shadow
- *  root the hit hosts, so an element inside one is found rather than its host. */
-export function deepElementAt(inTree: Node, x: number, y: number): Element | null {
+ *  root the hit hosts. `closedRootOf` can supply a closed root held by a caller that registered one of its nodes. */
+export function deepElementAt(
+  inTree: Node, x: number, y: number, closedRootOf?: (host: Element) => ShadowRoot | undefined,
+): Element | null {
   let el = elementAt(inTree, x, y);
-  for (let root = el?.shadowRoot; root && typeof root.elementFromPoint === 'function'; root = el?.shadowRoot) {
+  while (el) {
+    const root: ShadowRoot | undefined = el.shadowRoot ?? closedRootOf?.(el);
+    if (!root || typeof root.elementFromPoint !== 'function') break;
     const inner = root.elementFromPoint(x, y);
     if (!inner || inner === el) break;
     el = inner;

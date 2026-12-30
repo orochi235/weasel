@@ -4,7 +4,7 @@ import { useKitSettings, useLatest } from '@weasel-js/react';
 import { composedParentOf, fixedSeat, isElement, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, type PointerSessionCancelReason, swallowNextClick, swallowRelease } from '@weasel-js/routing';
 import { defaultGhost, mountGhost, positionGhost } from './dragGhost';
-import { type DropZone, findZone, zoneCall } from './dropZones';
+import { type DropZone, findZone, holdDropZoneRoots, zoneCall } from './dropZones';
 
 /** Payload carried by an in-flight pointer drag — `kind` routes to drop zones, `ids` lists the dragged items. */
 export interface DragPayload {
@@ -23,10 +23,14 @@ interface ActiveDrag {
 
 let activeDrag: ActiveDrag | null = null;
 
-const dropZones = createHolds<DropZone>((zone) => () => {
-  if (activeDrag?.lastZone !== zone) return;
-  activeDrag.lastZone = null;
-  zoneCall('onOver', () => zone.onOver?.(false));
+const dropZones = createHolds<DropZone>((zone) => {
+  const releaseRoots = holdDropZoneRoots(zone.el);
+  return () => {
+    releaseRoots();
+    if (activeDrag?.lastZone !== zone) return;
+    activeDrag.lastZone = null;
+    zoneCall('onOver', () => zone.onOver?.(false));
+  };
 });
 
 /** The ghost-and-zones half of a drag, driven by whoever owns the pointer. */
