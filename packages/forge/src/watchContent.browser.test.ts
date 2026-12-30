@@ -152,3 +152,32 @@ it('reports overflow after an ancestor starts a transform transition', async () 
     unmount();
   }
 });
+
+// The setup file fails a test that raised a ResizeObserver loop.
+it('watches a shallow element added inside a deeper one\'s resize delivery, raising no loop', async () => {
+  const el = place('<div><div><div></div></div></div>');
+  const deep = el.querySelector('div > div > div > div') as HTMLElement;
+  const changed = await watch(el);
+  const added = document.createElement('div');
+  added.style.height = '10px';
+  const during = new ResizeObserver(() => {
+    if (deep.offsetHeight === 30) el.append(added);
+  });
+  during.observe(deep);
+  await frames();
+  deep.style.height = '30px';
+  await frames();
+  expect(added.isConnected).toBe(true);
+  changed.mockClear();
+  // Grown by a stylesheet, which only the size observer hears.
+  added.className = 'watch-content-added';
+  await frames();
+  changed.mockClear();
+  const sheet = document.createElement('style');
+  sheet.textContent = '.watch-content-added { padding: 20px }';
+  document.head.append(sheet);
+  placed.push(sheet);
+  await frames();
+  expect(changed).toHaveBeenCalled();
+  during.disconnect();
+});

@@ -33,6 +33,19 @@ export function watchContent(el: Element, changed: () => void): () => void {
   // Content deeper down can spill past a child whose box stays put, and can grow with no change to the DOM, as an
   // image does once it has loaded.
   const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => changed());
+  // Observed from the next task on. A story can mount an element inside another observer's delivery, and one begun there
+  // no deeper than the element being delivered is skipped, which Chrome raises as a ResizeObserver loop.
+  const waiting = new Set<Element>();
+  let start: ReturnType<typeof setTimeout> | undefined;
+  const observeSoon = (at: Element) => {
+    if (!sizes) return;
+    waiting.add(at);
+    start ??= setTimeout(() => {
+      start = undefined;
+      for (const next of waiting) observeLaidOut(sizes, next, { box: 'border-box' });
+      waiting.clear();
+    }, 0);
+  };
   const doc = el.ownerDocument;
   const stylesheetLoaded = (event: Event) => {
     const link = event.target as HTMLLinkElement | null;
@@ -63,11 +76,12 @@ export function watchContent(el: Element, changed: () => void): () => void {
   };
   const observe = (nodes: Iterable<Node>) => {
     for (const at of elementsIn(nodes)) {
-      if (sizes) observeLaidOut(sizes, at, { box: 'border-box' });
+      observeSoon(at);
       if (at.shadowRoot) watchTree(at.shadowRoot);
     }
   };
   const release = (at: Element) => {
+    waiting.delete(at);
     sizes?.unobserve(at);
     if (!at.shadowRoot) return;
     const tree = trees.get(at.shadowRoot);
@@ -100,6 +114,7 @@ export function watchContent(el: Element, changed: () => void): () => void {
     ancestors.disconnect();
     doc.removeEventListener('load', stylesheetLoaded, true);
     for (const unwatch of unwatchOwn) unwatch();
+    clearTimeout(start);
     sizes?.disconnect();
     fonts?.removeEventListener('loadingdone', changed);
   };
