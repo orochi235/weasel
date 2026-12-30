@@ -3,6 +3,7 @@ import { type ReactNode, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloatingPlacement } from 'windease';
+import { FloatingPanel } from './FloatingPanel';
 import { useFloatingPlacement } from './useFloatingPlacement';
 
 // Every observed element reports one size: a 100x40 panel, a 400x300 host.
@@ -185,4 +186,35 @@ it('starts another drag from a drop whose controlled placement is still pending'
   fireEvent.pointerUp(document, { pointerId: 1, clientX: 190, clientY: 100 });
   expect(panel.style.left).toBe('102px');
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ x: 102 }));
+});
+
+it('drags an inner panel inside an outer no-drag region', () => {
+  const outer = vi.fn();
+  const inner = vi.fn();
+  const { getByText } = render(<div data-host="">
+    <WithPortal onChange={outer}>
+      <div data-no-drag=""><WithPortal onChange={inner}><span>Inner header</span></WithPortal></div>
+    </WithPortal>
+  </div>);
+  fireEvent.pointerDown(getByText('Inner header'), { ...pointer, clientX: 100, clientY: 100 });
+  fireEvent.pointerUp(document, { pointerId: 1, clientX: 160, clientY: 100 });
+  expect(inner).toHaveBeenCalledTimes(1);
+  expect(outer).not.toHaveBeenCalled();
+});
+
+it('drags a panel from a slotted surface', () => {
+  const onChange = vi.fn();
+  const host = document.body.appendChild(document.createElement('div'));
+  const surface = host.appendChild(document.createElement('span'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  const root = shadow.appendChild(document.createElement('div'));
+  const view = render(<div data-host=""><FloatingPanel onChange={onChange}><slot /></FloatingPanel></div>, { container: root });
+  try {
+    fireEvent.pointerDown(surface, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 160, clientY: 100 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    host.remove();
+  }
 });
