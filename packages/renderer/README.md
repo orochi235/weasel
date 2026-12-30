@@ -95,7 +95,9 @@ fn fragment(in: Varyings) -> vec4f {
 - Output is premultiplied, as in GLSL.
 - Every coordinate is top-left origin in WGSL, `fragOrigin` and an effect's
   `uv` included; GLSL keeps its bottom-left ones.
-- A module that declares its own `@vertex` entry point is compiled as it is.
+- For `registerProgram` and `registerPaintDrawKind`, a module that declares its
+  own `@vertex` entry point is compiled as supplied. `registerEffect` takes an
+  `effect` function, and the kit always supplies the effect entry points.
 
 ## Text and images
 
