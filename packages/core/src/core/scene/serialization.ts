@@ -157,13 +157,31 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   assertSnapshotShape(json);
   json = upgradedSave(json, registry);
+  const warned = new Set<NodeId>();
   const specs = currentSpecs(json, withKitRegistry(registry), opts);
+  for (const spec of specs) straightenSavedPage(spec, warned);
   if (json.version === 3) return specs;
   const composition = opts.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
   // The rigid fold reads only rects: a nested pose it cannot read is refused, saying to pass the composition, before
   // localizing it would throw or read NaN.
   if (composition === RIGID_POSE_COMPOSITION) foldable(specs, undefined);
-  return localizeWorldPoses(specs, composition);
+  const localized = localizeWorldPoses(specs, composition);
+  for (const spec of localized) straightenSavedPage(spec, warned);
+  return localized;
+}
+
+function straightenSavedPage<TPose>(
+  spec: { id?: NodeId; pose: TPose; page?: unknown; pageRun?: unknown },
+  warned: Set<NodeId>,
+): void {
+  const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
+  if (tilt === null) return;
+  const id = spec.id!;
+  if (!warned.has(id)) {
+    console.warn(`[weasel] Scene: "${id}" is page structure, which is upright; the save gave it ${tilt}, which is dropped`);
+    warned.add(id);
+  }
+  spec.pose = uprightPose(spec.pose);
 }
 
 /** `json` with each node passed through the registry's `upgrades`, in key order, and checked again. */
@@ -206,11 +224,6 @@ function currentSpecs<TData, TLayer extends string, TPose>(
         console.warn(`[weasel] Scene: "${spec.id}" has a stored page run origin, which is dropped; its pose places the pages`);
         spec.pageRun = info;
       }
-    }
-    const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
-    if (tilt !== null) {
-      console.warn(`[weasel] Scene: "${spec.id}" is page structure, which is upright; the save gave it ${tilt}, which is dropped`);
-      spec.pose = uprightPose(spec.pose);
     }
     if (n.dependsOn !== undefined) {
       spec.dependsOn = n.dependsOn === 'children'
