@@ -3745,7 +3745,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   world radius whose drawn size at a zoom of 1 overflows to infinity, as the px unit refuses that overflow, where the
   layer drew no cursor at all. A zoom that carries a valid radius past the double range still draws nothing.
 - 2026-12-22 (cursor audit 1018): A cursor sink restores the inline cursor's value and priority. A change to
-  either transfers ownership to the other writer.
+  either transfers ownership to the other writer. A sink's style adapter provides both CSS priority methods or
+  omits both, so every priority it exposes can be restored (2026-12-30, cursor scour fix 2590).
 - 2026-12-22 (cursor audit 1018): Cursor overlays are ordered layers. Each layer paints its own halo and ink
   before the next layer, and a composed mark occupies the last layer.
 - 2026-12-22 (cursor audit 1018): Baked glyphs get whole-pixel padding when their paint extends beyond the box,

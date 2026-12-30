@@ -84,11 +84,10 @@ interface CursorSink {
 }
 function createCursorSink(target: CursorSinkTarget): CursorSink;
 interface CursorSinkTarget {
-  element: () => { style: {
-    cursor: string;
-    getPropertyPriority?(name: string): string;
-    setProperty?(name: string, value: string, priority: string): void;
-  } } | null | undefined;
+  element: () => { style: { cursor: string } & (
+    | { getPropertyPriority(name: string): string; setProperty(name: string, value: string, priority: string): void }
+    | { getPropertyPriority?: undefined; setProperty?: undefined }
+  ) } | null | undefined;
   painted: () => PaintedCursorState | undefined;
 }
 ```
@@ -107,7 +106,8 @@ Until `setBase` is called, a sink owns only what it wrote. An override is writte
 back the cursor it replaced unless other code has written one since. Both targets are read at each write: when
 `element()` starts answering another element, the old one gets back what it showed before; when `painted()`
 answers another state, the slots set on the old one are cleared. Without a painted state, a painted cursor
-shows its fallback.
+shows its fallback. A style adapter that exposes CSS priority supplies both `getPropertyPriority` and
+`setProperty` so the sink can restore the original inline declaration.
 
 ## Specs and the two tiers
 

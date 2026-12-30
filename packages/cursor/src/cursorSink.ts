@@ -27,12 +27,11 @@ export interface CursorSink {
 
 /** What a {@link CursorSink} writes to: an element's `cursor` style and the painted-cursor state. */
 export interface CursorSinkTarget {
-  /** The element whose `cursor` style is written, read at each write. */
-  element: () => { style: {
-    cursor: string;
-    getPropertyPriority?(name: string): string;
-    setProperty?(name: string, value: string, priority: string): void;
-  } } | null | undefined;
+  /** The element whose `cursor` style is written, read at each write. Styles that expose priority must also set it. */
+  element: () => { style: { cursor: string } & (
+    | { getPropertyPriority(name: string): string; setProperty(name: string, value: string, priority: string): void }
+    | { getPropertyPriority?: undefined; setProperty?: undefined }
+  ) } | null | undefined;
   /** The painted tier's state, read at each write. Without one, a painted cursor shows its fallback. */
   painted: () => PaintedCursorState | undefined;
 }

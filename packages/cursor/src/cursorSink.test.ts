@@ -1,7 +1,7 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
-import { createCursorSink } from './cursorSink';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { createCursorSink, type CursorSinkTarget } from './cursorSink';
 import { brushRing } from './brushRing';
 import { createPaintedCursorState } from './paintedCursorState';
 import { resolveCursor } from './resolve';
@@ -330,6 +330,18 @@ describe('a painted target that changes', () => {
     sink.setOverride(null);
     expect(a.getOverride()).toEqual(ring);
   });
+});
+
+it('requires style adapters to pair the CSS priority reader and writer', () => {
+  type Style = NonNullable<ReturnType<CursorSinkTarget['element']>>['style'];
+  type Plain = { cursor: string };
+  type Reader = { getPropertyPriority(name: string): string };
+  type Writer = { setProperty(name: string, value: string, priority: string): void };
+
+  expectTypeOf<Plain>().toExtend<Style>();
+  expectTypeOf<Plain & Reader & Writer>().toExtend<Style>();
+  expectTypeOf<Plain & Reader>().not.toExtend<Style>();
+  expectTypeOf<Plain & Writer>().not.toExtend<Style>();
 });
 
 it.each(['clear', 'release', 'swap', 'replace'])('restores inline cursor priority on %s', (operation) => {
