@@ -20,6 +20,13 @@ function trialsNow(lab: LabContextValue, swapped: Map<string, Omit<Shown, 'was'>
   return lab.trials.map((trial) => ({ was: trial.id, ...(swapped.get(trial.id) ?? { id: trial.id, story: trial.instrumentName }) }));
 }
 
+/** The destination entry's knobs and pins, applied before a new trial initializes. */
+function linkedOptions(lab: LabContextValue, route: string) {
+  const schema = lab.instruments.find((i) => i.name === route)?.config as ConfigSchema<unknown> | undefined;
+  const config = schema ? linkedConfig(schema, readRouteParams()) : {};
+  return Object.keys(config).length > 0 ? { config } : undefined;
+}
+
 /** Replays the recorded swaps moving from `left` to `entry` crosses, each in its own trial of `shown`, telling
  *  `followed` of each. Null when it crosses none. */
 function replaySwaps(lab: LabContextValue, shown: readonly Shown[], left: RouteEntry, entry: RouteEntry, followed: (trial: Shown, next: string, story: string) => void): string | null | undefined {
@@ -31,7 +38,7 @@ function replaySwaps(lab: LabContextValue, shown: readonly Shown[], left: RouteE
     const [was, becomes] = undo ? [swap.to, swap.from] : [swap.from, swap.to];
     const trial = shown.find((t) => slotOf(t.id) === swap.slot);
     if (!trial || trial.story !== was || !lab.instruments.some((i) => i.name === becomes)) continue;
-    const next = swapFollowing(lab, trial.id, becomes);
+    const next = swapFollowing(lab, trial.id, becomes, becomes === reached ? linkedOptions(lab, becomes) : undefined);
     if (next === null) continue;
     followed(trial, next, becomes);
     if (becomes === reached) made = next;
@@ -110,10 +117,7 @@ export function RouteOpener() {
       (crossesInPlace(from.entry, last.current.entry) ? shown.find((trial) => trial.id === sourceId) : undefined) ??
       shown.find((trial) => trial.was === lab.focusedTrialId) ??
       shown[0];
-    // Opened at the link's knobs and pins, so the story's initializer reads them rather than its defaults.
-    const schema = lab.instruments.find((i) => i.name === route)?.config as ConfigSchema<unknown> | undefined;
-    const config = schema ? linkedConfig(schema, readRouteParams()) : {};
-    const options = Object.keys(config).length > 0 ? { config } : undefined;
+    const options = linkedOptions(lab, route);
     const made = target ? swapToRoute(lab, target, route, options) : lab.addTrial(route, options);
     if (target && made !== null) follow(target, made, route);
     arrived(made);
