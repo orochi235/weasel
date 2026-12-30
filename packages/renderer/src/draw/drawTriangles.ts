@@ -42,6 +42,10 @@ export function drawTriangles(
   STATE.colorWrite = colorWrite;
   STATE.stencil = options.stencil ?? null;
   STATE.ids = options.ids ?? (ctx.ids !== undefined && colorWrite && idDrawn(ctx, ctx.ids, program));
-  const issued = ctx.gpu.draw(STATE, geometry, count, options.firstIndex, options.instances);
-  if (issued && ctx.stats) ctx.stats.drawCalls++;
+  try {
+    const issued = ctx.gpu.draw(STATE, geometry, count, options.firstIndex, options.instances);
+    if (issued && ctx.stats) ctx.stats.drawCalls++;
+  } finally {
+    STATE.program = null as unknown as ShaderProgram;
+  }
 }
