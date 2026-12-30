@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -11,7 +12,7 @@ afterEach(() => {
 });
 
 // Another writer (an undo, another control) changes the value while the field is focused with typing in it.
-function setup(previewing: boolean, settleWhenIdle = true) {
+function setup(previewing: boolean, settleWhenIdle = true, synchronous = false) {
   const onChange = vi.fn();
   let write: (n: number) => void = () => {};
   function Host() {
@@ -23,7 +24,7 @@ function setup(previewing: boolean, settleWhenIdle = true) {
         settleWhenIdle={settleWhenIdle}
         aria-label="Width"
         onChange={(n) => { onChange(n); setValue(n); }}
-        onInput={previewing ? setValue : undefined}
+        onInput={previewing ? (n) => { if (synchronous) flushSync(() => setValue(n)); else setValue(n); } : undefined}
       />
     );
   }
@@ -40,6 +41,25 @@ function setup(previewing: boolean, settleWhenIdle = true) {
 }
 
 describe.each([false, true])('UnitField, a value written from outside mid-typing (previewing: %o)', (previewing) => {
+  it('can commit back to the original value after an outside write', () => {
+    const f = setup(previewing, false);
+    f.type('13');
+    f.outside(20);
+    f.type('-=10');
+    fireEvent.blur(f.field);
+    expect(f.onChange.mock.calls).toEqual([[10]]);
+  });
+
+  it('restores the outside value on Escape', () => {
+    const f = setup(previewing, false);
+    f.type('13');
+    f.outside(20);
+    f.type('15');
+    fireEvent.keyDown(f.field, { key: 'Escape' });
+    expect(f.field).toHaveValue('20');
+    expect(f.onChange).not.toHaveBeenCalled();
+  });
+
   it('shows a value written after a pause committed, while the text is untouched since', () => {
     const f = setup(previewing);
     f.type('15');
@@ -77,4 +97,13 @@ describe.each([false, true])('UnitField, a value written from outside mid-typing
     fireEvent.blur(f.field);
     expect(f.onChange.mock.calls).toEqual([[13]]);
   });
+});
+
+it.each([[null, 12], [20, 22]])('attributes a synchronous preview echo before an outside write of %s', (outside, result) => {
+  const f = setup(true, false, true);
+  f.type('15');
+  if (outside !== null) f.outside(outside);
+  f.type('+=2');
+  fireEvent.blur(f.field);
+  expect(f.onChange.mock.calls).toEqual([[result]]);
 });

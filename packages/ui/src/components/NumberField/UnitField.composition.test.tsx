@@ -53,13 +53,21 @@ describe('UnitField during a composition', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('does not start a repeat from a press made while composing', () => {
+    const { onChange, input } = setup(null);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }), { pointerId: 1, button: 0, isPrimary: true });
+    fireEvent.compositionEnd(input);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it.each(BEFORE)('settles the text from before it on removal, %s', (_, before, kept) => {
     const { onChange, onInput, onCancel, remove } = setup(before);
     remove();
     if (kept === null) {
       expect(onChange).not.toHaveBeenCalled();
-      expect(onInput).toHaveBeenLastCalledWith(5);
-      expect(onCancel).toHaveBeenCalled();
+      expect(onInput).not.toHaveBeenCalled();
+      expect(onCancel).not.toHaveBeenCalled();
     } else {
       expect(onChange.mock.calls).toEqual([[kept]]);
     }
@@ -71,6 +79,21 @@ describe('UnitField during a composition', () => {
     expect(onChange.mock.calls).toEqual(kept === null ? [] : [[kept]]);
     // The caller here keeps 5, so the field shows it again either way.
     expect(input).toHaveValue('5');
+  });
+
+  it('previews finalized text only after composition ends', () => {
+    const { onInput, input } = setup(null);
+    expect(onInput).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    expect(onInput.mock.calls).toEqual([[12]]);
+  });
+
+  it('restores the pre-composition draft when composition is canceled', () => {
+    const { onInput, onCancel, input } = setup(null);
+    fireEvent.compositionEnd(input, { target: { value: '5' }, data: '' });
+    expect(input).toHaveValue('5');
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('commits what the input method left once a real blur ends it', () => {

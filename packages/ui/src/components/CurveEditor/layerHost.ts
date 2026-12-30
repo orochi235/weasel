@@ -35,6 +35,7 @@ export function openLayer(entry: LayerEntry, onCommit?: () => void): Edit<unknow
   return {
     get from() { return edit.from; },
     get open() { return edit.open; },
+    rebase: (next) => edit.rebase(next),
     now: () => edit.now(),
     input: (next) => edit.input(next),
     draft: (next) => edit.draft(next),

@@ -28,6 +28,8 @@ export interface BaseSampler {
    * can step over them (`stationsOf`).
    */
   breaks: readonly number[];
+  /** Additional arc lengths needed to draw smooth parts of the outline. */
+  stations?: readonly number[];
 }
 
 export interface BaseModule<P = Record<string, never>> {
@@ -78,6 +80,8 @@ export interface EffectModule<P = Record<string, never>> {
   offsetAt?: (s: number, ctx: EffectOffsetCtx<P>) => { dx: number; dy: number };
   /** Where `offsetAt` turns the outline sharply for `ctx`, as arc lengths: added to the composed outline's breaks. */
   breaksAt?: (ctx: EffectOffsetCtx<P>) => readonly number[];
+  /** Smooth profile stations needed at the given uniform grid spacing, in CSS px. */
+  stationsAt?: (ctx: EffectOffsetCtx<P>, spacing: number) => readonly number[];
   Component?: (props: EffectRenderProps<P>) => ReactNode;
   /** Where decoration sits relative to the body silhouette.
    *  - `'background'` paints before the body (under the fill/stroke).

@@ -9,9 +9,9 @@ export const BREAK_SIDE = 1e-6;
  * break twice, at the break for the side arriving and `BREAK_SIDE` past it for the side leaving, so
  * a walk passes through every corner and takes both of its normals.
  */
-export function stationsOf(outline: Pick<BaseSampler, 'totalCss' | 'breaks'>, count: number): number[] {
+export function stationsOf(outline: Pick<BaseSampler, 'totalCss' | 'breaks' | 'stations'>, count: number): number[] {
   const total = outline.totalCss;
-  const all: number[] = [];
+  const all = [...(outline.stations ?? [])];
   for (let i = 0; i < count; i++) all.push((i / count) * total);
   for (const b of outline.breaks) all.push(b, wrapPositive(b + BREAK_SIDE, total));
   all.sort((a, b) => a - b);

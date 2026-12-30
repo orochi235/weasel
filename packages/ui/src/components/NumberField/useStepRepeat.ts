@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createStepRepeat, REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
 import { onPointerEnd } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
@@ -51,6 +51,7 @@ export function useStepRepeat(
         const { pointerId } = down;
         if (held !== null && held.pointerId !== pointerId) return;
         end();
+        if (spent.current(key)) return;
         held = { key, pointerId, unlisten: onPointerEnd(down, end) };
         repeat.start(key);
       },
@@ -61,6 +62,6 @@ export function useStepRepeat(
   });
   const { ArrowUp, ArrowDown } = disabled;
   useLayoutEffect(() => hold.endIf({ ArrowUp, ArrowDown }), [hold, ArrowUp, ArrowDown]);
-  useEffect(() => hold.end, [hold]);
+  useLayoutEffect(() => hold.end, [hold]);
   return hold;
 }

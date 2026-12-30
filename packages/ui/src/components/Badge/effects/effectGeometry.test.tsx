@@ -263,19 +263,42 @@ describe('a repeat count', () => {
   });
 });
 
+function rivetCenters(c: Element): number[][] {
+  const d = c.querySelector('path.badge-bevel-dark')?.getAttribute('d') ?? '';
+  return [...d.matchAll(/M (\S+) (\S+) a \S+ (\S+)/g)]
+    .map(([, x, top, ry]) => [Number(x), Number(top) + Number(ry)]);
+}
+
 describe('rivets', () => {
-  const centers = (c: Element) => [...c.querySelectorAll('ellipse.badge-bevel-dark')].map((e) => [Number(e.getAttribute('cx')), Number(e.getAttribute('cy'))]);
+  it.each([15, 14.9])('paints each tone once at inset %s', (inset) => {
+    const c = draw(Rivets, { inset }, 60, 30);
+    for (const tone of ['dark', 'medium-dark', 'light']) {
+      expect(c.querySelectorAll(`path.badge-bevel-${tone}`)).toHaveLength(1);
+    }
+    expect(rivetCenters(c)).toHaveLength(4);
+  });
 
   it('sit `inset` CSS px in from each corner of a rectangle', () => {
-    const [x, y] = centers(draw(Rivets, { inset: 7 }))[0];
-    expect(x).toBeCloseTo(7 * (100 / 200));
-    expect(y).toBeCloseTo(7 * (100 / 30));
+    const found = rivetCenters(draw(Rivets, { inset: 7 }));
+    expect(found).toHaveLength(4);
+    for (const [x, y] of found) {
+      expect(Math.min(x, 100 - x)).toBeCloseTo(7 * (100 / 200));
+      expect(Math.min(y, 100 - y)).toBeCloseTo(7 * (100 / 30));
+    }
+  });
+
+  it.each([false, true])('passes a diagonal touch to reach the entry (edge: %o)', (edge) => {
+    const vertices: [number, number][] = [[15, 15], [10, 5], [90, 5], [90, 90], [50, 90], [50, 30], [30, 10]];
+    if (edge) vertices.push([18, 18]);
+    const found = rivetCenters(draw(Rivets, {}, 100, 100, polygonSampler(vertices, 100, 100)));
+    expect(found[0][0]).toBeCloseTo(57);
+    expect(found[0][1]).toBeCloseTo(57);
   });
 
   it('sit inside an outline that does not fill its box, clipped to it', () => {
     const diamond: [number, number][] = [[50, 0], [100, 50], [50, 100], [0, 50]];
     const c = draw(Rivets, { inset: 7 }, 100, 100, polygonSampler(diamond, 100, 100));
-    const found = centers(c);
+    const found = rivetCenters(c);
     expect(found).toHaveLength(4);
     for (const [x, y] of found) expect(Math.abs(x - 50) + Math.abs(y - 50)).toBeLessThan(50);
     expect(c.querySelector('g[clip-path]')).not.toBeNull();
@@ -339,6 +362,15 @@ describe('perforation placement', () => {
     for (const gap of gaps(pts)) expect(gap).toBeGreaterThan(12);
   });
 
+  it('keeps the requested pitch when only a straight edge is visible', () => {
+    for (const phase of [0, 0.2, 0.5, 0.8]) {
+      const c = draw(Perforations, { holeRadius: 5, holeSpacing: 10, range: [0.05, 0.28] }, 60, 30, undefined, phase);
+      const pts = centers(c, 60, 30);
+      expect(pts.length).toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < pts.length; i++) expect(pts[i][0] - pts[i - 1][0]).toBeCloseTo(10);
+    }
+  });
+
   it('keeps neighbors apart round a tight corner, wherever they have crawled', () => {
     const counts = new Set<number>();
     for (let phase = 0; phase < 1; phase += 0.1) {
@@ -366,7 +398,7 @@ describe('rivets on an outline that reaches past a corner of its box', () => {
   it('sit `inset` CSS px in from the corner, which is inside the body', () => {
     const tall: [number, number][] = [[-10, -20], [110, -20], [110, 120], [-10, 120]];
     const c = draw(Rivets, { inset: 7 }, 100, 100, polygonSampler(tall, 100, 100));
-    const found = [...c.querySelectorAll('ellipse.badge-bevel-dark')].map((e) => [Number(e.getAttribute('cx')), Number(e.getAttribute('cy'))]);
+    const found = rivetCenters(c);
     expect(found).toHaveLength(4);
     for (const [x, y] of found) {
       expect(Math.abs(x - 50)).toBeCloseTo(43);

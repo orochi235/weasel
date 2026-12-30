@@ -1,18 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NumberField } from './NumberField';
 import { UnitField, type UnitFieldProps } from './UnitField';
 
 /** A form holding one named UnitField's value in state, reporting what each submit sends. */
-function Form({ round, submitOnBlur, onSent, ...props }: Partial<UnitFieldProps> & {
+function Form({ round, submitOnBlur, noValidate, onSent, ...props }: Partial<UnitFieldProps> & {
   round?: boolean;
   submitOnBlur?: boolean;
+  noValidate?: boolean;
   onSent: (sent: FormDataEntryValue | null) => void;
 }) {
   const [value, setValue] = useState(20);
   return (
     <form
+      noValidate={noValidate}
       onSubmit={(e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         onSent(new FormData(e.currentTarget).get('w'));
@@ -63,6 +65,37 @@ describe('UnitField, submitted mid-edit', () => {
     expect(input()).toHaveValue('12');
   });
 
+  it('settles before an existing document capture listener reads a rounded commit', () => {
+    const observed = vi.fn((e: Event) => new FormData(e.target as HTMLFormElement).get('w'));
+    document.addEventListener('submit', observed, true);
+    try {
+      render(<Form onSent={() => {}} round />);
+      input().focus();
+      fireEvent.change(input(), { target: { value: '12.4' } });
+      act(() => formOf().requestSubmit());
+      expect(observed).toHaveReturnedWith('12');
+    } finally {
+      document.removeEventListener('submit', observed, true);
+    }
+  });
+
+  it('settles after its container moves out of a detached root', () => {
+    const onSent = vi.fn();
+    const container = document.createElement('div');
+    document.createElement('section').appendChild(container);
+    const { unmount } = render(<Form onSent={onSent} round />, { container });
+    document.body.appendChild(container);
+    try {
+      input().focus();
+      fireEvent.change(input(), { target: { value: '12.4' } });
+      act(() => formOf().requestSubmit());
+      expect(onSent).toHaveBeenCalledWith('12');
+    } finally {
+      unmount();
+      container.remove();
+    }
+  });
+
   it('sends an offset applied to its value', () => {
     const onSent = vi.fn();
     render(<Form onSent={onSent} />);
@@ -71,6 +104,58 @@ describe('UnitField, submitted mid-edit', () => {
     expect(new FormData(formOf()).get('w')).toBe('25');
     formOf().requestSubmit();
     expect(onSent).toHaveBeenCalledWith('25');
+  });
+
+  it('does not submit a required field with only provisional composition text', () => {
+    const onSent = vi.fn();
+    render(<Form onSent={onSent} required value={NaN} />);
+    input().focus();
+    fireEvent.compositionStart(input());
+    fireEvent.change(input(), { target: { value: '12' } });
+    formOf().requestSubmit();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it.each(['x', ''])('submits the restored value after typing %j', (text) => {
+    const onSent = vi.fn();
+    render(<Form onSent={onSent} required />);
+    input().focus();
+    fireEvent.change(input(), { target: { value: text } });
+    expect(input()).toHaveAttribute('aria-required', 'true');
+    expect(new FormData(formOf()).get('w')).toBe('20');
+    act(() => formOf().requestSubmit());
+    expect(onSent).toHaveBeenCalledWith('20');
+  });
+
+  it('blocks a required submit when the host declines the only value', () => {
+    const onSent = vi.fn();
+    render(<Form onSent={onSent} required value={NaN} onChange={() => {}} />);
+    input().focus();
+    fireEvent.change(input(), { target: { value: '12' } });
+    act(() => formOf().requestSubmit());
+    expect(onSent).not.toHaveBeenCalled();
+    expect(input().validity.valueMissing).toBe(true);
+  });
+
+  it('honors a form that bypasses validation when the host declines a draft', () => {
+    const onSent = vi.fn();
+    render(<Form onSent={onSent} required noValidate value={NaN} onChange={() => {}} />);
+    input().focus();
+    fireEvent.change(input(), { target: { value: '12' } });
+    act(() => formOf().requestSubmit());
+    expect(onSent).toHaveBeenCalledWith('');
+  });
+
+  it('serializes a typed offset from the value before the live preview', () => {
+    function Host() {
+      const [value, set] = useState(10);
+      return <Form onSent={() => {}} value={value} onInput={set} onChange={set} />;
+    }
+    render(<Host />);
+    input().focus();
+    fireEvent.change(input(), { target: { value: '15' } });
+    fireEvent.change(input(), { target: { value: '+=2' } });
+    expect(new FormData(formOf()).get('w')).toBe('12');
   });
 
   it('sends the value it began with after Escape', () => {
@@ -85,9 +170,25 @@ describe('UnitField, submitted mid-edit', () => {
 });
 
 describe('NumberField, submitted mid-edit', () => {
-  it('sends what it shows when a shortcut submits while it has focus', () => {
+  it('blocks a required submit when the host declines the only value', () => {
+    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    render(<form onSubmit={onSubmit}>
+      <NumberField aria-label="Width" name="w" required value={NaN} onChange={() => {}} />
+    </form>);
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Width' });
+    field.focus();
+    fireEvent.change(field, { target: { value: '12' } });
+    act(() => field.form!.requestSubmit());
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(field.validity.valueMissing).toBe(true);
+  });
+
+  it.each([false, true])('settles before document capture (inserted after mounting: %o)', (detached) => {
     const onSent = vi.fn();
-    const { container } = render(
+    const onCapture = vi.fn((event: Event) => new FormData(event.target as HTMLFormElement).get('w'));
+    const host = detached ? document.createElement('div') : undefined;
+    if (host) document.createElement('section').appendChild(host);
+    const { container, unmount } = render(
       <form
         onSubmit={(e: FormEvent<HTMLFormElement>) => {
           e.preventDefault();
@@ -96,11 +197,23 @@ describe('NumberField, submitted mid-edit', () => {
       >
         <NumberField aria-label="Width" name="w" defaultValue={20} />
       </form>,
+      { container: host },
     );
+    if (host) document.body.appendChild(host);
+    document.addEventListener('submit', onCapture, true);
     const field = container.querySelector('input[aria-label="Width"]') as HTMLInputElement;
     field.focus();
     fireEvent.change(field, { target: { value: '30' } });
-    field.form!.requestSubmit();
-    expect(onSent).toHaveBeenCalledWith('30');
+    try {
+      act(() => field.form!.requestSubmit());
+      expect(onSent).toHaveBeenCalledWith('30');
+      expect(onCapture).toHaveReturnedWith('30');
+    } finally {
+      document.removeEventListener('submit', onCapture, true);
+      if (host) {
+        unmount();
+        host.remove();
+      }
+    }
   });
 });

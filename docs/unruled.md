@@ -9643,6 +9643,10 @@ Calls the lanes made without a ruling:
   alternative (path-tools.outlines D53).
 ## Badge effects (2026-12-24)
 
+- 2026-12-30: Metal ignores accent alpha so its body stays opaque, including on outline badges. An undercoat
+  beneath a translucent gradient would require a second color and change the accent's hue.
+
+
 - 2026-12-24 (the ruling's direction, scour fix 1665): a `metal` Badge effect multiplies `bezelAlpha` and `rimAlpha`
   by `specularity`, as its docs say, so 0 draws neither stroke and the default 0.6 draws both lighter than before.
   Keeping the old floors of 40% and 60% and rewriting the docs to match was the alternative.
@@ -10271,8 +10275,9 @@ Calls the lanes made without a ruling:
   the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
   only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
 - 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
-  input and its required check read one number, the one its text would settle to (else its value), with text that
-  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  input and its required check read one number, the one its text would settle to (else its restored value).
+  Unreadable text is missing only when there is no value to restore. Provisional composition text is validated
+  against the draft from before composition; and a submit of the field's form settles the typing inside `flushSync`, from a capture
   listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
   caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
   committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
@@ -11926,3 +11931,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
   hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
   go unheard.
+
+## Number field submit validation (2026-12-30)
+
+- A number field validates the value the host keeps after settling a submit. If a required field's host declines
+  a draft and leaves the field empty, submission stops before the form's handlers unless native validation was
+  bypassed. Accepting the draft's earlier validation would let a required field submit empty.

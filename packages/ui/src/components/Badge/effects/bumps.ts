@@ -54,3 +54,25 @@ export function bumpBreaks(totalCss: number, count: number, phase: number, halfW
   }
   return out;
 }
+
+/** Arc lengths at the requested profile offsets for each visible bump. */
+export function bumpStations(
+  total: number, count: number, phase: number,
+  offsets: (index: number) => readonly number[],
+  visible: (s: number) => boolean,
+): number[] {
+  const step = total / count;
+  const shift = wrapPositive(phase, count) * step;
+  const stations: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const center = k * step + shift;
+    for (const offset of offsets(k)) {
+      const s = center + offset;
+      if (visible(s)) stations.push(s);
+    }
+  }
+  return stations;
+}
+
+/** Angles within a half-turn at 15-degree intervals. */
+export const BUMP_ANGLES = Array.from({ length: 11 }, (_, i) => (i + 1) * Math.PI / 12);
