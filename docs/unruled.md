@@ -11994,3 +11994,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): Each painter owns its paint memo slot, so two registries can draw the same node with
   different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
   entry as their own (core.canvas.nodeShapes.painters D30).
+
+## Resized path corners
+
+- 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
+  bounds include the finished outline when those corners draw beyond the pose box (core.canvas.nodeShapes.painters D25).

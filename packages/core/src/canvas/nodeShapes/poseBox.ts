@@ -6,7 +6,7 @@ import { strokeReachAt } from '@weasel-js/renderer';
 
 export { paintsPose } from 'core/scene/builtInOutlines';
 
-/** The `overflowBounds` of a painter whose silhouette the pose box always holds, as every built-in's but text's does:
+/** The `overflowBounds` of a painter whose silhouette the pose box always holds:
  *  one function, so a pick tells it from a painter that has to be asked (`mayOverflow`) and asks nothing of it. */
 export const NO_OVERFLOW = (): null => null;
 
