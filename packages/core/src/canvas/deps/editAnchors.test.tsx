@@ -7,6 +7,7 @@ import type { Scene, NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { createPathEditState } from 'domains/paths/pathEditState';
 import { createScene } from 'core/scene/scene';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import type { RectPose } from 'core/scene/types';
 import { PathBuilder, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
@@ -325,7 +326,7 @@ describe('useEditAnchorsDepSource', () => {
     const rotated = new PathBuilder().moveTo(10, 0).lineTo(10, 10).lineTo(0, 0).close().build();
     const colors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1];
     const scene = createScene<{ vertexColors: number[]; stroke: { vertexWidths: number[] }; skin: { joint: number[] } }, 'main', PolygonPath>({
-      systemLayers: [{ id: 'main' }],
+      systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION,
     });
     const data = { vertexColors: colors, stroke: { vertexWidths: [1, 2, 3] }, skin: { joint: [0.25, 0.5, 0.75] } };
     const id = scene.add({ kind: 'mark', layer: 'main', pose: path, data });

@@ -37,7 +37,7 @@ describe('nodeFrameOf', () => {
 
   it('reads and stores a polygon through a composing path frame', () => {
     const paths = createScene<object, 'main', Path>({
-      systemLayers: [{ id: 'main' }], composition: { compose: composePath, decompose: decomposePath },
+      systemLayers: [{ id: 'main' }], composition: { compose: composePath, decompose: decomposePath, closure: 'translation' },
     });
     const scene = paths as unknown as AnyScene;
     const group = paths.add({ kind: 'group', layer: 'main', data: {}, pose: line(90, 0, 110, 20) });
