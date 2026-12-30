@@ -221,6 +221,14 @@ describe('kit:image painter', () => {
       expect(sizes).toEqual([{ width: 512, height: 512 }]);
     });
 
+    it('sizes each image edge under an anisotropic view', async () => {
+      vi.stubGlobal('devicePixelRatio', 1);
+      const sizes = await primed();
+      const pose = { ...POSE, height: 200 };
+      defaultDrawOne(imageNode(SVG), pose, { x: 0, y: 0, scale: { x: 4, y: 1 } });
+      expect(sizes).toEqual([{ width: 256, height: 256 }]);
+    });
+
     it('asks for nothing without a pixel scale', async () => {
       const sizes = await primed();
       findNodeShape(imageNode(SVG))!.paint(imageNode(SVG), POSE);
