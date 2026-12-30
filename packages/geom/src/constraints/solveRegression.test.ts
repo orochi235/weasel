@@ -25,3 +25,12 @@ it('counts the work spent sliding a held anchor onto a locked line', () => {
   expect(r.converged).toBe(true);
   expect(r.iterations).toBeGreaterThan(0);
 });
+
+it('keeps a held anchor where dragged if sliding would break another constraint', () => {
+  const r = solveConstraints([p(12, 5), p(0, 0), p(10, 0), p(20, 5)], [
+    { kind: 'onPath', anchor: 0, segment: [1, 2] },
+    { kind: 'horizontal', segment: [0, 3] },
+  ], { held: [0], locked: new Set([3]) });
+  expect(r.converged).toBe(true);
+  expect(r.points[0]).toEqual(p(12, 5));
+});

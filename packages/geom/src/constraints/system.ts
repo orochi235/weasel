@@ -247,12 +247,31 @@ function startOnPaths(
     const own = slidingSystem(sys, group, count);
     const done = iterate(own, at, opts);
     iterations += done.iterations;
-    if (worstOf(own, done.residuals) <= CONSTRAINT_TOLERANCE) {
+    if (worstOf(own, done.residuals) <= CONSTRAINT_TOLERANCE
+      && preservesOtherRows(sys, group, y, at, nearest, Math.max(opts.tolerance ?? 0, CONSTRAINT_TOLERANCE))) {
       for (const a of group.anchors) y.set(at.subarray(2 * a, 2 * a + 2), 2 * a);
     }
   }
   for (const row of rows) y[row.param] = params?.get(row.index) ?? nearest(row, y);
   return iterations;
+}
+
+function preservesOtherRows(
+  sys: System, group: SlidingGroup, before: Float64Array, after: Float64Array,
+  nearest: (row: OnPathRow, x: Float64Array) => number, tolerance: number,
+): boolean {
+  const sliding = new Set(group.anchors);
+  const own = new Set<Row>(group.rows);
+  const old = before.slice();
+  const r = new Float64Array(2);
+  const miss = (row: Row, x: Float64Array) => {
+    if (row.c.kind === 'onPath') x[row.param] = nearest({ ...row, c: row.c }, x);
+    writeResiduals(row.c, x, row.space, r, 0, undefined, row.param);
+    return residualSize(r, 0, residualRows(row.c));
+  };
+  return sys.rows.every((row) => own.has(row)
+    || !constraintAnchors(row.c).some((a) => sliding.has(a))
+    || miss(row, after) <= Math.max(tolerance, miss(row, old)));
 }
 
 /** Free the sliding anchors and their parameters, holding the rest of the geometry in place. */
