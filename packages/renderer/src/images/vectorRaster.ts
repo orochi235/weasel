@@ -84,10 +84,13 @@ function servesBetter(natural: ImageRasterSize, target: number, answer: ImageRas
   const over = exceedsVectorRasterCap(answer);
   if (over !== exceedsVectorRasterCap(held)) return !over;
   const exactSize = vectorRasterSize(natural, target);
-  const to = sameSize(exactSize, answer) ? target : fitOf(natural, answer);
-  const from = sameSize(exactSize, held) ? target : fitOf(natural, held);
-  if ((to >= target) !== (from >= target)) return to >= target;
-  return to >= target ? to < from : to > from;
+  const covers = (raster: ImageRasterSize) => raster.width >= exactSize.width && raster.height >= exactSize.height;
+  const answerCovers = covers(answer);
+  const heldCovers = covers(held);
+  if (answerCovers !== heldCovers) return answerCovers;
+  return answerCovers
+    ? answer.width * answer.height < held.width * held.height
+    : fitOf(natural, answer) > fitOf(natural, held);
 }
 
 /** Record the actual answer and keep it only if it serves the requested size better at the current cap. */

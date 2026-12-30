@@ -60,6 +60,13 @@ describe('an SVG re-raster answered at another size', () => {
     }
   });
 
+  it('accepts a rounded raster that covers the requested pixels on both axes', async () => {
+    const asked = loader({ width: 101, height: 51 }, () => sized({ width: 26, height: 12 }));
+    await drawnAt(101, 51);
+    expect(await drawnAt(25, 12)).toMatchObject({ width: 26, height: 12 });
+    expect(asked).toEqual([25]);
+  });
+
   it('keeps the raster it has over a smaller one, and closes that', async () => {
     const small = sized({ width: 256, height: 256 });
     const asked = loader({ width: 512, height: 512 }, () => small);
