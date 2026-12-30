@@ -13,6 +13,8 @@
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import type { DependentsIndex } from './dependents';
 import type { RemoveSnapshot } from './kitOps';
+import { isPageStructure } from './nodeGates';
+import { tiltOf } from './uprightPages';
 import { NODE_FLAG_KINDS } from './nodeFlags';
 import type { NodeLineage } from './nodeLineage';
 import type { OpMemory } from './opMemory';
@@ -21,7 +23,7 @@ import type { NodeId } from './types';
 
 /** Ops that edit one node, named by `id`, and nothing else. */
 const NODE_KINDS: ReadonlySet<string> = new Set([
-  'kit:setPose', 'kit:setData', 'kit:setDependsOn', 'kit:setLayout', ...DECLARED_FIELD_KINDS, ...NODE_FLAG_KINDS,
+  'kit:setData', 'kit:setDependsOn', 'kit:setLayout', ...DECLARED_FIELD_KINDS, ...NODE_FLAG_KINDS,
 ]);
 
 /** A scene edit named a node the scene does not hold, or one it already does. */
@@ -75,6 +77,19 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
           return { why: `node "${p.id}" was reordered under ${p.fromParent === null ? 'the root' : `"${p.fromParent}"`} and is no longer there` };
         }
         return misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
+      }
+      case 'kit:setPose':
+      case 'kit:setPage':
+      case 'kit:setPageRun': {
+        const { id, from, to } = payload as { id: NodeId; from: unknown; to: unknown };
+        const node = nodes.get(id);
+        if (node === undefined) return unknownNode(id);
+        const value = forward ? to : from;
+        const page = kind === 'kit:setPage' ? value ?? undefined : node.page;
+        const pageRun = kind === 'kit:setPageRun' ? value ?? undefined : node.pageRun;
+        const pose = kind === 'kit:setPose' ? value : node.pose;
+        const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
+        return tilt === null ? null : { why: `"${id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
       }
       case 'kit:setLayer': {
         const p = payload as { id: NodeId; from: TLayer; to: TLayer };
