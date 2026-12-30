@@ -21,7 +21,7 @@ it('reports the stored tween destination on the final tick', () => {
   expect(onTick).toHaveBeenLastCalledWith(10);
 });
 
-it('scales rotation tangents by the derivative of the scaled orientation', () => {
+it('scales rotation tangents by the derivative of the scaled orientation', async () => {
   const eps = 1e-6;
   const check = (q: number[], tangent: number[], w: number): void => {
     const dot = q.reduce((sum, v, i) => sum + v * tangent[i]!, 0);
@@ -39,7 +39,7 @@ it('scales rotation tangents by the derivative of the scaled orientation', () =>
   }
   const axis = fc.double({ min: -1, max: 1, noNaN: true });
   const vector = fc.array(axis, { minLength: 4, maxLength: 4 });
-  fc.assert(fc.property(vector, vector, axis, (q, tangent, w) => {
+  await fc.assert(fc.property(vector, vector, axis, (q, tangent, w) => {
     const length = Math.hypot(...q);
     fc.pre(length > 1e-3 && Math.abs(q[3]!) > 1e-4);
     check(q.map((x) => x / length), tangent, w);
