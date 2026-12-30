@@ -7,7 +7,7 @@ import type { ResolveExtent } from '../resolveTarget';
 import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import { BufferUsage, MapMode, TextureUsage } from './flags';
-import { createTexture, dropMips, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
+import { createTexture, dropMips, textureExtent, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
 
 export const DEPTH_STENCIL: GPUTextureFormat = 'depth24plus-stencil8';
 const ATTACHMENT = TextureUsage.RENDER_ATTACHMENT | TextureUsage.COPY_SRC | TextureUsage.COPY_DST;
@@ -83,7 +83,7 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
   if (desc.opaque) throw new Error('weasel: WebGPU makes no opaque target: its canvas always has alpha');
   const device = host.device;
   // Every attachment is made at least 1×1, as `gpuTexture` makes the color; a 0 dimension is invalid.
-  const size = [Math.max(1, width), Math.max(1, height)];
+  const size = textureExtent(device, width, height);
   const color = samples === 1 ? emptyTexture(host, width, height, desc.filter ?? 'nearest') : null;
   const msaa = samples === 1 ? null
     : device.createTexture({ label: 'target color ×4', size, format: 'rgba8unorm', sampleCount: 4, usage: TextureUsage.RENDER_ATTACHMENT });

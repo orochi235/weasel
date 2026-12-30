@@ -148,14 +148,18 @@ export const TEXTURE_USAGE = TextureUsage.TEXTURE_BINDING | TextureUsage.COPY_DS
 
 let nextTextureId = 1;
 
-export function gpuTexture(device: GPUDevice, format: GpuTextureFormat, width: number, height: number, mipLevels = 1): GPUTexture {
+export function textureExtent(device: GPUDevice, width: number, height: number): [number, number] {
   const limit = device.limits.maxTextureDimension2D;
   if (width > limit || height > limit) {
     throw new RangeError(`weasel: texture size ${width}×${height} exceeds the WebGPU limit of ${limit}`);
   }
+  return [Math.max(1, width), Math.max(1, height)];
+}
+
+export function gpuTexture(device: GPUDevice, format: GpuTextureFormat, width: number, height: number, mipLevels = 1): GPUTexture {
   return device.createTexture({
     label: `${format} ${width}x${height}`,
-    size: [Math.max(1, width), Math.max(1, height)], format: GPU_FORMATS[format], usage: TEXTURE_USAGE, mipLevelCount: mipLevels,
+    size: textureExtent(device, width, height), format: GPU_FORMATS[format], usage: TEXTURE_USAGE, mipLevelCount: mipLevels,
   });
 }
 
