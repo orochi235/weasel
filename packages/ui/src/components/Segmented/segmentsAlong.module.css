@@ -153,4 +153,8 @@
     outline: 2px dashed Highlight;
     outline-offset: -2px;
   }
+
+  .root[data-variant='default'] > [data-state='mixed'] > button:focus-visible {
+    outline: none;
+  }
 }
