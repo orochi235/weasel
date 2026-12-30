@@ -351,15 +351,27 @@ function refined(ring: readonly Pt[], body: readonly Pt[], offset: number): Pt[]
   return out;
 }
 
-/** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */
-export function outlineRegion(outline: BaseSampler, margin: number): { x: number; y: number; width: number; height: number } {
-  let minX = 0, minY = 0, maxX = 100, maxY = 100;
+type OutlineBox = { x: number; y: number; width: number; height: number };
+
+/** The bounds of the sampled silhouette in viewBox units. */
+export function outlineBounds(outline: BaseSampler): OutlineBox {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const s of stationsOf(outline, SAMPLES)) {
-    const p = outline.perimeterAt(s);
-    if (p.x < minX) minX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y > maxY) maxY = p.y;
+    const { x, y } = outline.perimeterAt(s);
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
   }
-  return { x: minX - margin, y: minY - margin, width: maxX - minX + 2 * margin, height: maxY - minY + 2 * margin };
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */
+export function outlineRegion(outline: BaseSampler, margin: number): OutlineBox {
+  const bounds = outlineBounds(outline);
+  const x = Math.min(0, bounds.x);
+  const y = Math.min(0, bounds.y);
+  const right = Math.max(100, bounds.x + bounds.width);
+  const bottom = Math.max(100, bounds.y + bounds.height);
+  return { x: x - margin, y: y - margin, width: right - x + 2 * margin, height: bottom - y + 2 * margin };
 }

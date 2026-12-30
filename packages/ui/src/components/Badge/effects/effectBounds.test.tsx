@@ -83,6 +83,17 @@ describe('bevel bands', () => {
     });
   }
 
+  it('bevel2 shades perpendicular faces equally at cardinal angles', () => {
+    const paths = (lightFrom: number) => [...draw(Bevel2, { lightFrom }).querySelectorAll('g path')];
+    const bands = (angle: number) => paths(angle).map((path) => path.outerHTML);
+    expect(bands(360)).toEqual(bands(0));
+    expect(bands(-360)).toEqual(bands(0));
+    for (const angle of [0, 90, 180, 270]) {
+      expect(paths(angle).filter((path) => path.getAttribute('class') === 'badge-bevel-medium-dark')).toHaveLength(2);
+      expect(paths(angle).filter((path) => path.getAttribute('class') === 'badge-bevel-medium-light')).toHaveLength(0);
+    }
+  });
+
   it('bevel2 draws one band for neighboring buckets of the same shade', () => {
     const circle = Array.from({ length: 64 }, (_, i): [number, number] => [50 + 50 * Math.cos((i / 64) * 2 * Math.PI), 50 + 50 * Math.sin((i / 64) * 2 * Math.PI)]);
     const C = Bevel2.Component!;

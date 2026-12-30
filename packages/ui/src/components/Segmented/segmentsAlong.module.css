@@ -148,8 +148,13 @@
   }
 
   /* The mixed outline outranks the button's focus ring, so focus thickens it in Highlight, still dashed. */
-  .root[data-variant='default'] > [data-state='mixed']:focus-visible {
+  .root[data-variant='default'] > [data-state='mixed']:focus-visible,
+  .root[data-variant='default'] > [data-state='mixed']:has(> button:focus-visible) {
     outline: 2px dashed Highlight;
     outline-offset: -2px;
+  }
+
+  .root[data-variant='default'] > [data-state='mixed'] > button:focus-visible {
+    outline: none;
   }
 }
