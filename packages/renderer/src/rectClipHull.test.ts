@@ -38,6 +38,10 @@ describe('a rect clip where the shader decides hulls', () => {
   const turned = (child: DrawCommand): DrawCommand =>
     ({ kind: 'group', transform: EIGHTH_TURN, children: [child] } as unknown as DrawCommand);
 
+  /** Moved clear of the viewport's edges, where a clip would need no plane. */
+  const inView = (child: DrawCommand): DrawCommand =>
+    ({ kind: 'group', transform: new Float32Array([1, 0, 0, 0, 1, 0, 200, 200, 1]), children: [child] } as unknown as DrawCommand);
+
   const draws = () => recorder.calls.filter((c) => c.name === 'drawElements').map((c) => c.args[1] as number);
   const clipBitWrites = () => recorder.calls.filter((c) => c.name === 'stencilMask' && c.args[0] !== 0xFF);
   const uploads = () => recorder.calls
@@ -61,7 +65,7 @@ describe('a rect clip where the shader decides hulls', () => {
   it('keeps a slanted item across it in the run, tested against the rect as a hull', () => {
     r.render([
       rect(0, '#00ff00'),
-      clipped({ x: 0, y: -100, width: 100, height: 200 }, [turned(rect(0)), rect(20)]),
+      inView(clipped({ x: 0, y: -100, width: 100, height: 200 }, [turned(rect(0)), rect(20)])),
       rect(40, '#00ff00'),
     ]);
     expect(draws()).toEqual([24]);
@@ -70,18 +74,18 @@ describe('a rect clip where the shader decides hulls', () => {
     // The turned rect goes in whole, naming four planes; its neighbors, cut on
     // the CPU or under no clip, name none.
     expect(v.map((p) => p[3])).toEqual([0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(v[4].slice(0, 2)).toEqual([0, 0]);
+    expect(v[4].slice(0, 2)).toEqual([200, 200]);
     expect(recorder.calls.some((c) => c.name === 'useProgram' && c.args[0] === glProgramHandle(rendererParts(r).batchVariants.get(false, true))))
       .toBe(true);
   });
 
   it('carries nested rect clips as one set of four planes', () => {
     r.render([
-      clipped({ x: 0, y: -100, width: 100, height: 200 }, [
+      inView(clipped({ x: 0, y: -100, width: 100, height: 200 }, [
         clipped({ x: -50, y: -50, width: 60, height: 60 }, [
           clipped({ x: -40, y: -40, width: 60, height: 60 }, [turned(rect(0))]),
         ]),
-      ]),
+      ])),
       rect(40),
     ]);
     expect(draws()).toEqual([12]);
@@ -97,9 +101,9 @@ describe('a rect clip where the shader decides hulls', () => {
       kind: 'group', transform, clip: { kind: 'rect', x: -50, y: -50, width: 100, height: 100 }, children: [child],
     } as unknown as DrawCommand);
     r.render([
-      clipped({ x: 0, y: -100, width: 100, height: 200 }, [
+      inView(clipped({ x: 0, y: -100, width: 100, height: 200 }, [
         turnedClip(EIGHTH_TURN, turnedClip(twelfth, rect(0))),
-      ]),
+      ])),
     ]);
     expect(clipBitWrites().length).toBeGreaterThan(0);
     expect(draws().length).toBeGreaterThan(1);
