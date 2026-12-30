@@ -86,6 +86,10 @@ describe('textAlongParts bands', () => {
     const vs = vertices(got[0]!);
     expect(Math.max(...vs.map((p) => p.y))).toBeGreaterThan(15);
     expect(Math.max(...vs.map((p) => p.x))).toBeGreaterThan(15);
+    expect(vs).toEqual(expect.arrayContaining([
+      { x: expect.closeTo(2), y: expect.closeTo(0) },
+      { x: expect.closeTo(0), y: expect.closeTo(2) },
+    ]));
   });
 
   it('a ribbon joined across fit spacing that overlaps items spans every item it joins, in either order', () => {

@@ -190,7 +190,7 @@ it('previews the data a resize will commit with its anchored snapped pose', () =
     },
   });
   scene.add({ id: BOX, kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: ODD });
-  const anchor = { x: 'max' } as const;
+  const anchor = { x: 'max', y: 'free' } as const;
   const pose = { ...ODD, width: 3.3 };
   const frame = new Map([[BOX, quantizedPreview(scene, BOX, pose, anchor)]]);
   const preview = createTransformPreview(undefined, scene, () => frame, anchor);
