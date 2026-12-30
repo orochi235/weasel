@@ -124,3 +124,17 @@ describe('a text laid out while another shapes', () => {
     expect(laidOutText(outer).laid.lines).toHaveLength(wrapped);
   });
 });
+
+it.each([[{ text: 'New text' }], HEADING])('draws the refill when shaping writes new runs', (...runs) => {
+  const cmd = textCommandFromRuns(0, 0, [{ text: 'Old' }], STYLE);
+  let refilled = false;
+  during = (of) => {
+    if (of !== 'shape' || refilled) return;
+    refilled = true;
+    textCommandFromRunsInto(cmd, 0, 0, runs, STYLE);
+  };
+  const width = laidOutText(cmd).laid.bounds.width;
+  expect(refilled).toBe(true);
+  expect(width).toBe(laidOutText(textCommandFromRuns(0, 0, runs, STYLE)).laid.bounds.width);
+  expect(laidOutText(cmd).laid.bounds.width).toBe(width);
+});

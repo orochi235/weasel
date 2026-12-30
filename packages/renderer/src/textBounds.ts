@@ -101,6 +101,10 @@ const layerBoxPart = createPart(
 let refills = 0;
 const refilledAt = new WeakMap<TextDrawCommand, number>();
 
+export function textRefillOf(cmd: TextDrawCommand): number {
+  return refills === 0 ? 0 : refilledAt.get(cmd) ?? 0;
+}
+
 /** Record that `cmd` was rewritten in place, so a layer holding it is measured again. */
 export function noteTextRefill(cmd: TextDrawCommand): void {
   refilledAt.set(cmd, ++refills);
