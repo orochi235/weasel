@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { expect, it, vi } from 'vitest';
 import { createTarget, stateOf, type TargetAxes } from '../target';
 import { clocked } from '../pbt.fixture';
@@ -22,20 +23,27 @@ it('reports the stored tween destination on the final tick', () => {
 
 it('scales rotation tangents by the derivative of the scaled orientation', () => {
   const eps = 1e-6;
-  for (const q of [identity, xTurn, yTurn.map((v) => -v)]) {
-    const tangent = [0.1, 0.2, 0.3, 0.4];
+  const check = (q: number[], tangent: number[], w: number): void => {
     const dot = q.reduce((sum, v, i) => sum + v * tangent[i]!, 0);
     const v = tangent.map((t, i) => t - dot * q[i]!);
     const next = q.map((x, i) => x + eps * v[i]!);
-    for (const w of [-0.5, 0, 0.5, 1, 2]) {
-      const ws = [w, w, w, w];
-      const a = scaleOffsetBy(rotation, q, ws);
-      const b = scaleOffsetBy(rotation, next, ws);
-      scaleVelocityBy(rotation, q, v, ws).forEach((x, i) => {
-        expect(x).toBeCloseTo((b[i]! - a[i]!) / eps, 5);
-      });
-    }
+    const ws = [w, w, w, w];
+    const a = scaleOffsetBy(rotation, q, ws);
+    const b = scaleOffsetBy(rotation, next, ws);
+    scaleVelocityBy(rotation, q, v, ws).forEach((x, i) => {
+      expect(x).toBeCloseTo((b[i]! - a[i]!) / eps, 5);
+    });
+  };
+  for (const q of [identity, xTurn, yTurn.map((v) => -v)]) {
+    for (const w of [-0.5, 0, 0.5, 1, 2]) check(q, [0.1, 0.2, 0.3, 0.4], w);
   }
+  const axis = fc.double({ min: -1, max: 1, noNaN: true });
+  const vector = fc.array(axis, { minLength: 4, maxLength: 4 });
+  fc.assert(fc.property(vector, vector, axis, (q, tangent, w) => {
+    const length = Math.hypot(...q);
+    fc.pre(length > 1e-3 && Math.abs(q[3]!) > 1e-4);
+    check(q.map((x) => x / length), tangent, w);
+  }), { seed: 48, numRuns: 50 });
 });
 
 it.each([0, 0.009])('settles a lightly damped rotation coast by reach at speed %s', (speed) => {
