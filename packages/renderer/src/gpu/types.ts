@@ -191,7 +191,8 @@ export type GpuUniformData = Float32Array | Int32Array | Uint32Array | readonly 
  */
 export interface GpuProgram {
   readonly kind: 'program';
-  /** Whether the program supports the renderer’s pick ID uniform, including when injected. */
+  /** Whether the program supports pick IDs through `u_weaselId`. GLSL can have the output injected.
+   *  WGSL supplies its own uniform and second fragment output. */
   readonly writesIds: boolean;
   /** Record which names the program is written through. Names left out are
    *  ignored by every setter unless uniform reflection was requested. */
@@ -248,8 +249,9 @@ export interface GpuProgramSource {
 
 /** What `createProgram` takes beside the source. */
 export interface GpuProgramOptions {
-  /** Inject the pick ID output (default `true`). With `false`, a program handling pick IDs itself can declare
-   *  `u_weaselId`. A draw can also enable the attachment explicitly with `GpuDrawState.ids`. */
+  /** Inject the pick ID output into GLSL (default `true`). With `false`, GLSL can declare `u_weaselId`
+   *  and write pick IDs itself. WGSL modules supply their own pick output. A draw can enable the attachment
+   *  explicitly with `GpuDrawState.ids`. */
   readonly ids?: boolean;
   /** Map the color a GLSL fragment shader writes by the group's alpha and color matrix (`shaders/kitColor.ts`), for
    *  a custom program; a WGSL one maps it in its prelude. Default `false`. */
