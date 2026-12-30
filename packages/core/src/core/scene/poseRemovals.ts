@@ -34,6 +34,7 @@ export interface RemovalLog<TPose, TNode> {
   drain(): Map<RemovalView<TPose, TNode>, PoseRemoval<TPose, TNode>[]>;
   /** Whether any removal waits for a drain. */
   held(): boolean;
+  savepoint(): () => void;
 }
 
 /** A removed node while its change runs: `up` is the removal it rides
@@ -207,5 +208,22 @@ export function createRemovalLog<TPose, TNode>(
       return reports;
     },
     held: () => roots.size > 0 || temporaryParents.size > 0,
+    savepoint() {
+      const previous = gone.size ? [...gone.values()].map((g) => ({ ...g, children: [...g.children] })) : [];
+      const rootIds = [...roots.keys()];
+      const temporary = temporaryParents.size ? new Map(temporaryParents) : undefined;
+      return () => {
+        roots.clear();
+        gone.clear();
+        temporaryParents.clear();
+        for (const g of previous) gone.set(g.id, g);
+        for (const g of previous) {
+          g.children = g.children.map((c) => gone.get(c.id)!);
+          if (g.up) g.up = gone.get(g.up.id);
+        }
+        for (const id of rootIds) roots.set(id, gone.get(id)!);
+        if (temporary) for (const [id, parent] of temporary) temporaryParents.set(id, parent);
+      };
+    },
   };
 }

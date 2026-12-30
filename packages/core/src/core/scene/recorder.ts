@@ -170,10 +170,15 @@ function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, c
 const NOTHING_TO_RESTORE = (): void => {};
 
 /** `Recorder.savepoint` over the open batch `into`, if any. */
-function batchSavepoint(into: Collecting | null): () => void {
+function batchSavepoint(slot: BatchSlot): () => void {
+  const into = slot.collecting;
   if (into === null) return NOTHING_TO_RESTORE;
   const ops = into.ops.length;
-  return () => { into.ops.length = ops; };
+  const held = slot.held.length;
+  return () => {
+    into.ops.length = ops;
+    slot.held.length = held;
+  };
 }
 
 /** Write the poses a settle decided, keeping each in `settled`. */
@@ -367,7 +372,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
       if (mode.records() && slot.collecting !== null) return joinBatch(env, slot.collecting, ops, adapter);
       return applyCapturing(log, ops, adapter, mode.untracked() ? null : captured);
     },
-    savepoint: () => batchSavepoint(slot.collecting),
+    savepoint: () => batchSavepoint(slot),
     capturing(step) {
       const enclosing = captured;
       const ops: Op[] = [];

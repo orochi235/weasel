@@ -47,7 +47,7 @@ export interface SceneRecordingEnv {
   touching(kind: string, payload: unknown): void;
   /** What a replayed kit op is about to replace, as the payload to take it back with (`replayPreimage.ts`). */
   preimage(kind: string, payload: unknown, forward: boolean): unknown;
-  poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying'>;
+  poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying' | 'savepoint'>;
   config: {
     getActiveJournal?: (() => Journal | null) | undefined;
     coalesceWindowMs?: number | undefined;
@@ -187,11 +187,13 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       const restoreViewState = env.saveViewState();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
+      const restorePoseWrites = poseWrites.savepoint();
       return () => {
         restoreBatch();
         restoreViewState();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
+        restorePoseWrites();
       };
     },
   });

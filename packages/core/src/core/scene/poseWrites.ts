@@ -114,6 +114,7 @@ export interface PoseWriteLog<TPose, TNode = unknown> {
   layout<T>(fn: () => T): T;
   /** Run `fn` with nothing it writes reported. */
   quiet<T>(fn: () => T): T;
+  savepoint(): () => void;
   /** `register` with the kit's pose-bearing ops reporting what they write. */
   reporting(register: (kind: string, handler: RegisteredOp<unknown>) => void):
     (kind: string, handler: RegisteredOp<unknown>) => void;
@@ -260,6 +261,15 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
 
   return {
     subscribe: listeners.subscribe,
+    savepoint() {
+      const previous = pending.size ? new Map(pending) : undefined;
+      const restoreRemovals = removals.savepoint();
+      return () => {
+        pending.clear();
+        if (previous) for (const [id, write] of previous) pending.set(id, write);
+        restoreRemovals();
+      };
+    },
     labeled(label, via, fn) {
       if (editLabel !== null) return fn();
       editLabel = label;
