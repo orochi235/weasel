@@ -68,7 +68,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *
    * Commands are world-space — `drawLayers` applies the view transform afterward. Clip
    * nesting is capped at 7 levels; a wrapping group with `clip` consumes one. The
-   * preview ghost (drag preview) is not post-processed.
+   * preview ghost (drag preview) is not post-processed. Keep this callback stable
+   * for tiled layers: replacing it invalidates every tile.
    */
   postProcess?: (cmds: DrawCommand[], view: View, dims: Dims) => DrawCommand[];
   /**
@@ -280,8 +281,8 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
-      const lodDeps = [cfg.lod?.collapseBelowPx];
-      layer.deps = () => lodDeps;
+      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPose, cfg.shapes];
+      layer.deps = () => bakeDeps;
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
