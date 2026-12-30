@@ -46,7 +46,8 @@ export function mountThemed(theme: Theme, selection: AxisChoice) {
   return {
     host,
     button,
-    panel: host.querySelector(`.${p.panel}`)!,
+    /** The panel's computed face: a sheet paints on its `::before`, not on its own box. */
+    panelFace: () => getComputedStyle(host.querySelector(`.${p.panel}`)!, '::before'),
     frame: own.getByRole('textbox', { name: 'Name' }).parentElement!,
     group,
     title,

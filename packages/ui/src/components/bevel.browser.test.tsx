@@ -33,7 +33,8 @@ function Scope({ vars, children }: { vars?: Record<string, string>; children: Re
 }
 
 const css = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo);
-const panel = () => screen.getByText('x').closest(`.${p.panel}`)!;
+/** A panel's computed face: its sheet paints on `::before`, not on its own box. */
+const panelFace = () => css(screen.getByText('x').closest(`.${p.panel}`)!, '::before');
 
 describe('with no hook set', () => {
   test('a button keeps its own face, a field its plain frame, and a panel no shadow', () => {
@@ -51,7 +52,7 @@ describe('with no hook set', () => {
     const frame = css(screen.getByRole('textbox', { name: 'Name' }).parentElement!);
     expect(frame.boxShadow).toBe('none');
     expect(frame.borderTopWidth).toBe('1px');
-    expect(css(panel()).boxShadow).toBe('none');
+    expect(panelFace().boxShadow).toBe('none');
   });
 });
 
@@ -66,7 +67,7 @@ describe('--wzl-bevel-raised', () => {
     );
     expect(css(screen.getByRole('button', { name: 'Plain' })).boxShadow).toBe(RED_SHADOW);
     expect(css(screen.getByRole('button', { name: 'Main' })).boxShadow).toBe(RED_SHADOW);
-    expect(css(panel()).boxShadow).toBe(RED_SHADOW);
+    expect(panelFace().boxShadow).toBe(RED_SHADOW);
   });
 
   test('gives way to --wzl-button-confirm-bevel on a confirm button only', () => {

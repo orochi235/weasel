@@ -30,7 +30,7 @@ describe.each(['light', 'dark'] as const)('platinum in %s mode', (mode) => {
 
   test('a panel is a square face with a black outline and a two-tone edge', () => {
     themed = mountThemed(platinumTheme, { mode });
-    const panel = css(themed.panel);
+    const panel = themed.panelFace();
     expect(panel.backgroundColor).toBe(k.surface);
     expect(panel.boxShadow).toBe(raised);
     expect(panel.borderTopWidth).toBe('0px');
@@ -87,8 +87,8 @@ describe.each(['light', 'dark'] as const)('platinum in %s mode', (mode) => {
 
   test('text and both emphasis steps clear WCAG 4.5:1 on the panel and in the field', () => {
     themed = mountThemed(platinumTheme, { mode });
-    for (const ground of [themed.panel, themed.frame]) {
-      const bg = parseComputedColor(css(ground).backgroundColor);
+    for (const ground of [themed.panelFace(), css(themed.frame)]) {
+      const bg = parseComputedColor(ground.backgroundColor);
       for (const step of ['fg', 'muted', 'subtle'] as const) {
         expect(contrastOver(parseComputedColor(css(themed.text(step)).color), bg), step).toBeGreaterThanOrEqual(4.5);
       }
@@ -115,5 +115,5 @@ test.each([
 test('with no mode named, it opens in light', () => {
   themed = mountThemed(platinumTheme, {});
   expect(themed.host).toHaveAttribute('data-wzl-mode', 'light');
-  expect(css(themed.panel).backgroundColor).toBe(LOOK.light.surface);
+  expect(themed.panelFace().backgroundColor).toBe(LOOK.light.surface);
 });
