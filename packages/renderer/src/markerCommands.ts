@@ -59,10 +59,12 @@ export function shapeDrawsFor(
 ): { draws: ShapeDraw[]; resolved: boolean } {
   const fillPaint = resolvePaint(entry.fill, stroke, 'line', shape);
   const ring = entry.outline || undefined;
-  const outlinePaint = ring ? resolvePaint(ring.paint, stroke, 'line', shape) : undefined;
+  const outlineWidth = ring ? ring.width * size : 0;
+  const outlined = ring && widthHasInk(outlineWidth) ? ring : undefined;
+  const outlinePaint = outlined ? resolvePaint(outlined.paint, stroke, 'line', shape) : undefined;
   return {
-    draws: drawsFor(entry, shape, size, fillPaint ?? undefined, outlinePaint ?? undefined),
-    resolved: fillPaint !== null && outlinePaint !== null && !ownPaintPending(entry.fill) && !ownPaintPending(ring?.paint),
+    draws: drawsFor(entry, shape, outlineWidth, fillPaint ?? undefined, outlinePaint ?? undefined),
+    resolved: fillPaint !== null && outlinePaint !== null && !ownPaintPending(entry.fill) && !ownPaintPending(outlined?.paint),
   };
 }
 
@@ -71,13 +73,12 @@ const ownPaintPending = (p: MarkerPaint | undefined): boolean =>
   p !== undefined && p !== 'line' && p !== 'none' && isPaintKindPending(p);
 
 function drawsFor(
-  entry: MarkerEntry, shape: PolygonPath, size: number, fill: CommandPaint | undefined, outline: CommandPaint | undefined,
+  entry: MarkerEntry, shape: PolygonPath, outlineWidth: number, fill: CommandPaint | undefined, outline: CommandPaint | undefined,
 ): ShapeDraw[] {
   const fillLine = (entry.fill ?? 'line') === 'line';
-  const ring = entry.outline || undefined;
-  const outlineLine = (ring?.paint ?? 'line') === 'line';
-  const stroked = outline && ring && widthHasInk(ring.width * size)
-    ? { paint: outline, width: ring.width * size, cap: 'round' as const, join: 'round' as const }
+  const outlineLine = (!entry.outline || (entry.outline.paint ?? 'line') === 'line');
+  const stroked = outline
+    ? { paint: outline, width: outlineWidth, cap: 'round' as const, join: 'round' as const }
     : undefined;
   if (fill && stroked && fillLine !== outlineLine) {
     return [
