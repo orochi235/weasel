@@ -14,7 +14,7 @@ import { deriveRecorded, emptyDepRecord, sameDepsOf, type DepRecord } from '../d
 import { derivedPartsOf, pathFromParts, type DerivedPart } from '../derivedParts';
 import { nodeMemoGeneration } from '../nodeMemo';
 import type { DerivedDep, NodeId } from '../types';
-import { effectParts, RENAMED_KINDS, type PathEffect } from './effects';
+import { effectParts, RENAMED_KINDS, sourceCountFault, type PathEffect } from './effects';
 import type { EffectSourceReader } from './source';
 import { createPart, getOwn } from '@weasel-js/registry';
 
@@ -110,6 +110,8 @@ export function pathEffectNode<TLayer extends string>(
   derivePath: PathEffectDerivations['derivePath'];
   derivePose: PathEffectDerivations['derivePose'];
 } {
+  const fault = sourceCountFault(effect.kind, sources.length);
+  if (fault) throw new RangeError(fault);
   return {
     kind: 'mark',
     layer,

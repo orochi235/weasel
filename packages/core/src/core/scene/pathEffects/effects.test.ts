@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
-import { createPathEffectDerivations } from './derive';
+import { createPathEffectDerivations, pathEffectNode } from './derive';
 import { effectParts, pathEffectFault, type PathEffect } from './effects';
+import { asNodeId } from '../types';
 import type { EffectSource } from './source';
 
 const source = (x: number): EffectSource => ({ world: rectPath(x, 0, 10, 10) }) as EffectSource;
@@ -29,4 +30,9 @@ it('validates the earlier name of a tween', () => {
 
 it('validates an unlimited repeat count', () => {
   expect(pathEffectFault({ kind: 'repeatAlong', spacing: 8, count: Infinity }, 2)).toBeNull();
+});
+
+it('rejects unused sources when building a live effect', () => {
+  const fx = createPathEffectDerivations(() => source(0));
+  expect(() => pathEffectNode({ kind: 'roughen', size: 3 }, ['a', 'b'].map(asNodeId), 'main', fx)).toThrow(/roughen/);
 });
