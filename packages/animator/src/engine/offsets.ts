@@ -76,6 +76,10 @@ function stale(s: TargetState): void {
 /** Adds `delta` into the committed value. */
 export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (discards(s as never)) return;
+  writeOffset(s, delta);
+}
+
+function writeOffset<T>(s: TargetState<T>, delta: readonly number[]): void {
   s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
 
@@ -116,37 +120,41 @@ export function comeOut<T>(s: TargetState<T>, b: Behind, left: readonly number[]
   return b.kept ? scaleOffsetBy(s.axes, left, b.kept) : left.slice();
 }
 
-/** Where `s`, standing at `at`, stands once an animation behind its holds stops, `own` its offset and `left` what is left
- *  of its move: what {@link commitOffset} leaves committed and beside it. */
+function landingOffsets(
+  s: TargetState, own: readonly number[], left: readonly number[], shown: readonly number[],
+): { committed: readonly number[] | null; beside: number[] | null } {
+  if (discards(s)) return { committed: null, beside: null };
+  const ax = s.axes;
+  const top = restOffset(ax, own, left);
+  if (s.held === 0) return { committed: wholeOffset(ax, top, shown), beside: null };
+  return { committed: isZeroOffset(ax, shown) ? null : shown, beside: isZeroOffset(ax, top) ? null : top };
+}
+
+function besideWith(ax: TargetAxes<unknown>, beside: number[] | null, delta: number[]): number[] {
+  return beside ? composeOffsets(ax, delta, beside) : delta;
+}
+
+/** Where `s`, standing at `at`, stands once an animation behind its holds stops. */
 export function stoppedAt(s: TargetState, at: Standing, b: Behind, own: readonly number[], left: readonly number[]): Standing {
   const ax = s.axes;
   const shown = b.kept ? scaleOffsetBy(ax, left, b.kept) : left;
-  const top = restOffset(ax, own, left);
-  if (s.held === 0) return { committed: applyOffset(ax, at.committed, wholeOffset(ax, top, shown)), beside: at.beside };
-  return { committed: applyOffset(ax, at.committed, shown), beside: at.beside ? composeOffsets(ax, top, at.beside) : top };
+  const landing = landingOffsets(s, own, left, shown);
+  return {
+    committed: landing.committed ? applyOffset(ax, at.committed, landing.committed) : at.committed,
+    beside: landing.beside ? besideWith(ax, at.beside, landing.beside) : at.beside,
+  };
 }
 
-/** Commits an animation where it stopped: `left` of its move into the committed value, and
- *  the rest of its offset, `own`, where `keep` leaves it. */
+/** Commits an animation where it stopped, leaving any covered travel beside the holds. */
 export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left: readonly number[], shown: readonly number[]): void {
-  const top = restOffset(s.axes, own, left);
-  if (s.held === 0) { keep(s, wholeOffset(s.axes, top, shown)); return; }
-  if (!isZeroOffset(s.axes, shown)) absorb(s, shown);
-  if (!isZeroOffset(s.axes, top)) keep(s, top);
-}
-
-/** Leaves `delta`, what a stopping animation was showing on top of the committed value's own
- *  move, where the target keeps showing it: in the committed value, or beside it while a hold
- *  stands in front of that. */
-export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
-  if (discards(s as never)) return;
-  if (s.held === 0) absorb(s, delta);
-  else setBeside(s as never, s.beside ? composeOffsets(s.axes, delta, s.beside) : delta.slice());
-  s.row?.table.mark(s.row.index);
+  const landing = landingOffsets(s as TargetState, own, left, shown);
+  if (landing.committed) writeOffset(s, landing.committed);
+  if (landing.beside) setBeside(s as TargetState, besideWith(s.axes, s.beside, landing.beside));
+  if (landing.beside || (landing.committed && s.held === 0)) s.row?.table.mark(s.row.index);
 }
 
 /** The committed value's axes as an animation about to commit a destination finds them: with
- *  what `keep` left beside it, which a new destination replaces. */
+ *  what waits beside it, which a new destination replaces. */
 export const takeUp = <T>(s: TargetState<T>): number[] => standingAxes(s.axes, standingOf(s));
 
 /** Where `s` stands: its committed value's axes, and what waits beside its holds. */
