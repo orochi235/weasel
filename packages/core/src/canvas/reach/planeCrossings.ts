@@ -79,7 +79,7 @@ export function createPlaneCrossings<TData, TLayer extends string, TPose>(
       if (planesNow() === null) return;
       const node = nodeAt(id);
       if (!node?.copiesFromPose) return;
-      const pending = [...node.children];
+      const pending = [...(node.children ?? [])];
       while (pending.length > 0) {
         const child = pending.pop()!;
         check(child);

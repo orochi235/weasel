@@ -121,12 +121,12 @@ describe('a tiled scene layer\'s damage', () => {
     const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const colorOverrides = createColorOverrideRegistry();
     const { damage } = createSceneTileSources(scene, defaultPaintBounds as never, undefined, () => ({ colorOverrides }))('main');
-    colorOverrides.set('later', 'fill', (base) => base);
+    colorOverrides.set('later', 'fill', (base) => [...base]);
     expect(damage.since()).toEqual([]);
     scene.add({ id: asNodeId('later'), kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
     expect(damage.since()).not.toEqual([]);
     expect(damage.since()).not.toEqual([]);
-    colorOverrides.clear('later');
+    colorOverrides.clear('later', 'fill');
     expect(damage.since()).not.toEqual([]);
     expect(damage.since()).toEqual([]);
   });

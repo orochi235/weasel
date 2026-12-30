@@ -61,7 +61,7 @@ describe('the crossing set', () => {
     const pose = { x: 0, y: 0, width: 50, height: 50 };
     const g = scene.add({
       kind: 'group', layer: 'sky', pose, data: fill,
-      copiesFromPose: (drawn, node) => drawn.y > 0 || node.children.length > 1 ? [[1, 0, 0, 1, 100, 0]] : [],
+      copiesFromPose: (drawn, node) => drawn.y > 0 || (node.children?.length ?? 0) > 1 ? [[1, 0, 0, 1, 100, 0]] : [],
       clipFromPose: () => null,
     });
     scene.add({ kind: 'mark', layer: 'kid', parent: g, pose, data: fill });

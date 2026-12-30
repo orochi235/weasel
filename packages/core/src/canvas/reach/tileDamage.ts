@@ -80,7 +80,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
     changesSince(token) {
       const changed = asked.source.changesSince(token);
       if (changed.ids === 'unknown' && queues.size > 0) {
-        const layers = new Set(scene.layers.map((layer) => layer.id));
+        const layers = new Set<string>(scene.layers.map((layer) => layer.id));
         for (const id of queues.keys()) {
           if (layers.has(id)) continue;
           queues.delete(id);

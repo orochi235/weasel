@@ -373,7 +373,7 @@ it('omits a copy that returns an empty box without writing coordinates', () => {
   source.imagesOf = (id) => id === 'g' ? [() => BOX_NONE] : null;
   const tree = createReachTree(source);
   tree.ensure();
-  expect(Array.from(tree.reachOf('g')!)).toEqual([100, 100, 110, 110]);
+  expect(Array.from(tree.reachOf('g') as Float64Array)).toEqual([100, 100, 110, 110]);
   expect(tree.childrenMeeting(null, ['g'], { wanted: 1, regions: [{ box: [0, 0, 10, 10] }] })).toEqual([]);
 });
 
