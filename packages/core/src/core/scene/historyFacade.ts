@@ -99,6 +99,11 @@ export interface SceneHistoryParts {
   adoptJournal(): void;
 }
 
+/** The node IDs still held on any stack or in the pending scene batch. */
+export function heldNodeIds(engine: History, pending: readonly Op[]): ReadonlySet<string> {
+  return new Set([...idsNamedBy(_heldOpsInternal(engine, true)), ...idsNamedBy(pending)]);
+}
+
 /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
 function createRestoredIds(engine: History) {
   let named = new Set<string>();

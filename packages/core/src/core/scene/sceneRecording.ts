@@ -10,7 +10,7 @@ import { createAppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import type { EditMode } from './editMode';
 import { createEditPasses } from './editPass';
-import { createSceneHistory, type SceneHistoryMethods } from './historyFacade';
+import { createSceneHistory, heldNodeIds, type SceneHistoryMethods } from './historyFacade';
 import type { Notifier } from './notifier';
 import type { OpMemoryEnv } from './opMemory';
 import type { PoseWriteLog } from './poseWrites';
@@ -204,7 +204,9 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     ranOp: ops.ran,
     unrecorded: (kind, payload) => {
       if (kind === 'kit:add') lineage.unrecorded();
-      else if (kind === 'kit:remove') lineage.unrecorded((payload as { nodes: readonly { id: NodeId }[] }).nodes);
+      else if (kind === 'kit:remove') lineage.unrecorded(
+        (payload as { nodes: readonly { id: NodeId }[] }).nodes, () => heldNodeIds(engine, recorder.pendingOps()),
+      );
     },
     log,
     arrivals,

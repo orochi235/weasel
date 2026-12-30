@@ -66,6 +66,7 @@ export interface Recorder {
   joins(): boolean;
   /** Whether an outermost `batch` is open and collecting its entry, whatever drives the edit made now. */
   collecting(): boolean;
+  pendingOps(): readonly Op[];
   /** Apply ops built outside the scene as part of the open `batch`, all or
    *  none. Its entry holds the kit ops they cause, and beside them, bound to
    *  `adapter`, any op that wrote no scene state. */
@@ -352,6 +353,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }),
     joins: () => mode.records() && slot.collecting !== null,
     collecting: () => slot.collecting !== null,
+    pendingOps: () => slot.collecting?.ops ?? [],
     join: (ops, adapter) => void joinBatch(env, slot.collecting!, ops, adapter),
     joinApplied(ops) {
       if (slot.collecting === null) return false;
