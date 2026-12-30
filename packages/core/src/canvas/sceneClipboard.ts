@@ -73,19 +73,9 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
   const idSet = new Set<string>(roots);
   const taken = new Set<string>();
   const items: Node<TData, TLayer, TPose>[] = [];
-  // A stored pose is relative to its frame, and a node whose frame is not
-  // copied with it lands somewhere else entirely on paste. Capture those in
-  // world coordinates: every root, and under an envelope root, the nodes
-  // sharing the frame the root left behind.
-  const poseFor = (n: Node<TData, TLayer, TPose>, isRoot: boolean): TPose => {
-    if (isRoot) return env.worldPoseOf(n.id);
-    const frame = env.frameAtOrAbove(n.parent);
-    return frame !== null && taken.has(frame) ? n.pose : env.worldPoseOf(n.id);
-  };
-
   // DFS from one snapshot root: push the node, then its subtree —
   // parents-before-children, so paste can re-insert in array order.
-  const capture = (id: string, isRoot = false): void => {
+  const capture = (id: string): void => {
     if (taken.has(id)) return;
     const n = scene.get(asNodeId(id));
     if (!n) return;
@@ -95,7 +85,7 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
       id: n.id,
       layer: n.layer,
       parent: n.parent,
-      pose: copyField(poseFor(n, isRoot)),
+      pose: n.pose,
       data: copyField(n.data),
       ...(n.children !== undefined ? { children: [...n.children] } : {}),
       ...statedFields(n),
@@ -122,16 +112,20 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
       if (taken.has(source) || covered(source) || scene.get(source) === undefined || !scene.isHidden(source)) continue;
       carrySources(source);
       const at = items.length;
-      capture(source, true);
+      capture(source);
       if (items[at]) items[at] = { ...items[at], hidden: true };
     }
     if (hasChildren(n)) for (const cid of scene.childrenOf(asNodeId(id))) carrySources(cid);
   };
   for (const id of roots) {
     carrySources(id);
-    capture(id, true);
+    capture(id);
   }
-  return { items };
+  return { items: items.map((item) => {
+    const frame = env.frameAtOrAbove(item.parent);
+    const pose = frame !== null && taken.has(frame) ? item.pose : env.worldPoseOf(item.id);
+    return { ...item, pose: copyField(pose) };
+  }) };
 }
 
 // JSON drops a function, and turns a layout strategy into an object with no
