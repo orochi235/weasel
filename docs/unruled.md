@@ -12036,3 +12036,28 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
   languages with spoken minus words. Other locales use the English multiplier word.
+## Lab editing menus during presentation
+
+- 2026-12-29 (the ruling's direction): A presentation releases the lab's open editing menu and leaves context-menu
+  gestures to the browser. Lab commands and their shortcuts remain available.
+
+## Lab mode during a late storage read
+
+- 2026-12-29 (the ruling's direction): A saved mode takes precedence over the lab's opening mode. A mode changed
+  while storage was unavailable keeps its value when the initial read lands, even if it changed back.
+
+## Labs rendered into another document
+
+- 2026-12-29 (the ruling's direction): A lab claims the title and reads presentation flags in the document where
+  it renders, including during loading. A lab rendered into an about:blank frame uses that frame's empty query.
+
+## Header rows mirrored in the Lab menu
+
+- 2026-12-29 (the ruling's direction): A header action keeps its icon, access letter, radio and current-page
+  semantics, and keep-open behavior when mirrored in the Lab menu. A mirrored submenu keeps its icon and access letter.
+
+## Lab context provider values
+
+- 2026-12-29 (the ruling's direction, scour fix 2524): `LabContextProvider` derives the command context from its lab
+  value. The command context keeps its identity as long as the fields other than trials are Object.is-equal. Hosts
+  supply one value so both hooks agree on mode and trial operations (labkit.lab.page D58).

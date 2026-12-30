@@ -126,7 +126,10 @@ async function bindOpened(
       if (!bound && reading) await reading.catch(() => {});
       unbind();
       const sent = await records.close();
-      return sent && (bound || !holdsWork(store.getState(), options.initialMode));
+      return (
+        sent &&
+        (bound || (!modeSetOf(store).set && !holdsWork(store.getState(), options.initialMode)))
+      );
     },
   };
 }
@@ -170,7 +173,8 @@ function mergeLate(
 ): BindOptions {
   const { doc, orders, hasStoredMode } = late;
   const away = store.getState();
-  const takesStoredMode = hasStoredMode && !modeSetOf(store).set;
+  const modeSet = modeSetOf(store).set;
+  const takesStoredMode = hasStoredMode && !modeSet;
   const hooks = away.instrumentHooks();
   const storedTrials = new Set(doc.trials.map((t) => t.id));
   const storedSaves = new Set(doc.saves.map((s) => s.id));
@@ -198,7 +202,11 @@ function mergeLate(
   const remote = heard.length
     ? remoteState({ ...away, ...merged }, () => hooks, records, heard, orders)
     : {};
-  const { patch } = prepareRecordAdoption(store, { ...merged, ...remote });
+  const { patch } = prepareRecordAdoption(store, {
+    ...merged,
+    ...remote,
+    ...(modeSet ? { mode: away.mode } : {}),
+  });
   const since = { ...away, ...patch };
   store.setState(patch);
   const liveTrials = new Set(since.trials);
@@ -213,7 +221,7 @@ function mergeLate(
       saves: builtSaves.filter((s) => liveSaves.has(s)).map((s) => s.id),
       layout: remote.layout === undefined && Object.keys(away.layout).length > 0,
       undock: remote.undockedPanels === undefined && Object.keys(away.undockedPanels).length > 0,
-      mode: remote.mode === undefined && !takesStoredMode && away.mode !== doc.mode,
+      mode: modeSet || (remote.mode === undefined && !hasStoredMode && away.mode !== doc.mode),
     },
   };
 }

@@ -1022,6 +1022,24 @@ describe('openLabStore — a stored lab read late', () => {
     expect(ids(await open(backing))).toEqual(['s1', 's2', 'new']);
   });
 
+  it.each([
+    ['changed', ['light'] as const, 'light'],
+    ['changed back', ['dark', 'auto'] as const, 'auto'],
+  ])('keeps and saves the mode %s during the late read', async (_case, modes, expected) => {
+    const backing = new Map<string, unknown>();
+    storeLab(backing, { mode: 'dark' });
+    const opened = await openAway(backing);
+    for (const mode of modes) opened.store.getState().setMode(mode);
+
+    await opened.arrive();
+    expect(opened.store.getState().mode).toBe(expected);
+    await opened.close();
+
+    const again = await open(backing);
+    expect(again.store.getState().mode).toBe(expected);
+    await again.close();
+  });
+
   it('migrates the stored lab whole before merging it: configs moved and filled, snapshots too', async () => {
     const backing = new Map<string, unknown>();
     storeLab(backing, { trials: [trial('s1', { config: { gridSize: 7 } })], saves: [SNAPSHOT] });

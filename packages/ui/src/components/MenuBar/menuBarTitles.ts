@@ -1,6 +1,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { applyPrefConditions, isPrefLeaf, prefJudge, prefLeaves, type PrefGroup } from '@weasel-js/prefs';
 import { accessLetter } from '@weasel-js/menu';
+import { useDisabled } from '../Disabled';
 import { barReader } from '../PrefsBar/barValues';
 
 /** One stretch of a menu bar: a menu group's title, or a run of anything else, drawn as a bar. */
@@ -64,6 +65,24 @@ export function shownMenuBar(
   return { titles, disabled };
 }
 
+export function useShownMenuBar(schema: PrefGroup, read: (path: string) => unknown, over?: PrefGroup) {
+  const off = useDisabled().disabled;
+  const { titles, disabled } = shownMenuBar(schema, read, over);
+  return { titles, disabled: off ? menuKeys(titles) : disabled };
+}
+
+function menuKeys(titles: readonly MenuBarPart[]): ReadonlySet<string> {
+  return new Set(titles.flatMap((part) => part.kind === 'menu' ? [part.key] : []));
+}
+
+/** Which titles the bar draws and disables, including the surrounding Disabled scope. */
+export function useMenuBarTitleStates(
+  schema: PrefGroup, values?: Readonly<Record<string, unknown>>, over?: PrefGroup,
+): { shown: ReadonlySet<string>; disabled: ReadonlySet<string> } {
+  const { titles, disabled } = useShownMenuBar(schema, barReader(schema, values, over), over);
+  return { shown: menuKeys(titles), disabled };
+}
+
 /** Which menu titles a `MenuBar` over `schema`, `values` and `over` draws, by key, and which of those it draws
  *  disabled: its conditions read as the bar reads them, so a control elsewhere that the menus also hold can tell
  *  whether the menus really offer it. A Disabled scope around the bar, which disables every title, is not read. */
@@ -71,7 +90,7 @@ export function menuBarTitleStates(
   schema: PrefGroup, values?: Readonly<Record<string, unknown>>, over?: PrefGroup,
 ): { shown: ReadonlySet<string>; disabled: ReadonlySet<string> } {
   const { titles, disabled } = shownMenuBar(schema, barReader(schema, values, over), over);
-  return { shown: new Set(titles.flatMap((t) => (t.kind === 'menu' ? [t.key] : []))), disabled };
+  return { shown: menuKeys(titles), disabled };
 }
 
 /** `values` with each leaf of the bar's `schema` outside `run` filled in as the bar reads it, so a run drawn as a bar

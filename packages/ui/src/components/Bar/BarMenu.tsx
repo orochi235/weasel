@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { createActionDeps, dynamicActionId, resolveSchemaMenu } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
@@ -77,15 +77,12 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     ...(over ? { over } : {}),
   });
   // A menu whose rows an edit took away was not closed by the reader, so its next row opens it again.
-  const redrawn = useLatest(() => {
+  useRedrawOnChange({ writes, values, schema, over, canWrite }, () => {
     if (!trigger.open) return;
     const rows = resolve();
     if (rows.length === 0 && defaultOpen === true) pending.set(true);
     trigger.redraw(rows);
   });
-  // Rows that write come and go with `onChange` itself.
-  useLayoutEffect(() => redrawn.current(), [schema, over, canWrite, redrawn]);
-  useRedrawOnChange(writes, values, () => redrawn.current());
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
   // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live. Folded away, it closes
