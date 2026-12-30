@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { useStableByContent } from '@weasel-js/react';
 import { createExtensionRegistry, ExtensionConflictError, sameList, getOwn, setOwn } from '@weasel-js/registry';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
-import type { InsertNodeFactories, InsertNodeFactory } from '../deps/insertFactories';
+import type { InsertNodeFactories } from '../deps/insertFactories';
 import { nodeShapesOf, type NodeShapeEntry } from '../NodeShape';
 import type { EnabledPresets, FeaturePreset, PresetNodeShape } from './features';
 import { inferredNodeRouting } from './defaultNodeRouting';
@@ -78,10 +78,11 @@ export function presetInsertFactories(
   presets: readonly FeaturePreset[],
   consumer: InsertNodeFactories | undefined,
 ): InsertNodeFactories | undefined {
+  type Factory = NonNullable<InsertNodeFactories[keyof InsertNodeFactories]>;
   const own = claimPresetNames(presets, 'insert factory', (p) =>
-    Object.entries(p.insertNodeFactories ?? {}).filter((e): e is [string, InsertNodeFactory] => e[1] !== undefined));
+    Object.entries(p.insertNodeFactories ?? {}).filter((e): e is [string, Factory] => e[1] !== undefined));
   if (own.length === 0) return consumer;
-  const out: Record<string, InsertNodeFactory> = Object.fromEntries(own);
+  const out: Record<string, Factory> = Object.fromEntries(own);
   for (const [kind, factory] of Object.entries(consumer ?? {})) if (factory) setOwn(out, kind, factory);
   return out;
 }

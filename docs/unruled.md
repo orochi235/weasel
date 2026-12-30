@@ -12086,3 +12086,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2586): The render visibility index includes full paint, box paint, and every rung in the
   current painter's ladder when a node can fade. A tile bake uses only the current selectable rungs. Tracking
   outgoing paint per view was the alternative (`core.canvas.reach` D40).
+
+
+## Group factory results
+
+- 2026-12-30 (scour fix 2586): Group factories supply container data. Their return type excludes rejecting the group,
+  overriding its pose, setting batch options, and running an inserted callback. The alternative was honoring those
+  options in the Group action (`core.canvas.deps_1` D21).

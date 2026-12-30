@@ -37,6 +37,14 @@ export interface InsertedNode {
   inserted?: (id: string, deps: Pick<DepRegistry, 'get'>) => void;
 }
 
+/** The data a group factory gives the new container. */
+export interface InsertedGroup {
+  data: unknown;
+  pose?: never;
+  batch?: never;
+  inserted?: never;
+}
+
 /** The kinds the kit's tools insert with extras of their own shape. */
 export type KitInsertKind = keyof KitInsertExtrasByKind;
 
@@ -45,6 +53,7 @@ export type { InsertExtrasByKind, KitInsertExtrasByKind };
 /** Factories registered by insert kind, each receiving the extras declared for that kind. */
 export type InsertNodeFactories = {
   [K in keyof InsertExtrasByKind]?: InsertExtrasByKind[K] extends InsertExtras & { kind: K }
-    ? InsertNodeFactory<InsertExtrasByKind[K]>
+    ? K extends 'group' ? (bounds: Rect, extras: InsertExtrasByKind[K]) => InsertedGroup
+      : InsertNodeFactory<InsertExtrasByKind[K]>
     : never;
 };
