@@ -8,7 +8,7 @@ import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
-import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
+import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
@@ -22,6 +22,7 @@ import { sceneLayerKey } from './sceneLayerPaint';
 import { sceneLayerDeps } from './sceneLayerStamps';
 import { sceneSlotWalk, type SceneSlotWalk } from './sceneSlotWalk';
 import { createLodWalk, type LadderNode, type LodOptions } from './lod/lodWalk';
+import { paintAtRung } from './lod/fade';
 import type { LodState } from './lod/lodState';
 import type { TileDamage, TileOptions } from 'core/layers/tiles';
 import type { TileBox } from '@weasel-js/tiles';
@@ -226,16 +227,17 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const culled = culledIn(view, dims);
       const lod = lodFor(data, dims);
       const flagsOf = cfg.flagsOf?.();
+      const draw = (obj: TNode, pose: TPose, v: View, rung?: string) =>
+        paintOne(obj, pose, v, dims, rung, debugSink, data, view);
       for (const obj of cfg.objects ?? []) {
         const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts((flagsOf ? flagsOf(obj) : obj) as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));
         const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
-        if (partsAtRung(parts, pick) === DRAWS_NOTHING) continue;
         // The cull bounds the full paint, not a coarser rung's.
-        if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
-        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink, data, view)) children.push(cmd);
+        if ((pick === null || (pick.rung === 'full' && pick.fade === undefined)) && culled?.(obj, at)) continue;
+        for (const cmd of paintAtRung(draw, obj, at, view, pick)) children.push(cmd);
       }
       lod.end();
       // World-space commands; drawLayers wraps in viewToMat3 automatically.

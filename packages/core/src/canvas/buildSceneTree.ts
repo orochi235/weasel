@@ -12,7 +12,7 @@ import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, 
 import { ownCopiesOf, type CopyBearing } from './copiesAbove';
 import type { LodWalk } from './lod/lodWalk';
 import type { LodPick } from './lod/lodState';
-import { crossFaded, pushFading } from './lod/fade';
+import { paintAtRung, pushFading } from './lod/fade';
 
 /** The scene-tree reading surface `buildSceneTree` walks. A `SceneCanvasAdapter` is one. */
 export interface HierarchicalAdapter<TNode, TPose> {
@@ -161,14 +161,6 @@ function pruneFor(
   const painting = new Set<string>();
   for (const l of layers) if (l.visible && (forLayer === undefined || l.id === forLayer) && !leave?.has(l.id)) painting.add(l.id);
   return prune(viewOf, painting);
-}
-
-/** `node`'s paint at the rung `pick` chose, or between two. */
-function paintAt<TNode, TPose>(
-  drawOne: (obj: TNode, pose: TPose, view: View, rung?: string) => DrawCommand[], node: TNode, pose: TPose, view: View, pick: LodPick | null,
-): DrawCommand[] {
-  const to = drawOne(node, pose, view, pick?.rung);
-  return pick?.fade === undefined ? to : crossFaded(drawOne(node, pose, view, pick.fade.from.rung), to, pick.fade.t, pick.fade.oldOnTop);
 }
 
 const NO_IDS: readonly string[] = [];
@@ -345,7 +337,7 @@ export function buildSceneTree<
     if (parts === DRAWS_NOTHING) return;
     // The cull bounds the full paint, not a coarser rung's.
     const cullable = !copied && (pick === null || (pick.rung === 'full' && pick.fade === undefined));
-    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paintAt(drawOne, node, drawn, v, pick) : null;
+    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paintAtRung(drawOne, node, drawn, v, pick) : null;
     const { under: self, over } = splitOverChildren(painted ?? []);
 
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree

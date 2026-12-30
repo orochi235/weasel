@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { createPageRun, pageRunOf } from 'core/pages/pageNodes';
@@ -246,4 +246,34 @@ describe('level of detail on pages', () => {
     expect(seen).toContain('p:box');
     expect(seen.some((s) => s.startsWith('big:'))).toBe(false);
   });
+});
+
+it.each(['box', 'none'] as const)('fades flat objects the same way as the tree from %s', (coarse) => {
+  const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const pose = { x: 0, y: 0, width: 10, height: 10 };
+  const id = scene.add({
+    kind: 'mark', layer: 'main', pose, data: {},
+    lod: [{ as: coarse, fromPx: 0 }, { as: 'full', fromPx: 30 }],
+  });
+  const adapter = sceneToAdapter(scene);
+  const node = adapter.getNode(id)!;
+  const drawOne = (_node: typeof node, _pose: RectPose, _view: View, ctx?: { rung?: string }): DrawCommand[] => [
+    { kind: 'path', path: { kind: 'rect', ...pose }, fill: { paint: { kind: 'solid', color: ctx?.rung === 'box' ? 'blue' : 'red' } } },
+  ];
+  const tree = buildSceneLayer({ drawOne, lod: { fadeMs: 100 }, lodState: createLodState() }, adapter, undefined, () => null);
+  const flat = buildSceneLayer({ drawOne, objects: [node], lod: { fadeMs: 100 }, lodState: createLodState() }, adapter, undefined, () => null);
+  const ink = (commands: DrawCommand[], alpha = 1): unknown[] => commands.flatMap((cmd) => {
+    if (cmd.kind === 'group') return ink(cmd.children, alpha * (cmd.alpha ?? 1));
+    return [{ alpha, cmd }];
+  });
+  const now = vi.spyOn(performance, 'now');
+  try {
+    for (const [time, zoom] of [[0, 1], [40, 6], [65, 6], [80, 1], [95, 1], [110, 1]] as const) {
+      now.mockReturnValue(time);
+      const expected = ink(tree.draw(null, view(zoom), DIMS) as DrawCommand[]);
+      expect(ink(flat.draw(null, view(zoom), DIMS) as DrawCommand[])).toEqual(expected);
+    }
+  } finally {
+    now.mockRestore();
+  }
 });
