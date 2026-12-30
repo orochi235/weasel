@@ -63,6 +63,20 @@ describe('UnitField, submitted mid-edit', () => {
     expect(input()).toHaveValue('12');
   });
 
+  it('settles before document capture reads a rounded commit', () => {
+    const observed = vi.fn((e: Event) => new FormData(e.target as HTMLFormElement).get('w'));
+    render(<Form onSent={() => {}} round />);
+    input().focus();
+    fireEvent.change(input(), { target: { value: '12.4' } });
+    document.addEventListener('submit', observed, true);
+    try {
+      act(() => formOf().requestSubmit());
+      expect(observed).toHaveReturnedWith('12');
+    } finally {
+      document.removeEventListener('submit', observed, true);
+    }
+  });
+
   it('sends an offset applied to its value', () => {
     const onSent = vi.fn();
     render(<Form onSent={onSent} />);
@@ -132,6 +146,7 @@ describe('NumberField, submitted mid-edit', () => {
     const onSent = vi.fn();
     const onCapture = vi.fn((event: Event) => new FormData(event.target as HTMLFormElement).get('w'));
     const host = detached ? document.createElement('div') : undefined;
+    if (host) document.createElement('section').appendChild(host);
     const { container, unmount } = render(
       <form
         onSubmit={(e: FormEvent<HTMLFormElement>) => {
