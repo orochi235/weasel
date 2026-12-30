@@ -1,6 +1,13 @@
 import { createCanvasSource } from '@weasel-js/loupe';
 import { afterEach, expect, test } from 'vitest';
-import type { LensCapture, LensSourceHandle, LensSourceRequest } from './sources/lensSource';
+import { createLensRegions } from './regions/lensRegions';
+import { createRoutedSource } from './regions/routedSource';
+import type {
+  LensCapture,
+  LensSource,
+  LensSourceHandle,
+  LensSourceRequest,
+} from './sources/lensSource';
 import { createPixelSource } from './sources/pixelSource';
 
 // The lens, the eyedropper and a capture must all read the pixel the page shows under the reticle, in the
@@ -58,14 +65,21 @@ const frames = (n: number): Promise<void> =>
 
 /** What the lens draws at its middle, what the eyedropper reads, and the captured pixel under the reticle, at the
  *  client point `(x, y)` over `canvas`. */
-async function readings(canvas: HTMLCanvasElement, x: number, y: number) {
+async function readings(
+  canvas: HTMLCanvasElement,
+  x: number,
+  y: number,
+  source?: LensSource<null>,
+) {
   const slot = document.createElement('div');
   slot.style.cssText = `position:fixed;left:600px;top:0;width:${LENS}px;height:${LENS}px`;
   document.body.append(slot);
-  const pixels = createPixelSource<null>({
-    source: createCanvasSource(canvas),
-    onFrame: (run) => requestAnimationFrame(run),
-  });
+  const pixels =
+    source ??
+    createPixelSource<null>({
+      source: createCanvasSource(canvas),
+      onFrame: (run) => requestAnimationFrame(run),
+    });
   handles.push(pixels.attach(slot, request(x, y)));
   await frames(3);
   const lens = slot.querySelector<HTMLCanvasElement>('.lk-loupe__canvas');
@@ -201,4 +215,25 @@ test.each([
   expect(result.sample).toBe(hex(color));
   expect(result.lensPx).toEqual(opaque(color));
   expect(result.captured).toEqual(opaque(color));
+});
+
+test('a routed region in an offset, scaled iframe reads the same pixel in all three readers', async () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  frame.style.cssText =
+    'position:fixed;left:40px;top:30px;width:200px;height:100px;border:0;transform:scale(0.5);transform-origin:top left';
+  const doc = frame.contentDocument as Document;
+  doc.body.style.margin = '0';
+  const canvas = bands(doc, 'display:block;width:200px;height:100px');
+  const regions = createLensRegions<null>();
+  const pixels = createPixelSource<null>({
+    host: () => canvas,
+    source: createCanvasSource(canvas),
+    onFrame: (run) => requestAnimationFrame(run),
+  });
+  regions.register(canvas, { pixels });
+  const routed = createRoutedSource(regions, 'pixels', null);
+  const r = await readings(canvas, 75, 55, routed);
+  expect(r.sample).toBe('#00ff00');
+  expect(r.lensPx).toEqual([0, 255, 0, 255]);
+  expect(r.captured).toEqual([0, 255, 0, 255]);
 });

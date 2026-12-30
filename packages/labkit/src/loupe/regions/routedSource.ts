@@ -1,19 +1,25 @@
-import { composedParentOf } from '@weasel-js/gestures';
 import { createEmitter, getOwn, sameList } from '@weasel-js/registry';
 import type { LensSourceKind } from '../lens/lensTypes';
 import type { Remeasurable } from '../lens/useLensRemeasure';
 import type { LensCapture, LensSampler, LensSource, LensSourceStatus } from '../sources/lensSource';
 import { NO_CAPTURE } from '../sources/lensSource';
 import type { LensRegions } from './lensRegions';
-import { elementsBeneath } from './probeUnderLens';
 import { createRoutedCells, reportDelegateError } from './routedCells';
+import {
+  delegatePoint,
+  delegateRequest,
+  type RoutedDelegate,
+  routedParentOf,
+  routeSpace,
+  topBeneath,
+} from './routedSpace';
 
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;
 
 /** What a region route found: the source that answers, and the innermost region's reason for refusing on the way. */
 interface Route<C> {
-  source: LensSource<C> | null;
+  delegate: RoutedDelegate<C> | null;
   refusal: string | null;
 }
 
@@ -29,36 +35,47 @@ function chooseAt<C>(
   slot: HTMLElement | null,
   at: LensSampler,
 ): Route<C> {
-  const top = elementsBeneath(at.doc ?? document, at.reticle)[0] ?? null;
+  const doc = at.doc ?? document;
+  const top = topBeneath(doc, at.reticle);
   let refusal: string | null = null;
-  for (let r = regions.regionOf(top); r; r = regions.regionOf(composedParentOf(r.element))) {
+  for (let r = regions.regionOf(top); r; r = regions.regionOf(routedParentOf(r.element))) {
     const source = getOwn(r.sources, kind);
     if (!source || (slot && holds(r.element, slot))) continue;
-    const status = source.status(at);
-    if (status === true) return { source, refusal: null };
+    const owner = r.element.ownerDocument;
+    const space = routeSpace(owner, doc);
+    if (owner !== doc && !space) continue;
+    const status = source.status(delegateRequest(at, space));
+    if (status === true) return { delegate: { source, space }, refusal: null };
     refusal ??= status;
   }
-  return { source: null, refusal };
+  return { delegate: null, refusal };
 }
 
-/** Whether `outer` holds `el` as the page draws it, through any shadow root between them. */
+/** Whether `outer` holds `el` as the page draws it, through shadow roots and same-origin frames. */
 function holds(outer: Element, el: Element): boolean {
-  for (let at: Element | null = el; at; at = composedParentOf(at)) if (at === outer) return true;
+  for (let at: Element | null = el; at; at = routedParentOf(at)) if (at === outer) return true;
   return false;
 }
 
+interface Offer<C> {
+  source: LensSource<C>;
+  doc?: Document;
+}
+
 function createStatusWatch<C>(
-  offeredNow: () => LensSource<C>[],
+  offeredNow: () => Offer<C>[],
   samplers: () => LensSampler[],
   changed: () => void,
 ) {
   let off: (() => void)[] = [];
   let statuses: (LensSourceStatus | false)[] = [];
-  const statusKey = (offered: LensSource<C>[], points: LensSampler[]) =>
+  const statusKey = (offered: Offer<C>[], points: LensSampler[]) =>
     points.flatMap((at) =>
-      offered.map((source) => {
+      offered.map(({ source, doc }) => {
         try {
-          return source.status(at);
+          const outer = at.doc ?? document;
+          const space = doc ? routeSpace(doc, outer) : null;
+          return !doc || doc === outer || space ? source.status(delegateRequest(at, space)) : false;
         } catch (error) {
           reportDelegateError(error);
           return false;
@@ -75,7 +92,7 @@ function createStatusWatch<C>(
       const points = samplers();
       statuses = statusKey(offered, points);
       off = points.length
-        ? offered.map((s) =>
+        ? [...new Set(offered.map(({ source }) => source))].map((s) =>
             s.subscribe(() => {
               const now = statusKey(offeredNow(), samplers());
               if (sameList(now, statuses)) return;
@@ -103,10 +120,12 @@ export function createRoutedSource<C>(
   // opener and a popout has regions in both, so no registered region can stand in for that.
   const route = (slot: HTMLElement | null, at: LensSampler): Route<C> => {
     const found = chooseAt(regions, kind, slot, at);
-    return found.source ? found : { source: fallback, refusal: found.refusal };
+    return found.delegate || !fallback
+      ? found
+      : { delegate: { source: fallback, space: null }, refusal: found.refusal };
   };
   const { cells, cellOf, resolveAt, placeAll, attach } = createRoutedCells<C>(
-    (slot, at) => route(slot, at).source,
+    (slot, at) => route(slot, at).delegate,
     () => {
       watch();
       statusWatch.refresh();
@@ -123,14 +142,15 @@ export function createRoutedSource<C>(
   /** The source a lens shows now: its cell's, or what lies under its reticle when it has no cell attached. */
   const shownFor = (at: LensSampler) => {
     const cell = cellOf(at.lensId);
-    return cell ? cell.chosen : route(null, at).source;
+    return cell ? cell.chosen : route(null, at).delegate;
   };
 
-  const offeredNow = () => [
-    ...new Set([
-      ...regions.all().flatMap((r) => getOwn(r.sources, kind) ?? []),
-      ...(fallback ? [fallback] : []),
-    ]),
+  const offeredNow = (): Offer<C>[] => [
+    ...regions.all().flatMap((r) => {
+      const source = getOwn(r.sources, kind);
+      return source ? [{ source, doc: r.element.ownerDocument }] : [];
+    }),
+    ...(fallback ? [{ source: fallback }] : []),
   ];
   const statusWatch = createStatusWatch(
     offeredNow,
@@ -165,7 +185,9 @@ export function createRoutedSource<C>(
     let offs: (() => void)[] = [];
     const rewatch = () => {
       for (const off of offs) off();
-      offs = offeredNow().map((s) => s.subscribe(listener));
+      offs = [...new Set(offeredNow().map(({ source }) => source))].map((s) =>
+        s.subscribe(listener),
+      );
     };
     rewatch();
     const offReoffered = reoffered.subscribe(rewatch);
@@ -205,7 +227,7 @@ interface RoutedSourceOps<C> {
   attach: LensSource<C>['attach'];
   resolveAt<T extends LensSampler>(at: T): T;
   routeFor(at: LensSampler): Route<C>;
-  shownFor(at: LensSampler): LensSource<C> | null;
+  shownFor(at: LensSampler): RoutedDelegate<C> | null;
   route(slot: HTMLElement | null, at: LensSampler): Route<C>;
   fallback: LensSource<C> | null;
   regions: LensRegions<C>;
@@ -236,14 +258,15 @@ function makeSource<C>(
     },
     label(request) {
       const at = resolveAt(request);
-      return shownFor(at)?.label(at) ?? '';
+      const shown = shownFor(at);
+      return shown?.source.label(delegateRequest(at, shown.space)) ?? '';
     },
     status(at): LensSourceStatus {
       if (at) {
         // What the lens at `at` would be handed: a region's source only when it answers, else the fallback.
         const resolved = resolveAt(at);
-        const { source: shown, refusal } = routeFor(resolved);
-        if (shown && shown !== fallback) return true;
+        const { delegate: shown, refusal } = routeFor(resolved);
+        if (shown && shown.source !== fallback) return true;
         const own = fallback ? fallback.status(resolved) : null;
         if (own === true) return true;
         return refusal ?? own ?? noRegionOffers(kind);
@@ -255,12 +278,17 @@ function makeSource<C>(
     },
     subscribe,
     sample: (client, through, doc) => {
-      if (through) {
-        const at = resolveAt({ ...through, doc: doc ?? through.doc });
-        return shownFor(at)?.sample?.(client, at, at.doc) ?? null;
-      }
-      const at = { lensId: '', reticle: client, doc: doc ?? document };
-      return route(null, at).source?.sample?.(client, undefined, at.doc) ?? null;
+      const at = through
+        ? resolveAt({ ...through, doc: doc ?? through.doc })
+        : { lensId: '', reticle: client, doc: doc ?? document };
+      const shown = through ? shownFor(at) : route(null, at).delegate;
+      return (
+        shown?.source.sample?.(
+          delegatePoint(client, shown.space),
+          through ? delegateRequest(at, shown.space) : undefined,
+          shown.space?.doc ?? at.doc,
+        ) ?? null
+      );
     },
     attach,
   };
@@ -272,15 +300,20 @@ function makeSource<C>(
     // What the delegate under a lens makes: a DOM Revision or Reference gets one cell, not one per DPR.
     producesAt(at) {
       const resolved = resolveAt(at);
-      const shown = routeFor(resolved).source;
-      return shown ? (shown.producesAt?.(resolved) ?? shown.produces) : 'pixels';
+      const shown = routeFor(resolved).delegate;
+      return shown
+        ? (shown.source.producesAt?.(delegateRequest(resolved, shown.space)) ??
+            shown.source.produces)
+        : 'pixels';
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
       // A capture carries its own reticle, which may be ahead of the cell's last update: route at that point.
       const resolved = resolveAt(request);
-      const { source: shown, refusal } = routeFor(resolved);
+      const { delegate: shown, refusal } = routeFor(resolved);
       if (!shown) return { reason: refusal ?? noRegionOffers(kind) };
-      return shown.capture ? shown.capture(resolved) : { reason: NO_CAPTURE };
+      return shown.source.capture
+        ? shown.source.capture(delegateRequest(resolved, shown.space))
+        : { reason: NO_CAPTURE };
     },
   };
 }

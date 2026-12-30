@@ -1,6 +1,6 @@
-import { composedParentOf } from '@weasel-js/gestures';
 import { type Claims, createClaims, createEmitter } from '@weasel-js/registry';
 import type { LensSources } from '../sources/lensSource';
+import { routedParentOf } from './routedSpace';
 
 /** A part of the page that says what a lens over it shows: its element, and the sources it offers. */
 export interface LensRegionEntry<C> {
@@ -15,7 +15,7 @@ export type LensRegionRelease<C> = (() => void) & { replace?: (sources: LensSour
 export interface LensRegions<C> {
   /** Declares what a lens over `element` shows; returns the undeclaring. */
   register(element: HTMLElement, sources: LensSources<C>): LensRegionRelease<C>;
-  /** The registered element nearest `el`, walking up from `el` itself as it is drawn (out of a shadow root to its host),
+  /** The registered element nearest `el`, walking up from `el` itself as it is drawn (through shadow hosts and same-origin frames),
    *  and its sources. */
   regionOf(el: Element | null): LensRegionEntry<C> | null;
   /** Every region registered now. */
@@ -48,7 +48,7 @@ export function createLensRegions<C>(): LensRegions<C> {
       return Object.assign(claim.release, { replace: claim.set });
     },
     regionOf(el) {
-      for (let at: Element | null = el; at; at = composedParentOf(at)) {
+      for (let at: Element | null = el; at; at = routedParentOf(at)) {
         const entry = byElement.get(at as HTMLElement)?.current();
         if (entry) return { element: at as HTMLElement, sources: entry };
       }

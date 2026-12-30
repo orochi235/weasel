@@ -1,15 +1,11 @@
-import type {
-  LensSampler,
-  LensSource,
-  LensSourceHandle,
-  LensSourceRequest,
-} from '../sources/lensSource';
+import type { LensSampler, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
+import { delegateRequest, type RoutedDelegate } from './routedSpace';
 
 /** One lens cell: its slot, its latest request, the source it was handed to, and that source's handle. */
 interface RoutedCell<C> {
   slot: HTMLElement;
   request: LensSourceRequest<C>;
-  chosen: LensSource<C> | null;
+  chosen: RoutedDelegate<C> | null;
   handle: LensSourceHandle<C> | null;
   placing: boolean;
   pending: boolean;
@@ -39,7 +35,7 @@ function detachCell<C>(cell: RoutedCell<C>): void {
 }
 
 export function createRoutedCells<C>(
-  choose: (slot: HTMLElement, at: LensSampler) => LensSource<C> | null,
+  choose: (slot: HTMLElement, at: LensSampler) => RoutedDelegate<C> | null,
   changedCells: () => void,
   movedCell: () => void,
 ) {
@@ -68,13 +64,16 @@ export function createRoutedCells<C>(
         const request = resolveAt(current, cell.slot);
         const next = choose(cell.slot, request);
         if (!cells.has(cell)) break;
-        if (next === cell.chosen) {
-          if (sent !== current) cell.handle?.update(request);
+        const mapped = delegateRequest(request, next?.space ?? null);
+        if (next?.source === cell.chosen?.source) {
+          changed ||= next?.space?.doc !== cell.chosen?.space?.doc;
+          cell.chosen = next;
+          if (sent !== current) cell.handle?.update(mapped);
         } else {
           changed = true;
           detachCell(cell);
           if (!cells.has(cell)) break;
-          const handle = next?.attach(cell.slot, request) ?? null;
+          const handle = next?.source.attach(cell.slot, mapped) ?? null;
           if (!cells.has(cell)) {
             detachDelegate(handle);
             break;
