@@ -39,10 +39,10 @@ describe('keyLegendsFromFormatted', () => {
 
 it('reads a joining plus before a combining-mark key', () => {
   const legend = formatShortcut({ key: '\u0651', mod: true, shift: true }, { platform: 'windows' });
-  expect(labels(legend)).toEqual(['Ctrl', 'Shift', '\u0651']);
+  expect(labels(legend ?? '')).toEqual(['Ctrl', 'Shift', '\u0651']);
 });
 
 it('keeps a modifier-shaped key with a variation selector whole', () => {
   const legend = formatShortcut({ key: '⇧\uFE0F', mod: true }, { platform: 'macos' });
-  expect(labels(legend)).toEqual(['⌘', '⇧\uFE0F']);
+  expect(labels(legend ?? '')).toEqual(['⌘', '⇧\uFE0F']);
 });
