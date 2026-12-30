@@ -242,7 +242,7 @@ export class GlProgram implements GpuProgram {
   has(name: string): boolean {
     this.settle();
     const sampler = this.samplerElement(name, 0);
-    if (sampler) return sampler.slot < sampler.linked;
+    if (sampler) return Number.isInteger(sampler.slot) && sampler.slot >= 0 && sampler.slot < sampler.linked;
     if (this.samplerUnits.has(samplerSlot(name).base)) return false;
     return this.location(name) !== undefined;
   }

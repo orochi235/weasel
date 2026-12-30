@@ -7,8 +7,8 @@ export function checkSamplerIndex(name: string, index: number, size: number): vo
 /** A sampler uniform's name split into the sampler and the element a bracketed name picks: `u_layers[1]` is
  *  element 1 of `u_layers`. Both backends read a `setTexture` name through this. */
 export function samplerSlot(name: string): { base: string; element?: number } {
-  const match = /^(.*)\[(\d+)\]$/.exec(name);
-  return match ? { base: match[1], element: Number(match[2]) } : { base: name };
+  const match = /^(.*)\[([^\[\]]*)\]$/.exec(name);
+  return match ? { base: match[1], element: match[2].trim() ? Number(match[2]) : NaN } : { base: name };
 }
 
 /** Whether a lookup covers this name, including the base and slot-zero spellings of an array. */

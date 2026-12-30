@@ -118,6 +118,8 @@ describe('a sampler name', () => {
       program.lookupUniforms(['u_layers']);
       expect(() => program.setTexture('u_layers', texture, 2)).toThrow(RangeError);
       expect(() => program.setTexture('u_layers[1]', texture, 1)).toThrow(RangeError);
+      expect(program.has('u_layers[-1]')).toBe(false);
+      expect(() => program.setTexture('u_layers[-1]', texture)).toThrow(RangeError);
     }
   });
 
