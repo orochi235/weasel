@@ -206,6 +206,29 @@ function parentsFirst<T extends { id: string; parent: string | null }>(items: re
   return out;
 }
 
+/** A drop point places the cluster's origin, ignoring placeholder poses of path-only roots. */
+function pasteOffset<TPose, T extends { id: string; pose: TPose; dependsOn?: unknown }>(
+  roots: readonly T[], fns: ReadonlyMap<string, Record<string, unknown>>,
+  poseBounds: (pose: TPose, node: T) => Bounds, offset: { dx: number; dy: number },
+  drop?: { x: number; y: number },
+): { dx: number; dy: number } {
+  if (drop === undefined) return offset;
+  const pathOnly = (item: T): boolean => {
+    const fn = fns.get(item.id)!;
+    return sourcesOf(item).length > 0 && fn.derivePath !== undefined && fn.derivePose === undefined;
+  };
+  const placing = roots.filter((item) => !pathOnly(item));
+  let minX = Infinity;
+  let minY = Infinity;
+  for (const item of placing.length > 0 ? placing : roots) {
+    const box = poseBounds(item.pose, item);
+    if (box.x < minX) minX = box.x;
+    if (box.y < minY) minY = box.y;
+  }
+  return Number.isFinite(minX) && Number.isFinite(minY)
+    ? { dx: drop.x - minX, dy: drop.y - minY } : offset;
+}
+
 export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
   env: SceneClipboardEnv<TData, TLayer, TPose>,
   clipboard: ClipboardSnapshot,
@@ -246,30 +269,8 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     }
     return false;
   };
-  let dx = offset.dx;
-  let dy = offset.dy;
-  if (ctx?.dropPoint) {
-    // Drop-point policy: land the cluster origin (min corner of the root
-    // items' bounds) on the drop point; `offset` is ignored. A root deriving
-    // only its path keeps a placeholder pose its path does not follow.
-    const pathOnly = (item: Item<TData, TLayer, TPose>): boolean => {
-      const fn = fns.get(item.id)!;
-      return sourcesOf(item).length > 0 && fn.derivePath !== undefined && fn.derivePose === undefined;
-    };
-    const roots = src.filter(isRoot);
-    const placing = roots.some((item) => !pathOnly(item)) ? roots.filter((item) => !pathOnly(item)) : roots;
-    let minX = Infinity;
-    let minY = Infinity;
-    for (const item of placing) {
-      const b = env.poseBounds(item.pose, item);
-      if (b.x < minX) minX = b.x;
-      if (b.y < minY) minY = b.y;
-    }
-    if (Number.isFinite(minX) && Number.isFinite(minY)) {
-      dx = ctx.dropPoint.x - minX;
-      dy = ctx.dropPoint.y - minY;
-    }
-  }
+  const roots = src.filter(isRoot);
+  const { dx, dy } = pasteOffset(roots, fns, env.poseBounds, offset, ctx?.dropPoint);
   const site = env.landing?.();
   const into = site?.parent != null ? site : null;
   // With no container named, a paged scene puts each root on a page, moved with its subtree to reach it.
@@ -279,7 +280,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const item = byId.get(id);
     return item && rootOf(item).id as string;
   };
-  const paged = into === null ? pagedLandings(env, src.filter(isRoot), { dx, dy }, ctx?.dropPoint, rootIdOf) : null;
+  const paged = into === null ? pagedLandings(env, roots, { dx, dy }, ctx?.dropPoint, rootIdOf) : null;
   const landing = (item: Item<TData, TLayer, TPose>): InsertSite | null => {
     if (!isRoot(item)) return null;
     return paged ? paged.get(item.id)!.site : into;
@@ -296,7 +297,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     return (stack.get(item.layer) ?? 0) < (stack.get(above) ?? 0) ? above : item.layer;
   };
   const namedFit = into?.pageFit;
-  const namedShifts = namedFit && new Map(src.filter(isRoot).map((root) =>
+  const namedShifts = namedFit && new Map(roots.map((root) =>
     [root.id, namedFit.shift(env.translate(copyField(root.pose), dx, dy, root))]));
   const placed = (item: Item<TData, TLayer, TPose>): TPose => {
     if (ridesPastedFrame(item)) return copyField(item.pose);

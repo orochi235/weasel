@@ -130,6 +130,19 @@ function scopedPresetContext(toolOptions: SceneCanvasToolOptions, values: Contex
 }
 
 
+type Build = NonNullable<FeaturePreset['build']>;
+type BuiltPreset = readonly [Build, PresetBuild];
+
+function presetBuildCache() {
+  const held = new WeakMap<Build, PresetBuild>();
+  return {
+    get: (build: Build) => held.get(build),
+    commit(entries: readonly BuiltPreset[]) {
+      for (const [build, output] of entries) held.set(build, output);
+    },
+  };
+}
+
 /** What every enabled preset's `build` makes on this canvas: the tools offered by id, a refining preset's winning
  *  an id two offer, and the contributions in preset order. A preset's own tools are weighed with the offered ones,
  *  so `tools` holds the winner of each id either gives. The context is stable while the tool options are. */
@@ -142,13 +155,13 @@ export function usePresetBuilds(
   const toolOptions = useStableToolOptions(source.toolOptions);
   // A change of tool options starts a new build cache.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const made = useMemo(() => new WeakMap<NonNullable<FeaturePreset['build']>, PresetBuild>(), [toolOptions]);
+  const made = useMemo(presetBuildCache, [toolOptions]);
   const component = scopedPresetContext(toolOptions, values, () => live.current);
   useInsertionEffect(component.release);
   const { presets, builds, buildOwners, refines } = enabled;
   // Source values are sampled only when a preset build needs to run.
   const built = useMemo(() => {
-    const pending: [NonNullable<FeaturePreset['build']>, PresetBuild][] = [];
+    const pending: BuiltPreset[] = [];
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];
     const contributions: SurfaceContribution[] = [];
     builds.forEach((build, i) => {
@@ -169,7 +182,7 @@ export function usePresetBuilds(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presets, builds, buildOwners, refines, made, toolOptions, live]);
   useInsertionEffect(() => {
-    for (const [build, out] of built.pending) made.set(build, out);
+    made.commit(built.pending);
   }, [built, made]);
   return { tools: built.tools, contributions: built.contributions, ctx: component.ctx };
 }
