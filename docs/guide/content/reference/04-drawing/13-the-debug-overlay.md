@@ -146,7 +146,7 @@ coordinates; the layer projects them through the view it is drawn with. A canvas
 calling the function is for a host that composes its own stack. Overlay text is set in a monospace face (`ui-monospace, Menlo, monospace`),
 which the canvas font registry counts holds on: a canvas holds it while debugging is on, the layer while a
 stack is subscribed to it, and a still while it is drawn. It leaves the registry with the last hold, unless the
-app registered it itself. Building commands holds nothing. The frame panel's rate comes from the
+app registered it itself. Building commands holds the face only while measuring if needed. The frame panel’s rate comes from the
 snapshot's `paints`; a snapshot without them has the layer count its own draws.
 
 ```ts
@@ -170,6 +170,9 @@ left, and the layer list moves below it when the two would meet. The viewport re
 and wraps when there is room. Narrow rows shorten names and can omit the draw-count column and units. Whole
 numbers stay visible whenever their rows fit. The frame panel gives priority to repaint rate and interval,
 and overflow rows count hidden entries when there is room.
+
+Records from a `CanvasView` use that view’s camera, size, and clip. A node shown in several views has
+an independent record in each pane.
 
 ### A still of the canvas and its overlay
 

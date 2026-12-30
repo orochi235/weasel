@@ -30,6 +30,10 @@ import { viewContains, type ResolvableView, type ViewRect, type ViewShape } from
  * When `TData` is not assignable to `TSource`, there is no `data` to fall back
  * on, so the options name the mapper.
  */
+export type ViewportPaint = { placement: ResolvableView; dims: Dims };
+
+type ViewportData<TData, TSource> = (outer: TData, paint?: ViewportPaint) => TSource;
+
 export type CreateViewportLayerOptions<TData, TSource = TData> = {
   id: string;
   label: string;
@@ -45,9 +49,10 @@ export type CreateViewportLayerOptions<TData, TSource = TData> = {
    * passed down. Omit and they get the outer canvas's own, which the types
    * allow only where that is a `TSource` already. A viewport showing
    * the same scene through a second camera wants its own per-view helpers
-   * here — selection, chrome state and gesture previews.
+   * here — selection, chrome state and gesture previews. The second argument
+   * supplies the placement when the viewport is painting.
    */
-  data?: (outer: TData) => TSource;
+  data?: ViewportData<TData, TSource>;
   /**
    * The inner view. Pass a thunk for a camera that moves — it is read fresh
    * on every `draw` and `resolvable`, so the two cannot
@@ -76,7 +81,7 @@ export type CreateViewportLayerOptions<TData, TSource = TData> = {
   layerOrder?: readonly string[];
   /** Optional opaque background painted before the source layers. */
   background?: string;
-} & ([TData] extends [TSource] ? unknown : { data: (outer: TData) => TSource });
+} & ([TData] extends [TSource] ? unknown : { data: ViewportData<TData, TSource> });
 
 /**
  * A {@link RenderLayer} that can also describe itself as a routing target.
@@ -124,14 +129,14 @@ export function createViewportLayer<TData, TSource = TData>(
   };
   const sourceAt = typeof source === 'function' ? source : () => source;
   const sources = liveSources(sourceAt);
-  const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
+  const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect, paint?: ViewportPaint): LayerStack<TSource> => ({
     layers: sourceAt(),
     ...(layersArePainted ? { layersArePainted } : {}),
     layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
     layerOrder,
     // Sound because the options require `data` unless `TData` is assignable to `TSource`.
-    data: sourceData ? sourceData(data) : (data as unknown as TSource),
-    view: viewAt(outer, dims),
+    data: sourceData ? sourceData(data, paint) : (data as unknown as TSource),
+    view: paint?.placement.view ?? viewAt(outer, dims),
     size: { width: b.width, height: b.height },
     background,
   });
@@ -150,19 +155,24 @@ export function createViewportLayer<TData, TSource = TData>(
     },
     content: (data, outer, dims) => contentAt(data, outer, dims, bounds(outer, dims)),
     draw: (data, outerView, dims): DrawCommand[] => {
-      const { rect: b, clip, within = [] } = frame(outerView, dims);
-      // Inner content drawn through `view`, then translated so the inner
-      // view's screen origin lines up with the viewport top-left.
-      const content = contentAt(data, outerView, dims, b);
+      const placement = { id, ...frame(outerView, dims), view: viewAt(outerView, dims) };
+      const content = contentAt(data, outerView, dims, placement.rect, { placement, dims });
       sources.reconcile(content.layers);
-      const outlines = shape === 'round' ? [...within, b] : within;
-      const children = outlines.reduceRight<DrawCommand[]>(
-        (inside, r) => [{ kind: 'group', clip: ellipsePath({ ...r, x: r.x - b.x, y: r.y - b.y }), children: inside }],
-        layerStackCommands(content, dims.dpr));
-      const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
-      return [{ kind: 'group', transform, clip: clipWithin(b, clip ?? b), children }];
+      return placeViewport(placement, layerStackCommands(content, dims.dpr));
     },
   };
+}
+
+/** Place commands already projected into the viewport's local screen space. */
+export function placeViewport(placement: ResolvableView, commands: DrawCommand[]): DrawCommand[] {
+  const { rect: b, shape, clip, within = [] } = placement;
+  const outlines = shape === 'round' ? [...within, b] : within;
+  const children = outlines.reduceRight<DrawCommand[]>(
+    (inside, r) => [{ kind: 'group', clip: ellipsePath({ ...r, x: r.x - b.x, y: r.y - b.y }), children: inside }],
+    commands,
+  );
+  const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
+  return [{ kind: 'group', transform, clip: clipWithin(b, clip ?? b), children }];
 }
 
 

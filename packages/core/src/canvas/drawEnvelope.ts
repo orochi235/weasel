@@ -9,12 +9,16 @@
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import type { GesturePreviewSource } from './gestureBounds';
+import { debugInView, type DebugViewPlacement } from '../debug/debugViews';
 import type { DebugSink } from '../debug/types';
 import { viewKeyOf, type LodState } from './lod/lodState';
 import type { CanvasSurfaceHelpers, CanvasViewHelpers } from './useViewHelpers';
 
-export function viewEnvelope(outer: unknown, helpers: CanvasViewHelpers<unknown>, viewId: string): object {
-  return { ...(outer as object), ...helpers, viewId };
+export function viewEnvelope(
+  outer: unknown, helpers: CanvasViewHelpers<unknown>, viewId: string, placement?: DebugViewPlacement,
+): object {
+  const sink = debugInView(debugSinkFrom(outer), viewId, placement);
+  return { ...(outer as object), ...helpers, viewId, getDebug: () => sink };
 }
 
 type PartialEnvelope = Partial<CanvasViewHelpers<unknown>>;

@@ -1,5 +1,4 @@
 import type {
-  CanvasDebugSink,
   DebugFlags,
   DebugSnapshot,
   HandleKind,
@@ -7,6 +6,7 @@ import type {
 } from './types';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { View } from '@weasel-js/routing';
+import { debugViews, registerDebugViews, type ManagedDebugSink } from './debugViews';
 import { stampPaint } from './frameStats';
 
 /** The records a paint shows once and the next paint drops. */
@@ -36,7 +36,11 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
  * returns live references — no copy. `config` is read on each call, so an
  * owner may replace `config.highlight` or change its entries in place.
  */
-export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetDisabled(): void } {
+export function createDebugSink(config: DebugFlags): ManagedDebugSink {
+  return makeDebugSink(config, false);
+}
+
+function makeDebugSink(config: DebugFlags, scoped: boolean): ManagedDebugSink {
   const snap: DebugSnapshot & { paints: number[] } = {
     hitboxes: [],
     handles: [],
@@ -48,6 +52,7 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
     frame: null,
     paints: [],
   };
+  const views = debugViews(() => makeDebugSink(config, true));
   let painting = false;
   let viewportGesture: object | undefined;
   // The canvas's size at the last paint, which a viewport record is stamped with.
@@ -57,6 +62,7 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
   const isHighlighted = (id: string): boolean => config.highlight?.includes(id) ?? false;
   const keepsBounds = (id: string): boolean => config.bounds === true || config.ids === true || isHighlighted(id);
   function forgetDisabled(): void {
+    views.forgetDisabled();
     if (!config.viewport) {
       snap.viewport = null;
       viewportGesture = undefined;
@@ -95,8 +101,12 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
     }
     arr.push(rec);
   };
-  return {
+  const setDebugSize: ManagedDebugSink['setDebugSize'] = (at) => {
+    size = { width: at.width, height: at.height };
+  };
+  const sink: ManagedDebugSink = {
     forgetDisabled,
+    setDebugSize,
     recordHitbox(id, kind, shape: HitShape, region) {
       if (!config.hitboxes) return;
       add('hitboxes', { id, kind, shape, ...(region === undefined ? {} : { region }) }, (h) => h.id === id && h.kind === kind && h.region === region);
@@ -134,9 +144,9 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
       snap.frame = stats;
     },
     beginFrame(at) {
-      if (at) size = { width: at.width, height: at.height };
+      if (at) setDebugSize(at);
       forgetDisabled();
-      if (config.fps) stampPaint(snap.paints, now());
+      if (!scoped && config.fps) stampPaint(snap.paints, now());
       // Drop what the previous paint showed; keep what was recorded since, for this paint to show.
       for (const list of PER_PAINT) {
         const from = heldFrom[list];
@@ -145,9 +155,11 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
         heldFrom[list] = null;
       }
       painting = true;
+      views.begin();
     },
     endFrame() {
       painting = false;
+      views.end();
     },
     wantsNodeRecords() {
       return config.bounds === true || config.ids === true || config.origins === true || (config.highlight?.length ?? 0) > 0;
@@ -156,7 +168,12 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
       snap.snap.length = 0;
     },
     snapshot() {
+      const placed = views.snapshot();
+      if (placed.length) snap.views = placed;
+      else delete snap.views;
       return snap;
     },
   };
+  registerDebugViews(sink, views);
+  return sink;
 }

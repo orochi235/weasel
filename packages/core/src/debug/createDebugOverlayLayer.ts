@@ -94,6 +94,10 @@ export function buildDebugOverlayCommands(
   if (config.ids) emitIds(out, s, t, theme);
   if (config.layers) panels.layers = s.layers;
   if (config.fps) panels.frame = { history: frameTimes, stats: s.frame };
+  for (const inset of snapshot.views ?? []) {
+    out.push(...inset.placement.render((camera, size) =>
+      buildDebugOverlayCommands(inset.records, { ...config, fps: false }, camera, size)));
+  }
   emitPanels(out, panels, dims, theme);
   return out;
 }

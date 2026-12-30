@@ -4,7 +4,11 @@
  */
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, useEffect } from 'react';
+import { CanvasView } from './CanvasView';
+import { useOptionalViewRegistry, ViewRegistryProvider, type ViewRegistry } from './viewRegistry';
+import { debugSinkFrom } from './drawEnvelope';
+import { buildDebugOverlayCommands } from '../debug/createDebugOverlayLayer';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { CanvasExtensionApi } from './canvasExtension';
 import type { CanvasDebugSink } from '../debug/types';
@@ -92,6 +96,61 @@ describe('<Canvas> debug overlay', () => {
     await act(waitForFrame);
     expect(sink.snapshot().paints!.length).toBeGreaterThan(0);
     expect(sink.snapshot().hitboxes.map(({ id }) => id)).toContain('held');
+  });
+
+  it('places root and nested view records through each camera and clip', async () => {
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const config = { bounds: true, viewport: true };
+    const sinkRef = { current: null as CanvasDebugSink | null };
+    const registryRef = { current: null as ViewRegistry | null };
+    function CaptureRegistry() {
+      const registry = useOptionalViewRegistry();
+      useEffect(() => { registryRef.current = registry; }, [registry]);
+      return null;
+    }
+    const probe: RenderLayer<unknown> = {
+      id: 'probe', label: 'Probe',
+      draw: (data) => {
+        debugSinkFrom(data)?.recordBounds('same-node', { x: 10, y: 10, width: 10, height: 10 });
+        return [];
+      },
+    };
+    const ref = createRef<CanvasExtensionApi>();
+    render(<ViewRegistryProvider>
+      <CaptureRegistry />
+      <Canvas ref={ref} width={500} height={240} layers={{ grid: { layer: probe } }} debug={config} debugSinkRef={sinkRef} />
+      <CanvasView id="inset" bounds={{ x: 300, y: 40, width: 140, height: 120 }} shape="round"
+        defaultView={{ ...view, scale: { x: 2, y: 2 } }} />
+      <CanvasView id="nested" parent="inset" bounds={{ x: 30, y: 20, width: 60, height: 60 }} defaultView={view} />
+    </ViewRegistryProvider>);
+    await act(waitForFrame);
+    await act(waitForFrame);
+
+    const snapshot = sinkRef.current!.snapshot();
+    expect(snapshot.bounds.map(({ id }) => id)).toEqual(['same-node']);
+    expect(snapshot.views?.map(({ id, records }) => [id, records.bounds.map((record) => record.id)]))
+      .toEqual([['inset', ['same-node']], ['nested', ['same-node']]]);
+    const commands = buildDebugOverlayCommands(snapshot, config, view, { width: 500, height: 240, dpr: 1 });
+    expect(commands[0]).toMatchObject({ kind: 'path', path: { x: 10, y: 10, width: 10, height: 10 } });
+    const inset = commands[1];
+    const nested = commands[2];
+    expect(inset).toMatchObject({ kind: 'group', clip: { width: 140, height: 120 } });
+    expect(nested).toMatchObject({ kind: 'group', clip: { width: 60, height: 60 } });
+    if (inset?.kind !== 'group' || nested?.kind !== 'group') throw new Error('Expected both inset groups');
+    expect(Array.from(inset.transform!).slice(6, 8)).toEqual([300, 40]);
+    expect(Array.from(nested.transform!).slice(6, 8)).toEqual([330, 60]);
+    expect(inset.children[0]).toMatchObject({
+      kind: 'group', clip: { kind: 'polygon' }, children: [{ kind: 'path', path: { x: 20, y: 20, width: 20, height: 20 } }],
+    });
+    expect(nested.children[0]).toMatchObject({
+      kind: 'group', clip: { kind: 'polygon' }, children: [{ kind: 'path', path: { x: 10, y: 10, width: 10, height: 10 } }],
+    });
+
+    const debug = registryRef.current!.get('inset')!.target.deps?.().debug;
+    debug?.recordViewport('pan', view, { ...view, x: -20 }, undefined, {});
+    const panned = sinkRef.current!.snapshot();
+    expect(panned.viewport).toBeNull();
+    expect(panned.views?.[0]?.records.viewport).toMatchObject({ kind: 'pan', size: { width: 140, height: 120 } });
   });
 
   it('records each painted layer, bottom first, and not the overlay itself', async () => {
