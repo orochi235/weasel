@@ -33,6 +33,7 @@ interface Sides {
   at(i: number, p: PlotPoint): number;
   /** The area's centroid. */
   readonly center: PlotPoint;
+  readonly project?: (p: PlotPoint) => PlotPoint;
 }
 
 /** `area`'s sides, in their own units. An area with no inside (a segment, or a point) has its bounds too, which hold
@@ -50,7 +51,9 @@ function sidesOf(area: ConvexArea): Sides {
   const ys = area.map((p) => p.y);
   const [x0, x1, y0, y1] = [minOf(xs), maxOf(xs), minOf(ys), maxOf(ys)];
   const bounds = [(p: PlotPoint) => p.x - x0, (p: PlotPoint) => x1 - p.x, (p: PlotPoint) => p.y - y0, (p: PlotPoint) => y1 - p.y];
+  const project = twice === 0 ? segmentProjection(area, x1 - x0 >= y1 - y0 ? 'x' : 'y') : undefined;
   return {
+    ...(project && { project }),
     count: twice === 0 ? n + bounds.length : n,
     at(i, p) {
       if (i >= n) return bounds[i - n]!(p);
@@ -59,6 +62,20 @@ function sidesOf(area: ConvexArea): Sides {
       return sign * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
     },
     center: { x: xs.reduce((a, v) => a + v, 0) / n, y: ys.reduce((a, v) => a + v, 0) / n },
+  };
+}
+
+function segmentProjection(area: ConvexArea, axis: 'x' | 'y'): (p: PlotPoint) => PlotPoint {
+  const ends = area.reduce(([a, b], p) => [p[axis] < a[axis] ? p : a, p[axis] > b[axis] ? p : b], [area[0]!, area[0]!] as const);
+  const [a, b] = ends;
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length === 0) return () => a;
+  const dx = (b.x - a.x) / length;
+  const dy = (b.y - a.y) / length;
+  return (p) => {
+    const offset = (p.x - a.x) * dx + (p.y - a.y) * dy;
+    const t = Math.min(1, Math.max(0, offset / length));
+    return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
   };
 }
 
@@ -72,6 +89,7 @@ function within(sides: Sides, p: PlotPoint): boolean {
  *  crossing whose ends were both too far out to place it exactly. */
 function into(sides: Sides, p: PlotPoint): PlotPoint {
   if (within(sides, p)) return p;
+  if (sides.project) return sides.project(p);
   const c = sides.center;
   let k = 1;
   for (let i = 0; i < sides.count; i++) {
