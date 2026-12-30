@@ -104,15 +104,15 @@ export function pathEditPathOf(
 
 /** The representation path edit shows `node` through, and the edit path it gives;
  *  null where path edit edits the drawn path instead. */
-function formInUse(
+export function formInUse(
   node: EditableShape | undefined | null,
   extensions: readonly PathEditExtension[],
   shapes: NodeShapes | undefined,
-): { representation: PathRepresentation; form: PathForm; editPath: PolygonPath } | null {
-  const path = resolveEditablePathOf(node, shapes);
-  const held = path ? representationOf(extensions, node!.data) : null;
-  const editPath = held?.representation.editPath(path!, held.form) ?? null;
-  return held && editPath ? { ...held, editPath } : null;
+): { representation: PathRepresentation; form: PathForm; editPath: PolygonPath; drawnPath: PolygonPath } | null {
+  const held = representationOf(extensions, node?.data);
+  const path = held && resolveEditablePathOf(node, shapes);
+  const editPath = held && path && held.representation.editPath(path, held.form);
+  return held && path && editPath ? { ...held, editPath, drawnPath: path } : null;
 }
 
 /**
@@ -137,8 +137,8 @@ export function storeEditablePath(
   let path = worldPath;
   let data = node!.data;
   if (pathFormOf(data)) {
-    const held = representationOf(extensions, data);
-    const solved = held ? held.representation.store(resolveEditablePathOf(node, shapes)!, held.form, worldPath, origins) : null;
+    const held = formInUse(node, extensions, shapes);
+    const solved = held ? held.representation.store(held.drawnPath, held.form, worldPath, origins) : null;
     path = solved?.path ?? worldPath;
     data = solved ? { ...(data as object), representation: solved.form } : withoutPathForm(data);
   }

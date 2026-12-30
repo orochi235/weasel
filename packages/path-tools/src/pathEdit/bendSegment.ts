@@ -19,7 +19,7 @@ import {
   bendSegmentSymmetric, editAnchorSetTracked, pathToAnchors, type AnchorSet, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import {
-  editingLayer, finiteThroughout, inPlane, pathOperationTags, type PathRepresentation, representationOf, segmentUnder,
+  editingLayer, finiteThroughout, inPlane, pathOperationTags, type PathRepresentation, formInUse, segmentUnder,
 } from '@weasel-js/core';
 import { pressStillHolds } from './editAnchors/anchorPress';
 import { createPathEditPreview, finishPathEditFrame, pressedPathHolds } from './editAnchors/preview';
@@ -33,7 +33,9 @@ const BEND_CURSOR: CursorSpec = 'grab';
 function representedPress(deps: ActionDeps | undefined): NonNullable<PathRepresentation['segmentPress']> | null {
   const dep = deps?.editAnchors;
   if (!dep?.editingId) return null;
-  const representation = representationOf(dep.extensions, dep.getNodeShape(dep.editingId)?.data)?.representation;
+  const representation = (dep.getActiveRepresentation
+    ? dep.getActiveRepresentation(dep.editingId)
+    : formInUse(dep.getNodeShape(dep.editingId), dep.extensions, dep.shapes)?.representation ?? null);
   return representation?.segmentPress ? (on, at) => representation.segmentPress!(on, at) : null;
 }
 

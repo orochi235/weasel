@@ -144,7 +144,11 @@ describe('a path drawn from a form', () => {
     expect(storeEditablePath(node, tri(4))).toEqual({ pose: tri(4), data: { tag: 1 } });
     const stale = { ...node, data: { representation: { kind: 'apex', valid: false } } };
     expect(pathEditPathOf(stale, extensions)).toBe(stale.pose);
-    expect(storeEditablePath(stale, tri(4), extensions)).toEqual({ pose: tri(4), data: {} });
+    const staleExtensions: PathEditExtension[] = [{
+      ...extensions[0],
+      representation: { ...extensions[0].representation!, store: () => { throw new Error('stale form'); } },
+    }];
+    expect(storeEditablePath(stale, tri(4), staleExtensions)).toEqual({ pose: tri(4), data: {} });
     expect(liveAnchorMarkers('a', node, [], [])).toBeNull();
     expect(liveAnchorMarkers('a', stale, [], extensions)).toBeNull();
   });

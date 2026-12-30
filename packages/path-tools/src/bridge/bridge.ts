@@ -4,7 +4,7 @@
  * selected in path edit.
  */
 import { type Action, ActionDisabledReason, BETWEEN_GESTURES, defineAction } from '@weasel-js/routing';
-import { pathOperationTags, representationOf, type EditAnchorsDep } from '@weasel-js/core';
+import { pathOperationTags, formInUse, type EditAnchorsDep } from '@weasel-js/core';
 import { anchorFrameWouldChange, openPathEditOf } from '../pathEdit/anchorEditing';
 import { createJoinPathsAction } from '../pathCommands/cutJoin';
 import { anchorJoinFrame, commitAnchorJoin } from '../pathEdit/anchorJoin';
@@ -57,7 +57,9 @@ export const bridgePathsAction: Action & { requires: string[] } = {
  *  no handle a bridge, and the bridge of `selected` at `tension` adds one: it differs from the same join at 0, as
  *  ends that meet do not, being merged with no handle made. */
 function dropsBridgeHandles(dep: EditAnchorsDep, selected: readonly number[], tension: number): boolean {
-  if (tension <= 0 || representationOf(dep.extensions, dep.getNodeShape(dep.editingId)?.data) === null) return false;
+  if (tension <= 0 || (dep.getActiveRepresentation
+    ? dep.getActiveRepresentation(dep.editingId)
+    : formInUse(dep.getNodeShape(dep.editingId), dep.extensions, dep.shapes)?.representation ?? null) === null) return false;
   const at = anchorJoinFrame(dep, selected, { tension }), flat = anchorJoinFrame(dep, selected, { tension: 0 });
   return !(at && flat && samePolygon(at.path, flat.path));
 }

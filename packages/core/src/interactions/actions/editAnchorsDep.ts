@@ -1,3 +1,4 @@
+import type { PathRepresentation } from 'domains/paths/pathRepresentation';
 import type { PointOrigin, Rect } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import type { CommitSelection } from './defaultCommitAdapter';
@@ -40,6 +41,8 @@ export interface EditAnchorsDep {
   /** The drawn geometry, in world coordinates, whose outline is a segment press, where it
    *  differs from `getEditablePath`'s: a path drawn from a form. Absent, `getEditablePath`'s. */
   getOutlinePath?(id: string): unknown;
+  /** The representation whose edit path the document uses for this node, if one applies. */
+  getActiveRepresentation?(id: string): PathRepresentation | null;
   /** Returns where the polygon is stored — `'pose'` when `node.pose`
    *  IS the polygon, `'data'` when it lives on `node.data.path` with a
    *  rect pose, or `null` when the node has no editable polygon. */

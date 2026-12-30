@@ -21,10 +21,9 @@ import type { SelectionApi } from '@weasel-js/routing';
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
-import { classifyPathStorage, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
+import { classifyPathStorage, formInUse, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
 import { documentFramesOf, shownNodeOf } from 'domains/paths/nodeFrame';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
-import { representationOf } from 'domains/paths/pathRepresentation';
 import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import {
   finishCtx, finishEdit, otherOps, pathEditFollower, reshapeOps, type EditableNode,
@@ -197,7 +196,7 @@ function pathAccess(
   anchorSelection: () => AnchorSelectionHolder,
 ): Pick<
   EditAnchorsDep,
-  | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'editedShapes'
+  | 'getActiveRepresentation' | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'editedShapes'
   | 'finishEdit'
   | 'store' | 'storedPose' | 'quantized'
 > {
@@ -211,7 +210,7 @@ function pathAccess(
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
     if (!done) return null;
     // A form's origins number the anchors of its edit path, not data.path's.
-    const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
+    const before = origins && !formInUse(node, extensions, nodeShapesOf(sc)) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
     const ops = [
       ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
@@ -231,6 +230,8 @@ function pathAccess(
     return shapes;
   };
   return {
+    getActiveRepresentation: (id: string) =>
+      formInUse(shownNodeOf(sc, id, 'document'), extensions, nodeShapesOf(sc))?.representation ?? null,
     getEditablePath: (id: string) => editablePathIn(sc, id, extensions),
     getOutlinePath(id: string): PolygonPath | null {
       return resolveEditablePathOf(shownNodeOf(sc, id), nodeShapesOf(sc));
