@@ -98,10 +98,13 @@ export const PATH_EFFECT_KINDS = Object.keys(KINDS) as readonly PathEffect['kind
 /** Whether `kind` is a path effect kind this build knows. */
 export const isPathEffectKind = (kind: string): kind is PathEffect['kind'] => Object.hasOwn(KINDS, kind);
 
+/** Effect kinds a save may hold under an earlier name, by their current names. */
+export const RENAMED_KINDS: Readonly<Record<string, PathEffect['kind']>> = { blend: 'tween' };
+
 /** What is wrong with a saved effect and its source count, or `null` when core can read it. */
 export function pathEffectFault(value: unknown, sourceCount: number): string | null {
   if (!isPlainObject(value) || typeof value.kind !== 'string') return 'has no kind';
-  const rules = getOwn(KINDS, value.kind);
+  const rules = getOwn(KINDS, getOwn(RENAMED_KINDS, value.kind) ?? value.kind);
   if (!rules) return 'has an unknown kind';
   const [min, max] = rules.sources;
   if (!Number.isInteger(sourceCount) || sourceCount < min || sourceCount > max) return 'has the wrong number of sources';

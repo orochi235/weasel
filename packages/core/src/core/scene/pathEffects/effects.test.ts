@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rectPath } from '@weasel-js/geom';
 import { createPathEffectDerivations } from './derive';
-import { effectParts, type PathEffect } from './effects';
+import { effectParts, pathEffectFault, type PathEffect } from './effects';
 import type { EffectSource } from './source';
 
 const source = (x: number): EffectSource => ({ world: rectPath(x, 0, 10, 10) }) as EffectSource;
@@ -21,4 +21,8 @@ describe('a path effect of a kind this build does not know', () => {
     expect(fx.derivePath(node, deps)).toBeNull();
     expect(fx.derivePose(node, deps)).toBeNull();
   });
+});
+
+it('validates the earlier name of a tween', () => {
+  expect(pathEffectFault({ kind: 'blend', steps: 2 }, 2)).toBeNull();
 });
