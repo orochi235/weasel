@@ -29,6 +29,16 @@ function setup() {
 const ours = (input: HTMLInputElement) => input.validity.customError && input.validationMessage !== 'Server says no';
 
 describe('UnitField, a caller validity message beside the required value', () => {
+  it('preserves a caller error set by a ref while the input is read-only', () => {
+    const ref = (el: HTMLInputElement | null) => { el?.setCustomValidity('Server says no'); };
+    const field = (readOnly: boolean) => <UnitField ref={ref} readOnly={readOnly} value={5} onChange={() => {}} />;
+    const { rerender } = render(field(true));
+    const input = screen.getByRole<HTMLInputElement>('spinbutton');
+    expect(input.validity.customError).toBe(true);
+    rerender(field(false));
+    expect(input.validationMessage).toBe('Server says no');
+  });
+
   it('keeps a message the caller set before the value went missing, through the missing state and after', () => {
     const f = setup();
     f.caller('Server says no');

@@ -109,7 +109,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   useLayoutEffect(() => {
     settleNow.current = settle;
   });
-  const result = resolve(composition === null ? draft : composition.before, base);
+  const result = resolve(draft === null || composition === null ? draft : composition.before, base);
   const pending = result.kind === 'commit' ? result.number
     : result.kind === 'clear' ? Number.NaN
     : result.kind === 'offset' || draft === null || disabled ? value

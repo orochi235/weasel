@@ -53,6 +53,14 @@ describe('UnitField during a composition', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('does not start a repeat from a press made while composing', () => {
+    const { onChange, input } = setup(null);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }), { pointerId: 1, button: 0, isPrimary: true });
+    fireEvent.compositionEnd(input);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it.each(BEFORE)('settles the text from before it on removal, %s', (_, before, kept) => {
     const { onChange, onInput, onCancel, remove } = setup(before);
     remove();

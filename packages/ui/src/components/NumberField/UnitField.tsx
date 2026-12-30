@@ -249,7 +249,7 @@ function UnitFieldBody({
           inputMode="text"
           autoComplete="off"
           autoFocus={autoFocus}
-          aria-required={(needed && Number.isNaN(typing.pending)) || undefined}
+          aria-required={needed || undefined}
           required={(needed && Number.isNaN(typing.pending)) || undefined}
           aria-valuenow={Number.isFinite(value) ? value : undefined}
           aria-valuetext={shown?.spoken}
