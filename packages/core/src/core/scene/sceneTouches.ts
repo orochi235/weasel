@@ -84,7 +84,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   function noteOp(kind: string, payload: unknown): void {
     const p = (payload ?? {}) as {
       id?: unknown; parent?: NodeId | null; fromParent?: NodeId | null; toParent?: NodeId | null;
-      nodes?: readonly { id: NodeId }[]; detached?: readonly { parent: NodeId | null }[];
+      nodes?: readonly { id: NodeId; children?: readonly NodeId[] }[]; detached?: readonly { parent: NodeId | null }[];
     };
     if (!kind.startsWith('kit:')) {
       // A consumer's op says nothing of what it reaches.
@@ -97,7 +97,9 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
         journal.note(p.parent ?? null, TOUCH_CHILDREN);
         return;
       case 'kit:remove':
-        for (const n of p.nodes ?? []) journal.note(n.id, TOUCH_CONTENT);
+        for (const n of p.nodes ?? []) {
+          journal.note(n.id, n.children?.length ? TOUCH_CONTENT | TOUCH_CHILDREN : TOUCH_CONTENT);
+        }
         for (const d of p.detached ?? []) journal.note(d.parent, TOUCH_CHILDREN);
         return;
       case 'kit:move':
