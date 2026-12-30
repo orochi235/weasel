@@ -11862,3 +11862,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30: Only user layers may declare a name in a snapshot. A layer without a kind is a legacy system layer.
   Loading refuses names on system layers.
+
+## Minimum scene layer stack
+
+- 2026-12-30: A scene always holds at least one layer. Removing the last layer is refused, and loading refuses an
+  empty stack.

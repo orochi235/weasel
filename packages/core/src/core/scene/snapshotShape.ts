@@ -38,6 +38,7 @@ export function assertSnapshotShape(json: unknown): void {
   const { systemLayers, nodes, doc, version } = json as Record<string, unknown>;
   if (!SUPPORTED_VERSIONS.includes(version)) refuse(`unsupported version ${String(version)}; versions 1, 2 and 3 are supported`);
   if (!Array.isArray(systemLayers)) refuse('`systemLayers` is not an array');
+  if ((systemLayers as unknown[]).length === 0) refuse('`systemLayers` must contain at least one layer');
   eachEntry(systemLayers as unknown[], (layer, i) => {
     const fault = layerShapeFault(layer);
     if (fault) refuse(isPlainObject(layer) && typeof layer.id === 'string' ? `layer "${layer.id}" ${fault}` : `layer ${i} ${fault}`);

@@ -112,7 +112,7 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       case 'kit:removeLayer': {
         const { id } = (payload as { record: { id: TLayer } }).record;
         const adds = (kind === 'kit:addLayer') === forward;
-        return adds ? heldLayer(id) : notUserLayer(id, 'remove') ?? checks.occupied(id);
+        return adds ? heldLayer(id) : notUserLayer(id, 'remove') ?? checks.occupied(id) ?? (state.layers.length === 1 ? { why: 'cannot remove the last layer' } : null);
       }
       default:
         return NODE_KINDS.has(kind) ? missingNode((payload as { id: NodeId }).id) : null;
