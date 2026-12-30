@@ -486,3 +486,46 @@ describe('createRoutedSource', () => {
     ).toBe('#bbbbbb');
   });
 });
+
+it('routes past a point-specific refusal and rechecks it on notification', () => {
+  const { leaf, left, slot } = page();
+  const regions = createLensRegions<null>();
+  const inner = fakeSource('inner');
+  const outer = fakeSource('outer');
+  let refuses = true;
+  let notify = () => {};
+  inner.subscribe = (listener) => {
+    notify = listener;
+    return () => {};
+  };
+  inner.status = (at) => (at?.reticle.y === 60 && refuses ? 'blocked here' : true);
+  regions.register(left, { live: outer });
+  regions.register(leaf, { live: inner });
+  const routed = createRoutedSource(regions, 'live', null);
+  const req = request(20, 60);
+  const handle = routed.attach(slot, req);
+  expect(outer.attached).toEqual([slot]);
+  refuses = false;
+  notify();
+  expect(inner.attached).toEqual([slot]);
+  handle.detach();
+});
+
+it('passes the attached slot document to a nested fallback with no cell yet', () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const doc = frame.contentDocument!;
+  const region = doc.createElement('div');
+  const slot = doc.createElement('div');
+  doc.body.append(region, slot);
+  doc.elementsFromPoint = () => [region];
+  const regions = createLensRegions<null>();
+  const live = fakeSource('live');
+  const pixels = fakeSource('pixels', 'pixels');
+  pixels.status = (at) => (at && at.reticle.x > 10 ? 'no pixels here' : true);
+  regions.register(region, { live, pixels });
+  const routed = createRoutedSource(regions, 'pixels', createRoutedSource(regions, 'live', null));
+  const handle = routed.attach(slot, request(5, 5));
+  expect(routed.status(request(20, 5))).toBe(true);
+  handle.detach();
+});
