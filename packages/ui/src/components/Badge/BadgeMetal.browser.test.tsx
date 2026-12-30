@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 it.each([cssColorLiteral('#c8a65780'), { ref: 'accent' }])('keeps every metal body stop opaque on an outline badge (%o)', async (accent) => {
   const { container } = render(
-    <Badge variant="outline" effects={[{ type: 'metal', params: { accent } }]}>Brass</Badge>,
+    <Badge base="rounded-rect" variant="outline" effects={[{ type: 'metal', params: { accent } }]}>Brass</Badge>,
   );
   container.style.setProperty('--wzl-accent', '#c8a65780');
   await waitFor(() => {
