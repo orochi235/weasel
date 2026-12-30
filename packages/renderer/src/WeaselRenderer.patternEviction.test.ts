@@ -5,7 +5,7 @@ import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
 import { _resetTextureRegistryForTests, textureRegistry } from './textures/registerTexture';
 import {
-  resolvePatternSpec, _resetPatternSpecCacheForTests, PATTERN_TILE_CACHE_LIMIT,
+  resolvePatternSpec, _resetPatternSpecCacheForTests, PATTERN_TILE_CACHE_LIMIT, subscribeTileReady,
 } from './patterns/resolveSpec';
 import {
   installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas,
@@ -73,6 +73,27 @@ describe('a pattern tile evicted while a draw command still holds its handle', (
       }
     },
   );
+
+  it('finishes span statistics before asking a tile-ready subscriber to redraw', async () => {
+    const { r, commands } = setup();
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    resolvePatternSpec(shade(1));
+    refused.mockRestore();
+    installFakeOffscreenCanvas();
+    const redraw = vi.fn(() => r.render(commands));
+    const stop = subscribeTileReady(redraw);
+    try {
+      r.render(commands, undefined, { spans: [{ id: 'tile', start: 0, end: 1 }] });
+      expect(redraw).not.toHaveBeenCalled();
+      expect(r.lastFrameStats().spans).toEqual([expect.objectContaining({ id: 'tile', drawCalls: 1 })]);
+      await Promise.resolve();
+      expect(redraw).toHaveBeenCalledOnce();
+    } finally {
+      stop();
+      uninstallFakeOffscreenCanvas();
+      r.dispose();
+    }
+  });
 
   it('uploads once and draws from that texture while the tile stays registered', () => {
     const { rec, r, commands, made, firstUpload } = setup();
