@@ -73,3 +73,43 @@ it.each([false, true])('gives a solo spring voice the whole threshold (explicit 
   h.at(0);
   expect(h.animator.isActive()).toBe(false);
 });
+
+it('lands a callback coast even if its tick reasserts its destination', () => {
+  const h = clocked();
+  const coast = h.animator.physics({ from: 0, to: null, velocity: 50, onTick: () => coast.setTarget(null) });
+  h.at(0);
+  h.at(5000);
+  expect(h.animator.isActive()).toBe(false);
+});
+
+it.each([false, true])('lands after rejecting a steer in its last tick (target: %s)', (withTarget) => {
+  const h = clocked();
+  const onTick = (v: number[]) => { if (v[0] === 10) expect(() => spring.setTarget([1])).toThrow(); };
+  const spring = withTarget
+    ? h.animator.physics({ target: box([0, 0]), to: [10, 0], onTick })
+    : h.animator.physics({ from: [0, 0], to: [10, 0], onTick });
+  h.at(0);
+  h.at(5000);
+  expect(h.animator.isActive()).toBe(false);
+});
+
+it.each([false, true])('plays a steer accepted on the reverse endpoint (target: %s)', (withTarget) => {
+  const h = clocked();
+  let reverse = false;
+  const onTick = () => {
+    if (!reverse) return;
+    reverse = false;
+    spring.setTarget(20);
+    spring.setTimeScale(1);
+  };
+  const spring = withTarget
+    ? h.animator.physics({ target: box(0), to: 10, onTick })
+    : h.animator.physics({ from: 0, to: 10, onTick });
+  h.at(50);
+  spring.setTimeScale(-1);
+  reverse = true;
+  h.at(100);
+  expect(h.animator.isActive()).toBe(true);
+  h.at(3000);
+  expect(h.animator.isActive()).toBe(false);
+});

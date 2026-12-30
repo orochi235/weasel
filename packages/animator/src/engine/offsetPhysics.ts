@@ -6,6 +6,7 @@ import { applyOffset, isZeroOffset, offsetBetween, offsetVelocity, restOffset, r
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { showingOfMove, velocityFor } from './carried';
+import { createSteering } from './steering';
 
 const any = (a: readonly number[]): boolean => a.some((x) => x !== 0);
 
@@ -197,8 +198,12 @@ export function startOffsetPhysics<T>(
 
   /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
   let still = dest == null && rotationBlocks(ax) === null && lengthOf(starts ?? []) < restThreshold;
-  /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
-  let steered = 0;
+  const steering = createSteering();
+  const accepted = (): void => {
+    still = false;
+    steering.accepted();
+    waits.moved();
+  };
   if (!o.onTick) seed.due = 0;
   seed.onCancel = (commit = true) => leave(commit);
   seed.onFinish = () => { if (done) o.onDone?.(); };
@@ -206,19 +211,18 @@ export function startOffsetPhysics<T>(
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || voices.rewound())) {
-      o.onTick?.(shows(voices.own().value));
-      return ctx.has(id) ? finish(true) : true;
+      const redirected = steering.during(() => o.onTick?.(shows(voices.own().value)));
+      if (!ctx.has(id)) return true;
+      return redirected ? false : finish(true);
     }
     if (still) return finish();
     still = false;
-    const steer = steered;
     const early = waits.early(nowMs, scale);
     const landing = !early && voices.landed();
     // One value a frame: the frame it lands on hands over its destination.
-    if (o.onTick) o.onTick(landing && dest ? ax.from(dest) : shows(voices.own().value));
+    const redirected = o.onTick && steering.during(() => o.onTick!(landing && dest ? ax.from(dest) : shows(voices.own().value)));
     if (!ctx.has(id)) return true;
-    // Steered from its `onTick`, it runs on to where it was sent.
-    if (steered !== steer || early) return false;
+    if (redirected || early) return false;
     if (!landing) return waits.again(nowMs, scale);
     return finish();
   };
@@ -229,8 +233,6 @@ export function startOffsetPhysics<T>(
     setTarget(next) {
       // Let go to coast where it coasts already, nothing changes: it has not been steered.
       if (left || (next == null && dest == null)) return;
-      steered += 1;
-      still = false;
       const own = voices.own();
       if (next == null) {
         // The committed value stops where the spring had brought it; the coast carries the rest,
@@ -248,7 +250,7 @@ export function startOffsetPhysics<T>(
         } finally {
           taken = false;
         }
-        waits.moved();
+        accepted();
         return;
       }
       axesFor(ax, next, 'setTarget');
@@ -267,15 +269,14 @@ export function startOffsetPhysics<T>(
       if (behind.kept) unkeep(s as never, voices, behind);
       voices.move(shift);
       if (beside) voices.lift(beside);
-      waits.moved();
+      accepted();
       ctx.targets.showNow(s as never);
     },
     setVelocity(v) {
       if (left) return;
-      steered += 1;
-      still = false;
-      voices.push(offsetVelocity(ax, dest ?? takeUp(s), axesFor(ax, v, 'setVelocity')));
-      waits.moved();
+      const velocity = axesFor(ax, v, 'setVelocity');
+      voices.push(offsetVelocity(ax, dest ?? takeUp(s), velocity));
+      accepted();
     },
   };
 }
