@@ -8,7 +8,7 @@
  */
 
 import { createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection, type Registrant } from '@weasel-js/registry';
-import { programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
+import { authoredPaintWgsl, programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
 import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
 import type { PaintDrawKind } from './paintKindTypes';
 
@@ -109,7 +109,10 @@ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushO
 
 /** A kind's program as the registry holds it: its WGSL inside the paint prelude. */
 function paintProgramSource(src: ProgramSource): ProgramSource {
-  return src.wgsl ? { ...src, wgsl: { frag: assemblePaintWgsl(src.wgsl) } } : src;
+  if (!src.wgsl) return src;
+  const wgsl = { frag: assemblePaintWgsl(src.wgsl) };
+  authoredPaintWgsl.set(wgsl, { ...src.wgsl });
+  return { ...src, wgsl };
 }
 
 /** The draw half for `kind`, or `undefined`. A lookup of a kind whose loader

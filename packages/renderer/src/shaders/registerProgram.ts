@@ -78,6 +78,9 @@ export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }
   | { glsl?: ShaderSource; wgsl: ShaderSource };
 
+/** The authored WGSL behind a generated paint program. */
+export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
+
 /** Whether `a` and `b` hold the same source in every language. */
 export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
   const same = (x?: ShaderSource, y?: ShaderSource) => x === y
@@ -96,6 +99,8 @@ registry.register = (id, source, options) => {
   const snapshot = glsl
     ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
     : { wgsl: Object.freeze({ ...source.wgsl! }) };
+  const authored = wgsl && authoredPaintWgsl.get(wgsl);
+  if (authored && snapshot.wgsl) authoredPaintWgsl.set(snapshot.wgsl, authored);
   return registerSource(id, Object.freeze(snapshot), options);
 };
 
