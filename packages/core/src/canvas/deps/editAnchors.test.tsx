@@ -9,6 +9,7 @@ import { createPathEditState } from 'domains/paths/pathEditState';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 import { PathBuilder } from '@weasel-js/geom';
+import { useSceneCanvasPathEdit } from '../SceneCanvas/useSceneCanvasPathEdit';
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
   const r = useDepRegistry();
@@ -17,6 +18,38 @@ function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
 }
 
 describe('useEditAnchorsDepSource', () => {
+  it('selects marks from document data and drops a mark when undo removes its identity', () => {
+    const scene = createScene<{ mark?: string }, 'default', RectPose>({ systemLayers: [{ id: 'default' }] });
+    const id = scene.add({ kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+    const selection = { current: [id] } as SelectionApi;
+    let reg!: DepRegistry;
+    function Wire() {
+      const { pathEditState } = useSceneCanvasPathEdit({
+        scene, selection, host: undefined, opening: { id }, selectTool: undefined, getActiveMode: undefined,
+        extensions: [{ id: 'marks', markIdentity: (node) => (node.data as { mark?: string }).mark }],
+      });
+      useEditAnchorsDepSource(scene, selection, { applyOps: () => {} }, pathEditState);
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /><Capture onR={(r) => { reg = r; }} /></DepRegistryProvider>);
+    const dep = () => reg.get('editAnchors')!;
+    act(() => {
+      scene.update(id, { data: { mark: 'document' } });
+      scene.overrides.set(id, { data: () => ({ mark: 'shown' }) });
+      dep().setSelectedMark({ owner: 'marks', index: 0 });
+    });
+    expect.soft(dep().selectedMark?.identity).toBe('document');
+    act(() => {
+      scene.overrides.clear(id);
+      dep().setSelectedMark({ owner: 'marks', index: 0 });
+    });
+    act(() => {
+      scene.undo();
+      scene.redo();
+    });
+    expect(dep().selectedMark).toBeNull();
+  });
+
   it('editingId starts empty; setEditingId(id) drives it; getEditablePath reads', () => {
     const polyPath = {
       kind: 'polygon',
