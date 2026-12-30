@@ -1070,6 +1070,7 @@
     "PathEditFinishCtx": "type",
     "PathEditHandleMove": "type",
     "PathEditHost": "type",
+    "PathEditHostWithAnchors": "type",
     "PathEditMark": "type",
     "PathEditMarksCtx": "type",
     "PathEditOpening": "type",
