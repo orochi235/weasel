@@ -11793,6 +11793,14 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   worker frame, while that paint remains the latest. A missing or late answer leaves the paint partial,
   and a timing answer does not request a repaint (core.debug D38).
 
+## Debug panel layout
+
+- 2026-12-30 (scour fix 2541): narrow debug panels shorten labels before dropping the draw-count
+  column, then units. Keep numbers whole and wrap viewport readouts where they fit. The frame
+  panel gives rate and interval priority and shows the timing header with the paint row.
+  When stacked panels can fit a layer row, reserve its height, padding, and gap. Count omitted
+  rows in an overflow notice when one fits (core.debug D28, D29, D30, D34, D35, D36, D40, D41).
+
 ## Affordance gesture restrictions
 
 - 2026-12-29 (the ruling's direction): only an exclusive affordance claim can declare a gesture restriction.

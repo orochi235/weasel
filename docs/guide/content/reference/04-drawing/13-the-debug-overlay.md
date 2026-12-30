@@ -165,11 +165,11 @@ its rate from them and shows none without two. Features are emitted in a fixed o
 viewport record's outline, hitboxes, bounds, highlights, handles, origins, snap candidates, ids, and then the
 text panels.
 
-The text panels are laid out together against `dims`. The frame panel takes the top-left corner and the layer
-list the top-right while both fit side by side; when they would meet, the layer list goes below the frame
-panel. No panel starts left of the margin: a layer row too wide for the canvas keeps its start and loses its
-tail to an ellipsis, and in the frame panel a long layer id is cut before the numbers are. The viewport readout takes
-the bottom-left and is emitted last, so no panel covers it.
+The text panels use the debug font’s measured widths to fit within `dims`. The frame panel starts at the top
+left, and the layer list moves below it when the two would meet. The viewport readout sits at the bottom left
+and wraps when there is room. Narrow rows shorten names and can omit the draw-count column and units. Whole
+numbers stay visible whenever their rows fit. The frame panel gives priority to repaint rate and interval,
+and overflow rows count hidden entries when there is room.
 
 ### A still of the canvas and its overlay
 
