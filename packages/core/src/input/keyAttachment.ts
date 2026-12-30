@@ -1,6 +1,6 @@
 import { isApplePlatform, isNode } from '@weasel-js/gestures';
 import { containsComposed, isEditableTarget } from '@weasel-js/routing';
-import { type HeldKeys, idOf, isChord } from './heldKeys';
+import { type HeldKeys, ambiguousRepeat, idOf, isChord, matchingPresses } from './heldKeys';
 import type { KeyStateAttachOptions } from './keyState';
 
 /** What an attachment feeds: the poll's keys, and its two ways of telling subscribers. */
@@ -38,29 +38,38 @@ interface Press {
 function createPresses(owned: ReadonlySet<string>, skips: (e: KeyboardEvent) => boolean) {
   const live = new Map<string, Press>();
   const byEvent = new WeakMap<Event, Press>();
+  const keyCodes = new Map<string, number>();
+  const match = (e: KeyboardEvent, release: boolean) => matchingPresses(e, (id) => live.has(id), keyCodes, release);
+  const remove = (id: string): void => { live.delete(id); keyCodes.delete(id); };
   return {
     down(e: KeyboardEvent): Press {
       const id = idOf(e);
       let press = e.repeat ? live.get(id) : undefined;
+      if (e.repeat && !press) {
+        const matches = match(e, false);
+        if (ambiguousRepeat(e)) for (const key of matches) remove(key);
+        else if (matches[0] !== undefined) press = live.get(matches[0]);
+      }
       if (!press) {
         const skipped = skips(e);
         press = { skipped, ours: !skipped && owned.has(e.code) && !isChord(e), prevented: false };
         live.set(id, press);
+        if (!e.code) keyCodes.set(id, e.keyCode);
       }
       byEvent.set(e, press);
       return press;
     },
     up(e: KeyboardEvent): Press | undefined {
-      const press = live.get(idOf(e));
-      if (press) {
-        live.delete(idOf(e));
-        byEvent.set(e, press);
-      }
+      const matches = match(e, true);
+      const press = matches[0] === undefined ? undefined : live.get(matches[0]);
+      for (const id of matches) remove(id);
+      if (press) byEvent.set(e, press);
       return press;
     },
     hearing: (e: Event): Press | undefined => byEvent.get(e),
     drop(): void {
       live.clear();
+      keyCodes.clear();
     },
   };
 }

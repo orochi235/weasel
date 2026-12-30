@@ -1,8 +1,8 @@
-import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
+import type { Stroke, Fill, Inherit, MarkerRef } from '@weasel-js/paint';
 import { resolveScreenLength, resolveFill, resolveStroke, strokeHasInk, strokeTrimKey } from '@weasel-js/paint';
 import type { NodeInk, NodeInkCtx, NodePaintCtx } from 'canvas/NodeShape';
 import { boundsOfPath, countPathAnchors, type Path } from '@weasel-js/geom';
-import { markerReach } from '@weasel-js/stroke';
+import { markerReach, quantizeStrokeScale, strokeMetricOf } from '@weasel-js/stroke';
 import { widthHasInk, widestStrokeWidth } from '@weasel-js/stroke';
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { commandFill, commandStroke, paintDrawKindRegistry } from '@weasel-js/renderer';
@@ -59,6 +59,20 @@ export function strokeOutset(stroke: Stroke | null, scale: number): number {
   return r.outset + (r.outsetPx ?? 0) / (k > 0 && Number.isFinite(k) ? k : 1);
 }
 
+function snappedStroke(stroke: Stroke, scale: number): Stroke {
+  const snap = (px: number): number => px * scale / quantizeStrokeScale(px, scale);
+  const marker = (ref: MarkerRef | undefined): MarkerRef | undefined =>
+    typeof ref === 'object' && typeof ref.size === 'object' ? { ...ref, size: { px: snap(ref.size.px) } } : ref;
+  if (!(scale > 0) || !Number.isFinite(scale)) return stroke;
+  return {
+    ...stroke,
+    ...(typeof stroke.width === 'object' ? { width: { px: snap(stroke.width.px) } } : {}),
+    markerStart: marker(stroke.markerStart),
+    markerMid: marker(stroke.markerMid),
+    markerEnd: marker(stroke.markerEnd),
+  };
+}
+
 /** {@link strokeOutset} per axis of the frame `ctx.screen` maps from: `x` past
  *  the left and right sides, `y` past the top and bottom. A `{ px }` reach
  *  is a disk on screen, and its extent along each axis of that frame is the
@@ -66,11 +80,13 @@ export function strokeOutset(stroke: Stroke | null, scale: number): number {
 export function strokeOutsetPerAxis(stroke: Stroke | null, ctx: NodeInkCtx | undefined): { x: number; y: number } {
   const scale = ctx?.scale ?? 1;
   const screen = ctx?.screen;
+  const metricScale = screen ? strokeMetricOf(...screen).scale : Math.abs(scale);
+  const sized = stroke && snappedStroke(stroke, metricScale);
   if (!screen) {
-    const r = strokeOutset(stroke, scale);
+    const r = strokeOutset(sized, scale);
     return { x: r, y: r };
   }
-  const r = inkReach(stroke, scale);
+  const r = inkReach(sized, scale);
   const px = r.outsetPx ?? 0;
   if (px === 0) return { x: r.outset, y: r.outset };
   const [a, b, c, d] = screen;

@@ -10,7 +10,10 @@ const IDENTITY_LINEAR = [1, 0, 0, 1] as const;
 /** Writes `linear` as `pose.transform`, or drops the field where it draws as no transform. */
 function setLinear(pose: Bounds, linear: PoseLinear): void {
   if (poseLinearOf({ transform: linear })) pose.transform = linear;
-  else delete pose.transform;
+  else if ((pose as Bounds & { kind?: unknown }).kind === 'rect') {
+    delete pose.transform;
+    pose.rotation ??= 0;
+  } else delete pose.transform;
 }
 
 /** `Bounds` with a required rotation angle (radians). Pivot is the AABB
@@ -164,7 +167,7 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
       pose.rotation = lerp(from, turn === to - from ? to : from + turn, t);
     }
     const ta = poseLinearOf(a), tb = poseLinearOf(b);
-    if (ta || tb) {
+    if (ta || tb || a.transform !== undefined || b.transform !== undefined) {
       const [a0, a1, a2, a3] = ta ?? IDENTITY_LINEAR;
       const [b0, b1, b2, b3] = tb ?? IDENTITY_LINEAR;
       setLinear(pose, [lerp(a0, b0, t), lerp(a1, b1, t), lerp(a2, b2, t), lerp(a3, b3, t)]);
@@ -174,7 +177,7 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
   axes: (like) => {
     const flat = [like.x, like.y, like.width, like.height];
     if (!flat.every((n) => typeof n === 'number')) return null;
-    const keepsLinear = poseLinearOf(like) !== null;
+    const keepsLinear = like.transform !== undefined;
     return {
       count: 9,
       names: ['x', 'y', 'width', 'height', 'rotation', 'transform', 'transform', 'transform', 'transform'],

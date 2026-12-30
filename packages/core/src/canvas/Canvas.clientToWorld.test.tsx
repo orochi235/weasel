@@ -36,7 +36,10 @@ function mount() {
   const { container } = render(
     <ViewRegistryProvider>
       <Grab />
-      <Canvas ref={api} width={200} height={200} layers={{}} clientToWorld={halfScale} />
+      <Canvas ref={api} width={200} height={200} layers={{}} clientToWorld={halfScale} worldToClient={(el, x, y) => {
+          const r = el.getBoundingClientRect();
+          return [r.left + 2 * x, r.top + 2 * y];
+        }} />
     </ViewRegistryProvider>,
   );
   const canvas = container.querySelector('canvas')!;

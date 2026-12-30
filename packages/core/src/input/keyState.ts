@@ -14,11 +14,14 @@ import { attachKeys, type KeyAttachment } from './keyAttachment';
 export interface KeyStateAttachOptions {
   /** Ignore presses whose target is an input, textarea or contenteditable
    *  element. Their releases are always taken, and hold no modifier the poll did
-   *  not already have. Default `true`. */
+   *  not already have. An attachment outside a closed shadow root cannot see
+   *  editable targets inside it and takes their presses. Default `true`. */
   skipInEditable?: boolean;
   /** `KeyboardEvent.code`s the poll owns, so Space and the arrows stop
    *  scrolling the page: a press of one that the poll takes has its keydown's
-   *  default prevented, and so does that press's keyup, wherever it lands. A
+   *  default prevented. The keyup is also prevented if it reaches the attachment
+   *  while the press is still tracked. A release of the poll, such as on blur
+   *  or focus leaving an element target, drops that claim. A
    *  press skipped in an editable element, or made with Ctrl, Alt or Meta held
    *  (Ctrl+D still bookmarks), is left to the browser, release included. */
   preventDefault?: readonly string[];

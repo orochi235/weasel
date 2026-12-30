@@ -66,7 +66,8 @@ describe('<SceneCanvas> HUDs', () => {
         cursorCoordsHud
         pickHud
         geometry={{ pickEvery }}
-        clientToWorld={(_canvas, cx, cy) => [cx + 1000, cy + 2000]}
+        worldToClient={(_canvas, x, y) => [x - 1000, y - 2000]}
+          clientToWorld={(_canvas, cx, cy) => [cx + 1000, cy + 2000]}
       />,
     );
     await act(async () => {

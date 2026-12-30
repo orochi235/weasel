@@ -23,3 +23,11 @@ describe('rotatedRectContainsPoint on a flipped box', () => {
     expect(rotatedRectContainsPoint(flipped, 15, 15)).toBe(false);
   });
 });
+
+it('contains corners after undoing their rotation', () => {
+  const pose = { x: 0, y: 0, width: 20, height: 10, rotation: Math.PI / 2 };
+  for (const { x, y } of rotatedRectCorners(pose)) {
+    expect(rotatedRectContainsPoint(pose, x, y)).toBe(true);
+  }
+  expect(rotatedRectContainsPoint(pose, 16, -5)).toBe(false);
+});
