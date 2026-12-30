@@ -6,6 +6,7 @@ import type { PortAnchor, PortSpec } from '../types';
 import { splitProblem } from './check';
 import { isControl, stageStyle } from './draw';
 import type { EffectPipeline, EffectPort, EffectStage } from './types';
+import { getOwn } from '@weasel-js/registry';
 import { lerp } from '@weasel-js/geom';
 import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';
 
@@ -15,7 +16,7 @@ const EDITOR_PORTS = Symbol('editor ports');
 
 export const withEditorPorts = <T extends object>(options: T) => ({ ...options, [EDITOR_PORTS]: true as const });
 export const hasEditorPorts = (options: object | undefined): boolean =>
-  options !== undefined && EDITOR_PORTS in options && options[EDITOR_PORTS] === true;
+  getOwn(options as Readonly<Record<PropertyKey, unknown>> | undefined, EDITOR_PORTS) === true;
 
 /** How a look wants a branch symbol drawn. */
 export interface BranchOptions {

@@ -77,7 +77,7 @@ export function applyLookRoutes(
 ): readonly DiagramSpec[] {
   const routes = look === 'nodeGraph' ? undefined : doc.lookRoutes?.[look];
   const authored = look === 'lanes' && built.data.edges.some(
-    (e) => e.labelPlacement !== undefined && !(typeof e.labelPlacement.at === 'object' && 'laidOut' in e.labelPlacement.at && e.labelPlacement.at.laidOut),
+    (e) => e.labelPlacement !== undefined && !(typeof e.labelPlacement.at === 'object' && e.labelPlacement.at.laidOut),
   );
   if (routes === undefined && !authored) return specs;
   let held = false;
