@@ -205,6 +205,10 @@
   padding: 0 var(--wzl-space-4);
 }
 
+:where(.key[data-sized], .key[data-kind='square']) {
+  flex-shrink: 0;
+}
+
 /* A width given in the key's style is the width it gets, under the wider kinds' minimums and side padding too. */
 .key[data-sized] {
   min-width: 0;
