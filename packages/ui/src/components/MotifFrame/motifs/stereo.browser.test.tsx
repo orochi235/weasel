@@ -81,3 +81,28 @@ it.each(
   // A top or bottom bar reads across.
   if (side === 'top' || side === 'bottom') expect(getComputedStyle(title).writingMode).toBe('horizontal-tb');
 });
+
+it.each([false, true])('preserves focus when moving a stereo bar and body (shadow root: %s)', (shadow) => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const scope = shadow ? host.attachShadow({ mode: 'open' }) : document;
+  const container = (shadow ? scope : host).appendChild(document.createElement('div'));
+  const frame = (side: 'top' | 'bottom') => (
+    <MotifFrame title="Jacks" motif={stereo({ side })} actions={<button type="button">Help</button>}>
+      <input aria-label="Gain" />
+    </MotifFrame>
+  );
+  const { rerender, getByRole, unmount } = render(frame('top'), { container, baseElement: container });
+  try {
+    const action = getByRole('button', { name: 'Help' });
+    action.focus();
+    rerender(frame('bottom'));
+    expect(scope.activeElement).toBe(action);
+    const gain = getByRole('textbox', { name: 'Gain' });
+    gain.focus();
+    rerender(frame('top'));
+    expect(scope.activeElement).toBe(gain);
+  } finally {
+    unmount();
+    host.remove();
+  }
+});
