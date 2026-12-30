@@ -1,0 +1,284 @@
+{
+ "run": 2559,
+ "areas": [
+  {
+   "area": "ui.components.part2_2",
+   "ledgerCommit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4bb587ff6b449961f7a70e0cd79dfa04fc8c9fbb",
+     "defects": [
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/useNativeLabel.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CycleButton/CycleButton.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CycleButton/CycleButton.tsx"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CycleButton/CycleButton.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGrid.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGrid.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGrid.tsx"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGrid.module.css"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGrid.module.css"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/CommandPalette.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/usePaletteItems.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CommandPalette/selectionSummary.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DataGrid/DataGridGhost.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] CycleButton loses its fallback name when the external label is empty (scour) | fixed 5c3ed56dd0",
+       "sha": "5c3ed56dd0"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] CycleButton announces its state twice with a self-reference (scour) | fixed 5c3ed56dd0",
+       "sha": "5c3ed56dd0"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Repeated CycleButton values make later options unreachable (scour) | fixed fff1d405e7",
+       "sha": "fff1d405e7"
+      },
+      {
+       "id": "D78",
+       "verdict": "not a defect",
+       "line": "[D78] CycleButton loses focus when its external label changes (scour) | not a defect (no longer applies). The baseline test confirmed that React preserves the same focused button when the label appears and disappears.",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "not a defect",
+       "line": "[D66] Removing and restoring the reorder callback revives an old drag (scour) | not a defect (no longer applies). Removing the callback detaches the grid’s drag listener and cancels the press. The baseline test passed.",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] The drag ghost survives removal of a dragged row (scour) | fixed 7c323242f4",
+       "sha": "7c323242f4"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Show details cancels a pending expansion (scour) | fixed b44ec6f0b7",
+       "sha": "b44ec6f0b7"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] The sorted header stays muted (scour) | fixed 391806ebfd",
+       "sha": "391806ebfd"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] The drag ghost retains the table’s old width (scour) | fixed 6934915a8e",
+       "sha": "6934915a8e"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Clicking a shadow DOM control also activates its grid row (scour) | fixed b275b8492e",
+       "sha": "b275b8492e"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Empty React content produces a blank detail row (scour) | fixed f9714d7867",
+       "sha": "f9714d7867"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] The palette restores a highlight after its command returns (scour) | fixed 31b5150dd3",
+       "sha": "31b5150dd3"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] A newly available command stays disabled in the open palette (scour) | fixed d2189758a7",
+       "sha": "d2189758a7"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Irregular plurals lose uppercase capitalization (scour) | fixed 5a07b2edad",
+       "sha": "5a07b2edad"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] The palette offers ongoing settings without a dispatcher (scour) | fixed 521622da1a",
+       "sha": "521622da1a"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] The drag ghost retains old column content under the same ID (scour) | fixed b79020c6ce",
+       "sha": "b79020c6ce"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2559-ui.components.part2_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 831,
+       "total": 831
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.4073006000000001,
+     "minutes": 14.880716666666666
+    },
+    {
+     "n": 2,
+     "on": "6e5c14618d92702c6a3dfaaf7c540663a54c7293",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DragGhost/DragGhost.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Reorder ghosts reverse columns across direction boundaries (scour) | fixed 20adbb7686",
+       "sha": "20adbb7686"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2559-ui.components.part2_2-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 831,
+       "total": 831
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.5668382000000001,
+     "minutes": 5.69975
+    }
+   ]
+  }
+ ],
+ "commit": "4bb587ff6b449961f7a70e0cd79dfa04fc8c9fbb",
+ "on": "main",
+ "started": "2026-12-30T10:47:45.413Z"
+}

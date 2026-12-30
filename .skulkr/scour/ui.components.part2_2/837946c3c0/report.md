@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.part2_2` (19 files, 1250 lines
 `837946c3c0`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report ui.components.part2_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D64 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr ledger report ui.components.part2_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,16 +31,22 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | claude |        0 |   0 |       17 |  10 |   5 |       26.3 |    9.3 |    32.0% | $0.90 |    $0.67 |     2.6 |
 |  15 | claude |        1 |   0 |       17 |  10 |   5 |       26.3 |    9.3 |    32.2% | $1.28 |    $0.75 |     3.2 |
 |  16 | codex  |        1 |   1 |       18 |  11 |   5 |       29.3 |   11.3 |    34.6% | $0.01 |    $0.71 |     0.2 |
-|  17 | codex  |       14 |  12 |       30 |  23 |   5 |       79.8 |   49.8 |    53.3% | $0.30 |    $0.43 |     2.4 |
-|  18 | codex  |       12 |   4 |       34 |  19 |  13 |       47.1 |   13.1 |    32.6% | $0.28 |    $0.39 |     2.0 |
-|  19 | codex  |       13 |   4 |       38 |  21 |   8 |       64.1 |   26.1 |    30.1% | $0.38 |    $0.36 |     2.2 |
-|  20 | codex  |       13 |   2 |       40 |  19 |   9 |       59.1 |   19.1 |    22.6% | $0.28 |    $0.35 |     2.0 |
-|  21 | codex  |       16 |   0 |       40 |  16 |   9 |       53.5 |   13.5 |    15.9% | $0.37 |    $0.36 |     3.0 |
-|  22 | codex  |       10 |  10 |       50 |  26 |   9 |       85.8 |   35.8 |    24.0% | $0.44 |    $0.30 |     2.4 |
-|  23 | codex  |        9 |   4 |       54 |  25 |  14 |       75.4 |   21.4 |    20.9% | $0.44 |    $0.28 |     2.3 |
-|  24 | codex  |       10 |   3 |       57 |  25 |  13 |       80.0 |   23.0 |    19.3% | $0.44 |    $0.27 |     2.0 |
-|  25 | codex  |       14 |   5 |       62 |  28 |  12 |       93.4 |   31.4 |    19.6% | $0.47 |    $0.26 |     2.8 |
-|  26 | codex  |       13 |   1 |       63 |  24 |  16 |       80.3 |   17.3 |    15.0% | $0.46 |    $0.26 |     2.2 |
+|  17 | codex  |       14 |  12 |       29 |  22 |   5 |       74.6 |   45.6 |    52.2% | $0.30 |    $0.45 |     2.4 |
+|  18 | codex  |       12 |   4 |       33 |  18 |  13 |       44.8 |   11.8 |    31.3% | $0.28 |    $0.40 |     2.0 |
+|  19 | codex  |       13 |   4 |       37 |  20 |   8 |       60.7 |   23.7 |    29.0% | $0.38 |    $0.37 |     2.2 |
+|  20 | codex  |       13 |   2 |       39 |  18 |   9 |       56.1 |   17.1 |    21.6% | $0.28 |    $0.36 |     2.0 |
+|  21 | codex  |       16 |   0 |       39 |  15 |   9 |       50.9 |   11.9 |    15.1% | $0.37 |    $0.37 |     3.0 |
+|  22 | codex  |       10 |  10 |       49 |  25 |   9 |       82.1 |   33.1 |    23.2% | $0.44 |    $0.30 |     2.4 |
+|  23 | codex  |        9 |   4 |       53 |  24 |  14 |       72.7 |   19.7 |    20.2% | $0.44 |    $0.29 |     2.3 |
+|  24 | codex  |       10 |   3 |       56 |  24 |  13 |       77.2 |   21.2 |    18.6% | $0.44 |    $0.28 |     2.0 |
+|  25 | codex  |       14 |   5 |       61 |  27 |  12 |       90.2 |   29.2 |    19.0% | $0.47 |    $0.26 |     2.8 |
+|  26 | codex  |       13 |   1 |       62 |  23 |  16 |       77.9 |   15.9 |    14.4% | $0.46 |    $0.27 |     2.2 |
+|  27 | codex  |        8 |   8 |       70 |  31 |  16 |       98.9 |   28.9 |    18.8% | $0.47 |    $0.24 |     3.1 |
+|  28 | codex  |        6 |   4 |       74 |  33 |  18 |      103.2 |   29.2 |    19.2% | $0.42 |    $0.24 |     2.8 |
+|  29 | codex  |        7 |   2 |       76 |  31 |  21 |       98.1 |   22.1 |    17.2% | $0.53 |    $0.24 |     3.4 |
+|  30 | codex  |        7 |   2 |       78 |  32 |  19 |      104.0 |   26.0 |    17.2% | $0.41 |    $0.24 |     2.8 |
+|  31 | codex  |        5 |   2 |       80 |  34 |  18 |      111.1 |   31.1 |    17.8% | $0.51 |    $0.24 |     4.0 |
+|  32 | codex  |        8 |   1 |       81 |  33 |  19 |      108.8 |   27.8 |    16.7% | $0.45 |    $0.24 |     4.2 |
 
 ## Estimates
 
@@ -49,9 +55,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       23 |       26.7 |    3.7 |     9.8% |       – |
-| all sources    | Chao2     |        26 |       63 |       26.0 |  368.0 |    85.4% |       – |
-| claude × codex | Chapman   |         – |       63 |      431.0 |  368.0 |        – |       1 |
+| codex          | Chao2     |         6 |       19 |       32.9 |   13.9 |    22.3% |       – |
+| all sources    | Chao2     |        32 |       81 |       32.0 |  512.0 |    86.3% |       – |
+| claude × codex | Chapman   |         – |       81 |      593.0 |  512.0 |        – |       1 |
 
 ## Defects
 
@@ -88,7 +94,7 @@ Each source's column counts the occasions that found the defect.
 | D27 | A truncated Unicode row ID crashes a grid with details.                                                                                     | packages/ui/src/components/DataGrid/DataGrid.tsx:159 (DataGrid)                                                                            |    17 |      0 |     4 | low      |
 | D28 | The mixed control size story cannot commit a width edit.                                                                                    | packages/ui/src/components/ControlSize/ControlSize.stories.tsx:29 (Controls)                                                               |    17 |      0 |     4 | low      |
 | D29 | The selection footer mispluralizes common irregular kind labels.                                                                            | packages/ui/src/components/CommandPalette/selectionSummary.ts:8 (pluralize)                                                                |    17 |      0 |     3 | low      |
-| D30 | Running a palette command can execute an action from a different scope.                                                                     | packages/ui/src/components/CommandPalette/CommandPalette.tsx:203 (run)                                                                     |    17 |      0 |     1 | medium   |
+| D30 | Running a palette command can execute an action from a different scope.                                                                     | packages/ui/src/components/CommandPalette/CommandPalette.tsx:203 (run)                                                                     |    17 |      0 |     2 | medium   |
 | D31 | An initially open command palette omits actions registered during mount.                                                                    | packages/ui/src/components/CommandPalette/usePaletteItems.ts:34 (usePaletteItems)                                                          |    18 |      0 |     2 | medium   |
 | D32 | The ColorMode story updates its readout without changing its theme.                                                                         | packages/ui/src/components/CycleButton/CycleButton.stories.tsx:20 (ColorMode render)                                                       |    18 |      0 |     1 | low      |
 | D33 | Disabled grid header buttons remain focusable without announcing why they are disabled.                                                     | packages/ui/src/components/DataGrid/DataGridHead.tsx:33 (DataGridHead)                                                                     |    18 |      0 |     3 | medium   |
@@ -122,3 +128,22 @@ Each source's column counts the occasions that found the defect.
 | D61 | Dragging a row mounts a second live copy of each custom cell in the drag ghost                                                              | packages/ui/src/components/DataGrid/DataGridGhost.tsx:37 (DataGridGhost)                                                                   |    25 |      0 |     2 | medium   |
 | D62 | Using a cell's media controls can also activate its row                                                                                     | packages/ui/src/components/DataGrid/DataGridRow.tsx:17 (fromControl)                                                                       |    25 |      0 |     1 | low      |
 | D63 | Row activation also fires when a cell has already consumed the click                                                                        | packages/ui/src/components/DataGrid/DataGridRow.tsx:95 (DataGridRow)                                                                       |    26 |      0 |     1 | low      |
+| D64 | A disabled command stays unreachable after it becomes available while the palette is open                                                   | packages/ui/src/components/CommandPalette/CommandPalette.tsx:209 (run)                                                                     |    27 |      0 |     5 | medium   |
+| D65 | The cycle button drops its external accessible name when that label is empty                                                                | packages/ui/src/components/CycleButton/CycleButton.tsx:60 (CycleButtonInner)                                                               |    27 |      0 |     1 | low      |
+| D66 | Removing and restoring the reorder callback mid-drag lets the old drag commit                                                               | packages/ui/src/components/DataGrid/DataGrid.tsx:150 (DataGrid)                                                                            |    27 |      0 |     3 | medium   |
+| D67 | The drag ghost can show a deleted row until the pointer is released                                                                         | packages/ui/src/components/DataGrid/DataGridGhost.tsx:28 (DataGridGhost)                                                                   |    27 |      0 |     1 | medium   |
+| D68 | The drag ghost keeps the table's previous width after a resize                                                                              | packages/ui/src/components/DataGrid/DataGridGhost.tsx:32 (DataGridGhost)                                                                   |    27 |      0 |     1 | low      |
+| D69 | The palette restores a highlight after its command was removed                                                                              | packages/ui/src/components/CommandPalette/CommandPalette.tsx:195 (CommandPalette)                                                          |    27 |      0 |     3 | medium   |
+| D70 | Selection summaries lose capitalization on uppercase irregular labels                                                                       | packages/ui/src/components/CommandPalette/selectionSummary.ts:21 (pluralWord)                                                              |    27 |      0 |     5 | low      |
+| D71 | The active sort header never gets its active foreground color                                                                               | packages/ui/src/components/DataGrid/DataGrid.module.css:63 (sortActive)                                                                    |    27 |      0 |     1 | low      |
+| D72 | The palette dismisses itself when an action declines to run                                                                                 | packages/ui/src/components/CommandPalette/CommandPalette.tsx:210 (run)                                                                     |    28 |      0 |     1 | medium   |
+| D73 | A repeated CycleButton value makes later options unreachable                                                                                | packages/ui/src/components/CycleButton/CycleButton.tsx:62 (CycleButtonInner)                                                               |    28 |      0 |     2 | low      |
+| D74 | A DataGrid disclosure labeled Show details cancels an expansion                                                                             | packages/ui/src/components/DataGrid/DataGridRow.tsx:126 (DataGridRow)                                                                      |    28 |      0 |     5 | medium   |
+| D75 | Clicking a control inside a shadow DOM cell also activates its DataGrid row                                                                 | packages/ui/src/components/DataGrid/DataGridRow.tsx:16 (fromControl)                                                                       |    28 |      0 |     3 | medium   |
+| D76 | The reorder ghost reverses columns in a locally right-to-left grid                                                                          | packages/ui/src/components/DataGrid/DataGridGhost.tsx:33 (DataGridGhost)                                                                   |    29 |      0 |     1 | medium   |
+| D77 | Closing the palette can invalidate an admitted command before it runs                                                                       | packages/ui/src/components/CommandPalette/CommandPalette.tsx:210 (CommandPalette.run)                                                      |    29 |      0 |     1 | medium   |
+| D78 | CycleButton loses focus when its external label starts or stops resolving                                                                   | packages/ui/src/components/CycleButton/CycleButton.tsx:92 (CycleButtonInner)                                                               |    30 |      0 |     1 | medium   |
+| D79 | The palette offers an ongoing settings command that has no dispatcher to run it                                                             | packages/ui/src/components/CommandPalette/usePaletteItems.ts:109 (enabledNow)                                                              |    30 |      0 |     1 | medium   |
+| D80 | A renderDetail that returns an empty list still produces a disclosure and a blank expanded detail row                                       | packages/ui/src/components/DataGrid/DataGridRow.tsx:70 (DataGridRow)                                                                       |    31 |      0 |     2 | low      |
+| D81 | The drag ghost keeps the previous column rendering when a column is updated under the same ID mid-drag                                      | packages/ui/src/components/DataGrid/DataGrid.tsx:239 (DataGrid)                                                                            |    31 |      0 |     2 | low      |
+| D82 | A self-referencing CycleButton label announces the option and next step twice                                                               | packages/ui/src/components/CycleButton/CycleButton.tsx:85 (CycleButtonInner)                                                               |    32 |      0 |     1 | low      |
