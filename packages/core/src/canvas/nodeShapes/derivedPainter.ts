@@ -1,3 +1,4 @@
+import { regionMeets, regionTakes, type SelectRegion } from 'core/geometry/regionHit';
 import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Affine, type Path } from '@weasel-js/geom';
 import { strokeHasInk, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
 import type { NodeInk, NodeInkCtx, NodeShapeEntry } from 'canvas/NodeShape';
@@ -206,6 +207,37 @@ export function partsCover(
     }
     return inkCovers(world, ink, trimmed, x, y, opts);
   });
+}
+
+/** Whether the painted parts together satisfy a marquee or lasso. */
+export function regionTakesParts(
+  node: { data?: unknown }, parts: readonly DerivedPart[], pose: unknown, region: SelectRegion,
+  mode: 'intersect' | 'enclosed', scale: number | undefined, inherited: InheritedPaint | undefined,
+): boolean {
+  const frame = poseFrameOf(pose);
+  const enclosed = mode === 'enclosed';
+  const takes = (path: Path) => enclosed
+    ? regionTakes(region, mode, boundsOfPath(path), () => path)
+    : regionMeets(region, path);
+  let seenInk = false;
+  for (const part of parts) {
+    const { fill, stroke } = resolvePartPaint(part, node.data as PaintData | null, inherited);
+    if (fill !== null) {
+      seenInk = true;
+      const path = frame ? framedPart(part.path, pose, frame).world : part.path;
+      if (takes(path) !== enclosed) return !enclosed;
+    }
+    if (stroke === null) continue;
+    const regions = stroke.paint == null
+      ? headRegions(part.path, pose, stroke, scale)
+      : [dashedPartRegion(part.path, pose, frame, stroke, scale)];
+    for (const path of regions) {
+      if (path.kind === 'polygon' && path.commands.length === 0) continue;
+      seenInk = true;
+      if (takes(path) !== enclosed) return !enclosed;
+    }
+  }
+  return enclosed && seenInk;
 }
 
 /** The world regions the strokes of a derived path in `parts` paint, each part's in its own stroke. */
