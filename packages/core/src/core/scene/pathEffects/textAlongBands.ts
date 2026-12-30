@@ -3,6 +3,7 @@
  * as ribbons that bend with the path.
  */
 import { polygonFromPoints, runPlaceAt, type Point, type TrackRun, type TrackStation, wrapPositive } from '@weasel-js/geom';
+import { deepEqual } from '@weasel-js/registry';
 import type { DerivedPart } from '../derivedParts';
 import type { EffectBand, EffectItem } from './source';
 
@@ -58,7 +59,9 @@ export function bandParts(laid: readonly (LaidItem | null)[], run: TrackRun, shi
 }
 
 const alike = (r: Ribbon, band: EffectBand, y0: number, y1: number): boolean =>
-  r.y0 === y0 && r.y1 === y1 && r.band.fill === band.fill && r.band.stroke === band.stroke;
+  r.y0 === y0 && r.y1 === y1
+  && (r.band.fill === band.fill || deepEqual(r.band.fill, band.fill))
+  && (r.band.stroke === band.stroke || deepEqual(r.band.stroke, band.stroke));
 
 interface Cut {
   /** Along the run, unwrapped as a ribbon's ends are. */

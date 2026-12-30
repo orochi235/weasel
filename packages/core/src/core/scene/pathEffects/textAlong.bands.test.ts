@@ -103,3 +103,7 @@ describe('textAlongParts bands', () => {
   });
 });
 
+
+it('joins neighboring bands with equal independent paints', () => {
+  expect(lay({}, [item(), item([under({ fill: { paint: { ...INK.paint } } })])])).toHaveLength(1);
+});
