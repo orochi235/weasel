@@ -20,8 +20,14 @@ export function useSettleOnSubmit(input: RefObject<HTMLInputElement | null>, set
     const el = input.current;
     if (el === null) return undefined;
     const onSubmit = (e: Event) => {
-      if (el.form === null || e.target !== el.form) return;
+      const form = el.form;
+      if (form === null || e.target !== form) return;
       flushSync(() => latest.current());
+      const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
+      if (form.noValidate || submitter?.formNoValidate || !el.willValidate || el.validity.valid) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      el.reportValidity();
     };
     let target: EventTarget | undefined;
     const follow = () => {

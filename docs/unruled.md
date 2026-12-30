@@ -11863,3 +11863,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2549): `kit:unnamedEnvelopePose` is reserved for an envelope restored without a
   registered pose derivation. It keeps the stored fallback pose and leaves its children in their original frame
   when the scene is saved and loaded again.
+
+## Number field submit validation (2026-12-30)
+
+- A number field validates the value the host keeps after settling a submit. If a required field's host declines
+  a draft and leaves the field empty, submission stops before the form's handlers unless native validation was
+  bypassed. Accepting the draft's earlier validation would let a required field submit empty.
