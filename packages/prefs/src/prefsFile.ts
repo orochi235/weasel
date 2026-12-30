@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { after } from '@weasel-js/registry';
 import { sameStored, type SyncStorageAdapter } from '@weasel-js/storage';
 import { type FileRead, isMarkedSame, linkedFrom, parsed, readFile } from './prefsFileDisk';
+import { layerChanges, layerKeysIn } from './prefsFileRecords';
 import { createLastSeen, type LastSeen } from './prefsFileSeen';
 import type { FileText } from './prefsFileText';
 import { type PathsWatch, watchPaths } from './prefsFileWatch';
@@ -15,8 +16,8 @@ export interface PrefsFileAdapter extends SyncStorageAdapter {
   /** This storage, for writes that also bring the records under `prefix` up to date. As each is made, `amend` is given the
    *  records there at that moment and those being written, by their names after the prefix, and answers what to change,
    *  `undefined` deleting one. What it answers for one being written is stored in its place. All of it lands together or
-   *  not at all: where it throws, nothing is written, and the write is refused. What else it changes is told of as
-   *  another's change is. */
+   *  not at all: where it throws, none of the writes made for it are, and each is refused. What else it changes is told of as
+   *  another's change is. What it lists and tells of leaves out the records of a longer prefix that has a `$version` of its own. */
   amending(prefix: string, amend: (found: ReadonlyMap<string, unknown>, written: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>): SyncStorageAdapter;
   /** Stop watching the file, for good. Reading and writing it still work, and a write still tells of the changes it finds. */
   close(): void;
@@ -124,33 +125,39 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
   };
   const set = createWrites((writes) => writeFile(at, writes, seen));
   /** Its methods, for writes made for `layer`. */
-  const storageFor = (layer?: AmendedLayer): SyncStorageAdapter => ({
-    listSync,
-    list,
-    get: async (key) => (await list(key)).find(([each]) => each === key)?.[1],
-    set: (key, value) => set(key, value, layer),
-    delete: (key) => set(key, undefined, layer),
-    sameStored,
-    // Whatever is found in the file once a write is in it was put there after.
-    tellsInOrder: true,
-    subscribe: (prefix, on) => {
-      if (!seen.isHeard) {
-        // Watched first: a change made in between is found by reading.
-        if (isWatching) stopLooking = lookWhenChanged(at, seen);
-        try {
-          seen.now(readText(at));
-        } catch { /* what a read of it that follows says */ }
-      }
-      const unsubscribe = seen.subscribe((changes) => {
-        const own = under(prefix, changes);
-        if (own.length > 0) on(own);
-      });
-      return () => {
-        unsubscribe();
-        if (!seen.isHeard) stop();
-      };
-    },
-  });
+  const storageFor = (layer?: AmendedLayer): SyncStorageAdapter => {
+    const ownOf = (records: [string, unknown][]): [string, unknown][] => {
+      const isOwn = layer && layerKeysIn(seen.records, layer.prefix);
+      return isOwn ? records.filter(([key]) => isOwn(key)) : records;
+    };
+    return {
+      listSync: (prefix) => ownOf(listSync(prefix)),
+      list: async (prefix) => ownOf(await list(prefix)),
+      get: async (key) => (await list(key)).find(([each]) => each === key)?.[1],
+      set: (key, value) => set(key, value, layer),
+      delete: (key) => set(key, undefined, layer),
+      sameStored,
+      // Whatever is found in the file once a write is in it was put there after.
+      tellsInOrder: true,
+      subscribe: (prefix, on) => {
+        if (!seen.isHeard) {
+          // Watched first: a change made in between is found by reading.
+          if (isWatching) stopLooking = lookWhenChanged(at, seen);
+          try {
+            seen.now(readText(at));
+          } catch { /* what a read of it that follows says */ }
+        }
+        const unsubscribe = seen.subscribe((changes, before, now) => {
+          const own = under(prefix, layer ? layerChanges(changes, before, now, layer.prefix) : changes);
+          if (own.length > 0) on(own);
+        });
+        return () => {
+          unsubscribe();
+          if (!seen.isHeard) stop();
+        };
+      },
+    };
+  };
 
   return {
     ...storageFor(),

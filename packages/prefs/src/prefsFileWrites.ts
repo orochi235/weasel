@@ -41,25 +41,39 @@ export interface FileWrite {
 /** `record` as it will read back. Throws where JSON has no text for it. */
 const asStored = (record: unknown): unknown => (record === undefined ? undefined : JSON.parse(toJson(record)));
 
-/** What `writes` change in a file that holds `values`, by key: what they write, and over that what their layers amend. */
-function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>): Map<string, unknown> {
+/** Why the writes made for a layer were refused, by the layer. */
+type Refused = ReadonlyMap<AmendedLayer, { why: unknown }>;
+const NONE_REFUSED: Refused = new Map();
+const isTaken = (refused: Refused) => ({ layer }: FileWrite): boolean => !layer || !refused.has(layer);
+
+/** What `writes` change in a file that holds `values`, by key: what they write, and over that what their layers amend. A layer
+ *  that can't be amended has its own refused, and changes nothing. */
+function changesOf(writes: readonly FileWrite[], values: ReadonlyMap<string, unknown>): { changes: Map<string, unknown>; refused: Refused } {
   const amended = new Map<string, unknown>();
+  const refused = new Map<AmendedLayer, { why: unknown }>();
   for (const layer of new Set(writes.map((write) => write.layer))) {
     if (!layer) continue;
     const written = new Map(writes.filter((write) => write.layer === layer).map(({ key, record }) => [key.slice(layer.prefix.length), record]));
-    for (const [name, record] of layer.amend(layerRecordsIn(values, layer.prefix), written)) amended.set(layer.prefix + name, asStored(record));
+    try {
+      const own = [...layer.amend(layerRecordsIn(values, layer.prefix), written)].map(([name, record]) => [layer.prefix + name, asStored(record)] as const);
+      for (const [key, record] of own) amended.set(key, record);
+    } catch (why) {
+      refused.set(layer, { why });
+    }
   }
-  const written = new Map(writes.map(({ key, record }) => [key, record]));
+  const written = new Map(writes.filter(isTaken(refused)).map(({ key, record }) => [key, record]));
   // Those not written go first, so that `$version` heads a new file.
   const changes = new Map([...amended].filter(([key]) => !written.has(key)));
   for (const [key, record] of written) changes.set(key, amended.has(key) ? amended.get(key) : record);
-  return changes;
+  return { changes, refused };
 }
 
-/** What came of a try to put writes in the file: what tells of the changes found, and why they were refused, if they were. */
+/** What came of a try to put writes in the file: what tells of the changes found, and why all of them were refused, or
+ *  those of some layers, if any were. */
 interface Tried {
   tell: () => void;
   refusal?: { why: unknown };
+  refused?: Refused;
 }
 
 /** Puts `writes` in `file`, whose lock is held. `undefined` where it has to be tried again: it changed meanwhile, the lock was
@@ -72,20 +86,21 @@ function rewrite(file: string, writes: readonly FileWrite[], seen: LastSeen, isG
   // None is made to delete from.
   if (!found && writes.every(({ record }) => record === undefined)) return { tell: seen.now(found) };
   const old = found ?? NEW_TEXT;
+  const { changes, refused } = changesOf(writes, valuesOf(old));
   let text: string | undefined;
   try {
-    text = withEntries(old, valuesToWrite(valuesOf(old), changesOf(writes, valuesOf(old))));
+    text = withEntries(old, valuesToWrite(valuesOf(old), changes));
     if (text !== undefined) refuseReadOnly(file);
   } catch (why) {
     return { tell: seen.now(found), refusal: { why } };
   }
-  if (text === undefined) return { tell: seen.now(found) };
+  if (text === undefined) return { tell: seen.now(found), refused };
   if (!replaceFile(file, text, () => isHeld() && isUnchanged(read))) return undefined;
-  return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.map(({ key }) => key)) }) };
+  return { tell: seen.now(found, { left: parseFileText(text), written: new Set(writes.filter(isTaken(refused)).map(({ key }) => key)) }), refused };
 }
 
-/** Puts `writes` in the file `path` leads to, once no other process is writing it. */
-export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen): Promise<void> {
+/** Puts `writes` in the file `path` leads to, once no other process is writing it. Answers which layers had theirs refused. */
+export async function writeFile(path: string, writes: readonly FileWrite[], seen: LastSeen): Promise<Refused> {
   const until = Date.now() + LOCK_WAIT_MS;
   let tries = 0;
   for (let isGone = false; ;) {
@@ -97,17 +112,20 @@ export async function writeFile(path: string, writes: readonly FileWrite[], seen
         await pause(SETTLE_MS);
         continue;
       }
-      if (writes.every(({ record }) => record === undefined)) return seen.now(undefined)();
+      if (writes.every(({ record }) => record === undefined)) {
+        seen.now(undefined)();
+        return NONE_REFUSED;
+      }
       mkdirSync(dirname(file), { recursive: true });
     }
     const done = locked(lock, (hold) => rewrite(file, writes, seen, isGone, hold));
     if (done?.answer) {
-      const { tell, refusal } = done.answer;
+      const { tell, refusal, refused } = done.answer;
       // With the lock let go of, as those who hear may do anything; and before the writes count as made, so that a cache
       // knows a change to what it wrote came first.
       tell();
       if (refusal) throw refusal.why;
-      return;
+      return refused ?? NONE_REFUSED;
     }
     if (done && ++tries >= MOST_TRIES) throw new Error(`[prefs] ${file} was not written: it was saved by something else each time it was about to be`);
     if (!done && Date.now() >= until) {
@@ -122,8 +140,9 @@ interface Waiting extends FileWrite {
   reject: (error: unknown) => void;
 }
 
-/** Takes writes in the order they are made, and sends all those made in one tick, or while others are on their way, at once. */
-export function createWrites(send: (writes: readonly FileWrite[]) => Promise<void>): (key: string, value: unknown, layer?: AmendedLayer) => Promise<void> {
+/** Takes writes in the order they are made, and sends all those made in one tick, or while others are on their way, at once.
+ *  Those of a layer that `send` answers was refused fail, and the rest have landed. */
+export function createWrites(send: (writes: readonly FileWrite[]) => Promise<Refused>): (key: string, value: unknown, layer?: AmendedLayer) => Promise<void> {
   let waiting: Waiting[] = [];
   let isSending = false;
   const sendAll = async (): Promise<void> => {
@@ -131,8 +150,12 @@ export function createWrites(send: (writes: readonly FileWrite[]) => Promise<voi
       const batch = waiting;
       waiting = [];
       try {
-        await send(batch);
-        for (const { resolve } of batch) resolve();
+        const refused = await send(batch);
+        for (const { layer, resolve, reject } of batch) {
+          const refusal = layer && refused.get(layer);
+          if (refusal) reject(refusal.why);
+          else resolve();
+        }
       } catch (error) {
         for (const { reject } of batch) reject(error);
       }

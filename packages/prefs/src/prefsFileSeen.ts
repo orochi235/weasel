@@ -15,14 +15,15 @@ export interface LastSeen {
   readonly records: ReadonlyMap<string, unknown>;
   /** Whether anyone subscribes. */
   readonly isHeard: boolean;
-  subscribe(listener: (changes: StorageChange[]) => void): () => void;
+  /** `before` and `now` are the records on either side of the changes. */
+  subscribe(listener: (changes: StorageChange[], before: ReadonlyMap<string, unknown>, now: ReadonlyMap<string, unknown>) => void): () => void;
   /** Takes the file to have been found as `found`; and, by a write, `left` as it is now, `written` being the keys it was made for.
    *  Answers what tells of the changes: of a key written, what others had made of it, and of any other, what it is now. */
   now(found: FileText | undefined, by?: { left: FileText; written: ReadonlySet<string> }): () => void;
 }
 
 export function createLastSeen(): LastSeen {
-  const told = createEmitter<[StorageChange[]]>();
+  const told = createEmitter<[StorageChange[], ReadonlyMap<string, unknown>, ReadonlyMap<string, unknown>]>();
   let records = new Map<string, unknown>();
   let isThere = false;
   return {
@@ -42,10 +43,11 @@ export function createLastSeen(): LastSeen {
       const changes = [...new Set([...theirs.keys(), ...next.keys(), ...records.keys()])]
         .map((key): StorageChange => [key, (by?.written.has(key) ? theirs : next).get(key)])
         .filter(([key, record]) => !sameStored(records.get(key), record));
+      const before = records;
       records = next;
       isThere = found !== undefined || by !== undefined;
       return () => {
-        if (changes.length > 0) told.emit(changes);
+        if (changes.length > 0) told.emit(changes, before, next);
       };
     },
   };
