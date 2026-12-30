@@ -55,6 +55,10 @@ function cornerEntry(sampler: BaseSampler, boxW: number, boxH: number, cx: numbe
   return behind % 2 === 1 ? 0 : best;
 }
 
+function ellipsePath(cx: number, cy: number, rx: number, ry: number): string {
+  return `M ${cx} ${cy - ry} a ${rx} ${ry} 0 1 1 0 ${2 * ry} a ${rx} ${ry} 0 1 1 0 ${-2 * ry} Z`;
+}
+
 const Rivets: EffectModule<BadgeRivetsEffectParams> = {
   Component: ({ sampler, boxW, boxH, variant, params }) => {
     const clipId = useId();
@@ -82,13 +86,11 @@ const Rivets: EffectModule<BadgeRivetsEffectParams> = {
           </clipPath>
         </defs>
         <g clipPath={`url(#${clipId})`}>
-          {positions.map(([cx, cy], i) => (
-            <g key={i}>
-              <ellipse className="badge-bevel-dark"        cx={cx} cy={cy} rx={rx} ry={ry} />
-              <ellipse className="badge-bevel-medium-dark" cx={cx - litDx * 0.6 * sx} cy={cy - litDy * 0.6 * sy} rx={rx * 0.75} ry={ry * 0.75} />
-              <ellipse className="badge-bevel-light"       cx={cx + litDx * sx} cy={cy + litDy * sy} rx={rx * 0.45} ry={ry * 0.45} />
-            </g>
-          ))}
+          {positions.length > 0 && <>
+            <path className="badge-bevel-dark" d={positions.map(([cx, cy]) => ellipsePath(cx, cy, rx, ry)).join(' ')} />
+            <path className="badge-bevel-medium-dark" d={positions.map(([cx, cy]) => ellipsePath(cx - litDx * 0.6 * sx, cy - litDy * 0.6 * sy, rx * 0.75, ry * 0.75)).join(' ')} />
+            <path className="badge-bevel-light" d={positions.map(([cx, cy]) => ellipsePath(cx + litDx * sx, cy + litDy * sy, rx * 0.45, ry * 0.45)).join(' ')} />
+          </>}
         </g>
       </>
     );
