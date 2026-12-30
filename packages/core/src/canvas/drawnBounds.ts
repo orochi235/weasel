@@ -140,7 +140,7 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const node = scene.get(id);
   const frame = framedBounds(scene.derivedFrameOf?.(id, pose) ?? pose, descriptorFor(scene, id, opts));
   if (opts.includeStroke === false || !node) return turnedBy(own, frame);
-  const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
+  const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), frame)), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
   const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);

@@ -285,3 +285,15 @@ describe('contentBoxes', () => {
     expect(got.y + got.height).toBeCloseTo(15 + half, 6);
   });
 });
+
+it('measures a computed path stroke through the frame that puts it on screen', () => {
+  const pose = { ...BOX, rotation: Math.PI / 2 };
+  const scene = sceneWith([{ id: 'a', pose: BOX, data: {} }]);
+  const edge = scene.add({
+    kind: 'mark', layer: 'main', pose, data: { stroke: stroke({ width: { px: 10 } }) },
+    dependsOn: [asNodeId('a')],
+    derivePath: () => polylineFromPoints([{ x: 0, y: 50 }, { x: 100, y: 50 }]),
+  });
+  const box = drawnBoundsOf(drawnBoundsScene(scene), edge, pose, { scale: { x: 2, y: 1 } });
+  expect(box.height).toBeCloseTo(5);
+});
