@@ -57,6 +57,15 @@
   vertical-align: baseline;
 }
 
+.keys[data-inline] .key[data-wrapped],
+.keys[data-inline] .unbroken:has(> .key[data-wrapped]) {
+  align-self: flex-end;
+}
+
+.keys[data-inline] .unbroken:has(> .key[data-wrapped]) {
+  align-items: flex-end;
+}
+
 .keys[data-inline] .key:not([data-wrapped])::before {
   content: '\200b';
 }

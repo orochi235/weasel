@@ -50,3 +50,9 @@ test('an inline shortcut rests its separators on the baseline of its keys', () =
   const [ctrl, z] = container.querySelectorAll('kbd');
   expect(box(z!).top).toBeCloseTo(box(ctrl!).top, 0);
 });
+
+test.each(['none', 'key'] as const)('inline wrapped keys align at the bottom with joins=%s', (joins) => {
+  const { container } = render(<KeySequence inline joins={joins} keys={[{ label: 'K' }, { label: 'Pg\nUp' }]} />);
+  const [single, wrapped] = container.querySelectorAll('kbd');
+  expect(box(wrapped!).bottom).toBeCloseTo(box(single!).bottom, 0);
+});
