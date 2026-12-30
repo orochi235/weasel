@@ -87,9 +87,11 @@ export function derivedDrawnBounds(node: { data?: unknown }, ctx: NodeInkCtx | u
 }
 
 /** One part's command, in its own paint; `INHERIT` takes the node's. */
-function partCommand(part: DerivedPart, d: PaintData | null, inherited: InheritedPaint | undefined): DrawCommand {
+function partCommand(
+  part: DerivedPart, d: PaintData | null, inherited: InheritedPaint | undefined, single: boolean,
+): DrawCommand {
   const { fill, stroke } = resolvePartPaint(part, d, inherited);
-  return pathCommand(part.path, fill, stroke, undefined);
+  return pathCommand(part.path, fill, stroke, single && part.fill === INHERIT ? d?.vertexColors : undefined);
 }
 
 /**
@@ -128,7 +130,7 @@ export const DERIVED_PAINTER: NodeShapeEntry = {
     const parts = derivedPartsOf(path);
     if (parts !== undefined) {
       return parts.flatMap((part) => {
-        const cmd = partCommand(part, d, ctx?.inherited);
+        const cmd = partCommand(part, d, ctx?.inherited, parts.length === 1);
         const trimmed = part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
         return withAnimatedVertexColors([trimmed], ctx);
       });

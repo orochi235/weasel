@@ -112,3 +112,14 @@ describe('kit:derived — the ink of a path in parts', () => {
     expect(out[1]).toBeLessThanOrEqual(-10);
   });
 });
+
+it('preserves authored vertex colors on a single part with inherited fill', () => {
+  const vertexColors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1];
+  const node = { id: 'n', data: { fill: { paint: solid('#fff') }, vertexColors } };
+  const pose = { x: 0, y: 0, width: 0, height: 0 };
+  const paint = (fill: DerivedPart['fill']) => DERIVED_PAINTER.paint(node as never, pose, {
+    derivedPath: pathFromParts([{ path: RECT, fill }])!,
+  });
+  expect(paint(INHERIT)[0]).toMatchObject({ vertexColors });
+  expect(paint(NODE_FILL)[0]).not.toHaveProperty('vertexColors');
+});

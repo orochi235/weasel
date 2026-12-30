@@ -11982,3 +11982,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
   languages with spoken minus words. Other locales use the English multiplier word.
+
+## Authored vertex colors on derived path parts
+
+- 2026-12-30 (scour fix 2580): A single derived part that inherits the node's fill also inherits its authored vertex
+  colors. The part has the same anchors and order as the node's derived outline. A joined multipart outline can reverse
+  contours or combine them in a union, so its authored color indices carry no per-part mapping (core.canvas.nodeShapes.painters D22).
