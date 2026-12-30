@@ -13,6 +13,7 @@ export function planSpecPlacement<D, L extends string, P>(
   scene: Scene<D, L, P>,
   prev: ReadonlyMap<NodeId, AddNodeSpec<D, L, P>>,
   next: ReadonlyMap<NodeId, AddNodeSpec<D, L, P>>,
+  gone: readonly NodeId[],
 ): Map<NodeId, Placement<L>> {
   const plan = new Map<NodeId, Placement<L>>();
   for (const node of scene.renderOrderNodes()) {
@@ -20,13 +21,16 @@ export function planSpecPlacement<D, L extends string, P>(
       parent: node.parent, layer: node.layer, specParent: node.parent, specLayer: node.layer, named: false, fixedLayer: false,
     });
   }
+  const doomed = gone.length ? new Set(scene.removalClosure(gone, { keep: [...next.keys()] })) : undefined;
   for (const [id, spec] of next) {
     const live = plan.get(id);
     const before = prev.get(id);
     const specParent = spec.parent ?? null;
     const fixedLayer = !live || !before || before.layer !== spec.layer;
+    const fixedParent = !live || !before || (before.parent ?? null) !== specParent
+      || (live.parent !== null && doomed?.has(live.parent));
     plan.set(id, {
-      parent: !live || !before || (before.parent ?? null) !== specParent ? specParent : live.parent,
+      parent: fixedParent ? specParent : live.parent,
       layer: fixedLayer ? spec.layer : live.layer,
       specParent, specLayer: spec.layer, named: true, fixedLayer,
     });

@@ -26,7 +26,7 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
   const prevById = byId(prev);
   const nextById = byId(next);
   const gone = [...prevById.keys()].filter((id) => !nextById.has(id) && scene.get(id) !== undefined);
-  const placement = planSpecPlacement(scene, prevById, nextById);
+  const placement = planSpecPlacement(scene, prevById, nextById, gone);
 
   // Syncing to outside data reaches a node a lock guards, as a replay does.
   scene.untracked(() => scene.unlocked(() => {
@@ -67,19 +67,14 @@ function removeDropped<TData, TLayer extends string, TPose>(
   next: readonly AddNodeSpec<TData, TLayer, TPose>[],
 ): void {
   if (!gone.length) return;
-  let closure = new Set(scene.removalClosure(gone));
+  const keep = next.map((spec) => spec.id!);
+  const doomed = new Set(scene.removalClosure(gone, { keep }));
   for (const spec of next) {
     const id = spec.id!;
-    if (!closure.has(id)) continue;
     const node = scene.get(id)!;
-    if (node.parent !== null && closure.has(node.parent)) {
-      scene.move(id, spec.parent ?? null);
-      closure = new Set(scene.removalClosure(gone));
-    }
-    if (Array.isArray(node.dependsOn) && node.dependsOn.some((dep) => closure.has(dep))) {
+    if (Array.isArray(node.dependsOn) && node.dependsOn.some((dep) => doomed.has(dep))) {
       scene.setDependsOn(id, spec.dependsOn);
     }
-    closure = new Set(scene.removalClosure(gone));
   }
   scene.removeMany(gone);
 }
