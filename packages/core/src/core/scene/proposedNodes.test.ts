@@ -55,6 +55,7 @@ describe('proposedTree', () => {
   it('answers one node for a proposal while it is the same object', () => {
     const scene = sceneOf();
     const p = add('p');
+    expect(proposedTree(scene, [p, p])!.childrenOf(null)).toEqual(['g', 'z', 'p']);
     expect(proposedTree(scene, [p])!.get('p')).toBe(proposedTree(scene, [p])!.get('p'));
   });
 
