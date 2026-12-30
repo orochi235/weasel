@@ -59,7 +59,7 @@ export interface PathAnchorAffordanceOptions {
 }
 
 /** The path a path-edit press names. */
-export interface PathEditScratch extends CommonAffordanceScratch {
+interface PathEditScratch extends CommonAffordanceScratch {
   targetId: string;
   /** The edited path as the `editAnchors` dep gave it at the press (`AnchorState.getEditablePath`), so a drag that
    *  starts later can decline when the path changed since, rather than grab whatever anchor holds the index now.

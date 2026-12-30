@@ -28,6 +28,5 @@ export {
   type AnchorState,
   type AnchorStateBase,
   type AnchorScratch,
-  type PathEditScratch,
   type PathAnchorAffordanceOptions,
 } from './pathAnchors';
