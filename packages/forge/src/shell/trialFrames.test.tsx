@@ -1,7 +1,8 @@
 import { Lab, useLabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createA11yHighlighter } from '../frame/a11yHighlight';
 import { type Channel, openChannel } from '../protocol/channel';
 import type { A11yReport, FromFrame, ToFrame } from '../protocol/messages';
 import { describeSchema } from '../protocol/schema';
@@ -304,6 +305,40 @@ describe('A11yPanel', () => {
     expect(screen.getByText('Images must have alternate text')).toBeTruthy();
     expect(screen.getByText('#no-alt')).toBeTruthy();
     expect(screen.getByText(/1 violations/)).toBeTruthy();
+  });
+
+  it('outlines the new element when Re-check reports the same target', async () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<img id="no-alt">';
+    document.body.append(root);
+    const highlighter = createA11yHighlighter(document, root);
+    cleanups.push(() => {
+      highlighter.dispose();
+      root.remove();
+    });
+    const frames = createTrialFrames();
+    const audit = vi.fn(async () => {
+      frames.reportA11y('t1', { ok: true, report: { ...report } });
+      return { ok: true as const, report };
+    });
+    frames.connect('t1', { audit, send: (msg) => {
+      if (msg.type === 'a11y.highlight') highlighter.show(msg.targets);
+    } });
+    panel(frames);
+    await flush();
+    fireEvent.mouseOver(screen.getByText('Images must have alternate text'));
+
+    const replacement = document.createElement('img');
+    replacement.id = 'no-alt';
+    vi.spyOn(replacement, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 10, 25, 20));
+    root.firstElementChild!.replaceWith(replacement);
+    fireEvent.click(screen.getByRole('button', { name: 'Re-check' }));
+    await flush();
+
+    expect(audit).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(document.querySelector<HTMLElement>('[data-fg-a11y-highlight]')?.style.left).toBe('30px');
+    });
   });
 
   it('re-checks on demand', async () => {

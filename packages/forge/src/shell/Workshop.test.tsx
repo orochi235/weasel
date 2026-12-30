@@ -437,17 +437,19 @@ describe('Workshop', () => {
     expect(items[0]).toHaveAttribute('aria-current', 'page');
   });
 
-  it('is titled weaselforge, on the page and in the document, unless the config names it', async () => {
+  it('updates the page and document title while the workshop is mounted', async () => {
     location.hash = '#/x--a';
-    const { unmount } = renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const original = document.title;
+    const storage = createMemoryAdapter();
+    const view = renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={storage} />);
     await screen.findByRole('region', { name: /^Trial / });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('weaselforge');
     expect(document.title).toBe('weaselforge');
-    unmount();
-    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" config={{ title: 'astv parts' }} storage={createMemoryAdapter()} />);
-    await screen.findByRole('region', { name: /^Trial / });
+    view.rerender(<Workshop index={[a]} frameUrl="/frame.html" config={{ title: 'astv parts' }} storage={storage} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('astv parts');
     expect(document.title).toBe('astv parts');
+    view.unmount();
+    expect(document.title).toBe(original);
   });
 
   it('hides the CSS Vars panel until its header toggle is pressed, and remembers the choice', async () => {
